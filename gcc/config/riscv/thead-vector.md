@@ -329,24 +329,58 @@
   [(set_attr "type" "vstux")
    (set_attr "mode" "<MODE>")])
 
-(define_expand "@pred_th_extract<mode>"
+(define_expand "@pred_th_extract<V_VLSI:mode><P:mode>"
   [(set (match_operand:<VEL> 0 "register_operand")
 	(unspec:<VEL>
 	  [(vec_select:<VEL>
 	     (match_operand:V_VLSI 1 "register_operand")
-	     (parallel [(match_operand:DI 2 "register_operand" "r")]))
+	     (parallel [(match_operand:P 2 "register_operand" "r")]))
 	   (reg:SI VTYPE_REGNUM)] UNSPEC_VPREDICATE))]
   "TARGET_XTHEADVECTOR"
-{})
+{
+  if (!TARGET_64BIT && <VEL>mode == DImode)
+    {
+      /* th.vext.x.v writes only XLEN bits.  Shift at VLMAX since the
+	 index can select any element.  */
+      machine_mode mode = <V_VLSI:MODE>mode;
+      rtx shifted = gen_reg_rtx (mode);
+      rtx shift_ops[] = {shifted, operands[1], force_reg (Pmode, GEN_INT (32))};
+      insn_code icode = code_for_pred_scalar (LSHIFTRT, mode);
+      riscv_vector::emit_vlmax_insn (icode, riscv_vector::BINARY_OP, shift_ops);
 
-(define_insn "*pred_th_extract<mode>"
+      /* The index can be a subreg of the destination.  Read it twice
+	 before writing either word of the result.  */
+      rtx lo = gen_reg_rtx (SImode);
+      rtx hi = gen_reg_rtx (SImode);
+      emit_insn (gen_pred_th_extract_trunc (mode, lo, operands[1], operands[2]));
+      emit_insn (gen_pred_th_extract_trunc (mode, hi, shifted, operands[2]));
+      emit_move_insn (gen_lowpart (SImode, operands[0]), lo);
+      emit_move_insn (gen_highpart (SImode, operands[0]), hi);
+      DONE;
+    }
+})
+
+(define_insn "*pred_th_extract<V_VLSI:mode><P:mode>"
   [(set (match_operand:<VEL> 0 "register_operand"   "=r")
   (unspec:<VEL>
     [(vec_select:<VEL>
        (match_operand:V_VLSI 1 "register_operand" "vr")
-       (parallel [(match_operand:DI 2 "register_operand" "r")]))
+       (parallel [(match_operand:P 2 "register_operand" "r")]))
      (reg:SI VTYPE_REGNUM)] UNSPEC_VPREDICATE))]
-  "TARGET_XTHEADVECTOR"
+  "TARGET_XTHEADVECTOR && (TARGET_64BIT || <VEL>mode != DImode)"
+  "vext.x.v\t%0,%1,%2"
+  [(set_attr "type" "vimovvx")
+   (set_attr "mode" "<V_VLSI:MODE>")])
+
+(define_insn "@pred_th_extract_trunc<mode>"
+  [(set (match_operand:SI 0 "register_operand" "=r")
+	(truncate:SI
+	  (unspec:<VEL>
+	    [(vec_select:<VEL>
+	       (match_operand:V_VLSI_D 1 "register_operand" "vr")
+	       (parallel [(match_operand:SI 2 "register_operand" "r")]))
+	     (reg:SI VTYPE_REGNUM)] UNSPEC_VPREDICATE)))]
+  "TARGET_XTHEADVECTOR && !TARGET_64BIT"
   "vext.x.v\t%0,%1,%2"
   [(set_attr "type" "vimovvx")
    (set_attr "mode" "<MODE>")])

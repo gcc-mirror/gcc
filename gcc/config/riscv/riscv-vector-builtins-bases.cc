@@ -2198,7 +2198,7 @@ public:
   rtx expand (function_expander &e) const override
   {
     gcc_assert (TARGET_XTHEADVECTOR);
-    return e.use_exact_insn (code_for_pred_th_extract (e.vector_mode ()));
+    return e.use_exact_insn (code_for_pred_th_extract (e.vector_mode (), Pmode));
   }
 };
 
