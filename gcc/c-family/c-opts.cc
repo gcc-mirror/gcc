@@ -29,6 +29,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "memmodel.h"
 #include "tm_p.h"		/* For C_COMMON_OVERRIDE_OPTIONS.  */
 #include "diagnostic.h"
+#include "diagnostics/file-cache.h"
 #include "c-pragma.h"
 #include "flags.h"
 #include "toplev.h"
@@ -535,6 +536,7 @@ c_common_handle_option (size_t scode, const char *arg, HOST_WIDE_INT value,
 
     case OPT_fpreprocessed:
       cpp_opts->preprocessed = value;
+      global_dc->get_file_cache ().set_preprocessed (value);
       break;
 
     case OPT_fdebug_cpp:

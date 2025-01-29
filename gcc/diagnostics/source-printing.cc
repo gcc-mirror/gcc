@@ -2199,9 +2199,9 @@ layout::calculate_x_offset_display ()
       return;
     }
 
-  const diagnostics::char_span line
-    = m_file_cache.get_source_line (m_exploc.file,
-				    m_exploc.line);
+  diagnostics::char_span line
+    = m_file_cache.get_source_line_maybe_preprocessed (m_exploc.file,
+						       m_exploc.line);
   if (!line)
     {
       /* Nothing to do, we couldn't find the source line.  */
@@ -3362,7 +3362,8 @@ source_line::source_line (diagnostics::file_cache &fc,
 			  const char *filename,
 			  int line)
 {
-  diagnostics::char_span span = fc.get_source_line (filename, line);
+  diagnostics::char_span span
+    = fc.get_source_line_maybe_preprocessed (filename, line);
   chars = span.get_buffer ();
   width = span.length ();
 }
@@ -3719,7 +3720,9 @@ layout_printer<TextOrHtml>::print_line (linenum_type row)
   typename TextOrHtml::auto_check_tag_nesting sentinel (m_text_or_html);
 
   diagnostics::char_span line
-    = m_layout.m_file_cache.get_source_line (m_layout.m_exploc.file, row);
+    = m_layout.m_file_cache.get_source_line_maybe_preprocessed
+	(m_layout.m_exploc.file, row);
+
   if (!line)
     return;
 

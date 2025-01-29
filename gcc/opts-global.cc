@@ -26,6 +26,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "tree.h"
 #include "tree-pass.h"
 #include "diagnostic.h"
+#include "diagnostics/file-cache.h"
 #include "opts.h"
 #include "flags.h"
 #include "langhooks.h"
@@ -231,6 +232,11 @@ read_cmdline_options (struct gcc_options *opts, struct gcc_options *opts_set,
 	  if (opts->x_main_input_filename == NULL)
 	    {
 	      opts->x_main_input_filename = decoded_options[i].arg;
+	      // remember original input filename in the file cache
+	      // because if a preprocessed file is compiled, this is
+	      // changed to the original source file name later
+	      dc->get_file_cache ().set_main_input_file_path
+		(opts->x_main_input_filename);
 	      opts->x_main_input_baselength
 		= base_of_path (opts->x_main_input_filename,
 				&opts->x_main_input_basename);

@@ -69,6 +69,10 @@ class char_span
    need to be in this header.  */
 class file_cache_slot;
 
+/* Forward decl of the linemarker cache used when reading source lines from
+   a preprocessed input file; its definition is private to file-cache.cc.  */
+struct linemarker_cache;
+
 /* A cache of source files for use when emitting diagnostics
    (and in a few places in the C/C++ frontends).
 
@@ -101,6 +105,10 @@ class file_cache
 
   char_span get_source_file_content (const char *file_path);
   char_span get_source_line (const char *file_path, int line);
+  char_span get_source_line_preprocessed (const char *source_name,
+					  const char *file_path, int line);
+  char_span get_source_line_maybe_preprocessed (const char *file_path,
+						int line);
   bool missing_trailing_newline_p (const char *file_path);
 
   void add_buffered_content (const char *file_path,
@@ -108,6 +116,13 @@ class file_cache
 			     size_t sz);
 
   void tune (size_t num_file_slots, size_t lines);
+
+  /* Configure reading of source lines from a preprocessed input file.  */
+  void set_preprocessed (bool preprocessed) { m_is_preprocessed = preprocessed; }
+  void set_main_input_file_path (const char *path)
+  {
+    m_main_input_file_path = path;
+  }
 
  private:
   file_cache_slot *evicted_cache_tab_entry (unsigned *highest_use_count);
@@ -118,6 +133,17 @@ class file_cache
   size_t m_num_file_slots;
   file_cache_slot *m_file_slots;
   input_context m_input_context;
+
+  /* Cache of linemarkers seen in the preprocessed input file, used to speed
+     up get_source_line_preprocessed.  */
+  linemarker_cache *m_linemarker_cache;
+
+  /* The original (preprocessed) input file to read source lines from when
+     m_is_preprocessed is true.  */
+  const char *m_main_input_file_path;
+
+  /* True if the input file is treated as preprocessed.  */
+  bool m_is_preprocessed;
 };
 
 } // namespace diagnostics
