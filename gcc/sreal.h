@@ -119,7 +119,7 @@ public:
     return min;
   }
 
-  /* Global minimum sreal can hold.  */
+  /* Global maximum sreal can hold.  */
   inline static sreal max ()
   {
     sreal max;
