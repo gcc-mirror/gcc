@@ -2747,14 +2747,16 @@ GOMP_OFFLOAD_interop (struct interop_obj_t *obj, int ord,
 
   if (action == gomp_interop_flag_destroy)
     {
-      if (obj->stream)
-	CUDA_CALL_ASSERT (cuStreamDestroy, obj->stream);
+      CUstream stream = (CUstream) obj->stream;
+      if (stream)
+	CUDA_CALL_ASSERT (cuStreamDestroy, stream);
       return;
     }
   if (action == gomp_interop_flag_use)
     {
-      if (obj->stream)
-	CUDA_CALL_ASSERT (cuStreamSynchronize, obj->stream);
+      CUstream stream = (CUstream) obj->stream;
+      if (stream)
+	CUDA_CALL_ASSERT (cuStreamSynchronize, stream);
       return;
     }
 
