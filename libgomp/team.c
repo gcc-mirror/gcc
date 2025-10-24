@@ -346,7 +346,7 @@ gomp_new_team (unsigned nthreads)
   team->work_shares[i].next_free = NULL;
 
   gomp_sem_init (&team->master_release, 0);
-  team->ordered_release = (void *) &team->implicit_task[nthreads];
+  team->ordered_release = (gomp_sem_t **) &team->implicit_task[nthreads];
   team->ordered_release[0] = &team->master_release;
 
   priority_queue_init (&team->task_queue);
