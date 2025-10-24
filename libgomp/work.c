@@ -206,7 +206,7 @@ gomp_work_share_start (size_t ordered)
 
   ws = thr->ts.work_share;
   thr->ts.last_work_share = ws;
-  ws = gomp_ptrlock_get (&ws->next_ws);
+  ws = (struct gomp_work_share *) gomp_ptrlock_get (&ws->next_ws);
   if (ws == NULL)
     {
       /* This thread encountered a new ws first.  */

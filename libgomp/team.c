@@ -1288,7 +1288,8 @@ gomp_team_end (void)
       struct gomp_work_share *ws = team->work_shares_to_free;
       do
 	{
-	  struct gomp_work_share *next_ws = gomp_ptrlock_get (&ws->next_ws);
+	  struct gomp_work_share *next_ws
+	    = (struct gomp_work_share *) gomp_ptrlock_get (&ws->next_ws);
 	  if (next_ws == NULL)
 	    gomp_ptrlock_set (&ws->next_ws, ws);
 	  gomp_fini_work_share (ws);
