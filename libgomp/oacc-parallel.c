@@ -111,7 +111,7 @@ GOACC_parallel_keyed (int flags_m, void (*fn) (void *),
   unsigned int i;
   struct splay_tree_key_s k;
   splay_tree_key tgt_fn_key;
-  void (*tgt_fn);
+  __typeof (fn) tgt_fn;
   int async = GOMP_ASYNC_SYNC;
   unsigned dims[GOMP_DIM_MAX];
   unsigned tag;
@@ -268,10 +268,10 @@ GOACC_parallel_keyed (int flags_m, void (*fn) (void *),
       if (tgt_fn_key == NULL)
 	gomp_fatal ("target function wasn't mapped");
 
-      tgt_fn = (void (*)) tgt_fn_key->tgt_offset;
+      tgt_fn = (__typeof (fn)) tgt_fn_key->tgt_offset;
     }
   else
-    tgt_fn = (void (*)) fn;
+    tgt_fn = fn;
 
   acc_event_info enter_exit_data_event_info;
   if (profiling_p)
