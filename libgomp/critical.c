@@ -64,7 +64,7 @@ GOMP_critical_name_start (void **pptr)
   /* Otherwise we have to be prepared to malloc storage.  */
   else
     {
-      plock = *pptr;
+      plock = (gomp_mutex_t *) *pptr;
 
       if (plock == NULL)
 	{
@@ -72,7 +72,8 @@ GOMP_critical_name_start (void **pptr)
 	  gomp_mutex_t *nlock = gomp_malloc (sizeof (gomp_mutex_t));
 	  gomp_mutex_init (nlock);
 
-	  plock = __sync_val_compare_and_swap (pptr, NULL, nlock);
+	  plock = (gomp_mutex_t *) __sync_val_compare_and_swap (pptr,
+								NULL, nlock);
 	  if (plock != NULL)
 	    {
 	      gomp_mutex_destroy (nlock);
@@ -82,7 +83,7 @@ GOMP_critical_name_start (void **pptr)
 	    plock = nlock;
 #else
 	  gomp_mutex_lock (&create_lock_lock);
-	  plock = *pptr;
+	  plock = (gomp_mutex_t *) *pptr;
 	  if (plock == NULL)
 	    {
 	      plock = gomp_malloc (sizeof (gomp_mutex_t));
@@ -110,7 +111,7 @@ GOMP_critical_name_end (void **pptr)
       && __alignof (gomp_mutex_t) <= sizeof (void *))
     plock = (gomp_mutex_t *)pptr;
   else
-    plock = *pptr;
+    plock = (gomp_mutex_t *) *pptr;
 
   gomp_mutex_unlock (plock);
 }
