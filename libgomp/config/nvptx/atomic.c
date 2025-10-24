@@ -10,7 +10,7 @@ unsigned __int128
 __sync_val_compare_and_swap_16 (volatile void *vptr, unsigned __int128 oldval,
 				unsigned __int128 newval)
 {
-  volatile __int128 *ptr = vptr;
+  volatile __int128 *ptr = (volatile __int128 *) vptr;
   __int128 expected = oldval;
   __atomic_compare_exchange_n (ptr, &expected, newval, false,
 			       MEMMODEL_SEQ_CST, MEMMODEL_SEQ_CST);
