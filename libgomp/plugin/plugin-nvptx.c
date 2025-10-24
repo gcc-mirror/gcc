@@ -164,7 +164,7 @@ static void notify_var (const char *, const char *);
 
 #define CUDA_CALL_ERET(ERET, FN, ...)		\
   do {						\
-    unsigned __r				\
+    CUresult __r				\
       = CUDA_CALL_PREFIX FN (__VA_ARGS__);	\
     if (__r != CUDA_SUCCESS)			\
       {						\
@@ -179,7 +179,7 @@ static void notify_var (const char *, const char *);
 
 #define CUDA_CALL_ASSERT(FN, ...)		\
   do {						\
-    unsigned __r				\
+    CUresult __r				\
       = CUDA_CALL_PREFIX FN (__VA_ARGS__);	\
     if (__r != CUDA_SUCCESS)			\
       {						\
