@@ -439,6 +439,8 @@ struct gcn_image_desc
 
 typedef enum {
   EF_AMDGPU_MACH_UNSUPPORTED = -1,
+  /* No generic ISA; see 'GENERIC NAME' in '[...]/gcn-devices.def'.  */
+  EF_AMDGPU_MACH_AMDGCN_NONE = 0,
 #define GCN_DEVICE(name, NAME, ELF, ...) \
   EF_AMDGPU_MACH_AMDGCN_ ## NAME = ELF,
 #include "../../gcc/config/gcn/gcn-devices.def"
@@ -1822,13 +1824,12 @@ static gcn_isa
 generic_isa_code (int isa) {
   switch(isa)
     {
-#define EF_AMDGPU_MACH_AMDGCN_NONE 0
 #define GCN_DEVICE(name, NAME, ELF, GCCISA, XNACK, SRAM, WAVE64, CUMODE, \
 		   VGPRS, CO, ARCH, GENERIC_ISA, ...) \
     case ELF: return EF_AMDGPU_MACH_AMDGCN_ ## GENERIC_ISA;
 #include "../../gcc/config/gcn/gcn-devices.def"
     }
-  return 0;
+  return EF_AMDGPU_MACH_AMDGCN_NONE;
 }
 
 /* CDNA2 devices have twice as many VGPRs compared to older devices.  */
