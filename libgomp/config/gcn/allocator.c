@@ -52,7 +52,7 @@ gcn_memspace_alloc (omp_memspace_handle_t memspace, size_t size)
 {
   if (memspace == omp_low_lat_mem_space || memspace == omp_cgroup_mem_space)
     {
-      char *shared_pool = FLAT_HEAP_PTR;
+      void *shared_pool = FLAT_HEAP_PTR;
 
       return __gcn_lowlat_alloc (shared_pool, size);
     }
@@ -69,7 +69,7 @@ gcn_memspace_calloc (omp_memspace_handle_t memspace, size_t size)
 {
   if (memspace == omp_low_lat_mem_space || memspace == omp_cgroup_mem_space)
     {
-      char *shared_pool = FLAT_HEAP_PTR;
+      void *shared_pool = FLAT_HEAP_PTR;
 
       return __gcn_lowlat_calloc (shared_pool, size);
     }
@@ -85,7 +85,7 @@ gcn_memspace_free (omp_memspace_handle_t memspace, void *addr, size_t size)
 {
   if (memspace == omp_low_lat_mem_space || memspace == omp_cgroup_mem_space)
     {
-      char *shared_pool = FLAT_HEAP_PTR;
+      void *shared_pool = FLAT_HEAP_PTR;
 
       __gcn_lowlat_free (shared_pool, addr, size);
     }
@@ -99,7 +99,7 @@ gcn_memspace_realloc (omp_memspace_handle_t memspace, void *addr,
 {
   if (memspace == omp_low_lat_mem_space || memspace == omp_cgroup_mem_space)
     {
-      char *shared_pool = FLAT_HEAP_PTR;
+      void *shared_pool = FLAT_HEAP_PTR;
 
       return __gcn_lowlat_realloc (shared_pool, addr, oldsize, size);
     }

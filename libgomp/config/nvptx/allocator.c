@@ -64,7 +64,7 @@ nvptx_memspace_alloc (omp_memspace_handle_t memspace, size_t size)
   /* Low-latency memory is not available before PTX 4.1.  */
   if (memspace == omp_low_lat_mem_space || memspace == omp_cgroup_mem_space)
     {
-      char *shared_pool;
+      void *shared_pool;
       asm ("cvta.shared.u64\t%0, __nvptx_lowlat_pool;" : "=r" (shared_pool));
 
       return __nvptx_lowlat_alloc (shared_pool, size);
@@ -85,7 +85,7 @@ nvptx_memspace_calloc (omp_memspace_handle_t memspace, size_t size)
   /* Low-latency memory is not available before PTX 4.1.  */
   if (memspace == omp_low_lat_mem_space || memspace == omp_cgroup_mem_space)
     {
-      char *shared_pool;
+      void *shared_pool;
       asm ("cvta.shared.u64\t%0, __nvptx_lowlat_pool;" : "=r" (shared_pool));
 
       return __nvptx_lowlat_calloc (shared_pool, size);
@@ -106,7 +106,7 @@ nvptx_memspace_free (omp_memspace_handle_t memspace, void *addr, size_t size)
   /* Low-latency memory is not available before PTX 4.1.  */
   if (memspace == omp_low_lat_mem_space || memspace == omp_cgroup_mem_space)
     {
-      char *shared_pool;
+      void *shared_pool;
       asm ("cvta.shared.u64\t%0, __nvptx_lowlat_pool;" : "=r" (shared_pool));
 
       __nvptx_lowlat_free (shared_pool, addr, size);
@@ -125,7 +125,7 @@ nvptx_memspace_realloc (omp_memspace_handle_t memspace, void *addr,
   /* Low-latency memory is not available before PTX 4.1.  */
   if (memspace == omp_low_lat_mem_space || memspace == omp_cgroup_mem_space)
     {
-      char *shared_pool;
+      void *shared_pool;
       asm ("cvta.shared.u64\t%0, __nvptx_lowlat_pool;" : "=r" (shared_pool));
 
       return __nvptx_lowlat_realloc (shared_pool, addr, oldsize, size);

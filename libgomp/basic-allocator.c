@@ -73,7 +73,7 @@ typedef struct {
 } heapdesc;
 
 void
-basic_alloc_init (char *heap, size_t limit)
+basic_alloc_init (void *heap, size_t limit)
 {
   if (heap == NULL)
     return;
@@ -84,13 +84,13 @@ basic_alloc_init (char *heap, size_t limit)
   root->size = limit - root->offset;
 
   /* And terminate the chain.  */
-  heapdesc *next = (heapdesc *) (heap + root->offset);
+  heapdesc *next = (heapdesc *) ((char *) heap + root->offset);
   next->offset = 0;
   next->size = 0;
 }
 
 static void *
-basic_alloc_alloc (char *heap, size_t size)
+basic_alloc_alloc (void *heap, size_t size)
 {
   if (heap == NULL)
     return NULL;
@@ -117,13 +117,13 @@ basic_alloc_alloc (char *heap, size_t size)
   /* Walk the free chain.  */
   heapdesc chunk = root;
   heapdesc *prev_chunkptr = NULL;
-  heapdesc *chunkptr = (heapdesc *) (heap + chunk.offset);
+  heapdesc *chunkptr = (heapdesc *) ((char *) heap + chunk.offset);
   heapdesc onward_chain = *chunkptr;
   while (chunk.size != 0 && (uint32_t) size > chunk.size)
     {
       chunk = onward_chain;
       prev_chunkptr = chunkptr;
-      chunkptr = (heapdesc *) (heap + chunk.offset);
+      chunkptr = (heapdesc *) ((char *) heap + chunk.offset);
       onward_chain = *chunkptr;
     }
 
@@ -137,7 +137,7 @@ basic_alloc_alloc (char *heap, size_t size)
       heapdesc stillfree = chunk;
       stillfree.offset += size;
       stillfree.size -= size;
-      heapdesc *stillfreeptr = (heapdesc *) (heap + stillfree.offset);
+      heapdesc *stillfreeptr = (heapdesc *) ((char *) heap + stillfree.offset);
 
       if (stillfree.size == 0)
 	/* The whole chunk was used.  */
@@ -161,12 +161,12 @@ basic_alloc_alloc (char *heap, size_t size)
 }
 
 static void *
-basic_alloc_calloc (char *heap, size_t size)
+basic_alloc_calloc (void *heap, size_t size)
 {
   /* Memory is allocated in N-byte granularity.  */
   size = ALIGN (size);
 
-  uint64_t *result = basic_alloc_alloc (heap, size);
+  uint64_t *result = (uint64_t *) basic_alloc_alloc (heap, size);
   if (result)
     /* Inline memset in which we know size is a multiple of 8.  */
     for (unsigned i = 0; i < (unsigned) size / 8; i++)
@@ -176,7 +176,7 @@ basic_alloc_calloc (char *heap, size_t size)
 }
 
 static void
-basic_alloc_free (char *heap, void *addr, size_t size)
+basic_alloc_free (void *heap, void *addr, size_t size)
 {
   /* Memory is allocated in N-byte granularity.  */
   size = ALIGN (size);
@@ -200,7 +200,7 @@ basic_alloc_free (char *heap, void *addr, size_t size)
   /* Walk the free chain to find where to insert a new entry.  */
   heapdesc chunk = root, prev_chunk = {0};
   heapdesc *prev_chunkptr = NULL, *prevprev_chunkptr = NULL;
-  heapdesc *chunkptr = (heapdesc *) (heap + chunk.offset);
+  heapdesc *chunkptr = (heapdesc *) ((char *) heap + chunk.offset);
   heapdesc onward_chain = *chunkptr;
   while (chunk.size != 0 && addr > (void *) chunkptr)
     {
@@ -208,7 +208,7 @@ basic_alloc_free (char *heap, void *addr, size_t size)
       chunk = onward_chain;
       prevprev_chunkptr = prev_chunkptr;
       prev_chunkptr = chunkptr;
-      chunkptr = (heapdesc *) (heap + chunk.offset);
+      chunkptr = (heapdesc *) ((char *) heap + chunk.offset);
       onward_chain = *chunkptr;
     }
 
@@ -232,7 +232,7 @@ basic_alloc_free (char *heap, void *addr, size_t size)
 	  /* Free chunk precedes.  */
 	  newfreechunk.offset = prev_chunk.offset;
 	  newfreechunk.size += prev_chunk.size;
-	  addr = heap + prev_chunk.offset;
+	  addr = (char *) heap + prev_chunk.offset;
 	  prev_chunkptr = prevprev_chunkptr;
 	}
     }
@@ -251,7 +251,7 @@ basic_alloc_free (char *heap, void *addr, size_t size)
 }
 
 static void *
-basic_alloc_realloc (char *heap, void *addr, size_t oldsize,
+basic_alloc_realloc (void *heap, void *addr, size_t oldsize,
 				      size_t size)
 {
   /* Memory is allocated in N-byte granularity.  */
@@ -280,13 +280,13 @@ basic_alloc_realloc (char *heap, void *addr, size_t oldsize,
   /* Walk the free chain.  */
   heapdesc chunk = root;
   heapdesc *prev_chunkptr = NULL;
-  heapdesc *chunkptr = (heapdesc *) (heap + chunk.offset);
+  heapdesc *chunkptr = (heapdesc *) ((char *) heap + chunk.offset);
   heapdesc onward_chain = *chunkptr;
   while (chunk.size != 0 && (void *) chunkptr < addr)
     {
       chunk = onward_chain;
       prev_chunkptr = chunkptr;
-      chunkptr = (heapdesc *) (heap + chunk.offset);
+      chunkptr = (heapdesc *) ((char *) heap + chunk.offset);
       onward_chain = *chunkptr;
     }
 
@@ -297,11 +297,11 @@ basic_alloc_realloc (char *heap, void *addr, size_t oldsize,
 	 shrink an allocation in place.  */
       result = addr;
 
-      heapdesc *nowfreeptr = (heapdesc *) (addr + size);
+      heapdesc *nowfreeptr = (heapdesc *) ((char *) addr + size);
 
       /* Update the free chain.  */
       heapdesc nowfree;
-      nowfree.offset = (char *) nowfreeptr - heap;
+      nowfree.offset = (uintptr_t) nowfreeptr - (uintptr_t) heap;
       nowfree.size = oldsize - size;
 
       if (nowfree.offset + size == chunk.offset)
@@ -334,7 +334,7 @@ basic_alloc_realloc (char *heap, void *addr, size_t oldsize,
       heapdesc stillfree = chunk;
       stillfree.offset += delta;
       stillfree.size -= delta;
-      heapdesc *stillfreeptr = (heapdesc *) (heap + stillfree.offset);
+      heapdesc *stillfreeptr = (heapdesc *) ((char *) heap + stillfree.offset);
 
       if (stillfree.size == 0)
 	/* The whole chunk was used.  */
@@ -367,7 +367,7 @@ basic_alloc_realloc (char *heap, void *addr, size_t oldsize,
       if (result != NULL)
 	{
 	  /* Inline memcpy in which we know oldsize is a multiple of 8.  */
-	  uint64_t *from = addr, *to = result;
+	  uint64_t *from = (uint64_t *) addr, *to = (uint64_t *) result;
 	  for (unsigned i = 0; i < (unsigned) oldsize / 8; i++)
 	    to[i] = from[i];
 
