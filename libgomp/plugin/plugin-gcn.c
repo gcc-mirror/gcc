@@ -1997,7 +1997,7 @@ allocate_session_kernargs (struct gomp_offload_session *session,
 	GOMP_PLUGIN_fatal ("Could not allocate cache node for kernel arguments");
     }
 
-  return session->kernarg_cache_node->allocation;
+  return (struct kernargs *) session->kernarg_cache_node->allocation;
 }
 
 void **
@@ -2562,7 +2562,8 @@ run_kernel (struct gomp_offload_session *session,
 					     packet->grid_size_x,
 					     kla->wdims[0]);
 
-  struct kernargs *kernargs = session->kernarg_cache_node->allocation;
+  struct kernargs *kernargs
+    = (struct kernargs *) session->kernarg_cache_node->allocation;
   packet->kernarg_address = kernargs;
 
   if (kla->ndim >= 2)
