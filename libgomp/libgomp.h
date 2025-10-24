@@ -506,7 +506,7 @@ struct gomp_team_state
 
 struct target_mem_desc;
 
-enum gomp_icvs
+enum gomp_icvs : uint8_t
 {
    GOMP_ICV_NTEAMS = 1,
    GOMP_ICV_SCHEDULE = 2,

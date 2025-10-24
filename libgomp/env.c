@@ -1669,7 +1669,7 @@ static const struct envvar
 {
   const char *name;
   int name_len;
-  uint8_t flag_vars[3];
+  enum gomp_icvs flag_vars[3];
   uint8_t flag;
   bool (*parse_func) (const char *, const char *, void *const[]);
 } envvars[] = {
@@ -1734,7 +1734,7 @@ static const struct envvar
 
 static const struct host_envvar
 {
-  unsigned char flag_var;
+  enum gomp_icvs flag_var;
   void *dest[3];
   int type_code;
 } host_envvars[] = {
