@@ -251,7 +251,7 @@ struct omp_allocator_data
      this field unconditionally when offload is enabled.  */
   #if defined(LIBGOMP_USE_MEMKIND) || defined(LIBGOMP_USE_LIBNUMA) ||	\
     defined(LIBGOMP_OFFLOAD_HOST) || defined(LIBGOMP_OFFLOADED_ONLY)
-  unsigned int memkind : 8;
+  enum gomp_numa_memkind_kind memkind : 8;
 #endif
   /* Note: we now require __sync builtins for offload host/accelerator,
      checked during configuration. This lock should never be enabled
