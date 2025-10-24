@@ -435,9 +435,7 @@ struct gcn_image_desc
   const unsigned global_variable_count;
 };
 
-/* Enum values corresponding to the the ELF architecture codes.
-   Only 'special' values are actually referenced in this file, but having them
-   all may aid debugging.  */
+/* Enum values corresponding to the the ELF architecture codes.  */
 
 typedef enum {
   EF_AMDGPU_MACH_UNSUPPORTED = -1,
@@ -1810,8 +1808,8 @@ isa_name (int isa) {
 
 static gcn_isa
 isa_code(const char *isa) {
-#define GCN_DEVICE(name, NAME, ELF, ...) \
-  if (!strcmp (isa, #name)) return ELF;
+#define GCN_DEVICE(name, NAME, ...) \
+  if (!strcmp (isa, #name)) return EF_AMDGPU_MACH_AMDGCN_ ## NAME;
 #include "../../gcc/config/gcn/gcn-devices.def"
 
   return EF_AMDGPU_MACH_UNSUPPORTED;
