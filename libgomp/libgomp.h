@@ -1146,7 +1146,8 @@ extern void gomp_display_string (char *, size_t, size_t *, const char *,
 #ifdef LIBGOMP_USE_PTHREADS
 typedef pthread_t gomp_thread_handle;
 #else
-typedef struct {} gomp_thread_handle;
+/* Placeholder; not meaningful for '!LIBGOMP_USE_PTHREADS'.  */
+typedef int gomp_thread_handle;
 #endif
 extern size_t gomp_display_affinity (char *, size_t, const char *,
 				     gomp_thread_handle,
@@ -1814,7 +1815,7 @@ gomp_thread_to_pthread_t (struct gomp_thread *thr)
 static inline gomp_thread_handle
 gomp_thread_self (void)
 {
-  return (gomp_thread_handle) {};
+  return 0;
 }
 
 static inline gomp_thread_handle
