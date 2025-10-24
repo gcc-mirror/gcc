@@ -2505,7 +2505,8 @@ initialize_env (void)
       const char *env = getenv ("OMP_NESTED");
 
       /* OMP_NESTED is deprecated in OpenMP 5.0.  */
-      if (parse_boolean ("OMP_NESTED", env, (void *[]) {&nested}))
+      void *const nested_params[] = {&nested};
+      if (parse_boolean ("OMP_NESTED", env, nested_params))
 	gomp_global_icv.max_active_levels_var
 	  = nested ? gomp_supported_active_levels : 1;
       else if (gomp_nthreads_var_list_len > 1 || gomp_bind_var_list_len > 1)
@@ -2591,10 +2592,12 @@ initialize_env (void)
   if (!(none != NULL && gomp_get_icv_flag (none->flags, GOMP_ICV_STACKSIZE)))
     {
       const char *env = getenv ("GOMP_STACKSIZE");
-      if (env != NULL
-	  && parse_stacksize ("GOMP_STACKSIZE", env,
-			      (void *[]) {&none->icvs.stacksize}))
-	gomp_set_icv_flag (&none->flags, GOMP_ICV_STACKSIZE);
+      if (env != NULL)
+	{
+	  void *const stacksize_params[] = {&none->icvs.stacksize};
+	  if (parse_stacksize ("GOMP_STACKSIZE", env, stacksize_params))
+	    gomp_set_icv_flag (&none->flags, GOMP_ICV_STACKSIZE);
+	}
     }
   if (none != NULL && gomp_get_icv_flag (none->flags, GOMP_ICV_STACKSIZE))
     stacksize = none->icvs.stacksize;
@@ -2634,8 +2637,8 @@ initialize_env (void)
 
   /* OpenACC.  */
 
-  if (!parse_int ("ACC_DEVICE_NUM", getenv ("ACC_DEVICE_NUM"),
-		  (void *[]) {&goacc_device_num, (void *) true}))
+  void *const adn_params[] = {&goacc_device_num, (void *) true};
+  if (!parse_int ("ACC_DEVICE_NUM", getenv ("ACC_DEVICE_NUM"), adn_params))
     goacc_device_num = 0;
 
   parse_acc_device_type ();

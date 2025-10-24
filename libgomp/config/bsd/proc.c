@@ -49,7 +49,8 @@ get_num_procs (void)
 #elif defined HW_NCPU
   int ncpus = 1;
   size_t len = sizeof(ncpus);
-  sysctl((int[2]) {CTL_HW, HW_NCPU}, 2, &ncpus, &len, NULL, 0);
+  int mib[] = {CTL_HW, HW_NCPU};
+  sysctl (mib, 2, &ncpus, &len, NULL, 0);
   return ncpus;
 #else
   return 0;
