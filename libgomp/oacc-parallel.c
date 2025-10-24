@@ -645,7 +645,8 @@ GOACC_update (int flags_m, size_t mapnum,
       va_end (ap);
     }
 
-  bool update_device = false;
+  bool update_device;
+  update_device = false;
   for (i = 0; i < mapnum; ++i)
     {
       unsigned char kind = kinds[i] & 0xff;
