@@ -585,7 +585,7 @@ _goacc_profiling_setup_p (struct goacc_thread *thr,
 
   /* Fill in some defaults.  */
 
-  prof_info->event_type = -1; /* Must be set later.  */
+  prof_info->event_type = (acc_event_t) -1; /* Must be set later.  */
   prof_info->valid_bytes = _ACC_PROF_INFO_VALID_BYTES;
   prof_info->version = _ACC_PROF_INFO_VERSION;
   if (thr->dev)
