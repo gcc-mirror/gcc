@@ -3087,7 +3087,7 @@ GOMP_OFFLOAD_run (struct gomp_offload_session *session, void *tgt_fn, void **arg
       else if (id == GOMP_TARGET_ARG_THREAD_LIMIT)
 	threads = val;
     }
-  nvptx_adjust_launch_bounds (tgt_fn, ptx_dev, &teams, &threads);
+  nvptx_adjust_launch_bounds (tgt_fn_desc, ptx_dev, &teams, &threads);
 
   bool reverse_offload = ptx_dev->rev_data != NULL;
   struct goacc_asyncqueue *reverse_offload_aq = NULL;
