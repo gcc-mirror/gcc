@@ -106,7 +106,8 @@ gomp_init_team_state (struct gomp_team_state *ts, struct gomp_team *team,
 static void *
 gomp_thread_start (void *xdata)
 {
-  struct gomp_thread_start_data *data = xdata;
+  struct gomp_thread_start_data *data
+    = (struct gomp_thread_start_data *) xdata;
   struct gomp_thread *thr;
   struct gomp_thread_pool *pool;
   void (*local_fn) (void *);
