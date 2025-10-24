@@ -501,7 +501,7 @@ goacc_new_thread (void)
 static void
 goacc_destroy_thread (void *data)
 {
-  struct goacc_thread *thr = data, *walk, *prev;
+  struct goacc_thread *thr = (struct goacc_thread *) data, *walk, *prev;
 
   gomp_mutex_lock (&goacc_thread_lock);
 

@@ -101,7 +101,7 @@ extern pthread_key_t goacc_tls_key;
 static inline struct goacc_thread *
 goacc_thread (void)
 {
-  return pthread_getspecific (goacc_tls_key);
+  return (struct goacc_thread *) pthread_getspecific (goacc_tls_key);
 }
 #endif
 
