@@ -91,8 +91,8 @@ lookup_goacc_asyncqueue (struct goacc_thread *thr, bool create, int async)
     {
       int diff = async + 1 - dev->openacc.async.nasyncqueue;
       dev->openacc.async.asyncqueue
-	= gomp_realloc (dev->openacc.async.asyncqueue,
-			sizeof (goacc_aq) * (async + 1));
+	= (struct goacc_asyncqueue **) gomp_realloc
+	(dev->openacc.async.asyncqueue, sizeof (goacc_aq) * (async + 1));
       memset (dev->openacc.async.asyncqueue + dev->openacc.async.nasyncqueue,
 	      0, sizeof (goacc_aq) * diff);
       dev->openacc.async.nasyncqueue = async + 1;
@@ -110,7 +110,8 @@ lookup_goacc_asyncqueue (struct goacc_thread *thr, bool create, int async)
 	}
       
       /* Link new async queue into active list.  */
-      goacc_aq_list n = gomp_malloc (sizeof (struct goacc_asyncqueue_list));
+      goacc_aq_list n
+	= (goacc_aq_list) gomp_malloc (sizeof (struct goacc_asyncqueue_list));
       n->aq = dev->openacc.async.asyncqueue[async];
       n->next = dev->openacc.async.active;
       dev->openacc.async.active = n;

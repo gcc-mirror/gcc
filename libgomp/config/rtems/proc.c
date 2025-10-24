@@ -42,7 +42,7 @@ allocate_thread_pool_reservoirs (void)
 {
   struct gomp_thread_pool_reservoir **reservoirs;
   size_t size = _Sched_Count () * sizeof (*reservoirs);
-  reservoirs = gomp_malloc (size);
+  reservoirs = (struct gomp_thread_pool_reservoir **) gomp_malloc (size);
   gomp_thread_pool_reservoirs = reservoirs;
   memset (reservoirs, 0, size);
 }
@@ -60,7 +60,7 @@ allocate_thread_pool_reservoir (unsigned long count, unsigned long priority,
   if (res != NULL)
     gomp_fatal ("Multiple thread pool reservoir initialization");
   size = sizeof (*res) + count * (sizeof(pools) + sizeof(*pools));
-  pools = gomp_malloc (size);
+  pools = (struct gomp_thread_pool *) gomp_malloc (size);
   memset (pools, 0, size);
   res = (struct gomp_thread_pool_reservoir *) (pools + count);
   res->index = count;

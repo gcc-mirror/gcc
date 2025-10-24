@@ -72,7 +72,7 @@ struct gomp_simple_alloc_context {
 gomp_simple_alloc_ctx_p
 gomp_simple_alloc_init_context ()
 {
-  return calloc (1, sizeof (struct gomp_simple_alloc_context));
+  return (gomp_simple_alloc_ctx_p) calloc (1, sizeof (struct gomp_simple_alloc_context));
 }
 
 /* Coalesce contiguous free space into one entry.  This considers the entries
@@ -123,7 +123,8 @@ gomp_simple_alloc_register_memory (gomp_simple_alloc_ctx_p ctx, void *base,
   gomp_mutex_lock (&ctx->lock);
 
   simple_alloc_splay_tree_node node;
-  node = malloc (sizeof (struct simple_alloc_splay_tree_node_s));
+  node = (simple_alloc_splay_tree_node) malloc
+    (sizeof (struct simple_alloc_splay_tree_node_s));
   node->key.base = base;
   node->key.size = size;
   node->left = NULL;
@@ -190,7 +191,8 @@ gomp_simple_alloc (gomp_simple_alloc_ctx_p ctx, size_t size)
     {
       /* Allocation successful.  */
       result = freenode->key.base;
-      simple_alloc_splay_tree_node allocnode = malloc (sizeof (*allocnode));
+      simple_alloc_splay_tree_node allocnode
+	= (simple_alloc_splay_tree_node) malloc (sizeof (*allocnode));
       allocnode->key.base = result;
       allocnode->key.size = size;
       allocnode->left = NULL;
@@ -265,7 +267,8 @@ gomp_simple_realloc (gomp_simple_alloc_ctx_p ctx, void *addr, size_t newsize)
   else if (newsize < found->size)
     {
       /* We're reducing the allocation size.  */
-      simple_alloc_splay_tree_node newfree = malloc (sizeof (*newfree));
+      simple_alloc_splay_tree_node newfree
+	= (simple_alloc_splay_tree_node) malloc (sizeof (*newfree));
       newfree->key.base = found->base + newsize;
       newfree->key.size = found->size - newsize;
       newfree->left = NULL;

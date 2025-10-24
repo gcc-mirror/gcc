@@ -98,7 +98,8 @@ alloc_cache_add_taken_node (struct alloc_cache *cache,
 			    void *allocation,
 			    size_t size)
 {
-  struct alloc_cache_node *new_node = malloc (sizeof (*new_node));
+  struct alloc_cache_node *new_node
+    = (struct alloc_cache_node *) malloc (sizeof (*new_node));
 
   if (!new_node)
     return NULL;

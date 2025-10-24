@@ -128,7 +128,7 @@ GOMP_sections2_start (unsigned count, uintptr_t *reductions, void **mem)
 			- INLINE_ORDERED_TEAM_IDS_OFF))
 	    *mem
 	      = (void *) (thr->ts.work_share->ordered_team_ids
-			  = gomp_malloc_cleared (size));
+			  = (unsigned *) gomp_malloc_cleared (size));
 	  else
 	    *mem = memset (((char *) thr->ts.work_share)
 			   + INLINE_ORDERED_TEAM_IDS_OFF, '\0', size);

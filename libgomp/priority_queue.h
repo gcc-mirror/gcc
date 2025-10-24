@@ -306,7 +306,7 @@ priority_tree_insert (enum priority_queue_type type,
 	 tree.  */
       if (head->l.tasks != NULL)
 	{
-	  prio_splay_tree_node k = gomp_malloc (sizeof (*k));
+	  prio_splay_tree_node k = (prio_splay_tree_node) gomp_malloc (sizeof (*k));
 	  k->left = NULL;
 	  k->right = NULL;
 	  k->key.l.priority = 0;
@@ -320,7 +320,7 @@ priority_tree_insert (enum priority_queue_type type,
     = priority_queue_lookup_priority (head, priority);
   if (!list)
     {
-      prio_splay_tree_node k = gomp_malloc (sizeof (*k));
+      prio_splay_tree_node k = (prio_splay_tree_node) gomp_malloc (sizeof (*k));
       k->left = NULL;
       k->right = NULL;
       k->key.l.priority = priority;

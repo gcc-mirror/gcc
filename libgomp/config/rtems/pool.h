@@ -62,7 +62,8 @@ gomp_get_thread_pool_reservoir (void)
   if (res == NULL && gomp_thread_pool_reservoirs != NULL)
     {
       struct gomp_thread *thr = gomp_thread ();
-      thr->thread_pool = gomp_malloc_cleared (sizeof (*thr->thread_pool));
+      thr->thread_pool = (struct gomp_thread_pool *) gomp_malloc_cleared
+	(sizeof (*thr->thread_pool));
       res = gomp_thread_pool_reservoirs[_Sched_Index ()];
       gomp_tls_rtems_data.thread_pool_reservoir = res;
     }
@@ -76,7 +77,7 @@ gomp_get_own_thread_pool (struct gomp_thread *thr, unsigned nthreads)
   struct gomp_thread_pool *pool = thr->thread_pool;
   if (__builtin_expect (pool == NULL, 0))
     {
-      pool = gomp_malloc_cleared (sizeof (*pool));
+      pool = (struct gomp_thread_pool *) gomp_malloc_cleared (sizeof (*pool));
       pool->threads_busy = nthreads;
       thr->thread_pool = pool;
     }

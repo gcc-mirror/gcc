@@ -55,9 +55,9 @@ gomp_set_affinity_format (const char *format, size_t len)
     {
       char *p;
       if (gomp_affinity_format_len)
-	p = gomp_realloc (gomp_affinity_format_var, len + 1);
+	p = (char *) gomp_realloc (gomp_affinity_format_var, len + 1);
       else
-	p = gomp_malloc (len + 1);
+	p = (char *) gomp_malloc (len + 1);
       memcpy (p, format, len);
       gomp_affinity_format_var = p;
       gomp_affinity_format_len = len + 1;
@@ -217,9 +217,9 @@ gomp_display_hostname (char *buffer, size_t size, size_t *ret,
 	  break;
 	len = len * 2;
 	if (len == 512)
-	  b = gomp_malloc (len);
+	  b = (char *) gomp_malloc (len);
 	else
-	  b = gomp_realloc (b, len);
+	  b = (char *) gomp_realloc (b, len);
       }
     while (1);
     if (b != buf)
@@ -468,7 +468,7 @@ omp_display_affinity (const char *format)
       gomp_print_string (buf, ret + 1);
       return;
     }
-  b = gomp_malloc (ret + 1);
+  b = (char *) gomp_malloc (ret + 1);
   ialias_call (omp_capture_affinity) (b, ret + 1, format);
   b[ret] = '\n';
   gomp_print_string (b, ret + 1);
@@ -489,7 +489,7 @@ gomp_display_affinity_thread (gomp_thread_handle handle,
       gomp_print_string (buf, ret + 1);
       return;
     }
-  b = gomp_malloc (ret + 1);
+  b = (char *) gomp_malloc (ret + 1);
   gomp_display_affinity (b, ret + 1, gomp_affinity_format_var,
   			 handle, ts, place);
   b[ret] = '\n';

@@ -384,8 +384,8 @@ nvptx_init (void)
 	    cuda_driver_version / 1000, cuda_driver_version % 1000 / 10);
 
   CUDA_CALL (cuDeviceGetCount, &ndevs);
-  ptx_devices = GOMP_PLUGIN_malloc_cleared (sizeof (struct ptx_device *)
-					    * ndevs);
+  ptx_devices = (struct ptx_device **) GOMP_PLUGIN_malloc_cleared
+    (sizeof (struct ptx_device *) * ndevs);
 
   return true;
 }
@@ -448,7 +448,8 @@ nvptx_open_device (int n)
 
   CUDA_CALL_ERET (NULL, cuDeviceGet, &dev, n);
 
-  ptx_dev = GOMP_PLUGIN_malloc (sizeof (struct ptx_device));
+  ptx_dev
+    = (struct ptx_device *) GOMP_PLUGIN_malloc (sizeof (struct ptx_device));
 
   ptx_dev->ord = n;
   ptx_dev->dev = dev;
@@ -1184,8 +1185,8 @@ nvptx_free (void *p, struct ptx_device *ptx_dev)
 	 where all CUDA calls are not allowed (see cuStreamAddCallback
 	 documentation for description). Arrange to free this piece of device
 	 memory later.  */
-      struct ptx_free_block *n
-	= GOMP_PLUGIN_malloc (sizeof (struct ptx_free_block));
+      struct ptx_free_block *n = (struct ptx_free_block *) GOMP_PLUGIN_malloc
+	(sizeof (struct ptx_free_block));
       n->ptr = p;
       pthread_mutex_lock (&ptx_dev->free_blocks_lock);
       n->next = ptx_dev->free_blocks;
@@ -1549,7 +1550,7 @@ nvptx_do_global_cdtors (CUmodule module, struct ptx_device *ptx_dev,
       const char *mgomp_suffix = "__mgomp";
       size_t mgomp_suffix_len = strlen (mgomp_suffix);
       funcname_mgomp
-	= GOMP_PLUGIN_malloc (funcname_len + mgomp_suffix_len + 1);
+	= (char *) GOMP_PLUGIN_malloc (funcname_len + mgomp_suffix_len + 1);
       memcpy (funcname_mgomp, funcname, funcname_len);
       memcpy (funcname_mgomp + funcname_len,
 	      mgomp_suffix, mgomp_suffix_len + 1);
@@ -1663,14 +1664,15 @@ GOMP_OFFLOAD_load_image (int ord, unsigned version, const void *target_data,
   /* Currently, other_entries contains only the struct of ICVs.  */
   other_entries = 1;
 
-  targ_tbl = GOMP_PLUGIN_malloc (sizeof (struct addr_pair)
-				 * (fn_entries + var_entries + other_entries));
-  targ_fns = GOMP_PLUGIN_malloc (sizeof (struct targ_fn_descriptor)
-				 * fn_entries);
+  targ_tbl = (struct addr_pair *) GOMP_PLUGIN_malloc
+    (sizeof (struct addr_pair) * (fn_entries + var_entries + other_entries));
+  targ_fns = (struct targ_fn_descriptor *) GOMP_PLUGIN_malloc
+    (sizeof (struct targ_fn_descriptor) * fn_entries);
 
   *target_table = targ_tbl;
 
-  new_image = GOMP_PLUGIN_malloc (sizeof (struct ptx_image_data));
+  new_image = (struct ptx_image_data *) GOMP_PLUGIN_malloc
+    (sizeof (struct ptx_image_data));
   new_image->target_data = target_data;
   new_image->module = module;
   new_image->fns = targ_fns;
@@ -1821,7 +1823,8 @@ GOMP_OFFLOAD_load_image (int ord, unsigned version, const void *target_data,
       if (r != CUDA_SUCCESS)
 	GOMP_PLUGIN_fatal ("cuModuleGetGlobal error: %s", cuda_error (r));
       assert (bytes == sizeof (uint64_t) * fn_entries);
-      *rev_fn_table = GOMP_PLUGIN_malloc (sizeof (uint64_t) * fn_entries);
+      *rev_fn_table
+	= (uint64_t *) GOMP_PLUGIN_malloc (sizeof (uint64_t) * fn_entries);
       r = CUDA_CALL_NOCHECK (cuMemcpyDtoH, *rev_fn_table, var, bytes);
       if (r != CUDA_SUCCESS)
 	GOMP_PLUGIN_fatal ("cuMemcpyDtoH error: %s", cuda_error (r));
@@ -2100,8 +2103,8 @@ void *
 GOMP_OFFLOAD_openacc_create_thread_data (int ord)
 {
   struct ptx_device *ptx_dev;
-  struct nvptx_thread *nvthd
-    = GOMP_PLUGIN_malloc (sizeof (struct nvptx_thread));
+  struct nvptx_thread *nvthd = (struct nvptx_thread *) GOMP_PLUGIN_malloc
+    (sizeof (struct nvptx_thread));
   CUcontext thd_ctx;
 
   ptx_dev = ptx_devices[ord];
@@ -2165,8 +2168,8 @@ nvptx_goacc_asyncqueue_construct (unsigned int flags)
   CUstream stream = NULL;
   CUDA_CALL_ERET (NULL, cuStreamCreate, &stream, flags);
 
-  struct goacc_asyncqueue *aq
-    = GOMP_PLUGIN_malloc (sizeof (struct goacc_asyncqueue));
+  struct goacc_asyncqueue *aq = (struct goacc_asyncqueue *) GOMP_PLUGIN_malloc
+    (sizeof (struct goacc_asyncqueue));
   aq->cuda_stream = stream;
   return aq;
 }
@@ -2243,7 +2246,8 @@ GOMP_OFFLOAD_openacc_async_queue_callback (struct goacc_asyncqueue *aq,
 					   void (*callback_fn)(void *),
 					   void *userptr)
 {
-  struct nvptx_callback *b = GOMP_PLUGIN_malloc (sizeof (*b));
+  struct nvptx_callback *b
+    = (struct nvptx_callback *) GOMP_PLUGIN_malloc (sizeof (*b));
   b->fn = callback_fn;
   b->ptr = userptr;
   b->aq = aq;

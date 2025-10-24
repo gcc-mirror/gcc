@@ -103,7 +103,7 @@ retry:
   /* Create mapping array between the node number and contiguous
      n-th online node count. */
   num_remap = 8;
-  remap = malloc (sizeof (*remap) * num_remap);
+  remap = (unsigned *) malloc (sizeof (*remap) * num_remap);
   if (!remap)
     goto fail;
   for (int i = 0; i < num_remap; i++)
@@ -130,7 +130,7 @@ retry:
       if (num_remap <= nlast)
 	{
 	  int n = nlast > 2 * num_remap ? nlast + 1 : num_remap * 2;
-	  remap = realloc (remap, sizeof (*remap) * n);
+	  remap = (unsigned *) realloc (remap, sizeof (*remap) * n);
 	  if (!remap || n <= nlast)
 	    goto fail;
 	  for (int i = num_remap; i < n; i++)

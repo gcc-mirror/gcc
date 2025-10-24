@@ -96,15 +96,18 @@ gomp_gcn_enter_kernel (void)
 			 queue_ptr->group_segment_size - GCN_LOWLAT_HEAP);
 
       /* Allocate and initialize the team-local-storage data.  */
-      struct gomp_thread *thrs = team_malloc_cleared (sizeof (*thrs)
+      struct gomp_thread *thrs
+	= (struct gomp_thread *) team_malloc_cleared (sizeof (*thrs)
 						      * numthreads);
       set_gcn_thrs (thrs);
 
       /* Allocate and initialize a pool of threads in the team.
          The threads are already running, of course, we just need to manage
          the communication between them.  */
-      struct gomp_thread_pool *pool = team_malloc (sizeof (*pool));
-      pool->threads = team_malloc (sizeof (void *) * numthreads);
+      struct gomp_thread_pool *pool
+	= (struct gomp_thread_pool *) team_malloc (sizeof (*pool));
+      pool->threads
+	= (struct gomp_thread **) team_malloc (sizeof (void *) * numthreads);
       for (int tid = 0; tid < numthreads; tid++)
 	pool->threads[tid] = &thrs[tid];
       pool->threads_size = numthreads;

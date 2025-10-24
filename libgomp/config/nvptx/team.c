@@ -75,7 +75,8 @@ gomp_nvptx_main (void (*fn) (void *), void *fn_data)
       gomp_global_icv.dyn_var = true;
 
       __gomp_team_num = 0;
-      nvptx_thrs = alloca (ntids * sizeof (*nvptx_thrs));
+      nvptx_thrs
+	= (struct gomp_thread *) alloca (ntids * sizeof (*nvptx_thrs));
       memset (nvptx_thrs, 0, ntids * sizeof (*nvptx_thrs));
 
       /* Initialize indirect function support for older libgomp.  */
@@ -96,8 +97,10 @@ gomp_nvptx_main (void (*fn) (void *), void *fn_data)
 #endif
 
       /* Initialize the thread pool.  */
-      struct gomp_thread_pool *pool = alloca (sizeof (*pool));
-      pool->threads = alloca (ntids * sizeof (*pool->threads));
+      struct gomp_thread_pool *pool
+	= (struct gomp_thread_pool *) alloca (sizeof (*pool));
+      pool->threads
+	= (struct gomp_thread **) alloca (ntids * sizeof (*pool->threads));
       for (tid = 0; tid < ntids; tid++)
 	pool->threads[tid] = nvptx_thrs + tid;
       pool->threads_size = ntids;

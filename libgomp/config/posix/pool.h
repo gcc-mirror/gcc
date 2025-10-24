@@ -39,7 +39,7 @@ gomp_get_thread_pool (struct gomp_thread *thr, unsigned nthreads)
   struct gomp_thread_pool *pool = thr->thread_pool;
   if (__builtin_expect (pool == NULL, 0))
     {
-      pool = gomp_malloc (sizeof (*pool));
+      pool = (struct gomp_thread_pool *) gomp_malloc (sizeof (*pool));
       pool->threads = NULL;
       pool->threads_size = 0;
       pool->threads_used = 0;

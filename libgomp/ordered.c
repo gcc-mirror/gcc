@@ -276,7 +276,8 @@ gomp_doacross_init (unsigned ncounts, long *counts, long chunk_size,
 	ws->doacross = NULL;
       else
 	{
-	  doacross = gomp_malloc_cleared (sizeof (*doacross) + extra);
+	  doacross = (struct gomp_doacross_work_share *) gomp_malloc_cleared
+	    (sizeof (*doacross) + extra);
 	  doacross->extra = (void *) (doacross + 1);
 	  ws->doacross = doacross;
 	}
@@ -325,8 +326,8 @@ gomp_doacross_init (unsigned ncounts, long *counts, long chunk_size,
     }
   elt_sz = (elt_sz + 63) & ~63UL;
 
-  doacross = gomp_malloc (sizeof (*doacross) + 63 + num_ents * elt_sz
-			  + shift_sz + extra);
+  doacross = (struct gomp_doacross_work_share *) gomp_malloc
+    (sizeof (*doacross) + 63 + num_ents * elt_sz + shift_sz + extra);
   doacross->chunk_size = chunk_size;
   doacross->elt_sz = elt_sz;
   doacross->ncounts = ncounts;
@@ -526,7 +527,8 @@ gomp_doacross_ull_init (unsigned ncounts, gomp_ull *counts,
 	ws->doacross = NULL;
       else
 	{
-	  doacross = gomp_malloc_cleared (sizeof (*doacross) + extra);
+	  doacross = (struct gomp_doacross_work_share *) gomp_malloc_cleared
+	    (sizeof (*doacross) + extra);
 	  doacross->extra = (void *) (doacross + 1);
 	  ws->doacross = doacross;
 	}
@@ -580,8 +582,8 @@ gomp_doacross_ull_init (unsigned ncounts, gomp_ull *counts,
     }
   elt_sz = (elt_sz + 63) & ~63UL;
 
-  doacross = gomp_malloc (sizeof (*doacross) + 63 + num_ents * elt_sz
-			  + shift_sz);
+  doacross = (struct gomp_doacross_work_share *) gomp_malloc
+    (sizeof (*doacross) + 63 + num_ents * elt_sz + shift_sz);
   doacross->chunk_size_ull = chunk_size;
   doacross->elt_sz = elt_sz;
   doacross->ncounts = ncounts;

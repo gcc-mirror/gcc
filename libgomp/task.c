@@ -243,9 +243,9 @@ gomp_task_handle_depend (struct gomp_task *task, struct gomp_task *parent,
       struct gomp_task *tsk = parent->depend_all_memory;
       if (tsk->dependers == NULL)
 	{
-	  tsk->dependers
-	    = gomp_malloc (sizeof (struct gomp_dependers_vec)
-			   + 6 * sizeof (struct gomp_task *));
+	  tsk->dependers = (struct gomp_dependers_vec *) gomp_malloc
+	    (sizeof (struct gomp_dependers_vec)
+	     + 6 * sizeof (struct gomp_task *));
 	  tsk->dependers->n_elem = 1;
 	  tsk->dependers->allocated = 6;
 	  tsk->dependers->elem[0] = task;
@@ -256,11 +256,11 @@ gomp_task_handle_depend (struct gomp_task *task, struct gomp_task *parent,
 	    {
 	      tsk->dependers->allocated
 		= tsk->dependers->allocated * 2 + 2;
-	      tsk->dependers
-		= gomp_realloc (tsk->dependers,
-				sizeof (struct gomp_dependers_vec)
-				+ (tsk->dependers->allocated
-				   * sizeof (struct gomp_task *)));
+	      tsk->dependers = (struct gomp_dependers_vec *) gomp_realloc
+		(tsk->dependers,
+		 sizeof (struct gomp_dependers_vec)
+		 + (tsk->dependers->allocated
+		    * sizeof (struct gomp_task *)));
 	    }
 	  tsk->dependers->elem[tsk->dependers->n_elem++] = task;
 	}
@@ -302,9 +302,9 @@ gomp_task_handle_depend (struct gomp_task *task, struct gomp_task *parent,
 		      ent->redundant = true;
 		      if (tsk->dependers == NULL)
 			{
-			  tsk->dependers
-			    = gomp_malloc (sizeof (struct gomp_dependers_vec)
-					   + 6 * sizeof (struct gomp_task *));
+			  tsk->dependers = (struct gomp_dependers_vec *) gomp_malloc
+			    (sizeof (struct gomp_dependers_vec)
+			     + 6 * sizeof (struct gomp_task *));
 			  tsk->dependers->n_elem = 1;
 			  tsk->dependers->allocated = 6;
 			  tsk->dependers->elem[0] = task;
@@ -322,11 +322,11 @@ gomp_task_handle_depend (struct gomp_task *task, struct gomp_task *parent,
 			{
 			  tsk->dependers->allocated
 			    = tsk->dependers->allocated * 2 + 2;
-			  tsk->dependers
-			    = gomp_realloc (tsk->dependers,
-					    sizeof (struct gomp_dependers_vec)
-					    + (tsk->dependers->allocated
-					       * sizeof (struct gomp_task *)));
+			  tsk->dependers = (struct gomp_dependers_vec *) gomp_realloc
+			    (tsk->dependers,
+			     sizeof (struct gomp_dependers_vec)
+			     + (tsk->dependers->allocated
+				* sizeof (struct gomp_task *)));
 			}
 		      tsk->dependers->elem[tsk->dependers->n_elem++] = task;
 		      task->num_dependees++;
@@ -399,9 +399,9 @@ gomp_task_handle_depend (struct gomp_task *task, struct gomp_task *parent,
 	      struct gomp_task *tsk = ent->task;
 	      if (tsk->dependers == NULL)
 		{
-		  tsk->dependers
-		    = gomp_malloc (sizeof (struct gomp_dependers_vec)
-				   + 6 * sizeof (struct gomp_task *));
+		  tsk->dependers = (struct gomp_dependers_vec *) gomp_malloc
+		    (sizeof (struct gomp_dependers_vec)
+		     + 6 * sizeof (struct gomp_task *));
 		  tsk->dependers->n_elem = 1;
 		  tsk->dependers->allocated = 6;
 		  tsk->dependers->elem[0] = task;
@@ -418,11 +418,11 @@ gomp_task_handle_depend (struct gomp_task *task, struct gomp_task *parent,
 		{
 		  tsk->dependers->allocated
 		    = tsk->dependers->allocated * 2 + 2;
-		  tsk->dependers
-		    = gomp_realloc (tsk->dependers,
-				    sizeof (struct gomp_dependers_vec)
-				    + (tsk->dependers->allocated
-				       * sizeof (struct gomp_task *)));
+		  tsk->dependers = (struct gomp_dependers_vec *) gomp_realloc
+		    (tsk->dependers,
+		     sizeof (struct gomp_dependers_vec)
+		     + (tsk->dependers->allocated
+			* sizeof (struct gomp_task *)));
 		}
 	      tsk->dependers->elem[tsk->dependers->n_elem++] = task;
 	      task->num_dependees++;
@@ -618,8 +618,8 @@ GOMP_task (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
       if (flags & GOMP_TASK_FLAG_DEPEND)
 	depend_size = ((uintptr_t) (depend[0] ? depend[0] : depend[1])
 		       * sizeof (struct gomp_task_depend_entry));
-      task = gomp_malloc (sizeof (*task) + depend_size
-			  + arg_size + arg_align - 1);
+      task = (struct gomp_task *) gomp_malloc
+	(sizeof (*task) + depend_size + arg_size + arg_align - 1);
       arg = (char *) (((uintptr_t) (task + 1) + depend_size + arg_align - 1)
 		      & ~(uintptr_t) (arg_align - 1));
       gomp_init_task (task, parent, gomp_icv (false));
@@ -955,7 +955,7 @@ gomp_create_target_task (struct gomp_device_descr *devicep,
       /* ... and reserve enough room.  */
       task_alloc_size += devicep->session.size;
     }
-  task = gomp_malloc (task_alloc_size);
+  task = (struct gomp_task *) gomp_malloc (task_alloc_size);
   gomp_init_task (task, parent, gomp_icv (false));
   task->priority = 0;
   task->kind = GOMP_TASK_WAITING;
@@ -2245,7 +2245,7 @@ static inline struct gomp_taskgroup *
 gomp_taskgroup_init (struct gomp_taskgroup *prev)
 {
   struct gomp_taskgroup *taskgroup
-    = gomp_malloc (sizeof (struct gomp_taskgroup));
+    = (struct gomp_taskgroup *) gomp_malloc (sizeof (struct gomp_taskgroup));
   taskgroup->prev = prev;
   priority_queue_init (&taskgroup->taskgroup_queue);
   taskgroup->reductions = prev ? prev->reductions : NULL;

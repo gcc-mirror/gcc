@@ -480,7 +480,8 @@ acc_shutdown_1 (acc_device_t d, int dev_num)
 static struct goacc_thread *
 goacc_new_thread (void)
 {
-  struct goacc_thread *thr = gomp_malloc (sizeof (struct goacc_thread));
+  struct goacc_thread *thr
+    = (struct goacc_thread *) gomp_malloc (sizeof (struct goacc_thread));
 
 #if defined HAVE_TLS || defined USE_EMUTLS
   goacc_tls_data = thr;

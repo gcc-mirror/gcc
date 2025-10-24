@@ -73,7 +73,8 @@ GOMP_add_alloc (void *ptr)
   if (ptr == NULL)
     return;
   fort_alloc_splay_tree_node item;
-  item = gomp_malloc (sizeof (struct splay_tree_node_s));
+  item = (fort_alloc_splay_tree_node) gomp_malloc
+    (sizeof (struct splay_tree_node_s));
   item->key.ptr = ptr;
   item->left = NULL;
   item->right = NULL;
@@ -302,7 +303,8 @@ gomp_init_libnuma (void)
   void *handle = dlopen ("libnuma.so.1", RTLD_LAZY);
   struct gomp_libnuma_data *data;
 
-  data = calloc (1, sizeof (struct gomp_libnuma_data));
+  data = (struct gomp_libnuma_data *) calloc
+    (1, sizeof (struct gomp_libnuma_data));
   if (data == NULL)
     {
       if (handle)
@@ -364,7 +366,8 @@ gomp_init_memkind (void)
 #undef GOMP_MEMKIND_KIND
   };
 
-  data = calloc (1, sizeof (struct gomp_memkind_data));
+  data = (struct gomp_memkind_data *) calloc
+    (1, sizeof (struct gomp_memkind_data));
   if (data == NULL)
     {
       if (handle)
@@ -601,7 +604,8 @@ omp_init_allocator (omp_memspace_handle_t memspace, int ntraits,
 		    const omp_alloctrait_t traits[])
 {
   struct omp_allocator_data *data
-    = gomp_malloc (sizeof (struct omp_allocator_data));
+    = (struct omp_allocator_data *) gomp_malloc
+    (sizeof (struct omp_allocator_data));
 
   omp_allocator_handle_t ret
     = gomp_init_allocator_data (data, memspace, ntraits, traits);

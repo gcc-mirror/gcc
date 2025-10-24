@@ -153,7 +153,7 @@ team_malloc (size_t size)
 static inline void * __attribute__((malloc))
 team_malloc_cleared (size_t size)
 {
-  char *result = team_malloc (size);
+  void *result = team_malloc (size);
 
   /* Clear the allocated memory.  */
   __builtin_memset (result, 0, size);

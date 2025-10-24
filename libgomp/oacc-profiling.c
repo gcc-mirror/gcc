@@ -122,7 +122,7 @@ goacc_profiling_initialize (void)
 	  if (acc_proflibs_sep != NULL)
 	    {
 	      /* Single out the first library.  */
-	      acc_proflib = gomp_malloc (acc_proflibs_sep - acc_proflibs + 1);
+	      acc_proflib = (char *) gomp_malloc (acc_proflibs_sep - acc_proflibs + 1);
 	      memcpy (acc_proflib, acc_proflibs,
 		      acc_proflibs_sep - acc_proflibs);
 	      acc_proflib[acc_proflibs_sep - acc_proflibs] = '\0';
@@ -313,7 +313,8 @@ acc_prof_register (acc_event_t ev, acc_prof_callback cb, acc_register_t reg)
       else
 	{
 	  struct goacc_prof_callback_entry *e
-	    = gomp_malloc (sizeof (struct goacc_prof_callback_entry));
+	    = (struct goacc_prof_callback_entry *) gomp_malloc
+	    (sizeof (struct goacc_prof_callback_entry));
 	  e->cb = cb;
 	  e->ref = 1;
 	  e->enabled = true;

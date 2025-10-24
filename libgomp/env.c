@@ -388,7 +388,8 @@ parse_unsigned_long_list (const char *env, const char *val,
 		{
 		  unsigned long *n;
 		  nalloced = nalloced ? nalloced * 2 : 16;
-		  n = realloc (values, nalloced * sizeof (unsigned long));
+		  n = (unsigned long *) realloc
+		    (values, nalloced * sizeof (unsigned long));
 		  if (n == NULL)
 		    {
 		      free (values);
@@ -547,7 +548,7 @@ parse_bind_var (const char *env, const char *val, void *const params[])
 		{
 		  char *n;
 		  nalloced = nalloced ? nalloced * 2 : 16;
-		  n = realloc (values, nalloced);
+		  n = (char *) realloc (values, nalloced);
 		  if (n == NULL)
 		    {
 		      free (values);
@@ -1382,7 +1383,8 @@ parse_allocator (const char *env, const char *val, void *const params[])
 	    ++ntraits;
 	  ++cp;
 	}
-      traits = gomp_alloca (ntraits * sizeof (omp_alloctrait_t));
+      traits = (omp_alloctrait_t *) gomp_alloca (ntraits
+						 * sizeof (omp_alloctrait_t));
       size_t n = 0;
       while (*val != '\0')
 	{

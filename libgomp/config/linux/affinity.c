@@ -84,7 +84,7 @@ gomp_affinity_alloc (unsigned long count, bool quiet)
       return NULL;
     }
 
-  ret = malloc (count * sizeof (void *) + count * gomp_cpuset_size);
+  ret = (void **) malloc (count * sizeof (void *) + count * gomp_cpuset_size);
   if (ret == NULL)
     {
       if (!quiet)
@@ -482,7 +482,7 @@ gomp_affinity_init_level (int level, unsigned long count, bool quiet)
   if (gomp_places_list == NULL)
     return false;
 
-  copy = gomp_alloca (gomp_cpuset_size);
+  copy = (cpu_set_t *) gomp_alloca (gomp_cpuset_size);
   strcpy (name, "/sys/devices/system/cpu/cpu");
   memcpy (copy, gomp_cpusetp, gomp_cpuset_size);
   if (level == 5)

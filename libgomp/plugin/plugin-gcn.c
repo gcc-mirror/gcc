@@ -1232,7 +1232,7 @@ get_executable_symbol_name (hsa_executable_symbol_t symbol)
       return NULL;
     }
 
-  res = GOMP_PLUGIN_malloc (len + 1);
+  res = (char *) GOMP_PLUGIN_malloc (len + 1);
 
   const hsa_executable_symbol_info_t info_name
     = HSA_EXECUTABLE_SYMBOL_INFO_NAME;
@@ -1662,9 +1662,8 @@ init_hsa_context (bool probe)
     return hsa_error ("GCN GPU devices could not be enumerated", status);
   GCN_DEBUG ("There are %i GCN GPU devices.\n", hsa_context.agent_count);
 
-  hsa_context.agents
-    = GOMP_PLUGIN_malloc_cleared (hsa_context.agent_count
-				  * sizeof (struct agent_info));
+  hsa_context.agents = (struct agent_info *) GOMP_PLUGIN_malloc_cleared
+    (hsa_context.agent_count * sizeof (struct agent_info));
   status = hsa_fns.hsa_iterate_agents_fn (assign_agent_ids, &agent_index);
   if (status != HSA_STATUS_SUCCESS)
     return hsa_error ("Scanning compute agents failed", status);
@@ -2076,7 +2075,7 @@ configure_ephemeral_memories (struct kernel_info *kernel,
 	  GOMP_PLUGIN_error ("Could not lock a GCN agent program mutex");
 	  return;
 	}
-      item = malloc (sizeof (*item));
+      item = (struct ephemeral_memories_list *) malloc (sizeof (*item));
       item->size = size;
       item->next = NULL;
       *next_ptr = item;
@@ -2391,7 +2390,7 @@ init_kernel_properties (struct kernel_info *kernel)
   hsa_status_t status;
   struct agent_info *agent = kernel->agent;
   hsa_executable_symbol_t kernel_symbol;
-  char *buf = alloca (strlen (kernel->name) + 4);
+  char *buf = (char *) alloca (strlen (kernel->name) + 4);
   sprintf (buf, "%s.kd", kernel->name);
   status = hsa_fns.hsa_executable_get_symbol_fn (agent->executable, NULL,
 						 buf, agent->id,
@@ -3388,7 +3387,7 @@ hsa_memory_copy_wrapper (void *dst, const void *src, size_t len)
   GCN_WARNING ("Read-only data transfer bug workaround triggered for "
 	       "[%p:+%d]\n", (void *) src, (int) len);
 
-  void *src_copy = malloc (len);
+  void *src_copy = (void *) malloc (len);
   memcpy (src_copy, src, len);
   status = hsa_fns.hsa_memory_copy_fn (dst, (const void *) src_copy, len);
   free (src_copy);
@@ -3752,7 +3751,7 @@ GOMP_OFFLOAD_get_uid (int ord)
   struct agent_info *agent = get_agent_info (ord);
 
   /* HSA documentation states: maximally 21 characters including NUL.  */
-  str = GOMP_PLUGIN_malloc (21 * sizeof (char));
+  str = (char *) GOMP_PLUGIN_malloc (21 * sizeof (char));
   status = hsa_fns.hsa_agent_get_info_fn
     (agent->id, (hsa_agent_info_t) HSA_AMD_AGENT_INFO_UUID, str);
   if (status != HSA_STATUS_SUCCESS)
@@ -4153,8 +4152,8 @@ GOMP_OFFLOAD_load_image (int ord, unsigned version, const void *target_data,
   GCN_DEBUG ("Encountered %d indirect functions in an image\n", ind_func_count);
   GCN_DEBUG ("Encountered %u global variables in an image\n", var_count);
   GCN_DEBUG ("Expect %d other variables in an image\n", other_count);
-  pair = GOMP_PLUGIN_malloc ((kernel_count + var_count + other_count - 2)
-			     * sizeof (struct addr_pair));
+  pair = (struct addr_pair *) GOMP_PLUGIN_malloc
+    ((kernel_count + var_count + other_count - 2) * sizeof (struct addr_pair));
   *target_table = pair;
   module = (struct module_info *)
     GOMP_PLUGIN_malloc_cleared (sizeof (struct module_info)
@@ -4420,7 +4419,8 @@ GOMP_OFFLOAD_load_image (int ord, unsigned version, const void *target_data,
 	 &fn_table_addr);
       if (status != HSA_STATUS_SUCCESS)
 	hsa_fatal ("Could not extract a variable from its symbol", status);
-      *rev_fn_table = GOMP_PLUGIN_malloc (kernel_count * sizeof (uint64_t));
+      *rev_fn_table
+	= (uint64_t *) GOMP_PLUGIN_malloc (kernel_count * sizeof (uint64_t));
       GOMP_OFFLOAD_dev2host (agent->device_id, *rev_fn_table,
 			     (void*) fn_table_addr,
 			     kernel_count * sizeof (uint64_t));
@@ -5117,9 +5117,9 @@ GOMP_OFFLOAD_memset (int ord, void *ptr, int val, size_t count)
     {
       void *data;
       if (before > alloca_size)
-	data = malloc (before * sizeof (uint8_t));
+	data = (void *) malloc (before * sizeof (uint8_t));
       else
-	data = alloca (before * sizeof (uint8_t));
+	data = (void *) alloca (before * sizeof (uint8_t));
       memset (data, val, before);
       status = hsa_fns.hsa_memory_copy_fn (ptr, data, before);
       if (before > alloca_size)
@@ -5775,7 +5775,8 @@ GOMP_OFFLOAD_openacc_async_construct (int device)
 
   pthread_mutex_lock (&agent->async_queues_mutex);
 
-  struct goacc_asyncqueue *aq = GOMP_PLUGIN_malloc (sizeof (*aq));
+  struct goacc_asyncqueue *aq
+    = (struct goacc_asyncqueue *) GOMP_PLUGIN_malloc (sizeof (*aq));
   aq->agent = get_agent_info (device);
   aq->prev = NULL;
   aq->next = agent->async_queues;
@@ -6001,7 +6002,7 @@ void *
 GOMP_OFFLOAD_openacc_create_thread_data (int ord __attribute__((unused)))
 {
   struct gcn_thread *thread_data
-    = GOMP_PLUGIN_malloc (sizeof (struct gcn_thread));
+    = (struct gcn_thread *) GOMP_PLUGIN_malloc (sizeof (struct gcn_thread));
 
   thread_data->async = GOMP_ASYNC_SYNC;
 
