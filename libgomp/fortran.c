@@ -749,13 +749,13 @@ omp_capture_affinity_ (char *buffer, const char *format,
 int32_t
 omp_pause_resource_ (const int32_t *kind, const int32_t *device_num)
 {
-  return omp_pause_resource (*kind, *device_num);
+  return omp_pause_resource ((omp_pause_resource_t) *kind, *device_num);
 }
 
 int32_t
 omp_pause_resource_all_ (const int32_t *kind)
 {
-  return omp_pause_resource_all (*kind);
+  return omp_pause_resource_all ((omp_pause_resource_t) *kind);
 }
 
 intptr_t
