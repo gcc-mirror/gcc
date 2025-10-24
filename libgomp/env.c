@@ -1494,7 +1494,7 @@ parse_allocator (const char *env, const char *val, void *const params[])
       if (ntraits)
 	{
 	  assert (memspace);
-	  *ret = omp_init_allocator (*ret, ntraits, traits);
+	  *ret = omp_init_allocator ((omp_memspace_handle_t) *ret, ntraits, traits);
 	  if (*ret == omp_null_allocator)
 	    {
 	      gomp_error ("Allocator of environment variable %.*s cannot be "
