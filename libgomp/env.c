@@ -2325,7 +2325,7 @@ cleanup_env (void)
   if (gomp_def_allocator_envvar != NULL)
     {
       free (gomp_def_allocator_envvar);
-      omp_destroy_allocator (gomp_def_allocator);
+      omp_destroy_allocator ((omp_allocator_handle_t) gomp_def_allocator);
     }
 }
 

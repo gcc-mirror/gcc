@@ -507,7 +507,7 @@ gomp_init_allocator_data (struct omp_allocator_data *data,
 	  }
 	break;
       case omp_atk_fb_data:
-	data->fb_data = traits[i].value;
+	data->fb_data = (omp_allocator_handle_t) traits[i].value;
 	break;
       case omp_atk_pinned:
 	switch (traits[i].value)
