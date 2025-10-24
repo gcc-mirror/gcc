@@ -52,6 +52,7 @@
 # endif
 #endif
 #include <errno.h>
+#include <assert.h>
 #include "thread-stacksize.h"
 
 #ifndef HAVE_STRTOULL
@@ -1492,6 +1493,7 @@ parse_allocator (const char *env, const char *val, void *const params[])
     {
       if (ntraits)
 	{
+	  assert (memspace);
 	  *ret = omp_init_allocator (*ret, ntraits, traits);
 	  if (*ret == omp_null_allocator)
 	    {
