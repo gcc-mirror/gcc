@@ -1006,7 +1006,8 @@ dump_hsa_agent_info (hsa_agent_t agent, void *data __attribute__((unused)))
 
   uint32_t cu_count;
   status = hsa_fns.hsa_agent_get_info_fn
-    (agent, HSA_AMD_AGENT_INFO_COMPUTE_UNIT_COUNT, &cu_count);
+    (agent,
+     (hsa_agent_info_t) HSA_AMD_AGENT_INFO_COMPUTE_UNIT_COUNT, &cu_count);
   if (status == HSA_STATUS_SUCCESS)
     GCN_DEBUG ("HSA_AMD_AGENT_INFO_COMPUTE_UNIT_COUNT: %u\n", cu_count);
   else
@@ -1257,7 +1258,8 @@ get_cu_count (struct agent_info *agent)
 {
   uint32_t cu_count;
   hsa_status_t status = hsa_fns.hsa_agent_get_info_fn
-    (agent->id, HSA_AMD_AGENT_INFO_COMPUTE_UNIT_COUNT, &cu_count);
+    (agent->id,
+     (hsa_agent_info_t) HSA_AMD_AGENT_INFO_COMPUTE_UNIT_COUNT, &cu_count);
   if (status == HSA_STATUS_SUCCESS)
     return cu_count;
   else
@@ -3748,8 +3750,8 @@ GOMP_OFFLOAD_get_uid (int ord)
 
   /* HSA documentation states: maximally 21 characters including NUL.  */
   str = GOMP_PLUGIN_malloc (21 * sizeof (char));
-  status = hsa_fns.hsa_agent_get_info_fn (agent->id, HSA_AMD_AGENT_INFO_UUID,
-					  str);
+  status = hsa_fns.hsa_agent_get_info_fn
+    (agent->id, (hsa_agent_info_t) HSA_AMD_AGENT_INFO_UUID, str);
   if (status != HSA_STATUS_SUCCESS)
     {
       free (str);
@@ -3776,10 +3778,10 @@ GOMP_OFFLOAD_get_numa_node (int ord)
 
   agent->numa_node = -1;
 
-  status = hsa_fns.hsa_agent_get_info_fn (agent->id, HSA_AMD_AGENT_INFO_DOMAIN,
-					  &domain);
-  status2 = hsa_fns.hsa_agent_get_info_fn (agent->id, HSA_AMD_AGENT_INFO_BDFID,
-					   &bdfid);
+  status = hsa_fns.hsa_agent_get_info_fn
+    (agent->id, (hsa_agent_info_t) HSA_AMD_AGENT_INFO_DOMAIN, &domain);
+  status2 = hsa_fns.hsa_agent_get_info_fn
+    (agent->id, (hsa_agent_info_t) HSA_AMD_AGENT_INFO_BDFID, &bdfid);
   if (status != HSA_STATUS_SUCCESS || status2 != HSA_STATUS_SUCCESS)
     return -1;
 
