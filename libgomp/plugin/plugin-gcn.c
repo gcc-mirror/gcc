@@ -3059,7 +3059,7 @@ execute_queue_entry (struct goacc_asyncqueue *aq, int index)
 static void *
 drain_queue (void *thread_arg)
 {
-  struct goacc_asyncqueue *aq = thread_arg;
+  struct goacc_asyncqueue *aq = (struct goacc_asyncqueue *) thread_arg;
 
   if (DRAIN_QUEUE_SYNCHRONOUS_P)
     {
