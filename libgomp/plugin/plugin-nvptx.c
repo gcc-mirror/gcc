@@ -1419,7 +1419,7 @@ GOMP_OFFLOAD_get_dev_caps (int n)
   return caps;
 }
 
-int
+enum offload_target_type
 GOMP_OFFLOAD_get_type (void)
 {
   return OFFLOAD_TARGET_TYPE_NVIDIA_PTX;

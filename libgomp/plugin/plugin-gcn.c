@@ -3952,7 +3952,7 @@ GOMP_OFFLOAD_get_dev_caps (int n)
 
 /* Identify as GCN accelerator.  */
 
-int
+enum offload_target_type
 GOMP_OFFLOAD_get_type (void)
 {
   return OFFLOAD_TARGET_TYPE_GCN;

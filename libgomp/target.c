@@ -3014,8 +3014,11 @@ gomp_requires_to_name (char *buf, size_t size, int requires_mask)
 
 void
 GOMP_offload_register_ver (unsigned version, const void *host_table,
-			   int target_type, const void *data)
+			   int target_type_, const void *data)
 {
+  enum offload_target_type target_type
+    = (enum offload_target_type) target_type_;
+
   int i;
 
   if (GOMP_VERSION_LIB (version) > GOMP_VERSION)
@@ -3099,8 +3102,11 @@ GOMP_offload_register (const void *host_table, int target_type,
 
 void
 GOMP_offload_unregister_ver (unsigned version, const void *host_table,
-			     int target_type, const void *data)
+			     int target_type_, const void *data)
 {
+  enum offload_target_type target_type
+    = (enum offload_target_type) target_type_;
+
   int i;
 
   if (GOMP_VERSION_LIB (version) > GOMP_VERSION)

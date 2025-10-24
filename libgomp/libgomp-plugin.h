@@ -173,7 +173,7 @@ extern size_t GOMP_OFFLOAD_get_gprivate_limit (int, omp_access_t);
 
 extern unsigned int GOMP_OFFLOAD_get_caps (void);
 extern unsigned int GOMP_OFFLOAD_get_dev_caps (int);
-extern int GOMP_OFFLOAD_get_type (void);
+extern enum offload_target_type GOMP_OFFLOAD_get_type (void);
 extern int GOMP_OFFLOAD_get_num_devices (void);
 extern bool GOMP_OFFLOAD_init_device (int);
 extern bool GOMP_OFFLOAD_fini_device (int);

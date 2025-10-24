@@ -47,7 +47,7 @@ _Static_assert (_Alignof (struct host_offload_session) <= __BIGGEST_ALIGNMENT__,
 
 static const char *host_get_name (void);
 static unsigned int host_get_caps (void);
-static int host_get_type (void);
+static enum offload_target_type host_get_type (void);
 static int host_get_num_devices (void);
 static bool host_init_device (int);
 static bool host_fini_device (int);
@@ -168,7 +168,7 @@ host_get_caps (void)
   return host_dispatch.capabilities;
 }
 
-static int
+static enum offload_target_type
 host_get_type (void)
 {
   return host_dispatch.type;
