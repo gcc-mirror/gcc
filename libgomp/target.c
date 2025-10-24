@@ -2288,7 +2288,8 @@ goacc_map_vars (struct gomp_device_descr *devicep,
 {
   return gomp_map_vars_internal (devicep, aq, mapnum, hostaddrs, devaddrs,
 				 sizes, kinds, short_mapkind, NULL,
-				 GOMP_MAP_VARS_OPENACC | pragma_kind,
+				 ((enum gomp_map_vars_kind)
+				  (GOMP_MAP_VARS_OPENACC | pragma_kind)),
 				 session);
 }
 
