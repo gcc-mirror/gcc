@@ -776,7 +776,8 @@ priority_queue_move_task_first (enum priority_queue_type type,
     }
   else
     list = &head->l;
-  priority_list_remove (list, task_to_priority_node (type, task), 0);
+  priority_list_remove (list, task_to_priority_node (type, task),
+			MEMMODEL_RELAXED);
   priority_list_insert (type, list, task, task->priority,
 			PRIORITY_INSERT_BEGIN, type == PQ_CHILDREN,
 			task->parent_depends_on);
