@@ -4012,10 +4012,9 @@ gomp_target_rev (uint64_t fn_ptr, uint64_t mapnum, uint64_t devaddrs_ptr,
 
   size_t tgt_align = 0, tgt_size = 0;
 
-  /* If actually executed on 32bit systems, the casts lead to wrong code;
+  /* If executed on 32bit systems, the 'sizes' cast leads to wrong code;
      but 32bit with offloading is not supported; see top of this function.  */
-  calculate_firstprivate_requirements (mapnum, (void *) (uintptr_t) sizes,
-				       (void *) (uintptr_t) kinds,
+  calculate_firstprivate_requirements (mapnum, (size_t *) sizes, kinds,
 				       &tgt_align, &tgt_size);
 
   if (tgt_align)
