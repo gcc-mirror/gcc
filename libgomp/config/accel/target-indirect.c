@@ -28,7 +28,7 @@
 #include "libgomp.h"
 #include "target-indirect.h"
 
-void *GOMP_INDIRECT_ADDR_MAP = NULL;
+uint64_t *GOMP_INDIRECT_ADDR_MAP = NULL;
 
 #include <string.h>  /* For memset.  */
 
@@ -97,7 +97,7 @@ build_indirect_map (void)
     return;
 
   /* Count the number of entries in the NULL-terminated address map.  */
-  for (map_entry = (uint64_t *) GOMP_INDIRECT_ADDR_MAP; *map_entry;
+  for (map_entry = GOMP_INDIRECT_ADDR_MAP; *map_entry;
     map_entry += 2, num_ind_funcs++);
 
   /* Build hashtab for address lookup.  */

@@ -27,7 +27,7 @@
 
 #include "libgomp.h"
 
-extern void *GOMP_INDIRECT_ADDR_MAP;
+extern uint64_t *GOMP_INDIRECT_ADDR_MAP;
 
 extern void *GOMP_INDIRECT_ADDR_HMAP;
 
