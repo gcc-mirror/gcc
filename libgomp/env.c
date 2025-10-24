@@ -496,7 +496,7 @@ parse_bind_var (const char *env, const char *val, void *const params[])
   int i;
   static struct proc_bind_kinds
   {
-    const char name[7];
+    const char name[8];
     const char len;
     omp_proc_bind_t kind;
   } kinds[] =
