@@ -2338,7 +2338,10 @@ console_output (struct kernel_info *kernel, struct kernargs *kernargs,
   unsigned int i;
   for (i = from; i < to; i++)
     {
+#pragma GCC diagnostic push
+#pragma GCC diagnostic warning "-Wc++-compat"
       struct printf_data *data = &kernargs->output_data.queue[i%limit];
+#pragma GCC diagnostic pop
 
       if (!data->written && !final)
 	break;
