@@ -595,7 +595,7 @@ _goacc_profiling_setup_p (struct goacc_thread *thr,
     }
   else
     {
-      prof_info->device_type = -1;
+      prof_info->device_type = (acc_device_t) -1;
       prof_info->device_number = -1;
     }
   prof_info->thread_id = -1;
