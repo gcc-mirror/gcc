@@ -90,7 +90,8 @@ gomp_gcn_enter_kernel (void)
 
       /* Initialize the low-latency heap.  The header is the size.  */
       void __lds *lowlat = (void __lds *)GCN_LOWLAT_HEAP;
-      hsa_kernel_dispatch_packet_t *queue_ptr = __builtin_gcn_dispatch_ptr ();
+      hsa_kernel_dispatch_packet_t *queue_ptr
+	= (hsa_kernel_dispatch_packet_t *) __builtin_gcn_dispatch_ptr ();
       __gcn_lowlat_init ((void*)(uintptr_t)(void __flat*)lowlat,
 			 queue_ptr->group_segment_size - GCN_LOWLAT_HEAP);
 
