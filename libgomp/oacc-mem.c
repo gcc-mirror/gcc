@@ -1476,7 +1476,8 @@ goacc_enter_exit_data_internal (int flags_m, size_t mapnum, void **hostaddrs,
   if (num_waits)
     goacc_wait (async, num_waits, ap);
 
-  goacc_aq aq = get_goacc_asyncqueue (async);
+  goacc_aq aq;
+  aq = get_goacc_asyncqueue (async);
 
   if (data_enter)
     goacc_enter_data_internal (acc_dev, mapnum, hostaddrs, sizes, kinds, aq);
