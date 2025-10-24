@@ -2796,7 +2796,8 @@ GOMP_OFFLOAD_interop (struct interop_obj_t *obj, int ord,
 	  break;
       }
 
-  struct ptx_device *ptx_dev = obj->device_data = ptx_devices[ord];
+  struct ptx_device *ptx_dev = ptx_devices[ord];
+  obj->device_data = ptx_dev;
 
   if (targetsync)
     {
