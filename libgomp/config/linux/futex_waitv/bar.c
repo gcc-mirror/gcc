@@ -149,8 +149,8 @@ gomp_assert_and_increment_flag (gomp_barrier_t *bar, unsigned id, unsigned gens)
      observe.  We are the only thread writing to this value, so we only need an
      atomic store for publishing and do not need __atomic_fetch_add.  */
   unsigned orig = bar->threadgens[id].gen;
-  unsigned new = orig + BAR_INCR;
-  gomp_assert_and_store_flag (&bar->threadgens[id].gen, new, orig, gens, id);
+  unsigned new_gen = orig + BAR_INCR;
+  gomp_assert_and_store_flag (&bar->threadgens[id].gen, new_gen, orig, gens, id);
 }
 
 static inline gomp_barrier_state_t
@@ -789,8 +789,8 @@ gomp_assert_and_increment_cancel_flag (gomp_barrier_t *bar, unsigned id,
 				       unsigned gens)
 {
   unsigned orig = bar->threadgens[id].gen;
-  unsigned new = BAR_INCREMENT_CANCEL (orig);
-  gomp_assert_and_store_flag (&bar->threadgens[id].gen, new, orig, gens, id);
+  unsigned new_gen = BAR_INCREMENT_CANCEL (orig);
+  gomp_assert_and_store_flag (&bar->threadgens[id].gen, new_gen, orig, gens, id);
 }
 
 static inline bool
@@ -999,12 +999,12 @@ gomp_team_barrier_wait_cancel_end_impl (gomp_barrier_t *bar,
 	   */
 	  unsigned *cgen = &bar->threadgens[id].gen;
 	  unsigned orig = *cgen;
-	  unsigned new = ((orig - BAR_CANCEL_INCR) & BAR_CANCEL_GEN_MASK)
-			 | (orig & ~BAR_CANCEL_GEN_MASK);
-	  __atomic_store_n (cgen, new, MEMMODEL_RELAXED);
+	  unsigned new_gen = (((orig - BAR_CANCEL_INCR) & BAR_CANCEL_GEN_MASK)
+			      | (orig & ~BAR_CANCEL_GEN_MASK));
+	  __atomic_store_n (cgen, new_gen, MEMMODEL_RELAXED);
 #if _LIBGOMP_CHECKING_
 	  unsigned global_gen = gen & BAR_BOTH_GENS_MASK;
-	  gomp_assert (new == global_gen,
+	  gomp_assert (new_gen == global_gen,
 		       "thread-local generation %u unknown modification:"
 		       " expected %u seen %u",
 		       id, BAR_INCREMENT_CANCEL (global_gen), orig);

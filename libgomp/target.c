@@ -2672,49 +2672,49 @@ get_gomp_offload_icvs (int dev_num)
   if (offload_icvs != NULL)
     return &offload_icvs->icvs;
 
-  struct gomp_offload_icv_list *new
+  struct gomp_offload_icv_list *goil_new
     = (struct gomp_offload_icv_list *) gomp_malloc (sizeof (struct gomp_offload_icv_list));
 
-  new->device_num = dev_num;
-  new->icvs.device_num = dev_num;
-  new->next = gomp_offload_icv_list;
+  goil_new->device_num = dev_num;
+  goil_new->icvs.device_num = dev_num;
+  goil_new->next = gomp_offload_icv_list;
 
   if (dev_x != NULL && gomp_get_icv_flag (dev_x->flags, GOMP_ICV_NTEAMS))
-    new->icvs.nteams = dev_x->icvs.nteams_var;
+    goil_new->icvs.nteams = dev_x->icvs.nteams_var;
   else if (dev != NULL && gomp_get_icv_flag (dev->flags, GOMP_ICV_NTEAMS))
-    new->icvs.nteams = dev->icvs.nteams_var;
+    goil_new->icvs.nteams = dev->icvs.nteams_var;
   else if (all != NULL && gomp_get_icv_flag (all->flags, GOMP_ICV_NTEAMS))
-    new->icvs.nteams = all->icvs.nteams_var;
+    goil_new->icvs.nteams = all->icvs.nteams_var;
   else
-    new->icvs.nteams = gomp_default_icv_values.nteams_var;
+    goil_new->icvs.nteams = gomp_default_icv_values.nteams_var;
 
   if (dev_x != NULL
       && gomp_get_icv_flag (dev_x->flags, GOMP_ICV_TEAMS_THREAD_LIMIT))
-    new->icvs.teams_thread_limit = dev_x->icvs.teams_thread_limit_var;
+    goil_new->icvs.teams_thread_limit = dev_x->icvs.teams_thread_limit_var;
   else if (dev != NULL
 	   && gomp_get_icv_flag (dev->flags, GOMP_ICV_TEAMS_THREAD_LIMIT))
-    new->icvs.teams_thread_limit = dev->icvs.teams_thread_limit_var;
+    goil_new->icvs.teams_thread_limit = dev->icvs.teams_thread_limit_var;
   else if (all != NULL
 	   && gomp_get_icv_flag (all->flags, GOMP_ICV_TEAMS_THREAD_LIMIT))
-    new->icvs.teams_thread_limit = all->icvs.teams_thread_limit_var;
+    goil_new->icvs.teams_thread_limit = all->icvs.teams_thread_limit_var;
   else
-    new->icvs.teams_thread_limit
+    goil_new->icvs.teams_thread_limit
       = gomp_default_icv_values.teams_thread_limit_var;
 
   if (dev_x != NULL
       && gomp_get_icv_flag (dev_x->flags, GOMP_ICV_DEFAULT_DEVICE))
-    new->icvs.default_device = dev_x->icvs.default_device_var;
+    goil_new->icvs.default_device = dev_x->icvs.default_device_var;
   else if (dev != NULL
 	   && gomp_get_icv_flag (dev->flags, GOMP_ICV_DEFAULT_DEVICE))
-    new->icvs.default_device = dev->icvs.default_device_var;
+    goil_new->icvs.default_device = dev->icvs.default_device_var;
   else if (all != NULL
 	   && gomp_get_icv_flag (all->flags, GOMP_ICV_DEFAULT_DEVICE))
-    new->icvs.default_device = all->icvs.default_device_var;
+    goil_new->icvs.default_device = all->icvs.default_device_var;
   else
-    new->icvs.default_device = gomp_default_icv_values.default_device_var;
+    goil_new->icvs.default_device = gomp_default_icv_values.default_device_var;
 
-  gomp_offload_icv_list = new;
-  return &new->icvs;
+  gomp_offload_icv_list = goil_new;
+  return &goil_new->icvs;
 }
 
 /* Load image pointed by TARGET_DATA to the device, specified by DEVICEP.
