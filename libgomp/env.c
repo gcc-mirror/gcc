@@ -474,7 +474,8 @@ parse_target_offload (const char *env, const char *val, void *const params[])
     ++val;
   if (new_offload != -1 && *val == '\0')
     {
-      *(enum gomp_target_offload_t *) params[0] = new_offload;
+      *(enum gomp_target_offload_t *) params[0]
+	= (enum gomp_target_offload_t) new_offload;
       return true;
     }
 
