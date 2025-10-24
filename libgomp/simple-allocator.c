@@ -114,7 +114,7 @@ simple_alloc_coalesce_free_space (gomp_simple_alloc_ctx_p ctx)
    will be coalesced.  */
 
 void
-gomp_simple_alloc_register_memory (gomp_simple_alloc_ctx_p ctx, char *base,
+gomp_simple_alloc_register_memory (gomp_simple_alloc_ctx_p ctx, void *base,
 				   size_t size)
 {
   if (base == NULL || ctx == NULL)
