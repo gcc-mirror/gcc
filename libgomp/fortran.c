@@ -378,13 +378,13 @@ omp_get_wtime_ (void)
 void
 omp_set_schedule_ (const int32_t *kind, const int32_t *chunk_size)
 {
-  omp_set_schedule (*kind, *chunk_size);
+  omp_set_schedule ((omp_sched_t) *kind, *chunk_size);
 }
 
 void
 omp_set_schedule_8_ (const int32_t *kind, const int64_t *chunk_size)
 {
-  omp_set_schedule (*kind, TO_INT (*chunk_size));
+  omp_set_schedule ((omp_sched_t) *kind, TO_INT (*chunk_size));
 }
 
 void
