@@ -169,7 +169,7 @@ omp_proc_bind_t
 omp_get_proc_bind (void)
 {
   struct gomp_task_icv *icv = gomp_icv (false);
-  return icv->bind_var;
+  return (omp_proc_bind_t) icv->bind_var;
 }
 
 int
