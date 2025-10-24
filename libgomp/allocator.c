@@ -423,7 +423,7 @@ gomp_init_allocator_data (struct omp_allocator_data *data,
   data->alignment = 1;
   data->pool_size = ~(uintptr_t) 0;
   data->used_pool_size = 0;
-  data->fb_data = 0;
+  data->fb_data = omp_null_allocator;
   data->sync_hint = omp_atv_contended;
   data->access = omp_atv_all;
   data->fallback = omp_atv_default_mem_fb;
