@@ -257,7 +257,7 @@ GOMP_loop_start (long start, long end, long incr, long sched,
     {
       sched = gomp_adjust_sched (sched, &chunk_size);
       gomp_loop_init (thr->ts.work_share, start, end, incr,
-		      sched, chunk_size);
+		      (enum gomp_schedule_type) sched, chunk_size);
       if (reductions)
 	{
 	  GOMP_taskgroup_reduction_register (reductions);
@@ -430,7 +430,7 @@ GOMP_loop_ordered_start (long start, long end, long incr, long sched,
     {
       sched = gomp_adjust_sched (sched, &chunk_size);
       gomp_loop_init (thr->ts.work_share, start, end, incr,
-		      sched, chunk_size);
+		      (enum gomp_schedule_type) sched, chunk_size);
       if (reductions)
 	{
 	  GOMP_taskgroup_reduction_register (reductions);
@@ -609,7 +609,7 @@ GOMP_loop_doacross_start (unsigned ncounts, long *counts, long sched,
 	extra = (uintptr_t) *mem;
       sched = gomp_adjust_sched (sched, &chunk_size);
       gomp_loop_init (thr->ts.work_share, 0, counts[0], 1,
-		      sched, chunk_size);
+		      (enum gomp_schedule_type) sched, chunk_size);
       gomp_doacross_init (ncounts, counts, chunk_size, extra);
       if (reductions)
 	{
@@ -833,8 +833,9 @@ GOMP_parallel_loop_runtime_start (void (*fn) (void *), void *data,
 				  long incr)
 {
   struct gomp_task_icv *icv = gomp_icv (false);
-  gomp_parallel_loop_start (fn, data, num_threads, start, end, incr,
-			    icv->run_sched_var & ~GFS_MONOTONIC,
+  enum gomp_schedule_type sched
+    = (enum gomp_schedule_type) (icv->run_sched_var & ~GFS_MONOTONIC);
+  gomp_parallel_loop_start (fn, data, num_threads, start, end, incr, sched,
 			    icv->run_sched_chunk_size, 0);
 }
 
@@ -879,8 +880,9 @@ GOMP_parallel_loop_runtime (void (*fn) (void *), void *data,
 			    long incr, unsigned flags)
 {
   struct gomp_task_icv *icv = gomp_icv (false);
-  gomp_parallel_loop_start (fn, data, num_threads, start, end, incr,
-			    icv->run_sched_var & ~GFS_MONOTONIC,
+  enum gomp_schedule_type sched
+    = (enum gomp_schedule_type) (icv->run_sched_var & ~GFS_MONOTONIC);
+  gomp_parallel_loop_start (fn, data, num_threads, start, end, incr, sched,
 			    icv->run_sched_chunk_size, flags);
   fn (data);
   GOMP_parallel_end ();
@@ -926,8 +928,9 @@ GOMP_parallel_loop_nonmonotonic_runtime (void (*fn) (void *), void *data,
 					 long end, long incr, unsigned flags)
 {
   struct gomp_task_icv *icv = gomp_icv (false);
-  gomp_parallel_loop_start (fn, data, num_threads, start, end, incr,
-			    icv->run_sched_var & ~GFS_MONOTONIC,
+  enum gomp_schedule_type sched
+    = (enum gomp_schedule_type) (icv->run_sched_var & ~GFS_MONOTONIC);
+  gomp_parallel_loop_start (fn, data, num_threads, start, end, incr, sched,
 			    icv->run_sched_chunk_size, flags);
   fn (data);
   GOMP_parallel_end ();
@@ -940,8 +943,9 @@ GOMP_parallel_loop_maybe_nonmonotonic_runtime (void (*fn) (void *), void *data,
 					       unsigned flags)
 {
   struct gomp_task_icv *icv = gomp_icv (false);
-  gomp_parallel_loop_start (fn, data, num_threads, start, end, incr,
-			    icv->run_sched_var & ~GFS_MONOTONIC,
+  enum gomp_schedule_type sched
+    = (enum gomp_schedule_type) (icv->run_sched_var & ~GFS_MONOTONIC);
+  gomp_parallel_loop_start (fn, data, num_threads, start, end, incr, sched,
 			    icv->run_sched_chunk_size, flags);
   fn (data);
   GOMP_parallel_end ();

@@ -202,7 +202,7 @@ parse_schedule (const char *env, const char *val, void *const params[])
 
   if (monotonic == 1
       || (monotonic == 0 && *schedule == GFS_STATIC))
-    *schedule |= GFS_MONOTONIC;
+    *schedule = (enum gomp_schedule_type) (*schedule | GFS_MONOTONIC);
 
   while (isspace ((unsigned char) *val))
     ++val;

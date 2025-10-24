@@ -256,7 +256,7 @@ GOMP_loop_ull_start (bool up, gomp_ull start, gomp_ull end,
     {
       sched = gomp_adjust_sched (sched, &chunk_size);
       gomp_loop_ull_init (thr->ts.work_share, up, start, end, incr,
-      			  sched, chunk_size);
+			  (enum gomp_schedule_type) sched, chunk_size);
       if (reductions)
 	{
 	  GOMP_taskgroup_reduction_register (reductions);
@@ -432,7 +432,7 @@ GOMP_loop_ull_ordered_start (bool up, gomp_ull start, gomp_ull end,
     {
       sched = gomp_adjust_sched (sched, &chunk_size);
       gomp_loop_ull_init (thr->ts.work_share, up, start, end, incr,
-			  sched, chunk_size);
+			  (enum gomp_schedule_type) sched, chunk_size);
       if (reductions)
 	{
 	  GOMP_taskgroup_reduction_register (reductions);
@@ -615,7 +615,7 @@ GOMP_loop_ull_doacross_start (unsigned ncounts, gomp_ull *counts,
 	extra = (uintptr_t) *mem;
       sched = gomp_adjust_sched (sched, &chunk_size);
       gomp_loop_ull_init (thr->ts.work_share, true, 0, counts[0], 1,
-			  sched, chunk_size);
+			  (enum gomp_schedule_type) sched, chunk_size);
       gomp_doacross_ull_init (ncounts, counts, chunk_size, extra);
       if (reductions)
 	{
