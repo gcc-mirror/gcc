@@ -1074,7 +1074,7 @@ gomp_add_map (size_t idx, size_t *new_idx,
 {
   if ((*sizes)[idx] == SIZE_MAX)
     {
-      uintptr_t *iterator_array = (*hostaddrs)[idx];
+      uintptr_t *iterator_array = (uintptr_t *) (*hostaddrs)[idx];
       size_t count = *iterator_array++;
       for (size_t i = 0; i < count; i++)
 	{
@@ -1139,7 +1139,7 @@ gomp_merge_iterator_maps (size_t *mapnum, void ***hostaddrs, size_t **sizes,
   for (size_t i = 0; i < *mapnum; i++)
     if ((*sizes)[i] == SIZE_MAX)
       {
-	uintptr_t *iterator_array = (*hostaddrs)[i];
+	uintptr_t *iterator_array = (uintptr_t *) (*hostaddrs)[i];
 	map_count += iterator_array[0];
 	iterator_p = true;
       }
@@ -1175,7 +1175,7 @@ gomp_merge_iterator_maps (size_t *mapnum, void ***hostaddrs, size_t **sizes,
 	    {
 	      if ((*sizes)[j] == SIZE_MAX)
 		{
-		  uintptr_t *iterator_array = (*hostaddrs)[j];
+		  uintptr_t *iterator_array = (uintptr_t *) (*hostaddrs)[j];
 		  size_t count = iterator_array[0];
 		  new_sizes[idx_i] += count - 1;
 		}
