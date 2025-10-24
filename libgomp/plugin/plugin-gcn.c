@@ -1486,11 +1486,13 @@ static bool
 init_hsa_runtime_functions (void)
 {
 #define DLSYM_FN(function) \
-  hsa_fns.function##_fn = dlsym (handle, #function); \
+  hsa_fns.function##_fn \
+    = (__typeof (hsa_fns.function##_fn)) dlsym (handle, #function); \
   if (hsa_fns.function##_fn == NULL) \
     GOMP_PLUGIN_fatal ("'%s' is missing '%s'", hsa_runtime_lib, #function);
 #define DLSYM_OPT_FN(function) \
-  hsa_fns.function##_fn = dlsym (handle, #function);
+  hsa_fns.function##_fn \
+    = (__typeof (hsa_fns.function##_fn)) dlsym (handle, #function);
 
   void *handle = dlopen (hsa_runtime_lib, RTLD_LAZY);
   if (handle == NULL)
@@ -5039,7 +5041,8 @@ init_hip_runtime_functions (void)
     return false;
 
 #define DLSYM_OPT_FN(function) \
-  hip_fns.function##_fn = dlsym (handle, #function)
+  hip_fns.function##_fn \
+    = (__typeof (hip_fns.function##_fn)) dlsym (handle, #function)
 
   DLSYM_OPT_FN (hipStreamCreate);
   DLSYM_OPT_FN (hipStreamDestroy);

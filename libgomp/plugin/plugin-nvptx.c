@@ -125,7 +125,7 @@ init_cuda_lib (void)
 # define CUDA_ONE_CALL(call) CUDA_ONE_CALL_1 (call, false)
 # define CUDA_ONE_CALL_MAYBE_NULL(call) CUDA_ONE_CALL_1 (call, true)
 # define CUDA_ONE_CALL_1(call, allow_null)		\
-  cuda_lib.call = dlsym (h, #call);	\
+  cuda_lib.call = (__typeof (cuda_lib.call)) dlsym (h, #call); \
   if (!allow_null && cuda_lib.call == NULL)		\
     GOMP_PLUGIN_fatal ("'%s' is missing '%s'", cuda_runtime_lib, #call);
 #include "cuda-lib.def"

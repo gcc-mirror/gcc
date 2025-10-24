@@ -137,8 +137,8 @@ goacc_profiling_initialize (void)
 	  void *dl_handle = dlopen (acc_proflib, RTLD_LAZY);
 	  if (dl_handle != NULL)
 	    {
-	      typeof (&acc_register_library) a_r_l
-		= dlsym (dl_handle, "acc_register_library");
+	      __typeof (&acc_register_library) a_r_l
+		= (__typeof (a_r_l)) dlsym (dl_handle, "acc_register_library");
 	      if (a_r_l == NULL)
 		goto dl_fail;
 	      gomp_debug (0, "  %s: calling %s:acc_register_library\n",

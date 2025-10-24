@@ -6646,13 +6646,15 @@ gomp_load_plugin_for_device (struct gomp_device_descr *device,
      their handlers.  None of the symbols can legitimately be NULL,
      so we don't need to check dlerror all the time.  */
 #define DLSYM(f) DLSYM2(f, f)
-#define DLSYM2(f, n)							\
-  if (!(device->f##_func = dlsym (plugin_handle, "GOMP_OFFLOAD_" #n)))	\
+#define DLSYM2(f, n) \
+  if (!(device->f##_func = ((__typeof (device->f##_func)) \
+			    dlsym (plugin_handle, "GOMP_OFFLOAD_" #n)))) \
     goto dl_fail
   /* Similar, but missing functions are not an error.  Return false if
      failed, true otherwise.  */
-#define DLSYM_OPT(f, n)							\
-  ((device->f##_func = dlsym (plugin_handle, "GOMP_OFFLOAD_" #n))	\
+#define DLSYM_OPT(f, n) \
+  ((device->f##_func = ((__typeof (device->f##_func)) \
+			dlsym (plugin_handle, "GOMP_OFFLOAD_" #n))) \
    || (last_missing = #n, 0))
 
   DLSYM (version);
@@ -6701,7 +6703,8 @@ gomp_load_plugin_for_device (struct gomp_device_descr *device,
   if (device->capabilities & GOMP_OFFLOAD_CAP_OPENMP_400)
     {
       __typeof (GOMP_OFFLOAD_session_size) *size_func
-	= dlsym (plugin_handle, "GOMP_OFFLOAD_session_size");
+	= ((__typeof (size_func))
+	   dlsym (plugin_handle, "GOMP_OFFLOAD_session_size"));
       device->session.size = size_func ();
       DLSYM2 (session.start, session_start);
       DLSYM_OPT (session.alloc_tvt, session_allocate_target_var_table);
