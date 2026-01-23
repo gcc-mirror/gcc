@@ -6221,7 +6221,7 @@ riscv_extend_comparands (rtx_code code, rtx *op0, rtx *op1)
 	{
 	  riscv_sign_extend_if_not_subreg_prom (op0);
 
-	  if (*op1 != const0_rtx)
+	  if (!CONST_INT_P (*op1))
 	    riscv_sign_extend_if_not_subreg_prom (op1);
 	}
     }
@@ -6233,7 +6233,7 @@ riscv_extend_comparands (rtx_code code, rtx *op0, rtx *op1)
 
    Update *CODE, *OP0 and *OP1 so that they describe the final comparison.
    If NEED_EQ_NE_P, then only EQ or NE comparisons against zero are
-   emitted.  */
+   emitted.  An EQ or NE comparison keeps a Zibi immediate in *OP1.  */
 
 static void
 riscv_emit_int_compare (enum rtx_code *code, rtx *op0, rtx *op1,
@@ -6296,8 +6296,11 @@ riscv_emit_int_compare (enum rtx_code *code, rtx *op0, rtx *op1,
 
   riscv_extend_comparands (*code, op0, op1);
 
+  bool zibi_imm_p = ((*code == EQ || *code == NE)
+		     && satisfies_constraint_zibi (*op1));
+
   *op0 = force_reg (word_mode, *op0);
-  if (*op1 != const0_rtx)
+  if (*op1 != const0_rtx && !zibi_imm_p)
     *op1 = force_reg (word_mode, *op1);
 }
 
@@ -6532,6 +6535,9 @@ riscv_target_conditional_move (rtx dest, rtx op0, rtx op1, rtx_code code,
   else
    {
      riscv_emit_int_compare (&code, &op0, &op1, !TARGET_SFB_ALU);
+     /* The SFB patterns do not take a Zibi immediate.  */
+     if (!reg_or_0_operand (op1, word_mode))
+       op1 = force_reg (word_mode, op1);
      rtx cond = gen_rtx_fmt_ee (code, GET_MODE (op0), op0, op1);
      emit_insn (gen_rtx_SET (dest, gen_rtx_IF_THEN_ELSE (dst_mode, cond,
 							 cons, alt)));
