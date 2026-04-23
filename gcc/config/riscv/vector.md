@@ -4945,6 +4945,8 @@
   "TARGET_VECTOR"
   {})
 
+;; XTheadVector comparisons with LMUL > 1 must not overwrite the
+;; execution mask.  Use the early-clobber alternatives in that case.
 (define_insn "*pred_cmp<mode>_merge_tie_mask"
   [(set (match_operand:<VM> 0 "register_operand"              "=vm")
 	(if_then_else:<VM>
@@ -4959,7 +4961,8 @@
 	     [(match_operand:V_VLSI 3 "register_operand"         "  vr")
 	      (match_operand:V_VLSI 4 "vector_arith_operand"     "vrvi")])
 	  (match_dup 1)))]
-  "TARGET_VECTOR"
+  "TARGET_VECTOR
+   && !(TARGET_XTHEADVECTOR && riscv_vector::cmp_lmul_gt_one (<MODE>mode))"
   "vms%B2.v%o4\t%0,%3,%v4,v0.t"
   [(set_attr "type" "vicmp")
    (set_attr "mode" "<MODE>")
@@ -5008,7 +5011,7 @@
   "vms%B3.v%o5\t%0,%4,%v5%p1"
   [(set_attr "type" "vicmp")
    (set_attr "mode" "<MODE>")
-   (set_attr "spec_restriction" "none,thv,thv,thv,thv,thv,thv,none,none")])
+   (set_attr "spec_restriction" "thv,thv,thv,thv,thv,thv,thv,none,none")])
 
 (define_expand "@pred_ltge<mode>"
   [(set (match_operand:<VM> 0 "register_operand")
@@ -5041,7 +5044,8 @@
 	     [(match_operand:V_VLSI 3 "register_operand"         "  vr")
 	      (match_operand:V_VLSI 4 "vector_neg_arith_operand" "vrvj")])
 	  (match_dup 1)))]
-  "TARGET_VECTOR"
+  "TARGET_VECTOR
+   && !(TARGET_XTHEADVECTOR && riscv_vector::cmp_lmul_gt_one (<MODE>mode))"
   "vms%B2.v%o4\t%0,%3,%v4,v0.t"
   [(set_attr "type" "vicmp")
    (set_attr "mode" "<MODE>")
@@ -5090,7 +5094,7 @@
   "vms%B3.v%o5\t%0,%4,%v5%p1"
   [(set_attr "type" "vicmp")
    (set_attr "mode" "<MODE>")
-   (set_attr "spec_restriction" "none,thv,thv,thv,thv,thv,thv,none,none")])
+   (set_attr "spec_restriction" "thv,thv,thv,thv,thv,thv,thv,none,none")])
 
 (define_expand "@pred_cmp<mode>_scalar"
   [(set (match_operand:<VM> 0 "register_operand")
@@ -5125,7 +5129,8 @@
 	      (vec_duplicate:V_VLSI_QHS
 	        (match_operand:<VEL> 4 "register_operand"      "  r"))])
 	  (match_dup 1)))]
-  "TARGET_VECTOR"
+  "TARGET_VECTOR
+   && !(TARGET_XTHEADVECTOR && riscv_vector::cmp_lmul_gt_one (<MODE>mode))"
   "vms%B2.vx\t%0,%3,%4,v0.t"
   [(set_attr "type" "vicmp")
    (set_attr "mode" "<MODE>")
@@ -5176,7 +5181,7 @@
   "vms%B3.vx\t%0,%4,%5%p1"
   [(set_attr "type" "vicmp")
    (set_attr "mode" "<MODE>")
-   (set_attr "spec_restriction" "none,thv,thv,none,none")])
+   (set_attr "spec_restriction" "thv,thv,thv,none,none")])
 
 ;; Handle GET_MODE_INNER (mode) = DImode.  We need to split them since
 ;; we need to deal with SEW = 64 in RV32 system.
@@ -5235,7 +5240,8 @@
 	      (vec_duplicate:V_VLSI_D
 	        (match_operand:<VEL> 4 "register_operand"       "  r"))])
 	  (match_dup 1)))]
-  "TARGET_VECTOR"
+  "TARGET_VECTOR
+   && !(TARGET_XTHEADVECTOR && riscv_vector::cmp_lmul_gt_one (<MODE>mode))"
   "vms%B2.vx\t%0,%3,%4,v0.t"
   [(set_attr "type" "vicmp")
    (set_attr "mode" "<MODE>")
@@ -5286,7 +5292,7 @@
   "vms%B3.vx\t%0,%4,%5%p1"
   [(set_attr "type" "vicmp")
    (set_attr "mode" "<MODE>")
-   (set_attr "spec_restriction" "none,thv,thv,none,none")])
+   (set_attr "spec_restriction" "thv,thv,thv,none,none")])
 
 (define_insn "*pred_cmp<mode>_extended_scalar_merge_tie_mask"
   [(set (match_operand:<VM> 0 "register_operand"               "=vm")
@@ -5304,7 +5310,8 @@
 	        (sign_extend:<VEL>
 	          (match_operand:<VSUBEL> 4 "register_operand" "  r")))])
 	  (match_dup 1)))]
-  "TARGET_VECTOR && !TARGET_64BIT"
+  "TARGET_VECTOR && !TARGET_64BIT
+   && !(TARGET_XTHEADVECTOR && riscv_vector::cmp_lmul_gt_one (<MODE>mode))"
   "vms%B2.vx\t%0,%3,%4,v0.t"
   [(set_attr "type" "vicmp")
    (set_attr "mode" "<MODE>")
@@ -5356,7 +5363,7 @@
   "vms%B3.vx\t%0,%4,%5%p1"
   [(set_attr "type" "vicmp")
    (set_attr "mode" "<MODE>")
-   (set_attr "spec_restriction" "none,thv,thv,none,none")])
+   (set_attr "spec_restriction" "thv,thv,thv,none,none")])
 
 ;; GE, vmsge.vx/vmsgeu.vx
 ;;
@@ -7633,7 +7640,8 @@
 	     [(match_operand:V_VLSF 3 "register_operand"           " vr")
 	      (match_operand:V_VLSF 4 "register_operand"           " vr")])
 	  (match_dup 1)))]
-  "TARGET_VECTOR"
+  "TARGET_VECTOR
+   && !(TARGET_XTHEADVECTOR && riscv_vector::cmp_lmul_gt_one (<MODE>mode))"
   "vmf%B2.vv\t%0,%3,%4,v0.t"
   [(set_attr "type" "vfcmp")
    (set_attr "mode" "<MODE>")
@@ -7661,7 +7669,7 @@
   "vmf%B3.vv\t%0,%4,%5%p1"
   [(set_attr "type" "vfcmp")
    (set_attr "mode" "<MODE>")
-   (set_attr "spec_restriction" "none,thv,thv,thv,thv,thv,thv,none,none")])
+   (set_attr "spec_restriction" "thv,thv,thv,thv,thv,thv,thv,none,none")])
 
 (define_expand "@pred_cmp<mode>_scalar"
   [(set (match_operand:<VM> 0 "register_operand")
@@ -7696,7 +7704,8 @@
 	      (vec_duplicate:V_VLSF
 	        (match_operand:<VEL> 4 "register_operand"     "  f"))])
 	  (match_dup 1)))]
-  "TARGET_VECTOR"
+  "TARGET_VECTOR
+   && !(TARGET_XTHEADVECTOR && riscv_vector::cmp_lmul_gt_one (<MODE>mode))"
   "vmf%B2.vf\t%0,%3,%4,v0.t"
   [(set_attr "type" "vfcmp")
    (set_attr "mode" "<MODE>")
@@ -7747,7 +7756,7 @@
   "vmf%B3.vf\t%0,%4,%5%p1"
   [(set_attr "type" "vfcmp")
    (set_attr "mode" "<MODE>")
-   (set_attr "spec_restriction" "none,thv,thv,none,none")])
+   (set_attr "spec_restriction" "thv,thv,thv,none,none")])
 
 ;; -------------------------------------------------------------------------------
 ;; ---- Predicated floating-point merge
