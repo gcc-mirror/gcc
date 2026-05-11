@@ -135,7 +135,7 @@ linux_memspace_alloc (omp_memspace_handle_t memspace, size_t size, int pin,
 		      break;
 		    }
 
-		  addrhint = newpage + mmap_size;
+		  addrhint = (char *) newpage + mmap_size;
 
 		  pthread_once (&ctxlock, linux_init_pin_ctx);
 		  gomp_simple_alloc_register_memory (pin_ctx, newpage,

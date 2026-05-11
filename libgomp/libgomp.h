@@ -136,7 +136,7 @@ team_malloc (size_t size)
        : "=v"(result) : "v"(TEAM_ARENA_FREE), "v"(size), "e"(1L) : "memory");
 
   /* Handle OOM.  */
-  if (result + size > *(void * __lds *)TEAM_ARENA_END)
+  if ((void *) ((char *) result + size) > *(void * __lds *)TEAM_ARENA_END)
     {
       /* While this is experimental, let's make sure we know when OOM
 	 happens.  */

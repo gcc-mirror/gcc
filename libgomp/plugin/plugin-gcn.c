@@ -3576,7 +3576,7 @@ managed_heap_create (struct agent_info *agent, size_t size)
 			   " please update your drivers and/or kernel");
     }
 
-  addrhint = new_pages + size;
+  addrhint = (char *) new_pages + size;
 
   /* Initialize a new Managed memory heap, or add the new memory into an
      existing Managed memory heap.  */
@@ -4748,11 +4748,12 @@ GOMP_OFFLOAD_memcpy2d (int dst_ord, int src_ord, size_t dim1_size,
       struct agent_info *agent = get_agent_info (src_ord);
       copy_agent = agent->id;
     }
+  void *host_ptr_first_elem = (char *) host_ptr + first_elem_offset_host;
 
   void *agent_ptr;
 
   hsa_status_t status
-    = hsa_fns.hsa_amd_memory_lock_fn (host_ptr + first_elem_offset_host,
+    = hsa_fns.hsa_amd_memory_lock_fn (host_ptr_first_elem,
 				      bounded_size_host, NULL, 0, &agent_ptr);
   /* We can't lock the host memory: don't give up though, we might still be
      able to use the slow path in our caller.  So, don't make this an
@@ -4775,13 +4776,13 @@ GOMP_OFFLOAD_memcpy2d (int dst_ord, int src_ord, size_t dim1_size,
 
   if (dir == hsaHostToDevice)
     {
-      srcpp.base = agent_ptr - first_elem_offset_host;
+      srcpp.base = (char *) agent_ptr - first_elem_offset_host;
       dstpp.base = dst;
     }
   else
     {
       srcpp.base = (void *) src;
-      dstpp.base = agent_ptr - first_elem_offset_host;
+      dstpp.base = (char *) agent_ptr - first_elem_offset_host;
     }
 
   srcpp.pitch = src_dim1_size;
@@ -4820,7 +4821,7 @@ GOMP_OFFLOAD_memcpy2d (int dst_ord, int src_ord, size_t dim1_size,
   hsa_fns.hsa_signal_destroy_fn (completion_signal);
 
 unlock:
-  status = hsa_fns.hsa_amd_memory_unlock_fn (host_ptr + first_elem_offset_host);
+  status = hsa_fns.hsa_amd_memory_unlock_fn (host_ptr_first_elem);
   if (status != HSA_STATUS_SUCCESS)
     hsa_fatal ("Could not unlock host memory", status);
 
@@ -4923,11 +4924,12 @@ GOMP_OFFLOAD_memcpy3d (int dst_ord, int src_ord, size_t dim2_size,
       struct agent_info *agent = get_agent_info (src_ord);
       copy_agent = agent->id;
     }
+  void *host_ptr_first_elem = (char *) host_ptr + first_elem_offset_host;
 
   void *agent_ptr;
 
   hsa_status_t status
-    = hsa_fns.hsa_amd_memory_lock_fn (host_ptr + first_elem_offset_host,
+    = hsa_fns.hsa_amd_memory_lock_fn (host_ptr_first_elem,
 				      bounded_size_host, NULL, 0, &agent_ptr);
   /* We can't lock the host memory: don't give up though, we might still be
      able to use the slow path in our caller (maybe even with iterated memcpy2d
@@ -4950,13 +4952,13 @@ GOMP_OFFLOAD_memcpy3d (int dst_ord, int src_ord, size_t dim2_size,
 
   if (dir == hsaHostToDevice)
     {
-      srcpp.base = agent_ptr - first_elem_offset_host;
+      srcpp.base = (char *) agent_ptr - first_elem_offset_host;
       dstpp.base = dst;
     }
   else
     {
       srcpp.base = (void *) src;
-      dstpp.base = agent_ptr - first_elem_offset_host;
+      dstpp.base = (char *) agent_ptr - first_elem_offset_host;
     }
 
   /* Pitch is measured in bytes.  */
@@ -5007,7 +5009,7 @@ GOMP_OFFLOAD_memcpy3d (int dst_ord, int src_ord, size_t dim2_size,
   hsa_fns.hsa_signal_destroy_fn (completion_signal);
 
 unlock:
-  status = hsa_fns.hsa_amd_memory_unlock_fn (host_ptr + first_elem_offset_host);
+  status = hsa_fns.hsa_amd_memory_unlock_fn (host_ptr_first_elem);
   if (status != HSA_STATUS_SUCCESS)
     hsa_fatal ("Could not unlock host memory", status);
 
@@ -5132,14 +5134,14 @@ GOMP_OFFLOAD_memset (int ord, void *ptr, int val, size_t count)
   if (count == 0)
     return true;
 
-  ptr += before;
+  ptr = (char *) ptr + before;
 
   uint32_t values;
   values = v8 | (v8 << 8) | (v8 << 16) | (v8 << 24);
   status = hsa_fns.hsa_amd_memory_fill_fn (ptr, values, count / 4);
   if (tail && status == HSA_STATUS_SUCCESS)
     {
-      ptr += count - tail;
+      ptr = (char *) ptr + (count - tail);
       status = hsa_fns.hsa_memory_copy_fn (ptr, &values, tail);
     }
   if (status == HSA_STATUS_SUCCESS)
@@ -5675,7 +5677,7 @@ host_memory_is_accessible (hsa_agent_t agent, const void *ptr, size_t size)
 
       p = (void*)(((uintptr_t)p + 4096) & ~0xfffUL);
       remaining = size - ((uintptr_t)p - (uintptr_t)ptr);
-    } while (p < ptr + size);
+    } while (p < (const void *) ((const char *) ptr + size));
 
   /* All pages were accessible.  */
   return ACCESSIBLE;

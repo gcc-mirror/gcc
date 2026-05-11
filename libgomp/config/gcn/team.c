@@ -79,14 +79,14 @@ gomp_gcn_enter_kernel (void)
          passed in via the kernargs.  Each team takes a small slice of it.  */
       struct kernargs_abi *kernargs =
 	(struct kernargs_abi*) __builtin_gcn_kernarg_ptr ();
-      void *team_arena = ((void*)kernargs->arena_ptr
+      void *team_arena = ((char *) kernargs->arena_ptr
 			  + (size_t) kernargs->arena_size_per_team * teamid);
       void * __lds *arena_start = (void * __lds *)TEAM_ARENA_START;
       void * __lds *arena_free = (void * __lds *)TEAM_ARENA_FREE;
       void * __lds *arena_end = (void * __lds *)TEAM_ARENA_END;
       *arena_start = team_arena;
       *arena_free = team_arena;
-      *arena_end = team_arena + kernargs->arena_size_per_team;
+      *arena_end = (char *) team_arena + kernargs->arena_size_per_team;
 
       /* Initialize the low-latency heap.  The header is the size.  */
       void __lds *lowlat = (void __lds *)GCN_LOWLAT_HEAP;

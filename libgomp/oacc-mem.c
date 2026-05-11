@@ -147,8 +147,8 @@ acc_free (void *d)
      (unless you got that null from acc_malloc).  */
   if ((k = lookup_dev (&acc_dev->mem_map, d, 1)))
     {
-      void *offset = d - k->tgt->tgt_start + k->tgt_offset;
-      void *h = k->host_start + offset;
+      uintptr_t offset = (uintptr_t) d - k->tgt->tgt_start + k->tgt_offset;
+      void *h = (void *) (k->host_start + offset);
       size_t h_size = k->host_end - k->host_start;
       gomp_mutex_unlock (&acc_dev->lock);
       /* PR92503 "[OpenACC] Behavior of 'acc_free' if the memory space is still
@@ -261,7 +261,6 @@ acc_deviceptr (void *h)
 {
   splay_tree_key n;
   void *d;
-  void *offset;
 
   goacc_lazy_initialize ();
 
@@ -284,9 +283,9 @@ acc_deviceptr (void *h)
       return NULL;
     }
 
-  offset = h - n->host_start;
+  uintptr_t offset = (uintptr_t) h - n->host_start;
 
-  d = n->tgt->tgt_start + n->tgt_offset + offset;
+  d = (void *) (n->tgt->tgt_start + n->tgt_offset + offset);
 
   gomp_mutex_unlock (&dev->lock);
 
@@ -301,7 +300,6 @@ acc_hostptr (void *d)
 {
   splay_tree_key n;
   void *h;
-  void *offset;
 
   goacc_lazy_initialize ();
 
@@ -324,9 +322,9 @@ acc_hostptr (void *d)
       return NULL;
     }
 
-  offset = d - n->tgt->tgt_start + n->tgt_offset;
+  uintptr_t offset = (uintptr_t) d - n->tgt->tgt_start + n->tgt_offset;
 
-  h = n->host_start + offset;
+  h = (void *) (n->host_start + offset);
 
   gomp_mutex_unlock (&acc_dev->lock);
 
@@ -522,10 +520,10 @@ goacc_map_var_existing (struct gomp_device_descr *acc_dev, void *hostaddr,
   assert (n);
 
   /* Present. */
-  void *d = (void *) (n->tgt->tgt_start + n->tgt_offset + hostaddr
+  void *d = (void *) (n->tgt->tgt_start + n->tgt_offset + (uintptr_t) hostaddr
 	    - n->host_start);
 
-  if (hostaddr + size > (void *) n->host_end)
+  if ((uintptr_t) hostaddr + size > n->host_end)
     {
       gomp_mutex_unlock (&acc_dev->lock);
       gomp_fatal ("[%p,+%d] not mapped", hostaddr, (int) size);

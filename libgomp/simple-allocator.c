@@ -91,7 +91,7 @@ simple_alloc_coalesce_free_space (gomp_simple_alloc_ctx_p ctx)
 
   /* Coalesce adjacent free chunks.  */
   if (next
-      && node->key.base + node->key.size == next->key.base)
+      && (char *) node->key.base + node->key.size == next->key.base)
     {
       /* Free chunk follows.  */
       node->key.size += next->key.size;
@@ -99,7 +99,7 @@ simple_alloc_coalesce_free_space (gomp_simple_alloc_ctx_p ctx)
       free (next);
     }
   if (prev
-      && prev->key.base + prev->key.size == node->key.base)
+      && (char *) prev->key.base + prev->key.size == node->key.base)
     {
       /* Free chunk precedes.  */
       prev->key.size += node->key.size;
@@ -203,7 +203,7 @@ gomp_simple_alloc (gomp_simple_alloc_ctx_p ctx, size_t size)
       size_t stillfree_size = freenode->key.size - size;
       if (stillfree_size > 0)
 	{
-	  freenode->key.base = freenode->key.base + size;
+	  freenode->key.base = (char *) freenode->key.base + size;
 	  freenode->key.size = stillfree_size;
 	}
       else
@@ -269,7 +269,7 @@ gomp_simple_realloc (gomp_simple_alloc_ctx_p ctx, void *addr, size_t newsize)
       /* We're reducing the allocation size.  */
       simple_alloc_splay_tree_node newfree
 	= (simple_alloc_splay_tree_node) malloc (sizeof (*newfree));
-      newfree->key.base = found->base + newsize;
+      newfree->key.base = (char *) found->base + newsize;
       newfree->key.size = found->size - newsize;
       newfree->left = NULL;
       newfree->right = NULL;
@@ -279,13 +279,14 @@ gomp_simple_realloc (gomp_simple_alloc_ctx_p ctx, void *addr, size_t newsize)
   else
     {
       /* We're extending the allocation.  */
-      struct simple_alloc_splay_tree_key_s freekey = {addr + found->size};
+      struct simple_alloc_splay_tree_key_s freekey
+	= {(char *) addr + found->size};
       simple_alloc_splay_tree_key foundfree;
       foundfree = simple_alloc_splay_tree_lookup (&ctx->free_space, &freekey);
       if (foundfree && foundfree->size >= newsize - found->size)
 	{
 	  /* Allocation can be expanded in place.  */
-	  foundfree->base += found->size;
+	  foundfree->base = (char *) foundfree->base + found->size;
 	  foundfree->size -= newsize - found->size;
 	  found->size = newsize;
 
