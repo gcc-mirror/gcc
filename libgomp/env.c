@@ -228,7 +228,7 @@ parse_schedule (const char *env, const char *val, void *const params[])
   if (*end != '\0')
     goto invalid;
 
-  if ((int)value != value)
+  if ((unsigned long) (int) value != value)
     goto invalid;
 
   if (value == 0 && (*schedule & ~GFS_MONOTONIC) != GFS_STATIC)
