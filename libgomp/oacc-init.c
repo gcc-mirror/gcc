@@ -937,8 +937,10 @@ acc_set_device_num (int ord, acc_device_t d)
 }
 
 static union goacc_property_value
-get_property_any (int ord, acc_device_t d, acc_device_property_t prop)
+get_property_any (int ord, acc_device_t d, acc_device_property_t prop_)
 {
+  enum goacc_property prop = (enum goacc_property) prop_;
+
   goacc_lazy_initialize ();
   struct goacc_thread *thr = goacc_thread ();
 
