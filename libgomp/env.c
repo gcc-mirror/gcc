@@ -2618,7 +2618,7 @@ initialize_env (void)
 #ifdef PTHREAD_STACK_MIN
       if (err == EINVAL)
 	{
-	  if (stacksize < PTHREAD_STACK_MIN)
+	  if (stacksize < (unsigned long) PTHREAD_STACK_MIN)
 	    gomp_error ("Stack size less than minimum of %luk",
 			PTHREAD_STACK_MIN / 1024ul
 			+ (PTHREAD_STACK_MIN % 1024 != 0));
