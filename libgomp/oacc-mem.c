@@ -1039,11 +1039,12 @@ acc_detach_finalize_async (void **hostaddr, int async)
    returns the last mapping in such a group (inclusive), or POS for singleton
    mappings.  */
 
-static int
-find_group_last (int pos, size_t mapnum, size_t *sizes, unsigned short *kinds)
+static size_t
+find_group_last (size_t pos, size_t mapnum, size_t *sizes,
+		 unsigned short *kinds)
 {
   unsigned char kind0 = kinds[pos] & 0xff;
-  int first_pos __attribute__((unused)) = pos;
+  size_t first_pos __attribute__((unused)) = pos;
 
   switch (kind0)
     {
