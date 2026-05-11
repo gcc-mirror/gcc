@@ -105,7 +105,7 @@ build_indirect_map (void)
   GOMP_INDIRECT_ADDR_HMAP = (void *) indirect_htab;
 
   map_entry = GOMP_INDIRECT_ADDR_MAP;
-  for (int i = 0; i < num_ind_funcs; i++, map_entry += 2)
+  for (size_t i = 0; i < num_ind_funcs; i++, map_entry += 2)
     {
       hash_entry_type element;
       SET_INDIRECT_ADDRS (element, *map_entry, *(map_entry + 1));

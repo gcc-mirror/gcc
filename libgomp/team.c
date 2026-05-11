@@ -409,8 +409,7 @@ gomp_free_thread (void *arg __attribute__((unused)))
     {
       if (pool->threads_used > 0)
 	{
-	  int i;
-	  for (i = 1; i < pool->threads_used; i++)
+	  for (unsigned i = 1; i < pool->threads_used; i++)
 	    {
 	      struct gomp_thread *nthr = pool->threads[i];
 	      nthr->fn = gomp_free_pool_helper;
@@ -1430,10 +1429,9 @@ gomp_pause_host (void)
     {
       if (pool->threads_used > 0)
 	{
-	  int i;
 	  pthread_t *thrs = (pthread_t *) gomp_alloca
 	    (sizeof (pthread_t) * pool->threads_used);
-	  for (i = 1; i < pool->threads_used; i++)
+	  for (unsigned i = 1; i < pool->threads_used; i++)
 	    {
 	      struct gomp_thread *nthr = pool->threads[i];
 	      nthr->fn = gomp_pause_pool_helper;
@@ -1458,7 +1456,7 @@ gomp_pause_host (void)
 	  gomp_managed_threads -= pool->threads_used - 1L;
 	  gomp_mutex_unlock (&gomp_managed_threads_lock);
 #endif
-	  for (i = 1; i < pool->threads_used; i++)
+	  for (unsigned i = 1; i < pool->threads_used; i++)
 	    pthread_join (thrs[i], NULL);
 	}
       if (pool->last_team)

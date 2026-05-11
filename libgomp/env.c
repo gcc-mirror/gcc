@@ -1635,7 +1635,7 @@ print_proc_bind (char proc_bind_var, unsigned long len, char **list,
       fputs ("SPREAD", stderr);
       break;
     }
-  for (int i = 1; i < len; i++)
+  for (unsigned long i = 1; i < len; i++)
     switch ((*list)[i])
       {
       case omp_proc_bind_master:
@@ -1779,7 +1779,6 @@ static void
 print_device_specific_icvs (int icv_code)
 {
   struct gomp_icv_list *list = gomp_initial_icv_list;
-  int i;
   char dev_num[INT_MAX_STR_LEN + 1];
 
   while (list != NULL)
@@ -1825,7 +1824,7 @@ print_device_specific_icvs (int icv_code)
 	    break;
 	  fprintf (stderr, "  [%d] OMP_NUM_THREADS = '%lu", list->device_num,
 		   list->icvs.nthreads_var);
-	  for (i = 1; i < list->icvs.nthreads_var_list_len; i++)
+	  for (unsigned long i = 1; i < list->icvs.nthreads_var_list_len; i++)
 	    fprintf (stderr, ",%lu", list->icvs.nthreads_var_list[i]);
 	  fputs ("'\n", stderr);
 	  break;
@@ -1859,7 +1858,6 @@ print_device_specific_icvs (int icv_code)
 void
 omp_display_env (int verbose)
 {
-  int i;
   struct gomp_icv_list *dev
     = gomp_get_initial_icv_item (GOMP_DEVICE_NUM_FOR_DEV);
   struct gomp_icv_list *all
@@ -1891,14 +1889,14 @@ omp_display_env (int verbose)
 
   fprintf (stderr, "  [host] OMP_NUM_THREADS = '%lu",
 	   none->icvs.nthreads_var);
-  for (i = 1; i < none->icvs.nthreads_var_list_len; i++)
+  for (unsigned long i = 1; i < none->icvs.nthreads_var_list_len; i++)
     fprintf (stderr, ",%lu", none->icvs.nthreads_var_list[i]);
   fputs ("'\n", stderr);
   if (all != NULL && gomp_get_icv_flag (all->flags, GOMP_ICV_NTHREADS))
     {
       fprintf (stderr, "  [all] OMP_NUM_THREADS = '%lu",
 	       all->icvs.nthreads_var);
-      for (i = 1; i < all->icvs.nthreads_var_list_len; i++)
+      for (unsigned long i = 1; i < all->icvs.nthreads_var_list_len; i++)
 	fprintf (stderr, ",%lu", all->icvs.nthreads_var_list[i]);
       fputs ("'\n", stderr);
     }
@@ -1906,7 +1904,7 @@ omp_display_env (int verbose)
     {
       fprintf (stderr, "  [device] OMP_NUM_THREADS = '%lu",
 	       dev->icvs.nthreads_var);
-      for (i = 1; i < dev->icvs.nthreads_var_list_len; i++)
+      for (unsigned long i = 1; i < dev->icvs.nthreads_var_list_len; i++)
 	fprintf (stderr, ",%lu", dev->icvs.nthreads_var_list[i]);
       fputs ("'\n", stderr);
     }
@@ -1937,7 +1935,7 @@ omp_display_env (int verbose)
   print_device_specific_icvs (GOMP_ICV_BIND);
 
   fputs ("  [host] OMP_PLACES = '", stderr);
-  for (i = 0; i < gomp_places_list_len; i++)
+  for (unsigned long i = 0; i < gomp_places_list_len; i++)
     {
       fputs ("{", stderr);
       gomp_affinity_print_place (gomp_places_list[i]);
@@ -2336,7 +2334,7 @@ static void __attribute__((constructor))
 initialize_env (void)
 {
   char **env;
-  int omp_var, dev_num = 0, dev_num_len = 0, i;
+  int dev_num = 0, dev_num_len = 0, i;
   bool ignore = false;
   char *env_val;
   void *params[3];
@@ -2368,7 +2366,7 @@ initialize_env (void)
 
        /* Name of the environment variable without suffix "OMP_".  */
        char *name = *env + sizeof ("OMP_") - 1;
-       for (omp_var = 0; omp_var < OMP_VAR_CNT; omp_var++)
+       for (size_t omp_var = 0; omp_var < OMP_VAR_CNT; omp_var++)
 	  {
 	    if (startswith (name, envvars[omp_var].name))
 	      {
@@ -2436,7 +2434,7 @@ initialize_env (void)
       }
 
   all = gomp_get_initial_icv_item (GOMP_DEVICE_NUM_FOR_ALL);
-  for (omp_var = 0; omp_var < OMP_HOST_VAR_CNT; omp_var++)
+  for (size_t omp_var = 0; omp_var < OMP_HOST_VAR_CNT; omp_var++)
     {
       if (none != NULL
 	  && gomp_get_icv_flag (none->flags, host_envvars[omp_var].flag_var))

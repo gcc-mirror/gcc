@@ -314,8 +314,7 @@ gomp_display_affinity (char *buffer, size_t size,
       c = *p;
       if (c == '{')
 	{
-	  int i;
-	  for (i = 0;
+	  for (size_t i = 0;
 	       i < sizeof (affinity_types) / sizeof (affinity_types[0]); ++i)
 	    if (strncmp (p + 1, affinity_types[i].long_str,
 			 affinity_types[i].long_len) == 0

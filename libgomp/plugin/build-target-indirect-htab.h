@@ -70,7 +70,7 @@ create_target_indirect_map (size_t *h_size, size_t count,
   htab_t indirect_htab = htab_create (count);
 
   hash_entry_type element;
-  for (int i = 0; i < count; i++)
+  for (size_t i = 0; i < count; i++)
     {
       SET_INDIRECT_ADDRS (element, host_addrs[i], device_addrs[i]);
       hash_entry_type *slot = htab_find_slot (&indirect_htab, element,

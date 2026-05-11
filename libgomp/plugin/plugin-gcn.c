@@ -1425,8 +1425,7 @@ parse_target_attributes (void **input,
     GOMP_PLUGIN_fatal ("Invalid number of dimensions (%u)", kla->ndim);
 
   GCN_DEBUG ("GOMP_OFFLOAD_run called with %u dimensions:\n", kla->ndim);
-  unsigned i;
-  for (i = 0; i < kla->ndim; i++)
+  for (uint32_t i = 0; i < kla->ndim; i++)
     {
       GCN_DEBUG ("  Dimension %u: grid size %u and group size %u\n", i,
 		 kla->gdims[i], kla->wdims[i]);
@@ -2507,22 +2506,21 @@ run_kernel (struct gomp_offload_session *session,
   GCN_DEBUG ("GCN launch on queue: %d:%d\n", kernel->agent->device_id,
 	     (aq ? aq->id : 0));
   GCN_DEBUG ("GCN launch attribs: gdims:[");
-  int i;
-  for (i = 0; i < kla->ndim; ++i)
+  for (uint32_t i = 0; i < kla->ndim; ++i)
     {
       if (i)
 	DEBUG_PRINT (", ");
       DEBUG_PRINT ("%u", kla->gdims[i]);
     }
   DEBUG_PRINT ("], normalized gdims:[");
-  for (i = 0; i < kla->ndim; ++i)
+  for (uint32_t i = 0; i < kla->ndim; ++i)
     {
       if (i)
 	DEBUG_PRINT (", ");
       DEBUG_PRINT ("%u", kla->gdims[i] / kla->wdims[i]);
     }
   DEBUG_PRINT ("], wdims:[");
-  for (i = 0; i < kla->ndim; ++i)
+  for (uint32_t i = 0; i < kla->ndim; ++i)
     {
       if (i)
 	DEBUG_PRINT (", ");
