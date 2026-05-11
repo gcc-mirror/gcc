@@ -120,7 +120,7 @@ unsigned int gomp_num_teams_var;
 int gomp_nteams_var;
 int gomp_teams_thread_limit_var;
 bool gomp_display_affinity_var;
-char *gomp_affinity_format_var = "level %L thread %i affinity %A";
+char *gomp_affinity_format_var = (char *) "level %L thread %i affinity %A";
 size_t gomp_affinity_format_len;
 enum gomp_runtime_usm_t gomp_runtime_usm_var = GOMP_RUNTIME_USM_DISABLED;
 char *goacc_device_type;
