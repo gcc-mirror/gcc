@@ -43,7 +43,7 @@ gomp_iter_static_next (long *pstart, long *pend)
   struct gomp_work_share *ws = thr->ts.work_share;
   unsigned long nthreads = team ? team->nthreads : 1;
 
-  if (thr->ts.static_trip == -1)
+  if (thr->ts.static_trip == (unsigned long) -1)
     return -1;
 
   /* Quick test for degenerate teams and orphaned constructs.  */
