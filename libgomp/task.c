@@ -1966,7 +1966,11 @@ GOMP_taskwait_depend (void **depend)
 void
 GOMP_taskwait_depend_nowait (void **depend)
 {
-  ialias_call (GOMP_task) (empty_task, "", NULL, 0, 1, true,
+  /* In the following 'GOMP_task' call, 'data' won't get read or written, but
+     has to be valid as 'src' of a 'memcpy' call of size zero ('arg_size').  */
+  void *data = (void *) "";
+  long arg_size = 0;
+  ialias_call (GOMP_task) (empty_task, data, NULL, arg_size, 1, true,
 			   GOMP_TASK_FLAG_DEPEND, depend, 0, NULL);
 }
 
