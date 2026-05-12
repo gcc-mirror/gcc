@@ -1751,7 +1751,7 @@ gomp_barrier_handle_tasks (gomp_barrier_state_t state, gomp_barrier_t *bar,
 	  if (new_tasks > 1)
 	    {
 	      do_wake = team->nthreads - team->task_running_count;
-	      if (do_wake > new_tasks)
+	      if ((size_t) do_wake > new_tasks)
 		do_wake = new_tasks;
 	    }
 	  /* Need to use RELEASE to sync with barrier read outside of the
@@ -1924,7 +1924,7 @@ GOMP_taskwait (void)
 	    {
 	      do_wake = team->nthreads - team->task_running_count
 			- !task->in_tied_task;
-	      if (do_wake > new_tasks)
+	      if ((size_t) do_wake > new_tasks)
 		do_wake = new_tasks;
 	    }
 	}
@@ -2226,7 +2226,7 @@ gomp_task_maybe_wait_for_dependencies (void **depend)
 	    {
 	      do_wake = team->nthreads - team->task_running_count
 			- !task->in_tied_task;
-	      if (do_wake > new_tasks)
+	      if ((size_t) do_wake > new_tasks)
 		do_wake = new_tasks;
 	    }
 	}
@@ -2436,7 +2436,7 @@ GOMP_taskgroup_end (void)
 	    {
 	      do_wake = team->nthreads - team->task_running_count
 			- !task->in_tied_task;
-	      if (do_wake > new_tasks)
+	      if ((size_t) do_wake > new_tasks)
 		do_wake = new_tasks;
 	    }
 	}
@@ -2821,7 +2821,7 @@ omp_fulfill_event (omp_event_handle_t event)
       /* Wake up threads to run new tasks.  */
       gomp_team_barrier_set_task_pending (&team->barrier);
       do_wake = team->nthreads - team->task_running_count;
-      if (do_wake > new_tasks)
+      if ((size_t) do_wake > new_tasks)
 	do_wake = new_tasks;
     }
 
