@@ -274,7 +274,7 @@ gomp_iter_guided_next_locked (long *pstart, long *pend)
   n = (ws->end - start) / ws->incr;
   q = (n + nthreads - 1) / nthreads;
 
-  if (q < ws->chunk_size)
+  if (q < (unsigned long) ws->chunk_size)
     q = ws->chunk_size;
   if (q <= n)
     end = start + q * ws->incr;
