@@ -62,7 +62,7 @@ gomp_loop_init (struct gomp_work_share *ws, long start, long end, long incr,
 	if (__builtin_expect (incr > 0, 1))
 	  {
 	    /* Cheap overflow protection.  */
-	    if (__builtin_expect ((nthreads | ws->chunk_size)
+	    if (__builtin_expect ((unsigned long) (nthreads | ws->chunk_size)
 				  >= 1UL << (sizeof (long)
 					     * __CHAR_BIT__ / 2 - 1), 0))
 	      ws->mode = 0;
@@ -71,7 +71,7 @@ gomp_loop_init (struct gomp_work_share *ws, long start, long end, long incr,
 				    - (nthreads + 1) * ws->chunk_size);
 	  }
 	/* Cheap overflow protection.  */
-	else if (__builtin_expect ((nthreads | -ws->chunk_size)
+	else if (__builtin_expect ((unsigned long) (nthreads | -ws->chunk_size)
 				   >= 1UL << (sizeof (long)
 					      * __CHAR_BIT__ / 2 - 1), 0))
 	  ws->mode = 0;
