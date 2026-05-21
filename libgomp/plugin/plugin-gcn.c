@@ -5128,7 +5128,8 @@ GOMP_OFFLOAD_memset (int ord, void *ptr, int val, size_t count)
 
   ptr += before;
 
-  uint32_t values = v8 | (v8 << 8) | (v8 << 16) | (v8 << 24);
+  uint32_t values;
+  values = v8 | (v8 << 8) | (v8 << 16) | (v8 << 24);
   status = hsa_fns.hsa_amd_memory_fill_fn (ptr, values, count / 4);
   if (tail && status == HSA_STATUS_SUCCESS)
     {
