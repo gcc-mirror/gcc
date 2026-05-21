@@ -2828,8 +2828,7 @@ create_and_finalize_hsa_program (struct agent_info *agent)
     }
 
   /* Load any GCN modules.  */
-  struct module_info *module = agent->module;
-  if (module)
+  if (struct module_info *module = agent->module)
     {
       Elf64_Ehdr *image = (Elf64_Ehdr *)module->image_desc->gcn_image->image;
 
