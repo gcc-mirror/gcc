@@ -1778,6 +1778,7 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
 		continue;
 
 	      case GOMP_MAP_USES_ALLOCATORS:
+	      {
 		align = (size_t) 1 << (kind >> rshift);
 		tgt_size = (tgt_size + align - 1) & ~(align - 1);
 		tgt->list[i].offset = tgt_size;
@@ -1790,6 +1791,7 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
 		hostaddrs[i] = (void *) dev_allocator;
 		tgt_size += gomp_omp_allocator_data_size;
 		continue;
+	      }
 
 	      case GOMP_MAP_STRUCT_UNORD:
 		if (sizes[i] > 1)
@@ -4102,6 +4104,7 @@ gomp_target_rev (uint64_t fn_ptr, uint64_t mapnum, uint64_t devaddrs_ptr,
 	      case GOMP_MAP_ALWAYS_PRESENT_TO:
 	      case GOMP_MAP_ALWAYS_PRESENT_TOFROM:
 	      case GOMP_MAP_ZERO_LEN_ARRAY_SECTION:
+	      {
 		cdata[i].devaddr = devaddrs[i];
 		bool zero_len = (kind == GOMP_MAP_DELETE_ZERO_LEN_ARRAY_SECTION
 				 || kind == GOMP_MAP_ZERO_LEN_ARRAY_SECTION);
@@ -4170,6 +4173,7 @@ gomp_target_rev (uint64_t fn_ptr, uint64_t mapnum, uint64_t devaddrs_ptr,
 		if (struct_cpy)
 		  struct_cpy--;
 		break;
+	      }
 	      case GOMP_MAP_ATTACH:
 	      case GOMP_MAP_POINTER:
 	      case GOMP_MAP_ALWAYS_POINTER:
@@ -4638,6 +4642,7 @@ gomp_exit_data (struct gomp_device_descr *devicep, size_t mapnum,
 	case GOMP_MAP_RELEASE:
 	case GOMP_MAP_ZERO_LEN_ARRAY_SECTION:
 	case GOMP_MAP_DELETE_ZERO_LEN_ARRAY_SECTION:
+	{
 	  cur_node.host_start = (uintptr_t) hostaddrs[i];
 	  cur_node.host_end = cur_node.host_start + sizes[i];
 	  splay_tree_key k = (kind == GOMP_MAP_DELETE_ZERO_LEN_ARRAY_SECTION
@@ -4694,6 +4699,7 @@ gomp_exit_data (struct gomp_device_descr *devicep, size_t mapnum,
 	  if (do_remove)
 	    remove_vars[nrmvars++] = k;
 	  break;
+	}
 
 	case GOMP_MAP_DETACH:
 	  break;
