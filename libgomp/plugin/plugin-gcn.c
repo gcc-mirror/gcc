@@ -5851,7 +5851,8 @@ GOMP_OFFLOAD_openacc_async_destruct (struct goacc_asyncqueue *aq)
       GOMP_PLUGIN_error ("Failed to destroy a GCN async queue cond");
       goto fail;
     }
-  hsa_status_t status = hsa_fns.hsa_queue_destroy_fn (aq->hsa_queue);
+  hsa_status_t status;
+  status = hsa_fns.hsa_queue_destroy_fn (aq->hsa_queue);
   if (status != HSA_STATUS_SUCCESS)
     {
       hsa_error ("Error destroying command queue", status);
