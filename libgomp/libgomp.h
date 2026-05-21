@@ -1090,7 +1090,7 @@ static inline struct gomp_thread *gomp_thread (void)
 extern pthread_key_t gomp_tls_key;
 static inline struct gomp_thread *gomp_thread (void)
 {
-  return pthread_getspecific (gomp_tls_key);
+  return (struct gomp_thread *) pthread_getspecific (gomp_tls_key);
 }
 #endif
 
