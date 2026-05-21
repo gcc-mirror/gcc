@@ -5427,7 +5427,7 @@ typedef struct
 static void
 omp_target_memcpy_async_helper (void *args)
 {
-  omp_target_memcpy_data *a = args;
+  omp_target_memcpy_data *a = (omp_target_memcpy_data *) args;
   if (omp_target_memcpy_copy (a->dst, a->src, a->length, a->dst_offset,
 			      a->src_offset, a->dst_devicep, a->src_devicep))
     gomp_fatal ("omp_target_memcpy failed");
@@ -5723,7 +5723,7 @@ typedef struct
 static void
 omp_target_memcpy_rect_async_helper (void *args)
 {
-  omp_target_memcpy_rect_data *a = args;
+  omp_target_memcpy_rect_data *a = (omp_target_memcpy_rect_data *) args;
   int ret = omp_target_memcpy_rect_copy (a->dst, a->src, a->element_size,
 					 a->num_dims, a->volume, a->dst_offsets,
 					 a->src_offsets, a->dst_dimensions,
@@ -5832,7 +5832,7 @@ typedef struct
 static void
 omp_target_memset_async_helper (void *args)
 {
-  omp_target_memset_data *a = args;
+  omp_target_memset_data *a = (omp_target_memset_data *) args;
   omp_target_memset_int (a->ptr, a->val, a->count, a->devicep);
 }
 
