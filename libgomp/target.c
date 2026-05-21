@@ -5167,7 +5167,7 @@ gomp_managed_free (void *device_ptr)
    the process.  */
 
 static struct gomp_device_descr *device_for_page_locked
-  = /* uninitialized */ (void *) -1;
+  = /* uninitialized */ (struct gomp_device_descr *) -1;
 
 static struct gomp_device_descr *
 get_device_for_page_locked (void)
