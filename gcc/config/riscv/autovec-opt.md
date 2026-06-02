@@ -368,7 +368,7 @@
           (any_fix:<VCONVERT>
             (match_operand:V_VLSF 2 "register_operand"))
           (match_operand:<VCONVERT> 3 "register_operand")))]
-  "TARGET_VECTOR && can_create_pseudo_p ()"
+  "TARGET_VECTOR && !TARGET_XTHEADVECTOR && can_create_pseudo_p ()"
   "#"
   "&& 1"
   [(const_int 0)]
@@ -410,7 +410,7 @@
 	  (any_fix:VWCONVERTI
 	    (match_operand:<VNCONVERT> 2 "register_operand"))
           (match_operand:VWCONVERTI 3 "register_operand")))]
-  "TARGET_VECTOR && can_create_pseudo_p ()"
+  "TARGET_VECTOR && !TARGET_XTHEADVECTOR && can_create_pseudo_p ()"
   "#"
   "&& 1"
   [(const_int 0)]
@@ -452,7 +452,7 @@
           (any_fix:<VNCONVERT>
             (match_operand:V_VLSF 2 "register_operand"))
           (match_operand:<VNCONVERT> 3 "register_operand")))]
-  "TARGET_VECTOR && can_create_pseudo_p ()"
+  "TARGET_VECTOR && !TARGET_XTHEADVECTOR && can_create_pseudo_p ()"
   "#"
   "&& 1"
   [(const_int 0)]

@@ -934,7 +934,8 @@
   [(set (match_operand:<V_QUAD_TRUNC> 0 "register_operand")
     (float_truncate:<V_QUAD_TRUNC>
      (match_operand:VQEXTF 1 "register_operand")))]
-  "TARGET_VECTOR && (TARGET_ZVFHMIN || TARGET_ZVFH)"
+  "TARGET_VECTOR && !TARGET_XTHEADVECTOR
+   && (TARGET_ZVFHMIN || TARGET_ZVFH)"
 {
   rtx half = gen_reg_rtx (<V_DOUBLE_TRUNC>mode);
   rtx opshalf[] = {half, operands[1]};
@@ -965,7 +966,7 @@
   [(set (match_operand:<VCONVERT> 0 "register_operand")
 	(any_fix:<VCONVERT>
 	  (match_operand:V_VLSF 1 "register_operand")))]
-  "TARGET_VECTOR && can_create_pseudo_p ()"
+  "TARGET_VECTOR && !TARGET_XTHEADVECTOR && can_create_pseudo_p ()"
   "#"
   "&& 1"
   [(const_int 0)]
@@ -1014,7 +1015,7 @@
   [(set (match_operand:VWCONVERTI 0 "register_operand")
 	(any_fix:VWCONVERTI
 	  (match_operand:<VNCONVERT> 1 "register_operand")))]
-  "TARGET_VECTOR && can_create_pseudo_p ()"
+  "TARGET_VECTOR && !TARGET_XTHEADVECTOR && can_create_pseudo_p ()"
   "#"
   "&& 1"
   [(const_int 0)]
@@ -1058,7 +1059,7 @@
   [(set (match_operand:<VNCONVERT> 0 "register_operand")
 	(any_fix:<VNCONVERT>
 	  (match_operand:V_VLSF 1 "register_operand")))]
-  "TARGET_VECTOR && can_create_pseudo_p ()"
+  "TARGET_VECTOR && !TARGET_XTHEADVECTOR && can_create_pseudo_p ()"
   "#"
   "&& 1"
   [(const_int 0)]
@@ -2791,7 +2792,8 @@
 (define_expand "btrunc<mode>2"
   [(match_operand:V_VLSF 0 "register_operand")
    (match_operand:V_VLSF 1 "register_operand")]
-  "TARGET_VECTOR && !flag_trapping_math && !flag_rounding_math"
+  "TARGET_VECTOR && !TARGET_XTHEADVECTOR
+   && !flag_trapping_math && !flag_rounding_math"
   {
     riscv_vector::expand_vec_trunc (operands[0], operands[1], <MODE>mode,
 				    <VCONVERT>mode);

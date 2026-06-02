@@ -1158,8 +1158,6 @@ th_asm_output_opcode (FILE *asm_out_file, const char *p)
 	      get_attr_type (current_output_insn) == TYPE_VFCVTFTOI
 		? fputs ("th.vfcvt.xu.f.v", asm_out_file)
 		: fputs ("th.vfcvt.f.xu.v", asm_out_file);
-	      if (strstr (p, ".rtz") || strstr (p, ".rod"))
-		return p + 16;
 	      return p + 12;
 	    }
 	  else
@@ -1167,8 +1165,6 @@ th_asm_output_opcode (FILE *asm_out_file, const char *p)
 	      get_attr_type (current_output_insn) == TYPE_VFCVTFTOI
 		? fputs ("th.vfcvt.x.f.v", asm_out_file)
 		: fputs ("th.vfcvt.f.x.v", asm_out_file);
-	      if (strstr (p, ".rtz") || strstr (p, ".rod"))
-		return p + 15;
 	      return p + 11;
 	    }
 	}
@@ -1181,8 +1177,6 @@ th_asm_output_opcode (FILE *asm_out_file, const char *p)
 	      get_attr_type (current_output_insn) == TYPE_VFWCVTFTOI
 		? fputs ("th.vfwcvt.xu.f.v", asm_out_file)
 		: fputs ("th.vfwcvt.f.xu.v", asm_out_file);
-	      if (strstr (p, ".rtz") || strstr (p, ".rod"))
-		return p + 17;
 	      return p + 13;
 	    }
 	  else
@@ -1190,8 +1184,6 @@ th_asm_output_opcode (FILE *asm_out_file, const char *p)
 	      get_attr_type (current_output_insn) == TYPE_VFWCVTFTOI
 		? fputs ("th.vfwcvt.x.f.v", asm_out_file)
 		: fputs ("th.vfwcvt.f.x.v", asm_out_file);
-	      if (strstr (p, ".rtz") || strstr (p, ".rod"))
-		return p + 16;
 	      return p + 12;
 	    }
 	}
@@ -1204,8 +1196,6 @@ th_asm_output_opcode (FILE *asm_out_file, const char *p)
 	      get_attr_type (current_output_insn) == TYPE_VFNCVTFTOI
 		? fputs ("th.vfncvt.xu.f.v", asm_out_file)
 		: fputs ("th.vfncvt.f.xu.v", asm_out_file);
-	      if (strstr (p, ".rtz") || strstr (p, ".rod"))
-		return p + 17;
 	      return p + 13;
 	    }
 	  else
@@ -1213,8 +1203,6 @@ th_asm_output_opcode (FILE *asm_out_file, const char *p)
 	      get_attr_type (current_output_insn) == TYPE_VFNCVTFTOI
 		? fputs ("th.vfncvt.x.f.v", asm_out_file)
 		: fputs ("th.vfncvt.f.x.v", asm_out_file);
-	      if (strstr (p, ".rtz") || strstr (p, ".rod"))
-		return p + 16;
 	      return p + 12;
 	    }
 	}
@@ -1222,8 +1210,6 @@ th_asm_output_opcode (FILE *asm_out_file, const char *p)
       if (get_attr_type (current_output_insn) == TYPE_VFNCVTFTOF)
 	{
 	  fputs ("th.vfncvt.f.f.v", asm_out_file);
-	  if (strstr (p, ".rtz") || strstr (p, ".rod"))
-	    return p + 16;
 	  return p + 12;
 	}
 
