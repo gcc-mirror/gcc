@@ -1,7 +1,7 @@
 /* { dg-do compile } */
 /* { dg-options "-O2 -mno-sse -mtune=generic -mmemset-strategy=unrolled_loop:256:noalign,libcall:-1:noalign" } */
 /* { dg-final { check-function-bodies "**" "*#" "" { target { lp64 && { ! *-*-darwin* } } } {^\t?\.} } } */
-/* { dg-final { check-function-bodies "*D" "*E" "" { target { lp64 && *-*-darwin* } } {^\t?\.} } } */
+/* { dg-final { check-function-bodies "*M" "" "" { target { lp64 && *-*-darwin* } } {^\t?\.} } } */
 
 /*
 **foo:
@@ -19,18 +19,17 @@
 **...
 *#
 
-*Dfoo:
-*D	movq	\$0, 29\(%rdi\)
-*D	movq	\$0, 37\(%rdi\)
-*D	movq	\$0, 45\(%rdi\)
-*D	movq	\$0, 53\(%rdi\)
-*D	movq	\$0, \(%rdi\)
-*D	movq	\$0, 8\(%rdi\)
-*D	movq	\$0, 16\(%rdi\)
-*D	movq	\$0, 24\(%rdi\)
-*D	ret
-*D...
-*E
+*Mfoo:
+*M	movq	\$0, 29\(%rdi\)
+*M	movq	\$0, 37\(%rdi\)
+*M	movq	\$0, 45\(%rdi\)
+*M	movq	\$0, 53\(%rdi\)
+*M	movq	\$0, \(%rdi\)
+*M	movq	\$0, 8\(%rdi\)
+*M	movq	\$0, 16\(%rdi\)
+*M	movq	\$0, 24\(%rdi\)
+*M	ret
+*M...
 */
 
 void

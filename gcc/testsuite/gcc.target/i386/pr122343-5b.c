@@ -2,7 +2,7 @@
 /* { dg-options "-O2 -mtune=generic -fomit-frame-pointer -fno-fuse-ops-with-volatile-access" } */
 /* { dg-additional-options "-mregparm=1 -fno-pie" { target ia32 } } */
 /* { dg-final { check-function-bodies "**" "*#" "" { target { ! *-*-darwin* } } {^\t?\.} } } */
-/* { dg-final { check-function-bodies "*D" "*E" "" { target { *-*-darwin* && lp64 } } {^\t?\.} } } */
+/* { dg-final { check-function-bodies "*M" "" "" { target { *-*-darwin* && lp64 } } {^\t?\.} } } */
 
 /*
 **foo:
@@ -18,15 +18,14 @@
 *#
 
 * Darwin indirects extern accesses
-*Dfoo:
-*D	movq	_bar@GOTPCREL\(%rip\), %rax
-*D	imull	\$123, %edi, %edi
-*D	movl	\(%rax\), %edx
-*D	addl	%edx, %edi
-*D	movl	%edi, \(%rax\)
-*D	ret
-*D...
-*E
+*Mfoo:
+*M	movq	_bar@GOTPCREL\(%rip\), %rax
+*M	imull	\$123, %edi, %edi
+*M	movl	\(%rax\), %edx
+*M	addl	%edx, %edi
+*M	movl	%edi, \(%rax\)
+*M	ret
+*M...
 */
 
 #include "pr122343-5a.c"

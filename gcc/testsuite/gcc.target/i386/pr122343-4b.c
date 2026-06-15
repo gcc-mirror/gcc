@@ -2,7 +2,7 @@
 /* { dg-options "-O2 -fomit-frame-pointer -fno-fuse-ops-with-volatile-access" } */
 /* { dg-additional-options "-fno-pie" { target ia32 } } */
 /* { dg-final { check-function-bodies "**" "*#" "" { target { ! *-*-darwin* } } {^\t?\.} } } */
-/* { dg-final { check-function-bodies "*D" "*E" "" { target { *-*-darwin* && lp64 } } {^\t?\.} } } */
+/* { dg-final { check-function-bodies "*M" "" "" { target { *-*-darwin* && lp64 } } {^\t?\.} } } */
 
 /*
 **foo:
@@ -23,20 +23,19 @@
 *#
 
 * Darwin indirects extern accesses
-*Dfoo:
-*D	movq	_bar@GOTPCREL\(%rip\), %rdx
-*D	movl	\(%rdx\), %eax
-*D	movl	\(%rdx\), %eax
-*D...
-*D	barrier
-*D...
-*D	movl	\(%rdx\), %ecx
-*D	movl	\(%rdx\), %edx
-*D	addl	%ecx, %eax
-*D	subl	%edx, %eax
-*D	ret
-*D...
-*E
+*Mfoo:
+*M	movq	_bar@GOTPCREL\(%rip\), %rdx
+*M	movl	\(%rdx\), %eax
+*M	movl	\(%rdx\), %eax
+*M...
+*M	barrier
+*M...
+*M	movl	\(%rdx\), %ecx
+*M	movl	\(%rdx\), %edx
+*M	addl	%ecx, %eax
+*M	subl	%edx, %eax
+*M	ret
+*M...
 */
 
 #include "pr122343-4a.c"

@@ -2,7 +2,7 @@
 /* { dg-options "-O2 -fomit-frame-pointer" } */
 /* { dg-additional-options "-fno-pie" { target ia32 } } */
 /* { dg-final { check-function-bodies "**" "*#" "" { target { ! *-*-darwin* } } {^\t?\.} } } */
-/* { dg-final { check-function-bodies "*D" "*E" "" { target { *-*-darwin* && lp64 } } {^\t?\.} } } */
+/* { dg-final { check-function-bodies "*M" "" "" { target { *-*-darwin* && lp64 } } {^\t?\.} } } */
 
 /*
 **foo:
@@ -23,21 +23,20 @@
 **...
 *#
 * Darwin indirects extern accesses
-*Dfoo:
-*D	movq	_bar@GOTPCREL\(%rip\), %rax
-*D	movl	\(%rax\), %edx
-*D	movl	\(%rax\), %edx
-*D	imull	\$123, %edx, %ecx
-*D	movl	%ecx, \(%rax\)
-*D...
-*D	barrier
-*D...
-*D	movl	\(%rax\), %ecx
-*D	addl	%ecx, %edx
-*D	subl	%edx, \(%rax\)
-*D	ret
-*D...
-*E
+*Mfoo:
+*M	movq	_bar@GOTPCREL\(%rip\), %rax
+*M	movl	\(%rax\), %edx
+*M	movl	\(%rax\), %edx
+*M	imull	\$123, %edx, %ecx
+*M	movl	%ecx, \(%rax\)
+*M...
+*M	barrier
+*M...
+*M	movl	\(%rax\), %ecx
+*M	addl	%ecx, %edx
+*M	subl	%edx, \(%rax\)
+*M	ret
+*M...
 */
 
 extern volatile int bar;

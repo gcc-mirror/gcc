@@ -3,7 +3,7 @@
 /* { dg-additional-options "-fno-pie" { target ia32 } } */
 /* { dg-add-options check_function_bodies } */
 /* { dg-final { check-function-bodies "**" "*#" "" { target { ! *-*-darwin* } } {^\t?\.} } } */
-/* { dg-final { check-function-bodies "*D" "*E" "" { target *-*-darwin* } {^\t?\.} } } */
+/* { dg-final { check-function-bodies "*M" "" "" { target *-*-darwin* } {^\t?\.} } } */
 
 /*
 **foo:
@@ -17,14 +17,13 @@
 *#
 
 * Darwin indirects accesses to externs.
-*Dfoo:
-*D	movq	_bar1@GOTPCREL\(%rip\), %rax
-*D	movq	_bar2@GOTPCREL\(%rip\), %rdx
-*D	movl	\(%rax\), %eax
-*D	addl	\(%rdx\), %eax
-*D	ret
-*D...
-*E
+*Mfoo:
+*M	movq	_bar1@GOTPCREL\(%rip\), %rax
+*M	movq	_bar2@GOTPCREL\(%rip\), %rdx
+*M	movl	\(%rax\), %eax
+*M	addl	\(%rdx\), %eax
+*M	ret
+*M...
 */
 
 extern volatile int bar1, bar2;

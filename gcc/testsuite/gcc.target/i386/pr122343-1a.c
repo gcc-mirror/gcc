@@ -3,7 +3,7 @@
 /* { dg-additional-options "-mregparm=1 -fno-pie" { target ia32 } } */
 /* Keep labels and directives ('.cfi_startproc', '.cfi_endproc').  */
 /* { dg-final { check-function-bodies "**" "*#" "" { target { ! *-*-darwin* } } {^\t?\.} } } */
-/* { dg-final { check-function-bodies "*D" "*E" "" { target { *-*-darwin* && lp64 } } {^\t?\.} } } */
+/* { dg-final { check-function-bodies "*M" "" "" { target { *-*-darwin* && lp64 } } {^\t?\.} } } */
 
 /*
 **foo:
@@ -17,13 +17,12 @@
 *#
 
 * Darwin indirects the extern
-*Dfoo:
-*D	movq	_bar@GOTPCREL\(%rip\), %rdx
-*D	imull	\$123, %edi, %eax
-*D	addl	\(%rdx\), %eax
-*D	ret
-*D...
-*E
+*Mfoo:
+*M	movq	_bar@GOTPCREL\(%rip\), %rdx
+*M	imull	\$123, %edi, %eax
+*M	addl	\(%rdx\), %eax
+*M	ret
+*M...
 */
 
 extern volatile int bar;

@@ -1,7 +1,7 @@
 /* { dg-do compile } */
 /* { dg-options "-O2 -march=x86-64 -mmemset-strategy=vector_loop:256:noalign,libcall:-1:noalign -fno-pie" } */
 /* { dg-final { check-function-bodies "**" "*#" "" { target { lp64 && { ! *-*-darwin* } } } {^\t?\.} } } */
-/* { dg-final { check-function-bodies "*D" "*E" "" { target { lp64 && *-*-darwin* } } {^\t?\.} } } */
+/* { dg-final { check-function-bodies "*M" "" "" { target { lp64 && *-*-darwin* } } {^\t?\.} } } */
 
 /*
 **foo:
@@ -27,26 +27,25 @@
 **...
 *#
 
-*Dfoo:
-*D	movd	%edi, %xmm0
-*D	punpcklbw	%xmm0, %xmm0
-*D	punpcklwd	%xmm0, %xmm0
-*D	pshufd	\$0, %xmm0, %xmm0
-*D	movaps	%xmm0, 160\+_dest\(%rip\)
-*D	movaps	%xmm0, _dest\(%rip\)
-*D	movaps	%xmm0, 16\+_dest\(%rip\)
-*D	movaps	%xmm0, 32\+_dest\(%rip\)
-*D	movaps	%xmm0, 48\+_dest\(%rip\)
-*D	movaps	%xmm0, 64\+_dest\(%rip\)
-*D	movaps	%xmm0, 80\+_dest\(%rip\)
-*D	movaps	%xmm0, 96\+_dest\(%rip\)
-*D	movaps	%xmm0, 112\+_dest\(%rip\)
-*D	movaps	%xmm0, 128\+_dest\(%rip\)
-*D	movaps	%xmm0, 144\+_dest\(%rip\)
-*D	movd	%xmm0, 175\+_dest\(%rip\)
-*D	ret
-*D...
-*E
+*Mfoo:
+*M	movd	%edi, %xmm0
+*M	punpcklbw	%xmm0, %xmm0
+*M	punpcklwd	%xmm0, %xmm0
+*M	pshufd	\$0, %xmm0, %xmm0
+*M	movaps	%xmm0, 160\+_dest\(%rip\)
+*M	movaps	%xmm0, _dest\(%rip\)
+*M	movaps	%xmm0, 16\+_dest\(%rip\)
+*M	movaps	%xmm0, 32\+_dest\(%rip\)
+*M	movaps	%xmm0, 48\+_dest\(%rip\)
+*M	movaps	%xmm0, 64\+_dest\(%rip\)
+*M	movaps	%xmm0, 80\+_dest\(%rip\)
+*M	movaps	%xmm0, 96\+_dest\(%rip\)
+*M	movaps	%xmm0, 112\+_dest\(%rip\)
+*M	movaps	%xmm0, 128\+_dest\(%rip\)
+*M	movaps	%xmm0, 144\+_dest\(%rip\)
+*M	movd	%xmm0, 175\+_dest\(%rip\)
+*M	ret
+*M...
 */
 
 char dest[179];

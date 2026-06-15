@@ -2,7 +2,7 @@
 /* { dg-options "-O2 -fomit-frame-pointer" } */
 /* { dg-additional-options "-fno-pie" { target ia32 } } */
 /* { dg-final { check-function-bodies "**" "*#" "" { target { ! *-*-darwin* } } {^\t?\.} } } */
-/* { dg-final { check-function-bodies "*D" "*E" "" { target { *-*-darwin* && lp64 } } {^\t?\.} } } */
+/* { dg-final { check-function-bodies "*M" "" "" { target { *-*-darwin* && lp64 } } {^\t?\.} } } */
 
 /*
 **test:
@@ -18,16 +18,15 @@
 **...
 *#
 
-*Dtest:
-*D	movq	_u8@GOTPCREL\(%rip\), %rax
-*D	movzbl	\(%rax\), %edx
-*D	addb	%dl, \(%rax\)
-*D	movzbl	\(%rax\), %edx
-*D	subb	\(%rax\), %dl
-*D	movb	%dl, \(%rax\)
-*D	ret
-*D...
-*E
+*Mtest:
+*M	movq	_u8@GOTPCREL\(%rip\), %rax
+*M	movzbl	\(%rax\), %edx
+*M	addb	%dl, \(%rax\)
+*M	movzbl	\(%rax\), %edx
+*M	subb	\(%rax\), %dl
+*M	movb	%dl, \(%rax\)
+*M	ret
+*M...
 */
 
 extern volatile unsigned char u8;

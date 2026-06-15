@@ -2,7 +2,7 @@
 /* { dg-options "-O2 -fomit-frame-pointer" } */
 /* { dg-additional-options "-mregparm=1 -fno-pie" { target ia32 } } */
 /* { dg-final { check-function-bodies "**" "*#" "" { target { ! *-*-darwin* } } {^\t?\.} } } */
-/* { dg-final { check-function-bodies "*D" "*E" "" { target { *-*-darwin* && lp64 } } {^\t?\.} } } */
+/* { dg-final { check-function-bodies "*M" "" "" { target { *-*-darwin* && lp64 } } {^\t?\.} } } */
 
 /*
 **foo:
@@ -16,12 +16,11 @@
 *#
 
 * Darwin indirects extern accesses
-*Dfoo:
-*D	movq	_bar@GOTPCREL\(%rip\), %rax
-*D	imull	\$123, %edi, %edi
-*D	addl	%edi, \(%rax\)
-*D	ret
-*E
+*Mfoo:
+*M	movq	_bar@GOTPCREL\(%rip\), %rax
+*M	imull	\$123, %edi, %edi
+*M	addl	%edi, \(%rax\)
+*M	ret
 */
 
 extern volatile int bar;

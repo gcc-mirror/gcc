@@ -1,7 +1,7 @@
 /* { dg-do compile } */
 /* { dg-options "-O2 -march=x86-64-v3" } */
 /* { dg-final { check-function-bodies "**" "*#" "" { target { { ! ia32 } && { ! *-*-darwin* } } } {^\t?\.} } } */
-/* { dg-final { check-function-bodies "*D" "*E" "" { target { lp64 && *-*-darwin* } } {^\t?\.} } } */
+/* { dg-final { check-function-bodies "*M" "" "" { target { lp64 && *-*-darwin* } } {^\t?\.} } } */
 
 /*
 **foo:
@@ -14,16 +14,15 @@
 **...
 *#
 
-*Dfoo:
-*D	movq	_cost@GOTPCREL\(%rip\), %rax
-*D	vpbroadcastw	\(%rax\), %xmm0
-*D	movq	_cost1@GOTPCREL\(%rip\), %rax
-*D	vmovq	%xmm0, \(%rax\)
-*D	movq	_cost2@GOTPCREL\(%rip\), %rax
-*D	vmovdqu	%xmm0, \(%rax\)
-*D	ret
-*D...
-*E
+*Mfoo:
+*M	movq	_cost@GOTPCREL\(%rip\), %rax
+*M	vpbroadcastw	\(%rax\), %xmm0
+*M	movq	_cost1@GOTPCREL\(%rip\), %rax
+*M	vmovq	%xmm0, \(%rax\)
+*M	movq	_cost2@GOTPCREL\(%rip\), %rax
+*M	vmovdqu	%xmm0, \(%rax\)
+*M	ret
+*M...
 */
 
 extern struct {

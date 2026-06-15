@@ -1,7 +1,7 @@
 /* { dg-do assemble } */
 /* { dg-options "-O2 -mno-sse -mtune=generic -save-temps -fno-pie" } */
 /* { dg-final { check-function-bodies "**" "*#" "" { target { lp64 && { ! *-*-darwin* } } } {^\t?\.} } } */
-/* { dg-final { check-function-bodies "*D" "*E" "" { target { lp64 && *-*-darwin* } } {^\t?\.} } } */
+/* { dg-final { check-function-bodies "*M" "" "" { target { lp64 && *-*-darwin* } } {^\t?\.} } } */
 
 /*
 **bar:
@@ -23,23 +23,22 @@
 *#
 
 * Darwin caches the address of m in rax.
-*Dbar:
-*D...
-*DL[0-9]+:
-*D	movl	%edx, %ecx
-*D	addl	\$32, %edx
-*D	movq	%gs:\(%rax,%rcx\), %r10
-*D	movq	%gs:8\(%rax,%rcx\), %r9
-*D	movq	%gs:16\(%rax,%rcx\), %r8
-*D	movq	%gs:24\(%rax,%rcx\), %rsi
-*D	movq	%r10, \(%rdi,%rcx\)
-*D	movq	%r9, 8\(%rdi,%rcx\)
-*D	movq	%r8, 16\(%rdi,%rcx\)
-*D	movq	%rsi, 24\(%rdi,%rcx\)
-*D	cmpl	\$224, %edx
-*D	jb	L[0-9]+
-*D...
-*E
+*Mbar:
+*M...
+*ML[0-9]+:
+*M	movl	%edx, %ecx
+*M	addl	\$32, %edx
+*M	movq	%gs:\(%rax,%rcx\), %r10
+*M	movq	%gs:8\(%rax,%rcx\), %r9
+*M	movq	%gs:16\(%rax,%rcx\), %r8
+*M	movq	%gs:24\(%rax,%rcx\), %rsi
+*M	movq	%r10, \(%rdi,%rcx\)
+*M	movq	%r9, 8\(%rdi,%rcx\)
+*M	movq	%r8, 16\(%rdi,%rcx\)
+*M	movq	%rsi, 24\(%rdi,%rcx\)
+*M	cmpl	\$224, %edx
+*M	jb	L[0-9]+
+*M...
 */
 
 typedef unsigned long uword __attribute__ ((mode (word)));
