@@ -8376,6 +8376,34 @@ DEFINE_INT_AND_FLOAT_ROUND_FN (RINT)
       (convert (negate (absu:utype @0))))
       (negate (abs @0)))))
  )
+ /* A CMP B ? A - B : B - A -> +/- abs (A - B), with the operands
+    optionally widened first.  The </<= forms require widening: for
+    same-precision operands, -abs (A - B) can introduce undefined overflow.
+    For example, with A == 0 and B == INT_MIN, B - A is defined but
+    -abs (A - B) is not.  */
+ (for cmp (gt ge lt le)
+  (simplify
+   (cnd (cmp @0 @1)
+	(minus@4 (convert?@2 @0) (convert?@3 @1))
+	(minus @3 @2))
+   (if (ANY_INTEGRAL_TYPE_P (type)
+	&& !TYPE_UNSIGNED (type)
+	/* A truncation can change the ordering used by the selector.  */
+	&& (element_precision (@0) < element_precision (type)
+	    || ((cmp == GT_EXPR || cmp == GE_EXPR)
+		&& types_match (TREE_TYPE (@0), type)
+		&& TYPE_OVERFLOW_UNDEFINED (type)
+		/* Hoisting A - B out of the selector could move the
+		   overflow the sanitizer reports.  */
+		&& !sanitize_flags_p (SANITIZE_SI_OVERFLOW)))
+	&& (!VECTOR_TYPE_P (type)
+	    || (target_supports_op_p (type, ABS_EXPR, optab_vector)
+		&& ((cmp == GT_EXPR || cmp == GE_EXPR)
+		    || target_supports_op_p (type, NEGATE_EXPR,
+				     optab_vector)))))
+    (if (cmp == LT_EXPR || cmp == LE_EXPR)
+     (negate (abs @4))
+     (abs @4)))))
 )
 
 /* X >=/> 0 ? Y + X : Y - X
