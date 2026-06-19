@@ -667,6 +667,21 @@ build_disable_temp_cleanup (tree f)
   return build2 (MODIFY_EXPR, TREE_TYPE (d), d, i);
 }
 
+/* Disable and forget the cleanups added to FLAGS after LEN.  */
+
+static void
+disable_temp_cleanups_since (vec<tree,va_gc> **flags, unsigned len)
+{
+  if (!*flags)
+    return;
+
+  unsigned n = vec_safe_length (*flags);
+  for (unsigned i = len; i < n; ++i)
+    finish_expr_stmt (build_disable_temp_cleanup ((**flags)[i]));
+
+  (*flags)->truncate (len);
+}
+
 /* The recursive part of split_nonconstant_init.  DEST is an lvalue
    expression to which INIT should be assigned.  INIT is a CONSTRUCTOR.
    Return true if the whole of the value was initialized by the
@@ -684,6 +699,7 @@ split_nonconstant_init_1 (tree dest, tree init, bool last,
   bool complete_p = true;
   HOST_WIDE_INT num_split_elts = 0;
   tree last_split_elt = NULL_TREE;
+  unsigned cleanup_start = vec_safe_length (*flags);
 
   switch (TREE_CODE (type))
     {
@@ -905,10 +921,23 @@ split_nonconstant_init_1 (tree dest, tree init, bool last,
 
   /* We didn't split out anything.  */
   if (num_split_elts == 0)
-    return false;
+    {
+      /* When the object at the current recursion level cannot be fully
+	 split out, disable the cleanups for subobjects newly introduced at
+	 that level, preventing them from escaping to an outer level and
+	 overlapping with the cleanup for the enclosing object.  */
+      disable_temp_cleanups_since (flags, cleanup_start);
+      return false;
+    }
 
-  return complete_p && complete_ctor_at_level_p (TREE_TYPE (init),
-						 num_split_elts, inner_type);
+  complete_p = (complete_p
+		&& complete_ctor_at_level_p (TREE_TYPE (init), num_split_elts,
+					     inner_type));
+  if (!complete_p)
+    /* Likewise.  */
+    disable_temp_cleanups_since (flags, cleanup_start);
+
+  return complete_p;
 }
 
 /* A subroutine of store_init_value.  Splits non-constant static
