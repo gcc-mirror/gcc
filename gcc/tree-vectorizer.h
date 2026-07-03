@@ -758,7 +758,8 @@ struct rgroup_controls {
      for all members of the group, or 1 for BB SLP vectorization.
      For BB SLP vectorization with vect_partial_vectors_while_ult, this is the
      largest partial tail size of all the mask requirements that share this
-     rgroup.  */
+     rgroup.  For BB SLP vectorization with vect_partial_vectors_len, this is
+     the partial tail vector size used to index the rgroup.  */
   unsigned int max_nscalars_per_iter;
 
   /* For the largest nS recorded above, the loop controls divide each scalar
@@ -2816,6 +2817,7 @@ extern int vect_get_known_peeling_cost (loop_vec_info, int);
 extern tree cse_and_gimplify_to_preheader (loop_vec_info, tree);
 extern bool vect_verify_full_masking (vec_info *);
 extern bool vect_verify_full_masking_avx512 (vec_info *);
+extern bool vect_verify_loop_lens (vec_info *);
 
 /* Nonlinear induction.  */
 extern tree vect_peel_nonlinear_iv_init (gimple_seq*, tree, tree,

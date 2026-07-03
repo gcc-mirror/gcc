@@ -10005,8 +10005,15 @@ vect_bb_vectorization_profitable_p (bb_vec_info bb_vinfo,
     }
 
   if (control_cost)
-    record_stmt_cost (&vector_costs, control_cost, vector_stmt, nullptr,
-		      nullptr, NULL_TREE, 0, vect_prologue);
+    {
+      enum vect_cost_for_stmt control_kind
+	= (bb_vinfo->partial_vector_style == vect_partial_vectors_len
+	     ? scalar_stmt
+	     : vector_stmt);
+
+      record_stmt_cost (&vector_costs, control_cost, control_kind, nullptr,
+			nullptr, NULL_TREE, 0, vect_prologue);
+    }
 
   if (dump_enabled_p ())
     dump_printf_loc (MSG_NOTE, vect_location, "Cost model analysis: \n");
@@ -10608,12 +10615,29 @@ vect_slp_analyze_bb_1 (bb_vec_info bb_vinfo, int n_stmts, bool &fatal,
       return false;
     }
 
+  /* For now, we don't expect to mix both masking and length approaches for one
+     basic block.  Fail if both are recorded.  */
+  if (!bb_vinfo->masks.is_empty () && !bb_vinfo->lens.is_empty ())
+    {
+      if (dump_enabled_p ())
+	dump_printf_loc (
+	  MSG_MISSED_OPTIMIZATION, vect_location,
+	  "not vectorized: can't vectorize a basic block with partial vectors "
+	  "because we don't expect to mix different approaches with partial "
+	  "vectors for the same basic block.\n");
+      return false;
+    }
+
   /* Check whether we can generate the necessary controls.  */
-  gcc_assert (bb_vinfo->lens.is_empty ());
   if (!bb_vinfo->masks.is_empty ())
     {
       if (!vect_verify_full_masking (bb_vinfo)
 	  && !vect_verify_full_masking_avx512 (bb_vinfo))
+	return false;
+    }
+  else if (!bb_vinfo->lens.is_empty ())
+    {
+      if (!vect_verify_loop_lens (bb_vinfo))
 	return false;
     }
 
@@ -10638,8 +10662,7 @@ vect_set_bb_slp_controls_directly (bb_vec_info bb_vinfo, gimple_seq *seq,
   tree compare_type = bb_vinfo->rgroup_compare_type;
 
   tree ctrl_type = rgc->type;
-  gcc_assert (rgc->factor == 1);
-  unsigned int nitems = rgc->max_nscalars_per_iter;
+  unsigned int nitems = rgc->max_nscalars_per_iter * rgc->factor;
   tree zero_index = build_int_cst (compare_type, 0);
   tree nitems_cst = build_int_cst (compare_type, nitems);
 
@@ -10647,9 +10670,16 @@ vect_set_bb_slp_controls_directly (bb_vec_info bb_vinfo, gimple_seq *seq,
   tree ctrl = rgc->controls[0];
   tree init_ctrl;
 
-  gcc_assert (bb_vinfo->partial_vector_style == vect_partial_vectors_while_ult);
-  init_ctrl
-    = vect_gen_while (seq, ctrl_type, zero_index, nitems_cst, "max_mask");
+  if (bb_vinfo->partial_vector_style == vect_partial_vectors_while_ult)
+    {
+      init_ctrl
+	= vect_gen_while (seq, ctrl_type, zero_index, nitems_cst, "max_mask");
+    }
+  else
+    {
+      gcc_assert (bb_vinfo->partial_vector_style == vect_partial_vectors_len);
+      init_ctrl = nitems_cst;
+    }
 
   gimple *stmt = gimple_build_assign (ctrl, init_ctrl);
   gimple_seq_add_stmt (seq, stmt);
@@ -10661,15 +10691,19 @@ vect_set_bb_slp_controls_directly (bb_vec_info bb_vinfo, gimple_seq *seq,
 static void
 vect_set_bb_slp_controls_partial_vectors (bb_vec_info bb_vinfo)
 {
-  gcc_assert (bb_vinfo->partial_vector_style == vect_partial_vectors_while_ult);
-  gcc_assert (!bb_vinfo->masks.is_empty ());
+  gcc_assert ((bb_vinfo->partial_vector_style == vect_partial_vectors_while_ult
+	       && !bb_vinfo->masks.is_empty ())
+	      || (bb_vinfo->partial_vector_style == vect_partial_vectors_len
+		  && !bb_vinfo->lens.is_empty ()));
 
   gimple_seq seq = NULL;
+  bool use_masks_p = !bb_vinfo->masks.is_empty ();
 
   /* Iterate over all the rgroups and fill in their controls.  */
   rgroup_controls *rgc;
   unsigned int i;
-  auto_vec<rgroup_controls> *controls = &bb_vinfo->masks.rgc_vec;
+  auto_vec<rgroup_controls> *controls
+    = use_masks_p ? &bb_vinfo->masks.rgc_vec : &bb_vinfo->lens;
   FOR_EACH_VEC_ELT (*controls, i, rgc)
     if (!rgc->controls.is_empty ())
       {
@@ -10762,8 +10796,14 @@ vect_count_bb_slp_controls (bb_vec_info bb_vinfo)
 	if (rgc.type)
 	  control_count++;
     }
+  else if (!bb_vinfo->lens.is_empty ())
+    {
+      gcc_assert (bb_vinfo->partial_vector_style == vect_partial_vectors_len);
 
-  gcc_assert (bb_vinfo->lens.is_empty ());
+      for (auto rgc : bb_vinfo->lens)
+	if (rgc.type)
+	  control_count++;
+    }
 
   return control_count;
 }

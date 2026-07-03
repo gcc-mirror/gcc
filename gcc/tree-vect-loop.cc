@@ -1001,22 +1001,25 @@ vect_need_peeling_or_partial_vectors_p (loop_vec_info loop_vinfo)
 
 /* Given some rgroup CONTROLS used for basic block SLP vectorization,
    calculate the minimum precision necessary to represent the maximum
-   partial vector tail size.  */
+   normalized partial tail size.  */
 static unsigned int
 vect_min_prec_for_slp (vec<rgroup_controls> *controls)
 {
-  unsigned int i, max_tail_size = 1;
+  unsigned int i, max_normalized_tail_size = 1;
   rgroup_controls *rgc;
 
   FOR_EACH_VEC_ELT (*controls, i, rgc)
     {
       if (!rgc->type)
 	continue;
-      gcc_assert (rgc->factor == 1);
-      max_tail_size = MAX (max_tail_size, rgc->max_nscalars_per_iter);
+      unsigned int normalized_tail_size
+	= rgc->max_nscalars_per_iter * rgc->factor;
+
+      max_normalized_tail_size
+	= MAX (max_normalized_tail_size, normalized_tail_size);
     }
 
-  return wi::min_precision (max_tail_size, UNSIGNED);
+  return wi::min_precision (max_normalized_tail_size, UNSIGNED);
 }
 
 /* Each statement in a loop or basic block SLP vectorization region represented
@@ -1388,20 +1391,22 @@ vect_verify_full_masking_avx512 (vec_info *vinfo)
    precision of the target supported length is larger than the precision
    required by loop niters.  */
 
-static bool
-vect_verify_loop_lens (loop_vec_info loop_vinfo)
+bool
+vect_verify_loop_lens (vec_info *vinfo)
 {
-  if (LOOP_VINFO_LENS (loop_vinfo).is_empty ())
+  loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (vinfo);
+
+  if (vinfo->lens.is_empty ())
     return false;
 
-  if (!VECTOR_MODE_P (loop_vinfo->vector_mode))
+  if (!VECTOR_MODE_P (vinfo->vector_mode))
     return false;
 
   machine_mode len_load_mode, len_store_mode;
-  if (!get_len_load_store_mode (loop_vinfo->vector_mode, true)
+  if (!get_len_load_store_mode (vinfo->vector_mode, true)
 	 .exists (&len_load_mode))
     return false;
-  if (!get_len_load_store_mode (loop_vinfo->vector_mode, false)
+  if (!get_len_load_store_mode (vinfo->vector_mode, false)
 	 .exists (&len_store_mode))
     return false;
 
@@ -1419,39 +1424,47 @@ vect_verify_loop_lens (loop_vec_info loop_vinfo)
   /* If the backend requires a bias of -1 for LEN_LOAD, we must not emit
      len_loads with a length of zero.  In order to avoid that we prohibit
      more than one loop length here.  */
-  if (partial_load_bias == -1
-      && LOOP_VINFO_LENS (loop_vinfo).length () > 1)
+  if (loop_vinfo && partial_load_bias == -1 && vinfo->lens.length () > 1)
     return false;
 
-  LOOP_VINFO_PARTIAL_LOAD_STORE_BIAS (loop_vinfo) = partial_load_bias;
+  vinfo->partial_load_store_bias = partial_load_bias;
 
-  unsigned int max_nitems_per_iter = 1;
+  unsigned int min_ni_prec;
   unsigned int i;
   rgroup_controls *rgl;
-  /* Find the maximum number of items per iteration for every rgroup.  */
-  FOR_EACH_VEC_ELT (LOOP_VINFO_LENS (loop_vinfo), i, rgl)
+
+  if (loop_vinfo)
     {
-      unsigned nitems_per_iter = rgl->max_nscalars_per_iter * rgl->factor;
-      max_nitems_per_iter = MAX (max_nitems_per_iter, nitems_per_iter);
+      unsigned int max_nitems_per_iter = 1;
+
+      /* Find the maximum number of items per iteration for every rgroup.  */
+      FOR_EACH_VEC_ELT (LOOP_VINFO_LENS (loop_vinfo), i, rgl)
+	{
+	  unsigned nitems_per_iter = rgl->max_nscalars_per_iter * rgl->factor;
+	  max_nitems_per_iter = MAX (max_nitems_per_iter, nitems_per_iter);
+	}
+
+      /* Work out how many bits we need to represent the length limit.  */
+      min_ni_prec
+	= vect_min_prec_for_max_niters (loop_vinfo, max_nitems_per_iter);
+
+      /* Now use the maximum of below precisions for one suitable IV type:
+	 - the IV's natural precision
+	 - the precision needed to hold: the maximum number of scalar
+	   iterations multiplied by the scale factor (min_ni_prec above)
+	 - the Pmode precision
+
+	 If min_ni_prec is less than the precision of the current niters,
+	 we prefer to still use the niters type.  Prefer to use Pmode and
+	 wider IV to avoid narrow conversions.  */
+
+      unsigned int ni_prec
+	= TYPE_PRECISION (TREE_TYPE (LOOP_VINFO_NITERS (loop_vinfo)));
+      min_ni_prec = MAX (min_ni_prec, ni_prec);
     }
+  else
+    min_ni_prec = vect_min_prec_for_slp (&vinfo->lens);
 
-  /* Work out how many bits we need to represent the length limit.  */
-  unsigned int min_ni_prec
-    = vect_min_prec_for_max_niters (loop_vinfo, max_nitems_per_iter);
-
-  /* Now use the maximum of below precisions for one suitable IV type:
-     - the IV's natural precision
-     - the precision needed to hold: the maximum number of scalar
-       iterations multiplied by the scale factor (min_ni_prec above)
-     - the Pmode precision
-
-     If min_ni_prec is less than the precision of the current niters,
-     we prefer to still use the niters type.  Prefer to use Pmode and
-     wider IV to avoid narrow conversions.  */
-
-  unsigned int ni_prec
-    = TYPE_PRECISION (TREE_TYPE (LOOP_VINFO_NITERS (loop_vinfo)));
-  min_ni_prec = MAX (min_ni_prec, ni_prec);
   min_ni_prec = MAX (min_ni_prec, GET_MODE_BITSIZE (Pmode));
 
   tree iv_type = NULL_TREE;
@@ -1483,9 +1496,9 @@ vect_verify_loop_lens (loop_vec_info loop_vinfo)
       return false;
     }
 
-  LOOP_VINFO_RGROUP_COMPARE_TYPE (loop_vinfo) = iv_type;
-  LOOP_VINFO_RGROUP_IV_TYPE (loop_vinfo) = iv_type;
-  LOOP_VINFO_PARTIAL_VECTORS_STYLE (loop_vinfo) = vect_partial_vectors_len;
+  vinfo->rgroup_compare_type = iv_type;
+  vinfo->rgroup_iv_type = iv_type;
+  vinfo->partial_vector_style = vect_partial_vectors_len;
 
   return true;
 }
@@ -11113,16 +11126,51 @@ vect_record_len (vec_info *vinfo, unsigned int nvectors, tree vectype,
   gcc_assert (!is_a <bb_vec_info> (vinfo) || group_size != 0);
   gcc_assert (nvectors != 0);
   vec_lens *lens = &vinfo->lens;
-  if (lens->length () < nvectors)
-    lens->safe_grow_cleared (nvectors, true);
-  rgroup_controls *rgl = &(*lens)[nvectors - 1];
+  loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (vinfo);
+  unsigned int key;
+  unsigned int tail_size = group_size;
+
+  if (loop_vinfo)
+    key = nvectors;
+  else
+    {
+      poly_uint64 nunits = TYPE_VECTOR_SUBPARTS (vectype);
+
+      /* Vector-length agnostic types do not have a known length but that
+	 does not matter because we do not use them for SLP regions that need
+	 a sequence of more than one vector.  */
+      if (nvectors > 1)
+	{
+	  unsigned int const_nunits = nunits.to_constant ();
+	  tail_size = ((group_size - 1) % const_nunits) + 1;
+	}
+      else
+	{
+	  gcc_assert (known_le (poly_uint64 (tail_size), nunits));
+	}
+
+      /* Only the tail vector in the sequence potentially has a special
+	 length, and only then if some of its lanes are inactive.  */
+      if (known_eq (tail_size, nunits))
+	return;
+
+      key = tail_size;
+    }
+
+  gcc_assert (key != 0);
+  if (lens->length () < key)
+    lens->safe_grow_cleared (key, true);
+  rgroup_controls *rgl = &(*lens)[key - 1];
 
   /* The number of scalars per iteration, scalar occupied bytes and
      the number of vectors are both compile-time constants.  */
-  unsigned int nscalars_per_iter
-    = exact_div (nvectors * TYPE_VECTOR_SUBPARTS (vectype),
-		 vinfo->vectorization_factor)
-	.to_constant ();
+  unsigned int nscalars_per_iter;
+  if (loop_vinfo)
+    nscalars_per_iter = exact_div (nvectors * TYPE_VECTOR_SUBPARTS (vectype),
+				   vinfo->vectorization_factor)
+			  .to_constant ();
+  else
+    nscalars_per_iter = tail_size;
 
   if (rgl->max_nscalars_per_iter < nscalars_per_iter)
     {
@@ -11152,8 +11200,61 @@ vect_get_len (vec_info *vinfo, gimple_stmt_iterator *gsi, unsigned int nvectors,
 	      bool adjusted, unsigned int group_size)
 {
   gcc_assert (!is_a <bb_vec_info> (vinfo) || group_size != 0);
+  gcc_assert (nvectors != 0);
+  gcc_assert (index < nvectors);
+
   vec_lens *lens = &vinfo->lens;
-  rgroup_controls *rgl = &(*lens)[nvectors - 1];
+  loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (vinfo);
+  unsigned int key;
+  unsigned int tail_size = group_size;
+
+  if (loop_vinfo)
+    key = nvectors;
+  else
+    {
+      poly_uint64 nunits = TYPE_VECTOR_SUBPARTS (vectype);
+
+      /* Only the tail vector in the sequence potentially has a special
+	 length, because it could be partial.  */
+      if (index < nvectors - 1)
+	{
+	  unsigned int const_nunits = nunits.to_constant (),
+		       scaled_const_nunits = const_nunits * factor;
+	  if (adjusted)
+	    scaled_const_nunits += vinfo->partial_load_store_bias;
+	  return build_int_cst (vinfo->rgroup_compare_type,
+				scaled_const_nunits);
+	}
+
+      /* Vector-length agnostic types do not have a known length but that does
+	 not matter because we do not use them for SLP regions that need a
+	 sequence of more than one vector.  */
+      if (nvectors > 1)
+	{
+	  unsigned int const_nunits = nunits.to_constant ();
+	  tail_size = ((group_size - 1) % const_nunits) + 1;
+	}
+      else
+	{
+	  gcc_assert (known_le (poly_uint64 (tail_size), nunits));
+	}
+
+      /* A full tail vector does not need a recorded length.  */
+      if (known_eq (tail_size, nunits))
+	{
+	  unsigned int scaled_tail_size = tail_size * factor;
+	  if (adjusted)
+	    scaled_tail_size += vinfo->partial_load_store_bias;
+	  return build_int_cst (vinfo->rgroup_compare_type, scaled_tail_size);
+	}
+
+      key = tail_size;
+      nvectors = 1;
+      index = 0;
+    }
+
+  gcc_assert (key != 0);
+  rgroup_controls *rgl = &(*lens)[key - 1];
   bool use_bias_adjusted_len =
     vinfo->partial_load_store_bias != 0;
 
@@ -11167,13 +11268,14 @@ vect_get_len (vec_info *vinfo, gimple_stmt_iterator *gsi, unsigned int nvectors,
 	  tree len_type = vinfo->rgroup_compare_type;
 	  gcc_assert (len_type != NULL_TREE);
 
-	  tree len = make_temp_ssa_name (len_type, NULL, "loop_len");
+	  tree len = make_temp_ssa_name (len_type, NULL,
+					 loop_vinfo ? "loop_len" : "slp_len");
 
 	  /* Provide a dummy definition until the real one is available.  */
 	  SSA_NAME_DEF_STMT (len) = gimple_build_nop ();
 	  rgl->controls[i] = len;
 
-	  if (use_bias_adjusted_len)
+	  if (loop_vinfo && use_bias_adjusted_len)
 	    {
 	      gcc_assert (i == 0);
 	      tree adjusted_len =
@@ -11184,11 +11286,11 @@ vect_get_len (vec_info *vinfo, gimple_stmt_iterator *gsi, unsigned int nvectors,
 	}
     }
 
-  if (use_bias_adjusted_len && adjusted)
+  if (loop_vinfo && use_bias_adjusted_len && adjusted)
     return rgl->bias_adjusted_ctrl;
 
   tree loop_len = rgl->controls[index];
-  if (rgl->factor == 1 && factor == 1)
+  if (loop_vinfo && rgl->factor == 1 && factor == 1)
     {
       poly_int64 nunits1 = TYPE_VECTOR_SUBPARTS (rgl->type);
       poly_int64 nunits2 = TYPE_VECTOR_SUBPARTS (vectype);
@@ -11211,9 +11313,15 @@ vect_get_len (vec_info *vinfo, gimple_stmt_iterator *gsi, unsigned int nvectors,
     {
       /* The number of scalars per iteration, scalar occupied bytes and
 	 the number of vectors are both compile-time constants.  */
-      unsigned int nscalars_per_iter
-	= exact_div (nvectors * TYPE_VECTOR_SUBPARTS (vectype),
-		     vinfo->vectorization_factor).to_constant ();
+      unsigned int nscalars_per_iter;
+      if (loop_vinfo)
+	nscalars_per_iter
+	  = exact_div (nvectors * TYPE_VECTOR_SUBPARTS (vectype),
+		       vinfo->vectorization_factor)
+	      .to_constant ();
+      else
+	nscalars_per_iter = tail_size;
+
       unsigned int rglvecsize = rgl->factor * rgl->max_nscalars_per_iter;
       unsigned int vecsize = nscalars_per_iter * factor;
       if (rglvecsize > vecsize)
@@ -11236,6 +11344,16 @@ vect_get_len (vec_info *vinfo, gimple_stmt_iterator *gsi, unsigned int nvectors,
 	  if (seq)
 	    gsi_insert_seq_before (gsi, seq, GSI_SAME_STMT);
 	}
+    }
+  if (!loop_vinfo && use_bias_adjusted_len && adjusted)
+    {
+      tree len_type = TREE_TYPE (loop_len);
+      gimple_seq seq = NULL;
+      loop_len = gimple_build (&seq, PLUS_EXPR, len_type, loop_len,
+			       build_int_cst (len_type,
+					      vinfo->partial_load_store_bias));
+      if (seq)
+	gsi_insert_seq_before (gsi, seq, GSI_SAME_STMT);
     }
   return loop_len;
 }
