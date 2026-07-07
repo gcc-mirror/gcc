@@ -56,7 +56,7 @@ static tree cp_pointer_int_sum (location_t, enum tree_code, tree, tree,
 				tsubst_flags_t);
 static tree rationalize_conditional_expr (enum tree_code, tree,
 					  tsubst_flags_t);
-static bool comp_ptr_ttypes_real (tree, tree, int);
+static bool comp_ptr_ttypes_real (tree, tree, bool);
 static bool comp_except_types (tree, tree, bool);
 static bool comp_array_types (const_tree, const_tree, compare_bounds_t, bool);
 static tree pointer_diff (location_t, tree, tree, tree, tsubst_flags_t, tree *);
@@ -2216,9 +2216,9 @@ comp_cv_qualification (const_tree type1, const_tree type2)
 int
 comp_cv_qual_signature (tree type1, tree type2)
 {
-  if (comp_ptr_ttypes_real (type2, type1, -1))
+  if (comp_ptr_ttypes_real (type2, type1, true))
     return 1;
-  else if (comp_ptr_ttypes_real (type1, type2, -1))
+  else if (comp_ptr_ttypes_real (type1, type2, true))
     return -1;
   else
     return 0;
@@ -12025,19 +12025,19 @@ check_return_expr (tree retval, bool *no_warning, bool *dangling)
 
 
 /* Returns nonzero if the pointer-type FROM can be converted to the
-   pointer-type TO via a qualification conversion.  If CONSTP is -1,
-   then we return nonzero if the pointers are similar, and the
-   cv-qualification signature of FROM is a proper subset of that of TO.
-
-   If CONSTP is positive, then all outer pointers have been
-   const-qualified.  */
+   pointer-type TO via a qualification conversion.  If PROPERP, then we return
+   nonzero if the pointers are similar, and the cv-qualification signature of
+   FROM is a proper subset of that of TO.  */
 
 static bool
-comp_ptr_ttypes_real (tree to, tree from, int constp)
+comp_ptr_ttypes_real (tree to, tree from, bool properp)
 {
   bool to_more_cv_qualified = false;
   bool is_opaque_pointer = false;
   bool is_toplevel = true;
+
+  /* True if all the levels so far were const-qualified.  */
+  bool outer_const = true;
 
   for (; ; to = TREE_TYPE (to), from = TREE_TYPE (from), is_toplevel = false)
     {
@@ -12078,15 +12078,18 @@ comp_ptr_ttypes_real (tree to, tree from, int constp)
 	    {
 	      /* TO has extra qualifiers over FROM.  Per [conv.qual]p3.3, this
 		 is permitted only if the outer levels all had const ("const
-		 is added to every ...").  */
-	      if (constp == 0)
+		 is added to every ...").
+
+		 If PROPERP, the goal is to compare the qualification sets of
+		 the pointers, so don't early-exit.  */
+	      if (!properp && !outer_const)
 		return false;
 
 	      to_more_cv_qualified = true;
 	    }
 
-	  if (constp > 0)
-	    constp &= TYPE_READONLY (to);
+	  if (!TYPE_READONLY (to))
+	    outer_const = false;
 	}
 
       if (VECTOR_TYPE_P (to))
@@ -12103,7 +12106,7 @@ comp_ptr_ttypes_real (tree to, tree from, int constp)
 	  && !TYPE_PTRDATAMEM_P (to)
 	  /* CWG 330 says we need to look through arrays.  */
 	  && TREE_CODE (to) != ARRAY_TYPE)
-	return ((constp >= 0 || to_more_cv_qualified)
+	return ((!properp || to_more_cv_qualified)
 		&& (is_opaque_pointer
 		    || same_type_ignoring_top_level_qualifiers_p (to, from)));
     }
@@ -12116,7 +12119,7 @@ comp_ptr_ttypes_real (tree to, tree from, int constp)
 int
 comp_ptr_ttypes (tree to, tree from)
 {
-  return comp_ptr_ttypes_real (to, from, 1);
+  return comp_ptr_ttypes_real (to, from, false);
 }
 
 /* Returns true iff FNTYPE is a non-class type that involves
