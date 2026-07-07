@@ -1187,33 +1187,128 @@ vect_verify_full_masking (vec_info *vinfo)
   return true;
 }
 
-/* Each statement in LOOP_VINFO can be masked where necessary.  Check
-   whether we can actually generate AVX512 style masks.  Return true if so,
-   storing the type of the scalar IV in LOOP_VINFO_RGROUP_IV_TYPE.  */
+/* Each statement in a loop or basic block SLP vectorization region represented
+   by VINFO can be masked where necessary.  Check whether we can actually
+   generate AVX512 style masks.  Return true if so, storing the type of the
+   scalar IV in VINFO.  */
 
-static bool
-vect_verify_full_masking_avx512 (loop_vec_info loop_vinfo)
+bool
+vect_verify_full_masking_avx512 (vec_info *vinfo)
 {
   /* Produce differently organized rgc_vec and differently check
      we can produce masks.  */
+  loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (vinfo);
 
   /* Use a normal loop if there are no statements that need masking.
      This only happens in rare degenerate cases: it means that the loop
      has no loads, no stores, and no live-out values.  */
-  if (LOOP_VINFO_MASKS (loop_vinfo).is_empty ())
+  if (vinfo->masks.is_empty ())
     return false;
 
-  /* For the decrementing IV we need to represent all values in
-     [0, niter + niter_skip] where niter_skip is the elements we
-     skip in the first iteration for prologue peeling.  */
-  tree iv_type = NULL_TREE;
-  widest_int iv_limit = vect_iv_limit_for_partial_vectors (loop_vinfo);
-  unsigned int iv_precision = UINT_MAX;
-  if (iv_limit != -1)
-    iv_precision = wi::min_precision (iv_limit, UNSIGNED);
+  bool ok = true;
 
-  /* First compute the type for the IV we use to track the remaining
-     scalar iterations.  */
+  /* Produce the rgroup controls.  */
+  for (auto const &mask : vinfo->masks.mask_set)
+    {
+      vec_masks *masks = &vinfo->masks;
+      tree vectype = mask.first;
+
+      /* For now vect_get_loop_mask only supports integer mode masks
+	  when we need to split it.  */
+      tree mask_type = truth_type_for (vectype);
+      if (GET_MODE_CLASS (TYPE_MODE (mask_type)) != MODE_INT
+	  || TYPE_PRECISION (TREE_TYPE (mask_type)) != 1)
+	{
+	  ok = false;
+	  break;
+	}
+
+      if (loop_vinfo)
+	{
+	  /* For loop vectorization, we index the rgroup_controls vector with
+	     nscalars_per_iter, which we keep constant while the required mask
+	     type and number of vectors to be masked can vary.  The number of
+	     scalars per iteration and the number of vectors are both
+	     compile-time constants.  */
+	  unsigned int nvectors = mask.second;
+	  unsigned int nscalars_per_iter
+	    = exact_div (nvectors * TYPE_VECTOR_SUBPARTS (vectype),
+			 vinfo->vectorization_factor)
+		.to_constant ();
+	  unsigned int key = nscalars_per_iter;
+
+	  if (masks->rgc_vec.length () < key)
+	    masks->rgc_vec.safe_grow_cleared (key, true);
+	  rgroup_controls *rgm = &(*masks).rgc_vec[key - 1];
+
+	  /* Use the mask type that requires the fewest controls.  */
+	  if (!rgm->type || rgm->factor > nvectors)
+	    {
+	      rgm->type = mask_type;
+	      rgm->compare_type = NULL_TREE;
+	      rgm->max_nscalars_per_iter = nscalars_per_iter;
+	      rgm->factor = nvectors;
+	      rgm->bias_adjusted_ctrl = NULL_TREE;
+	    }
+	}
+      else
+	{
+	  /* For BB SLP vectorization, we index rgroup_controls with the partial
+	     tail size, which we keep constant while the required mask type can
+	     vary.  Only the tail vector can require a control, so there is no
+	     question of the number of vectors to be masked varying.  */
+	  unsigned int key = mask.second;
+
+	  if (masks->rgc_vec.length () < key)
+	    masks->rgc_vec.safe_grow_cleared (key, true);
+	  rgroup_controls *rgm = &(*masks).rgc_vec[key - 1];
+
+	  /* Use the mask type that has the most subparts.  */
+	  if (!rgm->type
+	      || known_gt (TYPE_VECTOR_SUBPARTS (mask_type),
+			   TYPE_VECTOR_SUBPARTS (rgm->type)))
+	    {
+	      rgm->type = mask_type;
+	      rgm->compare_type = NULL_TREE;
+	      rgm->max_nscalars_per_iter = 1;
+	      rgm->factor = 1;
+	      rgm->bias_adjusted_ctrl = NULL_TREE;
+	    }
+	}
+    }
+  if (!ok)
+    {
+      release_vec_loop_controls (&vinfo->masks.rgc_vec);
+      return false;
+    }
+
+  unsigned int min_ni_width;
+  if (loop_vinfo)
+    min_ni_width = wi::min_precision (vect_max_vf (loop_vinfo), UNSIGNED);
+  else
+    min_ni_width
+      = wi::min_precision (vinfo->masks.rgc_vec.length (), UNSIGNED);
+
+  /* For the decrementing IV of a loop, we need to represent all values in
+     [0, niter + niter_skip] where niter_skip is the elements we
+     skip in the first iteration for prologue peeling.
+     For BB SLP, we need to represent the longest partial vector tail. */
+  tree iv_type = NULL_TREE;
+  unsigned int iv_precision;
+  if (loop_vinfo)
+    {
+      widest_int iv_limit = vect_iv_limit_for_partial_vectors (loop_vinfo);
+      iv_precision = UINT_MAX;
+
+      if (iv_limit != -1)
+	iv_precision = wi::min_precision (iv_limit, UNSIGNED);
+    }
+  else
+    iv_precision = min_ni_width;
+
+  /* Compute the type for the IV we use to track the remaining scalar iterations
+     for a loop; for BB SLP, this is merely used as the first choice of element
+     type for the vectors to be compared to produce the required mask.  */
   opt_scalar_int_mode cmp_mode_iter;
   FOR_EACH_MODE_IN_CLASS (cmp_mode_iter, MODE_INT)
     {
@@ -1227,61 +1322,14 @@ vect_verify_full_masking_avx512 (loop_vec_info loop_vinfo)
 	}
     }
   if (!iv_type)
-    return false;
-
-  bool ok = true;
-
-  /* Produce the rgroup controls.  */
-  for (auto const &mask : LOOP_VINFO_MASKS (loop_vinfo).mask_set)
     {
-      vec_masks *masks = &LOOP_VINFO_MASKS (loop_vinfo);
-      tree vectype = mask.first;
-      unsigned nvectors = mask.second;
-
-      /* The number of scalars per iteration and the number of vectors are
-	 both compile-time constants.  */
-      unsigned int nscalars_per_iter
-	= exact_div (nvectors * TYPE_VECTOR_SUBPARTS (vectype),
-		     LOOP_VINFO_VECT_FACTOR (loop_vinfo)).to_constant ();
-
-      /* We index the rgroup_controls vector with nscalars_per_iter
-	 which we keep constant and instead have a varying nvectors,
-	 remembering the vector mask with the fewest nV.  */
-      if (masks->rgc_vec.length () < nscalars_per_iter)
-	masks->rgc_vec.safe_grow_cleared (nscalars_per_iter, true);
-      rgroup_controls *rgm = &(*masks).rgc_vec[nscalars_per_iter - 1];
-
-      /* For now vect_get_loop_mask only supports integer mode masks
-	 when we need to split it.  */
-      tree mask_type = truth_type_for (vectype);
-      if (GET_MODE_CLASS (TYPE_MODE (mask_type)) != MODE_INT
-	  || TYPE_PRECISION (TREE_TYPE (mask_type)) != 1)
-	{
-	  ok = false;
-	  break;
-	}
-
-      if (!rgm->type || rgm->factor > nvectors)
-	{
-	  rgm->type = mask_type;
-	  rgm->compare_type = NULL_TREE;
-	  rgm->max_nscalars_per_iter = nscalars_per_iter;
-	  rgm->factor = nvectors;
-	  rgm->bias_adjusted_ctrl = NULL_TREE;
-	}
-    }
-  if (!ok)
-    {
-      release_vec_loop_controls (&LOOP_VINFO_MASKS (loop_vinfo).rgc_vec);
+      release_vec_loop_controls (&vinfo->masks.rgc_vec);
       return false;
     }
 
   /* There is no fixed compare type we are going to use but we have to
      be able to get at one for each mask group.  */
-  unsigned int min_ni_width
-    = wi::min_precision (vect_max_vf (loop_vinfo), UNSIGNED);
-
-  for (auto &rgc : LOOP_VINFO_MASKS (loop_vinfo).rgc_vec)
+  for (auto &rgc : vinfo->masks.rgc_vec)
     {
       tree mask_type = rgc.type;
       if (!mask_type)
@@ -1325,13 +1373,13 @@ vect_verify_full_masking_avx512 (loop_vec_info loop_vinfo)
     }
   if (!ok)
     {
-      release_vec_loop_controls (&LOOP_VINFO_MASKS (loop_vinfo).rgc_vec);
+      release_vec_loop_controls (&vinfo->masks.rgc_vec);
       return false;
     }
 
-  LOOP_VINFO_RGROUP_COMPARE_TYPE (loop_vinfo) = error_mark_node;
-  LOOP_VINFO_RGROUP_IV_TYPE (loop_vinfo) = iv_type;
-  LOOP_VINFO_PARTIAL_VECTORS_STYLE (loop_vinfo) = vect_partial_vectors_avx512;
+  vinfo->rgroup_compare_type = error_mark_node;
+  vinfo->rgroup_iv_type = iv_type;
+  vinfo->partial_vector_style = vect_partial_vectors_avx512;
   return true;
 }
 
@@ -10960,19 +11008,42 @@ vect_get_mask (vec_info *vinfo, gimple_stmt_iterator *gsi,
     }
   else if (vinfo->partial_vector_style == vect_partial_vectors_avx512)
     {
-      /* The number of scalars per iteration and the number of vectors are
-	 both compile-time constants.  */
-      unsigned int nscalars_per_iter
-	= exact_div (nvectors * TYPE_VECTOR_SUBPARTS (vectype),
-		     vinfo->vectorization_factor)
-	    .to_constant ();
+      unsigned int nscalars_per_iter;
+
+      if (loop_vinfo)
+	{
+	  /* The number of scalars per iteration and the number of vectors are
+	     both compile-time constants.  */
+	  nscalars_per_iter
+	    = exact_div (nvectors * TYPE_VECTOR_SUBPARTS (vectype),
+			 vinfo->vectorization_factor)
+		.to_constant ();
+	}
+      else
+	{
+	  nscalars_per_iter = tail_size;
+	}
 
       rgroup_controls *rgm = &masks->rgc_vec[nscalars_per_iter - 1];
 
-      /* The stored nV is dependent on the mask type produced.  */
-      gcc_assert (exact_div (nvectors * TYPE_VECTOR_SUBPARTS (vectype),
-			     TYPE_VECTOR_SUBPARTS (rgm->type)).to_constant ()
-		  == rgm->factor);
+      if (loop_vinfo)
+	{
+	  /* The stored nV is dependent on the mask type produced.  */
+	  gcc_assert (exact_div (nvectors * TYPE_VECTOR_SUBPARTS (vectype),
+				 TYPE_VECTOR_SUBPARTS (rgm->type))
+			.to_constant ()
+		      == rgm->factor);
+	}
+      else
+	{
+	  /* Only a partial tail vector requires a mask and the width of the
+	     tail vector must not exceed the width of the mask.  */
+	  gcc_assert (known_le (TYPE_VECTOR_SUBPARTS (vectype),
+				TYPE_VECTOR_SUBPARTS (rgm->type)));
+	  gcc_assert (rgm->factor == 1);
+	  index = 0;
+	}
+
       nvectors = rgm->factor;
 
       /* Populate the rgroup's mask array, if this is the first time we've

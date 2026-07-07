@@ -755,7 +755,7 @@ public:
 struct rgroup_controls {
   /* The largest nS for all rgroups that use these controls.
      For vect_partial_vectors_avx512 this is the constant nscalars_per_iter
-     for all members of the group.
+     for all members of the group, or 1 for BB SLP vectorization.
      For BB SLP vectorization with vect_partial_vectors_while_ult, this is the
      largest partial tail size of all the mask requirements that share this
      rgroup.  */
@@ -764,7 +764,8 @@ struct rgroup_controls {
   /* For the largest nS recorded above, the loop controls divide each scalar
      into FACTOR equal-sized pieces.  This is useful if we need to split
      element-based accesses into byte-based accesses.
-     For vect_partial_vectors_avx512 this records nV instead.  */
+     For vect_partial_vectors_avx512 this records nV instead, or 1 for BB SLP
+     vectorization.  */
   unsigned int factor;
 
   /* This is a vector type with MAX_NSCALARS_PER_ITER * VF / nV elements.
@@ -2814,6 +2815,7 @@ extern bool vect_can_vectorize_without_simd_p (code_helper);
 extern int vect_get_known_peeling_cost (loop_vec_info, int);
 extern tree cse_and_gimplify_to_preheader (loop_vec_info, tree);
 extern bool vect_verify_full_masking (vec_info *);
+extern bool vect_verify_full_masking_avx512 (vec_info *);
 
 /* Nonlinear induction.  */
 extern tree vect_peel_nonlinear_iv_init (gimple_seq*, tree, tree,

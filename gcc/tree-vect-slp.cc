@@ -10612,7 +10612,8 @@ vect_slp_analyze_bb_1 (bb_vec_info bb_vinfo, int n_stmts, bool &fatal,
   gcc_assert (bb_vinfo->lens.is_empty ());
   if (!bb_vinfo->masks.is_empty ())
     {
-      if (!vect_verify_full_masking (bb_vinfo))
+      if (!vect_verify_full_masking (bb_vinfo)
+	  && !vect_verify_full_masking_avx512 (bb_vinfo))
 	return false;
     }
 
@@ -10679,14 +10680,68 @@ vect_set_bb_slp_controls_partial_vectors (bb_vec_info bb_vinfo)
   bb_vinfo->insert_seq_on_entry (NULL, seq);
 }
 
+/* Set up the rgroup controls for the region described by BB_VINFO in AVX512
+   style, given that the region uses partial vectors.  */
+
+static void
+vect_set_bb_slp_controls_partial_vectors_avx512 (bb_vec_info bb_vinfo)
+{
+  gcc_assert (bb_vinfo->partial_vector_style == vect_partial_vectors_avx512);
+  gcc_assert (!bb_vinfo->masks.is_empty ());
+
+  gimple_seq seq = NULL;
+
+  /* Iterate over all the rgroups and fill in their controls.  */
+  rgroup_controls *rgc;
+  unsigned int i;
+  auto_vec<rgroup_controls> *controls = &bb_vinfo->masks.rgc_vec;
+  FOR_EACH_VEC_ELT (*controls, i, rgc)
+    {
+      if (rgc->controls.is_empty ())
+	continue;
+
+      tree ctrl_type = rgc->type;
+
+      /* Provide a definition of the one vector in the control group.  */
+      gcc_assert (rgc->controls.length () == 1);
+      tree ctrl = rgc->controls[0];
+      tree vectype = rgc->compare_type;
+      tree nitems_cst = build_int_cst (TREE_TYPE (vectype), i + 1);
+
+      /* Build a vector, CMP_SERIES, to be compared with NITEMS_VEC.  For
+      example, if CMP_SERIES is { 0, 1, 2, 3, ... } and NITEMS_VEC is
+      { 2, 2, 2, 2, ... } then the result of a less-than comparison is
+      { T, T, F, F, ... }, which enables the first two lanes.  */
+      unsigned n = TYPE_VECTOR_SUBPARTS (ctrl_type).to_constant ();
+      tree_vector_builder builder (vectype, n, 1);
+      gcc_assert (rgc->max_nscalars_per_iter == 1);
+      for (unsigned j = 0; j < n; ++j)
+	{
+	  builder.quick_push (build_int_cst (TREE_TYPE (vectype), j));
+	}
+      tree cmp_series = builder.build ();
+
+      tree nitems_vec
+	= gimple_build_vector_from_val (&seq, vectype, nitems_cst);
+      tree init_ctrl
+	= gimple_build (&seq, LT_EXPR, ctrl_type, cmp_series, nitems_vec);
+      gimple *stmt = gimple_build_assign (ctrl, init_ctrl);
+      gimple_seq_add_stmt (&seq, stmt);
+    }
+
+  bb_vinfo->insert_seq_on_entry (NULL, seq);
+}
+
 /* Set up the rgroup controls for the region described by BB_VINFO, if
    the region uses partial vectors.  */
 
 static void
 vect_set_bb_slp_controls (bb_vec_info bb_vinfo)
 {
-  gcc_assert (bb_vinfo->partial_vector_style == vect_partial_vectors_while_ult);
-  vect_set_bb_slp_controls_partial_vectors (bb_vinfo);
+  if (bb_vinfo->partial_vector_style == vect_partial_vectors_avx512)
+    vect_set_bb_slp_controls_partial_vectors_avx512 (bb_vinfo);
+  else
+    vect_set_bb_slp_controls_partial_vectors (bb_vinfo);
 }
 
 /* Count the number of partial vector tail controls in the region described by
@@ -10699,8 +10754,10 @@ vect_count_bb_slp_controls (bb_vec_info bb_vinfo)
 
   if (!bb_vinfo->masks.is_empty ())
     {
-      gcc_assert (bb_vinfo->partial_vector_style
-		  == vect_partial_vectors_while_ult);
+      gcc_assert (bb_vinfo->partial_vector_style == vect_partial_vectors_avx512
+		  || bb_vinfo->partial_vector_style
+		       == vect_partial_vectors_while_ult);
+
       for (auto rgc : bb_vinfo->masks.rgc_vec)
 	if (rgc.type)
 	  control_count++;
