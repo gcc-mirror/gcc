@@ -20,6 +20,9 @@ along with GCC; see the file COPYING3.  If not see
 #define GCC_C_COMMON_C
 
 #include "config.h"
+#define INCLUDE_ARRAY
+#define INCLUDE_ALGORITHM
+#define INCLUDE_ITERATOR
 #include "system.h"
 #include "coretypes.h"
 #include "target.h"
@@ -2925,6 +2928,9 @@ c_build_bitfield_integer_type (unsigned HOST_WIDE_INT width, int unsignedp)
 void
 c_register_addr_space (const char *word, addr_space_t as)
 {
+  /* Note that selftest::addr_space_test below must perform the opposite of
+     this logic, and ergo it has an inverse of this function.  Keep in mind
+     when modifying.  */
   int rid = RID_FIRST_ADDR_SPACE + as;
   tree id;
 
@@ -10830,5 +10836,95 @@ c_hardbool_type_attr_1 (tree type, tree *false_value, tree *true_value)
 
   return attr;
 }
+
+#if CHECKING_P
+selftest::addr_space_test::addr_space_test ()
+{
+  /* c_register_addr_space is a no-op if this condition is met.  */
+  gcc_assert (!(c_dialect_objc () || flag_no_asm));
+
+  /* Save the old keywords.  */
+  std::copy (&ridpointers[RID_FIRST_ADDR_SPACE],
+	     &ridpointers[RID_LAST_ADDR_SPACE + 1],
+	     this->old_ridpointers);
+
+  /* Un-register them.  */
+  for (auto rid : this->old_ridpointers)
+    {
+      if (!rid)
+	continue;
+
+      C_SET_RID_CODE (rid, 0);
+      c_unmake_keyword (rid);
+    }
+
+  std::fill (&ridpointers[RID_FIRST_ADDR_SPACE],
+	     &ridpointers[RID_LAST_ADDR_SPACE + 1],
+	     nullptr);
+  c_register_addr_space ("__as0", 0);
+  c_register_addr_space ("__as1", 1);
+  c_register_addr_space ("__as2", 2);
+  c_register_addr_space ("__as3", 3);
+  c_register_addr_space ("__as4", 4);
+  c_register_addr_space ("__as5", 5);
+
+  /* We don't fully replace all the contents of the below, just enough for
+     tests.  */
+  this->old_addr_space_hooks = targetm.addr_space;
+  targetm.addr_space.subset_p = [] (addr_space_t sub, addr_space_t super)
+  {
+    /* Each set is its own (biggest) subset.  */
+    if (super == sub)
+      return true;
+
+    /* 0 is the superset of all other address spaces, except for 4 and 5.  */
+    if (super == 0 && sub != 4 && sub != 5)
+      return true;
+
+    /* ... because 4 contains 5 (but not vice-versa!).  */
+    if (super == 4 && sub == 5)
+      return true;
+
+    /* 2 and 3 overlap.  */
+    if ((super == 3 && sub == 2)
+	|| (super == 2 && sub == 3))
+      return true;
+    return false;
+  };
+  targetm.addr_space.address_mode
+    = targetm.addr_space.pointer_mode
+    = [] (addr_space_t)
+    { return Pmode; };
+}
+
+selftest::addr_space_test::~addr_space_test ()
+{
+  for (size_t i = RID_FIRST_ADDR_SPACE; i <= RID_LAST_ADDR_SPACE; i++)
+    {
+      tree id = ridpointers[i];
+      if (!id)
+	continue;
+
+      /* Reverse the effects of c_register_addr_space.  */
+      C_SET_RID_CODE (id, 0);
+      c_unmake_keyword (id);
+    }
+
+  /* Restore the old keywords.  */
+  std::copy (std::begin (this->old_ridpointers), std::end (this->old_ridpointers),
+	     &ridpointers[RID_FIRST_ADDR_SPACE]);
+  for (size_t i = RID_FIRST_ADDR_SPACE; i <= RID_LAST_ADDR_SPACE; i++)
+    {
+      tree id = ridpointers[i];
+      if (!id)
+	continue;
+
+      C_SET_RID_CODE (id, i);
+      c_make_keyword (id);
+    }
+
+  targetm.addr_space = this->old_addr_space_hooks;
+}
+#endif
 
 #include "gt-c-family-c-common.h"

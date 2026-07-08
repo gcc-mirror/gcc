@@ -26,6 +26,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "tree.h"
 #include "fold-const.h"
 #include "wide-int-bitmask.h"
+#include "target.h"
 
 /* In order for the format checking to accept the C frontend
    diagnostic framework extensions, you must include this file before
@@ -1757,6 +1758,52 @@ namespace selftest {
 
   /* The entrypoint for running all of the above tests.  */
   extern void c_family_tests (void);
+
+  /* Declarations for utilities.  */
+  /* A class that sets up various hooks for address-space testing.
+
+     Namely, it creates a situation where the generic address space is the
+     superset of 1, 2, and 3, address spaces 1 and 2 are disjoint, address
+     spaces 2 and 3 overlap fully, and address space 4 is distinct from all,
+     except for 5, which is a proper subset of it.
+
+     In the table below, if the column label is a superset of the row label,
+     the field is marked with X.
+
+     | /   | AS0 | AS1 | AS2 | AS3 | AS4 | AS5 |
+     |-----+-----+-----+-----+-----|-----|-----|
+     | AS0 |  X  |     |     |     |     |     |
+     | AS1 |  X  |  X  |     |     |     |     |
+     | AS2 |  X  |     |  X  |  X  |     |     |
+     | AS3 |  X  |     |  X  |  X  |     |     |
+     | AS4 |     |     |     |     |  X  |     |
+     | AS5 |     |     |     |     |  X  |  X  |
+
+     The address spaces can be visualized also as:
+
+     |---------AS0---------| |---AS4---|
+     |  |-AS1-|   |-AS2-|  | | |-AS5-| |
+     |  |     |   |-AS3-|  | | |     | |
+  */
+
+  class addr_space_test
+  {
+    /* A copy of the addr_space related RID pointers.  We'll register a few of
+       our own instead.  */
+    tree old_ridpointers[RID_LAST_ADDR_SPACE - RID_FIRST_ADDR_SPACE + 1];
+    /* Previous addr_space hooks.  */
+    decltype (targetm.addr_space) old_addr_space_hooks;
+  public:
+    addr_space_test ();
+    ~addr_space_test ();
+
+    /* Immobilize this object.  */
+    addr_space_test (const addr_space_test&) = delete;
+    addr_space_test (addr_space_test&&) = delete;
+    addr_space_test &operator= (const addr_space_test&) = delete;
+    addr_space_test &operator= (addr_space_test&&) = delete;
+  };
+
 } // namespace selftest
 #endif /* #if CHECKING_P */
 
