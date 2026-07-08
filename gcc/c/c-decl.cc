@@ -13863,23 +13863,21 @@ c_parse_final_cleanups (void)
   ext_block = NULL;
 }
 
-/* Register reserved keyword WORD as qualifier for address space AS.  */
+/* c-common.cc uses these two when registering its own keywords.  */
+void
+c_make_keyword (tree id)
+{
+  gcc_checking_assert (!C_IS_RESERVED_WORD (id));
+  C_IS_RESERVED_WORD (id) = 1;
+}
 
 void
-c_register_addr_space (const char *word, addr_space_t as)
+c_unmake_keyword (tree id)
 {
-  int rid = RID_FIRST_ADDR_SPACE + as;
-  tree id;
-
-  /* Address space qualifiers are only supported
-     in C with GNU extensions enabled.  */
-  if (c_dialect_objc () || flag_no_asm)
-    return;
-
-  id = get_identifier (word);
-  C_SET_RID_CODE (id, rid);
-  C_IS_RESERVED_WORD (id) = 1;
-  ridpointers [rid] = id;
+  /* We only expect to be clearing identifiers previously made into keywords by
+     c_make_keyword.  This is done primarily for self-tests.  */
+  gcc_checking_assert (C_IS_RESERVED_WORD (id));
+  C_IS_RESERVED_WORD (id) = 0;
 }
 
 /* Return identifier to look up for omp declare reduction.  */

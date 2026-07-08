@@ -27,6 +27,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "coretypes.h"
 #include "cp-tree.h"
 #include "stringpool.h"
+#include "c-family/c-common.h"
 #include "c-family/c-pragma.h"
 #include "c-family/c-objc.h"
 #include "gcc-rich-location.h"
@@ -134,12 +135,34 @@ get_identifier_kind_name (tree id)
 void
 set_identifier_kind (tree id, cp_identifier_kind kind)
 {
+  /* See also below.  */
   gcc_checking_assert (!IDENTIFIER_KIND_BIT_2 (id)
 		       & !IDENTIFIER_KIND_BIT_1 (id)
 		       & !IDENTIFIER_KIND_BIT_0 (id));
   IDENTIFIER_KIND_BIT_2 (id) |= (kind >> 2) & 1;
   IDENTIFIER_KIND_BIT_1 (id) |= (kind >> 1) & 1;
   IDENTIFIER_KIND_BIT_0 (id) |= (kind >> 0) & 1;
+}
+
+/* c-common.cc uses these two when registering its own keywords.  */
+void
+c_make_keyword (tree id)
+{
+  set_identifier_kind (id, cik_keyword);
+}
+
+void
+c_unmake_keyword (tree id)
+{
+  /* We only expect to be clearing identifiers previously made into keywords by
+     c_make_keyword.  This is done primarily for self-tests.  */
+  static_assert (cik_keyword == 1, "this assert assumes this value");
+  gcc_checking_assert (IDENTIFIER_KIND_BIT_0 (id)
+		       && !IDENTIFIER_KIND_BIT_1 (id)
+		       && !IDENTIFIER_KIND_BIT_2 (id));
+  IDENTIFIER_KIND_BIT_2 (id) = 0;
+  IDENTIFIER_KIND_BIT_1 (id) = 0;
+  IDENTIFIER_KIND_BIT_0 (id) = 0;
 }
 
 /* Create and tag the internal operator name for the overloaded

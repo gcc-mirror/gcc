@@ -840,12 +840,10 @@ extern const struct scoped_attribute_specs c_common_format_attribute_table;
 
 extern tree (*make_fname_decl) (location_t, tree, int);
 
-/* In c-decl.cc and cp/tree.cc.  FIXME.  */
-extern void c_register_addr_space (const char *str, addr_space_t as);
-
 /* In c-common.cc.  */
 extern bool in_late_binary_op;
 extern const char *c_addr_space_name (addr_space_t as);
+extern bool addr_space_superset (addr_space_t, addr_space_t, addr_space_t *);
 extern tree identifier_global_value (tree);
 extern tree identifier_global_tag (tree);
 extern int names_builtin_p (const char *);
@@ -1000,6 +998,7 @@ extern bool c_common_init (void);
 extern void c_common_finish (void);
 extern void c_common_parse_file (void);
 extern alias_set_type c_common_get_alias_set (tree);
+extern void c_register_addr_space (const char *, addr_space_t);
 extern void c_register_builtin_type (tree, const char*);
 extern bool c_promoting_integer_type_p (const_tree);
 extern bool self_promoting_args_p (const_tree);
@@ -1131,6 +1130,13 @@ extern tree lookup_name (tree);
 extern bool lvalue_p (const_tree);
 extern int maybe_adjust_arg_pos_for_attribute (const_tree);
 extern bool instantiation_dependent_expression_p (tree);
+/* Make ID into a keyword, in a front end specific manner.  Will only be called
+   on normal identifiers.  Used in c-common.cc.  */
+extern void c_make_keyword (tree id);
+/* Make ID into a regular identifier, in a front end specific manner.  Will
+   only be called on identifiers previously given to c_make_keyword.  Used in
+   c-common.cc.  */
+extern void c_unmake_keyword (tree id);
 
 extern bool vector_targets_convertible_p (const_tree t1, const_tree t2);
 extern bool vector_types_convertible_p (const_tree t1, const_tree t2, bool emit_lax_note);
