@@ -2896,9 +2896,14 @@ write_CV_qualifiers_for_type (const tree type)
   addr_space_t as;
   std::tie (quals, as) = TYPE_QUALS (type).split ();
 
-  /* No address space support yet.  */
-  gcc_checking_assert (ADDR_SPACE_GENERIC_P (as));
-
+  if (as)
+    {
+      const char *as_name = c_addr_space_name (as);
+      write_char ('U');
+      write_unsigned_number (strlen (as_name));
+      write_string (as_name);
+      ++num_qualifiers;
+    }
   if (quals & TYPE_QUAL_RESTRICT)
     {
       write_char ('r');

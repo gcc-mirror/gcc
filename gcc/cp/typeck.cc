@@ -25,6 +25,7 @@ along with GCC; see the file COPYING3.  If not see
    checks, and some optimization.  */
 
 #include "config.h"
+#define INCLUDE_FUNCTIONAL // for optional.h
 #include "system.h"
 #include "coretypes.h"
 #include "target.h"
@@ -40,6 +41,10 @@ along with GCC; see the file COPYING3.  If not see
 #include "attribs.h"
 #include "asan.h"
 #include "gimplify.h"
+#include "selftest.h"
+
+#include "stdbackport/optional"
+#include "stdbackport/expected"
 
 static tree cp_build_addr_expr_strict (tree, tsubst_flags_t);
 static tree cp_build_function_call (tree, tree, tsubst_flags_t);
@@ -719,17 +724,49 @@ composite_pointer_type_r (const op_location_t &location,
 	return error_mark_node;
       result_type = void_type_node;
     }
-  const auto q1 = cp_type_quals (pointee1);
-  const auto q2 = cp_type_quals (pointee2);
-  const auto quals = q1 | q2;
+
+  qualifier_set q1 = cp_type_quals (pointee1);
+  qualifier_set q2 = cp_type_quals (pointee2);
+
+  /* Merge qualifiers of pointee types such that the result has all the
+     CV-qualifiers of both, and the common address space of both.  The address
+     spaces differing at this point is an error even if one address space is
+     subset of another, as we're "too deep" if we reach this case, so we can't
+     use cp_try_quals_merge (the latter does not expose the STRICT_ADDR_SPACE
+     parameter, and diagnoses as if the types given to it were the types whose
+     qualifiers are being merged).  */
+  auto mquals = q1.merge (q2, /*strict_addr_space=*/true);
+  if (!mquals)
+    {
+      if (!(complain & tf_error))
+	return error_mark_node;
+
+      auto_diagnostic_group _;
+      composite_pointer_error (location, diagnostics::kind::error,
+			       t1, t2, operation);
+      switch (mquals.error ())
+	{
+	case qualifier_set::merge_error::disjoint_address_spaces:
+	  inform (location, "address spaces %qs and %qs differ",
+		  c_addr_space_name (q2.addr_space ()),
+		  c_addr_space_name (q2.addr_space ()));
+	  break;
+	case qualifier_set::merge_error::atomic_mismatch:
+	  inform (location, "atomic qualification differs");
+	  break;
+	}
+
+      mquals = q1.with (q2.cv_quals ());
+    }
+
   result_type = cp_build_qualified_type (result_type,
-					 (quals | (*add_const
-						   ? TYPE_QUAL_CONST
-						   : TYPE_UNQUALIFIED)));
+					 (*mquals | (*add_const
+						     ? TYPE_QUAL_CONST
+						     : TYPE_UNQUALIFIED)));
   /* The cv-combined type can add "const" as per [conv.qual]/3.3 (except for
      the TLQ).  The reason is that both T1 and T2 can then be converted to the
      cv-combined type of T1 and T2.  */
-  if (quals != q1 || quals != q2)
+  if (*mquals != q1 || *mquals != q2)
     *add_const = true;
   /* If the original types were pointers to members, so is the
      result.  */
@@ -781,6 +818,43 @@ composite_pointer_type (const op_location_t &location,
   if (null_ptr_cst_p (arg2))
     return t1;
 
+  /* First of, as an extension, merge address-spaces of the top pointee
+     types.  */
+  if (TYPE_PTR_P (t1) && TYPE_PTR_P (t2))
+    {
+      addr_space_t as1 = TYPE_ADDR_SPACE (TREE_TYPE (t1));
+      addr_space_t as2 = TYPE_ADDR_SPACE (TREE_TYPE (t2));
+
+      if (as1 != as2)
+	{
+	  addr_space_t as_common;
+
+	  /* If the two named address spaces are different, determine the common
+	     superset address space.  If there isn't one, raise an error.  */
+	  if (!addr_space_superset (as1, as2, &as_common))
+	    {
+	      as_common = as1;
+	      if (complain & tf_error)
+		error_at (location,
+			  "%qT and %qT are in disjoint named address spaces",
+			  t1, t2);
+	      else
+		return error_mark_node;
+	    }
+
+	  auto commonize = [&] (tree &t)
+	  {
+	    auto t_pointee = TREE_TYPE (t);
+	    t_pointee = (build_qualified_type
+			  (t_pointee,
+			   cp_type_quals (t).with_as (as_common)));
+	    t = build_indirection_like (t, t_pointee);
+	  };
+	  commonize (t1);
+	  commonize (t2);
+	}
+    }
+
   /* We have:
 
        [expr.type]
@@ -828,11 +902,15 @@ composite_pointer_type (const op_location_t &location,
 	    }
 	  else
 	    return error_mark_node;
-        }
+	}
+
+      auto maybe_quals = cp_try_quals_merge (location, TREE_TYPE (t1),
+					     TREE_TYPE (t2), complain);
+      if (!maybe_quals)
+	return error_mark_node;
+
       result_type
-	= cp_build_qualified_type (void_type_node,
-				   (cp_type_quals (TREE_TYPE (t1))
-				    | cp_type_quals (TREE_TYPE (t2))));
+	= cp_build_qualified_type (void_type_node, *maybe_quals);
       result_type = build_pointer_type (result_type);
       /* Merge the attributes.  */
       attributes = (*targetm.merge_type_attributes) (t1, t2);
@@ -1183,14 +1261,15 @@ comp_except_types (tree a, tree b, bool exact)
     return true;
   else if (!exact)
     {
-      if (cp_type_quals (a) || cp_type_quals (b))
+      if (cp_type_quals (a).nonempty_p () || cp_type_quals (b).nonempty_p ())
 	return false;
 
       if (TYPE_PTR_P (a) && TYPE_PTR_P (b))
 	{
 	  a = TREE_TYPE (a);
 	  b = TREE_TYPE (b);
-	  if (cp_type_quals (a) || cp_type_quals (b))
+	  if (cp_type_quals (a).nonempty_p ()
+	      || cp_type_quals (b).nonempty_p ())
 	    return false;
 	}
 
@@ -2081,30 +2160,42 @@ layout_compatible_type_p (tree type1, tree type2, bool explain/*=false*/)
   return true;
 }
 
-/* Returns 1 if TYPE1 is at least as qualified as TYPE2.  */
+/* Returns 1 if TYPE1 is at least as qualified as TYPE2, and if its address
+   space is a superset of that of TYPE2.
+
+   Semantically, this is true if an object with qualifiers of TYPE2 can be
+   used as an object with qualifiers of TYPE1.  */
 
 bool
 at_least_as_qualified_p (const_tree type1, const_tree type2)
 {
-  int q1 = cp_type_quals (type1);
-  int q2 = cp_type_quals (type2);
+  auto q1 = cp_type_quals (type1);
+  auto q2 = cp_type_quals (type2);
 
   /* All qualifiers for TYPE2 must also appear in TYPE1.  */
-  return (q1 & q2) == q2;
+  return q1.superset_of (q2);
 }
 
-/* Returns 1 if TYPE1 is more cv-qualified than TYPE2, -1 if TYPE2 is
-   more cv-qualified that TYPE1, and 0 otherwise.  */
+/* Returns 1 if TYPE1 is more cv-qualified than TYPE2 (i.e. if a TYPE2 object
+   can be used safely if qualified by qualifiers of TYPE1), -1 if TYPE2 is more
+   cv-qualified that TYPE1, and 0 otherwise.  */
 
 int
-comp_cv_qualification (int q1, int q2)
+comp_cv_qualification (qualifier_set q1, qualifier_set q2)
 {
-  if (q1 == q2)
+  addr_space_t as1, as2;
+  cv_qualifier cv1, cv2;
+  std::tie (cv1, as1) = q1.split ();
+  std::tie (cv2, as2) = q2.split ();
+  auto as_eq = (targetm.addr_space.subset_p (as2, as1)
+		&& targetm.addr_space.subset_p (as1, as2));
+
+  if (cv1 == cv2 && as_eq)
     return 0;
 
-  if ((q1 & q2) == q2)
+  if (q1.superset_of (q2))
     return 1;
-  else if ((q1 & q2) == q1)
+  else if (q2.superset_of (q1))
     return -1;
 
   return 0;
@@ -2113,8 +2204,8 @@ comp_cv_qualification (int q1, int q2)
 int
 comp_cv_qualification (const_tree type1, const_tree type2)
 {
-  int q1 = cp_type_quals (type1);
-  int q2 = cp_type_quals (type2);
+  auto q1 = cp_type_quals (type1);
+  auto q2 = cp_type_quals (type2);
   return comp_cv_qualification (q1, q2);
 }
 
@@ -3049,7 +3140,6 @@ build_class_member_access_expr (cp_expr object, tree member,
     {
       /* A non-static data member.  */
       bool null_object_p;
-      cv_qualifier type_quals;
       tree member_type;
 
       if (INDIRECT_REF_P (object))
@@ -3126,19 +3216,32 @@ build_class_member_access_expr (cp_expr object, tree member,
 	}
 
       /* Compute the type of the field, as described in [expr.ref].  */
-      type_quals = TYPE_UNQUALIFIED;
+      auto type_quals = TYPE_UNQUALIFIED;
       member_type = TREE_TYPE (member);
       if (!TYPE_REF_P (member_type))
 	{
-	  type_quals = (cp_type_quals (member_type)
-			| cp_type_quals (object_type));
+	  cv_qualifier member_cv;
+	  addr_space_t member_as;
+	  std::tie (member_cv, member_as) = (cp_type_quals (member_type)
+					     .split ());
+	  /* Member types must lack address spaces.  */
+	  gcc_checking_assert (ADDR_SPACE_GENERIC_P (member_as));
+	  auto object_quals = cp_type_quals (object_type);
+	  type_quals = (member_cv | object_quals.cv_quals ());
 
 	  /* A field is const (volatile) if the enclosing object, or the
 	     field itself, is const (volatile).  But, a mutable field is
 	     not const, even within a const object.  */
 	  if (DECL_MUTABLE_P (member))
 	    type_quals &= ~TYPE_QUAL_CONST;
-	  member_type = cp_build_qualified_type (member_type, type_quals);
+
+	  /* The address space of a member is the address space of the object
+	     itself.  */
+	  auto object_as = object_quals.addr_space ();
+	  member_type = cp_build_qualified_type (member_type,
+						 qualifier_set
+						 {type_quals,
+						  object_as});
 	}
 
       result = build3_loc (input_location, COMPONENT_REF, member_type,
@@ -7108,6 +7211,29 @@ pointer_diff (location_t loc, tree op0, tree op1, tree ptrtype,
   tree restype = ptrdiff_type_node;
   tree target_type = TREE_TYPE (ptrtype);
 
+  /* If the operands point into different address spaces, we need to
+     explicitly convert them to pointers into the common address space
+     before we can subtract the numerical address values.  */
+  auto as0 = TYPE_ADDR_SPACE (TREE_TYPE (TREE_TYPE (op0)));
+  auto as1 = TYPE_ADDR_SPACE (TREE_TYPE (TREE_TYPE (op1)));
+  if (as0 != as1)
+    {
+      addr_space_t as_common;
+      tree common_type;
+
+      if (!addr_space_superset (as0, as1, &as_common))
+	{
+	  error_at (loc, "pointers to disjoint address spaces "
+			 "%qT and %qT in subtraction",
+			 TREE_TYPE (op0), TREE_TYPE (op1));
+	  return error_mark_node;
+	}
+
+      common_type = common_pointer_type (TREE_TYPE (op0), TREE_TYPE (op1));
+      op0 = convert (common_type, op0);
+      op1 = convert (common_type, op1);
+    }
+
   if (!complete_type_or_maybe_complain (target_type, NULL_TREE, complain))
     return error_mark_node;
 
@@ -8607,9 +8733,66 @@ maybe_warn_about_cast_ignoring_quals (location_t loc, tree type,
   if (warn_ignored_qualifiers
       && complain & tf_warning
       && !CLASS_TYPE_P (type)
-      && (cp_type_quals (type) & (TYPE_QUAL_CONST|TYPE_QUAL_VOLATILE)))
+      && cp_type_quals (type).has (TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE))
     warning_at (loc, OPT_Wignored_qualifiers,
 		"type qualifiers ignored on cast result type");
+}
+
+/* Warns if the cast of EXPR into TYPE converts an address space into an
+   unrelated address space.  If so, the cast is necessarily UB.  */
+static void
+maybe_warn_about_addr_space_cast (location_t loc, tree type,
+				  tree expr, tsubst_flags_t complain)
+{
+  if (!(INDIRECT_TYPE_P (type)
+	&& INDIRECT_TYPE_P (TREE_TYPE (expr))
+	&& (complain & tf_warning)))
+    return;
+
+  addr_space_t as_to = TYPE_ADDR_SPACE (TREE_TYPE (type));
+  addr_space_t as_from = TYPE_ADDR_SPACE (TREE_TYPE (TREE_TYPE (expr)));
+  addr_space_t as_common;
+
+  if (addr_space_superset (as_to, as_from, &as_common))
+    /* At least TO or FROM is a superset of the other.  */
+    return;
+
+  if (POINTER_TYPE_P (type))
+    {
+      if (ADDR_SPACE_GENERIC_P (as_from))
+	warning_at (loc, 0, "cast to %qs address space pointer "
+		    "from disjoint generic address space pointer",
+		    c_addr_space_name (as_to));
+
+      else if (ADDR_SPACE_GENERIC_P (as_to))
+	warning_at (loc, 0, "cast to generic address space pointer "
+		    "from disjoint %qs address space pointer",
+		    c_addr_space_name (as_from));
+
+      else
+	warning_at (loc, 0, "cast to %qs address space pointer "
+		    "from disjoint %qs address space pointer",
+		    c_addr_space_name (as_to),
+		    c_addr_space_name (as_from));
+    }
+  else
+    {
+      if (ADDR_SPACE_GENERIC_P (as_from))
+	warning_at (loc, 0, "cast to %qs address space reference "
+		    "from disjoint generic address space reference",
+		    c_addr_space_name (as_to));
+
+      else if (ADDR_SPACE_GENERIC_P (as_to))
+	warning_at (loc, 0, "cast to generic address space reference "
+		    "from disjoint %qs address space reference",
+		    c_addr_space_name (as_from));
+
+      else
+	warning_at (loc, 0, "cast to %qs address space reference "
+		    "from disjoint %qs address space reference",
+		    c_addr_space_name (as_to),
+		    c_addr_space_name (as_from));
+    }
 }
 
 /* Convert EXPR (an expression with pointer-to-member type) to TYPE
@@ -9048,6 +9231,7 @@ build_static_cast (location_t loc, tree type, tree oexpr,
 	{
 	  maybe_warn_about_useless_cast (loc, type, expr, complain);
 	  maybe_warn_about_cast_ignoring_quals (loc, type, complain);
+	  maybe_warn_about_addr_space_cast (loc, type, expr, complain);
 	}
       if (processing_template_decl)
 	goto tmpl;
@@ -9371,6 +9555,7 @@ build_reinterpret_cast (location_t loc, tree type, tree expr,
     {
       maybe_warn_about_useless_cast (loc, type, expr, complain);
       maybe_warn_about_cast_ignoring_quals (loc, type, complain);
+      maybe_warn_about_addr_space_cast (loc, type, expr, complain);
     }
   protected_set_expr_location (r, loc);
   return r;
@@ -9557,6 +9742,7 @@ build_const_cast (location_t loc, tree type, tree expr,
     {
       maybe_warn_about_useless_cast (loc, type, expr, complain);
       maybe_warn_about_cast_ignoring_quals (loc, type, complain);
+      maybe_warn_about_addr_space_cast (loc, type, expr, complain);
     }
   protected_set_expr_location (r, loc);
   return r;
@@ -9666,6 +9852,7 @@ cp_build_c_cast (location_t loc, tree type, tree expr,
 	{
 	  maybe_warn_about_useless_cast (loc, type, value, complain);
 	  maybe_warn_about_cast_ignoring_quals (loc, type, complain);
+	  maybe_warn_about_addr_space_cast (loc, type, expr, complain);
 	}
       else if (complain & tf_error)
 	build_const_cast_1 (loc, type, value, tf_error, &valid_p);
@@ -9690,6 +9877,7 @@ cp_build_c_cast (location_t loc, tree type, tree expr,
 
       maybe_warn_about_useless_cast (loc, type, value, complain);
       maybe_warn_about_cast_ignoring_quals (loc, type, complain);
+      maybe_warn_about_addr_space_cast (loc, type, expr, complain);
 
       /* Non-class rvalues always have cv-unqualified type.  */
       if (!CLASS_TYPE_P (type))
@@ -11849,8 +12037,9 @@ comp_ptr_ttypes_real (tree to, tree from, int constp)
 {
   bool to_more_cv_qualified = false;
   bool is_opaque_pointer = false;
+  bool is_toplevel = true;
 
-  for (; ; to = TREE_TYPE (to), from = TREE_TYPE (from))
+  for (; ; to = TREE_TYPE (to), from = TREE_TYPE (from), is_toplevel = false)
     {
       if (TREE_CODE (to) != TREE_CODE (from))
 	return false;
@@ -11860,18 +12049,39 @@ comp_ptr_ttypes_real (tree to, tree from, int constp)
 			   TYPE_OFFSET_BASETYPE (to)))
 	return false;
 
+      /* We cannot permit an address space change in anything but the toplevel.
+	 The case when we *can* permit an address space change but may not be
+	 able to do it because of address space sub/superset relations is
+	 covered below, when checking at_least_as_qualified_p.  */
+      auto as_to = TYPE_ADDR_SPACE (to);
+      auto as_from = TYPE_ADDR_SPACE (from);
+      if (as_to != as_from && !is_toplevel)
+	return false;
+      if (FUNC_OR_METHOD_TYPE_P (to))
+	/* Functions shouldn't be able to have address spaces currently.  We
+	   check this here because, if they do for some reason, the checks
+	   below won't be reached and ergo we could provide the wrong
+	   comparison result.  */
+	gcc_assert (ADDR_SPACE_GENERIC_P (as_to)
+		    && ADDR_SPACE_GENERIC_P (as_from));
+
       /* Const and volatile mean something different for function and
 	 array types, so the usual checks are not appropriate.  We'll
 	 check the array type elements in further iterations.  */
       if (!FUNC_OR_METHOD_TYPE_P (to) && TREE_CODE (to) != ARRAY_TYPE)
 	{
 	  if (!at_least_as_qualified_p (to, from))
+	    /* TO is missing qualifiers of FROM.  */
 	    return false;
 
 	  if (!at_least_as_qualified_p (from, to))
 	    {
+	      /* TO has extra qualifiers over FROM.  Per [conv.qual]p3.3, this
+		 is permitted only if the outer levels all had const ("const
+		 is added to every ...").  */
 	      if (constp == 0)
 		return false;
+
 	      to_more_cv_qualified = true;
 	    }
 
@@ -11995,16 +12205,28 @@ ptr_reasonably_similar (const_tree to, const_tree from)
 
 /* Return true if TO and FROM (both of which are POINTER_TYPEs or
    pointer-to-member types) are the same, ignoring cv-qualification at
-   all levels.  CB says how we should behave when comparing array bounds.  */
+   all levels.  CB says how we should behave when comparing array bounds.
+
+   This function permits the address-space of a pointer to vary (i.e. if given
+   T AS1* and T AS2*, it considers the difference unimportant), unless
+   STRICT_ADDR_SPACE.  */
 
 bool
-comp_ptr_ttypes_const (tree to, tree from, compare_bounds_t cb)
+comp_ptr_ttypes_const (tree to, tree from, compare_bounds_t cb,
+		       bool strict_addr_space)
 {
   bool is_opaque_pointer = false;
+  int depth = 0;
 
-  for (; ; to = TREE_TYPE (to), from = TREE_TYPE (from))
+  for (; ; to = TREE_TYPE (to), from = TREE_TYPE (from), depth++)
     {
       if (TREE_CODE (to) != TREE_CODE (from))
+	return false;
+
+      /* We want to permit a toplevel address space change.  */
+      auto as_to = TYPE_ADDR_SPACE (to);
+      auto as_from =  TYPE_ADDR_SPACE (from);
+      if ((strict_addr_space || depth > 1) && as_to != as_from)
 	return false;
 
       if (TREE_CODE (from) == OFFSET_TYPE
@@ -12031,27 +12253,22 @@ comp_ptr_ttypes_const (tree to, tree from, compare_bounds_t cb)
 /* Returns the type qualifiers for this type, including the qualifiers on the
    elements for an array type.  */
 
-cv_qualifier
+qualifier_set
 cp_type_quals (const_tree type)
 {
-  cv_qualifier quals;
-  addr_space_t as;
+  qualifier_set quals;
   /* This CONST_CAST is okay because strip_array_types returns its
      argument unmodified and we assign it to a const_tree.  */
   type = strip_array_types (const_cast<tree> (type));
   if (type == error_mark_node
       /* Quals on a FUNCTION_TYPE are memfn quals.  */
       || TREE_CODE (type) == FUNCTION_TYPE)
-    return TYPE_UNQUALIFIED;
-
-  std::tie (quals, as) = TYPE_QUALS (type).split ();
-  /* No address space support yet.  */
-  gcc_assert (ADDR_SPACE_GENERIC_P (as));
+    return qualifier_set {};
+  quals = TYPE_QUALS (type);
   /* METHOD and REFERENCE_TYPEs should never have quals.  */
   gcc_assert ((TREE_CODE (type) != METHOD_TYPE
 	       && !TYPE_REF_P (type))
-	      || ((quals & (TYPE_QUAL_CONST|TYPE_QUAL_VOLATILE))
-		  == TYPE_UNQUALIFIED));
+	      || !quals.has (TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE));
   return quals;
 }
 
@@ -12073,22 +12290,24 @@ type_memfn_rqual (const_tree type)
 /* Returns the function-cv-quals for TYPE, which must be a FUNCTION_TYPE or
    METHOD_TYPE.  */
 
-cv_qualifier
+cp_cv_quals
 type_memfn_quals (const_tree type)
 {
+  qualifier_set quals;
   if (TREE_CODE (type) == FUNCTION_TYPE)
-    {
-      cv_qualifier quals;
-      addr_space_t as;
-      std::tie (quals, as) = TYPE_QUALS (type).split ();
-      /* No address space support yet.  */
-      gcc_assert (ADDR_SPACE_GENERIC_P (as));
-      return quals;
-    }
+    quals = TYPE_QUALS (type);
   else if (TREE_CODE (type) == METHOD_TYPE)
-    return cp_type_quals (class_of_this_parm (type));
+    quals = cp_type_quals (class_of_this_parm (type));
   else
     gcc_unreachable ();
+
+  addr_space_t as;
+  cv_qualifier cv;
+  std::tie (cv, as) = quals.split ();
+  /* These should never include an address space, at least for the time
+     being.  */
+  gcc_checking_assert (ADDR_SPACE_GENERIC_P (as));
+  return cv;
 }
 
 /* Returns the FUNCTION_TYPE TYPE with its function-cv-quals changed to
@@ -12099,7 +12318,9 @@ apply_memfn_quals (tree type, cp_cv_quals memfn_quals, cp_ref_qualifier rqual)
 {
   /* Could handle METHOD_TYPE here if necessary.  */
   gcc_assert (TREE_CODE (type) == FUNCTION_TYPE);
-  if (TYPE_QUALS (type) == memfn_quals
+  /* But neither of those can accept an address-space qualifier.  */
+  gcc_assert (ADDR_SPACE_GENERIC_P (TYPE_ADDR_SPACE (type)));
+  if (TYPE_QUALS_NO_ADDR_SPACE (type) == memfn_quals
       && type_memfn_rqual (type) == rqual)
     return type;
 
@@ -12114,8 +12335,8 @@ apply_memfn_quals (tree type, cp_cv_quals memfn_quals, cp_ref_qualifier rqual)
 bool
 cv_qualified_p (const_tree type)
 {
-  int quals = cp_type_quals (type);
-  return (quals & (TYPE_QUAL_CONST|TYPE_QUAL_VOLATILE)) != 0;
+  auto quals = cp_type_quals (type);
+  return quals.has (TYPE_QUAL_CONST|TYPE_QUAL_VOLATILE);
 }
 
 /* Returns nonzero if the TYPE contains a mutable member.  */
@@ -12176,8 +12397,8 @@ cp_apply_type_quals_to_decl (cv_qualifier type_quals, tree decl)
 static void
 casts_away_constness_r (tree *t1, tree *t2, tsubst_flags_t complain)
 {
-  cv_qualifier quals1;
-  cv_qualifier quals2;
+  qualifier_set quals1;
+  qualifier_set quals2;
 
   /* [expr.const.cast]
 
@@ -12448,3 +12669,202 @@ c_decl_implicit (const_tree)
 {
   return false;
 }
+
+#if CHECKING_P
+namespace selftest {
+
+static void
+test_addr_spaces ()
+{
+  addr_space_test addr_space_setup;
+
+  tree int_as[5];
+  tree intp_as[ARRAY_SIZE (int_as)];
+  tree param_intp_as[ARRAY_SIZE (int_as)];
+  tree intpp_as[ARRAY_SIZE (int_as)];
+  for (addr_space_t i = 0; i < ARRAY_SIZE (intp_as); i++)
+    {
+      int_as[i] = build_qualified_type (integer_type_node,
+					qualifier_set {TYPE_UNQUALIFIED, i});
+      intp_as[i] = build_pointer_type (int_as[i]);
+      param_intp_as[i] = (build_decl
+			  (UNKNOWN_LOCATION, PARM_DECL,
+			   get_identifier ("some_parm"),
+			   intp_as[i]));
+      intpp_as[i] = build_pointer_type (intp_as[i]);
+    }
+
+  /* 0 is a superset of 1, 2, 3, ergo, is as qualified as those.  */
+  ASSERT_TRUE (at_least_as_qualified_p (int_as[0], int_as[0]));
+  ASSERT_TRUE (at_least_as_qualified_p (int_as[0], int_as[1]));
+  ASSERT_TRUE (at_least_as_qualified_p (int_as[0], int_as[2]));
+  ASSERT_TRUE (at_least_as_qualified_p (int_as[0], int_as[3]));
+
+  /* Conversly, nothing is as qualified as zero (except zero).  */
+  ASSERT_FALSE (at_least_as_qualified_p (int_as[1], int_as[0]));
+  ASSERT_FALSE (at_least_as_qualified_p (int_as[2], int_as[0]));
+  ASSERT_FALSE (at_least_as_qualified_p (int_as[3], int_as[0]));
+
+  /* 0 and 4 aren't as qualified as each other.  */
+  ASSERT_FALSE (at_least_as_qualified_p (int_as[4], int_as[0]));
+  ASSERT_FALSE (at_least_as_qualified_p (int_as[0], int_as[4]));
+
+  /* 1 and 2 are distinct, ergo, neither is as qualified as the other.  */
+  ASSERT_FALSE (at_least_as_qualified_p (int_as[1], int_as[2]));
+  ASSERT_FALSE (at_least_as_qualified_p (int_as[2], int_as[1]));
+
+  /* 3 and 2 overlap, ergo, both are as qualified the other.  */
+  ASSERT_TRUE (at_least_as_qualified_p (int_as[3], int_as[2]));
+  ASSERT_TRUE (at_least_as_qualified_p (int_as[2], int_as[3]));
+
+  /* The same, with comp_cv_qualification.  */
+  /* Zero is as qualified as itself.  */
+  ASSERT_EQ (comp_cv_qualification (int_as[0], int_as[0]), 0);
+  /* But so are 2 and 3, as they overlap fully.  */
+  ASSERT_EQ (comp_cv_qualification (int_as[2], int_as[3]), 0);
+  /* As is 4.  */
+  ASSERT_EQ (comp_cv_qualification (int_as[4], int_as[4]), 0);
+
+  /* AS0 is over-qualified in relation to 1-3, but not 4.  */
+  ASSERT_EQ (comp_cv_qualification (int_as[0], int_as[1]), 1);
+  ASSERT_EQ (comp_cv_qualification (int_as[0], int_as[2]), 1);
+  ASSERT_EQ (comp_cv_qualification (int_as[0], int_as[3]), 1);
+
+  ASSERT_EQ (comp_cv_qualification (int_as[1], int_as[0]), -1);
+  ASSERT_EQ (comp_cv_qualification (int_as[2], int_as[0]), -1);
+  ASSERT_EQ (comp_cv_qualification (int_as[3], int_as[0]), -1);
+
+  /* 1 and 2 are distinct, ergo, neither is as qualified as the other.  Same
+     goes for 0 and 4.  */
+  ASSERT_EQ (comp_cv_qualification (int_as[1], int_as[2]), 0);
+  ASSERT_EQ (comp_cv_qualification (int_as[2], int_as[1]), 0);
+  ASSERT_EQ (comp_cv_qualification (int_as[0], int_as[4]), 0);
+  ASSERT_EQ (comp_cv_qualification (int_as[4], int_as[0]), 0);
+
+  /* Now to try comp_ptr_ttypes_const.  */
+  /* With !STRICT, we permit any top-level address space change (this case is
+     used for C-casts).  */
+  ASSERT_TRUE (comp_ptr_ttypes_const (intp_as[0], intp_as[0], bounds_none, false));
+  ASSERT_TRUE (comp_ptr_ttypes_const (intp_as[0], intp_as[1], bounds_none, false));
+  ASSERT_TRUE (comp_ptr_ttypes_const (intp_as[0], intp_as[2], bounds_none, false));
+  ASSERT_TRUE (comp_ptr_ttypes_const (intp_as[0], intp_as[3], bounds_none, false));
+  ASSERT_TRUE (comp_ptr_ttypes_const (intp_as[0], intp_as[4], bounds_none, false));
+
+  ASSERT_TRUE (comp_ptr_ttypes_const (intp_as[1], intp_as[0], bounds_none, false));
+  ASSERT_TRUE (comp_ptr_ttypes_const (intp_as[2], intp_as[0], bounds_none, false));
+  ASSERT_TRUE (comp_ptr_ttypes_const (intp_as[3], intp_as[0], bounds_none, false));
+  ASSERT_TRUE (comp_ptr_ttypes_const (intp_as[4], intp_as[0], bounds_none, false));
+
+  /* But not if they're a double-pointer, of course!  */
+  ASSERT_TRUE (comp_ptr_ttypes_const (intp_as[0], intp_as[0], bounds_none, false));
+  ASSERT_FALSE (comp_ptr_ttypes_const (intpp_as[0], intp_as[1], bounds_none, false));
+  ASSERT_FALSE (comp_ptr_ttypes_const (intpp_as[0], intp_as[2], bounds_none, false));
+  ASSERT_FALSE (comp_ptr_ttypes_const (intpp_as[0], intp_as[3], bounds_none, false));
+  ASSERT_FALSE (comp_ptr_ttypes_const (intpp_as[0], intp_as[4], bounds_none, false));
+
+  ASSERT_FALSE (comp_ptr_ttypes_const (intpp_as[1], intp_as[0], bounds_none, false));
+  ASSERT_FALSE (comp_ptr_ttypes_const (intpp_as[2], intp_as[0], bounds_none, false));
+  ASSERT_FALSE (comp_ptr_ttypes_const (intpp_as[3], intp_as[0], bounds_none, false));
+  ASSERT_FALSE (comp_ptr_ttypes_const (intpp_as[4], intp_as[0], bounds_none, false));
+
+  /* ... or strict.  */
+  ASSERT_TRUE (comp_ptr_ttypes_const (intp_as[0], intp_as[0], bounds_none));
+  ASSERT_FALSE (comp_ptr_ttypes_const (intp_as[0], intp_as[1], bounds_none));
+  ASSERT_FALSE (comp_ptr_ttypes_const (intp_as[0], intp_as[2], bounds_none));
+  ASSERT_FALSE (comp_ptr_ttypes_const (intp_as[0], intp_as[3], bounds_none));
+  ASSERT_FALSE (comp_ptr_ttypes_const (intp_as[0], intp_as[4], bounds_none));
+
+  /* This function permits swapping the top-level address space.  */
+  ASSERT_TRUE (comp_ptr_ttypes_const (int_as[2], int_as[3], bounds_none, false));
+  ASSERT_TRUE (comp_ptr_ttypes_const (int_as[3], int_as[2], bounds_none, false));
+  ASSERT_TRUE (comp_ptr_ttypes_const (int_as[1], int_as[2], bounds_none, false));
+  ASSERT_TRUE (comp_ptr_ttypes_const (int_as[2], int_as[1], bounds_none, false));
+
+
+  /* Now to try comp_ptr_ttypes_real.  The tests are exactly identical, but
+     they lose a layer of pointers (see comment above comp_ptr_ttypes).  */
+  /* We can assign pointers in address spaces 1, 2, and 3 to a pointer in
+     zero.  */
+  ASSERT_TRUE (comp_ptr_ttypes (int_as[0], int_as[0]));
+  ASSERT_TRUE (comp_ptr_ttypes (int_as[0], int_as[1]));
+  ASSERT_TRUE (comp_ptr_ttypes (int_as[0], int_as[2]));
+  ASSERT_TRUE (comp_ptr_ttypes (int_as[0], int_as[3]));
+  ASSERT_TRUE (comp_ptr_ttypes (int_as[0], int_as[3]));
+  ASSERT_FALSE (comp_ptr_ttypes (int_as[0], int_as[4]));
+
+  /* But not if they're a double-pointer, of course!  */
+  ASSERT_TRUE (comp_ptr_ttypes (int_as[0], int_as[0]));
+  ASSERT_FALSE (comp_ptr_ttypes (intp_as[0], int_as[1]));
+  ASSERT_FALSE (comp_ptr_ttypes (intp_as[0], int_as[2]));
+  ASSERT_FALSE (comp_ptr_ttypes (intp_as[0], int_as[3]));
+  ASSERT_FALSE (comp_ptr_ttypes (intp_as[0], int_as[4]));
+
+  /* This function permits going from a sub-space into a superspace.  */
+  ASSERT_TRUE (comp_ptr_ttypes (int_as[2], int_as[3]));
+  ASSERT_TRUE (comp_ptr_ttypes (int_as[3], int_as[2]));
+  ASSERT_TRUE (comp_ptr_ttypes (int_as[0], int_as[1]));
+  ASSERT_TRUE (comp_ptr_ttypes (int_as[0], int_as[2]));
+
+  ASSERT_FALSE (comp_ptr_ttypes (int_as[1], int_as[2]));
+  ASSERT_FALSE (comp_ptr_ttypes (int_as[2], int_as[1]));
+  ASSERT_FALSE (comp_ptr_ttypes (int_as[0], int_as[4]));
+  ASSERT_FALSE (comp_ptr_ttypes (int_as[4], int_as[0]));
+
+  /* Testing composite_pointer_type.  */
+  op_location_t oploc (UNKNOWN_LOCATION);
+
+  /* A composite of pointers in two address spaces such that one is a superset
+     of another is a pointer in the superset address space.  */
+  auto as0_as1_composite =
+    composite_pointer_type (oploc, TREE_TYPE (param_intp_as[0]),
+			    TREE_TYPE (param_intp_as[1]),
+			    param_intp_as[0], param_intp_as[1],
+			    CPO_CONDITIONAL_EXPR,
+			    /* We'll allow emitting a diagnostic for the sake
+			       of the developer.  */
+			    tf_warning_or_error);
+  ASSERT_FALSE (error_type_p (as0_as1_composite));
+  ASSERT_TRUE (same_type_p (intp_as[0], as0_as1_composite));
+
+  /* But if they're unrelated, you get an error.  */
+  auto as2_as1_composite =
+    composite_pointer_type (oploc, TREE_TYPE (param_intp_as[2]),
+			    TREE_TYPE (param_intp_as[1]),
+			    param_intp_as[2], param_intp_as[1],
+			    CPO_CONDITIONAL_EXPR,
+			    /* We expect a diagnostic here, so suppress it to
+			       get the corresponding error node.  */
+			    tf_none);
+  ASSERT_TRUE (error_type_p (as2_as1_composite));
+  auto as0_as4_composite =
+    composite_pointer_type (oploc, TREE_TYPE (param_intp_as[0]),
+			    TREE_TYPE (param_intp_as[4]),
+			    param_intp_as[0], param_intp_as[4],
+			    CPO_CONDITIONAL_EXPR,
+			    /* We expect a diagnostic here, so suppress it to
+			       get the corresponding error node.  */
+			    tf_none);
+  ASSERT_TRUE (error_type_p (as0_as4_composite));
+
+  /* If they overlap, it doesn't really matter which one we land on.  */
+  auto as2_as3_composite =
+    composite_pointer_type (oploc, TREE_TYPE (param_intp_as[2]),
+			    TREE_TYPE (param_intp_as[3]),
+			    param_intp_as[2], param_intp_as[3],
+			    CPO_CONDITIONAL_EXPR,
+			    /* This should pass.  */
+			    tf_warning_or_error);
+  ASSERT_FALSE (error_type_p (as2_as3_composite));
+  /* It doesn't really matter which one we get.  Or, it shouldn't matter.  */
+  ASSERT_TRUE (same_type_p (intp_as[2], as2_as3_composite)
+	       || same_type_p (intp_as[3], as2_as3_composite));
+}
+
+void
+cp_typeck_cc_tests ()
+{
+  test_addr_spaces ();
+}
+
+}
+#endif

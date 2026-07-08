@@ -23,6 +23,7 @@ along with GCC; see the file COPYING3.  If not see
 /* High-level class interface.  */
 
 #include "config.h"
+#define INCLUDE_FUNCTIONAL // for optional.h
 #include "system.h"
 #include "coretypes.h"
 #include "target.h"
@@ -46,6 +47,8 @@ along with GCC; see the file COPYING3.  If not see
 #include "tristate.h"
 #include "tree-pretty-print-markup.h"
 #include "contracts.h" // maybe_contract_wrap_call
+
+#include "stdbackport/optional"
 
 /* The various kinds of conversion.  */
 
@@ -1450,7 +1453,7 @@ standard_conversion (tree to, tree from, tree expr, bool c_cast_p,
 	{
 	  tree nfrom = TREE_TYPE (from);
 	  /* Don't try to apply restrict to void.  */
-	  auto quals = cp_type_quals (nfrom) & ~TYPE_QUAL_RESTRICT;
+	  auto quals = cp_type_quals (nfrom).without (TYPE_QUAL_RESTRICT);
 	  from_pointee = cp_build_qualified_type (void_type_node, quals);
 	  from = build_pointer_type (from_pointee);
 	  conv = build_conv (ck_ptr, from, conv);
@@ -1497,7 +1500,8 @@ standard_conversion (tree to, tree from, tree expr, bool c_cast_p,
 
       if (same_type_p (from, to))
 	/* OK */;
-      else if (c_cast_p && comp_ptr_ttypes_const (to, from, bounds_either))
+      else if (c_cast_p && comp_ptr_ttypes_const (to, from, bounds_either,
+			    /*strict_addr_space=*/false))
 	/* In a C-style cast, we ignore CV-qualification because we
 	   are allowed to perform a static_cast followed by a
 	   const_cast.  */
@@ -6272,10 +6276,15 @@ build_conditional_expr (const op_location_t &loc,
       if (converted
 	  && CLASS_TYPE_P (arg2_type)
 	  && cp_type_quals (arg2_type) != cp_type_quals (arg3_type))
-	arg2_type = arg3_type =
-	  cp_build_qualified_type (arg2_type,
-				   cp_type_quals (arg2_type)
-				   | cp_type_quals (arg3_type));
+	{
+	  auto common_quals = cp_try_quals_merge (loc, arg2_type, arg3_type,
+						  complain);
+	  if (!common_quals)
+	    return error_mark_node;
+
+	  arg2_type = arg3_type =
+	    cp_build_qualified_type (arg2_type, *common_quals);
+	}
     }
 
   /* [expr.cond]
@@ -9310,6 +9319,39 @@ convert_like_internal (conversion *convs, tree expr, tree fn, int argnum,
 		    && TYPE_DOMAIN (TREE_TYPE (totype)) != NULL_TREE)
 		  error_at (loc, "cannot bind reference of type %qH to %qI "
 			    "due to different array bounds", totype, extype);
+		else if (!targetm.addr_space.subset_p
+			 (TYPE_ADDR_SPACE (extype),
+			  TYPE_ADDR_SPACE (TREE_TYPE (totype))))
+		  /* Likewise, make explicit reference to address space, if
+		     they may be the cause of the difference.  */
+		  {
+		    auto_diagnostic_group _;
+		    error_at (loc, "binding reference of type %qH to %qI "
+			      "in incompatible address space", totype, extype);
+		    auto ref_as = TYPE_ADDR_SPACE (TREE_TYPE (totype));
+		    auto obj_as = TYPE_ADDR_SPACE (extype);
+		    /* "address space XYZ is not contained by ABC" or something
+		       to such effect.  */
+		    if (ADDR_SPACE_GENERIC_P (obj_as))
+		      inform (loc,
+			      "address space %qs does not contain the generic "
+			      "address space", c_addr_space_name (ref_as));
+		    else if (ADDR_SPACE_GENERIC_P (ref_as))
+		      inform (loc,
+			      "generic address space does not contain address "
+			      "space %qs", c_addr_space_name (obj_as));
+		    else if (!ADDR_SPACE_GENERIC_P (ref_as)
+			     && !ADDR_SPACE_GENERIC_P (obj_as))
+		      inform (loc,
+			      "address space %qs does not contain address "
+			      "space %qs",
+			      c_addr_space_name (ref_as),
+			      c_addr_space_name (obj_as));
+		    else
+		      /* They can't both be generic, as, for given address
+			 space AS, AS is a subset of AS.  */
+		      gcc_unreachable ();
+		  }
 		else
 		  error_at (loc, "binding reference of type %qH to %qI "
 			    "discards qualifiers", totype, extype);
@@ -13099,13 +13141,13 @@ compare_ics (conversion *ics1, conversion *ics2)
 	  else if (!c1 && c2)
 	    return 1;
 
-	  int q1 = cp_type_quals (TREE_TYPE (ref_conv1->type));
-	  int q2 = cp_type_quals (TREE_TYPE (ref_conv2->type));
+	  auto q1 = cp_type_quals (TREE_TYPE (ref_conv1->type));
+	  auto q2 = cp_type_quals (TREE_TYPE (ref_conv2->type));
 	  if (ref_conv1->bad_p)
 	    {
 	      /* Prefer the one that drops fewer cv-quals.  */
 	      tree ftype = next_conversion (ref_conv1)->type;
-	      int fquals = cp_type_quals (ftype);
+	      auto fquals = cp_type_quals (ftype).cv_quals ();
 	      q1 ^= fquals;
 	      q2 ^= fquals;
 	    }

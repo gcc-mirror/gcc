@@ -26,6 +26,8 @@ along with GCC; see the file COPYING3.  If not see
 #include "function.h"
 #include "tristate.h"
 
+#include "stdbackport/optionalfwd"
+
 /* In order for the format checking to accept the C++ front end
    diagnostic framework extensions, you must include this file before
    diagnostic-core.h, not after.  We override the definition of GCC_DIAG_STYLE
@@ -2547,22 +2549,22 @@ enum languages { lang_c, lang_cplusplus };
 
 /* Nonzero if this type is const-qualified.  */
 #define CP_TYPE_CONST_P(NODE)				\
-  ((cp_type_quals (NODE) & TYPE_QUAL_CONST) != 0)
+  (cp_type_quals (NODE).has (TYPE_QUAL_CONST))
 
 /* Nonzero if this type is volatile-qualified.  */
 #define CP_TYPE_VOLATILE_P(NODE)			\
-  ((cp_type_quals (NODE) & TYPE_QUAL_VOLATILE) != 0)
+  (cp_type_quals (NODE).has (TYPE_QUAL_VOLATILE))
 
 /* Nonzero if this type is restrict-qualified.  */
 #define CP_TYPE_RESTRICT_P(NODE)			\
-  ((cp_type_quals (NODE) & TYPE_QUAL_RESTRICT) != 0)
+  (cp_type_quals (NODE).has (TYPE_QUAL_RESTRICT))
 
 /* Nonzero if this type is const-qualified, but not
    volatile-qualified.  Other qualifiers are ignored.  This macro is
    used to test whether or not it is OK to bind an rvalue to a
    reference.  */
 #define CP_TYPE_CONST_NON_VOLATILE_P(NODE)				\
-  ((cp_type_quals (NODE) & (TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE))	\
+  ((cp_type_quals (NODE).intersect (TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE)) \
    == TYPE_QUAL_CONST)
 
 #define FUNCTION_ARG_CHAIN(NODE) \
@@ -5226,6 +5228,32 @@ get_vec_init_expr (tree t)
 #define INDIRECT_TYPE_P(NODE)			\
   (TYPE_PTR_P (NODE) || TYPE_REF_P (NODE))
 
+/* Return an indirection of code ORIG_CODE around T.  For instance, of
+   ORIG_CODE is POINTER_TYPE, then return T*.
+
+   Applicable for ORIG_CODE types accepted by INDIRECT_TYPE_P.  */
+
+inline tree
+build_indirection_like (tree_code orig_code, tree t)
+{
+  switch (orig_code)
+    {
+    case POINTER_TYPE: return build_pointer_type (t);
+    case REFERENCE_TYPE: return build_reference_type (t);
+    default: gcc_unreachable ();
+    }
+}
+
+/* Return an indirection of same code as ORIG, but around T instead.  For
+   instance, if ORIG is a pointer, then return T*;
+
+   Applicable for ORIGs accepted by INDIRECT_TYPE_P.  */
+
+inline tree
+build_indirection_like (tree orig, tree indirected)
+{ return build_indirection_like (TREE_CODE (orig), indirected); }
+
+
 /* Returns true if NODE is an object type:
 
      [basic.types]
@@ -6971,6 +6999,7 @@ enum cp_decl_spec {
   ds_constinit,
   ds_consteval,
   ds_this, /* Index of last element of decl_spec_names.  */
+  ds_addr_space,
   ds_thread,
   ds_type_spec,
   ds_redefined_builtin_type_spec,
@@ -7007,6 +7036,8 @@ struct cp_decl_specifier_seq {
   cp_storage_class storage_class;
   /* For the __intN declspec, this stores the index into the int_n_* arrays.  */
   int int_n_idx;
+  /* The address space that the declaration belongs to.  */
+  addr_space_t address_space;
   /* True iff TYPE_SPEC defines a class or enum.  */
   BOOL_BITFIELD type_definition_p : 1;
   /* True iff multiple types were (erroneously) specified for this
@@ -7140,7 +7171,7 @@ struct cp_declarator {
     /* For cdk_pointer and cdk_ptrmem.  */
     struct {
       /* The cv-qualifiers for the pointer.  */
-      cp_cv_quals qualifiers;
+      qualifier_set qualifiers;
       /* For cdk_ptrmem, the class type containing the member.  */
       tree class_type;
     } pointer;
@@ -7148,7 +7179,7 @@ struct cp_declarator {
     struct {
       /* The cv-qualifiers for the reference.  These qualifiers are
          only used to diagnose ill-formed code.  */
-      cp_cv_quals qualifiers;
+      qualifier_set qualifiers;
       /* Whether this is an rvalue reference */
       bool rvalue_ref;
     } reference;
@@ -7651,7 +7682,7 @@ extern int cp_complete_array_type_or_error	(tree *, tree, bool, tsubst_flags_t);
 extern tree build_ptrmemfunc_type		(tree);
 extern tree build_ptrmem_type			(tree, tree);
 /* the grokdeclarator prototype is in decl.h */
-extern tree build_this_parm			(tree, tree, cp_cv_quals);
+extern tree build_this_parm			(tree, tree, qualifier_set);
 extern tree grokparms				(tree, tree *);
 extern int copy_fn_p				(const_tree);
 extern bool move_fn_p                           (const_tree);
@@ -7732,6 +7763,13 @@ extern void overwrite_mangling			(tree, tree);
 extern void note_mangling_alias			(tree, tree);
 extern void generate_mangling_aliases		(void);
 extern tree build_memfn_type			(tree, tree, cp_cv_quals, cp_ref_qualifier);
+inline tree
+build_memfn_type (tree fntype, tree ctype, qualifier_set quals,
+		  cp_ref_qualifier rqual)
+{
+  /* Currently, member function types cannot be address-space qualified.  */
+  return build_memfn_type (fntype, ctype, quals.cv_quals (), rqual);
+}
 extern tree build_pointer_ptrmemfn_type	(tree);
 extern tree change_return_type			(tree, tree);
 extern void maybe_retrofit_in_chrg		(tree);
@@ -8015,7 +8053,7 @@ extern tree get_copy_ctor			(tree, tsubst_flags_t);
 extern tree get_copy_assign			(tree);
 extern tree get_default_ctor			(tree);
 extern tree get_dtor				(tree, tsubst_flags_t);
-extern tree build_stub_type			(tree, cv_qualifier, bool);
+extern tree build_stub_type			(tree, qualifier_set, bool);
 extern tree build_stub_object			(tree);
 extern bool is_stub_object			(tree);
 extern tree build_invoke			(tree, const_tree,
@@ -8166,7 +8204,7 @@ extern void cp_finish_omp_range_for (tree, tree);
 extern bool cp_maybe_parse_omp_decl (tree, tree);
 extern bool parsing_nsdmi (void);
 extern bool parsing_function_declarator ();
-extern void inject_this_parameter (tree, cp_cv_quals);
+extern void inject_this_parameter (tree, qualifier_set);
 extern location_t defparse_location (tree);
 extern void maybe_show_extern_c_location (void);
 extern bool literal_integer_zerop (const_tree);
@@ -8878,8 +8916,12 @@ extern tree make_ptrmem_cst			(tree, tree);
 extern tree cp_build_type_attribute_variant     (tree, tree);
 extern tree cp_build_reference_type		(tree, bool);
 extern tree move				(tree);
-extern tree cp_build_qualified_type		(tree, cv_qualifier,
+extern tree cp_build_qualified_type		(tree, qualifier_set,
 						 tsubst_flags_t = tf_warning_or_error);
+extern gcc::optional<qualifier_set> cp_try_quals_merge (location_t, tree, tree,
+							tsubst_flags_t = tf_warning_or_error);
+extern gcc::optional<qualifier_set> cp_try_quals_join (location_t, tree, qualifier_set,
+						       tsubst_flags_t = tf_warning_or_error);
 extern tree cp_build_function_type		(tree, tree);
 extern bool cv_qualified_p			(const_tree);
 extern tree cv_unqualified			(tree);
@@ -8943,7 +8985,7 @@ extern bool next_common_initial_sequence	(tree &, tree &);
 extern bool layout_compatible_type_p		(tree, tree, bool = false);
 extern bool compparms				(const_tree, const_tree);
 extern int comp_cv_qualification		(const_tree, const_tree);
-extern int comp_cv_qualification		(int, int);
+extern int comp_cv_qualification		(qualifier_set, qualifier_set);
 extern int comp_cv_qual_signature		(tree, tree);
 extern tree cxx_sizeof_or_alignof_expr		(location_t, tree,
 						 enum tree_code, bool, bool);
@@ -9036,12 +9078,13 @@ extern tree convert_for_initialization		(tree, tree, tree, int,
 						 impl_conv_rhs, tree, int,
                                                  tsubst_flags_t);
 extern int comp_ptr_ttypes			(tree, tree);
-extern bool comp_ptr_ttypes_const		(tree, tree, compare_bounds_t);
+extern bool comp_ptr_ttypes_const		(tree, tree, compare_bounds_t,
+						 bool addr_space_strict = true);
 extern bool error_type_p			(const_tree);
 extern bool ptr_reasonably_similar		(const_tree, const_tree);
 extern tree build_ptrmemfunc			(tree, tree, int, bool,
 						 tsubst_flags_t);
-extern cv_qualifier cp_type_quals		(const_tree);
+extern qualifier_set cp_type_quals		(const_tree);
 extern cv_qualifier type_memfn_quals		(const_tree);
 extern cp_ref_qualifier type_memfn_rqual	(const_tree);
 extern tree apply_memfn_quals			(tree, cp_cv_quals,
@@ -9049,6 +9092,9 @@ extern tree apply_memfn_quals			(tree, cp_cv_quals,
 extern bool cp_has_mutable_p			(const_tree);
 extern bool at_least_as_qualified_p		(const_tree, const_tree);
 extern void cp_apply_type_quals_to_decl		(cv_qualifier, tree);
+inline void
+cp_apply_type_quals_to_decl (qualifier_set quals, tree decl)
+{ cp_apply_type_quals_to_decl (quals.cv_quals (), decl); }
 extern tree build_ptrmemfunc1			(tree, tree, tree);
 extern void expand_ptrmemfunc_cst		(tree, tree *, tree *);
 extern tree type_after_usual_arithmetic_conversions (tree, tree);
@@ -9776,6 +9822,7 @@ namespace selftest {
   /* Declarations for specific families of tests within cp,
      by source file, in alphabetical order.  */
   extern void cp_pt_cc_tests ();
+  extern void cp_typeck_cc_tests (void);
   extern void cp_tree_cc_tests (void);
 } // namespace selftest
 #endif /* #if CHECKING_P */

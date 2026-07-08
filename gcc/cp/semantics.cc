@@ -2812,9 +2812,16 @@ finish_non_static_data_member (tree decl, tree object, tree qualifying_scope,
 	  auto quals = cp_type_quals (TREE_TYPE (object));
 
 	  if (DECL_MUTABLE_P (decl))
-	    quals &= ~TYPE_QUAL_CONST;
+	    quals = quals.without (TYPE_QUAL_CONST);
 
-	  quals |= cp_type_quals (TREE_TYPE (decl));
+	  auto memb_quals = cp_type_quals (TREE_TYPE (decl));
+	  addr_space_t memb_as;
+	  cv_qualifier memb_cv;
+	  std::tie (memb_cv, memb_as) = memb_quals.split ();
+	  /* It should not be possible to declare an address space on a
+	     member.  */
+	  gcc_checking_assert (ADDR_SPACE_GENERIC_P (memb_as));
+	  quals |= memb_cv;
 	  type = cp_build_qualified_type (type, quals);
 	}
 
@@ -4487,7 +4494,7 @@ finish_base_specifier (tree base, tree access, bool virtual_p,
     }
   else
     {
-      if (cp_type_quals (base) != 0)
+      if (cp_type_quals (base) != qualifier_set {})
 	{
 	  /* DR 484: Can a base-specifier name a cv-qualified
 	     class type?  */
@@ -14873,8 +14880,8 @@ finish_decltype_type (tree expr, bool id_expression_or_member_access_p,
 	    {
 	      /* decltype of an NTTP object is the type of the template
 		 parameter, which is the object type modulo cv-quals.  */
-	      int quals = cp_type_quals (type);
-	      gcc_checking_assert (quals & TYPE_QUAL_CONST);
+	      auto quals = cp_type_quals (type);
+	      gcc_checking_assert (quals.has (TYPE_QUAL_CONST));
 	      type = cv_unqualified (type);
 	    }
           break;
@@ -14943,7 +14950,7 @@ finish_decltype_type (tree expr, bool id_expression_or_member_access_p,
 
 	  if (type && !TYPE_REF_P (type))
 	    {
-	      cv_qualifier quals;
+	      qualifier_set quals;
 	      if (current_function_decl
 		  && LAMBDA_FUNCTION_P (current_function_decl)
 		  && DECL_XOBJ_MEMBER_FUNCTION_P (current_function_decl))
@@ -14957,14 +14964,21 @@ finish_decltype_type (tree expr, bool id_expression_or_member_access_p,
 			return TREE_TYPE (t);
 		      return t;
 		   };
-		  quals = (cp_type_quals (type)
-			   | cp_type_quals (direct_type (obtype)));
+		  auto obtype_quals = cp_type_quals (direct_type (obtype));
+		  addr_space_t obtype_as;
+		  cv_qualifier obtype_cv;
+		  std::tie (obtype_cv, obtype_as) = obtype_quals.split ();
+		  /* Currently, there shouldn't be any way to get a lambda such
+		     that it is qualified with an address space.  */
+		  gcc_checking_assert (ADDR_SPACE_GENERIC_P (obtype_as));
+		  quals = (cp_type_quals (type) | obtype_cv);
 		}
 	      else
 		/* We are in the parameter clause, trailing return type, or
 		   the requires clause and have no relevant c_f_decl yet.  */
 		quals = (LAMBDA_EXPR_CONST_QUAL_P (lam)
-			 ? TYPE_QUAL_CONST : TYPE_UNQUALIFIED);
+			 ? TYPE_QUAL_CONST
+			 : TYPE_UNQUALIFIED);
 	      type = cp_build_qualified_type (type, quals);
 	      type = build_reference_type (type);
 	    }

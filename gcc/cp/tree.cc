@@ -19,6 +19,7 @@ along with GCC; see the file COPYING3.  If not see
 <http://www.gnu.org/licenses/>.  */
 
 #include "config.h"
+#define INCLUDE_FUNCTIONAL // for optional.h
 #include "system.h"
 #include "coretypes.h"
 #include "tree.h"
@@ -36,6 +37,10 @@ along with GCC; see the file COPYING3.  If not see
 #include "attribs.h"
 #include "flags.h"
 #include "selftest.h"
+
+/* For {,cp_}try_quals_merge.  */
+#include "stdbackport/expected"
+#include "stdbackport/optional"
 
 static tree bot_manip (tree *, int *, void *);
 static tree bot_replace (tree *, int *, void *);
@@ -1172,6 +1177,12 @@ build_min_array_type (tree elt_type, tree index_type)
   tree t = cxx_make_type (ARRAY_TYPE);
   TREE_TYPE (t) = elt_type;
   TYPE_DOMAIN (t) = index_type;
+  /* XXX(arsen): This is technically wrong for C++: array types should not be
+     qualified.  However, the rest of GCC expects to find the address space
+     qualifier of an array type on the array type itself, and does not bother
+     stripping array layers when looking for address space qualification.  It
+     may be desirable to change that instead.  */
+  TYPE_ADDR_SPACE (t) = TYPE_ADDR_SPACE (elt_type);
   return t;
 }
 
@@ -1471,12 +1482,7 @@ c_build_qualified_type (tree type, qualifier_set type_quals,
 			tree /* orig_qual_type */,
 			size_t /* orig_qual_indirect */)
 {
-  cv_qualifier cv_quals;
-  addr_space_t as;
-  std::tie (cv_quals, as) = type_quals.split ();
-  /* No address space support yet.  */
-  gcc_assert (ADDR_SPACE_GENERIC_P (as));
-  return cp_build_qualified_type (type, cv_quals);
+  return cp_build_qualified_type (type, type_quals);
 }
 
 
@@ -1501,7 +1507,7 @@ c_build_qualified_type (tree type, qualifier_set type_quals,
    in a similar manner for restricting non-pointer types.  */
 
 tree
-cp_build_qualified_type (tree type, cv_qualifier type_quals,
+cp_build_qualified_type (tree type, qualifier_set type_quals,
 			 tsubst_flags_t complain /* = tf_warning_or_error */)
 {
   tree result;
@@ -1583,29 +1589,33 @@ cp_build_qualified_type (tree type, cv_qualifier type_quals,
      ([dcl.typedef], [temp.param]) or decltype-specifier
      ([dcl.type.decltype]),in which case the cv-qualifiers are
      ignored.  */
-  if (type_quals & (TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE)
+  if (type_quals.has ((TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE))
       && (TYPE_REF_P (type)
 	  || FUNC_OR_METHOD_TYPE_P (type)))
     {
       if (TYPE_REF_P (type)
 	  && (!typedef_variant_p (type) || FUNC_OR_METHOD_TYPE_P (type)))
-	bad_quals |= type_quals & (TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE);
-      type_quals &= ~(TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE);
+	bad_quals |= type_quals.intersect (TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE);
+      type_quals = type_quals.without (TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE);
     }
 
   /* But preserve any function-cv-quals on a FUNCTION_TYPE.  */
   if (TREE_CODE (type) == FUNCTION_TYPE)
-    type_quals |= type_memfn_quals (type);
+    {
+      /* Those cannot have address spaces.  */
+      gcc_checking_assert (ADDR_SPACE_GENERIC_P (type_quals.addr_space ()));
+      type_quals |= type_memfn_quals (type);
+    }
 
   /* A restrict-qualified type must be a pointer (or reference)
      to object or incomplete type. */
-  if ((type_quals & TYPE_QUAL_RESTRICT)
+  if (type_quals.has (TYPE_QUAL_RESTRICT)
       && TREE_CODE (type) != TEMPLATE_TYPE_PARM
       && TREE_CODE (type) != TYPENAME_TYPE
       && !INDIRECT_TYPE_P (type))
     {
       bad_quals |= TYPE_QUAL_RESTRICT;
-      type_quals &= ~TYPE_QUAL_RESTRICT;
+      type_quals = type_quals.without (TYPE_QUAL_RESTRICT);
     }
 
   if (bad_quals == TYPE_UNQUALIFIED
@@ -1625,6 +1635,117 @@ cp_build_qualified_type (tree type, cv_qualifier type_quals,
 
   return result;
 }
+
+/* Attempt to merge qualifier sets of types T1 and T2, reporting an error on
+   failure, if allowed.  This operation is used when it is necessary to find
+   fitting common qualifiers for T1 and T2.
+
+   If allowed to complain, does error recovery (i.e. never returns an empty
+   optional).  */
+
+gcc::optional<qualifier_set>
+cp_try_quals_merge (location_t loc, tree t1, tree t2,
+		    tsubst_flags_t complain)
+{
+  if (t1 == error_mark_node || t2 == error_mark_node)
+    return gcc::nullopt;
+  gcc_assert (TYPE_P (t1) && TYPE_P (t2));
+  auto q1 = cp_type_quals (t1), q2 = cp_type_quals (t2);
+  auto merged = q1.merge (q2);
+
+  if (!merged)
+    {
+      if (!(complain & tf_error))
+	/* We aren't reporting errors, don't bother with error recovery.  */
+	return gcc::nullopt;
+
+      auto_diagnostic_group _;
+      error_at (loc, "conflicting qualifiers for %qT and %qT",
+		t1, t2);
+
+      switch (merged.error ())
+	{
+	case qualifier_set::merge_error::disjoint_address_spaces:
+	  {
+	    auto as1 = q1.addr_space ();
+	    auto as2 = q2.addr_space ();
+	    gcc_assert (as1 != as2);
+
+	    if (ADDR_SPACE_GENERIC_P (as2))
+	      /* Ensure generic address space is AS1, if any address space
+		 is generic.  */
+	      std::swap (as1, as2);
+
+	    if (ADDR_SPACE_GENERIC_P (as1))
+	      inform (loc,
+		      "address space %qs does not overlap with generic "
+		      "address space",
+		      c_addr_space_name (as2));
+	    else
+	      inform (loc, "address spaces %qs and %qs are disjoint",
+		      c_addr_space_name (as1), c_addr_space_name (as2));
+	  }
+	  break;
+	case qualifier_set::merge_error::atomic_mismatch:
+	  inform (loc, "atomic qualification differs");
+	  break;
+	}
+
+      /* As error recovery, continue with AS and atomic qualification of
+	 Q1.  */
+      return q1 | q2.without (TYPE_QUAL_ATOMIC).cv_quals ();
+    }
+
+  return *merged;
+}
+
+/* Attempt to add (by joining) the qualifier set QS to the qualifier set of
+   type T, reporting an error on failure, if allowed.  This function is useful
+   if adding new qualifiers to an existing type, as in the following example:
+
+     using T = ...;
+     using T2 = [QS] T;
+
+   Returns the joined set, or an empty optional if not possible.
+
+   If allowed to complain, does error recovery (i.e. never returns an empty
+   optional).  */
+
+gcc::optional<qualifier_set>
+cp_try_quals_join (location_t loc, tree t, qualifier_set qs,
+		   tsubst_flags_t complain)
+{
+  if (t == error_mark_node)
+    return gcc::nullopt;
+  gcc_assert (TYPE_P (t));
+  auto qt = cp_type_quals (t);
+  auto joined = qt.join (qs);
+
+  if (!joined)
+    {
+      if (!(complain & tf_error))
+	/* We aren't reporting errors, don't bother with error recovery.  */
+	return gcc::nullopt;
+
+      auto_diagnostic_group _;
+
+      switch (joined.error ())
+	{
+	case qualifier_set::join_error::double_addr_space:
+	  error_at (loc, "conflicting named address spaces (%s vs %s)",
+		    c_addr_space_name (qt.addr_space ()),
+		    c_addr_space_name (qs.addr_space ()));
+	  break;
+	}
+
+
+      /* As error recovery, continue with new AS.  */
+      return qs | qt.cv_quals ();
+    }
+
+  return *joined;
+}
+
 
 /* Return a FUNCTION_TYPE for a function returning VALUE_TYPE
    with ARG_TYPES arguments.  Wrapper around build_function_type
@@ -1648,7 +1769,7 @@ cv_unqualified (tree type)
     return type;
 
   auto quals = cp_type_quals (type);
-  quals &= ~(TYPE_QUAL_CONST|TYPE_QUAL_VOLATILE);
+  quals.remove (TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE);
   return cp_build_qualified_type (type, quals);
 }
 
@@ -2451,7 +2572,7 @@ build_qualified_name (tree type, tree scope, tree name, bool template_p)
 
 static bool
 cp_check_qualified_type (const_tree cand, const_tree base,
-			 cv_qualifier type_quals, cp_ref_qualifier rqual,
+			 qualifier_set type_quals, cp_ref_qualifier rqual,
 			 tree raises, bool late)
 {
   return (TYPE_QUALS (cand) == type_quals
@@ -2940,14 +3061,7 @@ tree
 build_cp_fntype_variant (tree type, cp_ref_qualifier rqual,
 			 tree raises, bool late)
 {
-  cv_qualifier type_quals;
-  addr_space_t as;
-  std::tie (type_quals, as) = TYPE_QUALS (type).split ();
-  /* AS here is the address space of the method or function.  For the latter,
-     it won't ever make sense.  For the former, it may, one day, if we support
-     address space qualification on non-static member functions.  But not
-     today.  */
-  gcc_assert (ADDR_SPACE_GENERIC_P (as));
+  auto type_quals = TYPE_QUALS (type);
 
   if (cp_check_qualified_type (type, type, type_quals, rqual, raises, late))
     return type;
@@ -4669,7 +4783,7 @@ maybe_dummy_object (tree type, tree* binfop)
 	 non-lambda) 'this' if available.  */
       if (ctype)
 	{
-	  auto quals = TYPE_UNQUALIFIED;
+	  qualifier_set quals {};
 	  if (tree lambda = CLASSTYPE_LAMBDA_EXPR (ctype))
 	    {
 	      if (tree cap = lambda_expr_this_capture (lambda, false))

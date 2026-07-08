@@ -600,9 +600,9 @@ build_simple_base_path (tree expr, tree binfo)
 	/* Mark the expression const or volatile, as appropriate.
 	   Even though we've dealt with the type above, we still have
 	   to mark the expression itself.  */
-	if (type_quals & TYPE_QUAL_CONST)
+	if (type_quals.has (TYPE_QUAL_CONST))
 	  TREE_READONLY (expr) = 1;
-	if (type_quals & TYPE_QUAL_VOLATILE)
+	if (type_quals.has (TYPE_QUAL_VOLATILE))
 	  TREE_THIS_VOLATILE (expr) = 1;
 
 	return expr;
@@ -1189,8 +1189,8 @@ iobj_parm_corresponds_to (tree iobj_fn, tree xobj_param, tree context)
       /* Even if we are ignoring the reference qualifier, the xobj parameter
 	 was still a reference so we still take the cv qualifiers into
 	 account.  */
-      cp_cv_quals const xobj_cv_quals
-	= cp_type_quals (TREE_TYPE (xobj_param)) & cv_bits;
+      auto xobj_cv_quals
+	= cp_type_quals (TREE_TYPE (xobj_param)).intersect (cv_bits);
 
       /* Finally, if the qualifications don't match exactly, the object
 	 parameters don't correspond.  */

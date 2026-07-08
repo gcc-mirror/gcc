@@ -2406,10 +2406,47 @@ cp_genericize_r (tree *stmt_p, int *walk_subtrees, void *data)
 	      }
 	}
 
+      /* Appropriately lower conversions between address spaces.  We do this so
+	 late, as the frontend uses NOP_EXPRs to represent all sorts of
+	 casts.
+
+	 If we need to convert between address spaces, we'll start by producing
+	 a NOP_EXPR conversion without the address-space difference to handle
+	 qualifiers etc and, if that works, we'll convert the result of that to
+	 the appropriate address space.  */
+      {
+	tree out_type = TREE_TYPE (stmt);
+	tree in_type = TREE_TYPE (TREE_OPERAND (stmt, 0));
+	if (INDIRECT_TYPE_P (out_type) && INDIRECT_TYPE_P (in_type))
+	  {
+	    addr_space_t in_as = TYPE_ADDR_SPACE (TREE_TYPE (in_type));
+	    addr_space_t out_as = TYPE_ADDR_SPACE (TREE_TYPE (out_type));
+	    if (in_as != out_as)
+	      {
+		tree pointee = TREE_TYPE (out_type);
+		/* Remove the address space difference.  */
+		pointee = (build_qualified_type
+			   (pointee,
+			    qualifier_set (TYPE_QUALS_NO_ADDR_SPACE (pointee),
+					   in_as)));
+		auto loc = EXPR_LOCATION (stmt);
+		/* Replace the original conversion.  */
+		stmt = (fold_build1_loc
+			(loc, NOP_EXPR,
+			 build_indirection_like (out_type, pointee),
+			 TREE_OPERAND (stmt, 0)));
+		/* Then, re-add an address space conversion.  */
+		stmt = *stmt_p = fold_build1_loc (loc, ADDR_SPACE_CONVERT_EXPR,
+						  out_type, stmt);
+	      }
+	  }
+      }
+
       if (!wtd->no_sanitize_p
 	  && sanitize_flags_p (SANITIZE_NULL | SANITIZE_ALIGNMENT)
 	  && TYPE_REF_P (TREE_TYPE (stmt)))
 	ubsan_maybe_instrument_reference (stmt_p);
+
       break;
 
     case CALL_EXPR:

@@ -27,6 +27,7 @@ along with GCC; see the file COPYING3.  If not see
    line numbers.  For example, the CONST_DECLs for enum values.  */
 
 #include "config.h"
+#define INCLUDE_FUNCTIONAL
 #include "system.h"
 #include "coretypes.h"
 #include "target.h"
@@ -65,6 +66,8 @@ along with GCC; see the file COPYING3.  If not see
 #include "diagnostic-highlight-colors.h"
 #include "pretty-print-markup.h"
 
+#include "stdbackport/expected"
+
 /* Possible cases of bad specifiers type used by bad_specifiers. */
 enum bad_spec_place {
   BSP_VAR,    /* variable */
@@ -80,7 +83,7 @@ static bool decl_instrument_init_bypass_p (tree);
 static void require_complete_types_for_parms (tree);
 static tree grok_reference_init (tree, tree, tree, int);
 static tree grokvardecl (tree, tree, tree, const cp_decl_specifier_seq *,
-			 int, int, int, bool, int, tree, location_t);
+			 int, qualifier_set, int, bool, int, tree, location_t);
 static void check_static_variable_definition (tree, tree);
 static void record_unknown_type (tree, const char *);
 static int member_function_or_else (tree, tree, enum overload_flags);
@@ -102,7 +105,7 @@ static void end_cleanup_fn (void);
 static tree cp_make_fname_decl (location_t, tree, int);
 static void initialize_predefined_identifiers (void);
 static tree check_special_function_return_type
-       (special_function_kind, tree, tree, int, const cp_declarator**,
+       (special_function_kind, tree, tree, qualifier_set, const cp_declarator**,
 	const location_t*);
 static tree push_cp_library_fn (enum tree_code, tree, int);
 static tree build_cp_library_fn (tree, enum tree_code, tree, int);
@@ -6264,10 +6267,10 @@ warn_misplaced_attr_for_class_type (location_t location,
 /* Returns the cv-qualifiers that apply to the type specified
    by the DECLSPECS.  */
 
-static cv_qualifier
+static qualifier_set
 get_type_quals (const cp_decl_specifier_seq *declspecs)
 {
-  auto type_quals = TYPE_UNQUALIFIED;
+  qualifier_set type_quals {};
 
   if (decl_spec_seq_has_spec_p (declspecs, ds_const))
     type_quals |= TYPE_QUAL_CONST;
@@ -6275,6 +6278,8 @@ get_type_quals (const cp_decl_specifier_seq *declspecs)
     type_quals |= TYPE_QUAL_VOLATILE;
   if (decl_spec_seq_has_spec_p (declspecs, ds_restrict))
     type_quals |= TYPE_QUAL_RESTRICT;
+  if (decl_spec_seq_has_spec_p (declspecs, ds_addr_space))
+    type_quals.set_as (declspecs->address_space);
 
   return type_quals;
 }
@@ -6396,6 +6401,10 @@ check_tag_decl (cp_decl_specifier_seq *declspecs,
       else if (decl_spec_seq_has_spec_p (declspecs, ds_restrict))
 	error_at (declspecs->locations[ds_restrict],
 		  "%<__restrict%> can only be specified for objects and "
+		  "functions");
+      else if (decl_spec_seq_has_spec_p (declspecs, ds_addr_space))
+	error_at (declspecs->locations[ds_addr_space],
+		  "address space can only be specified for objects and "
 		  "functions");
       else if (decl_spec_seq_has_spec_p (declspecs, ds_thread))
 	error_at (declspecs->locations[ds_thread],
@@ -12126,24 +12135,26 @@ check_class_member_definition_namespace (tree decl)
    cv-qualifiers that apply to the function.  */
 
 tree
-build_this_parm (tree fn, tree type, cp_cv_quals quals)
+build_this_parm (tree fn, tree type, qualifier_set quals)
 {
   tree this_type;
   tree qual_type;
   tree parm;
-  cp_cv_quals this_quals;
 
   if (CLASS_TYPE_P (type))
     {
       this_type
-	= cp_build_qualified_type (type, quals & ~TYPE_QUAL_RESTRICT);
+	= cp_build_qualified_type (type, quals.without (TYPE_QUAL_RESTRICT));
       this_type = build_pointer_type (this_type);
     }
   else
     this_type = type_of_this_parm (type);
   /* The `this' parameter is implicitly `const'; it cannot be
      assigned to.  */
-  this_quals = (quals & TYPE_QUAL_RESTRICT) | TYPE_QUAL_CONST;
+  auto this_quals = (quals.without (~TYPE_QUAL_RESTRICT)
+		     .with (TYPE_QUAL_CONST)
+		     /* Parameter type can't have an address space.  */
+		     .with_as (ADDR_SPACE_GENERIC));
   qual_type = cp_build_qualified_type (this_type, this_quals);
   parm = build_artificial_parm (fn, this_identifier, qual_type);
   cp_apply_type_quals_to_decl (this_quals, parm);
@@ -12889,7 +12900,7 @@ grokvardecl (tree type,
 	     tree orig_declarator,
 	     const cp_decl_specifier_seq *declspecs,
 	     int initialized,
-	     int type_quals,
+	     qualifier_set type_quals,
 	     int inlinep,
 	     bool conceptp,
 	     int template_count,
@@ -12901,8 +12912,8 @@ grokvardecl (tree type,
 
   gcc_assert (!name || identifier_p (name));
 
-  bool constp = (type_quals & TYPE_QUAL_CONST) != 0;
-  bool volatilep = (type_quals & TYPE_QUAL_VOLATILE) != 0;
+  bool constp = type_quals.has (TYPE_QUAL_CONST);
+  bool volatilep = type_quals.has (TYPE_QUAL_VOLATILE);
 
   /* Compute the scope in which to place the variable, but remember
      whether or not that scope was explicitly specified by the user.   */
@@ -13067,7 +13078,8 @@ build_ptrmemfunc_type (tree type)
 
   /* Make sure that we always have the unqualified pointer-to-member
      type first.  */
-  if (cp_cv_quals quals = cp_type_quals (type))
+  auto quals = cp_type_quals (type);
+  if (quals.nonempty_p ())
     {
       tree unqual = build_ptrmemfunc_type (TYPE_MAIN_VARIANT (type));
       return cp_build_qualified_type (unqual, quals);
@@ -13707,21 +13719,24 @@ min_location (location_t loca, location_t locb)
 
 /* Returns the smallest location != UNKNOWN_LOCATION among the
    three stored in LOCATIONS[ds_const], LOCATIONS[ds_volatile],
-   and LOCATIONS[ds_restrict].  */
+   LOCATIONS[ds_restrict], and LOCATIONS[ds_addr_space].  */
 
 static location_t
-smallest_type_quals_location (int type_quals, const location_t* locations)
+smallest_type_quals_location (qualifier_set type_quals, const location_t* locations)
 {
   location_t loc = UNKNOWN_LOCATION;
 
-  if (type_quals & TYPE_QUAL_CONST)
+  if (type_quals.has (TYPE_QUAL_CONST))
     loc = locations[ds_const];
 
-  if (type_quals & TYPE_QUAL_VOLATILE)
+  if (type_quals.has (TYPE_QUAL_VOLATILE))
     loc = min_location (loc, locations[ds_volatile]);
 
-  if (type_quals & TYPE_QUAL_RESTRICT)
+  if (type_quals.has (TYPE_QUAL_RESTRICT))
     loc = min_location (loc, locations[ds_restrict]);
+
+  if (!ADDR_SPACE_GENERIC_P (type_quals.addr_space ()))
+    loc = min_location (loc, locations[ds_addr_space]);
 
   return loc;
 }
@@ -13729,7 +13744,7 @@ smallest_type_quals_location (int type_quals, const location_t* locations)
 /* Returns the smallest among the latter and locations[ds_type_spec].  */
 
 static location_t
-smallest_type_location (int type_quals, const location_t* locations)
+smallest_type_location (qualifier_set type_quals, const location_t* locations)
 {
   location_t loc = smallest_type_quals_location (type_quals, locations);
   return min_location (loc, locations[ds_type_spec]);
@@ -13738,7 +13753,7 @@ smallest_type_location (int type_quals, const location_t* locations)
 static location_t
 smallest_type_location (const cp_decl_specifier_seq *declspecs)
 {
-  int type_quals = get_type_quals (declspecs);
+  auto type_quals = get_type_quals (declspecs);
   return smallest_type_location (type_quals, declspecs->locations);
 }
 
@@ -13770,7 +13785,7 @@ static tree
 check_special_function_return_type (special_function_kind sfk,
 				    tree type,
 				    tree optype,
-				    int type_quals,
+				    qualifier_set type_quals,
 				    const cp_declarator** declarator,
 				    const location_t* locations)
 {
@@ -14835,10 +14850,42 @@ grokdeclarator (const cp_declarator *declarator,
   if (CLASS_TYPE_P (type)
       && DECL_SELF_REFERENCE_P (TYPE_NAME (type))
       && type == TREE_TYPE (TYPE_NAME (type))
-      && (declarator || type_quals))
+      && (declarator || type_quals.nonempty_p ()))
     type = DECL_ORIGINAL_TYPE (TYPE_NAME (type));
 
-  type_quals |= cp_type_quals (type);
+  /* Merge newly-provided qualification with old qualification of TYPE.  We're
+     not using cp_type_quals_join because we have better location information
+     here than what cp_try_quals_join can use (it expects one location
+     referring to the whole problematic use of a type, we can point
+     specifically to the address space qualifier) though, the messages emitted
+     ought to be the same.  */
+  auto maybe_type_quals = cp_type_quals (type).join (type_quals);
+  if (maybe_type_quals)
+    type_quals = *maybe_type_quals;
+  else
+    {
+      /* We couldn't join them.  Emit a diagnostic, recover.  */
+      auto old_quals = cp_type_quals (type);
+      addr_space_t type_quals_as;
+      cv_qualifier type_quals_cv;
+      std::tie (type_quals_cv, type_quals_as) = type_quals.split ();
+
+      switch (maybe_type_quals.error ())
+	{
+	case qualifier_set::join_error::double_addr_space:
+	  {
+	    location_t loc = declspecs->locations[ds_addr_space];
+	    error_at (loc, "conflicting named address spaces (%s vs %s)",
+		      c_addr_space_name (old_quals.addr_space ()),
+		      c_addr_space_name (type_quals_as));
+	  }
+	  break;
+	}
+
+      /* Continue with new address space.  */
+      type_quals = {type_quals_cv | old_quals.cv_quals(), type_quals_as};
+    }
+
   type = cp_build_qualified_type
     (type, type_quals, ((((typedef_decl && !DECL_ARTIFICIAL (typedef_decl))
 			  || declspecs->decltype_p)
@@ -14994,7 +15041,7 @@ grokdeclarator (const cp_declarator *declarator,
 	  constexpr_p = 0;
 	}
       /* [dcl.struct.bind] "A cv that includes volatile is deprecated."  */
-      if (type_quals & TYPE_QUAL_VOLATILE)
+      if (type_quals.has (TYPE_QUAL_VOLATILE))
 	warning_at (declspecs->locations[ds_volatile], OPT_Wvolatile,
 		    "%<volatile%>-qualified structured binding is deprecated");
       switch (storage_class)
@@ -15522,7 +15569,7 @@ grokdeclarator (const cp_declarator *declarator,
 			      "qualifiers ignored on function return type");
 		/* [dcl.fct] "A volatile-qualified return type is
 		   deprecated."  */
-		if (type_quals & TYPE_QUAL_VOLATILE)
+		if (type_quals.has (TYPE_QUAL_VOLATILE))
 		  warning_at (typespec_loc, OPT_Wvolatile,
 			      "%<volatile%>-qualified return type is "
 			      "deprecated");
@@ -15928,7 +15975,7 @@ grokdeclarator (const cp_declarator *declarator,
 	  /* Process a list of type modifier keywords (such as
 	     const or volatile) that were given inside the `*' or `&'.  */
 
-	  if (declarator->u.pointer.qualifiers)
+	  if (declarator->u.pointer.qualifiers.nonempty_p ())
 	    {
 	      type
 		= cp_build_qualified_type (type,
@@ -16172,7 +16219,7 @@ grokdeclarator (const cp_declarator *declarator,
 		    name);
 	  storage_class = sc_none;
 	}
-      else if (type_quals & TYPE_QUAL_CONST)
+      else if (type_quals.has (TYPE_QUAL_CONST))
 	{
 	  error_at (sloc, "%<const%> %qs cannot be declared %<mutable%>",
 		    name);
@@ -17214,7 +17261,7 @@ grokdeclarator (const cp_declarator *declarator,
 	  {
 	    /* It's common practice (and completely valid) to have a const
 	       be initialized and declared extern.  */
-	    if (!(type_quals & TYPE_QUAL_CONST))
+	    if (!type_quals.has (TYPE_QUAL_CONST))
 	      warning_at (DECL_SOURCE_LOCATION (decl), 0,
 			  "%qs initialized and declared %<extern%>", name);
 	  }
@@ -17286,6 +17333,46 @@ grokdeclarator (const cp_declarator *declarator,
 	   if initializer needs runtime initialization.  */
 	&& (!VAR_P (decl) || !DECL_TEMPLATE_INSTANTIATED (decl)))
       cp_apply_type_quals_to_decl (type_quals, decl);
+
+    /* Warn about address space used for things other than static memory or
+       pointers.  */
+    addr_space_t address_space = type_quals.addr_space ();
+    if (!ADDR_SPACE_GENERIC_P (address_space))
+    {
+      if (VAR_P (decl) && decl_context == NORMAL)
+	{
+	  duration_kind dk = decl_storage_duration (decl);
+	  switch (dk)
+	    {
+	    case dk_auto:
+	      error ("%qs specified for variable %qs with automatic storage",
+		     c_addr_space_name (address_space), name);
+	      break;
+	    case dk_static:
+	    case dk_thread:
+	    case dk_dynamic:
+	      break;
+	    }
+	}
+      else if (decl_context == PARM && TREE_CODE (type) != ARRAY_TYPE)
+	{
+	  if (name)
+	    error ("%qs specified for parameter %qs",
+		   c_addr_space_name (address_space), name);
+	  else
+	    error ("%qs specified for unnamed parameter",
+		   c_addr_space_name (address_space));
+	}
+      else if (decl_context == FIELD)
+	{
+	  if (name)
+	    error ("%qs specified for structure field %qs",
+		   c_addr_space_name (address_space), name);
+	  else
+	    error ("%qs specified for structure field",
+		   c_addr_space_name (address_space));
+	}
+    }
 
     return decl;
   }

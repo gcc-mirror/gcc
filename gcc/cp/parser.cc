@@ -23,6 +23,7 @@ along with GCC; see the file COPYING3.  If not see
 #define INCLUDE_STRING
 #include "system.h"
 #include "coretypes.h"
+#include "target.h"
 #include "cp-tree.h"
 #include "c-family/c-common.h"
 #include "timevar.h"
@@ -1151,6 +1152,14 @@ cp_lexer_get_preprocessor_token (unsigned flags, cp_token *token)
 	  token->type = CPP_KEYWORD;
 	  /* Record which keyword.  */
 	  token->keyword = C_RID_CODE (token->u.value);
+
+	  if (token->keyword >= RID_FIRST_ADDR_SPACE
+	      && token->keyword <= RID_LAST_ADDR_SPACE)
+		{
+		  addr_space_t as
+		    = (addr_space_t) (token->keyword - RID_FIRST_ADDR_SPACE);
+		  targetm.addr_space.diagnose_usage (as, token->location);
+		}
 	}
       else
 	{
@@ -1865,11 +1874,11 @@ static cp_declarator *make_call_declarator
 static cp_declarator *make_array_declarator
   (cp_declarator *, tree, tree);
 static cp_declarator *make_pointer_declarator
-  (cp_cv_quals, cp_declarator *, tree);
+  (qualifier_set, cp_declarator *, tree);
 static cp_declarator *make_reference_declarator
-  (cp_cv_quals, cp_declarator *, bool, tree);
+  (qualifier_set, cp_declarator *, bool, tree);
 static cp_declarator *make_ptrmem_declarator
-  (cp_cv_quals, tree, cp_declarator *, tree);
+  (qualifier_set, tree, cp_declarator *, tree);
 
 /* An erroneous declarator.  */
 static cp_declarator *cp_error_declarator;
@@ -1951,7 +1960,7 @@ make_id_declarator (tree qualifying_scope, tree unqualified_name,
    appertain to the pointer or reference.  */
 
 cp_declarator *
-make_pointer_declarator (cp_cv_quals cv_qualifiers, cp_declarator *target,
+make_pointer_declarator (qualifier_set cv_qualifiers, cp_declarator *target,
 			 tree attributes)
 {
   cp_declarator *declarator;
@@ -1979,7 +1988,7 @@ make_pointer_declarator (cp_cv_quals cv_qualifiers, cp_declarator *target,
    reference.  */
 
 cp_declarator *
-make_reference_declarator (cp_cv_quals cv_qualifiers, cp_declarator *target,
+make_reference_declarator (qualifier_set cv_qualifiers, cp_declarator *target,
 			   bool rvalue_ref, tree attributes)
 {
   cp_declarator *declarator;
@@ -2007,7 +2016,7 @@ make_reference_declarator (cp_cv_quals cv_qualifiers, cp_declarator *target,
    appertain to the pointer or reference.  */
 
 cp_declarator *
-make_ptrmem_declarator (cp_cv_quals cv_qualifiers, tree class_type,
+make_ptrmem_declarator (qualifier_set cv_qualifiers, tree class_type,
 			cp_declarator *pointee,
 			tree attributes)
 {
@@ -2758,9 +2767,11 @@ static cp_declarator *cp_parser_direct_declarator
   (cp_parser *, cp_parser_declarator_kind, cp_parser_flags, int *, bool, bool,
    bool);
 static enum tree_code cp_parser_ptr_operator
-  (cp_parser *, tree *, cp_cv_quals *, tree *);
-static cp_cv_quals cp_parser_cv_qualifier_seq_opt
+  (cp_parser *, tree *, qualifier_set *, tree *);
+static qualifier_set cp_parser_cv_qualifier_seq_opt
   (cp_parser *);
+static cv_qualifier cp_parser_cv_qualifier_seq_opt_no_addr_space
+  (cp_parser* parser);
 static cp_virt_specifiers cp_parser_virt_specifier_seq_opt
   (cp_parser *);
 static cp_ref_qualifier cp_parser_ref_qualifier_opt
@@ -3218,7 +3229,7 @@ static bool cp_parser_is_keyword
 static tree cp_parser_make_typename_type
   (cp_parser *, tree, location_t location);
 static cp_declarator * cp_parser_make_indirect_declarator
-  (enum tree_code, tree, cp_cv_quals, cp_declarator *, tree);
+  (enum tree_code, tree, qualifier_set, cp_declarator *, tree);
 static bool cp_parser_compound_literal_p
   (cp_parser *);
 static bool cp_parser_array_designator_p
@@ -4680,7 +4691,7 @@ cp_parser_make_typename_type (cp_parser *parser, tree id,
 
 static cp_declarator *
 cp_parser_make_indirect_declarator (enum tree_code code, tree class_type,
-				    cp_cv_quals cv_qualifiers,
+				    qualifier_set cv_qualifiers,
 				    cp_declarator *target,
 				    tree attributes)
 {
@@ -8891,6 +8902,15 @@ cp_parser_postfix_expression (cp_parser *parser, bool address_p, bool cast_p,
 		    postfix_expression = error_mark_node;
 		    break;
 		  }
+		if (type != error_mark_node
+		    && !ADDR_SPACE_GENERIC_P (TYPE_ADDR_SPACE (type))
+		    && current_function_decl)
+		  {
+		    error
+		      ("compound literal qualified by address-space "
+		       "qualifier");
+		    type = error_mark_node;
+		  }
 		/* Form the representation of the compound-literal.  */
 		postfix_expression
 		  = finish_compound_literal (type, initializer,
@@ -11067,7 +11087,7 @@ cp_parser_new_declarator_opt (cp_parser* parser)
 {
   enum tree_code code;
   tree type, std_attributes = NULL_TREE;
-  cp_cv_quals cv_quals;
+  qualifier_set cv_quals;
 
   /* We don't know if there's a ptr-operator next, or not.  */
   cp_parser_parse_tentatively (parser);
@@ -19824,7 +19844,7 @@ cp_parser_conversion_declarator_opt (cp_parser* parser)
 {
   enum tree_code code;
   tree class_type, std_attributes = NULL_TREE;
-  cp_cv_quals cv_quals;
+  qualifier_set cv_quals;
 
   /* We don't know if there's a ptr-operator next, or not.  */
   cp_parser_parse_tentatively (parser);
@@ -22559,6 +22579,14 @@ cp_parser_type_specifier (cp_parser* parser,
 
     default:
       break;
+    }
+
+  if (RID_FIRST_ADDR_SPACE <= keyword
+      && keyword <= RID_LAST_ADDR_SPACE)
+    {
+      ds = ds_addr_space;
+      if (is_cv_qualifier)
+	*is_cv_qualifier = true;
     }
 
   /* Handle simple keywords.  */
@@ -26612,7 +26640,7 @@ cp_parser_declarator (cp_parser* parser,
 {
   cp_declarator *declarator;
   enum tree_code code;
-  cp_cv_quals cv_quals;
+  qualifier_set cv_quals;
   tree class_type;
   tree gnu_attributes = NULL_TREE, std_attributes = NULL_TREE;
 
@@ -26853,8 +26881,12 @@ cp_parser_direct_declarator (cp_parser* parser,
 		    *ctor_dtor_or_conv_p = *ctor_dtor_or_conv_p < 0;
 		  first = false;
 
-		  /* Parse the cv-qualifier-seq.  */
-		  cv_quals = cp_parser_cv_qualifier_seq_opt (parser);
+		  /* Parse the cv-qualifier-seq, though do not permit an
+		     address space qualifier in this one.  We may want to
+		     change that in the future, but we do not permit them for
+		     now.  */
+		  cv_quals
+		    = cp_parser_cv_qualifier_seq_opt_no_addr_space (parser);
 		  /* Parse the ref-qualifier. */
 		  ref_qual = cp_parser_ref_qualifier_opt (parser);
 		  /* Parse the tx-qualifier.  */
@@ -27391,7 +27423,7 @@ cp_parser_direct_declarator (cp_parser* parser,
 static enum tree_code
 cp_parser_ptr_operator (cp_parser* parser,
 			tree* type,
-			cp_cv_quals *cv_quals,
+			qualifier_set *cv_quals,
 			tree *attributes)
 {
   enum tree_code code = ERROR_MARK;
@@ -27484,31 +27516,17 @@ cp_parser_ptr_operator (cp_parser* parser,
   return code;
 }
 
-/* Parse an (optional) cv-qualifier-seq.
-
-   cv-qualifier-seq:
-     cv-qualifier cv-qualifier-seq [opt]
-
-   cv-qualifier:
-     const
-     volatile
-
-   GNU Extension:
-
-   cv-qualifier:
-     __restrict__
-
-   Returns a bitmask representing the cv-qualifiers.  */
-
-static cp_cv_quals
-cp_parser_cv_qualifier_seq_opt (cp_parser* parser)
+/* Actually parse an optional cv-qualifier-seq, with or without permitting
+   address spaces.  */
+static qualifier_set
+cp_parser_cv_qualifier_seq_opt_1 (cp_parser *parser, bool permit_as)
 {
-  cp_cv_quals cv_quals = TYPE_UNQUALIFIED;
+  qualifier_set cv_quals {};
 
   while (true)
     {
       cp_token *token;
-      cp_cv_quals cv_qualifier;
+      cv_qualifier cv_qualifier {};
 
       /* Peek at the next token.  */
       token = cp_lexer_peek_token (parser->lexer);
@@ -27532,10 +27550,38 @@ cp_parser_cv_qualifier_seq_opt (cp_parser* parser)
 	  break;
 	}
 
-      if (!cv_qualifier)
+      if (RID_FIRST_ADDR_SPACE <= token->keyword
+	  && token->keyword <= RID_LAST_ADDR_SPACE)
+	{
+	  if (!permit_as)
+	    {
+	      gcc_rich_location richloc (token->location);
+	      richloc.add_fixit_remove ();
+	      error_at (&richloc, "address space qualifier not permitted here");
+	      cp_lexer_purge_token (parser->lexer);
+	      /* Don't apply it.  */
+	      continue;
+	    }
+
+	  auto as = static_cast<addr_space_t> (token->keyword - RID_FIRST_ADDR_SPACE);
+	  if (!ADDR_SPACE_GENERIC_P (cv_quals.addr_space ()))
+	    {
+	      gcc_rich_location richloc (token->location);
+	      richloc.add_fixit_remove ();
+	      error_at (&richloc, "duplicate address space qualifier");
+	      cp_lexer_purge_token (parser->lexer);
+	    }
+	  else
+	    cp_lexer_consume_token (parser->lexer);
+
+	  cv_quals.set_as (as);
+	  continue;
+	}
+
+      if (cv_qualifier == TYPE_UNQUALIFIED)
 	break;
 
-      if (cv_quals & cv_qualifier)
+      if (cv_quals.has (cv_qualifier))
 	{
 	  gcc_rich_location richloc (token->location);
 	  richloc.add_fixit_remove ();
@@ -27550,6 +27596,57 @@ cp_parser_cv_qualifier_seq_opt (cp_parser* parser)
     }
 
   return cv_quals;
+}
+
+/* Parse an (optional) cv-qualifier-seq.
+
+   cv-qualifier-seq:
+     cv-qualifier cv-qualifier-seq [opt]
+
+   cv-qualifier:
+     const
+     volatile
+
+   GNU Extension:
+
+   cv-qualifier:
+     address-space-qualifier
+     __restrict__
+
+   Returns a qualifier set representing the cv-qualifiers.  */
+
+static qualifier_set
+cp_parser_cv_qualifier_seq_opt (cp_parser* parser)
+{ return cp_parser_cv_qualifier_seq_opt_1 (parser, true); }
+
+/* Parse an (optional) cv-qualifier-seq, but without permitting address space
+   qualification.  This is useful for the cv-qualifier-seq on a function
+   declarator.
+
+   cv-qualifier-seq:
+     cv-qualifier cv-qualifier-seq [opt]
+
+   cv-qualifier:
+     const
+     volatile
+
+   GNU Extension:
+
+   cv-qualifier:
+     address-space-qualifier
+     __restrict__
+
+   Returns a qualifier set representing the cv-qualifiers.  */
+
+static cv_qualifier
+cp_parser_cv_qualifier_seq_opt_no_addr_space (cp_parser* parser)
+{
+  addr_space_t as;
+  cv_qualifier cv;
+  std::tie (cv, as)
+    = cp_parser_cv_qualifier_seq_opt_1 (parser, false).split ();
+  gcc_checking_assert (ADDR_SPACE_GENERIC_P (as));
+  return cv;
 }
 
 /* Parse an (optional) ref-qualifier
@@ -27704,7 +27801,7 @@ cp_parser_virt_specifier_seq_opt (cp_parser* parser)
    is in scope even though it isn't real.  */
 
 void
-inject_this_parameter (tree ctype, cp_cv_quals quals)
+inject_this_parameter (tree ctype, qualifier_set quals)
 {
   tree this_parm;
 
@@ -37679,6 +37776,8 @@ set_and_check_decl_spec_loc (cp_decl_specifier_seq *decl_specs,
       decl_specs->locations[ds] = location;
       if (ds == ds_thread)
 	decl_specs->gnu_thread_keyword_p = token_is__thread (token);
+      else if (ds == ds_addr_space)
+	decl_specs->address_space = token->keyword - RID_FIRST_ADDR_SPACE;
     }
   else
     {
@@ -37710,6 +37809,24 @@ set_and_check_decl_spec_loc (cp_decl_specifier_seq *decl_specs,
 	      richloc.add_fixit_remove ();
 	      error_at (&richloc, "duplicate %qD", token->u.value);
 	    }
+	}
+      else if (ds == ds_addr_space)
+	{
+	  addr_space_t as1 = decl_specs->address_space;
+	  addr_space_t as2 = token->keyword - RID_FIRST_ADDR_SPACE;
+
+	  gcc_rich_location richloc (location);
+	  richloc.add_fixit_remove ();
+	  if (!ADDR_SPACE_GENERIC_P (as1) && !ADDR_SPACE_GENERIC_P (as2)
+	      && as1 != as2)
+	    error_at (&richloc,
+		      "incompatible address space qualifiers %qs and %qs",
+		      c_addr_space_name (as1), c_addr_space_name (as2));
+	  if (as1 == as2 && !ADDR_SPACE_GENERIC_P (as1))
+	    error_at (&richloc, "duplicate named address space %qs",
+				  c_addr_space_name (as1));
+
+	  decl_specs->address_space = as2;
 	}
       else
 	{

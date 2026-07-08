@@ -3906,7 +3906,8 @@ static tree
 remove_const (tree type)
 {
   return cp_build_qualified_type (type,
-				  cp_type_quals (type) & ~TYPE_QUAL_CONST);
+				  cp_type_quals (type)
+				  .without (TYPE_QUAL_CONST));
 }
 
 /* Process std::meta::annotations_of and annotations_of_with_type.
@@ -5362,7 +5363,7 @@ eval_remove_volatile (location_t loc, tree type)
 {
   type = strip_typedefs (type);
   auto quals = cp_type_quals (type);
-  quals &= ~TYPE_QUAL_VOLATILE;
+  quals = quals.without (TYPE_QUAL_VOLATILE);
   type = cp_build_qualified_type (type, quals);
   return get_reflection_raw (loc, type);
 }
@@ -5519,7 +5520,7 @@ eval_make_signed (location_t loc, const constexpr_ctx *ctx, tree type,
   if (ret != type)
     {
       auto quals = cp_type_quals (type);
-      quals &= (TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE);
+      quals.remove (~(TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE));
       ret = cp_build_qualified_type (ret, quals);
     }
   else

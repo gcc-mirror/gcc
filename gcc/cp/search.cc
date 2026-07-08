@@ -2041,9 +2041,6 @@ check_final_overrider (tree overrider, tree basefn)
 	   || (TREE_CODE (base_return) == TREE_CODE (over_return)
 	       && INDIRECT_TYPE_P (base_return)))
     {
-      /* Potentially covariant.  */
-      unsigned base_quals, over_quals;
-
       fail = !INDIRECT_TYPE_P (base_return);
       if (!fail)
 	{
@@ -2058,10 +2055,22 @@ check_final_overrider (tree overrider, tree basefn)
 	  base_return = TREE_TYPE (base_return);
 	  over_return = TREE_TYPE (over_return);
 	}
-      base_quals = cp_type_quals (base_return);
-      over_quals = cp_type_quals (over_return);
 
-      if ((base_quals & over_quals) != over_quals)
+      auto base_quals = cp_type_quals (base_return);
+      auto over_quals = cp_type_quals (over_return);
+
+      /* The standard permits CV-qualification to change such that "both
+	 pointers or references have the same cv-qualification and the class
+	 type in the return type of D::f has the same cv-qualification as or
+	 less cv-qualification than the class type in the return type of B::f",
+	 where D::f overrides B::f.  I suspect this was written as such because
+	 the conversion from fewer to more qualifiers is a no-op conversion
+	 *usually*, and so, such a mismatch shouldn't present an issue in
+	 generated code.  However, this is not the case with address space
+	 qualification; more address space qualification still requires an
+	 address space conversion.  Ergo, check for cv-qualification only, do
+	 not permit addr-space mismatches.  */
+      if (!base_quals.superset_of (over_quals, /*nop_only=*/true))
 	fail = 1;
 
       if (CLASS_TYPE_P (base_return) && CLASS_TYPE_P (over_return))

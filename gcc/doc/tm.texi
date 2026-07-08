@@ -11541,10 +11541,10 @@ Internally, address spaces are represented as a small integer in the
 range 0 to 15 with address space 0 being reserved for the generic
 address space.
 
-To register a named address space qualifier keyword with the C front end,
-the target may call the @code{c_register_addr_space} routine.  For example,
-the SPU port uses the following to declare @code{__ea} as the keyword for
-named address space #1:
+To register a named address space qualifier keyword with the GNU C and
+GNU C++, the target may call the @code{c_register_addr_space} routine.
+For example, the SPU port uses the following to declare @code{__ea} as
+the keyword for named address space #1:
 @smallexample
 #define ADDR_SPACE_EA 1
 c_register_addr_space ("__ea", ADDR_SPACE_EA);

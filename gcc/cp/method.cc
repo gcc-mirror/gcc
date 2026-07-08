@@ -770,8 +770,15 @@ do_build_copy_constructor (tree fndecl)
 		  auto quals = cvquals;
 
 		  if (DECL_MUTABLE_P (field))
-		    quals &= ~TYPE_QUAL_CONST;
-		  quals |= cp_type_quals (expr_type);
+		    quals.remove (TYPE_QUAL_CONST);
+		  cv_qualifier expr_cv;
+		  addr_space_t expr_as;
+		  std::tie (expr_cv, expr_as)
+		    = cp_type_quals (expr_type).split ();
+		  /* EXPR_TYPE is of a field, and fields can't have address
+		     spaces.  */
+		  gcc_checking_assert (ADDR_SPACE_GENERIC_P (expr_as));
+		  quals |= expr_cv;
 		  expr_type = cp_build_qualified_type (expr_type, quals);
 		}
 
@@ -856,7 +863,7 @@ do_build_copy_assign (tree fndecl)
 	  tree init = parm;
 	  tree field = fields;
 	  tree expr_type;
-	  cv_qualifier quals;
+	  qualifier_set quals;
 
 	  if (TREE_CODE (field) != FIELD_DECL || DECL_ARTIFICIAL (field))
 	    continue;
@@ -894,7 +901,7 @@ do_build_copy_assign (tree fndecl)
 	  /* Compute the type of init->field  */
 	  quals = cvquals;
 	  if (DECL_MUTABLE_P (field))
-	    quals &= ~TYPE_QUAL_CONST;
+	    quals = quals.without (TYPE_QUAL_CONST);
 	  expr_type = cp_build_qualified_type (expr_type, quals);
 
 	  init = build3 (COMPONENT_REF, expr_type, init, field, NULL_TREE);
@@ -1896,11 +1903,11 @@ maybe_synthesize_method (tree fndecl)
   return synthesize_method (fndecl);
 }
 
-/* Build a reference to type TYPE with cv-quals QUALS, which is an
-   rvalue if RVALUE is true.  */
+/* Build a reference to type TYPE with qualifiers QUALS, which is an rvalue if
+   RVALUE is true.  */
 
 tree
-build_stub_type (tree type, cv_qualifier quals, bool rvalue)
+build_stub_type (tree type, qualifier_set quals, bool rvalue)
 {
   tree argtype
     = cp_build_qualified_type (type, quals,
@@ -2843,7 +2850,7 @@ walk_field_subobs (tree fields, special_function_kind sfk, tree fnname,
 	{
 	  auto mem_quals = cp_type_quals (mem_type) | quals;
 	  if (DECL_MUTABLE_P (field))
-	    mem_quals &= ~TYPE_QUAL_CONST;
+	    mem_quals = mem_quals.without (TYPE_QUAL_CONST);
 	  argtype = build_stub_type (mem_type, mem_quals, SFK_MOVE_P (sfk));
 	}
       else

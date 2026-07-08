@@ -28,6 +28,7 @@ along with GCC; see the file COPYING3.  If not see
 
 #include "config.h"
 #define INCLUDE_ALGORITHM // for std::equal
+#define INCLUDE_FUNCTIONAL // for optional
 #include "system.h"
 #include "coretypes.h"
 #include "cp-tree.h"
@@ -50,6 +51,12 @@ along with GCC; see the file COPYING3.  If not see
 #include "omp-general.h"
 #include "pretty-print-markup.h"
 #include "contracts.h"
+
+#include "stdbackport/optional"
+
+#if CHECKING_P
+# include "selftest.h"
+#endif
 
 /* The type of functions taking a tree, and some additional data, and
    returning an int.  */
@@ -14680,8 +14687,14 @@ tsubst_pack_index (tree t, tree args, tsubst_flags_t complain, tree in_decl)
   else
     r = make_pack_index (pack, index);
   if (TREE_CODE (t) == PACK_INDEX_TYPE)
-    r = cp_build_qualified_type (r, cp_type_quals (t) | cp_type_quals (r),
-				 complain | tf_ignore_bad_quals);
+    {
+      auto merged_quals = cp_try_quals_join (input_location, r,
+					     cp_type_quals (t), complain);
+      if (!merged_quals)
+	return error_mark_node;
+      r = cp_build_qualified_type (r, *merged_quals,
+				   complain | tf_ignore_bad_quals);
+    }
   return r;
 }
 
@@ -17074,8 +17087,15 @@ tsubst_splice_scope (tree t, tree args, tsubst_flags_t complain, tree in_decl)
     }
 
   if (type_p)
-    r = cp_build_qualified_type (r, cp_type_quals (t) | cp_type_quals (r),
-				 complain | tf_ignore_bad_quals);
+    {
+      auto merged_quals = cp_try_quals_join (input_location, r,
+					     cp_type_quals (t), complain);
+      if (!merged_quals)
+	return error_mark_node;
+
+      r = cp_build_qualified_type (r, *merged_quals,
+				   complain | tf_ignore_bad_quals);
+    }
 
   return r;
 }
@@ -17286,9 +17306,12 @@ tsubst (tree t, tree args, tsubst_flags_t complain, tree in_decl)
       if (r)
 	{
 	  r = TREE_TYPE (r);
-	  r = cp_build_qualified_type
-	    (r, cp_type_quals (t) | cp_type_quals (r),
-	     complain | tf_ignore_bad_quals);
+	  auto merged_quals = cp_try_quals_join (input_location, r,
+						 cp_type_quals (t), complain);
+	  if (!merged_quals)
+	    return error_mark_node;
+	  r = cp_build_qualified_type (r, *merged_quals,
+				       complain | tf_ignore_bad_quals);
 	  return r;
 	}
       else
@@ -17478,10 +17501,14 @@ tsubst (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 	      {
 		gcc_assert (TYPE_P (arg));
 
-		auto quals = cp_type_quals (arg) | cp_type_quals (t);
+		auto merged_quals = cp_try_quals_join (input_location, t,
+						       cp_type_quals (arg),
+						       complain);
+		if (!merged_quals)
+		  return error_mark_node;
 
-		return cp_build_qualified_type
-		  (arg, quals, complain | tf_ignore_bad_quals);
+		return cp_build_qualified_type (arg, *merged_quals,
+						complain | tf_ignore_bad_quals);
 	      }
 	    else if (code == BOUND_TEMPLATE_TEMPLATE_PARM)
 	      {
@@ -17544,8 +17571,13 @@ tsubst (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 					   argvec, in_decl,
 					   DECL_CONTEXT (arg),
 					   complain);
-		return cp_build_qualified_type
-		  (r, cp_type_quals (t) | cp_type_quals (r), complain);
+		auto merged_quals = cp_try_quals_join (input_location, r,
+						       cp_type_quals (t),
+						       complain);
+		if (!merged_quals)
+		  return error_mark_node;
+
+		return cp_build_qualified_type (r, *merged_quals, complain);
 	      }
 	    else if (code == TEMPLATE_TEMPLATE_PARM)
 	      return arg;
@@ -17571,13 +17603,13 @@ tsubst (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 	/* If we get here, we must have been looking at a parm for a
 	   more deeply nested template.  Make a new version of this
 	   template parameter, but with a lower level.  */
-	cv_qualifier quals;
+	qualifier_set quals;
 	switch (code)
 	  {
 	  case TEMPLATE_TYPE_PARM:
 	  case TEMPLATE_TEMPLATE_PARM:
 	    quals = cp_type_quals (t);
-	    if (quals)
+	    if (quals != qualifier_set {})
 	      {
 		gcc_checking_assert (code == TEMPLATE_TYPE_PARM);
 		t = TYPE_MAIN_VARIANT (t);
@@ -17614,7 +17646,7 @@ tsubst (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 		  TYPE_CANONICAL (r) = canonical_type_parameter (r);
 	      }
 
-	    if (quals)
+	    if (quals != qualifier_set {})
 	      r = cp_build_qualified_type (r, quals,
 					   complain | tf_ignore_bad_quals);
 	    break;
@@ -17951,8 +17983,11 @@ tsubst (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 		    f = TREE_TYPE (decl);
 		  }
 	      }
-	    return cp_build_qualified_type
-		    (f, cp_type_quals (f) | cp_type_quals (t), complain);
+	    auto merged_quals = cp_try_quals_join (input_location, t,
+						   cp_type_quals (f), complain);
+	    if (!merged_quals)
+	      return error_mark_node;
+	    return cp_build_qualified_type (f, *merged_quals, complain);
 	  }
 
 	if (!MAYBE_CLASS_TYPE_P (ctx))
@@ -18016,8 +18051,12 @@ tsubst (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 	      }
 	  }
 
-	return cp_build_qualified_type
-	  (f, cp_type_quals (f) | cp_type_quals (t), complain);
+	auto merged_quals = cp_try_quals_join (input_location, t,
+					       cp_type_quals (f), complain);
+	if (!merged_quals)
+	  return error_mark_node;
+
+	return cp_build_qualified_type (f, *merged_quals, complain);
       }
 
     case UNBOUND_CLASS_TEMPLATE:
@@ -18056,10 +18095,11 @@ tsubst (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 	--c_inhibit_evaluation_warnings;
 
 	type = finish_typeof (type);
-	return cp_build_qualified_type (type,
-					cp_type_quals (t)
-					| cp_type_quals (type),
-					complain);
+	auto merged_quals = cp_try_quals_join (input_location, type,
+					       cp_type_quals (t), complain);
+	if (!merged_quals)
+	  return error_mark_node;
+	return cp_build_qualified_type (type, *merged_quals, complain);
       }
 
     case DECLTYPE_TYPE:
@@ -18097,9 +18137,12 @@ tsubst (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 		&& TYPE_REF_P (type))
 	      type = TREE_TYPE (type);
 	  }
-	return cp_build_qualified_type (type,
-					cp_type_quals (t)
-					| cp_type_quals (type),
+	auto merged_quals = cp_try_quals_join (input_location, type,
+					       cp_type_quals (t), complain);
+	if (!merged_quals)
+	  return error_mark_node;
+
+	return cp_build_qualified_type (type, *merged_quals,
 					complain | tf_ignore_bad_quals);
       }
 
@@ -18112,8 +18155,11 @@ tsubst (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 	  type1 = tsubst_expr (type1, args, complain, in_decl);
 	tree type2 = tsubst (TRAIT_TYPE_TYPE2 (t), args, complain, in_decl);
 	type = finish_trait_type (TRAIT_TYPE_KIND (t), type1, type2, complain);
-	return cp_build_qualified_type (type,
-					cp_type_quals (t) | cp_type_quals (type),
+	auto merged_quals = cp_try_quals_join (input_location, type,
+					       cp_type_quals (t), complain);
+	if (!merged_quals)
+	  return error_mark_node;
+	return cp_build_qualified_type (type, *merged_quals,
 					complain | tf_ignore_bad_quals);
       }
 
@@ -25999,8 +26045,35 @@ template_decl_level (tree decl)
 static int
 check_cv_quals_for_unify (int strict, tree arg, tree parm)
 {
-  int arg_quals = cp_type_quals (arg);
-  int parm_quals = cp_type_quals (parm);
+  auto arg_quals = cp_type_quals (arg);
+  auto parm_quals = cp_type_quals (parm);
+
+  addr_space_t arg_as, parm_as;
+  std::tie (std::ignore, arg_as) = arg_quals.split ();
+  std::tie (std::ignore, parm_as) = parm_quals.split ();
+  if (arg_as == parm_as)
+    /* Always OK.  */;
+  else if (!ADDR_SPACE_GENERIC_P (arg_as) && !ADDR_SPACE_GENERIC_P (parm_as))
+    /* While it is possible to unify different non-generic address spaces in a
+       case where there's a qualification conversion, we implement that case in
+       'unify' in POINTER_TYPE handling.  At this point, any difference that a
+       qualification conversion can cross has been removed.  */
+    return false;
+  else if (!(strict & (UNIFY_ALLOW_MORE_CV_QUAL | UNIFY_ALLOW_OUTER_MORE_CV_QUAL))
+	   && ADDR_SPACE_GENERIC_P (arg_as))
+    /* ARG lacks an address space, but PARM has it.  This means PARM is more
+       qualified, but we don't allow that.  */
+    return false;
+  else if (!(strict & (UNIFY_ALLOW_LESS_CV_QUAL | UNIFY_ALLOW_OUTER_LESS_CV_QUAL))
+	   && ADDR_SPACE_GENERIC_P (parm_as))
+    /* Conversely, ARG is more qualified.  */
+    return false;
+
+  /* Below, we use 'superset_of' to determine the set relation between two
+     qualifier sets, but that does not treat the generic address space in the
+     special way we want to treat it here.  So, strip ASes off.  */
+  arg_quals.set_as (ADDR_SPACE_GENERIC);
+  parm_quals.set_as (ADDR_SPACE_GENERIC);
 
   if (TREE_CODE (parm) == TEMPLATE_TYPE_PARM
       && !(strict & UNIFY_ALLOW_OUTER_MORE_CV_QUAL))
@@ -26013,20 +26086,20 @@ check_cv_quals_for_unify (int strict, tree arg, tree parm)
 	  at the outer level [14.8.2.1]/3,1st bullet.  */
       if ((TYPE_REF_P (arg)
 	   || FUNC_OR_METHOD_TYPE_P (arg))
-	  && (parm_quals & (TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE)))
+	  && parm_quals.has ((TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE)))
 	return 0;
 
       if ((!INDIRECT_TYPE_P (arg) && TREE_CODE (arg) != TEMPLATE_TYPE_PARM)
-	  && (parm_quals & TYPE_QUAL_RESTRICT))
+	  && parm_quals.has (TYPE_QUAL_RESTRICT))
 	return 0;
     }
 
   if (!(strict & (UNIFY_ALLOW_MORE_CV_QUAL | UNIFY_ALLOW_OUTER_MORE_CV_QUAL))
-      && (arg_quals & parm_quals) != parm_quals)
+      && !arg_quals.superset_of (parm_quals))
     return 0;
 
   if (!(strict & (UNIFY_ALLOW_LESS_CV_QUAL | UNIFY_ALLOW_OUTER_LESS_CV_QUAL))
-      && (parm_quals & arg_quals) != arg_quals)
+      && !parm_quals.superset_of (arg_quals))
     return 0;
 
   return 1;
@@ -26646,9 +26719,21 @@ unify (tree tparms, tree targs, tree parm, tree arg, int strict,
 	    return unify_cv_qual_mismatch (explain_p, parm, arg);
 
 	  /* Consider the case where ARG is `const volatile int' and
-	     PARM is `const T'.  Then, T should be `volatile int'.  */
-	  arg = cp_build_qualified_type
-	    (arg, cp_type_quals (arg) & ~cp_type_quals (parm), tf_none);
+	     PARM is `const T'.  Then, T should be `volatile int'.
+
+	     Similarly, for address spaces, due to check_cv_quals_for_unify,
+	     either only one of PARM or ARG has an address space, or they are
+	     equal.  Ergo, if PARM has it, then T should lack it.  */
+	  auto arg_quals_p = cp_type_quals (arg).split ();
+	  auto parm_quals_p = cp_type_quals (parm).split ();
+
+	  cv_qualifier t_cvs = arg_quals_p.first & ~parm_quals_p.first;
+	  addr_space_t t_as = (parm_quals_p.second
+			       ? ADDR_SPACE_GENERIC
+			       : arg_quals_p.second);
+
+	  arg = cp_build_qualified_type (arg, qualifier_set {t_cvs, t_as},
+					 tf_none);
 	  if (arg == error_mark_node)
 	    return unify_invalid (explain_p);
 
@@ -26852,8 +26937,63 @@ unify (tree tparms, tree targs, tree parm, tree arg, int strict,
 	     level of pointers.  */
 	  strict |= (strict_in & UNIFY_ALLOW_DERIVED);
 
-	return unify (tparms, targs, TREE_TYPE (parm),
-		      TREE_TYPE (arg), strict, explain_p);
+	auto arg_pointee = TREE_TYPE (arg);
+	auto parm_pointee = TREE_TYPE (parm);
+	if (strict_in & UNIFY_ALLOW_OUTER_LEVEL)
+	  {
+	    /* If we're in the outermost layer of a deduction, and address
+	       spaces differ, this may still be acceptable as a result of a
+	       qualification conversion existing.  ([temp.deduct.call]p4.2 "The
+	       transformed A can be another pointer or pointer-to-member type
+	       that can be converted to the deduced A via a function pointer
+	       conversion and/or qualification conversion",
+	       [temp.deduct.conv]p5.3 "In general, the deduction process
+	       attempts to find template argument values that will make the
+	       deduced A identical to A.  However, certain attributes of A may
+	       be ignored: [...] Any cv-qualifiers in A that can be restored by
+	       a qualification conversion.")
+
+	       So, check whether the caller wants us to permit more/less
+	       qualification, and, if so, remove the difference between
+	       address spaces.  We leave the other qualifiers untouched, as
+	       the rest of the logic already knows how to deal with them.  */
+
+	    auto parm_pointee_quals = cp_type_quals (TREE_TYPE (parm));
+	    auto arg_pointee_quals = cp_type_quals (TREE_TYPE (arg));
+	    addr_space_t parm_pointee_as, arg_pointee_as;
+	    std::tie (std::ignore, parm_pointee_as)
+	      = parm_pointee_quals.split ();
+	    std::tie (std::ignore, arg_pointee_as)
+	      = arg_pointee_quals.split ();
+
+	    bool allow_more = strict_in & (UNIFY_ALLOW_MORE_CV_QUAL
+					   | UNIFY_ALLOW_OUTER_MORE_CV_QUAL);
+	    bool allow_less = strict_in & (UNIFY_ALLOW_LESS_CV_QUAL
+					   | UNIFY_ALLOW_OUTER_LESS_CV_QUAL);
+
+	    if (ADDR_SPACE_GENERIC_P (parm_pointee_as)
+		|| arg_pointee_as == parm_pointee_as)
+	      /* No conversion needed: either there's no address space
+		 qualification on PARM, or it is the same as that of ARG.  */;
+	    else if (allow_more
+		     /* If ARG's AS is subset of PARM's AS, then ARG can be
+			converted into PARM by a qualification conversion.  */
+		     && targetm.addr_space.subset_p (arg_pointee_as, parm_pointee_as))
+	      /* Ergo, we'll keep unifying as if they had the same address
+		 space.  */
+	      arg_pointee = (cp_build_qualified_type
+			     (arg_pointee,
+			      arg_pointee_quals.with_as (parm_pointee_as)));
+	    else if (allow_less
+		     /* Likewise, but the other way around.  */
+		     && targetm.addr_space.subset_p (parm_pointee_as, arg_pointee_as))
+	      parm_pointee = (cp_build_qualified_type
+			      (parm_pointee,
+			       parm_pointee_quals.with_as (arg_pointee_as)));
+	  }
+
+	return unify (tparms, targs, parm_pointee, arg_pointee, strict,
+		      explain_p);
       }
 
     case REFERENCE_TYPE:
@@ -27487,8 +27627,8 @@ more_specialized_fn (tree pat1, tree pat2, int len)
       tree arg1 = TREE_VALUE (args1);
       tree arg2 = TREE_VALUE (args2);
       int deduce1, deduce2;
-      int quals1 = -1;
-      int quals2 = -1;
+      gcc::optional<qualifier_set> quals1 = gcc::nullopt;
+      gcc::optional<qualifier_set> quals2 = gcc::nullopt;
       int ref1 = 0;
       int ref2 = 0;
 
@@ -27611,11 +27751,11 @@ more_specialized_fn (tree pat1, tree pat2, int len)
 	      else
 		lose2 = true;
 	    }
-	  else if (quals1 != quals2 && quals1 >= 0 && quals2 >= 0)
+	  else if (quals1 != quals2 && quals1 && quals2)
 	    {
-	      if ((quals1 & quals2) == quals2)
+	      if (quals1->superset_of (*quals2))
 		lose2 = true;
-	      if ((quals1 & quals2) == quals1)
+	      if (quals2->superset_of (*quals1))
 		lose1 = true;
 	    }
 	}
@@ -31327,9 +31467,12 @@ resolve_typename_type (tree type, bool only_current_p)
     }
 
   /* Qualify the resulting type.  */
-  auto quals = cp_type_quals (type);
-  if (quals)
-    result = cp_build_qualified_type (result, cp_type_quals (result) | quals);
+  if (cp_type_quals (type) != qualifier_set {})
+    {
+      auto merged_quals = cp_try_quals_join (input_location, result,
+					     cp_type_quals (type));
+      result = cp_build_qualified_type (result, *merged_quals);
+    }
 
   return result;
 }
@@ -34217,12 +34360,207 @@ test_type_dependent_expression_p ()
   --processing_template_decl;
 }
 
+/* Verify that unification handles address spaces correctly.  */
+static void
+test_unify_addr_spaces ()
+{
+  addr_space_test _;
+
+  /* Imitate part of what cp_parser_template_parameter_list does.  This is to
+     construct a parameter list a la 'template<typename T>'.  If this
+     self-test starts failing somewhere here (i.e. before the asserts), it's
+     probably not your fault; just the "setup" needs to be fixed.  */
+  begin_template_parm_list ();
+  tree parameter_list = nullptr;
+  tree parameter = finish_template_type_parm (class_type_node,
+					      get_identifier ("T"));
+  parameter = build_tree_list (nullptr, parameter);
+  parameter_list = process_template_parm (parameter_list, UNKNOWN_LOCATION,
+					  parameter,
+			  /*is_non_type=*/false,
+		    /*is_parameter_pack=*/false);
+  parameter_list = end_template_parm_list (parameter_list);
+  /* Pull out that first parameter.  */
+  parameter = TREE_VEC_ELT (parameter_list, 0);
+  end_template_decl ();
+
+  /* The actual T of 'template<typename T>'.  */
+  auto t = template_parm_to_arg (parameter);
+
+  /* Attempt to unify TMPL with ARG, and check that the result is EXPECTED
+     (i.e. that the template would be [with T = EXPECTED]).
+
+     STRICT will be extended with UNIFY_ALLOW_OUTER_LEVEL and the
+     corresponding UNIFY_ALLOW_OUTER_..._CV_QUAL flags.  */
+  auto assert_unifies_as =
+    [&] (::selftest::location loc,
+	 tree tmpl, tree arg, int strict, tree expected)
+    {
+      tree targs = make_tree_vec (list_length (parameter_list));
+      auto idx = TEMPLATE_TYPE_IDX (t);
+
+      /* For convenience, add the UNIFY_ALLOW_OUTER_LEVEL flag.  */
+      strict |= UNIFY_ALLOW_OUTER_LEVEL;
+
+      /* Perform unification.  */
+      if (unify (parameter_list, targs, tmpl, arg, strict, true))
+	fail (loc, "unification failed");
+      else
+	pass (loc, "unification test");
+
+      if (!same_type_p (TREE_VEC_ELT (targs, idx), expected))
+	{
+	  error_at (UNKNOWN_LOCATION,
+		    "wrong unification result: expected %qT; got %qT",
+		    expected, TREE_VEC_ELT (targs, idx));
+	  fail (loc, "wrong unification results");
+	}
+      else
+	pass (loc, "unification result assertion");
+    };
+
+  /* Check that TMPL fails to unify with ARG.
+
+     STRICT will be extended with UNIFY_ALLOW_OUTER_LEVEL and the
+     corresponding UNIFY_ALLOW_OUTER_..._CV_QUAL flags.  */
+  auto assert_no_unification =
+    [&] (::selftest::location loc, tree tmpl, tree arg, int strict)
+    {
+      tree targs = make_tree_vec (list_length (parameter_list));
+      auto idx = TEMPLATE_TYPE_IDX (t);
+
+      /* For convenience, add the ..._OUTER_... unification flags.  */
+      strict |= UNIFY_ALLOW_OUTER_LEVEL;
+      if (strict & UNIFY_ALLOW_MORE_CV_QUAL)
+	strict |= UNIFY_ALLOW_OUTER_MORE_CV_QUAL;
+      if (strict & UNIFY_ALLOW_LESS_CV_QUAL)
+	strict |= UNIFY_ALLOW_OUTER_LESS_CV_QUAL;
+
+      /* Perform unification.  */
+      if (!unify (parameter_list, targs, tmpl, arg, strict, false))
+	{
+	  error_at (UNKNOWN_LOCATION,
+		    "wrong unification result: expected failure; got %qT",
+		    TREE_VEC_ELT (targs, idx));
+	  fail (loc, "unification succeeded inadvertently");
+	}
+      else
+	pass (loc, "unification failure assertion");
+    };
+
+  /* Prepare 'int' and 'T' with various address spaces and with various levels
+     of indirection.  */
+  tree int_as[6];
+  tree intp_as[ARRAY_SIZE (int_as)];
+  tree intpp_as[ARRAY_SIZE (int_as)];
+  tree t_as[ARRAY_SIZE (int_as)];
+  tree tp_as[ARRAY_SIZE (int_as)];
+  tree tpp_as[ARRAY_SIZE (int_as)];
+  for (addr_space_t i = 0; i < ARRAY_SIZE (intp_as); i++)
+    {
+      int_as[i] = build_qualified_type (integer_type_node,
+					qualifier_set {TYPE_UNQUALIFIED, i});
+      intp_as[i] = build_pointer_type (int_as[i]);
+      intpp_as[i] = build_pointer_type (intp_as[i]);
+      t_as[i] = build_qualified_type (t,
+				      qualifier_set {TYPE_UNQUALIFIED, i});
+      tp_as[i] = build_pointer_type (t_as[i]);
+      tpp_as[i] = build_pointer_type (tp_as[i]);
+    }
+
+  static_assert (ADDR_SPACE_GENERIC == 0,
+		 "this test is currently written with this assumption;"
+		 " the constant is inlined a bunch and we're assuming a"
+		 " continuous address space number range");
+  assert_unifies_as (SELFTEST_LOCATION, t_as[0], int_as[4], UNIFY_ALLOW_NONE,
+		     int_as[4]);
+  assert_unifies_as (SELFTEST_LOCATION, t_as[4], int_as[4], UNIFY_ALLOW_NONE,
+		     int_as[0]);
+  /* It's unclear to me what should happen at the outermost layer when
+     unifying '__as3 T' with '__as2 int'.  In theory, outermost qualification
+     is unimportant, and indeed I can't think of any cases where outer-level
+     unification may be applied to values qualified with an address space
+     qualifier, but for now we fail such qualification as having incompatible
+     qualifiers.  */
+  assert_no_unification (SELFTEST_LOCATION, t_as[3], int_as[2], UNIFY_ALLOW_NONE);
+  assert_unifies_as (SELFTEST_LOCATION, t_as[1], int_as[1], UNIFY_ALLOW_NONE,
+		     int_as[0]);
+
+  /* Now, test the actually useful cases: unifying pointers.  */
+
+  /* Basic case: T* vs. __asX int*.  When T lacks AS-qualification (i.e. it is
+     generic-qualified), it will always take the qualification of the int.  */
+  assert_unifies_as (SELFTEST_LOCATION, tp_as[0], intp_as[4],
+		     UNIFY_ALLOW_MORE_CV_QUAL, int_as[4]);
+  assert_unifies_as (SELFTEST_LOCATION, tp_as[0], intp_as[1],
+		     UNIFY_ALLOW_MORE_CV_QUAL, int_as[1]);
+  assert_unifies_as (SELFTEST_LOCATION, tp_as[0], intp_as[2],
+		     UNIFY_ALLOW_MORE_CV_QUAL, int_as[2]);
+  assert_unifies_as (SELFTEST_LOCATION, tp_as[0], intp_as[3],
+		     UNIFY_ALLOW_MORE_CV_QUAL, int_as[3]);
+
+  /* Try going between overlapping address spaces, so __as2 T* vs. __as3 T*.
+     For these cases, T=int ought to work as there's a qualification
+     conversion.  */
+  assert_unifies_as (SELFTEST_LOCATION, tp_as[2], intp_as[3],
+		     UNIFY_ALLOW_MORE_CV_QUAL, int_as[0]);
+  assert_unifies_as (SELFTEST_LOCATION, tp_as[3], intp_as[2],
+		     UNIFY_ALLOW_MORE_CV_QUAL, int_as[0]);
+
+  /* template<typename T> void foo (__as5 T *); __as4 int *x = ...; foo (x);
+     This should work as we can [conv.qual] from __as4 to __as5, with
+     T=int.  */
+  assert_unifies_as (SELFTEST_LOCATION, tp_as[4], intp_as[5],
+		     UNIFY_ALLOW_MORE_CV_QUAL, int_as[0]);
+  /* This case is for something like
+
+       struct S { template<typename T> operator __as5 T * (); }
+       __as4 int *x = S{};
+
+     The above is valid with T=int as __as5 int* is convertible by [conv.qual]
+     to __as4 int*, and [temp.deduct.conv]p5.3 states that "... certain
+     attributes in A may be ignored: ... Any cv-qualifiers in A that can be
+     restored by a qualification conversion".
+
+     Indeed, a testcase with __flat instead of __as4 and __lds instead of __as5
+     in to the above fails on GCN for this reason, but ought to be valid based
+     on the above.  Nonetheless, this is a unit test, so we can exercise that
+     case anyway.  */
+  assert_unifies_as (SELFTEST_LOCATION, tp_as[1], intp_as[0],
+		     UNIFY_ALLOW_LESS_CV_QUAL, int_as[0]);
+
+  /* Those should fail if we aren't allowing differences in qualification,
+     except, of course, if qualification is totally lacking on T.  */
+  for (unsigned as_for_t = 1; as_for_t < ARRAY_SIZE (int_as); as_for_t++)
+    for (unsigned as_for_arg = 0; as_for_arg < ARRAY_SIZE (int_as); as_for_arg++)
+      if (as_for_t != as_for_arg)
+	assert_no_unification (SELFTEST_LOCATION, tp_as[as_for_t],
+			       intp_as[as_for_arg], UNIFY_ALLOW_NONE);
+  for (unsigned as_for_arg = 0; as_for_arg < ARRAY_SIZE (int_as); as_for_arg++)
+    assert_unifies_as (SELFTEST_LOCATION, tp_as[0], intp_as[as_for_arg],
+		       UNIFY_ALLOW_NONE, int_as[as_for_arg]);
+
+  /* Same goes for deeper levels of pointers, but even if we permit
+     differences!  */
+  for (unsigned as_for_t = 1; as_for_t < ARRAY_SIZE (int_as); as_for_t++)
+    for (unsigned as_for_arg = 0; as_for_arg < ARRAY_SIZE (int_as); as_for_arg++)
+      if (as_for_t != as_for_arg)
+	assert_no_unification (SELFTEST_LOCATION, tpp_as[as_for_t],
+			       intpp_as[as_for_arg],
+			       UNIFY_ALLOW_MORE_CV_QUAL
+			       | UNIFY_ALLOW_LESS_CV_QUAL);
+  for (unsigned as_for_arg = 0; as_for_arg < ARRAY_SIZE (int_as); as_for_arg++)
+    assert_unifies_as (SELFTEST_LOCATION, tpp_as[0], intpp_as[as_for_arg],
+		       UNIFY_ALLOW_NONE, int_as[as_for_arg]);
+}
+
 /* Run all of the selftests within this file.  */
 
 void
 cp_pt_cc_tests ()
 {
   test_type_dependent_expression_p ();
+  test_unify_addr_spaces ();
 }
 
 } // namespace selftest

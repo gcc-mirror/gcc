@@ -562,6 +562,17 @@ public:
   struct bits_in;
   bits_in stream_bits ();
 };
+
+/* Decode qualifier_set from DATA, as encoded by qs_to_int.  */
+qualifier_set
+qs_from_int (int data)
+{
+  /* Reminder from bytes_out::qs: the storage is 0xAAC, where AA is the
+     address space and C the cv-qualifier set.  */
+  auto cv = cv_qualifier (data & 0xf);
+  addr_space_t as = data >> 4;
+  return {cv, as};
+}
 } // anon namespace
 
 /* Verify the buffer's CRC is correct.  */
@@ -669,6 +680,28 @@ protected:
   static unsigned spans[4];
   static unsigned lengths[4];
 };
+
+/* Encode a qualifier-set as a positive integer.  Decoded by qs_from_int.  */
+int
+qs_to_int (qualifier_set qs)
+{
+  addr_space_t as;
+  cv_qualifier cv;
+  std::tie (cv, as) = qs.split ();
+
+  /* Pack AS into higher bits of CV.  The lowest bits of CV represent a
+     bitmap of cv_qualifiers.  Address space qualifiers are uncommon.  We'll
+     have (hex) 0xAAC where AA is the address space, most often zero, and C
+     are qualifiers, of which there is only four currently.  Hence, in the
+     most frequent case, where there's no address spaces, we'll be writing
+     out a number <= 16.  If there is an address space, address spaces up to
+     and including 7 won't push up the size of the written int.  */
+  static_assert (TYPE_QUAL_ALL <= 0xf,
+		 "The module serialization currently assumes that qualifiers"
+		 " fit into four bits.");
+  gcc_assert (cv <= 0xf);
+  return as << 4 | cv;
+}
 } // anon namespace
 
 /* Finish bit packet.  Rewind the bytes not used.  */
@@ -9669,11 +9702,12 @@ trees_out::type_node (tree type)
       if (streaming_p ())
 	{
 	  /* Qualifiers.  */
-	  int rquals = cp_type_quals (root);
-	  int quals = cp_type_quals (type);
+	  auto rquals = cp_type_quals (root);
+	  auto quals = cp_type_quals (type);
 	  if (quals == rquals)
-	    quals = -1;
-	  i (quals);
+	    i (-1);
+	  else
+	    i (qs_to_int (quals));
 	}
 
       if (ref_node (type) != WK_none)
@@ -10798,8 +10832,7 @@ trees_in::tree_node (bool is_use)
 
 	int quals = i ();
 	if (quals >= 0 && !get_overrun ())
-	  res = cp_build_qualified_type (res,
-					 static_cast<cv_qualifier> (quals));
+	  res = cp_build_qualified_type (res, qs_from_int (quals));
 
 	int tag = i ();
 	if (!tag)

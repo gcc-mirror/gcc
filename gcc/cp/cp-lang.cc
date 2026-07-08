@@ -299,6 +299,7 @@ run_cp_tests (void)
   /* Additional C++-specific tests.  */
   cp_pt_cc_tests ();
   cp_tree_cc_tests ();
+  cp_typeck_cc_tests ();
 }
 
 } // namespace selftest

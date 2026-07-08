@@ -26,6 +26,7 @@ along with GCC; see the file COPYING3.  If not see
    checks, and some optimization.  */
 
 #include "config.h"
+#define INCLUDE_FUNCTIONAL // for optional.h
 #include "system.h"
 #include "coretypes.h"
 #include "cp-tree.h"
@@ -34,6 +35,8 @@ along with GCC; see the file COPYING3.  If not see
 #include "intl.h"
 #include "gcc-rich-location.h"
 #include "target.h"
+
+#include "stdbackport/optional"
 
 static tree
 process_init_constructor (tree type, tree init, int nested, int flags,
@@ -2499,9 +2502,13 @@ build_m_component_ref (tree datum, tree component, tsubst_flags_t complain)
 	 There's no such thing as a mutable pointer-to-member, so
 	 things are not as complex as they are for references to
 	 non-static data members.  */
-      type = cp_build_qualified_type (type,
-				      (cp_type_quals (type)
-				       | cp_type_quals (TREE_TYPE (datum))));
+      cv_qualifier datum_cv;
+      addr_space_t datum_as;
+      std::tie (datum_cv, datum_as) = (cp_type_quals (TREE_TYPE (datum))
+				       .split ());
+      /* Member offsets shouldn't have address spaces.  */
+      gcc_checking_assert (ADDR_SPACE_GENERIC_P (datum_as));
+      type = cp_build_qualified_type (type, TYPE_QUALS (type).with (datum_cv));
 
       datum = cp_build_addr_expr (datum, complain);
 

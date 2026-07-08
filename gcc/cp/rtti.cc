@@ -866,7 +866,9 @@ static int
 qualifier_flags (tree type)
 {
   int flags = 0;
-  int quals = cp_type_quals (type);
+  cv_qualifier quals;
+
+  std::tie (quals, std::ignore) = cp_type_quals (type).split ();
 
   if (quals & TYPE_QUAL_CONST)
     flags |= 1;

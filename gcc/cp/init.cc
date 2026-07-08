@@ -29,6 +29,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "varasm.h"
 #include "gimplify.h"
 #include "c-family/c-ubsan.h"
+#include "c-family/c-common.h"
 #include "intl.h"
 #include "stringpool.h"
 #include "attribs.h"
@@ -3662,7 +3663,9 @@ build_new_1 (vec<tree, va_gc> **placement, tree type, tree nelts,
   /* But we want to operate on a non-const version to start with,
      since we'll be modifying the elements.  */
   non_const_pointer_type = build_pointer_type
-    (cp_build_qualified_type (type, cp_type_quals (type) & ~TYPE_QUAL_CONST));
+    (cp_build_qualified_type (type,
+			      cp_type_quals (type)
+			      .without (TYPE_QUAL_CONST)));
 
   data_addr = fold_convert (non_const_pointer_type, data_addr);
   /* Any further uses of alloc_node will want this type, too.  */
@@ -4115,6 +4118,20 @@ build_new (location_t loc, vec<tree, va_gc> **placement, tree type,
         error_at (loc, "new cannot be applied to a function type");
       return error_mark_node;
     }
+
+  /* Reject attempts to allocate in non-generic AS-es.  This is not possible,
+     as 'new' calls an allocation function for which "the return type shall be
+     'pointer to void'".  Hence, it cannot (even for a placement-new!) return
+     a pointer to any address space.  */
+  auto alloc_as = cp_type_quals (type).addr_space ();
+  if (!ADDR_SPACE_GENERIC_P (alloc_as))
+    {
+      if (complain & tf_error)
+	error_at (loc, "%<new%> cannot allocate in address space %qs",
+		  c_addr_space_name (alloc_as));
+      return error_mark_node;
+    }
+
 
   /* P1009: Array size deduction in new-expressions.  */
   const bool array_p = TREE_CODE (type) == ARRAY_TYPE;
@@ -5431,7 +5448,18 @@ build_delete (location_t loc, tree otype, tree addr,
     return error_mark_node;
 
   if (TYPE_PTR_P (type))
-    type = TYPE_MAIN_VARIANT (TREE_TYPE (type));
+    type = TREE_TYPE (type);
+
+  auto dealloc_as = cp_type_quals (type).addr_space ();
+  if (!ADDR_SPACE_GENERIC_P (dealloc_as))
+    {
+      if (complain & tf_error)
+	error_at (loc, "%<delete%> cannot delete objects in address space %qs",
+		  c_addr_space_name (dealloc_as));
+      return error_mark_node;
+    }
+
+  type = TYPE_MAIN_VARIANT (type);
 
   if (TREE_CODE (type) == ARRAY_TYPE)
     {
