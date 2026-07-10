@@ -343,26 +343,67 @@ pstl_builddir = ./pstl
 pstl_headers = \
 	${pstl_srcdir}/algorithm_fwd.h \
 	${pstl_srcdir}/algorithm_impl.h \
+	${pstl_srcdir}/algorithm_ranges_impl.h \
 	${pstl_srcdir}/execution_defs.h \
 	${pstl_srcdir}/execution_impl.h \
+	${pstl_srcdir}/functional_impl.h \
 	${pstl_srcdir}/glue_algorithm_defs.h \
 	${pstl_srcdir}/glue_algorithm_impl.h \
+	${pstl_srcdir}/glue_algorithm_ranges_defs.h \
+	${pstl_srcdir}/glue_algorithm_ranges_impl.h \
 	${pstl_srcdir}/glue_execution_defs.h \
 	${pstl_srcdir}/glue_memory_defs.h \
 	${pstl_srcdir}/glue_memory_impl.h \
+	${pstl_srcdir}/glue_memory_ranges_impl.h \
 	${pstl_srcdir}/glue_numeric_defs.h \
+	${pstl_srcdir}/glue_numeric_ranges_impl.h \
+	${pstl_srcdir}/glue_numeric_ranges_defs.h \
 	${pstl_srcdir}/glue_numeric_impl.h \
+	${pstl_srcdir}/histogram_binhash_utils.h \
+	${pstl_srcdir}/histogram_extension_defs.h \
+	${pstl_srcdir}/histogram_impl.h \
+	${pstl_srcdir}/iterator_defs.h \
+	${pstl_srcdir}/iterator_impl.h \
+	${pstl_srcdir}/memory_fwd.h \
 	${pstl_srcdir}/memory_impl.h \
 	${pstl_srcdir}/numeric_fwd.h \
 	${pstl_srcdir}/numeric_impl.h \
+	${pstl_srcdir}/onedpl_config.h \
 	${pstl_srcdir}/parallel_backend.h \
-	${pstl_srcdir}/parallel_backend_tbb.h \
+	${pstl_srcdir}/parallel_backend_omp.h \
 	${pstl_srcdir}/parallel_backend_serial.h \
+	${pstl_srcdir}/parallel_backend_tasq.h \
+	${pstl_srcdir}/parallel_backend_tbb.h \
 	${pstl_srcdir}/parallel_backend_utils.h \
 	${pstl_srcdir}/parallel_impl.h \
 	${pstl_srcdir}/pstl_config.h \
+	${pstl_srcdir}/ranges_defs.h \
+	${pstl_srcdir}/tuple_impl.h \
 	${pstl_srcdir}/unseq_backend_simd.h \
-	${pstl_srcdir}/utils.h
+	${pstl_srcdir}/utils.h \
+	${pstl_srcdir}/utils_ranges.h \
+	${pstl_srcdir}/zip_view_impl.h
+
+pstl_omp_srcdir = ${glibcxx_srcdir}/include/pstl/omp
+pstl_omp_builddir = ./pstl/omp
+pstl_omp_headers = \
+	${pstl_omp_srcdir}/parallel_for.h \
+	${pstl_omp_srcdir}/parallel_for_each.h \
+	${pstl_omp_srcdir}/parallel_invoke.h \
+	${pstl_omp_srcdir}/parallel_merge.h \
+	${pstl_omp_srcdir}/parallel_reduce.h \
+	${pstl_omp_srcdir}/parallel_scan.h \
+	${pstl_omp_srcdir}/parallel_stable_partial_sort.h \
+	${pstl_omp_srcdir}/parallel_stable_sort.h \
+	${pstl_omp_srcdir}/parallel_transform_reduce.h \
+	${pstl_omp_srcdir}/parallel_transform_scan.h \
+	${pstl_omp_srcdir}/util.h
+
+pstl_ranges_srcdir = ${glibcxx_srcdir}/include/pstl/ranges
+pstl_ranges_builddir = ./pstl/ranges
+pstl_ranges_headers = \
+	${pstl_ranges_srcdir}/nanorange.hpp \
+	${pstl_ranges_srcdir}/nanorange_ext.h
 
 backward_srcdir = ${glibcxx_srcdir}/include/backward
 backward_builddir = ./backward
@@ -1161,7 +1202,8 @@ endif
 # List of all timestamp files.  By keeping only one copy of this list, both
 # CLEANFILES and all-local are kept up-to-date.
 allstamped = \
-	stamp-std stamp-bits stamp-bits-sup stamp-pstl stamp-c_base stamp-c_compatibility \
+	stamp-std stamp-bits stamp-bits-sup stamp-pstl stamp-pstl-omp \
+	stamp-pstl-ranges stamp-c_base stamp-c_compatibility \
 	stamp-backward stamp-ext stamp-pb stamp-tr1 stamp-tr2 stamp-decimal \
 	stamp-experimental stamp-experimental-bits stamp-debug stamp-parallel \
 	stamp-host
@@ -1200,6 +1242,16 @@ stamp-pstl: ${pstl_headers}
 	@-mkdir -p ${pstl_builddir}
 	@-cd ${pstl_builddir} && $(LN_S) $? . 2>/dev/null
 	@$(STAMP) stamp-pstl
+
+stamp-pstl-omp: ${pstl_omp_headers}
+	@-mkdir -p ${pstl_omp_builddir}
+	@-cd ${pstl_omp_builddir} && $(LN_S) $? . 2>/dev/null
+	@$(STAMP) stamp-pstl-omp
+
+stamp-pstl-ranges: ${pstl_ranges_headers}
+	@-mkdir -p ${pstl_ranges_builddir}
+	@-cd ${pstl_ranges_builddir} && $(LN_S) $? . 2>/dev/null
+	@$(STAMP) stamp-pstl-ranges
 
 stamp-c_base: ${c_base_headers}
 	@-mkdir -p ${c_base_builddir}
@@ -1627,6 +1679,12 @@ endif GLIBCXX_PBDS
 	$(mkinstalldirs) $(DESTDIR)${gxx_include_dir}/${pstl_builddir}
 	for file in ${pstl_headers}; do \
 	  $(INSTALL_DATA) $${file} $(DESTDIR)${gxx_include_dir}/${pstl_builddir}; done
+	$(mkinstalldirs) $(DESTDIR)${gxx_include_dir}/${pstl_omp_builddir}
+	for file in ${pstl_omp_headers}; do \
+	  $(INSTALL_DATA) $${file} $(DESTDIR)${gxx_include_dir}/${pstl_omp_builddir}; done
+	$(mkinstalldirs) $(DESTDIR)${gxx_include_dir}/${pstl_ranges_builddir}
+	for file in ${pstl_ranges_headers}; do \
+	  $(INSTALL_DATA) $${file} $(DESTDIR)${gxx_include_dir}/${pstl_ranges_builddir}; done
 endif GLIBCXX_HOSTED
 
 # By adding these files here, automake will remove them for 'make clean'

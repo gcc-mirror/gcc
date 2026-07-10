@@ -185,7 +185,23 @@ _GLIBCXX_END_NAMESPACE_VERSION
 # else
 // Otherwise just pull in forward declarations
 #  include <pstl/glue_memory_defs.h>
+#  define _PSTL_MEMORY_FORWARD_DECLARED 1
 # endif
+namespace std
+{
+  using __onedpl::uninitialized_copy;
+  using __onedpl::uninitialized_copy_n;
+  using __onedpl::uninitialized_move;
+  using __onedpl::uninitialized_move_n;
+  using __onedpl::uninitialized_fill;
+  using __onedpl::uninitialized_fill_n;
+  using __onedpl::destroy;
+  using __onedpl::destroy_n;
+  using __onedpl::uninitialized_default_construct;
+  using __onedpl::uninitialized_default_construct_n;
+  using __onedpl::uninitialized_value_construct;
+  using __onedpl::uninitialized_value_construct_n;
+}
 #endif // __cpp_lib_parallel_algorithm
 
 #endif /* _GLIBCXX_MEMORY */

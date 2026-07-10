@@ -53,7 +53,7 @@
 # endif
 
 // Memory implementation
-# if _PSTL_NUMERIC_FORWARD_DECLARED
+# if _PSTL_MEMORY_FORWARD_DECLARED
 #  include <pstl/glue_memory_impl.h>
 # endif
 

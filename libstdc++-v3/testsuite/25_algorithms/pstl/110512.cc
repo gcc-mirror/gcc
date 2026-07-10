@@ -13,9 +13,8 @@ using RAIter = __gnu_test::random_access_iterator_wrapper<float>;
 
 template<typename... Iter>
 constexpr bool all_random_access
-  = __pstl::__internal::__are_random_access_iterators<Iter...>::value;
+  = std::__onedpl::__internal::__is_random_access_iterator_v<Iter...>;
 
-using __pstl::__internal::__are_random_access_iterators;
 static_assert( all_random_access<RAIter> );
 static_assert( all_random_access<int*, RAIter, const long*> );
 static_assert( ! all_random_access<RAIter, FwdIter> );

@@ -1,350 +1,315 @@
 // -*- C++ -*-
-//===-- glue_memory_impl.h ------------------------------------------------===//
+//===----------------------------------------------------------------------===//
+//
+// Copyright (C) Intel Corporation
+//
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+// This file incorporates work covered by the following copyright and permission
+// notice:
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
-// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 //
 //===----------------------------------------------------------------------===//
 
-#ifndef _PSTL_GLUE_MEMORY_IMPL_H
-#define _PSTL_GLUE_MEMORY_IMPL_H
+#ifndef _ONEDPL_GLUE_MEMORY_IMPL_H
+#define _ONEDPL_GLUE_MEMORY_IMPL_H
 
+#include "execution_defs.h"
 #include "utils.h"
+
+#if _ONEDPL_HETERO_BACKEND
+#    include "hetero/algorithm_impl_hetero.h"
+#    include "hetero/memory_impl_hetero.h"
+#endif
+
+#include "memory_fwd.h"
 #include "algorithm_fwd.h"
 
 #include "execution_impl.h"
 
-namespace std
+#include <type_traits>
+
+namespace std::__onedpl
 {
 
 // [uninitialized.copy]
 
 template <class _ExecutionPolicy, class _InputIterator, class _ForwardIterator>
-__pstl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
+__onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
 uninitialized_copy(_ExecutionPolicy&& __exec, _InputIterator __first, _InputIterator __last, _ForwardIterator __result)
 {
-    typedef typename iterator_traits<_InputIterator>::value_type _ValueType1;
-    typedef typename iterator_traits<_ForwardIterator>::value_type _ValueType2;
-    typedef typename iterator_traits<_InputIterator>::reference _ReferenceType1;
-    typedef typename iterator_traits<_ForwardIterator>::reference _ReferenceType2;
+    using _OutValueType = typename std::iterator_traits<_ForwardIterator>::value_type;
+    using _OutRefType = typename std::iterator_traits<_ForwardIterator>::reference;
+    using _InRefType = typename std::iterator_traits<_InputIterator>::reference;
 
-    auto __dispatch_tag = __pstl::__internal::__select_backend(__exec, __first, __result);
+    auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first, __result);
 
-    using __is_vector = typename decltype(__dispatch_tag)::__is_vector;
-
-    return __pstl::__internal::__invoke_if_else(
-        std::conjunction<std::is_trivially_copyable<_ValueType1>, std::is_trivially_default_constructible<_ValueType1>,
-                         std::is_trivially_copyable<_ValueType2>, std::is_trivially_default_constructible<_ValueType2>>(),
-        [&]()
-        {
-            return __pstl::__internal::__pattern_walk2_brick(
-                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last, __result,
-                [](_InputIterator __begin, _InputIterator __end, _ForwardIterator __res)
-                { return __pstl::__internal::__brick_copy(__begin, __end, __res, __is_vector{}); });
-        },
-        [&]()
-        {
-            return __pstl::__internal::__pattern_walk2(__dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first,
-                                                       __last, __result,
-                                                       [](_ReferenceType1 __val1, _ReferenceType2 __val2)
-                                                       { ::new (std::addressof(__val2)) _ValueType2(__val1); });
-        });
+    if constexpr (__onedpl::__internal::__trivial_uninitialized_copy<_OutValueType, _OutRefType, _InRefType>)
+    {
+        return __onedpl::__internal::__pattern_walk2_brick(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last, __result,
+            __onedpl::__internal::__brick_copy<decltype(__dispatch_tag)>{});
+    }
+    else
+    {
+        return __onedpl::__internal::__pattern_walk2(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last, __result,
+            __onedpl::__internal::__op_uninitialized_copy<std::decay_t<_ExecutionPolicy>>{});
+    }
 }
 
 template <class _ExecutionPolicy, class _InputIterator, class _Size, class _ForwardIterator>
-__pstl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
+__onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
 uninitialized_copy_n(_ExecutionPolicy&& __exec, _InputIterator __first, _Size __n, _ForwardIterator __result)
 {
-    typedef typename iterator_traits<_InputIterator>::value_type _ValueType1;
-    typedef typename iterator_traits<_ForwardIterator>::value_type _ValueType2;
-    typedef typename iterator_traits<_InputIterator>::reference _ReferenceType1;
-    typedef typename iterator_traits<_ForwardIterator>::reference _ReferenceType2;
+    using _OutValueType = typename std::iterator_traits<_ForwardIterator>::value_type;
+    using _OutRefType = typename std::iterator_traits<_ForwardIterator>::reference;
+    using _InRefType = typename std::iterator_traits<_InputIterator>::reference;
 
-    auto __dispatch_tag = __pstl::__internal::__select_backend(__exec, __first, __result);
+    auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first, __result);
 
-    using __is_vector = typename decltype(__dispatch_tag)::__is_vector;
-
-    return __pstl::__internal::__invoke_if_else(
-        std::conjunction<std::is_trivially_copyable<_ValueType1>, std::is_trivially_default_constructible<_ValueType1>,
-                         std::is_trivially_copyable<_ValueType2>, std::is_trivially_default_constructible<_ValueType2>>(),
-        [&]()
-        {
-            return __pstl::__internal::__pattern_walk2_brick_n(
-                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n, __result,
-                [](_InputIterator __begin, _Size __sz, _ForwardIterator __res)
-                { return __pstl::__internal::__brick_copy_n(__begin, __sz, __res, __is_vector{}); });
-        },
-        [&]()
-        {
-            return __pstl::__internal::__pattern_walk2_n(__dispatch_tag, std::forward<_ExecutionPolicy>(__exec),
-                                                         __first, __n, __result,
-                                                         [](_ReferenceType1 __val1, _ReferenceType2 __val2)
-                                                         { ::new (std::addressof(__val2)) _ValueType2(__val1); });
-        });
+    if constexpr (__onedpl::__internal::__trivial_uninitialized_copy<_OutValueType, _OutRefType, _InRefType>)
+    {
+        return __onedpl::__internal::__pattern_walk2_brick_n(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n, __result,
+            __onedpl::__internal::__brick_copy_n<decltype(__dispatch_tag)>{});
+    }
+    else
+    {
+        return __onedpl::__internal::__pattern_walk2_n(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n, __result,
+            __onedpl::__internal::__op_uninitialized_copy<std::decay_t<_ExecutionPolicy>>{});
+    }
 }
 
 // [uninitialized.move]
 
 template <class _ExecutionPolicy, class _InputIterator, class _ForwardIterator>
-__pstl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
+__onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
 uninitialized_move(_ExecutionPolicy&& __exec, _InputIterator __first, _InputIterator __last, _ForwardIterator __result)
 {
-    typedef typename iterator_traits<_InputIterator>::value_type _ValueType1;
-    typedef typename iterator_traits<_ForwardIterator>::value_type _ValueType2;
-    typedef typename iterator_traits<_InputIterator>::reference _ReferenceType1;
-    typedef typename iterator_traits<_ForwardIterator>::reference _ReferenceType2;
+    using _OutValueType = typename std::iterator_traits<_ForwardIterator>::value_type;
+    using _OutRefType = typename std::iterator_traits<_ForwardIterator>::reference;
+    using _InRefType = typename std::iterator_traits<_InputIterator>::reference;
 
-    auto __dispatch_tag = __pstl::__internal::__select_backend(__exec, __first, __result);
+    auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first, __result);
 
-    using __is_vector = typename decltype(__dispatch_tag)::__is_vector;
-
-    return __pstl::__internal::__invoke_if_else(
-        std::conjunction<std::is_trivially_copyable<_ValueType1>, std::is_trivially_default_constructible<_ValueType1>,
-                         std::is_trivially_copyable<_ValueType2>, std::is_trivially_default_constructible<_ValueType2>>(),
-        [&]()
-        {
-            return __pstl::__internal::__pattern_walk2_brick(
-                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last, __result,
-                [](_InputIterator __begin, _InputIterator __end, _ForwardIterator __res)
-                { return __pstl::__internal::__brick_copy(__begin, __end, __res, __is_vector{}); });
-        },
-        [&]()
-        {
-            return __pstl::__internal::__pattern_walk2(
-                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last, __result,
-                [](_ReferenceType1 __val1, _ReferenceType2 __val2)
-                { ::new (std::addressof(__val2)) _ValueType2(std::move(__val1)); });
-        });
+    if constexpr (__onedpl::__internal::__trivial_uninitialized_move<_OutValueType, _OutRefType, _InRefType>)
+    {
+        return __onedpl::__internal::__pattern_walk2_brick(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last, __result,
+            __onedpl::__internal::__brick_copy<decltype(__dispatch_tag)>{});
+    }
+    else
+    {
+        return __onedpl::__internal::__pattern_walk2(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last, __result,
+            __onedpl::__internal::__op_uninitialized_move<std::decay_t<_ExecutionPolicy>>{});
+    }
 }
 
 template <class _ExecutionPolicy, class _InputIterator, class _Size, class _ForwardIterator>
-__pstl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
+__onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
 uninitialized_move_n(_ExecutionPolicy&& __exec, _InputIterator __first, _Size __n, _ForwardIterator __result)
 {
-    typedef typename iterator_traits<_InputIterator>::value_type _ValueType1;
-    typedef typename iterator_traits<_ForwardIterator>::value_type _ValueType2;
-    typedef typename iterator_traits<_InputIterator>::reference _ReferenceType1;
-    typedef typename iterator_traits<_ForwardIterator>::reference _ReferenceType2;
+    using _OutValueType = typename std::iterator_traits<_ForwardIterator>::value_type;
+    using _OutRefType = typename std::iterator_traits<_ForwardIterator>::reference;
+    using _InRefType = typename std::iterator_traits<_InputIterator>::reference;
 
-    auto __dispatch_tag = __pstl::__internal::__select_backend(__exec, __first, __result);
+    auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first, __result);
 
-    using __is_vector = typename decltype(__dispatch_tag)::__is_vector;
-
-    return __pstl::__internal::__invoke_if_else(
-        std::conjunction<std::is_trivially_copyable<_ValueType1>, std::is_trivially_default_constructible<_ValueType1>,
-                         std::is_trivially_copyable<_ValueType2>, std::is_trivially_default_constructible<_ValueType2>>(),
-        [&]()
-        {
-            return __pstl::__internal::__pattern_walk2_brick_n(
-                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n, __result,
-                [](_InputIterator __begin, _Size __sz, _ForwardIterator __res)
-                { return __pstl::__internal::__brick_copy_n(__begin, __sz, __res, __is_vector{}); });
-        },
-        [&]()
-        {
-            return __pstl::__internal::__pattern_walk2_n(
-                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n, __result,
-                [](_ReferenceType1 __val1, _ReferenceType2 __val2)
-                { ::new (std::addressof(__val2)) _ValueType2(std::move(__val1)); });
-        });
+    if constexpr (__onedpl::__internal::__trivial_uninitialized_move<_OutValueType, _OutRefType, _InRefType>)
+    {
+        return __onedpl::__internal::__pattern_walk2_brick_n(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n, __result,
+            __onedpl::__internal::__brick_copy_n<decltype(__dispatch_tag)>{});
+    }
+    else
+    {
+        return __onedpl::__internal::__pattern_walk2_n(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n, __result,
+            __onedpl::__internal::__op_uninitialized_move<std::decay_t<_ExecutionPolicy>>{});
+    }
 }
 
 // [uninitialized.fill]
 
 template <class _ExecutionPolicy, class _ForwardIterator, class _Tp>
-__pstl::__internal::__enable_if_execution_policy<_ExecutionPolicy, void>
+__onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy>
 uninitialized_fill(_ExecutionPolicy&& __exec, _ForwardIterator __first, _ForwardIterator __last, const _Tp& __value)
 {
-    typedef typename iterator_traits<_ForwardIterator>::value_type _ValueType;
-    typedef typename iterator_traits<_ForwardIterator>::reference _ReferenceType;
+    using _ValueType = typename std::iterator_traits<_ForwardIterator>::value_type;
 
-    auto __dispatch_tag = __pstl::__internal::__select_backend(__exec, __first);
+    auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first);
 
-    using __is_vector = typename decltype(__dispatch_tag)::__is_vector;
-
-    __pstl::__internal::__invoke_if_else(
-        std::is_arithmetic<_ValueType>(),
-        [&]()
-        {
-            __pstl::__internal::__pattern_walk_brick(
-                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
-                [&__value](_ForwardIterator __begin, _ForwardIterator __end)
-                { __pstl::__internal::__brick_fill(__begin, __end, _ValueType(__value), __is_vector{}); });
-        },
-        [&]()
-        {
-            __pstl::__internal::__pattern_walk1(__dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
-                                                [&__value](_ReferenceType __val)
-                                                { ::new (std::addressof(__val)) _ValueType(__value); });
-        });
+    if constexpr (__onedpl::__internal::__trivial_uninitialized_fill<_ValueType, _Tp>)
+    {
+        __onedpl::__internal::__pattern_fill(__dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
+                                                _ValueType(__value));
+    }
+    else
+    {
+        __onedpl::__internal::__pattern_uninitialized_walk1(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
+            __onedpl::__internal::__op_uninitialized_fill<_Tp, std::decay_t<_ExecutionPolicy>>{__value});
+    }
 }
 
 template <class _ExecutionPolicy, class _ForwardIterator, class _Size, class _Tp>
-__pstl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
+__onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
 uninitialized_fill_n(_ExecutionPolicy&& __exec, _ForwardIterator __first, _Size __n, const _Tp& __value)
 {
-    typedef typename iterator_traits<_ForwardIterator>::value_type _ValueType;
-    typedef typename iterator_traits<_ForwardIterator>::reference _ReferenceType;
+    using _ValueType = typename std::iterator_traits<_ForwardIterator>::value_type;
 
-    auto __dispatch_tag = __pstl::__internal::__select_backend(__exec, __first);
+    auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first);
 
-    using __is_vector = typename decltype(__dispatch_tag)::__is_vector;
-
-    return __pstl::__internal::__invoke_if_else(
-        std::is_arithmetic<_ValueType>(),
-        [&]()
-        {
-            return __pstl::__internal::__pattern_walk_brick_n(
-                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n,
-                [&__value](_ForwardIterator __begin, _Size __count)
-                { return __pstl::__internal::__brick_fill_n(__begin, __count, _ValueType(__value), __is_vector{}); });
-        },
-        [&]()
-        {
-            return __pstl::__internal::__pattern_walk1_n(
-                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n,
-                [&__value](_ReferenceType __val) { ::new (std::addressof(__val)) _ValueType(__value); });
-        });
+    if constexpr (__onedpl::__internal::__trivial_uninitialized_fill<_ValueType, _Tp>)
+    {
+        return __onedpl::__internal::__pattern_fill_n(__dispatch_tag, std::forward<_ExecutionPolicy>(__exec),
+                                                         __first, __n, _ValueType(__value));
+    }
+    else
+    {
+        return __onedpl::__internal::__pattern_uninitialized_walk1_n(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n,
+            __onedpl::__internal::__op_uninitialized_fill<_Tp, std::decay_t<_ExecutionPolicy>>{__value});
+    }
 }
 
 // [specialized.destroy]
 
 template <class _ExecutionPolicy, class _ForwardIterator>
-__pstl::__internal::__enable_if_execution_policy<_ExecutionPolicy, void>
+__onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy>
 destroy(_ExecutionPolicy&& __exec, _ForwardIterator __first, _ForwardIterator __last)
 {
-    typedef typename iterator_traits<_ForwardIterator>::value_type _ValueType;
-    typedef typename iterator_traits<_ForwardIterator>::reference _ReferenceType;
+    using _ValueType = typename std::iterator_traits<_ForwardIterator>::value_type;
 
-    auto __dispatch_tag = __pstl::__internal::__select_backend(__exec, __first);
+    if constexpr (!std::is_trivially_destructible_v<_ValueType>)
+    {
+        const auto __dispatch_tag =
+#if (_PSTL_ICPX_OMP_SIMD_DESTROY_WINDOWS_BROKEN || _ONEDPL_ICPX_OMP_SIMD_DESTROY_WINDOWS_BROKEN)
+            __onedpl::__internal::__select_backend(__onedpl::__internal::__get_unvectorized_policy(__exec),
+                                                      __first);
+#else
+            __onedpl::__internal::__select_backend(__exec, __first);
+#endif
 
-    __pstl::__internal::__invoke_if_not(std::is_trivially_destructible<_ValueType>(),
-                                        [&]()
-                                        {
-                                            __pstl::__internal::__pattern_walk1(
-                                                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
-                                                [](_ReferenceType __val) { __val.~_ValueType(); });
-                                        });
+        __onedpl::__internal::__pattern_walk1(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
+            __onedpl::__internal::__op_destroy<std::decay_t<_ExecutionPolicy>>{});
+    }
 }
 
 template <class _ExecutionPolicy, class _ForwardIterator, class _Size>
-__pstl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
+__onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
 destroy_n(_ExecutionPolicy&& __exec, _ForwardIterator __first, _Size __n)
 {
-    typedef typename iterator_traits<_ForwardIterator>::value_type _ValueType;
-    typedef typename iterator_traits<_ForwardIterator>::reference _ReferenceType;
+    using _ValueType = typename std::iterator_traits<_ForwardIterator>::value_type;
 
-    auto __dispatch_tag = __pstl::__internal::__select_backend(__exec, __first);
+    if constexpr (std::is_trivially_destructible_v<_ValueType>)
+    {
+        return __onedpl::__internal::__pstl_next(__first, __n);
+    }
+    else
+    {
+        const auto __dispatch_tag =
+#if (_PSTL_ICPX_OMP_SIMD_DESTROY_WINDOWS_BROKEN || _ONEDPL_ICPX_OMP_SIMD_DESTROY_WINDOWS_BROKEN)
+            __onedpl::__internal::__select_backend(__onedpl::__internal::__get_unvectorized_policy(__exec),
+                                                      __first);
+#else
+            __onedpl::__internal::__select_backend(__exec, __first);
+#endif
 
-    return __pstl::__internal::__invoke_if_else(
-        std::is_trivially_destructible<_ValueType>(), [&]() { return std::next(__first, __n); },
-        [&]()
-        {
-            return __pstl::__internal::__pattern_walk1_n(__dispatch_tag, std::forward<_ExecutionPolicy>(__exec),
-                                                         __first, __n,
-                                                         [](_ReferenceType __val) { __val.~_ValueType(); });
-        });
+        return __onedpl::__internal::__pattern_walk1_n(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n,
+            __onedpl::__internal::__op_destroy<std::decay_t<_ExecutionPolicy>>{});
+    }
 }
 
 // [uninitialized.construct.default]
 
 template <class _ExecutionPolicy, class _ForwardIterator>
-__pstl::__internal::__enable_if_execution_policy<_ExecutionPolicy, void>
+__onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy>
 uninitialized_default_construct(_ExecutionPolicy&& __exec, _ForwardIterator __first, _ForwardIterator __last)
 {
-    typedef typename iterator_traits<_ForwardIterator>::value_type _ValueType;
-    typedef typename iterator_traits<_ForwardIterator>::reference _ReferenceType;
+    using _ValueType = typename std::iterator_traits<_ForwardIterator>::value_type;
 
-    auto __dispatch_tag = __pstl::__internal::__select_backend(__exec, __first);
+    if constexpr (!std::is_trivially_default_constructible_v<_ValueType>)
+    {
+        const auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first);
 
-    __pstl::__internal::__invoke_if_not(std::conjunction<std::is_trivially_copyable<_ValueType>, std::is_trivially_default_constructible<_ValueType>>(),
-                                        [&]()
-                                        {
-                                            __pstl::__internal::__pattern_walk1(
-                                                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
-                                                [](_ReferenceType __val) { ::new (std::addressof(__val)) _ValueType; });
-                                        });
+        __onedpl::__internal::__pattern_uninitialized_walk1(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
+            __onedpl::__internal::__op_uninitialized_default_construct<std::decay_t<_ExecutionPolicy>>{});
+    }
 }
 
 template <class _ExecutionPolicy, class _ForwardIterator, class _Size>
-__pstl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
+__onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
 uninitialized_default_construct_n(_ExecutionPolicy&& __exec, _ForwardIterator __first, _Size __n)
 {
-    typedef typename iterator_traits<_ForwardIterator>::value_type _ValueType;
-    typedef typename iterator_traits<_ForwardIterator>::reference _ReferenceType;
+    using _ValueType = typename std::iterator_traits<_ForwardIterator>::value_type;
 
-    auto __dispatch_tag = __pstl::__internal::__select_backend(__exec, __first);
+    if constexpr (std::is_trivially_default_constructible_v<_ValueType>)
+    {
+        return __onedpl::__internal::__pstl_next(__first, __n);
+    }
+    else
+    {
+        const auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first);
 
-    return __pstl::__internal::__invoke_if_else(
-        std::conjunction<std::is_trivially_copyable<_ValueType>, std::is_trivially_default_constructible<_ValueType>>(),
-        [&]() { return std::next(__first, __n); },
-        [&]()
-        {
-            return __pstl::__internal::__pattern_walk1_n(
-                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n,
-                [](_ReferenceType __val) { ::new (std::addressof(__val)) _ValueType; });
-        });
+        return __onedpl::__internal::__pattern_uninitialized_walk1_n(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n,
+            __onedpl::__internal::__op_uninitialized_default_construct<std::decay_t<_ExecutionPolicy>>{});
+    }
 }
 
 // [uninitialized.construct.value]
 
 template <class _ExecutionPolicy, class _ForwardIterator>
-__pstl::__internal::__enable_if_execution_policy<_ExecutionPolicy, void>
+__onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy>
 uninitialized_value_construct(_ExecutionPolicy&& __exec, _ForwardIterator __first, _ForwardIterator __last)
 {
-    typedef typename iterator_traits<_ForwardIterator>::value_type _ValueType;
-    typedef typename iterator_traits<_ForwardIterator>::reference _ReferenceType;
+    using _ValueType = typename std::iterator_traits<_ForwardIterator>::value_type;
 
-    auto __dispatch_tag = __pstl::__internal::__select_backend(__exec, __first);
+    auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first);
 
-    using __is_vector = typename decltype(__dispatch_tag)::__is_vector;
-
-    __pstl::__internal::__invoke_if_else(
-        std::conjunction<std::is_trivially_copyable<_ValueType>, std::is_trivially_default_constructible<_ValueType>>(),
-        [&]()
-        {
-            __pstl::__internal::__pattern_walk_brick(
-                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
-                [](_ForwardIterator __begin, _ForwardIterator __end)
-                { __pstl::__internal::__brick_fill(__begin, __end, _ValueType(), __is_vector{}); });
-        },
-        [&]()
-        {
-            __pstl::__internal::__pattern_walk1(__dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
-                                                [](_ReferenceType __val)
-                                                { ::new (std::addressof(__val)) _ValueType(); });
-        });
+    if constexpr (__onedpl::__internal::__trivial_uninitialized_value_construct<_ValueType>)
+    {
+        __onedpl::__internal::__pattern_fill(__dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
+                                                _ValueType());
+    }
+    else
+    {
+        __onedpl::__internal::__pattern_uninitialized_walk1(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
+            __onedpl::__internal::__op_uninitialized_value_construct<std::decay_t<_ExecutionPolicy>>{});
+    }
 }
 
 template <class _ExecutionPolicy, class _ForwardIterator, class _Size>
-__pstl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
+__onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator>
 uninitialized_value_construct_n(_ExecutionPolicy&& __exec, _ForwardIterator __first, _Size __n)
 {
-    typedef typename iterator_traits<_ForwardIterator>::value_type _ValueType;
-    typedef typename iterator_traits<_ForwardIterator>::reference _ReferenceType;
+    using _ValueType = typename std::iterator_traits<_ForwardIterator>::value_type;
 
-    auto __dispatch_tag = __pstl::__internal::__select_backend(__exec, __first);
+    auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first);
 
-    using __is_vector = typename decltype(__dispatch_tag)::__is_vector;
-
-    return __pstl::__internal::__invoke_if_else(
-        std::conjunction<std::is_trivially_copyable<_ValueType>, std::is_trivially_default_constructible<_ValueType>>(),
-        [&]()
-        {
-            return __pstl::__internal::__pattern_walk_brick_n(
-                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n,
-                [](_ForwardIterator __begin, _Size __count)
-                { return __pstl::__internal::__brick_fill_n(__begin, __count, _ValueType(), __is_vector{}); });
-        },
-        [&]()
-        {
-            return __pstl::__internal::__pattern_walk1_n(
-                __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n,
-                [](_ReferenceType __val) { ::new (std::addressof(__val)) _ValueType(); });
-        });
+    if constexpr (__onedpl::__internal::__trivial_uninitialized_value_construct<_ValueType>)
+    {
+        return __onedpl::__internal::__pattern_fill_n(__dispatch_tag, std::forward<_ExecutionPolicy>(__exec),
+                                                         __first, __n, _ValueType());
+    }
+    else
+    {
+        return __onedpl::__internal::__pattern_uninitialized_walk1_n(
+            __dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __n,
+            __onedpl::__internal::__op_uninitialized_value_construct<std::decay_t<_ExecutionPolicy>>{});
+    }
 }
 
-} // namespace std
+} // namespace std::__onedpl
 
-#endif /* _PSTL_GLUE_MEMORY_IMPL_H */
+#endif // _ONEDPL_GLUE_MEMORY_IMPL_H

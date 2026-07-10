@@ -860,6 +860,16 @@ _GLIBCXX_END_NAMESPACE_VERSION
 #  include <pstl/glue_numeric_defs.h>
 #  define _PSTL_NUMERIC_FORWARD_DECLARED 1
 # endif
+namespace std
+{
+  using __onedpl::reduce;
+  using __onedpl::transform_reduce;
+  using __onedpl::exclusive_scan;
+  using __onedpl::inclusive_scan;
+  using __onedpl::transform_exclusive_scan;
+  using __onedpl::transform_inclusive_scan;
+  using __onedpl::adjacent_difference;
+}
 #endif // __cpp_lib_parallel_algorithm
 
 #endif /* _GLIBCXX_NUMERIC */

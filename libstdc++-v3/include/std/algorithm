@@ -91,6 +91,76 @@
 #    include <pstl/glue_algorithm_defs.h>
 #    define _PSTL_ALGORITHM_FORWARD_DECLARED 1
 #  endif
+namespace std
+{
+  using __onedpl::all_of;
+  using __onedpl::any_of;
+  using __onedpl::none_of;
+  using __onedpl::for_each;
+  using __onedpl::for_each_n;
+  using __onedpl::find;
+  using __onedpl::find_if;
+  using __onedpl::find_if_not;
+  using __onedpl::find_end;
+  using __onedpl::find_first_of;
+  using __onedpl::adjacent_find;
+  using __onedpl::count;
+  using __onedpl::count_if;
+  using __onedpl::mismatch;
+  using __onedpl::equal;
+  using __onedpl::search;
+  using __onedpl::search_n;
+  using __onedpl::copy;
+  using __onedpl::copy_n;
+  using __onedpl::copy_if;
+  using __onedpl::move;
+  using __onedpl::swap_ranges;
+  using __onedpl::transform;
+  using __onedpl::replace;
+  using __onedpl::replace_if;
+  using __onedpl::replace_copy;
+  using __onedpl::replace_copy_if;
+  using __onedpl::fill;
+  using __onedpl::fill_n;
+  using __onedpl::generate;
+  using __onedpl::generate_n;
+  using __onedpl::remove;
+  using __onedpl::remove_if;
+  using __onedpl::remove_copy;
+  using __onedpl::remove_copy_if;
+  using __onedpl::unique;
+  using __onedpl::unique_copy;
+  using __onedpl::reverse;
+  using __onedpl::reverse_copy;
+  using __onedpl::rotate;
+  using __onedpl::rotate_copy;
+  using __onedpl::shift_left;
+  using __onedpl::shift_right;
+  using __onedpl::sort;
+  using __onedpl::stable_sort;
+  using __onedpl::partial_sort;
+  using __onedpl::partial_sort_copy;
+  using __onedpl::is_sorted;
+  using __onedpl::is_sorted_until;
+  using __onedpl::nth_element;
+  using __onedpl::is_partitioned;
+  using __onedpl::partition;
+  using __onedpl::stable_partition;
+  using __onedpl::partition_copy;
+  using __onedpl::merge;
+  using __onedpl::inplace_merge;
+  using __onedpl::includes;
+  using __onedpl::set_union;
+  using __onedpl::set_intersection;
+  using __onedpl::set_difference;
+  using __onedpl::set_symmetric_difference;
+  using __onedpl::is_heap;
+  using __onedpl::is_heap_until;
+  using __onedpl::min_element;
+  using __onedpl::max_element;
+  using __onedpl::minmax_element;
+  using __onedpl::lexicographical_compare;
+}
 #endif // __cpp_lib_parallel_algorithm
 
 #ifdef _GLIBCXX_PARALLEL
