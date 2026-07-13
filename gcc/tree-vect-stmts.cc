@@ -5250,12 +5250,14 @@ vect_gen_widened_results_half (vec_info *vinfo, code_helper ch,
   return new_stmt;
 }
 
-
 /* Create vectorized demotion statements for vector operands from VEC_OPRNDS.
-   For multi-step conversions store the resulting vectors and call the function
-   recursively. When NARROW_SRC_P is true, there's still a conversion after
-   narrowing, don't store the vectors in the SLP_NODE or in vector info of
-   the scalar statement(or in STMT_VINFO_RELATED_STMT chain).  */
+   For multi-step conversions (when MULTI_STEP_CVT is non-zero), store
+   intermediate results in VEC_OPRNDS, truncate VEC_OPRNDS to the number of
+   results, and call the function recursively. Likewise, if NARROW_SRC_P is true
+   at the final demotion step, there's still a conversion after narrowing, so
+   store the demotion results in VEC_OPRNDS and truncate it.  In other cases,
+   each generated statement is added to the vector of vector defs associated
+   with SLP_NODE. */
 
 static void
 vect_create_vectorized_demotion_stmts (vec_info *vinfo, vec<tree> *vec_oprnds,
@@ -5266,16 +5268,26 @@ vect_create_vectorized_demotion_stmts (vec_info *vinfo, vec<tree> *vec_oprnds,
 				       slp_tree slp_node, code_helper code,
 				       bool narrow_src_p)
 {
-  unsigned int i;
+  const unsigned int length = vec_oprnds->length ();
   tree vop0, vop1, new_tmp, vec_dest;
 
   vec_dest = vec_dsts.pop ();
 
-  for (i = 0; i < vec_oprnds->length (); i += 2)
+  for (unsigned int i = 0; i < length; i += 2)
     {
       /* Create demotion operation.  */
       vop0 = (*vec_oprnds)[i];
-      vop1 = (*vec_oprnds)[i + 1];
+
+      /* Promotion no longer produces redundant defs (since support was
+	 added for length/mask-predicated BB SLP of awkward-sized groups),
+	 therefore demotion now has to handle that case too.  Ensure that a
+	 complete set of pairs of operands is available at each step of a
+	 multi-step demotion.  */
+      if (i + 1 < length)
+	vop1 = (*vec_oprnds)[i + 1];
+      else
+	vop1 = build_zero_cst (TREE_TYPE (vop0));
+
       gimple *new_stmt = vect_gimple_build (vec_dest, code, vop0, vop1);
       new_tmp = make_ssa_name (vec_dest, new_stmt);
       gimple_set_lhs (new_stmt, new_tmp);
@@ -5292,21 +5304,21 @@ vect_create_vectorized_demotion_stmts (vec_info *vinfo, vec<tree> *vec_oprnds,
 	}
     }
 
+  /* At each level of recursion we have half of the operands we had at
+     the previous level. If there's still a conversion after narrowing
+     then ensure it does not receive too many inputs either.  */
+  if (multi_step_cvt || narrow_src_p)
+    vec_oprnds->truncate ((length + 1) / 2);
+
   /* For multi-step demotion operations we first generate demotion operations
      from the source type to the intermediate types, and then combine the
      results (stored in VEC_OPRNDS) in demotion operation to the destination
      type.  */
   if (multi_step_cvt)
-    {
-      /* At each level of recursion we have half of the operands we had at the
-	 previous level.  */
-      vec_oprnds->truncate ((i+1)/2);
-      vect_create_vectorized_demotion_stmts (vinfo, vec_oprnds,
-					     multi_step_cvt - 1,
-					     stmt_info, vec_dsts, gsi,
-					     slp_node, VEC_PACK_TRUNC_EXPR,
-					     narrow_src_p);
-    }
+    vect_create_vectorized_demotion_stmts (vinfo, vec_oprnds,
+					   multi_step_cvt - 1, stmt_info,
+					   vec_dsts, gsi, slp_node,
+					   VEC_PACK_TRUNC_EXPR, narrow_src_p);
 
   vec_dsts.quick_push (vec_dest);
 }
@@ -5617,6 +5629,19 @@ vectorizable_conversion (vec_info *vinfo,
     {
       gcc_checking_assert (multiple_p (nunits_in, nunits_out));
       modifier = WIDEN;
+    }
+
+  /* SLP groups whose number of vectors cannot be determined are split during
+     discovery.  For conversions, we cannot predict the input vector type until
+     later, when it is too late to split a group.  For example, a conversion of
+     8 scalars from VNx4SF to VNx8HF is rejected here because the input can be
+     either 1 or 2 vectors (whereas the output is always 1 vector).  */
+  if (slp_node && is_a<bb_vec_info> (vinfo))
+    {
+      unsigned int nvectors;
+      if (!can_div_away_from_zero_p (poly_uint64 (SLP_TREE_LANES (slp_node)),
+				     nunits_in, &nvectors))
+	return false;
     }
 
   bool found_mode = false;
@@ -6067,9 +6092,10 @@ vectorizable_conversion (vec_info *vinfo,
 					     slp_node, code1,
 					     modifier == NARROW_SRC);
       /* After demoting slp_op0 to cvt_type, convert it to dest.  */
-      if (cvt_type && code == FLOAT_EXPR)
+      if (modifier == NARROW_SRC)
 	{
-	  for (unsigned int i = 0; i != vec_oprnds0.length() / 2;  i++)
+	  const unsigned int length = vec_oprnds0.length ();
+	  for (unsigned int i = 0; i < length; i++)
 	    {
 	      /* Arguments are ready, create the new vector stmt.  */
 	      gcc_assert (TREE_CODE_LENGTH ((tree_code) codecvt1) == unary_op);
