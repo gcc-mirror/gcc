@@ -16,15 +16,22 @@
 #ifndef _ONEDPL_CONFIG_H
 #define _ONEDPL_CONFIG_H
 
-// The version header also defines a few configuration macros used in this file
-#include "../internal/version_impl.h"
+// In oneDPL these are defined by ../internal/version_impl.h but we can
+// hardcode the values based on properties we know to be true.
+#define _ONEDPL_CPP20_CONCEPTS_PRESENT (__cpp_concepts >= 201907L)
+#define _ONEDPL_CPP20_RANGES_PRESENT _ONEDPL_CPP20_CONCEPTS_PRESENT
+#define _ONEDPL_STD_FEATURE_MACROS_PRESENT 1
+// Similarly for this one from ../internal/common_config.h
+#define _ONEDPL___cplusplus __cplusplus
 
 // -- Check availability of parallel backends --
+
+// TODO rename all _ONEDPL_xxx macros to be in our own namespace?
 
 #if __has_include(<tbb/tbb.h>)
 #    define _ONEDPL_TBB_AVAILABLE 1
 #endif
-#if ONEDPL_USE_TBB_BACKEND && !_ONEDPL_TBB_AVAILABLE
+#if _GLIBCXX_USE_TBB_PAR_BACKEND && !_ONEDPL_TBB_AVAILABLE
 #    error "Parallel execution policies with oneTBB or Intel(R) TBB support are enabled, but the library is not found"
 #endif
 
@@ -33,10 +40,12 @@
 #endif
 // During compilation for a device _OPENMP may not be set, so avoid throwing an error if
 // __SYCL_DEVICE_ONLY__ found
-#if ONEDPL_USE_OPENMP_BACKEND && !_ONEDPL_OPENMP_AVAILABLE && !defined(__SYCL_DEVICE_ONLY__)
+#if _GLIBCXX_USE_OPENMP_PAR_BACKEND && !_ONEDPL_OPENMP_AVAILABLE && !defined(__SYCL_DEVICE_ONLY__)
 #    error "Parallel execution policies with OpenMP* support are enabled, \
         but OpenMP headers are not found or the compiler does not support OpenMP"
 #endif
+
+#if 0 // disabled for libstdc++
 
 // -- Check availability of heterogeneous backends --
 
@@ -47,6 +56,8 @@
 #        undef _ONEDPL_HETERO_BACKEND
 #    endif
 #    define _ONEDPL_HETERO_BACKEND 1
+#endif
+
 #endif
 
 // -- Configure host backends and common parts --

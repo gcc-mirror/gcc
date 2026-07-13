@@ -17,10 +17,10 @@
 #include "onedpl_config.h"
 
 // Select a parallel backend
-#if ONEDPL_USE_TBB_BACKEND || (!defined(ONEDPL_USE_TBB_BACKEND) && !ONEDPL_USE_OPENMP_BACKEND && _ONEDPL_TBB_AVAILABLE)
+#if _GLIBCXX_USE_TBB_PAR_BACKEND || (!defined(_GLIBCXX_USE_TBB_PAR_BACKEND) && !_GLIBCXX_USE_OPENMP_PAR_BACKEND && _ONEDPL_TBB_AVAILABLE)
 #    define _ONEDPL_PAR_BACKEND_TBB 1
 #    include "parallel_backend_tbb.h"
-#elif ONEDPL_USE_OPENMP_BACKEND || (!defined(ONEDPL_USE_OPENMP_BACKEND) && _ONEDPL_OPENMP_AVAILABLE)
+#elif _GLIBCXX_USE_OPENMP_PAR_BACKEND || (!defined(_GLIBCXX_USE_OPENMP_PAR_BACKEND) && _ONEDPL_OPENMP_AVAILABLE)
 #    define _ONEDPL_PAR_BACKEND_OPENMP 1
 #    include "parallel_backend_omp.h"
 #else

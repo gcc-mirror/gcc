@@ -27,10 +27,8 @@ module;
 
 // stdc++.h doesn't include <execution> because of TBB issues;
 // FIXME for now let's avoid the problem by suppressing TBB.
-#ifdef _PSTL_PAR_BACKEND_TBB
-#undef _PSTL_PAR_BACKEND_TBB
-#define _PSTL_PAR_BACKEND_SERIAL
-#endif
+#undef _GLIBCXX_USE_TBB_PAR_BACKEND
+#define _GLIBCXX_USE_TBB_PAR_BACKEND 0
 #include <execution>
 
 // Module std does include deprecated library interfaces.

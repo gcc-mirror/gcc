@@ -38,6 +38,7 @@
 // C++ >= 17 && HOSTED
 #if defined(__cpp_lib_parallel_algorithm) || defined(__cpp_lib_execution)
 # include <bits/c++config.h>
+# include <pstl/onedpl_config.h>
 # include <pstl/glue_execution_defs.h>
 
 # define _PSTL_EXECUTION_POLICIES_DEFINED 1

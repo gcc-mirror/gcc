@@ -92,7 +92,7 @@ struct test_brick_partial_sort
             if (m1 - first > 1)
             {
 #ifdef _DEBUG
-#    if defined(_PSTL_PAR_BACKEND_TBB)
+#    if defined(_ONEDPL_PAR_BACKEND_TBB)
                 auto p = tbb::this_task_arena::max_concurrency();
 #    else
                 auto p = 1;

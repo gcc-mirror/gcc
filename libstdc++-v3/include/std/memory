@@ -179,6 +179,7 @@ _GLIBCXX_END_NAMESPACE_VERSION
 
 #ifdef __cpp_lib_parallel_algorithm // C++ >= 17 && HOSTED
 // Parallel STL algorithms
+# include <pstl/onedpl_config.h>
 # if _PSTL_EXECUTION_POLICIES_DEFINED
 // If <execution> has already been included, pull in implementations
 #  include <pstl/glue_memory_impl.h>

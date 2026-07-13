@@ -951,34 +951,15 @@ namespace __gnu_cxx
 // Mark code that should be ignored by the compiler, but seen by Doxygen.
 #define _GLIBCXX_DOXYGEN_ONLY(X)
 
-// PSTL configuration
-
-#if __cplusplus >= 201703L
-// This header is not installed for freestanding:
-#if __has_include(<pstl/pstl_config.h>)
-// Preserved here so we have some idea which version of upstream we've pulled in
-// #define PSTL_VERSION 9000
-
-// For now this defaults to being based on the presence of Thread Building Blocks
-# ifndef _GLIBCXX_USE_TBB_PAR_BACKEND
-#  define _GLIBCXX_USE_TBB_PAR_BACKEND __has_include(<tbb/tbb.h>)
-# endif
-// This section will need some rework when a new (default) backend type is added
-# if _GLIBCXX_USE_TBB_PAR_BACKEND
-#  define _PSTL_PAR_BACKEND_TBB
-# else
-#  define _PSTL_PAR_BACKEND_SERIAL
-# endif
-
-# define _PSTL_ASSERT(_Condition) __glibcxx_assert(_Condition)
-# define _PSTL_ASSERT_MSG(_Condition, _Message) __glibcxx_assert(_Condition)
-
-#include <pstl/pstl_config.h>
-#endif // __has_include
-#endif // C++17
-
 #if __cplusplus >= 201103L && !defined(_GLIBCXX_USE_NEW_PIECEWISE_DISTRIBUTIONS)
 # define _GLIBCXX_USE_NEW_PIECEWISE_DISTRIBUTIONS 1
+#endif
+
+#if _GLIBCXX_USE_OPENMP_PAR_BACKEND
+// Ignore this macro unless -fopenmp was also provided.
+# if !(defined(_OPENMP) && __has_include(<omp.h>))
+#  undef _GLIBCXX_USE_OPENMP_PAR_BACKEND
+# endif
 #endif
 
 #pragma GCC diagnostic pop
