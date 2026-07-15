@@ -5607,8 +5607,15 @@ expand_omp_for_static_nochunk (struct omp_region *region,
 	default:
 	  gcc_unreachable ();
 	}
-      gcall *g = gimple_build_call (decl, 0);
-      gsi_insert_before (&gsi, g, GSI_SAME_STMT);
+      tree n_ull = fold_convert (long_long_unsigned_type_node, n);
+      tree n1_ull = fold_convert (long_long_unsigned_type_node, n1);
+      tree step_ull = fold_convert (long_long_unsigned_type_node, step);
+      tree chunk_size_ull = build_int_cst (long_long_unsigned_type_node, 0);
+      tree v_ull = fold_convert (long_long_unsigned_type_node, fd->loop.v);
+      tree call = build_call_expr (decl, 5, n_ull, n1_ull, step_ull,
+				   chunk_size_ull, v_ull);
+      force_gimple_operand_gsi (&gsi, call, true, NULL_TREE, true,
+				GSI_SAME_STMT);
     }
 
   gsi = gsi_last_nondebug_bb (exit_bb);
@@ -6446,8 +6453,16 @@ expand_omp_for_static_chunk (struct omp_region *region,
 	default:
 	  gcc_unreachable ();
 	}
-      gcall *g = gimple_build_call (decl, 0);
-      gsi_insert_before (&gsi, g, GSI_SAME_STMT);
+      tree n_ull = fold_convert (long_long_unsigned_type_node, n);
+      tree n1_ull = fold_convert (long_long_unsigned_type_node, n1);
+      tree step_ull = fold_convert (long_long_unsigned_type_node, step);
+      tree chunk_size_ull
+	= fold_convert (long_long_unsigned_type_node, chunk_size);
+      tree v_ull = fold_convert (long_long_unsigned_type_node, fd->loop.v);
+      tree call = build_call_expr (decl, 5, n_ull, n1_ull, step_ull,
+				   chunk_size_ull, v_ull);
+      force_gimple_operand_gsi (&gsi, call, true, NULL_TREE, true,
+				GSI_SAME_STMT);
     }
 
   /* Connect the new blocks.  */
