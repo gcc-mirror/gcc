@@ -135,10 +135,19 @@ option_classifier::classify_diagnostic (const context *dc,
      the pragmas were.  */
   if (where != UNKNOWN_LOCATION)
     {
-      /* Record the command-line status, so we can reset it back on kind::pop. */
-      if (base_kind == kind::unspecified)
-	base_kind = (!dc->option_enabled_p (opt_id)
-		     ? kind::ignored : kind::any);
+      /* Record the command-line status, so we can reset it back on kind::pop.
+	 If an option was not initially enabled, it may become enabled after a
+	 pragma, at which point it will always remain enabled even after a
+	 subsequent pragma pop, so we need to classify the baseline state as
+	 being ignored, even if it was previously set (e.g. by -Werror=) to
+	 something else.  It is safe to always mark a non-enabled option as
+	 ignored here, given that a pragma can never cause an enabled diagnostic
+	 to become disabled--it would rather just become enabled-but-ignored
+	 after #pragma GCC diagnostic ignored.  */
+      if (!dc->option_enabled_p (opt_id))
+	base_kind = kind::ignored;
+      else if (base_kind == kind::unspecified)
+	base_kind = kind::any;
 
       classification_change_t v
 	= { where, opt_id.m_idx, new_kind };
