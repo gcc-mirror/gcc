@@ -23,6 +23,7 @@ along with GCC; see the file COPYING3.  If not see
 extern tree gimple_assign_rhs_to_tree (gimple *);
 extern HOST_WIDE_INT estimated_stack_frame_size (struct cgraph_node *);
 extern void set_parm_rtl (tree, rtx);
+extern tree expand_leader_merge (tree, tree);
 
 
 #endif /* GCC_CFGEXPAND_H */
