@@ -9951,12 +9951,14 @@ li_cost_vec_cmp (const void *a_, const void *b_, void *)
 }
 
 /* Check if vectorization of the basic block is profitable for the
-   subgraph denoted by SLP_INSTANCES.  */
+   subgraph denoted by SLP_INSTANCES.  CONTROL_COST gives the subgraph's
+   estimated share of the partial vector control setup costs for the whole
+   vectorizable region.  */
 
 static bool
 vect_bb_vectorization_profitable_p (bb_vec_info bb_vinfo,
 				    vec<slp_instance> slp_instances,
-				    loop_p orig_loop)
+				    loop_p orig_loop, int control_cost)
 {
   slp_instance instance;
   int i;
@@ -9997,9 +9999,14 @@ vect_bb_vectorization_profitable_p (bb_vec_info bb_vinfo,
 	    worklist.safe_push (stmt);
 	}
       vect_bb_slp_scalar_cost (bb_vinfo, worklist, &scalar_costs, svisited);
+
       vector_costs.safe_splice (instance->cost_vec);
       instance->cost_vec.release ();
     }
+
+  if (control_cost)
+    record_stmt_cost (&vector_costs, control_cost, vector_stmt, nullptr,
+		      nullptr, NULL_TREE, 0, vect_prologue);
 
   if (dump_enabled_p ())
     dump_printf_loc (MSG_NOTE, vect_location, "Cost model analysis: \n");
@@ -10036,6 +10043,9 @@ vect_bb_vectorization_profitable_p (bb_vec_info bb_vinfo,
       /* SLP instance root stmts do not have an associated SLP node.  */
       else if (cost->stmt_info)
 	l = gimple_bb (cost->stmt_info->stmt)->loop_father->num;
+      /* Partial vector controls are generated at region entry.  */
+      else if (cost->where == vect_prologue && !cost->vectype)
+	l = bb_vinfo->bbs[0]->loop_father->num;
       /* And since vect_prologue_cost_for_slp can end up costing with
 	 neither, inherit from the previous node.  */
       li_vector_costs.quick_push (std::make_pair (l, cost));
@@ -10598,6 +10608,14 @@ vect_slp_analyze_bb_1 (bb_vec_info bb_vinfo, int n_stmts, bool &fatal,
       return false;
     }
 
+  /* Check whether we can generate the necessary controls.  */
+  gcc_assert (bb_vinfo->lens.is_empty ());
+  if (!bb_vinfo->masks.is_empty ())
+    {
+      if (!vect_verify_full_masking (bb_vinfo))
+	return false;
+    }
+
   /* Mark all the statements that we vectorize.  */
   vect_bb_slp_mark_stmts_vectorized (bb_vinfo);
 
@@ -10607,6 +10625,90 @@ vect_slp_analyze_bb_1 (bb_vec_info bb_vinfo, int n_stmts, bool &fatal,
   vect_bb_partition_graph (bb_vinfo);
 
   return true;
+}
+
+/* Helper for vect_set_bb_slp_controls_partial_vectors.  Generate definitions
+   for all the rgroup controls in RGC.  */
+
+static void
+vect_set_bb_slp_controls_directly (bb_vec_info bb_vinfo, gimple_seq *seq,
+				   rgroup_controls *rgc)
+{
+  tree compare_type = bb_vinfo->rgroup_compare_type;
+
+  tree ctrl_type = rgc->type;
+  gcc_assert (rgc->factor == 1);
+  unsigned int nitems = rgc->max_nscalars_per_iter;
+  tree zero_index = build_int_cst (compare_type, 0);
+  tree nitems_cst = build_int_cst (compare_type, nitems);
+
+  gcc_assert (rgc->controls.length () == 1);
+  tree ctrl = rgc->controls[0];
+  tree init_ctrl;
+
+  gcc_assert (bb_vinfo->partial_vector_style == vect_partial_vectors_while_ult);
+  init_ctrl
+    = vect_gen_while (seq, ctrl_type, zero_index, nitems_cst, "max_mask");
+
+  gimple *stmt = gimple_build_assign (ctrl, init_ctrl);
+  gimple_seq_add_stmt (seq, stmt);
+}
+
+/* Set up the rgroup controls for the region described by BB_VINFO, given that
+   the region uses partial vectors.  */
+
+static void
+vect_set_bb_slp_controls_partial_vectors (bb_vec_info bb_vinfo)
+{
+  gcc_assert (bb_vinfo->partial_vector_style == vect_partial_vectors_while_ult);
+  gcc_assert (!bb_vinfo->masks.is_empty ());
+
+  gimple_seq seq = NULL;
+
+  /* Iterate over all the rgroups and fill in their controls.  */
+  rgroup_controls *rgc;
+  unsigned int i;
+  auto_vec<rgroup_controls> *controls = &bb_vinfo->masks.rgc_vec;
+  FOR_EACH_VEC_ELT (*controls, i, rgc)
+    if (!rgc->controls.is_empty ())
+      {
+	/* Set up the control for this group.  */
+	vect_set_bb_slp_controls_directly (bb_vinfo, &seq, rgc);
+      }
+
+  bb_vinfo->insert_seq_on_entry (NULL, seq);
+}
+
+/* Set up the rgroup controls for the region described by BB_VINFO, if
+   the region uses partial vectors.  */
+
+static void
+vect_set_bb_slp_controls (bb_vec_info bb_vinfo)
+{
+  gcc_assert (bb_vinfo->partial_vector_style == vect_partial_vectors_while_ult);
+  vect_set_bb_slp_controls_partial_vectors (bb_vinfo);
+}
+
+/* Count the number of partial vector tail controls in the region described by
+   BB_VINFO.  */
+
+static int
+vect_count_bb_slp_controls (bb_vec_info bb_vinfo)
+{
+  int control_count = 0;
+
+  if (!bb_vinfo->masks.is_empty ())
+    {
+      gcc_assert (bb_vinfo->partial_vector_style
+		  == vect_partial_vectors_while_ult);
+      for (auto rgc : bb_vinfo->masks.rgc_vec)
+	if (rgc.type)
+	  control_count++;
+    }
+
+  gcc_assert (bb_vinfo->lens.is_empty ());
+
+  return control_count;
 }
 
 /* Subroutine of vect_slp_bb.  Try to vectorize the statements for all
@@ -10655,6 +10757,27 @@ vect_slp_region (vec<basic_block> bbs, vec<data_reference_p> datarefs,
 
 	  bb_vinfo->shared->check_datarefs ();
 
+	  /* Costing each partial vector would be excessive for many SLP
+	     instances, because it is common to materialise identical
+	     masks/lengths for related operations.  This alternative allows
+	     costs to be shared between SLP subgraphs, but does not take into
+	     account any further savings that might be discovered during
+	     lowering.  */
+	  int subgraph_count = 0;
+	  for (slp_instance instance : BB_VINFO_SLP_INSTANCES (bb_vinfo))
+	    {
+	      if (!instance->subgraph_entries.is_empty ())
+		subgraph_count++;
+	    }
+
+	  int const control_count = vect_count_bb_slp_controls (bb_vinfo);
+	  int control_cost_per_subgraph_q = 0, control_cost_per_subgraph_r = 0;
+	  if (subgraph_count)
+	    {
+	      control_cost_per_subgraph_q = control_count / subgraph_count;
+	      control_cost_per_subgraph_r = control_count % subgraph_count;
+	    }
+
 	  bool force_clear = false;
 	  auto_vec<slp_instance> profitable_subgraphs;
 	  for (slp_instance instance : BB_VINFO_SLP_INSTANCES (bb_vinfo))
@@ -10662,12 +10785,23 @@ vect_slp_region (vec<basic_block> bbs, vec<data_reference_p> datarefs,
 	      if (instance->subgraph_entries.is_empty ())
 		continue;
 
+	      /* We cannot ascribe shared costs of partial setup to any one
+		 subgraph, but we can try to split them fairly between
+		 subgraphs.  */
+	      int per_subgraph_control_cost = control_cost_per_subgraph_q;
+	      if (control_cost_per_subgraph_r)
+		{
+		  control_cost_per_subgraph_r--;
+		  per_subgraph_control_cost++;
+		}
+
 	      dump_user_location_t saved_vect_location = vect_location;
 	      vect_location = instance->location ();
 	      if (!unlimited_cost_model (NULL)
 		  && !param_vect_allow_possibly_not_worthwhile_vectorizations
-		  && !vect_bb_vectorization_profitable_p
-			(bb_vinfo, instance->subgraph_entries, orig_loop))
+		  && !vect_bb_vectorization_profitable_p (
+		    bb_vinfo, instance->subgraph_entries, orig_loop,
+		    per_subgraph_control_cost))
 		{
 		  if (dump_enabled_p ())
 		    dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
@@ -10770,6 +10904,9 @@ vect_slp_region (vec<basic_block> bbs, vec<data_reference_p> datarefs,
 	      bb_vinfo->insert_seq_on_entry (NULL,
 					     bb_vinfo->inv_pattern_def_seq);
 	    }
+
+	  if (bb_vinfo->partial_vector_style != vect_partial_vectors_none)
+	    vect_set_bb_slp_controls (bb_vinfo);
 	}
       else
 	{

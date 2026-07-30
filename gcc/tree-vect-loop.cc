@@ -901,14 +901,14 @@ cse_and_gimplify_to_preheader (loop_vec_info loop_vinfo, tree expr)
 }
 
 /* Return true if we can use CMP_TYPE as the comparison type to produce
-   all masks required to mask LOOP_VINFO.  */
+   all masks required to mask VINFO.  */
 
 static bool
-can_produce_all_loop_masks_p (loop_vec_info loop_vinfo, tree cmp_type)
+can_produce_all_masks_p (vec_info *vinfo, tree cmp_type)
 {
   rgroup_controls *rgm;
   unsigned int i;
-  FOR_EACH_VEC_ELT (LOOP_VINFO_MASKS (loop_vinfo).rgc_vec, i, rgm)
+  FOR_EACH_VEC_ELT (vinfo->masks.rgc_vec, i, rgm)
     if (rgm->type != NULL_TREE
 	&& !direct_internal_fn_supported_p (IFN_WHILE_ULT,
 					    cmp_type, rgm->type,
@@ -918,15 +918,15 @@ can_produce_all_loop_masks_p (loop_vec_info loop_vinfo, tree cmp_type)
 }
 
 /* Calculate the maximum number of scalars per iteration for every
-   rgroup in LOOP_VINFO.  */
+   rgroup in VINFO.  */
 
 static unsigned int
-vect_get_max_nscalars_per_iter (loop_vec_info loop_vinfo)
+vect_get_max_nscalars_per_iter (vec_info *vinfo)
 {
   unsigned int res = 1;
   unsigned int i;
   rgroup_controls *rgm;
-  FOR_EACH_VEC_ELT (LOOP_VINFO_MASKS (loop_vinfo).rgc_vec, i, rgm)
+  FOR_EACH_VEC_ELT (vinfo->masks.rgc_vec, i, rgm)
     res = MAX (res, rgm->max_nscalars_per_iter);
   return res;
 }
@@ -999,62 +999,138 @@ vect_need_peeling_or_partial_vectors_p (loop_vec_info loop_vinfo)
   return true;
 }
 
-/* Each statement in LOOP_VINFO can be masked where necessary.  Check
-   whether we can actually generate the masks required.  Return true if so,
-   storing the type of the scalar IV in LOOP_VINFO_RGROUP_COMPARE_TYPE.  */
-
-static bool
-vect_verify_full_masking (loop_vec_info loop_vinfo)
+/* Given some rgroup CONTROLS used for basic block SLP vectorization,
+   calculate the minimum precision necessary to represent the maximum
+   partial vector tail size.  */
+static unsigned int
+vect_min_prec_for_slp (vec<rgroup_controls> *controls)
 {
+  unsigned int i, max_tail_size = 1;
+  rgroup_controls *rgc;
+
+  FOR_EACH_VEC_ELT (*controls, i, rgc)
+    {
+      if (!rgc->type)
+	continue;
+      gcc_assert (rgc->factor == 1);
+      max_tail_size = MAX (max_tail_size, rgc->max_nscalars_per_iter);
+    }
+
+  return wi::min_precision (max_tail_size, UNSIGNED);
+}
+
+/* Each statement in a loop or basic block SLP vectorization region represented
+   by VINFO can be masked where necessary.  Check whether we can actually
+   generate the masks required.  Return true if so, storing the type of the
+   scalar IV and the type that IV should be converted to for comparison purposes
+   in VINFO.  For BB SLP vectorization, both types are the same and are used to
+   build constant bounds for WHILE_ULT stmts.  */
+bool
+vect_verify_full_masking (vec_info *vinfo)
+{
+  loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (vinfo);
+  bb_vec_info bb_vinfo = dyn_cast<bb_vec_info> (vinfo);
   unsigned int min_ni_width;
 
   /* Use a normal loop if there are no statements that need masking.
      This only happens in rare degenerate cases: it means that the loop
      has no loads, no stores, and no live-out values.  */
-  if (LOOP_VINFO_MASKS (loop_vinfo).is_empty ())
+  if (vinfo->masks.is_empty ())
     return false;
 
   /* Produce the rgroup controls.  */
-  for (auto mask : LOOP_VINFO_MASKS (loop_vinfo).mask_set)
+  for (auto mask : vinfo->masks.mask_set)
     {
-      vec_masks *masks = &LOOP_VINFO_MASKS (loop_vinfo);
+      vec_masks *masks = &vinfo->masks;
       tree vectype = mask.first;
-      unsigned nvectors = mask.second;
+      tree mask_type = truth_type_for (vectype);
+      unsigned int nvectors_or_tail_size = mask.second;
+      poly_uint64 nunits = TYPE_VECTOR_SUBPARTS (vectype);
 
-      if (masks->rgc_vec.length () < nvectors)
-	masks->rgc_vec.safe_grow_cleared (nvectors, true);
-      rgroup_controls *rgm = &(*masks).rgc_vec[nvectors - 1];
       /* The number of scalars per iteration and the number of vectors are
 	 both compile-time constants.  */
-      unsigned int nscalars_per_iter
-	  = exact_div (nvectors * TYPE_VECTOR_SUBPARTS (vectype),
-		       LOOP_VINFO_VECT_FACTOR (loop_vinfo)).to_constant ();
+      unsigned int nscalars_per_iter, key;
+      if (loop_vinfo)
+	{
+	  unsigned int nvectors = nvectors_or_tail_size;
 
-      if (rgm->max_nscalars_per_iter < nscalars_per_iter)
+	  /* With VNx16QI, the rgroup operates on nV * 16 / VF values from
+	     each scalar iteration; with VNx4SI, it instead operates on
+	     nV * 4 / VF values.  Calculate a value of nS suitable for both
+	     cases.  */
+	  nscalars_per_iter
+	    = exact_div (nvectors * nunits, vinfo->vectorization_factor)
+		.to_constant ();
+	  key = nvectors;
+	}
+      else
+	{
+	  unsigned int tail_size = nvectors_or_tail_size;
+
+	  /* Ensure that integer mode masks do not collide with vector mode
+	     masks because they have different criteria for being sharable.  */
+	  if (SCALAR_INT_MODE_P (TYPE_MODE (mask_type)))
+	    key = (tail_size * 2) - 1;
+	  else
+	    /* With VNx16QI, the rgroup operates on GS1 * max(4,16) / 16
+	       values; with VNx4SI, it instead operates on GS2 * max(4,16) / 4
+	       values. Use the same mask for both cases (e.g., key is 24 for
+	       VNx16QI with tail_size 12, but also for VNx4SI with tail_size
+	       3).  */
+	    key = exact_div (tail_size * vinfo->masks.max_nunits, nunits)
+		    .to_constant ()
+		  * 2;
+
+	  nscalars_per_iter = tail_size;
+	}
+
+      if (masks->rgc_vec.length () < key)
+	masks->rgc_vec.safe_grow_cleared (key, true);
+      rgroup_controls *rgm = &(*masks).rgc_vec[key - 1];
+
+      /* In general, a mask produced for nS values with a vector type that has
+	 nL lanes can be reinterpreted as a mask for nS/2 values with a vector
+	 type that has nL/2 lanes, so plan to build a mask of a type suitable
+	 for the vector type that is used to operate on the highest nS.  That
+	 does not apply to collisions between integer mode masks for the same
+	 tail length, where we instead plan to build a mask with most subparts.
+       */
+      if (!rgm->type || rgm->max_nscalars_per_iter < nscalars_per_iter
+	  || (rgm->max_nscalars_per_iter == nscalars_per_iter
+	      && known_lt (TYPE_VECTOR_SUBPARTS (rgm->type),
+			   TYPE_VECTOR_SUBPARTS (mask_type))))
 	{
 	  rgm->max_nscalars_per_iter = nscalars_per_iter;
-	  rgm->type = truth_type_for (vectype);
+	  rgm->type = mask_type;
 	  rgm->factor = 1;
 	}
     }
 
-  unsigned int max_nscalars_per_iter
-    = vect_get_max_nscalars_per_iter (loop_vinfo);
+  unsigned int max_nscalars_per_iter = vect_get_max_nscalars_per_iter (vinfo);
 
   /* Work out how many bits we need to represent the limit.  */
-  min_ni_width
-    = vect_min_prec_for_max_niters (loop_vinfo, max_nscalars_per_iter);
+  if (loop_vinfo)
+    min_ni_width
+      = vect_min_prec_for_max_niters (loop_vinfo, max_nscalars_per_iter);
+  else
+    min_ni_width = vect_min_prec_for_slp (&bb_vinfo->masks.rgc_vec);
 
   /* Find a scalar mode for which WHILE_ULT is supported.  */
   opt_scalar_int_mode cmp_mode_iter;
   tree cmp_type = NULL_TREE;
   tree iv_type = NULL_TREE;
-  widest_int iv_limit = vect_iv_limit_for_partial_vectors (loop_vinfo);
-  unsigned int iv_precision = UINT_MAX;
+  unsigned int iv_precision;
+  if (loop_vinfo)
+    {
+      widest_int iv_limit = vect_iv_limit_for_partial_vectors (loop_vinfo);
+      iv_precision = UINT_MAX;
 
-  if (iv_limit != -1)
-    iv_precision = wi::min_precision (iv_limit * max_nscalars_per_iter,
-				      UNSIGNED);
+      if (iv_limit != -1)
+	iv_precision
+	  = wi::min_precision (iv_limit * max_nscalars_per_iter, UNSIGNED);
+    }
+  else
+    iv_precision = min_ni_width;
 
   FOR_EACH_MODE_IN_CLASS (cmp_mode_iter, MODE_INT)
     {
@@ -1064,7 +1140,7 @@ vect_verify_full_masking (loop_vec_info loop_vinfo)
 	{
 	  tree this_type = build_nonstandard_integer_type (cmp_bits, true);
 	  if (this_type
-	      && can_produce_all_loop_masks_p (loop_vinfo, this_type))
+	      && can_produce_all_masks_p (vinfo, this_type))
 	    {
 	      /* Although we could stop as soon as we find a valid mode,
 		 there are at least two reasons why that's not always the
@@ -1101,13 +1177,13 @@ vect_verify_full_masking (loop_vec_info loop_vinfo)
 
   if (!cmp_type)
     {
-      LOOP_VINFO_MASKS (loop_vinfo).rgc_vec.release ();
+      vinfo->masks.rgc_vec.release ();
       return false;
     }
 
-  LOOP_VINFO_RGROUP_COMPARE_TYPE (loop_vinfo) = cmp_type;
-  LOOP_VINFO_RGROUP_IV_TYPE (loop_vinfo) = iv_type;
-  LOOP_VINFO_PARTIAL_VECTORS_STYLE (loop_vinfo) = vect_partial_vectors_while_ult;
+  vinfo->rgroup_compare_type = cmp_type;
+  vinfo->rgroup_iv_type = iv_type;
+  vinfo->partial_vector_style = vect_partial_vectors_while_ult;
   return true;
 }
 
@@ -2814,6 +2890,7 @@ again:
   loop_vinfo->vector_costs = nullptr;
   /* Reset accumulated rgroup information.  */
   LOOP_VINFO_MASKS (loop_vinfo).mask_set.empty ();
+  LOOP_VINFO_MASKS (loop_vinfo).max_nunits = 0;
   release_vec_loop_controls (&LOOP_VINFO_MASKS (loop_vinfo).rgc_vec);
   release_vec_loop_controls (&LOOP_VINFO_LENS (loop_vinfo));
   /* Reset assorted flags.  */
@@ -10725,14 +10802,50 @@ vect_record_mask (vec_info *vinfo, unsigned int nvectors, tree vectype,
   gcc_assert (nvectors != 0);
   vec_masks *masks = &vinfo->masks;
   loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (vinfo);
+  unsigned int nvectors_or_tail_size;
 
-  if (loop_vinfo && scalar_mask)
+  if (loop_vinfo)
     {
-      scalar_cond_masked_key cond (scalar_mask, nvectors);
-      loop_vinfo->scalar_cond_masked_set.add (cond);
+      nvectors_or_tail_size = nvectors;
+      if (scalar_mask)
+	{
+	  scalar_cond_masked_key cond (scalar_mask, nvectors);
+	  loop_vinfo->scalar_cond_masked_set.add (cond);
+	}
+    }
+  else
+    {
+      poly_uint64 nunits = TYPE_VECTOR_SUBPARTS (vectype);
+      unsigned int tail_size = group_size;
+
+      /* Vector-length agnostic types do not have a known length but that
+	 does not matter because we do not use them for SLP regions that need
+	 a sequence of more than one vector.  */
+      if (nvectors > 1)
+	{
+	  unsigned int const_nunits = nunits.to_constant ();
+	  tail_size = ((group_size - 1) % const_nunits) + 1;
+	}
+      else
+	{
+	  gcc_assert (known_le (poly_uint64 (tail_size), nunits));
+	}
+
+      /* Only the tail vector in the sequence potentially needs a special mask,
+	 and only then if some of its lanes are inactive.  */
+      if (known_eq (tail_size, nunits))
+	return;
+
+      nvectors_or_tail_size = tail_size;
+
+      /* Keep track of the highest number of subparts, so we can scale the SLP
+	 tail size by that value to determine when mask requirements for
+	 different tail sizes can be satisfied by a common mask.  */
+      if (known_gt (nunits, masks->max_nunits))
+	masks->max_nunits = nunits;
     }
 
-  masks->mask_set.add (std::make_pair (vectype, nvectors));
+  masks->mask_set.add (std::make_pair (vectype, nvectors_or_tail_size));
 }
 
 /* Given a complete set of masks for the loop or SLP region represented by
@@ -10750,12 +10863,64 @@ vect_get_mask (vec_info *vinfo, gimple_stmt_iterator *gsi,
 	       unsigned int group_size)
 {
   gcc_assert (!is_a <bb_vec_info> (vinfo) || group_size != 0);
-  vec_masks *masks = &LOOP_VINFO_MASKS (vinfo);
+  gcc_assert (nvectors != 0);
+  gcc_assert (index < nvectors);
+
+  vec_masks *masks = &vinfo->masks;
+  loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (vinfo);
+  poly_uint64 nunits = TYPE_VECTOR_SUBPARTS (vectype);
+  unsigned int tail_size = group_size;
+
+  if (!loop_vinfo)
+    {
+      /* Only the tail vector in the sequence potentially needs a special mask,
+	 because it could be partial.  */
+      if (index < nvectors - 1)
+	return build_minus_one_cst (truth_type_for (vectype));
+
+      /* Vector-length agnostic types do not have a known length but that does
+	 not matter because we do not use them for SLP regions that need a
+	 sequence of more than one vector.  */
+      if (nvectors > 1)
+	{
+	  unsigned int const_nunits = nunits.to_constant ();
+	  tail_size = ((group_size - 1) % const_nunits) + 1;
+	}
+
+      /* The tail vector in the sequence only needs a special mask if some of
+	 its lanes are inactive.  */
+      if (known_eq (tail_size, nunits))
+	return build_minus_one_cst (truth_type_for (vectype));
+    }
 
   if (vinfo->partial_vector_style == vect_partial_vectors_while_ult)
     {
-      rgroup_controls *rgm = &(masks->rgc_vec)[nvectors - 1];
+      unsigned int key;
+      tree req_mask_type = truth_type_for (vectype);
+
+      if (loop_vinfo)
+	key = nvectors;
+      else
+	{
+	  /* Ensure that integer mode masks do not collide with vector mode
+	     masks because they have different criteria for being sharable.  */
+	  if (SCALAR_INT_MODE_P (TYPE_MODE (req_mask_type)))
+	    key = (tail_size * 2) - 1;
+	  else
+	    key = exact_div (tail_size * vinfo->masks.max_nunits, nunits)
+		    .to_constant ()
+		  * 2;
+
+	  nvectors = 1;
+	  index = 0;
+	}
+
+      gcc_assert (key != 0);
+      rgroup_controls *rgm = &(masks->rgc_vec)[key - 1];
       tree mask_type = rgm->type;
+
+      gcc_checking_assert (GET_MODE_CLASS (TYPE_MODE (mask_type))
+			   == GET_MODE_CLASS (TYPE_MODE (req_mask_type)));
 
       /* Populate the rgroup's mask array, if this is the first time we've
 	 used it.  */
@@ -10764,7 +10929,9 @@ vect_get_mask (vec_info *vinfo, gimple_stmt_iterator *gsi,
 	  rgm->controls.safe_grow_cleared (nvectors, true);
 	  for (unsigned int i = 0; i < nvectors; ++i)
 	    {
-	      tree mask = make_temp_ssa_name (mask_type, NULL, "loop_mask");
+	      tree mask
+		= make_temp_ssa_name (mask_type, NULL,
+				      loop_vinfo ? "loop_mask" : "slp_mask");
 	      /* Provide a dummy definition until the real one is available.  */
 	      SSA_NAME_DEF_STMT (mask) = gimple_build_nop ();
 	      rgm->controls[i] = mask;
@@ -10815,7 +10982,9 @@ vect_get_mask (vec_info *vinfo, gimple_stmt_iterator *gsi,
 	  rgm->controls.safe_grow_cleared (nvectors, true);
 	  for (unsigned int i = 0; i < nvectors; ++i)
 	    {
-	      tree mask = make_temp_ssa_name (rgm->type, NULL, "loop_mask");
+	      tree mask
+		= make_temp_ssa_name (rgm->type, NULL,
+				      loop_vinfo ? "loop_mask" : "slp_mask");
 	      /* Provide a dummy definition until the real one is available.  */
 	      SSA_NAME_DEF_STMT (mask) = gimple_build_nop ();
 	      rgm->controls[i] = mask;
