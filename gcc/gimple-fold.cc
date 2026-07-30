@@ -11809,7 +11809,13 @@ gimple_build_vector_from_val (gimple_stmt_iterator *gsi,
    BUILDER must not have a stepped encoding on entry.  This is because
    the function is not geared up to handle the arithmetic that would
    be needed in the variable case, and any code building a vector that
-   is known to be constant should use BUILDER->build () directly.  */
+   is known to be constant should use BUILDER->build () directly.
+
+   If at least one element is non-constant and the type associated with BUILDER
+   is a variable-length vector type then the encoding used by BUILDER must have
+   two elements per pattern; the second (repeating) element of each pattern
+   must be constant zero, as must the first if it falls outside the minimum
+   vector length.  */
 
 tree
 gimple_build_vector (gimple_stmt_iterator *gsi,
@@ -11823,7 +11829,30 @@ gimple_build_vector (gimple_stmt_iterator *gsi,
       {
 	gimple_seq seq = NULL;
 	tree type = builder->type ();
-	unsigned int nelts = TYPE_VECTOR_SUBPARTS (type).to_constant ();
+	unsigned int min_nelts
+	  = constant_lower_bound (TYPE_VECTOR_SUBPARTS (type));
+
+	/* All vector builders produce an infinitely repeating sequence; we only
+	   care about truncation of that sequence if the vector type has a
+	   variable length.  */
+	unsigned HOST_WIDE_INT nelts;
+	if (!TYPE_VECTOR_SUBPARTS (type).is_constant (&nelts))
+	  {
+	    /* Initial elements outside the minimum vector length must be
+	       constant zero because that is the only implicit value that a
+	       CONSTRUCTOR node can have.  */
+	    for (i = min_nelts; i < builder->npatterns (); ++i)
+	      gcc_assert (zerop ((*builder)[i]));
+
+	    /* The builder must also produce an infinitely repeating tail of
+	       constant zeros.  */
+	    gcc_assert (builder->nelts_per_pattern () == 2);
+	    for (i = builder->npatterns (); i < encoded_nelts; ++i)
+	      gcc_assert (zerop ((*builder)[i]));
+
+	    nelts = min_nelts;
+	  }
+
 	vec<constructor_elt, va_gc> *v;
 	vec_alloc (v, nelts);
 	for (i = 0; i < nelts; ++i)

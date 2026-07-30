@@ -9107,7 +9107,9 @@ vect_scalar_ops_slice_hash::equal (const value_type &s1,
 
 /* Like vect_get_num_copies but N copies of the vector might have
    excess elements in the last vector.  Stores the number of excess
-   elements in the last vector in *EXCESS_ELTS.
+   elements in the last vector in *EXCESS_ELTS.  For BB SLP with a
+   variable-length vector type, use the minimum vector length to
+   calculate the minimum number of excess elements.
    Returns false if *NVECTORS or *EXCESS_ELTS cannot be computed.  */
 
 bool
@@ -9115,23 +9117,35 @@ vect_get_num_copies_for_invariant (vec_info *vinfo, slp_tree node,
 				   unsigned *nvectors,
 				   unsigned *excess_elts)
 {
-  poly_uint64 vf;
+  tree vectype = SLP_TREE_VECTYPE (node);
+  poly_uint64 nunits = TYPE_VECTOR_SUBPARTS (vectype);
+  poly_uint64 nelts;
 
   if (loop_vec_info loop_vinfo = dyn_cast <loop_vec_info> (vinfo))
-    vf = LOOP_VINFO_VECT_FACTOR (loop_vinfo);
+    nelts = LOOP_VINFO_VECT_FACTOR (loop_vinfo) * SLP_TREE_LANES (node);
   else
-    vf = 1;
-  vf *= SLP_TREE_LANES (node);
-
-  tree vectype = SLP_TREE_VECTYPE (node);
-  uint64_t rem;
-  if (can_div_away_from_zero_p (vf, TYPE_VECTOR_SUBPARTS (vectype),
-				nvectors)
-      && (TYPE_VECTOR_SUBPARTS (vectype) * *nvectors - vf) .is_constant (&rem))
     {
-      *excess_elts = rem;
-      return true;
+      unsigned int group_size = SLP_TREE_LANES (node);
+      if (!nunits.is_constant () && known_le (group_size, nunits))
+	{
+	  *nvectors = 1;
+	  *excess_elts = constant_lower_bound (nunits) - group_size;
+	  return true;
+	}
+      nelts = group_size;
     }
+
+  if (can_div_away_from_zero_p (nelts, nunits, nvectors))
+    {
+      poly_uint64 excess = (nunits * *nvectors) - nelts;
+      uint64_t const_excess;
+      if (excess.is_constant (&const_excess))
+	{
+	  *excess_elts = const_excess;
+	  return true;
+	}
+    }
+
   return false;
 }
 
@@ -11121,10 +11135,10 @@ vect_create_constant_vectors (vec_info *vinfo, slp_tree op_node)
 {
   unsigned HOST_WIDE_INT nunits;
   tree vec_cst;
-  unsigned j, number_of_places_left_in_vector;
+  unsigned j, number_of_places_in_vector, number_of_places_left_in_vector;
   tree vector_type;
   tree vop;
-  int group_size = op_node->ops.length ();
+  unsigned int group_size = op_node->ops.length ();
   unsigned int vec_num, i;
   unsigned number_of_copies = 1;
   bool constant_p;
@@ -11158,21 +11172,48 @@ vect_create_constant_vectors (vec_info *vinfo, slp_tree op_node)
      (s1, s2, ..., s8).  We will create two vectors {s1, s2, s3, s4} and
      {s5, s6, s7, s8}.  */
 
-  /* When using duplicate_and_interleave, we just need one element for
-     each scalar statement.  */
-  if (!TYPE_VECTOR_SUBPARTS (vector_type).is_constant (&nunits))
-    nunits = group_size;
+  unsigned int npatterns, nelts_per_pattern = 1;
+  poly_uint64 type_nunits = TYPE_VECTOR_SUBPARTS (vector_type);
+  if (is_a <bb_vec_info> (vinfo))
+    {
+      /* We don't use duplicate_and_interleave for basic block vectorization.
+	 If the vector length is unknown then we need two elements per pattern
+	 to encode an infinite-length tail of constant zeros.  */
+      if (!type_nunits.is_constant (&nunits))
+	{
+	  nunits = constant_lower_bound (type_nunits);
+	  nelts_per_pattern = 2;
+	}
 
-  number_of_copies = (nunits * number_of_vectors - excess_elts) / group_size;
+      npatterns = nunits;
+    }
+  else
+    {
+      /* When using duplicate_and_interleave, we just need one element for
+	 each scalar statement.  */
+      if (!type_nunits.is_constant (&nunits))
+	nunits = group_size;
+
+      npatterns = nunits;
+    }
+
+  number_of_copies = ((nunits * number_of_vectors) - excess_elts) / group_size;
 
   constant_p = true;
   tree uniform_elt = NULL_TREE;
-  tree_vector_builder elts (vector_type, nunits, 1);
-  elts.quick_grow (nunits);
-  /* Zero-pad the last vector if necessary.  */
-  number_of_places_left_in_vector = nunits - excess_elts;
-  for (i = nunits; i > number_of_places_left_in_vector; --i)
-    elts[i-1] = build_zero_cst (TREE_TYPE (vector_type));
+  tree_vector_builder elts (vector_type, npatterns, nelts_per_pattern);
+  elts.quick_grow (elts.encoded_nelts ());
+
+  number_of_places_in_vector = nunits - excess_elts;
+  number_of_places_left_in_vector = number_of_places_in_vector;
+
+  if (!is_a <bb_vec_info> (vinfo))
+    {
+      /* Zero-pad the last vector if necessary.  */
+      for (i = nunits; i > number_of_places_left_in_vector; --i)
+	elts[i - 1] = build_zero_cst (TREE_TYPE (vector_type));
+    }
+
   stmt_vec_info insert_after = NULL;
   for (j = 0; j < number_of_copies; j++)
     {
@@ -11256,10 +11297,18 @@ vect_create_constant_vectors (vec_info *vinfo, slp_tree op_node)
 
           if (number_of_places_left_in_vector == 0)
             {
-	      auto type_nunits = TYPE_VECTOR_SUBPARTS (vector_type);
 	      if (uniform_elt)
 		vec_cst = gimple_build_vector_from_val (&ctor_seq, vector_type,
 							elts[0]);
+	      else if (is_a <bb_vec_info> (vinfo))
+		{
+		  unsigned int encoded_nelts = elts.encoded_nelts ();
+		  tree zero_val = build_zero_cst (TREE_TYPE (vector_type));
+		  for (unsigned int k = number_of_places_in_vector;
+		       k < encoded_nelts; ++k)
+		    elts[k] = zero_val;
+		  vec_cst = gimple_build_vector (&ctor_seq, &elts);
+		}
 	      else if (constant_p
 		       ? multiple_p (type_nunits, nunits)
 		       : known_eq (type_nunits, nunits))
@@ -11307,12 +11356,13 @@ vect_create_constant_vectors (vec_info *vinfo, slp_tree op_node)
 		}
 	      voprnds.quick_push (vec_cst);
 	      insert_after = NULL;
-              number_of_places_left_in_vector = nunits;
+	      number_of_places_in_vector = nunits;
+	      number_of_places_left_in_vector = nunits;
 	      constant_p = true;
-	      elts.new_vector (vector_type, nunits, 1);
-	      elts.quick_grow (nunits);
-            }
-        }
+	      elts.new_vector (vector_type, npatterns, nelts_per_pattern);
+	      elts.quick_grow (elts.encoded_nelts ());
+	    }
+	}
     }
 
   gcc_assert (number_of_places_left_in_vector == nunits);
