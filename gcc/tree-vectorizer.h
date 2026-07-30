@@ -2396,17 +2396,26 @@ vect_get_num_vectors (poly_uint64 nunits, tree vectype)
 inline unsigned int
 vect_get_num_copies (vec_info *vinfo, slp_tree node)
 {
-  poly_uint64 vf;
+  tree vectype = SLP_TREE_VECTYPE (node);
+  unsigned int group_size = SLP_TREE_LANES (node);
 
   if (loop_vec_info loop_vinfo = dyn_cast <loop_vec_info> (vinfo))
-    vf = LOOP_VINFO_VECT_FACTOR (loop_vinfo);
+    {
+      poly_uint64 vf = LOOP_VINFO_VECT_FACTOR (loop_vinfo);
+      return vect_get_num_vectors (vf * group_size, vectype);
+    }
   else
-    vf = 1;
-
-  vf *= SLP_TREE_LANES (node);
-  tree vectype = SLP_TREE_VECTYPE (node);
-
-  return vect_get_num_vectors (vf, vectype);
+    {
+      /* The group size is not necessarily an integral multiple of the number
+	 of subparts in the vector type if doing BB SLP vectorization with
+	 predicated tails.  */
+      poly_uint64 nunits = TYPE_VECTOR_SUBPARTS (vectype);
+      unsigned int nvectors;
+      if (can_div_away_from_zero_p (poly_uint64 (group_size), nunits,
+				    &nvectors))
+	return nvectors;
+      gcc_unreachable ();
+    }
 }
 
 /* Return the vectorization factor that should be used for costing

@@ -2494,6 +2494,12 @@ start_over:
   if (!ok)
     return ok;
 
+  /* Clear the chosen partial vector style if the loop does not use partial
+     vectors.  This prevents production of SSA names for lengths or masks that
+     are not subsequently defined.  */
+  if (!LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo))
+    LOOP_VINFO_PARTIAL_VECTORS_STYLE (loop_vinfo) = vect_partial_vectors_none;
+
   /* If we're vectorizing a loop that uses length "controls" and
      can iterate more than once, we apply decrementing IV approach
      in loop control.  */
