@@ -470,7 +470,12 @@ vec_info::vec_info (vec_info::vec_kind kind_in, vec_info_shared *shared_)
     stmt_vec_info_ro (false),
     bbs (NULL),
     nbbs (0),
-    inv_pattern_def_seq (NULL)
+    inv_pattern_def_seq (NULL),
+    vectorization_factor (1),
+    rgroup_compare_type (NULL_TREE),
+    rgroup_iv_type (NULL_TREE),
+    partial_vector_style (vect_partial_vectors_none),
+    partial_load_store_bias (0)
 {
   stmt_vec_infos.create (50);
 }
@@ -481,6 +486,9 @@ vec_info::~vec_info ()
     vect_free_slp_instance (instance);
 
   free_stmt_vec_infos ();
+
+  release_vec_loop_controls (&masks.rgc_vec);
+  release_vec_loop_controls (&lens);
 }
 
 vec_info_shared::vec_info_shared ()

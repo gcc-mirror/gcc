@@ -750,7 +750,6 @@ _loop_vec_info::_loop_vec_info (class loop *loop_in, vec_info_shared *shared,
     scalar_costs (nullptr),
     th (0),
     versioning_threshold (0),
-    vectorization_factor (0),
     main_loop_edge (nullptr),
     skip_main_loop_edge (nullptr),
     skip_this_loop_edge (nullptr),
@@ -759,9 +758,7 @@ _loop_vec_info::_loop_vec_info (class loop *loop_in, vec_info_shared *shared,
     max_vectorization_factor (0),
     mask_skip_niters (NULL_TREE),
     mask_skip_niters_pfa_offset (NULL_TREE),
-    rgroup_compare_type (NULL_TREE),
     simd_if_cond (NULL_TREE),
-    partial_vector_style (vect_partial_vectors_none),
     unaligned_dr (NULL),
     peeling_for_alignment (0),
     ptr_mask (0),
@@ -777,7 +774,6 @@ _loop_vec_info::_loop_vec_info (class loop *loop_in, vec_info_shared *shared,
     using_decrementing_iv_p (false),
     using_select_vl_p (false),
     allow_mutual_alignment (false),
-    partial_load_store_bias (0),
     peeling_for_gaps (false),
     peeling_for_niter (false),
     early_breaks (false),
@@ -863,8 +859,6 @@ _loop_vec_info::~_loop_vec_info ()
 {
   free (bbs);
 
-  release_vec_loop_controls (&masks.rgc_vec);
-  release_vec_loop_controls (&lens);
   delete ivexpr_map;
   delete scan_map;
   delete scalar_costs;
@@ -1023,7 +1017,7 @@ vect_verify_full_masking (loop_vec_info loop_vinfo)
   /* Produce the rgroup controls.  */
   for (auto mask : LOOP_VINFO_MASKS (loop_vinfo).mask_set)
     {
-      vec_loop_masks *masks = &LOOP_VINFO_MASKS (loop_vinfo);
+      vec_masks *masks = &LOOP_VINFO_MASKS (loop_vinfo);
       tree vectype = mask.first;
       unsigned nvectors = mask.second;
 
@@ -1164,7 +1158,7 @@ vect_verify_full_masking_avx512 (loop_vec_info loop_vinfo)
   /* Produce the rgroup controls.  */
   for (auto const &mask : LOOP_VINFO_MASKS (loop_vinfo).mask_set)
     {
-      vec_loop_masks *masks = &LOOP_VINFO_MASKS (loop_vinfo);
+      vec_masks *masks = &LOOP_VINFO_MASKS (loop_vinfo);
       tree vectype = mask.first;
       unsigned nvectors = mask.second;
 
@@ -4327,7 +4321,7 @@ vect_estimate_min_profitable_iters (loop_vec_info loop_vinfo,
 	 out of mask registers for example.  */
 
       /* ???  We are also failing to account for smaller vector masks
-	 we generate by splitting larger masks in vect_get_loop_mask.  */
+	 we generate by splitting larger masks in vect_get_mask.  */
 
       /* In the worst case, we need to generate each mask in the prologue
 	 and in the loop body.  We need one splat per group and one
@@ -6534,12 +6528,9 @@ get_masked_reduction_fn (internal_fn reduc_fn, tree vectype_in)
 static bool
 vectorize_fold_left_reduction (loop_vec_info loop_vinfo,
 			       stmt_vec_info stmt_info,
-			       gimple_stmt_iterator *gsi,
-			       slp_tree slp_node,
+			       gimple_stmt_iterator *gsi, slp_tree slp_node,
 			       code_helper code, internal_fn reduc_fn,
-			       int num_ops, tree vectype_in,
-			       int reduc_index, vec_loop_masks *masks,
-			       vec_loop_lens *lens)
+			       int num_ops, tree vectype_in, int reduc_index)
 {
   class loop *loop = LOOP_VINFO_LOOP (loop_vinfo);
   tree vectype_out = SLP_TREE_VECTYPE (slp_node);
@@ -6620,8 +6611,8 @@ vectorize_fold_left_reduction (loop_vec_info loop_vinfo,
       tree bias = NULL_TREE;
       if (LOOP_VINFO_FULLY_MASKED_P (loop_vinfo))
 	{
-	  tree loop_mask = vect_get_loop_mask (loop_vinfo, gsi, masks,
-					       vec_num, vectype_in, i);
+	  tree loop_mask
+	    = vect_get_mask (loop_vinfo, gsi, vec_num, vectype_in, i);
 	  if (is_cond_op)
 	    mask = prepare_vec_mask (loop_vinfo, TREE_TYPE (loop_mask),
 				     loop_mask, vec_opmask[i], gsi);
@@ -6632,8 +6623,8 @@ vectorize_fold_left_reduction (loop_vec_info loop_vinfo,
 	mask = vec_opmask[i];
       if (LOOP_VINFO_FULLY_WITH_LENGTH_P (loop_vinfo))
 	{
-	  len = vect_get_loop_len (loop_vinfo, gsi, lens, vec_num, vectype_in,
-				   i, 1, false);
+	  len
+	    = vect_get_len (loop_vinfo, gsi, vec_num, vectype_in, i, 1, false);
 	  signed char biasval = LOOP_VINFO_PARTIAL_LOAD_STORE_BIAS (loop_vinfo);
 	  bias = build_int_cst (intQI_type_node, biasval);
 	  if (!is_cond_op)
@@ -6999,14 +6990,11 @@ vectorizable_lane_reducing (loop_vec_info loop_vinfo, stmt_vec_info stmt_info,
 	  internal_fn reduc_fn = VECT_REDUC_INFO_FN (reduc_info);
 	  internal_fn mask_reduc_fn
 	    = get_masked_reduction_fn (reduc_fn, vectype_in);
-	  vec_loop_masks *masks = &LOOP_VINFO_MASKS (loop_vinfo);
-	  vec_loop_lens *lens = &LOOP_VINFO_LENS (loop_vinfo);
 	  if (mask_reduc_fn == IFN_MASK_LEN_FOLD_LEFT_PLUS)
-	    vect_record_loop_len (loop_vinfo, lens, ncopies_for_cost,
-				  vectype_in, 1);
+	    vect_record_len (loop_vinfo, ncopies_for_cost, vectype_in, 1);
 	  else
-	    vect_record_loop_mask (loop_vinfo, masks, ncopies_for_cost,
-				   vectype_in, NULL);
+	    vect_record_mask (loop_vinfo, ncopies_for_cost, vectype_in,
+			      NULL_TREE);
 	}
     }
 
@@ -8006,13 +7994,10 @@ vectorizable_reduction (loop_vec_info loop_vinfo,
 	  internal_fn reduc_fn = VECT_REDUC_INFO_FN (reduc_info);
 	  internal_fn mask_reduc_fn
 	    = get_masked_reduction_fn (reduc_fn, vectype_in);
-	  vec_loop_masks *masks = &LOOP_VINFO_MASKS (loop_vinfo);
-	  vec_loop_lens *lens = &LOOP_VINFO_LENS (loop_vinfo);
 	  if (mask_reduc_fn == IFN_MASK_LEN_FOLD_LEFT_PLUS)
-	    vect_record_loop_len (loop_vinfo, lens, ncopies, vectype_in, 1);
+	    vect_record_len (loop_vinfo, ncopies, vectype_in, 1);
 	  else
-	    vect_record_loop_mask (loop_vinfo, masks, ncopies,
-				   vectype_in, NULL);
+	    vect_record_mask (loop_vinfo, ncopies, vectype_in, NULL_TREE);
 	}
     }
   return true;
@@ -8140,8 +8125,6 @@ vect_transform_reduction (loop_vec_info loop_vinfo,
 	&& internal_fn_mask_index ((internal_fn)code) != -1)
        ? (internal_fn)code : get_conditional_internal_fn (code, op.type));
 
-  vec_loop_masks *masks = &LOOP_VINFO_MASKS (loop_vinfo);
-  vec_loop_lens *lens = &LOOP_VINFO_LENS (loop_vinfo);
   bool mask_by_cond_expr = use_mask_by_cond_expr_p (code, cond_fn, vectype_in);
 
   /* Transform.  */
@@ -8173,10 +8156,10 @@ vect_transform_reduction (loop_vec_info loop_vinfo,
     {
       internal_fn reduc_fn = VECT_REDUC_INFO_FN (reduc_info);
       gcc_assert (code.is_tree_code () || cond_fn_p);
-      return vectorize_fold_left_reduction
-	  (loop_vinfo, stmt_info, gsi, slp_node,
-	   code, reduc_fn, op.num_ops, vectype_in,
-	   reduc_index, masks, lens);
+      return vectorize_fold_left_reduction (loop_vinfo, stmt_info, gsi,
+					    slp_node, code, reduc_fn,
+					    op.num_ops, vectype_in,
+					    reduc_index);
     }
 
   bool single_defuse_cycle = VECT_REDUC_INFO_FORCE_SINGLE_CYCLE (reduc_info);
@@ -8351,9 +8334,8 @@ vect_transform_reduction (loop_vec_info loop_vinfo,
 	  gcc_assert (!lane_reducing);
 
 	  auto_vec<tree> args (op.num_ops + (cond_fn_p ? 0 : 2));
-	  tree mask = vect_get_loop_mask (loop_vinfo, gsi, masks,
-					  vec_in_num, vectype_in,
-					  mask_index++);
+	  tree mask = vect_get_mask (loop_vinfo, gsi, vec_in_num, vectype_in,
+				     mask_index++);
 	  if (cond_fn_p)
 	    {
 	      gcc_assert (internal_fn_mask_index (internal_fn (code)) == 0);
@@ -8379,9 +8361,8 @@ vect_transform_reduction (loop_vec_info loop_vinfo,
 	{
 	  if (masked_loop_p && mask_by_cond_expr)
 	    {
-	      tree mask = vect_get_loop_mask (loop_vinfo, gsi, masks,
-					      vec_in_num, vectype_in,
-					      mask_index++);
+	      tree mask = vect_get_mask (loop_vinfo, gsi, vec_in_num,
+					 vectype_in, mask_index++);
 	      build_vect_cond_expr (code, vop, mask, gsi);
 	    }
 
@@ -10254,9 +10235,7 @@ vectorizable_live_operation_1 (loop_vec_info loop_vinfo, basic_block exit_bb,
       gcc_assert (SLP_TREE_LANES (slp_node) == 1);
       gimple_seq tem = NULL;
       gimple_stmt_iterator gsi = gsi_last (tem);
-      tree len = vect_get_loop_len (loop_vinfo, &gsi,
-				    &LOOP_VINFO_LENS (loop_vinfo),
-				    1, vectype, 0, 1, false);
+      tree len = vect_get_len (loop_vinfo, &gsi, 1, vectype, 0, 1, false);
       gimple_seq_add_seq (&stmts, tem);
 
       /* LAST_INDEX = LEN - 1.  */
@@ -10283,9 +10262,7 @@ vectorizable_live_operation_1 (loop_vec_info loop_vinfo, basic_block exit_bb,
       tree scalar_type = TREE_TYPE (vectype);
       gimple_seq tem = NULL;
       gimple_stmt_iterator gsi = gsi_last (tem);
-      tree mask = vect_get_loop_mask (loop_vinfo, &gsi,
-				      &LOOP_VINFO_MASKS (loop_vinfo),
-				      1, vectype, 0);
+      tree mask = vect_get_mask (loop_vinfo, &gsi, 1, vectype, 0);
       tree scalar_res;
       gimple_seq_add_seq (&stmts, tem);
 
@@ -10450,14 +10427,10 @@ vectorizable_live_operation (vec_info *vinfo, stmt_vec_info stmt_info,
 	    {
 	      if (direct_internal_fn_supported_p (IFN_EXTRACT_LAST_ACTIVE, vectype,
 						  OPTIMIZE_FOR_SPEED))
-		vect_record_loop_mask (loop_vinfo,
-				       &LOOP_VINFO_MASKS (loop_vinfo),
-				       1, vectype, NULL);
+		vect_record_mask (loop_vinfo, 1, vectype, NULL_TREE);
 	      else if (can_vec_extract_var_idx_p (
 			 TYPE_MODE (vectype), TYPE_MODE (TREE_TYPE (vectype))))
-		vect_record_loop_len (loop_vinfo,
-				      &LOOP_VINFO_LENS (loop_vinfo),
-				      1, vectype, 1);
+		vect_record_len (loop_vinfo, 1, vectype, 1);
 	      else
 		{
 		  if (dump_enabled_p ())
@@ -10724,18 +10697,23 @@ vect_double_mask_nunits (tree old_type, machine_mode new_mode)
   return build_truth_vector_type_for_mode (nunits, new_mode);
 }
 
-/* Record that a fully-masked version of LOOP_VINFO would need MASKS to
-   contain a sequence of NVECTORS masks that each control a vector of type
-   VECTYPE.  If SCALAR_MASK is nonnull, the fully-masked loop would AND
-   these vector masks with the vector version of SCALAR_MASK.  */
+/* Record that a fully-masked version of the loop or SLP region represented by
+   VINFO would need a sequence of NVECTORS masks that each control a
+   vector of type VECTYPE.  If SCALAR_MASK is nonnull and VINFO represents a
+   loop, the fully-masked loop would AND these vector masks with the vector
+   version of SCALAR_MASK.  If VINFO represents an SLP region then GROUP_SIZE
+   gives the total number of active lanes across the sequence.  */
 
 void
-vect_record_loop_mask (loop_vec_info loop_vinfo, vec_loop_masks *masks,
-		       unsigned int nvectors, tree vectype, tree scalar_mask)
+vect_record_mask (vec_info *vinfo, unsigned int nvectors, tree vectype,
+		  tree scalar_mask, unsigned int group_size)
 {
+  gcc_assert (!is_a <bb_vec_info> (vinfo) || group_size != 0);
   gcc_assert (nvectors != 0);
+  vec_masks *masks = &vinfo->masks;
+  loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (vinfo);
 
-  if (scalar_mask)
+  if (loop_vinfo && scalar_mask)
     {
       scalar_cond_masked_key cond (scalar_mask, nvectors);
       loop_vinfo->scalar_cond_masked_set.add (cond);
@@ -10744,20 +10722,24 @@ vect_record_loop_mask (loop_vec_info loop_vinfo, vec_loop_masks *masks,
   masks->mask_set.add (std::make_pair (vectype, nvectors));
 }
 
-/* Given a complete set of masks MASKS, extract mask number INDEX
-   for an rgroup that operates on NVECTORS vectors of type VECTYPE,
-   where 0 <= INDEX < NVECTORS.  Insert any set-up statements before GSI.
+/* Given a complete set of masks for the loop or SLP region represented by
+   VINFO, extract mask number INDEX for an rgroup that operates on NVECTORS
+   vectors of type VECTYPE, where 0 <= INDEX < NVECTORS.  Insert any set-up
+   statements before GSI.  If VINFO represents an SLP region then GROUP_SIZE
+   gives the total number of active lanes across the sequence.
 
-   See the comment above vec_loop_masks for more details about the mask
+   See the comment above vec_masks for more details about the mask
    arrangement.  */
 
 tree
-vect_get_loop_mask (loop_vec_info loop_vinfo,
-		    gimple_stmt_iterator *gsi, vec_loop_masks *masks,
-		    unsigned int nvectors, tree vectype, unsigned int index)
+vect_get_mask (vec_info *vinfo, gimple_stmt_iterator *gsi,
+	       unsigned int nvectors, tree vectype, unsigned int index,
+	       unsigned int group_size)
 {
-  if (LOOP_VINFO_PARTIAL_VECTORS_STYLE (loop_vinfo)
-      == vect_partial_vectors_while_ult)
+  gcc_assert (!is_a <bb_vec_info> (vinfo) || group_size != 0);
+  vec_masks *masks = &LOOP_VINFO_MASKS (vinfo);
+
+  if (vinfo->partial_vector_style == vect_partial_vectors_while_ult)
     {
       rgroup_controls *rgm = &(masks->rgc_vec)[nvectors - 1];
       tree mask_type = rgm->type;
@@ -10796,14 +10778,14 @@ vect_get_loop_mask (loop_vec_info loop_vinfo,
 	}
       return mask;
     }
-  else if (LOOP_VINFO_PARTIAL_VECTORS_STYLE (loop_vinfo)
-	   == vect_partial_vectors_avx512)
+  else if (vinfo->partial_vector_style == vect_partial_vectors_avx512)
     {
       /* The number of scalars per iteration and the number of vectors are
 	 both compile-time constants.  */
       unsigned int nscalars_per_iter
 	= exact_div (nvectors * TYPE_VECTOR_SUBPARTS (vectype),
-		     LOOP_VINFO_VECT_FACTOR (loop_vinfo)).to_constant ();
+		     vinfo->vectorization_factor)
+	    .to_constant ();
 
       rgroup_controls *rgm = &masks->rgc_vec[nscalars_per_iter - 1];
 
@@ -10864,16 +10846,20 @@ vect_get_loop_mask (loop_vec_info loop_vinfo,
     gcc_unreachable ();
 }
 
-/* Record that LOOP_VINFO would need LENS to contain a sequence of NVECTORS
-   lengths for controlling an operation on VECTYPE.  The operation splits
-   each element of VECTYPE into FACTOR separate subelements, measuring the
-   length as a number of these subelements.  */
+/* Record that the loop or SLP region represented by VINFO would need a sequence
+   of NVECTORS lengths for controlling an operation on VECTYPE.  The operation
+   splits each element of VECTYPE into FACTOR separate subelements, measuring
+   the length as a number of these subelements.  If VINFO represents an SLP
+   region then GROUP_SIZE gives the total number of active lanes across the
+   sequence.  */
 
 void
-vect_record_loop_len (loop_vec_info loop_vinfo, vec_loop_lens *lens,
-		      unsigned int nvectors, tree vectype, unsigned int factor)
+vect_record_len (vec_info *vinfo, unsigned int nvectors, tree vectype,
+		 unsigned int factor, unsigned int group_size)
 {
+  gcc_assert (!is_a <bb_vec_info> (vinfo) || group_size != 0);
   gcc_assert (nvectors != 0);
+  vec_lens *lens = &vinfo->lens;
   if (lens->length () < nvectors)
     lens->safe_grow_cleared (nvectors, true);
   rgroup_controls *rgl = &(*lens)[nvectors - 1];
@@ -10882,7 +10868,8 @@ vect_record_loop_len (loop_vec_info loop_vinfo, vec_loop_lens *lens,
      the number of vectors are both compile-time constants.  */
   unsigned int nscalars_per_iter
     = exact_div (nvectors * TYPE_VECTOR_SUBPARTS (vectype),
-		 LOOP_VINFO_VECT_FACTOR (loop_vinfo)).to_constant ();
+		 vinfo->vectorization_factor)
+	.to_constant ();
 
   if (rgl->max_nscalars_per_iter < nscalars_per_iter)
     {
@@ -10898,20 +10885,24 @@ vect_record_loop_len (loop_vec_info loop_vinfo, vec_loop_lens *lens,
     }
 }
 
-/* Given a complete set of lengths LENS, extract length number INDEX
-   for an rgroup that operates on NVECTORS vectors of type VECTYPE,
-   where 0 <= INDEX < NVECTORS.  Return a value that contains FACTOR
-   multiplied by the number of elements that should be processed.
-   Insert any set-up statements before GSI.  */
+/* Given a complete set of lengths for the loop or SLP region represented by
+   VINFO, extract length number INDEX for an rgroup that operates on NVECTORS
+   vectors of type VECTYPE, where 0 <= INDEX < NVECTORS.  Return a value that
+   contains FACTOR multiplied by the number of elements that should be
+   processed.  Insert any set-up statements before GSI.  If VINFO represents an
+   SLP region then GROUP_SIZE gives the total number of active lanes across the
+   sequence.  */
 
 tree
-vect_get_loop_len (loop_vec_info loop_vinfo, gimple_stmt_iterator *gsi,
-		   vec_loop_lens *lens, unsigned int nvectors, tree vectype,
-		   unsigned int index, unsigned int factor, bool adjusted)
+vect_get_len (vec_info *vinfo, gimple_stmt_iterator *gsi, unsigned int nvectors,
+	      tree vectype, unsigned int index, unsigned int factor,
+	      bool adjusted, unsigned int group_size)
 {
+  gcc_assert (!is_a <bb_vec_info> (vinfo) || group_size != 0);
+  vec_lens *lens = &vinfo->lens;
   rgroup_controls *rgl = &(*lens)[nvectors - 1];
   bool use_bias_adjusted_len =
-    LOOP_VINFO_PARTIAL_LOAD_STORE_BIAS (loop_vinfo) != 0;
+    vinfo->partial_load_store_bias != 0;
 
   /* Populate the rgroup's len array, if this is the first time we've
      used it.  */
@@ -10920,7 +10911,7 @@ vect_get_loop_len (loop_vec_info loop_vinfo, gimple_stmt_iterator *gsi,
       rgl->controls.safe_grow_cleared (nvectors, true);
       for (unsigned int i = 0; i < nvectors; ++i)
 	{
-	  tree len_type = LOOP_VINFO_RGROUP_COMPARE_TYPE (loop_vinfo);
+	  tree len_type = vinfo->rgroup_compare_type;
 	  gcc_assert (len_type != NULL_TREE);
 
 	  tree len = make_temp_ssa_name (len_type, NULL, "loop_len");
@@ -10955,7 +10946,7 @@ vect_get_loop_len (loop_vec_info loop_vinfo, gimple_stmt_iterator *gsi,
 	     are N times bigger than X's.  */
 	  gcc_assert (multiple_p (nunits1, nunits2));
 	  factor = exact_div (nunits1, nunits2).to_constant ();
-	  tree iv_type = LOOP_VINFO_RGROUP_IV_TYPE (loop_vinfo);
+	  tree iv_type = vinfo->rgroup_iv_type;
 	  gimple_seq seq = NULL;
 	  loop_len = gimple_build (&seq, EXACT_DIV_EXPR, iv_type, loop_len,
 				   build_int_cst (iv_type, factor));
@@ -10969,13 +10960,13 @@ vect_get_loop_len (loop_vec_info loop_vinfo, gimple_stmt_iterator *gsi,
 	 the number of vectors are both compile-time constants.  */
       unsigned int nscalars_per_iter
 	= exact_div (nvectors * TYPE_VECTOR_SUBPARTS (vectype),
-		     LOOP_VINFO_VECT_FACTOR (loop_vinfo)).to_constant ();
+		     vinfo->vectorization_factor).to_constant ();
       unsigned int rglvecsize = rgl->factor * rgl->max_nscalars_per_iter;
       unsigned int vecsize = nscalars_per_iter * factor;
       if (rglvecsize > vecsize)
 	{
 	  unsigned int fac = rglvecsize / vecsize;
-	  tree iv_type = LOOP_VINFO_RGROUP_IV_TYPE (loop_vinfo);
+	  tree iv_type = vinfo->rgroup_iv_type;
 	  gimple_seq seq = NULL;
 	  loop_len = gimple_build (&seq, EXACT_DIV_EXPR, iv_type, loop_len,
 				   build_int_cst (iv_type, fac));
@@ -10985,7 +10976,7 @@ vect_get_loop_len (loop_vec_info loop_vinfo, gimple_stmt_iterator *gsi,
       else if (rglvecsize < vecsize)
 	{
 	  unsigned int fac = vecsize / rglvecsize;
-	  tree iv_type = LOOP_VINFO_RGROUP_IV_TYPE (loop_vinfo);
+	  tree iv_type = vinfo->rgroup_iv_type;
 	  gimple_seq seq = NULL;
 	  loop_len = gimple_build (&seq, MULT_EXPR, iv_type, loop_len,
 				   build_int_cst (iv_type, fac));
@@ -11003,14 +10994,14 @@ vect_get_loop_len (loop_vec_info loop_vinfo, gimple_stmt_iterator *gsi,
 */
 tree
 vect_gen_loop_len_mask (loop_vec_info loop_vinfo, gimple_stmt_iterator *gsi,
-			gimple_stmt_iterator *cond_gsi, vec_loop_lens *lens,
-			unsigned int nvectors, tree vectype, tree stmt,
-			unsigned int index, unsigned int factor)
+			gimple_stmt_iterator *cond_gsi, unsigned int nvectors,
+			tree vectype, tree stmt, unsigned int index,
+			unsigned int factor)
 {
   tree all_one_mask = build_all_ones_cst (vectype);
   tree all_zero_mask = build_zero_cst (vectype);
-  tree len = vect_get_loop_len (loop_vinfo, gsi, lens, nvectors, vectype, index,
-				factor, true);
+  tree len
+    = vect_get_len (loop_vinfo, gsi, nvectors, vectype, index, factor, true);
   tree bias = build_int_cst (intQI_type_node,
 			     LOOP_VINFO_PARTIAL_LOAD_STORE_BIAS (loop_vinfo));
   tree len_mask = make_temp_ssa_name (TREE_TYPE (stmt), NULL, "vec_len_mask");

@@ -542,7 +542,7 @@ enum vect_partial_vector_style {
 
 /* Key for map that records association between
    scalar conditions and corresponding loop mask, and
-   is populated by vect_record_loop_mask.  */
+   is populated by vect_record_mask.  */
 
 struct scalar_cond_masked_key
 {
@@ -661,104 +661,6 @@ public:
   vec<ddr_p> ddrs;
 };
 
-/* Vectorizer state common between loop and basic-block vectorization.  */
-class vec_info {
-public:
-  typedef hash_set<int_hash<machine_mode, E_VOIDmode, E_BLKmode> > mode_set;
-  enum vec_kind { bb, loop };
-
-  vec_info (vec_kind, vec_info_shared *);
-  ~vec_info ();
-
-  stmt_vec_info add_stmt (gimple *);
-  stmt_vec_info add_pattern_stmt (gimple *, stmt_vec_info);
-  stmt_vec_info resync_stmt_addr (gimple *);
-  stmt_vec_info lookup_stmt (gimple *);
-  stmt_vec_info lookup_def (tree);
-  stmt_vec_info lookup_single_use (tree);
-  class dr_vec_info *lookup_dr (data_reference *);
-  void move_dr (stmt_vec_info, stmt_vec_info);
-  void remove_stmt (stmt_vec_info);
-  void replace_stmt (gimple_stmt_iterator *, stmt_vec_info, gimple *);
-  void insert_on_entry (stmt_vec_info, gimple *);
-  void insert_seq_on_entry (stmt_vec_info, gimple_seq);
-
-  /* The type of vectorization.  */
-  vec_kind kind;
-
-  /* Shared vectorizer state.  */
-  vec_info_shared *shared;
-
-  /* The mapping of GIMPLE UID to stmt_vec_info.  */
-  vec<stmt_vec_info> stmt_vec_infos;
-  /* Whether the above mapping is complete.  */
-  bool stmt_vec_info_ro;
-
-  /* Whether we've done a transform we think OK to not update virtual
-     SSA form.  */
-  bool any_known_not_updated_vssa;
-
-  /* The SLP graph.  */
-  auto_vec<slp_instance> slp_instances;
-
-  /* Maps base addresses to an innermost_loop_behavior that gives the maximum
-     known alignment for that base.  */
-  vec_base_alignments base_alignments;
-
-  /* All interleaving chains of stores, represented by the first
-     stmt in the chain.  */
-  auto_vec<stmt_vec_info> grouped_stores;
-
-  /* The set of vector modes used in the vectorized region.  */
-  mode_set used_vector_modes;
-
-  /* The argument we should pass to related_vector_mode when looking up
-     the vector mode for a scalar mode, or VOIDmode if we haven't yet
-     made any decisions about which vector modes to use.  */
-  machine_mode vector_mode;
-
-  /* The basic blocks in the vectorization region.  For _loop_vec_info,
-     the memory is internally managed, while for _bb_vec_info, it points
-     to element space of an external auto_vec<>.  This inconsistency is
-     not a good class design pattern.  TODO: improve it with an unified
-     auto_vec<> whose lifetime is confined to vec_info object.  */
-  basic_block *bbs;
-
-  /* The count of the basic blocks in the vectorization region.  */
-  unsigned int nbbs;
-
-  /* Used to keep a sequence of def stmts of a pattern stmt that are loop
-    invariant if they exists.
-    The sequence is emitted in the loop preheader should the loop be vectorized
-    and are reset when undoing patterns.  */
-  gimple_seq inv_pattern_def_seq;
-
-private:
-  stmt_vec_info new_stmt_vec_info (gimple *stmt);
-  void set_vinfo_for_stmt (gimple *, stmt_vec_info, bool = true);
-  void free_stmt_vec_infos ();
-  void free_stmt_vec_info (stmt_vec_info);
-};
-
-class _loop_vec_info;
-class _bb_vec_info;
-
-template<>
-template<>
-inline bool
-is_a_helper <_loop_vec_info *>::test (vec_info *i)
-{
-  return i->kind == vec_info::loop;
-}
-
-template<>
-template<>
-inline bool
-is_a_helper <_bb_vec_info *>::test (vec_info *i)
-{
-  return i->kind == vec_info::bb;
-}
-
 /* In general, we can divide the vector statements in a vectorized loop
    into related groups ("rgroups") and say that for each rgroup there is
    some nS such that the rgroup operates on nS values from one scalar
@@ -874,7 +776,7 @@ struct rgroup_controls {
   tree bias_adjusted_ctrl;
 };
 
-struct vec_loop_masks
+struct vec_masks
 {
   bool is_empty () const { return mask_set.is_empty (); }
 
@@ -886,7 +788,146 @@ struct vec_loop_masks
   auto_vec<rgroup_controls> rgc_vec;
 };
 
-typedef auto_vec<rgroup_controls> vec_loop_lens;
+typedef auto_vec<rgroup_controls> vec_lens;
+
+/* Vectorizer state common between loop and basic-block vectorization.  */
+class vec_info {
+public:
+  typedef hash_set<int_hash<machine_mode, E_VOIDmode, E_BLKmode> > mode_set;
+  enum vec_kind { bb, loop };
+
+  vec_info (vec_kind, vec_info_shared *);
+  ~vec_info ();
+
+  stmt_vec_info add_stmt (gimple *);
+  stmt_vec_info add_pattern_stmt (gimple *, stmt_vec_info);
+  stmt_vec_info resync_stmt_addr (gimple *);
+  stmt_vec_info lookup_stmt (gimple *);
+  stmt_vec_info lookup_def (tree);
+  stmt_vec_info lookup_single_use (tree);
+  class dr_vec_info *lookup_dr (data_reference *);
+  void move_dr (stmt_vec_info, stmt_vec_info);
+  void remove_stmt (stmt_vec_info);
+  void replace_stmt (gimple_stmt_iterator *, stmt_vec_info, gimple *);
+  void insert_on_entry (stmt_vec_info, gimple *);
+  void insert_seq_on_entry (stmt_vec_info, gimple_seq);
+
+  /* The type of vectorization.  */
+  vec_kind kind;
+
+  /* Shared vectorizer state.  */
+  vec_info_shared *shared;
+
+  /* The mapping of GIMPLE UID to stmt_vec_info.  */
+  vec<stmt_vec_info> stmt_vec_infos;
+  /* Whether the above mapping is complete.  */
+  bool stmt_vec_info_ro;
+
+  /* Whether we've done a transform we think OK to not update virtual
+     SSA form.  */
+  bool any_known_not_updated_vssa;
+
+  /* The SLP graph.  */
+  auto_vec<slp_instance> slp_instances;
+
+  /* Maps base addresses to an innermost_loop_behavior that gives the maximum
+     known alignment for that base.  */
+  vec_base_alignments base_alignments;
+
+  /* All interleaving chains of stores, represented by the first
+     stmt in the chain.  */
+  auto_vec<stmt_vec_info> grouped_stores;
+
+  /* The set of vector modes used in the vectorized region.  */
+  mode_set used_vector_modes;
+
+  /* The argument we should pass to related_vector_mode when looking up
+     the vector mode for a scalar mode, or VOIDmode if we haven't yet
+     made any decisions about which vector modes to use.  */
+  machine_mode vector_mode;
+
+  /* The basic blocks in the vectorization region.  For _loop_vec_info,
+     the memory is internally managed, while for _bb_vec_info, it points
+     to element space of an external auto_vec<>.  This inconsistency is
+     not a good class design pattern.  TODO: improve it with an unified
+     auto_vec<> whose lifetime is confined to vec_info object.  */
+  basic_block *bbs;
+
+  /* The count of the basic blocks in the vectorization region.  */
+  unsigned int nbbs;
+
+  /* Used to keep a sequence of def stmts of a pattern stmt that are loop
+    invariant if they exists.
+    The sequence is emitted in the loop preheader should the loop be vectorized
+    and are reset when undoing patterns.  */
+  gimple_seq inv_pattern_def_seq;
+
+  /* Set of vector conditions that have loop mask applied.  */
+  vec_cond_masked_set_type vec_cond_masked_set;
+
+  /* The masks that a vectorization region should use to avoid operating
+     on inactive scalars.  */
+  vec_masks masks;
+
+  /* The lengths that a vectorization region should use to avoid operating
+     on inactive scalars.  */
+  vec_lens lens;
+
+  /* Unrolling factor.  In case of suitable super-word parallelism
+     it can be that no unrolling is needed, and thus this is 1.  */
+  poly_uint64 vectorization_factor;
+
+  /* The type that the loop control IV should be converted to before
+     testing which of the VF scalars are active and inactive.
+     For _loop_vec_info, this is only meaningful if
+     LOOP_VINFO_USING_PARTIAL_VECTORS_P is true.
+     For _bb_vec_info, this is the type of the active lane count.
+   */
+  tree rgroup_compare_type;
+
+  /* The type that the vector loop control IV should have.
+     For _loop_vec_info, this is only meaningful if
+     LOOP_VINFO_USING_PARTIAL_VECTORS_P is true.
+     For _bb_vec_info, this is not actually the type of a
+     vector loop control IV but facilitates code reuse.
+     */
+  tree rgroup_iv_type;
+
+  /* The style used for implementing partial vectors.
+     For _loop_vec_info, this is only meaningful if
+     LOOP_VINFO_USING_PARTIAL_VECTORS_P is true.  */
+  vect_partial_vector_style partial_vector_style;
+
+  /* The bias for len_load and len_store.  For now, only 0 and -1 are
+     supported.  -1 must be used when a backend does not support
+     len_load/len_store with a length of zero.  */
+  signed char partial_load_store_bias;
+
+private:
+  stmt_vec_info new_stmt_vec_info (gimple *stmt);
+  void set_vinfo_for_stmt (gimple *, stmt_vec_info, bool = true);
+  void free_stmt_vec_infos ();
+  void free_stmt_vec_info (stmt_vec_info);
+};
+
+class _loop_vec_info;
+class _bb_vec_info;
+
+template<>
+template<>
+inline bool
+is_a_helper <_loop_vec_info *>::test (vec_info *i)
+{
+  return i->kind == vec_info::loop;
+}
+
+template<>
+template<>
+inline bool
+is_a_helper <_bb_vec_info *>::test (vec_info *i)
+{
+  return i->kind == vec_info::bb;
+}
 
 typedef auto_vec<std::pair<data_reference*, tree> > drs_init_vec;
 
@@ -1018,10 +1059,6 @@ public:
      used.  */
   poly_uint64 versioning_threshold;
 
-  /* Unrolling factor.  In case of suitable super-word parallelism
-     it can be that no unrolling is needed, and thus this is 1.  */
-  poly_uint64 vectorization_factor;
-
   /* Gimple operand for the number of scalar iteration handed per loop
      iteration, and therefore how much to increment each IV by.  */
   tree iv_increment;
@@ -1061,19 +1098,8 @@ public:
      if there is no particular limit.  */
   unsigned HOST_WIDE_INT max_vectorization_factor;
 
-  /* The masks that a fully-masked loop should use to avoid operating
-     on inactive scalars.  */
-  vec_loop_masks masks;
-
-  /* The lengths that a loop with length should use to avoid operating
-     on inactive scalars.  */
-  vec_loop_lens lens;
-
   /* Set of scalar conditions that have loop mask applied.  */
   scalar_cond_masked_set_type scalar_cond_masked_set;
-
-  /* Set of vector conditions that have loop mask applied.  */
-  vec_cond_masked_set_type vec_cond_masked_set;
 
   /* If we are using a loop mask to align memory addresses, this variable
      contains the number of vector elements that we should skip in the
@@ -1086,25 +1112,12 @@ public:
      were skipped during the initial iteration of the loop. */
   tree mask_skip_niters_pfa_offset;
 
-  /* The type that the loop control IV should be converted to before
-     testing which of the VF scalars are active and inactive.
-     Only meaningful if LOOP_VINFO_USING_PARTIAL_VECTORS_P.  */
-  tree rgroup_compare_type;
-
   /* For #pragma omp simd if (x) loops the x expression.  If constant 0,
      the loop should not be vectorized, if constant non-zero, simd_if_cond
      shouldn't be set and loop vectorized normally, if SSA_NAME, the loop
      should be versioned on that condition, using scalar loop if the condition
      is false and vectorized loop otherwise.  */
   tree simd_if_cond;
-
-  /* The type that the vector loop control IV should have when
-     LOOP_VINFO_USING_PARTIAL_VECTORS_P is true.  */
-  tree rgroup_iv_type;
-
-  /* The style used for implementing partial vectors when
-     LOOP_VINFO_USING_PARTIAL_VECTORS_P is true.  */
-  vect_partial_vector_style partial_vector_style;
 
   /* Unknown DRs according to which loop was peeled.  */
   class dr_vec_info *unaligned_dr;
@@ -1206,11 +1219,6 @@ public:
      so these data refs must be already aligned to a power-of-two boundary
      without peeling.  */
   bool allow_mutual_alignment;
-
-  /* The bias for len_load and len_store.  For now, only 0 and -1 are
-     supported.  -1 must be used when a backend does not support
-     len_load/len_store with a length of zero.  */
-  signed char partial_load_store_bias;
 
   /* When we have grouped data accesses with gaps, we may introduce invalid
      memory accesses.  We peel the last iteration of the loop to prevent
@@ -2721,20 +2729,19 @@ extern void vect_gen_vector_loop_niters (loop_vec_info, tree, tree *,
 extern tree vect_get_loop_iv_increment (loop_vec_info);
 extern tree vect_halve_mask_nunits (tree, machine_mode);
 extern tree vect_double_mask_nunits (tree, machine_mode);
-extern void vect_record_loop_mask (loop_vec_info, vec_loop_masks *,
-				   unsigned int, tree, tree);
-extern tree vect_get_loop_mask (loop_vec_info, gimple_stmt_iterator *,
-				vec_loop_masks *,
-				unsigned int, tree, unsigned int);
-extern void vect_record_loop_len (loop_vec_info, vec_loop_lens *, unsigned int,
-				  tree, unsigned int);
-extern tree vect_get_loop_len (loop_vec_info, gimple_stmt_iterator *,
-			       vec_loop_lens *, unsigned int, tree,
-			       unsigned int, unsigned int, bool);
+extern void vect_record_mask (vec_info *, unsigned int, tree, tree,
+			      unsigned int = 0);
+extern tree vect_get_mask (vec_info *, gimple_stmt_iterator *, unsigned int,
+			   tree, unsigned int, unsigned int = 0);
+extern void vect_record_len (vec_info *, unsigned int, tree, unsigned int,
+			     unsigned int = 0);
+extern tree vect_get_len (vec_info *, gimple_stmt_iterator *, unsigned int,
+			  tree, unsigned int, unsigned int, bool,
+			  unsigned int = 0);
 extern tree vect_gen_loop_len_mask (loop_vec_info, gimple_stmt_iterator *,
-				    gimple_stmt_iterator *, vec_loop_lens *,
-				    unsigned int, tree, tree, unsigned int,
-				    unsigned int);
+				    gimple_stmt_iterator *, unsigned int, tree,
+				    tree, unsigned int, unsigned int);
+extern void release_vec_loop_controls (vec<rgroup_controls> *controls);
 extern gimple_seq vect_gen_len (tree, tree, tree, tree);
 extern vect_reduc_info info_for_reduction (loop_vec_info, slp_tree);
 extern bool reduction_fn_for_scalar_code (code_helper, internal_fn *);
@@ -2828,7 +2835,7 @@ extern void vect_free_slp_tree (slp_tree);
 extern bool compatible_calls_p (gcall *, gcall *, bool);
 extern int vect_slp_child_index_for_operand (const stmt_vec_info, int op);
 
-extern tree prepare_vec_mask (loop_vec_info, tree, tree, tree,
+extern tree prepare_vec_mask (vec_info *, tree, tree, tree,
 			      gimple_stmt_iterator *);
 extern tree vect_get_mask_load_else (int, tree);
 extern bool vect_load_perm_consecutive_p (slp_tree, unsigned = UINT_MAX);
