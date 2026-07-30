@@ -4,10 +4,17 @@
 
 /*
 ** f_v4hi:
-**	ptrue	(p[0-7]).b, (?:vl8|all)
+** (
+**	ptrue	(p[0-7])\.b, (?:vl8|all)
 **	ldr	d([0-9]+), \[x0\]
-**	cnt	z\2.h, \1/m, z\2.h
+**	cnt	z\2\.h, \1/m, z\2\.h
 **	str	d\2, \[x1\]
+** |
+**	ldr	d([0-9]+), \[x0\]
+**	ptrue	(p[0-7])\.b, (?:vl8|all)
+**	cnt	z\3\.h, \4/m, z\3\.h
+**	str	d\3, \[x1\]
+** )
 **	ret
 */
 void
@@ -42,10 +49,17 @@ f_v8hi (unsigned short *__restrict b, unsigned short *__restrict d)
 
 /*
 ** f_v2si:
-**	ptrue	(p[0-7]).b, (?:vl8|all)
+** (
+**	ptrue	(p[0-7])\.b, (?:vl8|all)
 **	ldr	d([0-9]+), \[x0\]
-**	cnt	z\2.s, \1/m, z\2.s
+**	cnt	z\2\.s, \1/m, z\2\.s
 **	str	d\2, \[x1\]
+** |
+**	ldr	d([0-9]+), \[x0\]
+**	ptrue	(p[0-7])\.b, (?:vl8|all)
+**	cnt	z\3\.s, \4/m, z\3\.s
+**	str	d\3, \[x1\]
+** )
 **	ret
 */
 void

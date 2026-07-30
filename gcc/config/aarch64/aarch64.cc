@@ -21025,6 +21025,13 @@ aarch64_override_options_internal (struct gcc_options *opts,
 			 aarch64_autovec_preference,
 			 opts->x_autovec_preference);
 
+  /* Try vectorizing basic blocks using partial vectors before falling back
+     to splitting SLP groups, if we have SVE.  */
+  SET_OPTION_IF_UNSET (opts, opts_set, param_vect_bb_prefer_partial_vectors,
+		       ((isa_flags & AARCH64_FL_SVE)
+			&& (opts->x_aarch64_autovec_preference
+			    != AARCH64_AUTOVEC_ASIMD_ONLY)));
+
   aarch64_override_options_after_change_1 (opts);
 }
 

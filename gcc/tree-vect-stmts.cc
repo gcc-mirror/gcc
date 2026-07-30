@@ -13875,9 +13875,11 @@ get_related_vectype_for_scalar_type (machine_mode prevailing_mode,
 /* Function get_vectype_for_scalar_type.
 
    Returns the vector type corresponding to SCALAR_TYPE as supported
-   by the target.  If GROUP_SIZE is nonzero and we're performing BB
-   vectorization, make sure that the number of elements in the vector
-   is no bigger than GROUP_SIZE.  */
+   by the target, or NULL_TREE if none.  If GROUP_SIZE is nonzero and we're
+   performing BB vectorization, ensure that the number of subparts in the
+   returned type is no bigger than GROUP_SIZE, or no smaller than GROUP_SIZE if
+   a vector mask or length can be used to limit the number of lanes loaded and
+   stored.  */
 
 tree
 get_vectype_for_scalar_type (vec_info *vinfo, tree scalar_type,
@@ -13887,7 +13889,8 @@ get_vectype_for_scalar_type (vec_info *vinfo, tree scalar_type,
      constructed the SLP tree; the only valid uses of zero GROUP_SIZEs
      are tentative requests during things like early data reference
      analysis and pattern recognition.  */
-  if (is_a <bb_vec_info> (vinfo))
+  bb_vec_info bb_vinfo = dyn_cast<bb_vec_info> (vinfo);
+  if (bb_vinfo)
     gcc_assert (vinfo->slp_instances.is_empty () || group_size != 0);
   else
     group_size = 0;
@@ -13902,11 +13905,19 @@ get_vectype_for_scalar_type (vec_info *vinfo, tree scalar_type,
   if (vectype)
     vinfo->shared->used_vector_modes.add (TYPE_MODE (vectype));
 
-  /* If the natural choice of vector type doesn't satisfy GROUP_SIZE,
-     try again with an explicit number of elements.  */
-  if (vectype
-      && group_size
-      && maybe_ge (TYPE_VECTOR_SUBPARTS (vectype), group_size))
+  if (!vectype || !group_size)
+    return vectype;
+
+  /* The natural choice of vector type satisfies GROUP_SIZE if it can be used to
+     store the whole group without a mask or length limit (known_eq) or if it
+     can be used to carve the group into pieces (known_lt).  */
+  const poly_uint64 natural_nelts = TYPE_VECTOR_SUBPARTS (vectype);
+  if (known_le (natural_nelts, group_size))
+    return vectype;
+
+  /* We might be able to use a partial vector to handle a GROUP_SIZE that is not
+     satisfied by the natural choice of vector type.  */
+  if (!bb_vinfo->prefer_partial_vectors_p)
     {
       /* Start with the biggest number of units that fits within
 	 GROUP_SIZE and halve it until we find a valid vector type.
@@ -13928,7 +13939,45 @@ get_vectype_for_scalar_type (vec_info *vinfo, tree scalar_type,
 	  nunits /= 2;
 	}
       while (nunits > 1 && !vectype);
+
+      return vectype;
     }
+
+  /* Interoperability between modes requires one to be a constant multiple of
+     the other, so do not try to substitute a narrower fixed-length vector type
+     for a variable-length vector type.  Do not try to minimize the number of
+     elements in a variable-length type either because it can increase the size
+     of vector constants (e.g., if QImode values are stored in HImode).  */
+  if (!natural_nelts.is_constant ())
+    {
+      bb_vinfo->maybe_chose_partial_vector_p = true;
+      return vectype;
+    }
+
+  /* Try to minimize the number of subparts in the partial vector type.  Start
+     with the smallest number of units that contains GROUP_SIZE and double it
+     until we find a valid vector type.  */
+  for (unsigned int nunits = 1u << ceil_log2 (group_size);
+       known_lt (nunits, natural_nelts); nunits *= 2)
+    {
+      tree candidate
+	= get_related_vectype_for_scalar_type (vinfo->vector_mode, scalar_type,
+					       nunits);
+      /* Do not replace a hardware vector mode with an emulated vector mode.  */
+      if (candidate
+	  && (VECTOR_MODE_P (TYPE_MODE (candidate))
+	      || !VECTOR_MODE_P (TYPE_MODE (vectype))))
+	{
+	  vectype = candidate;
+	  break;
+	}
+    }
+
+  /* We should have the natural vector type if nothing else. */
+  gcc_assert (vectype != NULL);
+
+  if (maybe_gt (TYPE_VECTOR_SUBPARTS (vectype), group_size))
+    bb_vinfo->maybe_chose_partial_vector_p = true;
 
   return vectype;
 }
@@ -13949,10 +13998,10 @@ get_vectype_for_scalar_type (vec_info *vinfo, tree scalar_type, slp_tree node)
 /* Function get_mask_type_for_scalar_type.
 
    Returns the mask type corresponding to a result of comparison
-   of vectors of specified SCALAR_TYPE as supported by target.
-   If GROUP_SIZE is nonzero and we're performing BB vectorization,
-   make sure that the number of elements in the vector is no bigger
-   than GROUP_SIZE.  */
+   of vectors of specified SCALAR_TYPE as supported by target or NULL_TREE if
+   none.  If GROUP_SIZE is nonzero and we're performing BB vectorization, ensure
+   that the returned mask type is suitable for use with the vector type that
+   would be chosen by get_vectype_for_scalar_type.  */
 
 tree
 get_mask_type_for_scalar_type (vec_info *vinfo, tree scalar_type,
@@ -14931,9 +14980,10 @@ vect_gen_while_not (gimple_seq *seq, tree mask_type, tree start_index,
 
 /* Try to compute the vector types required to vectorize STMT_INFO,
    returning true on success and false if vectorization isn't possible.
-   If GROUP_SIZE is nonzero and we're performing BB vectorization,
-   take sure that the number of elements in the vectors is no bigger
-   than GROUP_SIZE.
+   If GROUP_SIZE is nonzero and we're performing BB vectorization, ensure that
+   the number of subparts in *STMT_VECTYPE_OUT is no bigger than GROUP_SIZE, or
+   no smaller than GROUP_SIZE if a vector mask or length can be used to limit
+   the number of lanes loaded and stored.
 
    On success:
 

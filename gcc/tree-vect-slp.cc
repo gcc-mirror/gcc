@@ -1753,26 +1753,6 @@ vect_build_slp_tree_1 (vec_info *vinfo, unsigned char *swap,
       matches[0] = -1;
       return false;
     }
-  /* Check nunits required but continue analysis, producing matches[]
-     as if nunits was not an issue.  This allows splitting of groups
-     to happen.  */
-  unsigned HOST_WIDE_INT const_nunits = 0;
-  if (vectype
-      && is_a <bb_vec_info> (vinfo)
-      && !multiple_p (group_size, TYPE_VECTOR_SUBPARTS (vectype)))
-    {
-      if (!TYPE_VECTOR_SUBPARTS (vectype).is_constant (&const_nunits)
-	  || const_nunits > group_size)
-	{
-	  if (dump_enabled_p ())
-	    dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
-			     "Build SLP failed: unrolling required "
-			     "in basic block SLP\n");
-	  /* Fatal mismatch.  */
-	  matches[0] = -1;
-	  return false;
-	}
-    }
 
   gcc_assert (vectype || !gimple_get_lhs (first_stmt_info->stmt));
   *node_vectype = vectype;
@@ -2055,9 +2035,13 @@ vect_build_slp_tree (vec_info *vinfo,
       /* Keep a reference for the bst_map use.  */
       SLP_TREE_REF_COUNT (res)++;
       /* For BB vectorization nodes that need splitting should be failed.  */
-      gcc_assert (!is_a <bb_vec_info> (vinfo)
-		  || multiple_p (group_size,
-				 TYPE_VECTOR_SUBPARTS (res->vectype)));
+      if (bb_vec_info bb_vinfo = dyn_cast <bb_vec_info> (vinfo))
+	{
+	  poly_uint64 nunits = TYPE_VECTOR_SUBPARTS (res->vectype);
+	  gcc_assert ((bb_vinfo->prefer_partial_vectors_p
+		       && known_le (group_size, nunits))
+		      || multiple_p (group_size, nunits));
+	}
     }
   return res_;
 }
@@ -2102,21 +2086,35 @@ vect_slp_build_two_operator_nodes (slp_tree perm, tree vectype,
   SLP_TREE_CHILDREN (perm).quick_push (child2);
 }
 
-/* For isomorphic matches[], indicate a splitting point according to
-   CONST_NUNITS.  */
+/* For isomorphic matches[], indicate a splitting point within an SLP group of
+   GROUP_SIZE stmts according to the NUNITS of its vector type.  */
 
 static void
 force_split_matches (match_elt_t *matches, unsigned group_size,
-		     unsigned const_nunits)
+		     poly_uint64 nunits)
 {
   if (dump_enabled_p ())
     dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
 		     "Build SLP failed: unrolling required "
 		     "in basic block SLP\n");
 
-  /* With constant vector elements simulate a mismatch at the
+  /* With constant or minimum vector length, simulate a mismatch at the
      point we need to split.  But indicate the tail is isomorphic.  */
+  unsigned const_nunits = constant_lower_bound (nunits);
+  gcc_assert ((const_nunits & (const_nunits - 1)) == 0);
   unsigned tail = group_size & (const_nunits - 1);
+
+  /* An SLP group size can be exactly divisible by the minimum number of lanes
+     provided by its variable-length vector type, despite the required number of
+     vectors of that type being unknown.  In such cases, split off one group
+     of minimum vector length.  */
+  if (tail == 0)
+    {
+      gcc_assert (!nunits.is_constant ());
+      tail = const_nunits;
+    }
+
+  gcc_assert (group_size >= tail);
   for (unsigned i = 0; i < group_size - tail; ++i)
     matches[i] = 0;
   for (unsigned i = group_size - tail; i < group_size; ++i)
@@ -2224,8 +2222,13 @@ vect_build_slp_tree_2 (vec_info *vinfo, slp_tree node,
 			      &vectype))
     return NULL;
 
+  /* Split an SLP group if its elements cannot be represented by an integral
+     number of vectors of the chosen type.  For variable-length types, assume
+     that a single vector can represent any number of elements not greater
+     than its minimum number of lanes.  */
   bool soft_fail
     = (is_a <bb_vec_info> (vinfo)
+       && maybe_gt (group_size, TYPE_VECTOR_SUBPARTS (vectype))
        && !multiple_p (group_size, TYPE_VECTOR_SUBPARTS (vectype)));
 
   /* If the SLP node is a load, terminate the recursion unless masked.  */
@@ -2235,7 +2238,7 @@ vect_build_slp_tree_2 (vec_info *vinfo, slp_tree node,
       if (soft_fail)
 	{
 	  force_split_matches (matches, group_size,
-			       TYPE_VECTOR_SUBPARTS (vectype).to_constant ());
+			       TYPE_VECTOR_SUBPARTS (vectype));
 	  return NULL;
 	}
       if (STMT_VINFO_GATHER_SCATTER_P (stmt_info))
@@ -2371,7 +2374,7 @@ vect_build_slp_tree_2 (vec_info *vinfo, slp_tree node,
       if (soft_fail)
 	{
 	  force_split_matches (matches, group_size,
-			       TYPE_VECTOR_SUBPARTS (vectype).to_constant ());
+			       TYPE_VECTOR_SUBPARTS (vectype));
 	  return NULL;
 	}
       /* vect_build_slp_tree_2 determined all BIT_FIELD_REFs reference
@@ -2577,13 +2580,20 @@ vect_build_slp_tree_2 (vec_info *vinfo, slp_tree node,
 		  /* Check whether we can build the invariant.  If we can't
 		     we never will be able to.  */
 		  tree type = TREE_TYPE (chains[0][n].op);
-		  if (!GET_MODE_SIZE (vinfo->vector_mode).is_constant ()
-		      && (TREE_CODE (type) == BOOLEAN_TYPE
-			  || !can_duplicate_and_interleave_p (vinfo, group_size,
-							      type)))
+		  if (!GET_MODE_SIZE (vinfo->vector_mode).is_constant ())
 		    {
-		      matches[0] = -1;
-		      goto out;
+		      if (TREE_CODE (type) == BOOLEAN_TYPE)
+			{
+			  matches[0] = -1;
+			  goto out;
+			}
+		      if (!is_a <bb_vec_info> (vinfo)
+			  && !can_duplicate_and_interleave_p (vinfo, group_size,
+							       type))
+			{
+			  matches[0] = -1;
+			  goto out;
+			}
 		    }
 		}
 	      else if (dt != vect_internal_def)
@@ -3025,7 +3035,7 @@ out:
 		    uniform_val = NULL_TREE;
 		    break;
 		  }
-	      if (!uniform_val
+	      if (!uniform_val && !is_a <bb_vec_info> (vinfo)
 		  && !can_duplicate_and_interleave_p (vinfo,
 						      oprnd_info->ops.length (),
 						      TREE_TYPE (op0)))
@@ -3050,7 +3060,7 @@ out:
 	  if (soft_fail)
 	    {
 	      force_split_matches (matches, group_size,
-				   TYPE_VECTOR_SUBPARTS (vectype).to_constant ());
+				   TYPE_VECTOR_SUBPARTS (vectype));
 	      goto fail;
 	    }
 	  slp_tree invnode = vect_create_new_slp_node (oprnd_info->ops);
@@ -3286,8 +3296,7 @@ fail:
 		{
 		  if (matches[0] == -1)
 		    force_split_matches (matches, group_size,
-					 TYPE_VECTOR_SUBPARTS
-					   (vectype).to_constant ());
+					 TYPE_VECTOR_SUBPARTS (vectype));
 		}
 	      else
 		{
@@ -3317,8 +3326,7 @@ fail:
      have to soft-fail the parent in that case.  */
   if (soft_fail)
     {
-      force_split_matches (matches, group_size,
-			   TYPE_VECTOR_SUBPARTS (vectype).to_constant ());
+      force_split_matches (matches, group_size, TYPE_VECTOR_SUBPARTS (vectype));
       for (slp_tree child : children)
 	if (child)
 	  vect_free_slp_tree (child);
@@ -5327,8 +5335,14 @@ vect_analyze_slp_instance (vec_info *vinfo,
 	  tree vectype = get_vectype_for_scalar_type (vinfo, scalar_type,
 						      1 << floor_log2 (i));
 	  unsigned HOST_WIDE_INT const_nunits;
-	  if (vectype
-	      && TYPE_VECTOR_SUBPARTS (vectype).is_constant (&const_nunits))
+	  bool split_p = false;
+	  if (vectype)
+	    {
+	      poly_uint64 nunits = TYPE_VECTOR_SUBPARTS (vectype);
+	      const_nunits = constant_lower_bound (nunits);
+	      split_p = (i >= const_nunits);
+	    }
+	  if (split_p)
 	    {
 	      /* Split into two groups at the first vector boundary.  */
 	      gcc_assert ((const_nunits & (const_nunits - 1)) == 0);
@@ -8866,9 +8880,11 @@ vect_make_slp_decision (loop_vec_info loop_vinfo)
 
 /* Initialize a bb_vec_info struct for the statements in BBS basic blocks.  */
 
-_bb_vec_info::_bb_vec_info (vec<basic_block> _bbs, vec_info_shared *shared)
-  : vec_info (vec_info::bb, shared),
-    roots (vNULL)
+_bb_vec_info::_bb_vec_info (vec<basic_block> _bbs, vec_info_shared *shared,
+			    bool prefer_partial_vectors_p)
+  : vec_info (vec_info::bb, shared), roots (vNULL),
+    prefer_partial_vectors_p (prefer_partial_vectors_p),
+    maybe_chose_partial_vector_p (false)
 {
   /* The region we are operating on.  bbs[0] is the entry, excluding
      its PHI nodes.  In the future we might want to track an explicit
@@ -8898,7 +8914,6 @@ _bb_vec_info::_bb_vec_info (vec<basic_block> _bbs, vec_info_shared *shared)
 	}
     }
 }
-
 
 /* Free BB_VINFO struct, as well as all the stmt_vec_info structs of all the
    stmts in the basic block.  */
@@ -9508,6 +9523,9 @@ vectorizable_bb_reduc_epilogue (slp_instance instance,
   internal_fn reduc_fn;
   tree vectype = SLP_TREE_VECTYPE (SLP_INSTANCE_TREE (instance));
   if (!vectype
+      /* Partial-vector reductions are not yet implemented.  */
+      || !multiple_p (SLP_TREE_LANES (SLP_INSTANCE_TREE (instance)),
+		      TYPE_VECTOR_SUBPARTS (vectype))
       || !useless_type_conversion_p (TREE_TYPE (gimple_assign_lhs (stmt)),
 				     TREE_TYPE (vectype))
       || (maybe_ne (TYPE_VECTOR_SUBPARTS (vectype), 2u)
@@ -10824,6 +10842,7 @@ vect_slp_region (vec<basic_block> bbs, vec<data_reference_p> datarefs,
   machine_mode next_vector_mode = VOIDmode;
   targetm.vectorize.autovectorize_vector_modes (&vector_modes, false);
   unsigned int mode_i = 0;
+  bool prefer_partial_vectors_p = param_vect_bb_prefer_partial_vectors;
 
   vec_info_shared shared;
 
@@ -10832,7 +10851,7 @@ vect_slp_region (vec<basic_block> bbs, vec<data_reference_p> datarefs,
     {
       bool vectorized = false;
       bool fatal = false;
-      bb_vinfo = new _bb_vec_info (bbs, &shared);
+      bb_vinfo = new _bb_vec_info (bbs, &shared, prefer_partial_vectors_p);
 
       bool first_time_p = shared.datarefs.is_empty ();
       BB_VINFO_DATAREFS (bb_vinfo) = datarefs;
@@ -11013,6 +11032,24 @@ vect_slp_region (vec<basic_block> bbs, vec<data_reference_p> datarefs,
 			     GET_MODE_NAME (bb_vinfo->vector_mode));
 	}
 
+      /* If we previously preferred using partial vectors to splitting a group,
+	 and at least one choice of vector type may have depended on that
+	 preference, then retry without it.
+	 ??? We could make this fallback depend on the cause of failure, but
+	 choosing different vector types can change the shape of an SLP graph
+	 such that vectorization succeeds for apparently unrelated reasons.  */
+      if (!vectorized && !fatal && prefer_partial_vectors_p
+	  && bb_vinfo->maybe_chose_partial_vector_p)
+	{
+	  if (dump_enabled_p ())
+	    dump_printf_loc (MSG_NOTE, vect_location,
+			     "***** Re-trying analysis without preference for "
+			     "partial vectors\n");
+	  prefer_partial_vectors_p = false;
+	  delete bb_vinfo;
+	  continue;
+	}
+
       if (mode_i == 0)
 	autodetected_vector_mode = bb_vinfo->vector_mode;
 
@@ -11059,6 +11096,7 @@ vect_slp_region (vec<basic_block> bbs, vec<data_reference_p> datarefs,
       /* Try the next biggest vector size.  */
       next_vector_mode = vector_modes[mode_i++];
       shared.used_vector_modes.empty ();
+      prefer_partial_vectors_p = param_vect_bb_prefer_partial_vectors;
       if (dump_enabled_p ())
 	dump_printf_loc (MSG_NOTE, vect_location,
 			 "***** Re-trying analysis with vector mode %s\n",
@@ -12298,7 +12336,21 @@ vectorizable_slp_permutation_1 (vec_info *vinfo, gimple_stmt_iterator *gsi,
       unpack_factor = 1;
     }
   unsigned olanes = unpack_factor * ncopies * SLP_TREE_LANES (node);
-  gcc_assert (repeating_p || multiple_p (olanes, nunits));
+
+  /* With fully-predicated BB-SLP, an external node's number of lanes can be
+     incompatible with the chosen vector width (e.g., lane packs of 3 with a
+     natural 2-lane vector type).  */
+  if (!repeating_p && !multiple_p (olanes, nunits))
+    {
+      if (dump_p)
+	dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
+			 "unsupported permutation %p: vector type %T,"
+			 " nunits=" HOST_WIDE_INT_PRINT_UNSIGNED
+			 " ncopies=%" PRIu64 ", lanes=%u and unpack=%u\n",
+			 (void *) node, vectype, estimated_poly_value (nunits),
+			 ncopies, SLP_TREE_LANES (node), unpack_factor);
+      return -1;
+    }
 
   /* Compute the { { SLP operand, vector index}, lane } permutation sequence
      from the { SLP operand, scalar lane } permutation as recorded in the
@@ -12997,8 +13049,23 @@ vectorize_slp_instance_root_stmt (vec_info *vinfo, slp_tree node, slp_instance i
 	  tree root_lhs = gimple_get_lhs (instance->root_stmts[0]->stmt);
 	  if (!useless_type_conversion_p (TREE_TYPE (root_lhs),
 					  TREE_TYPE (new_def)))
-	    new_def = build1 (VIEW_CONVERT_EXPR, TREE_TYPE (root_lhs),
-			       new_def);
+	    {
+	      /* If partial vectors are preferred, a fixed-length vector can
+		 be constructed from a temporary vector of scalable type that
+		 has more lanes.  For example, in function f3 of
+		 aarch64/sve/truncated_concatenation_1.c, two casts are
+		 vectorized using VNx4SI.  BIT_FIELD_REF is needed to extract
+		 two lanes because VNx4SI cannot be reinterpreted as V2SI.  */
+	      tree vectype = TREE_TYPE (root_lhs);
+	      poly_uint64 new_def_nunits
+		= TYPE_VECTOR_SUBPARTS (TREE_TYPE (new_def));
+	      if (known_eq (TYPE_VECTOR_SUBPARTS (vectype), new_def_nunits))
+		new_def
+		  = build1 (VIEW_CONVERT_EXPR, TREE_TYPE (root_lhs), new_def);
+	      else
+		new_def = build3 (BIT_FIELD_REF, vectype, new_def,
+				  TYPE_SIZE (vectype), bitsize_zero_node);
+	    }
 	}
       else
 	{

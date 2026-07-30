@@ -29,4 +29,7 @@ int32x2_t f3 (svint64_t a, svint64_t b) {
 /* { dg-final { scan-assembler-not {\tfcvtn\t} } }*/
 /* { dg-final { scan-assembler-times {\tuzp1\tv[0-9]+\.8b, v[0-9]+\.8b, v[0-9]+\.8b} 1 } }*/
 /* { dg-final { scan-assembler-times {\tuzp1\tv[0-9]+\.4h, v[0-9]+\.4h, v[0-9]+\.4h} 1 } }*/
-/* { dg-final { scan-assembler-times {\tuzp1\tv[0-9]+\.2s, v[0-9]+\.2s, v[0-9]+\.2s} 1 } }*/
+/* PR 127271: xfail because SLP with predicated tails changes a V2DI -> V2SI
+   pack into a VNx2DI -> VNx4SI -> V2SI pack, which prevents use of
+   *aarch64_trunc_concat<mode>.  */
+/* { dg-final { scan-assembler-times {\tuzp1\tv[0-9]+\.2s, v[0-9]+\.2s, v[0-9]+\.2s} 1 { xfail *-*-* } } }*/

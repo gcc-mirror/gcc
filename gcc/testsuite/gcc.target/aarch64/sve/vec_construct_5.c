@@ -1,13 +1,12 @@
 /* { dg-do compile } */
-/* { dg-options "-O2 -ftree-slp-vectorize" } */
+/* { dg-options "-O2 -ftree-slp-vectorize --param=aarch64-autovec-preference=sve-only" } */
 
 /* Test that a group of stores of 8 elements derived from lane extractions is
    vectorized by constructing a vector and storing it.  Since there are no
    GPR-to-SIMD register transfers, there is no need to charge additional costs
-   for them.  Only one STR (Store vector reg, unsigned immed, B/H/S/D-form)
-   instruction is required instead of 8.  This is a test for over-restriction
-   of an exemption from usual GPR-to-SIMD costs to reductions (in case lane
-   extraction is not treated as a reduction).
+   for them.  Only one vector store instruction is required instead of 8.  This
+   is a test for over-restriction of an exemption from usual GPR-to-SIMD costs
+   to reductions (in case lane extraction is not treated as a reduction).
  */
 #include <arm_sve.h>
 
@@ -30,8 +29,8 @@ foo (svint8_t src0, svint8_t src1, svint8_t src2, svint8_t src3, svint8_t src4,
   s.h = svlastb_s8 (p, src7);
 }
 
-/* { dg-final { scan-assembler-times {\tins\tv[0-9]+\.b\[[0-9]+\], v[0-9]+\.b\[[0-9]+\]\n} 7 } } */
-/* { dg-final { scan-assembler-times {\tstr\td[0-9]+, } 1 } } */
+/* { dg-final { scan-assembler-times {\tinsr\tz[0-9]+\.h, h[0-9]+\n} 7 } } */
+/* { dg-final { scan-assembler-times {\tst1b\tz[0-9]+\.h, p[0-9]+, \[x[0-9]+\]\n} 1 } } */
 
 /* { dg-final { scan-assembler-not {\tstr\tb[0-9]+, } } } */
 /* { dg-final { scan-assembler-not {\tstrb\tw[0-9]+, } } } */

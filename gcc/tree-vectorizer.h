@@ -1496,10 +1496,13 @@ struct slp_root
 typedef class _bb_vec_info : public vec_info
 {
 public:
-  _bb_vec_info (vec<basic_block> bbs, vec_info_shared *);
+  _bb_vec_info (vec<basic_block> bbs, vec_info_shared *,
+		bool prefer_partial_vectors_p);
   ~_bb_vec_info ();
 
   vec<slp_root> roots;
+  const bool prefer_partial_vectors_p;
+  bool maybe_chose_partial_vector_p;
 } *bb_vec_info;
 
 #define BB_VINFO_BBS(B)              (B)->bbs
