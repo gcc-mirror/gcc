@@ -1456,14 +1456,13 @@ vect_get_load_store_partial_vector_style (tree vectype, bool is_load,
    its arguments.  If the load or store is conditional, SCALAR_MASK is the
    condition under which it occurs.
 
-   Clear LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P if a loop using partial
-   vectors is not supported, otherwise record the required rgroup control
-   types.
+   Return false if a loop using partial vectors is not supported, otherwise
+   record the required rgroup control types.
 
    If partial vectors can be used and ELSVALS is nonzero the supported
    else values will be added to the vector ELSVALS points to.  */
 
-static void
+static bool
 check_load_store_for_partial_vectors (loop_vec_info loop_vinfo, tree vectype,
 				      slp_tree slp_node,
 				      vec_load_store_type vls_type,
@@ -1476,7 +1475,7 @@ check_load_store_for_partial_vectors (loop_vec_info loop_vinfo, tree vectype,
 
   /* Invariant loads need no special support.  */
   if (memory_access_type == VMAT_INVARIANT)
-    return;
+    return true;
 
   /* Figure whether the mask is uniform.  scalar_mask is used to
      populate the scalar_cond_masked_set.  */
@@ -1516,9 +1515,9 @@ check_load_store_for_partial_vectors (loop_vec_info loop_vinfo, tree vectype,
 			     "can't operate on partial vectors because"
 			     " the target doesn't have an appropriate"
 			     " load/store-lanes instruction.\n");
-	  LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo) = false;
+	  return false;
 	}
-      return;
+      return true;
     }
 
   if (mat_gather_scatter_p (memory_access_type))
@@ -1564,9 +1563,9 @@ check_load_store_for_partial_vectors (loop_vec_info loop_vinfo, tree vectype,
 			     "can't operate on partial vectors because"
 			     " the target doesn't have an appropriate"
 			     " gather load or scatter store instruction.\n");
-	  LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo) = false;
+	  return false;
 	}
-      return;
+      return true;
     }
 
   if (memory_access_type != VMAT_CONTIGUOUS)
@@ -1577,8 +1576,7 @@ check_load_store_for_partial_vectors (loop_vec_info loop_vinfo, tree vectype,
 	dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
 			 "can't operate on partial vectors because an"
 			 " access isn't contiguous.\n");
-      LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo) = false;
-      return;
+      return false;
     }
 
   if (!VECTOR_MODE_P (vecmode))
@@ -1587,8 +1585,7 @@ check_load_store_for_partial_vectors (loop_vec_info loop_vinfo, tree vectype,
 	dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
 			 "can't operate on partial vectors when emulating"
 			 " vector operations.\n");
-      LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo) = false;
-      return;
+      return false;
     }
 
   poly_uint64 nunits = TYPE_VECTOR_SUBPARTS (vectype);
@@ -1606,8 +1603,7 @@ check_load_store_for_partial_vectors (loop_vec_info loop_vinfo, tree vectype,
 			 "can't operate on partial vectors because the"
 			 " access does not cover a whole number of"
 			 " vectors.\n");
-      LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo) = false;
-      return;
+      return false;
     }
 
   unsigned factor;
@@ -1631,8 +1627,9 @@ check_load_store_for_partial_vectors (loop_vec_info loop_vinfo, tree vectype,
 			 "can't operate on partial vectors because the"
 			 " target doesn't have the appropriate partial"
 			 " vectorization load or store.\n");
-      LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo) = false;
+      return false;
     }
+  return true;
 }
 
 /* Return the mask input to a masked load or store.  VEC_MASK is the vectorized
@@ -8471,10 +8468,11 @@ vectorizable_store (vec_info *vinfo,
   if (costing_p) /* transformation not required.  */
     {
       if (loop_vinfo
-	  && LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo))
-	check_load_store_for_partial_vectors (loop_vinfo, vectype, slp_node,
-					      vls_type, group_size, &ls,
-					      mask_node);
+	  && LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo)
+	  && !check_load_store_for_partial_vectors (loop_vinfo, vectype,
+						    slp_node, vls_type,
+						    group_size, &ls, mask_node))
+	LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo) = false;
 
       if (!vect_maybe_update_slp_op_vectype (op_node, vectype)
 	  || (mask_node
@@ -10128,10 +10126,12 @@ vectorizable_load (vec_info *vinfo,
   if (costing_p) /* transformation not required.  */
     {
       if (loop_vinfo
-	  && LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo))
-	check_load_store_for_partial_vectors (loop_vinfo, vectype, slp_node,
-					      VLS_LOAD, group_size, &ls,
-					      mask_node, &ls.elsvals);
+	  && LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo)
+	  && !check_load_store_for_partial_vectors (loop_vinfo, vectype,
+						    slp_node, VLS_LOAD,
+						    group_size, &ls, mask_node,
+						    &ls.elsvals))
+	LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo) = false;
 
       /* If the type needs padding we must zero inactive elements.
 	 Check if we can do that with a VEC_COND_EXPR and store the
