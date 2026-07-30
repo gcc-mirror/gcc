@@ -3947,17 +3947,16 @@ vectorizable_call (vec_info *vinfo,
   scalar_dest = gimple_call_lhs (stmt);
   vec_dest = vect_create_destination_var (scalar_dest, vectype_out);
 
-  bool masked_loop_p
+  bool masks_p
     = use_partial_vectors_p
       && (vinfo->partial_vector_style == vect_partial_vectors_while_ult
 	  || vinfo->partial_vector_style == vect_partial_vectors_avx512);
 
-  bool len_loop_p
-    = use_partial_vectors_p
-      && (vinfo->partial_vector_style == vect_partial_vectors_len);
+  bool lens_p = use_partial_vectors_p
+		&& (vinfo->partial_vector_style == vect_partial_vectors_len);
 
   unsigned int vect_nargs = nargs;
-  if (len_loop_p && (reduc_idx >= 0 || could_trap || mask_opno >= 0))
+  if (lens_p && (reduc_idx >= 0 || could_trap || mask_opno >= 0))
     {
       ifn = cond_len_fn;
       /* COND_* -> COND_LEN_* takes 2 extra arguments:LEN,BIAS.  */
@@ -3967,7 +3966,7 @@ vectorizable_call (vec_info *vinfo,
       if (mask_opno == -1)
 	vect_nargs += 2;
     }
-  else if (masked_loop_p && mask_opno == -1 && (reduc_idx >= 0 || could_trap))
+  else if (masks_p && mask_opno == -1 && (reduc_idx >= 0 || could_trap))
     {
       ifn = cond_fn;
       vect_nargs += 2;
@@ -4012,11 +4011,11 @@ vectorizable_call (vec_info *vinfo,
 	    {
 	      int varg = 0;
 	      /* Add the mask if necessary.  */
-	      if ((masked_loop_p || len_loop_p) && mask_opno == -1
+	      if ((masks_p || lens_p) && mask_opno == -1
 		  && internal_fn_mask_index (ifn) != -1)
 		{
 		  gcc_assert (internal_fn_mask_index (ifn) == varg);
-		  if (masked_loop_p)
+		  if (masks_p)
 		    {
 		      unsigned int vec_num = vec_oprnds0.length ();
 		      vargs[varg++]
@@ -4038,7 +4037,7 @@ vectorizable_call (vec_info *vinfo,
 		  vargs[varg++] = vec_oprndsk[i];
 		}
 	      /* Add the else value if necessary.  */
-	      if ((masked_loop_p || len_loop_p) && mask_opno == -1
+	      if ((masks_p || lens_p) && mask_opno == -1
 		  && internal_fn_else_index (ifn) != -1)
 		{
 		  gcc_assert (internal_fn_else_index (ifn) == varg);
@@ -4077,7 +4076,7 @@ vectorizable_call (vec_info *vinfo,
 		}
 	      else
 		{
-		  if (len_opno >= 0 && len_loop_p)
+		  if (len_opno >= 0 && lens_p)
 		    {
 		      unsigned int vec_num = vec_oprnds0.length ();
 		      tree len
@@ -4088,7 +4087,7 @@ vectorizable_call (vec_info *vinfo,
 		      vargs[len_opno] = len;
 		      vargs[len_opno + 1] = bias;
 		    }
-		  else if (mask_opno >= 0 && masked_loop_p)
+		  else if (mask_opno >= 0 && masks_p)
 		    {
 		      unsigned int vec_num = vec_oprnds0.length ();
 		      tree mask
@@ -7200,13 +7199,13 @@ vectorizable_operation (vec_info *vinfo,
     dump_printf_loc (MSG_NOTE, vect_location,
                      "transform binary/unary operation.\n");
 
-  bool masked_loop_p
+  bool masks_p
     = use_partial_vectors_p
       && (vinfo->partial_vector_style == vect_partial_vectors_while_ult
 	  || vinfo->partial_vector_style == vect_partial_vectors_avx512);
 
-  bool len_loop_p = use_partial_vectors_p
-		    && vinfo->partial_vector_style == vect_partial_vectors_len;
+  bool lens_p = use_partial_vectors_p
+		&& vinfo->partial_vector_style == vect_partial_vectors_len;
 
   /* POINTER_DIFF_EXPR has pointer arguments which are vectorized as
      vectors with unsigned elements, but the result is signed.  So, we
@@ -7394,10 +7393,10 @@ vectorizable_operation (vec_info *vinfo,
 	  gimple_assign_set_lhs (new_stmt, new_temp);
 	  vect_finish_stmt_generation (vinfo, stmt_info, new_stmt, gsi);
 	}
-      else if ((masked_loop_p || len_loop_p) && mask_out_inactive)
+      else if ((masks_p || lens_p) && mask_out_inactive)
 	{
 	  tree mask;
-	  if (masked_loop_p)
+	  if (masks_p)
 	    mask = vect_get_mask (vinfo, gsi, vec_num, vectype, i,
 				  SLP_TREE_LANES (slp_node));
 	  else
@@ -7423,7 +7422,7 @@ vectorizable_operation (vec_info *vinfo,
 		(cond_fn, vectype, vops.length () - 1, &vops[1]);
 	      vops.quick_push (else_value);
 	    }
-	  if (len_loop_p)
+	  if (lens_p)
 	    {
 	      tree len = vect_get_len (vinfo, gsi, vec_num, vectype, i, 1, true,
 				       SLP_TREE_LANES (slp_node));
@@ -7433,8 +7432,7 @@ vectorizable_operation (vec_info *vinfo,
 	      vops.quick_push (bias);
 	    }
 	  gcall *call
-	    = gimple_build_call_internal_vec (masked_loop_p ? cond_fn
-							    : cond_len_fn,
+	    = gimple_build_call_internal_vec (masks_p ? cond_fn : cond_len_fn,
 					      vops);
 	  new_temp = make_ssa_name (vec_dest, call);
 	  gimple_call_set_lhs (call, new_temp);
@@ -7450,7 +7448,7 @@ vectorizable_operation (vec_info *vinfo,
 	     new combined mask doesn't need to be combined with a loop mask.
 	     Not applicable to BB SLP vectorization because two SLP nodes could
 	     have the same OP0 but different group sizes or vector types.  */
-	  if (loop_vinfo && masked_loop_p && code == BIT_AND_EXPR
+	  if (loop_vinfo && masks_p && code == BIT_AND_EXPR
 	      && VECTOR_BOOLEAN_TYPE_P (vectype))
 	    {
 	      if (loop_vinfo->scalar_cond_masked_set.contains ({ op0, vec_num }))
