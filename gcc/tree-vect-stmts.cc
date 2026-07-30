@@ -1442,10 +1442,10 @@ vect_get_load_store_partial_vector_style (tree vectype, bool is_load,
   return vect_load_store_partial_vectors_none;
 }
 
-/* Check whether a load or store statement in the loop described by
-   LOOP_VINFO is possible in a loop using partial vectors.  This is
-   testing whether the vectorizer pass has the appropriate support,
-   as well as whether the target does.
+/* Check whether a load or store statement in the loop or SLP region described
+   by VINFO is possible using partial vectors.  This is testing whether the
+   vectorizer pass has the appropriate support, as well as whether the target
+   does.
 
    VLS_TYPE says whether the statement is a load or store and VECTYPE
    is the type of the vector being loaded or stored.  SLP_NODE is the SLP
@@ -1456,22 +1456,35 @@ vect_get_load_store_partial_vector_style (tree vectype, bool is_load,
    its arguments.  If the load or store is conditional, SCALAR_MASK is the
    condition under which it occurs.
 
-   Return false if a loop using partial vectors is not supported, otherwise
-   record the required rgroup control types.
+   Return false if a loop or SLP vectorization using partial vectors is not
+   supported, otherwise record the required rgroup control types.
 
    If partial vectors can be used and ELSVALS is nonzero the supported
    else values will be added to the vector ELSVALS points to.  */
 
 static bool
-check_load_store_for_partial_vectors (loop_vec_info loop_vinfo, tree vectype,
+check_load_store_for_partial_vectors (vec_info *vinfo, tree vectype,
 				      slp_tree slp_node,
 				      vec_load_store_type vls_type,
-				      int group_size,
+				      unsigned int group_size,
 				      vect_load_store_data *ls,
 				      slp_tree mask_node,
 				      vec<int> *elsvals = nullptr)
 {
+  loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (vinfo);
   vect_memory_access_type memory_access_type = ls->memory_access_type;
+
+  /* For SLP vectorization, we cannot use partial vectors if the
+     group could be wider than the vector type.  */
+  poly_uint64 nunits = TYPE_VECTOR_SUBPARTS (vectype);
+  if (!loop_vinfo && maybe_gt (SLP_TREE_LANES (slp_node), nunits))
+    return false;
+
+  /* FORNOW.  We do not support partial vector loads in combination with
+     explicit realignment.  */
+  if (ls->alignment_support_scheme != dr_aligned
+      && ls->alignment_support_scheme != dr_unaligned_supported)
+    return false;
 
   /* Invariant loads need no special support.  */
   if (memory_access_type == VMAT_INVARIANT)
@@ -1494,7 +1507,7 @@ check_load_store_for_partial_vectors (loop_vec_info loop_vinfo, tree vectype,
 	  scalar_mask = def;
       }
 
-  unsigned int nvectors = vect_get_num_copies (loop_vinfo, slp_node);
+  unsigned int nvectors = vect_get_num_copies (vinfo, slp_node);
   machine_mode vecmode = TYPE_MODE (vectype);
   bool is_load = (vls_type == VLS_LOAD);
   if (memory_access_type == VMAT_LOAD_STORE_LANES)
@@ -1505,9 +1518,11 @@ check_load_store_for_partial_vectors (loop_vec_info loop_vinfo, tree vectype,
 						elsvals)
 		   : vect_store_lanes_supported (vectype, group_size, true));
       if (ifn == IFN_MASK_LEN_LOAD_LANES || ifn == IFN_MASK_LEN_STORE_LANES)
-	vect_record_len (loop_vinfo, nvectors, vectype, 1);
+	vect_record_len (vinfo, nvectors, vectype, 1,
+			 SLP_TREE_LANES (slp_node));
       else if (ifn == IFN_MASK_LOAD_LANES || ifn == IFN_MASK_STORE_LANES)
-	vect_record_mask (loop_vinfo, nvectors, vectype, scalar_mask);
+	vect_record_mask (vinfo, nvectors, vectype, scalar_mask,
+			  SLP_TREE_LANES (slp_node));
       else
 	{
 	  if (dump_enabled_p ())
@@ -1549,13 +1564,15 @@ check_load_store_for_partial_vectors (loop_vec_info loop_vinfo, tree vectype,
 						  memory_type,
 						  off_vectype, scale,
 						  elsvals))
-	vect_record_len (loop_vinfo, nvectors, vectype, 1);
+	vect_record_len (vinfo, nvectors, vectype, 1,
+			 SLP_TREE_LANES (slp_node));
       else if (internal_gather_scatter_fn_supported_p (ifn, vectype,
 						       memory_type,
 						       off_vectype, scale,
 						       elsvals)
 	       || memory_access_type == VMAT_GATHER_SCATTER_LEGACY)
-	vect_record_mask (loop_vinfo, nvectors, vectype, scalar_mask);
+	vect_record_mask (vinfo, nvectors, vectype, scalar_mask,
+			  SLP_TREE_LANES (slp_node));
       else
 	{
 	  if (dump_enabled_p ())
@@ -1588,22 +1605,36 @@ check_load_store_for_partial_vectors (loop_vec_info loop_vinfo, tree vectype,
       return false;
     }
 
-  poly_uint64 nunits = TYPE_VECTOR_SUBPARTS (vectype);
-  poly_uint64 vf = LOOP_VINFO_VECT_FACTOR (loop_vinfo);
-
-  /* For permuted SLP loads the group accessed in one vector iteration
-     might not fill a whole number of vectors, for example when the
-     load permutation duplicates elements.  The loop masks and lengths
-     are computed based on NVECTORS * NUNITS / VF scalars per iteration
-     which would then enable more elements than the scalar loop accesses.  */
-  if (!constant_multiple_p (group_size * vf, nunits, &nvectors))
+  if (loop_vinfo)
     {
-      if (dump_enabled_p ())
-	dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
-			 "can't operate on partial vectors because the"
-			 " access does not cover a whole number of"
-			 " vectors.\n");
-      return false;
+      poly_uint64 vf = LOOP_VINFO_VECT_FACTOR (loop_vinfo);
+
+      /* For permuted SLP loads the group accessed in one vector iteration
+	 might not fill a whole number of vectors, for example when the
+	 load permutation duplicates elements.  The loop masks and lengths
+	 are computed based on NVECTORS * NUNITS / VF scalars per iteration
+	 which would then enable more elements than the scalar loop accesses. */
+      if (!constant_multiple_p (group_size * vf, nunits, &nvectors))
+	{
+	  if (dump_enabled_p ())
+	    dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
+			     "can't operate on partial vectors because the"
+			     " access does not cover a whole number of"
+			     " vectors.\n");
+	  return false;
+	}
+    }
+  else
+    {
+      /* We might load more scalars than we need for permuting SLP loads.
+	 We checked in get_load_store_type that the extra elements
+	 don't leak into a new vector.  */
+      if (!ls->slp_perm)
+	group_size = SLP_TREE_LANES (slp_node);
+
+      if (!can_div_away_from_zero_p (poly_uint64 (group_size), nunits,
+				     &nvectors))
+	gcc_unreachable ();
     }
 
   unsigned factor;
@@ -1613,11 +1644,11 @@ check_load_store_for_partial_vectors (loop_vec_info loop_vinfo, tree vectype,
 
   if (partial_vector_style == vect_load_store_partial_vectors_len)
     {
-      vect_record_len (loop_vinfo, nvectors, vectype, factor);
+      vect_record_len (vinfo, nvectors, vectype, factor, group_size);
     }
   else if (partial_vector_style == vect_load_store_partial_vectors_mask)
     {
-      vect_record_mask (loop_vinfo, nvectors, vectype, scalar_mask);
+      vect_record_mask (vinfo, nvectors, vectype, scalar_mask, group_size);
     }
   else
     {
