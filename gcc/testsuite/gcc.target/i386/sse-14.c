@@ -1153,6 +1153,10 @@ test_1 (_mm_cvtts_roundsd_u32, unsigned int, __m128d, 8)
 test_1 (_mm_cvtts_roundss_i32, int, __m128, 8)
 test_1 (_mm_cvtts_roundss_si32, int, __m128, 8)
 test_1 (_mm_cvtts_roundss_u32, unsigned int, __m128, 8)
+test_1 (_mm_cvtts_roundsd_epi32, int, __m128d, 8)
+test_1 (_mm_cvtts_roundsd_epu32, unsigned int, __m128d, 8)
+test_1 (_mm_cvtts_roundss_epi32, int, __m128, 8)
+test_1 (_mm_cvtts_roundss_epu32, unsigned int, __m128, 8)
 #ifdef __x86_64__
 test_1 (_mm_cvtts_roundsd_i64, long long, __m128d, 8)
 test_1 (_mm_cvtts_roundsd_si64, long long, __m128d, 8)
@@ -1160,6 +1164,10 @@ test_1 (_mm_cvtts_roundsd_u64, unsigned long long, __m128d, 8)
 test_1 (_mm_cvtts_roundss_i64, long long, __m128, 8)
 test_1 (_mm_cvtts_roundss_si64, long long, __m128, 8)
 test_1 (_mm_cvtts_roundss_u64, unsigned long long, __m128, 8)
+test_1 (_mm_cvtts_roundsd_epi64, long long, __m128d, 8)
+test_1 (_mm_cvtts_roundsd_epu64, unsigned long long, __m128d, 8)
+test_1 (_mm_cvtts_roundss_epi64, long long, __m128, 8)
+test_1 (_mm_cvtts_roundss_epu64, unsigned long long, __m128, 8)
 #endif
 
 /* avx10_2minmaxintrin.h */
