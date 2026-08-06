@@ -1949,6 +1949,15 @@ Target supports loop vectorization with partial vectors and
 Target supports loop vectorization with partial vectors and
 @code{vect-partial-vector-usage} is nonzero.
 
+@item vect_hssr
+Target supports hardware safe-speculative read loop vectorization codegen.
+This requires the target to have an implementation of HSSR load optabs.
+
+@item vect_hssr_hw
+Target hardware supports hardware safe speculative read vectorization and
+running of loops with hardware safe speculative loads.
+This requires the target to have an implementation of HSSR load optabs.
+
 @item vect_slp_v2qi_store_align
 Target supports vectorization of 2-byte char stores with 2-byte aligned
 address at plain @option{-O2}.
@@ -3576,6 +3585,11 @@ Add the target-specific flags needed to use thread-local storage.
 Add the target-specific flags needed to enable early break vectorization for
 a target, if any.  This requires the target to have an implementation of the
 @code{cbranch} optab.
+
+@item vect_hssr
+Add the target-specific flags needed to enable hardware safe-speculative read
+vectorization for a target, if any.  This requires the target to have an
+implementation of HSSR load optabs.
 
 @item weak_undefined
 Add the flags needed to enable support for weak undefined symbols.

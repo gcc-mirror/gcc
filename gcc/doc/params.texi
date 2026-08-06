@@ -1701,6 +1701,19 @@ partial vectors.
 
 The default choice depends on the target.
 
+@paindex vect-hssr-usage
+@item vect-hssr-usage
+Controls how loop vectorizer uses hardware safe speculative loads.  0 means
+never, 1 means only when profitable, 2 means whenever profitable possibly as a
+versioned option, 3 means whenever possible.
+
+@paindex vect-hssr-fixup-branch
+@item vect-hssr-fixup-branch
+Controls if HSSR vectorization should emit a HSSR fault detection and branch
+to HSSR fixup logic, or should include HSSR fixup logic in the loop body
+unconditionally.  A value of 1 means to emit the detection and branch, and 0
+means include the fixup logic unconditionally.
+
 @paindex vect-inner-loop-cost-factor
 @item vect-inner-loop-cost-factor
 The maximum factor that the loop vectorizer applies to the cost of statements
