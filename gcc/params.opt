@@ -1312,8 +1312,8 @@ Common Joined UInteger Var(param_vect_bb_prefer_partial_vectors) Init(0) Integer
 Whether the basic block vectorizer prefers using partial vectors to splitting groups of isomorphic statements.  0 means no, 1 means yes.  The default value is 0.
 
 -param=vect-hssr-usage=
-Common Joined UInteger Var(param_vect_hssr_usage) Init(0) IntegerRange(0, 3) Param Optimization NoOffload
-Controls how loop vectorizer uses hardware safe speculative loads.  0 means never, 1 means only when profitable, 2 means whenever profitable possibly as a versioned option, 3 means whenever possible.  The default value is 0.
+Common Joined UInteger Var(param_vect_hssr_usage) Init(2) IntegerRange(0, 3) Param Optimization NoOffload
+Controls how loop vectorizer uses hardware safe speculative loads.  0 means never, 1 means only when profitable, 2 means whenever profitable possibly as a versioned option, 3 means whenever possible.  The default value is 2.
 
 -param=vect-hssr-fixup-branch=
 Common Joined UInteger Var(param_vect_hssr_fixup_branch) Init(1) IntegerRange(0, 1) Param Optimization NoOffload

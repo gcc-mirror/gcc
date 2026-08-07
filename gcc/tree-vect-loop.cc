@@ -3490,6 +3490,32 @@ vect_analyze_loop_1 (class loop *loop, vec_info_shared *shared,
   return opt_loop_vec_info::success (loop_vinfo);
 }
 
+/* Returns TRUE if a quick minimal check shows it is not worth considering the
+   given MODE for HSSR vectorization.  */
+
+static bool
+vect_skip_hssr_mode_p (machine_mode mode)
+{
+  /* If this is not a vector mode, then it is likely a VOID mode and so we can't
+     tell if we should skip or not.  */
+  if (!VECTOR_MODE_P (mode))
+    return false;
+
+  /* Get the mask mode, if we can't work out a mask mode then skip.  */
+  poly_uint64 nunits = mode_to_nunits (mode);
+  machine_mode mask_mode;
+  if (!targetm.vectorize.get_mask_mode (mode).exists (&mask_mode))
+    return true;
+
+  /* If the target does not support reading the mask mode, then skip.  */
+  tree hssr_mask_type = build_truth_vector_type_for_mode (nunits, mask_mode);
+  if (!direct_internal_fn_supported_p (IFN_READ_HSSR_STATE, hssr_mask_type,
+				       OPTIMIZE_FOR_SPEED))
+    return true;
+
+  return false;
+}
+
 /* Function vect_analyze_loop.
 
    Apply a set of analyses on LOOP, and create a loop_vec_info struct
@@ -3632,11 +3658,16 @@ vect_analyze_loop (class loop *loop, gimple *loop_vectorized_call,
 			     "***** Re-trying analysis with vector mode %s and "
 			     "HSSR\n",
 			     GET_MODE_NAME (vector_modes[last_mode_i]));
-	  opt_loop_vec_info hssr_vinfo
-	    = vect_analyze_loop_1 (loop, shared, &loop_form_info, NULL,
-				   vector_modes, last_mode_i, -1, true,
-				   consider_hssr_p, autodetected_vector_mode,
-				   fatal);
+	  opt_loop_vec_info hssr_vinfo = opt_loop_vec_info::success (NULL);
+	  if (!vect_skip_hssr_mode_p (vector_modes[last_mode_i]))
+	    hssr_vinfo = vect_analyze_loop_1 (loop, shared, &loop_form_info,
+					      NULL, vector_modes, last_mode_i,
+					      -1, true, consider_hssr_p,
+					      autodetected_vector_mode, fatal);
+	  else
+	    hssr_vinfo = opt_loop_vec_info::failure_at
+	      (vect_location, "HSSR not supported for this mode.\n");
+
 	  if (fatal)
 	    break;
 	  if (hssr_vinfo)
