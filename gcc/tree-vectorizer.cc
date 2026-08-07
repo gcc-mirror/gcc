@@ -196,31 +196,6 @@ dump_stmt_cost (FILE *f, int count, enum vect_cost_for_stmt kind,
   fprintf (f, "in %s\n", ws);
 }
 
-/* For mapping simduid to vectorization factor.  */
-
-class simduid_to_vf : public free_ptr_hash<simduid_to_vf>
-{
-public:
-  unsigned int simduid;
-  poly_uint64 vf;
-
-  /* hash_table support.  */
-  static inline hashval_t hash (const simduid_to_vf *);
-  static inline int equal (const simduid_to_vf *, const simduid_to_vf *);
-};
-
-inline hashval_t
-simduid_to_vf::hash (const simduid_to_vf *p)
-{
-  return p->simduid;
-}
-
-inline int
-simduid_to_vf::equal (const simduid_to_vf *p1, const simduid_to_vf *p2)
-{
-  return p1->simduid == p2->simduid;
-}
-
 /* This hash maps the OMP simd array to the corresponding simduid used
    to index into it.  Like thus,
 
@@ -1020,8 +995,9 @@ set_uid_loop_bbs (loop_vec_info loop_vinfo, gimple *loop_vectorized_call,
 
 /* Generate vectorized code for LOOP and its epilogues.  */
 
-static unsigned
+unsigned
 vect_transform_loops (hash_table<simduid_to_vf> *&simduid_to_vf_htab,
+		      unsigned *num_vectorized_loops,
 		      loop_p loop, gimple *loop_vectorized_call,
 		      function *fun)
 {
@@ -1050,8 +1026,9 @@ vect_transform_loops (hash_table<simduid_to_vf> *&simduid_to_vf_htab,
 			 ? "epilogue " : "");
     }
 
-  loop_p new_loop = vect_transform_loop (loop_vinfo,
-					 loop_vectorized_call);
+  loop_p new_loop
+    = vect_transform_loop (loop_vinfo, loop_vectorized_call, simduid_to_vf_htab,
+			   num_vectorized_loops);
   /* Now that the loop has been vectorized, allow it to be unrolled
      etc.  */
   loop->force_vectorize = false;
@@ -1083,18 +1060,20 @@ vect_transform_loops (hash_table<simduid_to_vf> *&simduid_to_vf_htab,
 
   /* Epilogue of vectorized loop must be vectorized too.  */
   if (new_loop)
-    todo |= vect_transform_loops (simduid_to_vf_htab, new_loop, NULL, fun);
+    todo |= vect_transform_loops (simduid_to_vf_htab, num_vectorized_loops,
+				  new_loop, NULL, fun);
 
   return todo;
 }
 
 /* Try to vectorize LOOP.  */
 
-static unsigned
+unsigned
 try_vectorize_loop_1 (hash_table<simduid_to_vf> *&simduid_to_vf_htab,
 		      unsigned *num_vectorized_loops, loop_p loop,
 		      gimple *loop_vectorized_call,
 		      gimple *loop_dist_alias_call,
+		      bool hssr_alignment_loop,
 		      function *fun)
 {
   unsigned ret = 0;
@@ -1111,7 +1090,8 @@ try_vectorize_loop_1 (hash_table<simduid_to_vf> *&simduid_to_vf_htab,
 
   /* Try to analyze the loop, retaining an opt_problem if dump_enabled_p.  */
   opt_loop_vec_info loop_vinfo = vect_analyze_loop (loop, loop_vectorized_call,
-						    &shared);
+						    &shared,
+						    hssr_alignment_loop);
   loop->aux = loop_vinfo;
 
   if (!loop_vinfo)
@@ -1199,7 +1179,7 @@ try_vectorize_loop_1 (hash_table<simduid_to_vf> *&simduid_to_vf_htab,
 
   (*num_vectorized_loops)++;
   /* Transform LOOP and its epilogues.  */
-  ret |= vect_transform_loops (simduid_to_vf_htab, loop,
+  ret |= vect_transform_loops (simduid_to_vf_htab, num_vectorized_loops, loop,
 			       loop_vectorized_call, fun);
 
   if (loop_vectorized_call)
@@ -1231,7 +1211,8 @@ try_vectorize_loop (hash_table<simduid_to_vf> *&simduid_to_vf_htab,
 
   return try_vectorize_loop_1 (simduid_to_vf_htab, num_vectorized_loops, loop,
 			       vect_loop_vectorized_call (loop),
-			       vect_loop_dist_alias_call (loop, fun), fun);
+			       vect_loop_dist_alias_call (loop, fun),
+			       false, fun);
 }
 
 

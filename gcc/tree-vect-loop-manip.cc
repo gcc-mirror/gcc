@@ -4499,11 +4499,15 @@ vect_create_cond_for_alias_checks (loop_vec_info loop_vinfo, tree * cond_expr)
    cost model threshold TH.
 
    The versioning precondition(s) are placed in *COND_EXPR and
-   *COND_EXPR_STMT_LIST.  */
+   *COND_EXPR_STMT_LIST.
+
+   If ALIGNMENT_ONLY is true, then only emit required versioning for alignment
+   checks.  */
 
 class loop *
 vect_loop_versioning (loop_vec_info loop_vinfo,
-		      gimple *loop_vectorized_call)
+		      gimple *loop_vectorized_call,
+		      bool alignment_only)
 {
   class loop *loop = LOOP_VINFO_LOOP (loop_vinfo), *nloop;
   class loop *scalar_loop = LOOP_VINFO_SCALAR_LOOP (loop_vinfo);
@@ -4519,14 +4523,27 @@ vect_loop_versioning (loop_vec_info loop_vinfo,
   profile_probability prob = profile_probability::likely ();
   gimple_seq gimplify_stmt_list = NULL;
   tree scalar_loop_iters = LOOP_VINFO_NITERSM1 (loop_vinfo);
-  bool version_align = LOOP_REQUIRES_VERSIONING_FOR_ALIGNMENT (loop_vinfo);
+  bool version_align = LOOP_REQUIRES_VERSIONING_FOR_ALIGNMENT (loop_vinfo)
+		       && !LOOP_VINFO_USE_HSSR_UNALIGNED_VERSION_P (loop_vinfo);
   bool version_spec_read = LOOP_REQUIRES_VERSIONING_FOR_SPEC_READ (loop_vinfo);
   bool version_alias = LOOP_REQUIRES_VERSIONING_FOR_ALIAS (loop_vinfo);
   bool version_niter = LOOP_REQUIRES_VERSIONING_FOR_NITERS (loop_vinfo);
-  poly_uint64 versioning_threshold
-    = LOOP_VINFO_VERSIONING_THRESHOLD (loop_vinfo);
   tree version_simd_if_cond
     = LOOP_REQUIRES_VERSIONING_FOR_SIMD_IF_COND (loop_vinfo);
+
+  /* If we are versioning for alignment only, then turn everything else off,
+     and drop the check that the alignment check will be handled by HSSR.  */
+  if (alignment_only)
+    {
+      version_align = LOOP_REQUIRES_VERSIONING_FOR_ALIGNMENT (loop_vinfo);
+      version_spec_read = false;
+      version_alias = false;
+      version_niter = false;
+      version_simd_if_cond = NULL;
+    }
+
+  poly_uint64 versioning_threshold
+    = LOOP_VINFO_VERSIONING_THRESHOLD (loop_vinfo);
   unsigned th = LOOP_VINFO_COST_MODEL_THRESHOLD (loop_vinfo);
   bool uncounted_p = LOOP_VINFO_NITERS_UNCOUNTED_P (loop_vinfo);
 
@@ -4537,7 +4554,8 @@ vect_loop_versioning (loop_vec_info loop_vinfo,
   if (version_niter)
     cond_expr = LOOP_VINFO_NITERS_ASSUMPTIONS (loop_vinfo);
 
-  if (!uncounted_p
+  if (!alignment_only
+      && !uncounted_p
       && vect_apply_runtime_profitability_check_p (loop_vinfo)
       && !ordered_p (th, versioning_threshold))
     {
@@ -4551,7 +4569,7 @@ vect_loop_versioning (loop_vec_info loop_vinfo,
 	cond_expr = expr;
     }
 
-  if (!uncounted_p && maybe_ne (versioning_threshold, 0U))
+  if (!alignment_only && !uncounted_p && maybe_ne (versioning_threshold, 0U))
     {
       tree expr = fold_build2 (GE_EXPR, boolean_type_node, scalar_loop_iters,
 			       build_int_cst (TREE_TYPE (scalar_loop_iters),
@@ -4687,7 +4705,7 @@ vect_loop_versioning (loop_vec_info loop_vinfo,
      an if-converted outer-loop when vectorizing the inner loop only.  */
   gcond *cond;
   if ((!loop_to_version->inner || loop == loop_to_version)
-      && loop_vectorized_call)
+      && loop_vectorized_call && !alignment_only)
     {
       gcc_assert (scalar_loop);
       condition_bb = gimple_bb (loop_vectorized_call);

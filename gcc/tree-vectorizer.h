@@ -1291,6 +1291,10 @@ public:
   /* Is this loop using HSSR vectorization?  */
   bool using_hssr_p;
 
+  /* Should this loop use HSSR vectorization for its versioned unaligned
+     fallback loop.  */
+  bool use_hssr_unaligned_version_p;
+
   /* True if we've decided to use partially-populated vectors, so that
      the vector loop can handle fewer than VF scalars.  */
   bool using_partial_vectors_p;
@@ -1462,6 +1466,8 @@ public:
 #define LOOP_VINFO_USING_PARTIAL_VECTORS_P(L) (L)->using_partial_vectors_p
 #define LOOP_VINFO_COULD_USE_HSSR_P(L) (L)->could_use_hssr_p
 #define LOOP_VINFO_USING_HSSR_P(L) (L)->using_hssr_p
+#define LOOP_VINFO_USE_HSSR_UNALIGNED_VERSION_P(L) \
+  (L)->use_hssr_unaligned_version_p
 #define LOOP_VINFO_USING_DECREMENTING_IV_P(L) (L)->using_decrementing_iv_p
 #define LOOP_VINFO_USING_SELECT_VL_P(L) (L)->using_select_vl_p
 #define LOOP_VINFO_ALLOW_MUTUAL_ALIGNMENT(L) (L)->allow_mutual_alignment
@@ -1575,6 +1581,15 @@ vect_need_early_break_cond_p (loop_vec_info loop_vinfo)
   ((L)->versioning_for_profitability)
 #define LOOP_REQUIRES_VERSIONING(L)			\
   (LOOP_REQUIRES_VERSIONING_FOR_ALIGNMENT (L)		\
+   || LOOP_REQUIRES_VERSIONING_FOR_SPEC_READ (L)	\
+   || LOOP_REQUIRES_VERSIONING_FOR_ALIAS (L)		\
+   || LOOP_REQUIRES_VERSIONING_FOR_NITERS (L)		\
+   || LOOP_REQUIRES_VERSIONING_FOR_SIMD_IF_COND (L)	\
+   || LOOP_REQUIRES_VERSIONING_FOR_PROFITABILITY (L))
+
+#define LOOP_REQUIRES_VERSIONING_WITHOUT_HSSR(L)	\
+  ((LOOP_REQUIRES_VERSIONING_FOR_ALIGNMENT (L)		\
+    && !LOOP_VINFO_USE_HSSR_UNALIGNED_VERSION_P (L))	\
    || LOOP_REQUIRES_VERSIONING_FOR_SPEC_READ (L)	\
    || LOOP_REQUIRES_VERSIONING_FOR_ALIAS (L)		\
    || LOOP_REQUIRES_VERSIONING_FOR_NITERS (L)		\
@@ -2789,7 +2804,7 @@ class loop *slpeel_tree_duplicate_loop_to_edge_cfg (class loop *, edge,
 						    bool = false, bool = false,
 						    bool = true,
 						    hash_map<tree, tree> * = nullptr);
-class loop *vect_loop_versioning (loop_vec_info, gimple *);
+class loop *vect_loop_versioning (loop_vec_info, gimple *, bool);
 extern bool vect_can_add_hssr_controls_p (loop_vec_info);
 extern void vect_add_hssr_fixup_controls (loop_vec_info);
 extern class loop *vect_do_peeling (loop_vec_info, tree, tree,
@@ -2980,7 +2995,7 @@ extern bool check_reduction_path (dump_user_location_t, loop_p, gphi *, tree,
 extern bool needs_fold_left_reduction_p (tree, code_helper);
 /* Drive for loop analysis stage.  */
 extern opt_loop_vec_info vect_analyze_loop (class loop *, gimple *,
-					    vec_info_shared *);
+					    vec_info_shared *, bool);
 extern tree vect_build_loop_niters (loop_vec_info, bool * = NULL);
 extern void vect_gen_vector_loop_niters (loop_vec_info, tree, tree *,
 					 tree *, bool);
@@ -3013,8 +3028,40 @@ extern gimple_seq vect_gen_len (tree, tree, tree, tree);
 extern vect_reduc_info info_for_reduction (loop_vec_info, slp_tree);
 extern bool reduction_fn_for_scalar_code (code_helper, internal_fn *);
 extern unsigned vect_min_prec_for_max_niters (loop_vec_info, unsigned int);
+/* For mapping simduid to vectorization factor.  */
+
+class simduid_to_vf : public free_ptr_hash<simduid_to_vf>
+{
+public:
+  unsigned int simduid;
+  poly_uint64 vf;
+
+  /* hash_table support.  */
+  static inline hashval_t hash (const simduid_to_vf *);
+  static inline int equal (const simduid_to_vf *, const simduid_to_vf *);
+};
+
+inline hashval_t
+simduid_to_vf::hash (const simduid_to_vf *p)
+{
+  return p->simduid;
+}
+
+inline int
+simduid_to_vf::equal (const simduid_to_vf *p1, const simduid_to_vf *p2)
+{
+  return p1->simduid == p2->simduid;
+}
+
 /* Drive for loop transformation stage.  */
-extern class loop *vect_transform_loop (loop_vec_info, gimple *);
+extern class loop *vect_transform_loop (loop_vec_info, gimple *,
+					 hash_table<simduid_to_vf> *&,
+					 unsigned *);
+
+extern unsigned
+try_vectorize_loop_1 (hash_table<simduid_to_vf> *&, unsigned *, loop_p,
+		      gimple *, gimple *, bool, function *);
+
 struct vect_loop_form_info
 {
   tree number_of_iterations;

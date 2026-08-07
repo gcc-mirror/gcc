@@ -774,6 +774,7 @@ _loop_vec_info::_loop_vec_info (class loop *loop_in, vec_info_shared *shared,
     must_use_partial_vectors_p (false),
     could_use_hssr_p (true),
     using_hssr_p (false),
+    use_hssr_unaligned_version_p (false),
     using_partial_vectors_p (false),
     using_decrementing_iv_p (false),
     using_select_vl_p (false),
@@ -3273,6 +3274,7 @@ again:
   LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo)
     = saved_can_use_partial_vectors_p;
   LOOP_VINFO_MUST_USE_PARTIAL_VECTORS_P (loop_vinfo) = false;
+  LOOP_VINFO_USE_HSSR_UNALIGNED_VERSION_P (loop_vinfo) = false;
   LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo) = false;
   LOOP_VINFO_USING_SELECT_VL_P (loop_vinfo) = false;
   LOOP_VINFO_USING_DECREMENTING_IV_P (loop_vinfo) = false;
@@ -3492,10 +3494,14 @@ vect_analyze_loop_1 (class loop *loop, vec_info_shared *shared,
 
    Apply a set of analyses on LOOP, and create a loop_vec_info struct
    for it.  The different analyses will record information in the
-   loop_vec_info struct.  */
+   loop_vec_info struct.
+
+   If FORCE_HSSR is true, then only consider candidates with HSSR.  This should
+   only be used if we have already checked that HSSR vectorization is
+   possible.  */
 opt_loop_vec_info
 vect_analyze_loop (class loop *loop, gimple *loop_vectorized_call,
-		   vec_info_shared *shared)
+		   vec_info_shared *shared, bool force_hssr)
 {
   DUMP_VECT_SCOPE ("analyze_loop_nest");
 
@@ -3562,6 +3568,7 @@ vect_analyze_loop (class loop *loop, gimple *loop_vectorized_call,
   /* HSSR is only ever useful when there are early break exits.  */
   bool consider_hssr_p = loop_form_info.conds.length () > 1
 			 && param_vect_hssr_usage != 0;
+  bool hssr_possible_p = false;
 
   /* First determine the main loop vectorization mode, either the first
      one that works, starting with auto-detecting the vector mode and then
@@ -3576,8 +3583,9 @@ vect_analyze_loop (class loop *loop, gimple *loop_vectorized_call,
       cached_vf_per_mode[last_mode_i] = -1;
       opt_loop_vec_info loop_vinfo
 	= vect_analyze_loop_1 (loop, shared, &loop_form_info, NULL,
-			       vector_modes, mode_i, -1, false, consider_hssr_p,
-			       autodetected_vector_mode, fatal);
+			       vector_modes, mode_i, -1, force_hssr,
+			       consider_hssr_p, autodetected_vector_mode,
+			       fatal);
       if (fatal)
 	break;
 
@@ -3616,7 +3624,7 @@ vect_analyze_loop (class loop *loop, gimple *loop_vectorized_call,
 	}
       /* If HSSR hasn't been ruled out and would be useful, then attempt
 	 vectorization with HSSR as an option.  */
-      if (consider_hssr_p)
+      if (consider_hssr_p && !force_hssr)
 	{
 	  /* Try the next biggest vector size.  */
 	  if (dump_enabled_p ())
@@ -3633,6 +3641,11 @@ vect_analyze_loop (class loop *loop, gimple *loop_vectorized_call,
 	    break;
 	  if (hssr_vinfo)
 	    {
+	      /* If this loop could have used FFR, that means it's possible and
+		 is profitable over scalar so even if we don't use HSSR for
+		 the main loop, we can consider using HSSR for an unaligned
+		 fallback.  */
+	      hssr_possible_p = true;
 	      if (!first_loop_vinfo
 		  /* If we should always prefer HSSR and prev did not have
 		     HSSR.  */
@@ -3675,6 +3688,15 @@ vect_analyze_loop (class loop *loop, gimple *loop_vectorized_call,
     }
   if (!first_loop_vinfo)
     return opt_loop_vec_info::propagate_failure (res);
+
+  /* It it was profitable to use FFR over scalar for any of the modes, but we
+     decided not to and to version for alignment, then we should use HSSR for
+     the misaligned pointer fallback.  */
+  if (hssr_possible_p
+      && !LOOP_VINFO_USING_HSSR_P (first_loop_vinfo)
+      && LOOP_REQUIRES_VERSIONING_FOR_ALIGNMENT (first_loop_vinfo)
+      && param_vect_hssr_usage == 2)
+    LOOP_VINFO_USE_HSSR_UNALIGNED_VERSION_P (first_loop_vinfo) = true;
 
   if (dump_enabled_p ())
     dump_printf_loc (MSG_NOTE, vect_location,
@@ -13072,7 +13094,9 @@ vect_update_ivs_after_vectorizer_for_early_breaks (loop_vec_info loop_vinfo)
    Returns scalar epilogue loop if any.  */
 
 class loop *
-vect_transform_loop (loop_vec_info loop_vinfo, gimple *loop_vectorized_call)
+vect_transform_loop (loop_vec_info loop_vinfo, gimple *loop_vectorized_call,
+		     hash_table<simduid_to_vf> *&simduid_to_vf_htab,
+		     unsigned *num_vectorized_loops)
 {
   class loop *loop = LOOP_VINFO_LOOP (loop_vinfo);
   class loop *epilogue = NULL;
@@ -13123,12 +13147,24 @@ vect_transform_loop (loop_vec_info loop_vinfo, gimple *loop_vectorized_call)
   /* Version the loop first, if required, so the profitability check
      comes first.  */
 
-  if (LOOP_REQUIRES_VERSIONING (loop_vinfo))
+  if (LOOP_REQUIRES_VERSIONING_WITHOUT_HSSR (loop_vinfo)
+      || (LOOP_VINFO_USE_HSSR_UNALIGNED_VERSION_P (loop_vinfo)
+	  && !uncounted_p
+	  && maybe_ne (LOOP_VINFO_VERSIONING_THRESHOLD (loop_vinfo), 0U)))
     {
       class loop *sloop
-	= vect_loop_versioning (loop_vinfo, loop_vectorized_call);
+	= vect_loop_versioning (loop_vinfo, loop_vectorized_call, false);
       sloop->force_vectorize = false;
       check_profitability = false;
+    }
+
+  /* Version for the alignment check and vectorize the alternative with FFR.  */
+  if (LOOP_VINFO_USE_HSSR_UNALIGNED_VERSION_P (loop_vinfo)
+      && LOOP_REQUIRES_VERSIONING_FOR_ALIGNMENT (loop_vinfo))
+    {
+      class loop *sloop = vect_loop_versioning (loop_vinfo, NULL, true);
+      try_vectorize_loop_1 (simduid_to_vf_htab, num_vectorized_loops, sloop,
+			    NULL, NULL, true, cfun);
     }
 
   /* Make sure there exists a single-predecessor exit bb also on the
