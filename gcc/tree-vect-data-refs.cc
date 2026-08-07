@@ -1538,9 +1538,12 @@ vect_compute_data_ref_alignment (vec_info *vinfo, dr_vec_info *dr_info,
       auto lvinfo = loop_vinfo;
       while (lvinfo)
 	{
-	  poly_uint64 vf = LOOP_VINFO_VECT_FACTOR (lvinfo);
-	  step_preserves_misalignment_p
-	    &= multiple_p (drb->step_alignment * vf, vect_align_c);
+	  poly_uint64 vf;
+	  if (vect_known_iv_increment (lvinfo, &vf))
+	    step_preserves_misalignment_p
+	      &= multiple_p (drb->step_alignment * vf, vect_align_c);
+	  else
+	    step_preserves_misalignment_p = false;
 	  lvinfo = LOOP_VINFO_ORIG_LOOP_INFO (lvinfo);
 	}
 
@@ -2451,7 +2454,6 @@ vect_enhance_data_refs_alignment (loop_vec_info loop_vinfo)
   /* See if we can relax the flags on speculative reads for early break.  Do
      this outside of the other loops below because they can exit early leading
      to the flag not being cleared for known in bounds cases.  */
-  poly_uint64 vf = LOOP_VINFO_VECT_FACTOR (loop_vinfo);
   if (LOOP_VINFO_EARLY_BREAKS (loop_vinfo))
     for (auto dr : datarefs)
       {
@@ -2463,7 +2465,9 @@ vect_enhance_data_refs_alignment (loop_vec_info loop_vinfo)
 
 	/* With variable VF, unsafe speculative read can be avoided for known
 	   inbounds DRs as long as partial vectors are used.  */
-	if (!vf.is_constant ()
+	poly_uint64 iv_incr;
+	if (vect_known_iv_increment (loop_vinfo, &iv_incr)
+	    && !iv_incr.is_constant ()
 	    && dr_safe_speculative_read_required (stmt_info)
 	    && DR_SCALAR_KNOWN_BOUNDS (dr_info))
 	  {
@@ -2578,7 +2582,7 @@ vect_enhance_data_refs_alignment (loop_vec_info loop_vinfo)
 		 other accesses.  All counts are in scalar loop iterations.  */
 	      poly_uint64 nscalars = npeel_tmp;
 	      if (unlimited_cost_model (loop))
-		nscalars = vf;
+		nscalars = LOOP_VINFO_VECT_FACTOR (loop_vinfo);
 
 	      /* Save info about DR in the hash table.  Also include peeling
 		 amounts according to the explanation above.  Indicate
@@ -2672,7 +2676,8 @@ vect_enhance_data_refs_alignment (loop_vec_info loop_vinfo)
       /* We don't currently maintain the LCSSA for prologue peeled inversed
 	 loops.  */
       || (LOOP_VINFO_EARLY_BREAKS_VECT_PEELED (loop_vinfo)
-	  && !LOOP_VINFO_NITERS_UNCOUNTED_P (loop_vinfo)))
+	  && !LOOP_VINFO_NITERS_UNCOUNTED_P (loop_vinfo))
+      || LOOP_VINFO_USING_HSSR_P (loop_vinfo))
     do_peeling = false;
 
   struct _vect_peel_extended_info peel_for_known_alignment;
@@ -2980,8 +2985,10 @@ vect_enhance_data_refs_alignment (loop_vec_info loop_vinfo)
 		 ?? We could actually unroll the loop to achieve the required
 		 overall step alignment, and forcing the alignment could be
 		 done by doing some iterations of the non-vectorized loop.  */
-	      if (!multiple_p (vf * DR_STEP_ALIGNMENT (dr),
-			       DR_TARGET_ALIGNMENT (dr_info)))
+	      poly_uint64 iv_incr;
+	      if (vect_known_iv_increment (loop_vinfo, &iv_incr)
+		  && !multiple_p (iv_incr * DR_STEP_ALIGNMENT (dr),
+				  DR_TARGET_ALIGNMENT (dr_info)))
 		{
 		  do_versioning = false;
 		  break;
@@ -6985,7 +6992,8 @@ vect_supportable_dr_alignment (vec_info *vinfo, dr_vec_info *dr_info,
 
   if (misalignment == 0)
     return dr_aligned;
-  else if (dr_safe_speculative_read_required (stmt_info))
+  else if (dr_safe_speculative_read_required (stmt_info)
+	   && !LOOP_VINFO_USING_HSSR_P (loop_vinfo))
     return dr_unaligned_unsupported;
 
   if (loop_vinfo)

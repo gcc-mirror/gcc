@@ -137,6 +137,8 @@ _slp_tree::_slp_tree ()
   this->data = NULL;
   this->si = NULL;
   this->cost_vec = vNULL;
+  SLP_TREE_HSSR_REGION (this) = 0;
+  SLP_TREE_HSSR_MASK_NEEDED (this) = true;
 }
 
 /* Tear down a SLP node.  */
@@ -4422,6 +4424,7 @@ vect_build_slp_instance (vec_info *vinfo,
       new_instance->reduc_phis = NULL;
       new_instance->cost_vec = vNULL;
       new_instance->subgraph_entries = vNULL;
+      SLP_INSTANCE_HSSR_REGION (new_instance) = 0;
 
       if (dump_enabled_p ())
 	dump_printf_loc (MSG_NOTE, vect_location,
@@ -4787,6 +4790,7 @@ vect_analyze_slp_reduc_chain (loop_vec_info vinfo,
       new_instance->reduc_phis = NULL;
       new_instance->cost_vec = vNULL;
       new_instance->subgraph_entries = vNULL;
+      SLP_INSTANCE_HSSR_REGION (new_instance) = 0;
 
       vinfo->slp_instances.safe_push (new_instance);
 
@@ -4851,6 +4855,7 @@ vect_analyze_slp_reduc_chain (loop_vec_info vinfo,
       new_instance->reduc_phis = NULL;
       new_instance->cost_vec = vNULL;
       new_instance->subgraph_entries = vNULL;
+      SLP_INSTANCE_HSSR_REGION (new_instance) = 0;
 
       vect_reduc_info reduc_info = info_for_reduction (vinfo, node);
       reduc_info->is_reduc_chain = true;
@@ -4990,6 +4995,7 @@ vect_analyze_slp_reduction (loop_vec_info vinfo,
       new_instance->reduc_phis = NULL;
       new_instance->cost_vec = vNULL;
       new_instance->subgraph_entries = vNULL;
+      SLP_INSTANCE_HSSR_REGION (new_instance) = 0;
 
       if (dump_enabled_p ())
 	dump_printf_loc (MSG_NOTE, vect_location,
@@ -5053,6 +5059,7 @@ vect_analyze_slp_reduction_group (loop_vec_info loop_vinfo,
       SLP_INSTANCE_ROOT_STMTS (new_instance) = vNULL;
       SLP_INSTANCE_REMAIN_DEFS (new_instance) = vNULL;
       SLP_INSTANCE_KIND (new_instance) = slp_inst_kind_reduc_group;
+      SLP_INSTANCE_HSSR_REGION (new_instance) = 0;
       new_instance->reduc_phis = NULL;
       new_instance->cost_vec = vNULL;
       new_instance->subgraph_entries = vNULL;
@@ -5290,6 +5297,7 @@ vect_analyze_slp_instance (vec_info *vinfo,
       new_instance->reduc_phis = NULL;
       new_instance->cost_vec = vNULL;
       new_instance->subgraph_entries = vNULL;
+      SLP_INSTANCE_HSSR_REGION (new_instance) = 0;
 
       if (dump_enabled_p ())
 	dump_printf_loc (MSG_NOTE, vect_location,
@@ -5536,6 +5544,7 @@ vect_analyze_slp_instance (vec_info *vinfo,
 	  new_instance->reduc_phis = NULL;
 	  new_instance->cost_vec = vNULL;
 	  new_instance->subgraph_entries = vNULL;
+	  SLP_INSTANCE_HSSR_REGION (new_instance) = 0;
 
 	  if (dump_enabled_p ())
 	    dump_printf_loc (MSG_NOTE, vect_location,

@@ -2151,6 +2151,18 @@ has_consecutive_load_permutation (slp_tree node)
   return vect_load_perm_consecutive_p (node);
 }
 
+static internal_fn
+vect_hssr_load_ifn_for (vect_load_store_data *ls)
+{
+  switch (ls->memory_access_type)
+    {
+    case VMAT_CONTIGUOUS:
+      return IFN_MASK_FF_HSSR_LOAD;
+
+    default:
+      return IFN_LAST;
+    }
+}
 
 /* Analyze load or store SLP_NODE of type VLS_TYPE.  Return true
    if there is a memory access type that the vectorized form can use,
@@ -2717,6 +2729,29 @@ get_load_store_type (vec_info  *vinfo, stmt_vec_info stmt_info,
 	}
     }
 
+  /* Now that the VMAT is decided, check if we can support HSSR for this
+     load.  */
+  if (loop_vinfo
+      && LOOP_VINFO_USING_HSSR_P (loop_vinfo)
+      && dr_safe_speculative_read_required (stmt_info)
+      && *memory_access_type != VMAT_INVARIANT)
+    {
+      tree mask_type = truth_type_for (vectype);
+
+      internal_fn ifn = vect_hssr_load_ifn_for (ls);
+      if (ifn == IFN_LAST
+	  || !direct_internal_fn_supported_p (ifn, vectype, mask_type,
+					      OPTIMIZE_FOR_SPEED))
+	{
+	  if (dump_enabled_p ())
+	    dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
+			     "HSSR: load does not support HSSR\n");
+	  return false;
+	}
+      else
+	ls->hssr_ifn = ifn;
+    }
+
   if ((*memory_access_type == VMAT_ELEMENTWISE
        || *memory_access_type == VMAT_STRIDED_SLP)
       && !nunits.is_constant ())
@@ -2781,7 +2816,8 @@ get_load_store_type (vec_info  *vinfo, stmt_vec_info stmt_info,
 
       auto target_alignment
 	= DR_TARGET_ALIGNMENT (STMT_VINFO_DR_INFO (stmt_info));
-      if (!multiple_p (target_alignment, read_amount))
+      if (!multiple_p (target_alignment, read_amount)
+	  && !(loop_vinfo && LOOP_VINFO_USING_HSSR_P (loop_vinfo)))
 	{
 	  if (dump_enabled_p ())
 	    {
@@ -2834,7 +2870,8 @@ get_load_store_type (vec_info  *vinfo, stmt_vec_info stmt_info,
 
       /* Reject vectorization if we know the read mount per vector iteration
 	 exceeds the min page size.  */
-      if (known_gt (read_amount, (unsigned) param_min_pagesize))
+      if (known_gt (read_amount, (unsigned) param_min_pagesize)
+	  && !LOOP_VINFO_USING_HSSR_P (loop_vinfo))
 	{
 	  if (dump_enabled_p ())
 	    {
@@ -4341,6 +4378,13 @@ vectorizable_simd_clone_call (vec_info *vinfo, stmt_vec_info stmt_info,
   /* Is STMT a vectorizable call?   */
   gcall *stmt = dyn_cast <gcall *> (stmt_info->stmt);
   if (!stmt)
+    return false;
+
+  /* Call may clobber the global HSSR state so is not supported.
+
+     TODO: Could add support for vectorizable_simd_clone_call by preserving HSSR
+     state.  */
+  if (loop_vinfo && LOOP_VINFO_USING_HSSR_P (loop_vinfo))
     return false;
 
   fndecl = gimple_call_fndecl (stmt);
@@ -6061,6 +6105,14 @@ vectorizable_conversion (vec_info *vinfo,
 
   if (cost_vec)		/* transformation not required.  */
     {
+      /* If this is not a conversion that could trap, then we do not require
+	 a totally accurate HSSR mask.
+
+	 This allows conversions to be emitted next to loads and be combined
+	 into widening loads.  */
+      if (!gimple_could_trap_p (stmt))
+	SLP_TREE_HSSR_MASK_NEEDED (slp_node) = false;
+
       if (!vect_maybe_update_slp_op_vectype (slp_op0, vectype_in)
 	  || !vect_maybe_update_slp_op_vectype (slp_op1, vectype_in))
 	{
@@ -10421,8 +10473,29 @@ vectorizable_load (vec_info *vinfo,
 	  return false;
 	}
 
-      if (dump_enabled_p ()
-	  && memory_access_type != VMAT_ELEMENTWISE
+      /* If we can currently do HSSR.  */
+      if (loop_vinfo && LOOP_VINFO_USING_HSSR_P (loop_vinfo))
+	{
+	  if (dr_safe_speculative_read_required (stmt_info)
+	      && (vec_num != 1 || group_size != 1))
+	    {
+	      /* For now, dont handle group_size != 1 or vec_num != 1.  */
+	      if (dump_enabled_p ())
+		dump_printf_loc (
+		  MSG_MISSED_OPTIMIZATION, vect_location,
+		  "HSSR: multiple lane loads aren't supported\n");
+	      return false;
+	    }
+	  if (!LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo))
+	    {
+	      return false;
+	      if (dump_enabled_p ())
+		dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
+				 "HSSR: partial vectors are required\n");
+	    }
+	}
+
+      if (dump_enabled_p () && memory_access_type != VMAT_ELEMENTWISE
 	  && !mat_gather_scatter_p (memory_access_type)
 	  && memory_access_type != VMAT_STRIDED_SLP
 	  && memory_access_type != VMAT_INVARIANT
@@ -10448,6 +10521,10 @@ vectorizable_load (vec_info *vinfo,
   dr_vec_info *dr_info = STMT_VINFO_DR_INFO (stmt_info), *first_dr_info = NULL;
   if (!costing_p)
     ensure_base_align (dr_info);
+
+  /* Does this load require HSSR.  */
+  bool hssr_required
+    = (loop_vinfo && LOOP_VINFO_USING_HSSR_P (loop_vinfo) && ls.defines_region);
 
   if (memory_access_type == VMAT_INVARIANT)
     {

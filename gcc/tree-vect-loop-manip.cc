@@ -4881,3 +4881,108 @@ vect_loop_versioning (loop_vec_info loop_vinfo,
 
   return nloop;
 }
+
+/* Checks if it's possible to create the necessary controls for an HSSR loop.
+
+   That is, we need to be able to generate all the required masks from permutes
+   of the successfully loaded element mask, which is the base mask.  */
+
+bool
+vect_can_add_hssr_controls_p (loop_vec_info loop_vinfo)
+{
+  /* TODO: Add support for non-linear IV's and variant IV increment.  */
+  if (LOOP_VINFO_NON_LINEAR_IV (loop_vinfo))
+    return false;
+
+  /* TODO: Support HSSR for more than just vect_partial_vectors_while_ult.  */
+  if (!LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo)
+      || LOOP_VINFO_PARTIAL_VECTORS_STYLE (loop_vinfo)
+	   != vect_partial_vectors_while_ult)
+    return false;
+
+  tree mask_type = LOOP_VINFO_MASKS (loop_vinfo).rgc_vec[0].type;
+  if (!mask_type)
+    return false;
+
+  /* Check we can emit the require IFN's.  */
+  if (!direct_internal_fn_supported_p (IFN_COND_COUNT_ACTIVE, mask_type,
+				       OPTIMIZE_FOR_SPEED))
+    {
+      if (dump_enabled_p ())
+	dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
+			 "cannot use HSSR counting number of active results "
+			 "is not supported.\n");
+      return false;
+    }
+
+  if (!direct_internal_fn_supported_p (IFN_READ_HSSR_STATE, mask_type,
+				       OPTIMIZE_FOR_SPEED)
+      || !direct_internal_fn_supported_p (IFN_SET_HSSR_STATE, mask_type,
+					  OPTIMIZE_FOR_SPEED))
+    {
+      if (dump_enabled_p ())
+	dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
+			 "cannot use HSSR as HSSR state update operation are "
+			 "not supported.\n");
+      return false;
+    }
+
+  if (param_vect_hssr_fixup_branch
+      && !direct_internal_fn_supported_p (IFN_DETECT_HSSR_FAULT, mask_type,
+					  OPTIMIZE_FOR_SPEED))
+    {
+      if (dump_enabled_p ())
+	dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
+			 "cannot use HSSR as HSSR detection operation is not "
+			 "supported.");
+      return false;
+    }
+
+  /* TODO: Handle max_nscalars_per_iter != 1 and punning of masks with HSSR.  */
+  if (LOOP_VINFO_MASKS (loop_vinfo).rgc_vec[0].max_nscalars_per_iter != 1)
+    return false;
+
+  int i;
+  rgroup_controls *rgc;
+  FOR_EACH_VEC_ELT (LOOP_VINFO_MASKS (loop_vinfo).rgc_vec, i, rgc)
+    {
+      /* The base case is handled by reading the HSSR value.  */
+      if (i == 0)
+	continue;
+
+      unsigned int nmasks = i + 1;
+
+      rgroup_controls *half_controls_rgc
+	= &LOOP_VINFO_MASKS (loop_vinfo).rgc_vec[nmasks / 2 - 1];
+
+      if (rgc->required)
+	{
+	  /* Permute the masks from the half rgoup to this one.  */
+	  if ((nmasks & 1) != 0 || !half_controls_rgc->type
+	      || !vect_maybe_permute_loop_masks (NULL, rgc, half_controls_rgc))
+	    return false;
+	}
+
+      /* Loop doesn't require any masks for this group size, so can make up
+	 a mask type if required for permutations.  */
+      else if ((nmasks & 1) == 0)
+	{
+	  /* Permute the masks from the half rgoup to this one.  */
+	  tree dest_type = rgc->type;
+	  unsigned max_nscalars_per_iter
+	    = rgc->max_nscalars_per_iter != 0
+		? rgc->max_nscalars_per_iter
+		: half_controls_rgc->max_nscalars_per_iter;
+	  if (vect_maybe_permute_loop_masks (
+		NULL, &dest_type, half_controls_rgc->type,
+		max_nscalars_per_iter, half_controls_rgc->max_nscalars_per_iter,
+		{}, {}))
+	    {
+	      rgc->type = dest_type;
+	      rgc->max_nscalars_per_iter = max_nscalars_per_iter;
+	    }
+	}
+    }
+
+  return true;
+}
