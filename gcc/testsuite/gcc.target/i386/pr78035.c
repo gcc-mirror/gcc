@@ -23,4 +23,9 @@ int bar ()
 }
 
 /* We should not optimize away either comparison.  */
-/* { dg-final { scan-assembler-times "cmp" 2 } } */
+/* Darwin is always PIC for 64-bit, and an extern global is reached through the GOT
+   rather than as an immediate, so the compare is duplicated into both arms of the if
+   instead of being merged after a phi.  Neither is optimised away, which is what this
+   test is about.  ia32 Darwin gets -mdynamic-no-pic above and matches everyone else.  */
+/* { dg-final { scan-assembler-times "cmp" 2 { target { { ! *-*-darwin* } || ia32 } } } } */
+/* { dg-final { scan-assembler-times "cmp" 3 { target { *-*-darwin* && lp64 } } } } */
