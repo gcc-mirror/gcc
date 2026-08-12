@@ -600,6 +600,14 @@ enum offload_gpu_modes
   OFFLOAD_GPU_MODE_SIMT
 };
 
+/* Levels for -fopenmp-ompt.  */
+enum omp_ompt_level
+{
+  OMP_OMPT_LEVEL_MINIMAL = 0,
+  OMP_OMPT_LEVEL_BASIC = 1,
+  OMP_OMPT_LEVEL_EXTENDED = 2
+};
+
 #endif
 
 #endif /* ! GCC_FLAG_TYPES_H */

@@ -1553,11 +1553,8 @@ finish_options (struct gcc_options *opts, struct gcc_options *opts_set,
       && opts->x_param_offload_gpu_mode == OFFLOAD_GPU_MODE_SIMT)
     opts->x_param_offload_gpu_mode = OFFLOAD_GPU_MODE_SIMT_DIRECTED;
 
-  if ((opts->x_flag_openmp_ompt || opts->x_flag_openmp_ompt_detailed)
-      && !opts->x_flag_openmp)
-    error_at (
-      loc,
-      "%<-fopenmp-ompt%> and %<-fopenmp-ompt-detailed%> require %<-fopenmp%>");
+  if (opts->x_flag_openmp_ompt && !opts->x_flag_openmp)
+    error_at (loc, "%<-fopenmp-ompt%> requires %<-fopenmp%>");
 
   diagnose_options (opts, opts_set, loc);
 }
