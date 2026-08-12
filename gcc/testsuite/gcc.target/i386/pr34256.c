@@ -10,5 +10,9 @@ unsigned long long  foo(__m64 m) {
   return _mm_cvtm64_si64(_mm_add_pi32(x, y));
 }
 
-/* { dg-final { scan-assembler-times "mov" 3 { target { nonpic || pie_enabled } } } } */
-/* { dg-final { scan-assembler-times "mov" 5 { target { { ! nonpic } && { ! pie_enabled } } } } } */
+/* Darwin has no PIE codegen mode, 64b is always PIC and a non-weak, non-extern
+   non-common variable defined in the TU is accessed directly, which means that
+   there are only 3 movs (even if the build is pie-enabled).  */
+/* { dg-final { scan-assembler-times "mov" 3 { target { { nonpic || pie_enabled } && { ! *-*-darwin* } } } } } */
+/* { dg-final { scan-assembler-times "mov" 5 { target { { { ! nonpic } && { ! pie_enabled } } && { ! *-*-darwin* } } } } } */
+/* { dg-final { scan-assembler-times "mov" 3 { target *-*-darwin* } } } */
