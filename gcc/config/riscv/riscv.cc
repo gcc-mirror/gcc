@@ -13544,6 +13544,28 @@ riscv_set_current_function (tree decl)
   riscv_save_restore_target_globals (new_tree);
 }
 
+/* Implement TARGET_COMP_TYPE_ATTRIBUTES.  */
+static int
+riscv_comp_type_attributes (const_tree type1, const_tree type2)
+{
+  auto check_attr = [&](const char *name)
+    {
+      tree attr1 = lookup_attribute (name, TYPE_ATTRIBUTES (type1));
+      tree attr2 = lookup_attribute (name, TYPE_ATTRIBUTES (type2));
+      if (!attr1 && !attr2)
+	return true;
+
+      return attr1 && attr2 && attribute_value_equal (attr1, attr2);
+    };
+
+  if (!check_attr ("RVV type"))
+    return 0;
+  if (!check_attr ("RVV sizeless type"))
+    return 0;
+
+  return 1;
+}
+
 /* Implement TARGET_MERGE_DECL_ATTRIBUTES. */
 static tree
 riscv_merge_decl_attributes (tree olddecl, tree newdecl)
@@ -17683,6 +17705,9 @@ riscv_memtag_tag_bitsize ()
 
 #undef TARGET_CONSTANT_ALIGNMENT
 #define TARGET_CONSTANT_ALIGNMENT riscv_constant_alignment
+
+#undef TARGET_COMP_TYPE_ATTRIBUTES
+#define TARGET_COMP_TYPE_ATTRIBUTES riscv_comp_type_attributes
 
 #undef TARGET_MERGE_DECL_ATTRIBUTES
 #define TARGET_MERGE_DECL_ATTRIBUTES riscv_merge_decl_attributes
