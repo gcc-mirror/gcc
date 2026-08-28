@@ -56,4 +56,5 @@ main (void)
   return 0;
 }
 
-/* { dg-final { scan-tree-dump-times "Long multiplication high part folded" 2 "forwprop1" } } */
+/* { dg-final { scan-tree-dump-times "Long multiplication high part folded" 2 "forwprop1" { target int128 } } } */
+/* { dg-final { scan-tree-dump-times "Long multiplication high part folded" 0 "forwprop1" { target { ! int128 } } } } */

@@ -1,5 +1,5 @@
-/* { dg-do compile { target ia32 } } */
-/* { dg-options "-O2 -fdump-tree-widening_mul-details" } */
+/* { dg-do compile } */
+/* { dg-options "-O2 -fdump-tree-widening_mul-details -fdump-tree-forwprop-details" } */
 
 /* The product has an operand PHI carrying a sign-extended value, which only
    long_mul_split_phi splits.  */
@@ -47,4 +47,8 @@ f (void)
   pCS.w[1] = S1;
 }
 
-/* { dg-final { scan-tree-dump "Split long-multiply operand PHI" "widening_mul" } } */
+/* Since this is a 64x64 multiply this can't be converted for 32bit. */
+/* { dg-final { scan-tree-dump-not "Long multiplication high part folded\\." "forwprop2" { target ia32 } } } */
+/* { dg-final { scan-tree-dump-times "Long multiplication high part folded\\." 2 "forwprop2" { target { ! ia32 } } } } */
+/* { dg-final { scan-tree-dump-not "uint128_t " "forwprop4" { target ia32 } } } */
+

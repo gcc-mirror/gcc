@@ -60,4 +60,4 @@ mulh_foreign_hihi (uint64_t x, uint64_t y, uint64_t a, uint64_t b)
   return xh * yh + (low_sum >> 32) + carry + ah * bh;
 }
 
-/* { dg-final { scan-tree-dump-times "Long multiplication high part folded" 2 "forwprop1" } } */
+/* { dg-final { scan-tree-dump-times "Long multiplication high part folded" 2 "forwprop1" { target int128 } } } */

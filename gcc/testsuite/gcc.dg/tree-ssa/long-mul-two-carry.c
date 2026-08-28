@@ -135,6 +135,7 @@ uint64_t mulh_two_carry_low_phi (uint64_t x, uint64_t y)
    `lolo + cross_shifted' also feeds the HIGH fold's low-carry
    compare; long_mul_check_low_plus_defer holds it until the HIGH
    fold has consumed the compare.  */
-/* { dg-final { scan-tree-dump-times "Long multiplication high part folded\\." 4 "forwprop3" } } */
-/* { dg-final { scan-tree-dump-times "Long multiplication high part folded \\(carry PHI\\)" 1 "forwprop3" } } */
-/* { dg-final { scan-tree-dump-times "Long multiplication low part folded\\." 1 "forwprop4" } } */
+/* { dg-final { scan-tree-dump-times "Long multiplication high part folded\\." 1 "forwprop3" { target { ! int128 } } } } */
+/* { dg-final { scan-tree-dump-times "Long multiplication high part folded\\." 4 "forwprop3" { target int128 } } } */
+/* { dg-final { scan-tree-dump-times "Long multiplication high part folded \\(carry PHI\\)" 1 "forwprop3" { target int128 }  } } */
+/* { dg-final { scan-tree-dump-times "Long multiplication low part folded\\." 1 "forwprop4" { target int128 } } } */

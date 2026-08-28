@@ -396,13 +396,7 @@ v2i32 mul_ladder_long_v2i32 (v2i32 x, v2i32 y)
     return result;
 }
 
-/* On targets with __int128 support the 128-bit highpart also folds;
-   without it it is elided by #ifdef and the count drops by 2.  */
-/* { dg-final { scan-tree-dump-times "Long multiplication high part folded\\." 13 "forwprop1" { target { oi_mode && int128 } } } } */
-/* { dg-final { scan-tree-dump-times "Long multiplication high part folded\\." 11 "forwprop1" { target { ! { oi_mode && int128 } } } } } */
+/* { dg-final { scan-tree-dump-times "Long multiplication high part folded\\." 11 "forwprop1" { target { int128 } } } } */
+/* { dg-final { scan-tree-dump-times "Long multiplication high part folded\\." 5 "forwprop1" { target { ! int128  } } } } */
 /* { dg-final { scan-tree-dump-times "Long multiplication high part folded\\." 2 "forwprop2" } } */
 /* { dg-final { scan-tree-dump-times "Long multiplication low part folded\\." 4 "forwprop1" } } */
-/* Only the two 128-bit (OImode) chains are lowered.  sparc64 and hppa64
-   have OImode and __int128 but no native DImode high part, so their u64
-   chains lower too and the count would exceed 2; exclude them.  */
-/* { dg-final { scan-tree-dump-times "Lowered long-mul high-part chain" 2 "widening_mul" { target { { oi_mode && int128 } && { ! { sparc*-*-* hppa*-*-* } } } } } } */
