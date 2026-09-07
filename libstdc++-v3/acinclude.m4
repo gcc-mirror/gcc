@@ -5905,6 +5905,25 @@ AC_DEFUN([GLIBCXX_ENABLE_PBDS], [
   GLIBCXX_CONDITIONAL(GLIBCXX_PBDS, [test $enable_libstdcxx_pbds = yes])
 ])
 
+dnl
+dnl Forces atomic::compare_exchange_weak and atomic::compare_exchange_strong
+dnl to use slower implementation that handles non-zero padding bits inside the
+dnl stored object, that may be produced by TUs compiled by GCC 12 or earlier.
+dnl Set to yes, for programs linked against binaries compiled with such GCC
+dnl version, that use atomic with types containing padding bits.
+dnl
+dnl --enable-atomic-cmpxchg-compat=yes enables compatibility mode and defines
+dnl _GLIBCXX_FORCE_ATOMIC_CMPXCHG_COMPAT.
+dnl Default is no.
+dnl
+AC_DEFUN([GLIBCXX_FORCE_ATOMIC_CMPXCHG_COMPAT], [
+  GLIBCXX_ENABLE(atomic-cmpxchg-compat,no,,
+    [enable compatibility mode for atomic::compare_exchange], [permit yes|no])
+  if test $enable_atomic_cmpxchg_compat = yes; then
+   AC_DEFINE(_GLIBCXX_FORCE_ATOMIC_CMPXCHG_COMPAT, 1,
+     [Define to enable compatibility mode for atomic::compare_exchange])
+  fi
+])
 
 # Macros from the top-level gcc directory.
 m4_include([../config/gc++filt.m4])

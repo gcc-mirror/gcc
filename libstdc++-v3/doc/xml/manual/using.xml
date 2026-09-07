@@ -1433,6 +1433,19 @@ g++ -Winvalid-pch -I. -include stdc++.h -H -g -O2 hello.cc -o test.exe
 	the effects of defining this macro.
       </para>
     </listitem></varlistentry>
+    <varlistentry><term><code>_GLIBCXX_FORCE_ATOMIC_CMPXCHG_COMPAT</code></term>
+    <listitem>
+      <para>
+	Undefined by default.  Configurable via
+	<code>--enable-atomic-cmpxchg-compat</code>.
+	When defined, forces atomic::compare_exchange_weak and
+	atomic::compare_exchange_strong to use slower implementation that
+	handles non-zero padding bits inside the stored object, that may be
+	produced by TUs compiled by GCC 12 or earlier.
+	Use for programs linked against binaries compiled with such GCC
+	version, that use atomic with types containing padding bits.
+      </para>
+    </listitem></varlistentry>
     </variablelist>
 
   </section>

@@ -1055,7 +1055,11 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	return __ptr;
       }
 
-    template<bool _AtomicRef = false, typename _Tp>
+#ifdef _GLIBCXX_FORCE_ATOMIC_CMPXCHG_COMPAT
+    template<bool _NonZeroPadding = true, typename _Tp>
+#else
+    template<bool _NonZeroPadding = false, typename _Tp>
+#endif
       _GLIBCXX_ALWAYS_INLINE bool
       __compare_exchange(_Tp& __val, _Val<_Tp>& __e, _Val<_Tp>& __i,
 			 bool __is_weak,
@@ -1072,7 +1076,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 					     std::__addressof(__i), __is_weak,
 					     int(__s), int(__f));
 	  }
-	else if constexpr (!_AtomicRef) // std::atomic<T>
+	else if constexpr (!_NonZeroPadding) // std::atomic<T> compiled with GCC>=13
 	  {
 	    // Clear padding of the value we want to set:
 	    _Vp* const __pi = __atomic_impl::__clear_padding(__i);

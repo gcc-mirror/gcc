@@ -186,4 +186,13 @@
       </p></dd><dt><span class="term"><code class="code">_GLIBCXX_USE_TBB_PAR_BACKEND</code></span></dt><dd><p>
 	Undefined by default. See <a class="xref" href="../">???</a> for
 	the effects of defining this macro.
+      </p></dd><dt><span class="term"><code class="code">_GLIBCXX_FORCE_ATOMIC_CMPXCHG_COMPAT</code></span></dt><dd><p>
+	Undefined by default.  Configurable via
+	<code class="code">--enable-atomic-cmpxchg-compat</code>.
+	When defined, forces atomic::compare_exchange_weak and
+	atomic::compare_exchange_strong to use slower implementation that
+	handles non-zero padding bits inside the stored object, that may be
+	produced by TUs compiled by GCC 12 or earlier.
+	Use for programs linked against binaries compiled with such GCC
+	version, that use atomic with types containing padding bits.
       </p></dd></dl></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="using_headers.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="using.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="using_dual_abi.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Headers </td><td width="20%" align="center"><a accesskey="h" href="../index.html">Home</a></td><td width="40%" align="right" valign="top"> Dual ABI</td></tr></table></div></body></html>

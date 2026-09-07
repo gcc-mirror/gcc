@@ -664,6 +664,9 @@ GLIBCXX_CHECK_DEBUGGING
 # For std::print
 GLIBCXX_CHECK_STDIO_LOCKING
 
+# For atomic::compare_exchange
+GLIBCXX_FORCE_ATOMIC_CMPXCHG_COMPAT
+
 # Define documentation rules conditionally.
 
 # See if makeinfo has been installed and is modern enough
