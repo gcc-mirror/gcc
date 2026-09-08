@@ -11,6 +11,19 @@
 # include <tbb/tbb.h>
 #endif
 // Now we can define the macros to poison uses of non-reserved names:
+#define oneapi not a reserved name
+#define dpl not a reserved name
+#define MapValue not a reserved name
+#define get_impl not a reserved name
+#define ret_type not a reserved name
+#define holder not a reserved name
+#define tuplewrapper not a reserved name
+#define make_tuplewrapper not a reserved name
+#define make_tuplewrapper_functor not a reserved name
+#define make_inner_tuple_functor not a reserved name
+#define map_tuple_impl not a reserved name
+#define map_tuple not a reserved name
+#define map_tuplewrapper not a reserved name
 #include "names.cc"
 // names.cc and badnames.cc both define __used
 #undef __used
