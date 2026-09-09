@@ -14285,6 +14285,37 @@ and,
 		 (max @0 { build_zero_cst (TREE_TYPE (@0)); }))
 		@1)))))))
 
+/* The clip of PR127166 at the width of X, with the mask spelled out and the
+   sign of X splat either way:
+
+     (UT) X > M ? ((-X) >> (PREC - 1)) & M : X  ->  MAX (MIN (X, M), 0)
+     (UT) X > M ? ((~X) >> (PREC - 1)) & M : X  ->  MAX (MIN (X, M), 0).
+
+   The mask is M at X == M, so a threshold of M - 1, which is how
+   (UT) X >= M is canonicalized, selects the same values.  ~X is negative
+   exactly when X is not, so it splats the same sign as -X except at
+   X == 0, which takes the other arm.  Unlike -X it is defined at the
+   minimum of the type, so only the negation needs the overflow guards.
+   The result may be converted to the unsigned type the range test uses
+   instead of keeping the type of X.  */
+(for splat (negate bit_not)
+ (simplify
+  (cond (gt (nop_convert@2 @0) INTEGER_CST@1)
+	(nop_convert? (bit_and:s (rshift (splat @0) INTEGER_CST@4)
+				 INTEGER_CST@5))
+	(nop_convert? @0))
+  (if (INTEGRAL_TYPE_P (type)
+       && !TYPE_UNSIGNED (TREE_TYPE (@0))
+       && TYPE_UNSIGNED (TREE_TYPE (@2))
+       && (splat == BIT_NOT_EXPR
+	   || (TYPE_OVERFLOW_UNDEFINED (TREE_TYPE (@0))
+	       && !TYPE_OVERFLOW_SANITIZED (TREE_TYPE (@0))))
+       && wi::to_wide (@4) == TYPE_PRECISION (TREE_TYPE (@0)) - 1
+       && tree_int_cst_sgn (@5) > 0
+       && (wi::to_wide (@1) == wi::to_wide (@5)
+	   || wi::to_wide (@1) + 1 == wi::to_wide (@5)))
+   (convert (max (min @0 @5) { build_zero_cst (TREE_TYPE (@0)); })))))
+
 #if GIMPLE
 
 /* Include the saturation alu match patterns.  */
