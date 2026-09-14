@@ -48,7 +48,7 @@ constexpr G g;
 struct H {
   info (*fp)();
 };
-constexpr H h{foo};	// { dg-bogus "returns address" "" { xfail *-*-* } }
+constexpr H h{foo};	// { dg-bogus "returns address" }
 
 union U {
   int n;

@@ -9117,7 +9117,7 @@ make_rtl_for_nonlocal_decl (tree decl, tree init, const char* asmspec)
   if (DECL_FUNCTION_SCOPE_P (decl) && !TREE_STATIC (decl))
     return;
 
-  /* Don't output reflection variables.  */
+  /* Don't output immediate variables.  */
   if (consteval_only_p (decl))
     {
       /* Disable assemble_variable.  */
@@ -10225,7 +10225,6 @@ cp_finish_decl (tree decl, tree init, bool init_const_expr_p,
 	    }
 	  /* And make sure it's in the symbol table for
 	     c_parse_final_cleanups to find.  */
-	  gcc_checking_assert (!consteval_only_p (decl));
 	  varpool_node::get_create (decl);
 	}
 

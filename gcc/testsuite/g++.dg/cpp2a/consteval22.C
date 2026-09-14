@@ -30,5 +30,5 @@ baz ()
 
 static_assert (baz () == 3);
 
-constexpr P a = foo ();		// { dg-error "immediate evaluation returns address of immediate function" }
-constexpr P b = bar ();		// { dg-error "immediate evaluation returns address of immediate function" }
+constexpr P a = foo ();
+constexpr P b = bar ();

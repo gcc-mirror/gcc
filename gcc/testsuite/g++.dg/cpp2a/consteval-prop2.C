@@ -11,7 +11,8 @@ constexpr int f(T t) {
 }
 
 auto a = &f<char>;              // OK, f<char> is not an immediate function
-auto b = &f<int>;               // { dg-error "taking address of an immediate function" }
+auto b = &f<int>;               // { dg-error "variable .b. uses a consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
 
 static_assert(f(3) == 6);       // OK
 

@@ -13,11 +13,11 @@ static_assert (p[2] == ^^V::c);
 static_assert (varr[0] == ^^V::a);
 
 constexpr info arr[] = { ^^int, ^^double };
-auto q = &arr[0]; // { dg-error ".q. is initialized with a consteval-only value but is not declared .constexpr." }
+auto q = &arr[0]; // { dg-error ".q. uses a consteval-only value" }
 
 void
 fn ()
 {
-  auto r = arr; // { dg-error ".r. is initialized with a consteval-only value but is not declared .constexpr." }
+  auto r = arr; // { dg-error ".r. uses a consteval-only value" }
   (void) r;
 }

@@ -16,13 +16,13 @@ struct S { info r; };
 struct DS : S { int i; };
 constexpr DS cds{ { ^^int }, 0 };
 DS dsn{ { info{} }, 0 };
-DS ds{ { ^^int }, 0 };	// { dg-error "initialized with a consteval-only value" }
-auto basep1 = (S *) &cds; // { dg-error "initialized with a consteval-only value" }
+DS ds{ { ^^int }, 0 };	// { dg-error "uses a consteval-only value" }
+auto basep1 = (S *) &cds; // { dg-error "uses a consteval-only value" }
 constexpr auto basep2 = (S *) &cds;
 
 struct O { consteval int f() const { return 1; } };
-auto pm1 = &O::f;	      // { dg-error "address of an immediate function" }
-constexpr auto pm2 = &O::f;   // { dg-bogus "returns address" "" { xfail *-*-* } }
+auto pm1 = &O::f;	      // { dg-error "uses a consteval-only value" }
+constexpr auto pm2 = &O::f;
 
 struct C {
   info r;
@@ -30,14 +30,14 @@ struct C {
 };
 constexpr C c1(^^int);
 C c2(info{});
-C c3(^^int);		// { dg-error "initialized with a consteval-only value" }
+C c3(^^int);		// { dg-error "uses a consteval-only value" }
 
 struct CB : C {
   constexpr CB(info x) : C(x) {}
 };
 constexpr CB cb1(^^int);
 CB cb2(info{});
-CB cb3(^^int);		// { dg-error "initialized with a consteval-only value" }
+CB cb3(^^int);		// { dg-error "uses a consteval-only value" }
 
 struct Deleg {
   info r;
@@ -71,13 +71,13 @@ struct N4 {
   constexpr N4(info x) : i(x) {}
 };
 constexpr N4 cn4a;
-N4 n4a;	    // { dg-error "initialized with a consteval-only value" }
+N4 n4a;	    // { dg-error "uses a consteval-only value" }
 
 struct N5 {
   static constexpr info si = ^^int;
   static info si2;
 };
-info N5::si2 = ^^int;	// { dg-error "initialized with a consteval-only value" }
+info N5::si2 = ^^int;	// { dg-error "uses a consteval-only value" }
 
 struct L {
   static constexpr info si = info{};
@@ -92,10 +92,10 @@ struct V {
 };
 auto v1 = V{info{}, 42};
 constexpr auto v2 = V{^^int, 42};
-auto v3 = V{^^int, 42};	  // { dg-error "initialized with a consteval-only value" }
+auto v3 = V{^^int, 42};	  // { dg-error "uses a consteval-only value" }
 
 struct Wrapper { const info &r; };
-Wrapper w1{ ^^int };	    // { dg-error "initialized with a consteval-only value" }
+Wrapper w1{ ^^int };	    // { dg-error "uses a consteval-only value" }
 constexpr Wrapper w2{ ^^int };
 
 info a;
@@ -113,16 +113,16 @@ auto normal() -> void {
 }
 
 constexpr auto r = ^^int;
-auto e1 = ^^int; // { dg-error "initialized with a consteval-only value" }
+auto e1 = ^^int; // { dg-error "uses a consteval-only value" }
 auto en = info{};
 
-const info &ref1 = r;	    // { dg-error "initialized with a consteval-only value" }
+const info &ref1 = r;	    // { dg-error "uses a consteval-only value" }
 constexpr const info &ref2 = r;
 
 constexpr info arr[] = { ^^int, ^^char };
 constexpr info e5 = arr[0];
-info e6 = arr[0];    // { dg-error "initialized with a consteval-only value" }
-auto epast1 = arr + 2;	// { dg-error "initialized with a consteval-only value" }
+info e6 = arr[0];    // { dg-error "uses a consteval-only value" }
+auto epast1 = arr + 2;	// { dg-error "uses a consteval-only value" }
 constexpr auto epast2 = arr + 2;
 info narr[] = { info{}, info{} };
 info narr2[3];
@@ -136,34 +136,34 @@ int i1 = (^^int, 42);
 int i2 = (r, 42);
 int i3 = (info{}, 42);
 // No constant initialization, so not MCE.
-int i4 = (r, fn());    // { dg-error "initialized with a consteval-only value" }
+int i4 = (r, fn());    // { dg-error "uses a consteval-only value" }
 
 const int &gref = (r, 42);
 
 constexpr N cng{};
-N ng;	// { dg-error "initialized with a consteval-only value" }
-static N nsg;	// { dg-error "initialized with a consteval-only value" }
+N ng;	// { dg-error "uses a consteval-only value" }
+static N nsg;	// { dg-error "uses a consteval-only value" }
 
 constexpr const info *p = &r;
-const info *q = &r;   // { dg-error "initialized with a consteval-only value" }
+const info *q = &r;   // { dg-error "uses a consteval-only value" }
 
 struct Ptr {
   const info *p;
 };
 auto ptr1 = Ptr{ .p = nullptr };
 constexpr auto ptr2 = Ptr{ .p = &r };
-auto ptr3 = Ptr{ .p = &r };    // { dg-error "initialized with a consteval-only value" }
+auto ptr3 = Ptr{ .p = &r };    // { dg-error "uses a consteval-only value" }
 
 struct Pair { info r; int i; };
 constexpr Pair p1 = { ^^int, 0 };
 Pair p2 = { info{}, 0 };
-Pair p3 = { ^^int, 0 };	  // { dg-error "initialized with a consteval-only value" }
-auto [sb1, sb2] = Pair{^^int, 0}; // { dg-error "initialized with a consteval-only value" }
+Pair p3 = { ^^int, 0 };	  // { dg-error "uses a consteval-only value" }
+auto [sb1, sb2] = Pair{^^int, 0}; // { dg-error "uses a consteval-only value" }
 constexpr auto [sb3, sb4] = Pair{^^int, 0};
 auto [sb5, sb6] = Pair{info{}, 0};
 
 struct Nested { Pair inner; int c; };
-auto ne = Nested{{^^int, 0}, 1};  // { dg-error "initialized with a consteval-only value" }
+auto ne = Nested{{^^int, 0}, 1};  // { dg-error "uses a consteval-only value" }
 constexpr auto cne = Nested{{^^int, 0}, 1};
 auto ne2 = Nested{{info{}, 0}, 1};
 constexpr auto cne2 = Nested{{info{}, 0}, 1};
@@ -174,22 +174,22 @@ constexpr auto r1 = getr ();
 auto r2 = getnr ();
 // r3 is an object with a constituent consteval-only value
 // but is not associated with a constexpr variable.
-auto r3 = getr ();	  // { dg-error "initialized with a consteval-only value" }
+auto r3 = getr ();	  // { dg-error "uses a consteval-only value" }
 
 union U { info r; int i; };
 // Only the active member counts here.
 constexpr U u1 = { .i = 0 };
 constexpr U u2 = { .r = ^^int };
 auto u3 = U{ .i = 0 };
-auto u4 = U{ .r = ^^int };	// { dg-error "initialized with a consteval-only value" }
+auto u4 = U{ .r = ^^int };	// { dg-error "uses a consteval-only value" }
 auto u5 = U{ .r = info{} };
 
 template<bool B>
 void
 tfn ()
 {
-  info rn = B ? info{} : ^^int;	  // { dg-error "initialized with a consteval-only value" }
-  info ri = B ? ^^int : info{};	  // { dg-error "initialized with a consteval-only value" }
+  info rn = B ? info{} : ^^int;	  // { dg-error "uses a consteval-only value" }
+  info ri = B ? ^^int : info{};	  // { dg-error "uses a consteval-only value" }
 }
 
 template<bool B>
@@ -245,48 +245,48 @@ g (bool b)
   null = info();
 
   constexpr auto lr = ^^int;
-  auto e2 = ^^int;	  // { dg-error "initialized with a consteval-only value" }
+  auto e2 = ^^int;	  // { dg-error "uses a consteval-only value" }
   auto en = info{};
   static constexpr info sg = ^^int;
-  static info sg2 = ^^int;  // { dg-error "initialized with a consteval-only value" }
-  const info &lref1 = r;    // { dg-error "initialized with a consteval-only value" }
+  static info sg2 = ^^int;  // { dg-error "uses a consteval-only value" }
+  const info &lref1 = r;    // { dg-error "uses a consteval-only value" }
   constexpr const info &lref2 = r;
 
   // Don't accept these: the "has constant initialization" rule applies to
   // variables at namespace scope only.
-  int e3 = (^^int, 42);	    // { dg-error "initialized with a consteval-only value" }
-  int e4 = (r, 42);	    // { dg-error "initialized with a consteval-only value" }
-  int e5 = (r, fn());	    // { dg-error "initialized with a consteval-only value" }
+  int e3 = (^^int, 42);	    // { dg-error "uses a consteval-only value" }
+  int e4 = (r, 42);	    // { dg-error "uses a consteval-only value" }
+  int e5 = (r, fn());	    // { dg-error "uses a consteval-only value" }
   // But these are static.
   static int e6 = (^^int, 42);
   static int e7 = (r, 42);
-  static int e8 = (r, fn());       // { dg-error "initialized with a consteval-only value" }
+  static int e8 = (r, fn());       // { dg-error "uses a consteval-only value" }
 
   // grok_reference_init turns the init into
   // (const int &) &D.2686 and so store_init_value won't see
   // any consteval-only value.
-  const int &ref = (r, 42);	  // { dg-error "initialized with a consteval-only value" "" { xfail *-*-* } }
+  const int &ref = (r, 42);	  // { dg-error "uses a consteval-only value" "" { xfail *-*-* } }
 
-  info rn = b ? info{} : ^^int;	  // { dg-error "initialized with a consteval-only value" }
-  info ri = b ? ^^int : info{};	  // { dg-error "initialized with a consteval-only value" }
+  info rn = b ? info{} : ^^int;	  // { dg-error "uses a consteval-only value" }
+  info ri = b ? ^^int : info{};	  // { dg-error "uses a consteval-only value" }
 
   constexpr info larr[] = { ^^int, ^^char };
   constexpr info le5 = arr[0];
-  info le6 = arr[0];    // { dg-error "initialized with a consteval-only value" }
+  info le6 = arr[0];    // { dg-error "uses a consteval-only value" }
   info lnarr[] = { info{}, info{} };
 
   constexpr const info *lp = &r;
-  const info *lq = &r;   // { dg-error "initialized with a consteval-only value" }
+  const info *lq = &r;   // { dg-error "uses a consteval-only value" }
 
   constexpr C lc1(^^int);
   C lc2(info{});
-  C lc3(^^int);		// { dg-error "initialized with a consteval-only value" }
+  C lc3(^^int);		// { dg-error "uses a consteval-only value" }
 
   constexpr CB lcb1(^^int);
   CB lcb2(info{});
-  CB lcb3(^^int);		// { dg-error "initialized with a consteval-only value" }
+  CB lcb3(^^int);		// { dg-error "uses a consteval-only value" }
 
-  Wrapper lw1{ ^^int };	    // { dg-error "initialized with a consteval-only value" }
+  Wrapper lw1{ ^^int };	    // { dg-error "uses a consteval-only value" }
   // w2 at block scope has this initializer:
   // {.r=(<<< Unknown tree: lang_type >>> &) &_ZGRL2w2_}
   // which is reduced_constant_expression_p but here we have
@@ -298,39 +298,39 @@ g (bool b)
   constexpr Wrapper lw2{ ^^int }; // { dg-error "not a constant expression" }
 
   constexpr N lcng{};
-  N lng;	// { dg-error "initialized with a consteval-only value" }
+  N lng;	// { dg-error "uses a consteval-only value" }
 
   constexpr Pair p4 = { ^^int, 0 };
   Pair p5 = { info{}, 0 };
-  Pair p6 = { ^^int, 0 };	  // { dg-error "initialized with a consteval-only value" }
-  auto [lsb1, lsb2] = Pair{^^int, 0}; // { dg-error "initialized with a consteval-only value" }
+  Pair p6 = { ^^int, 0 };	  // { dg-error "uses a consteval-only value" }
+  auto [lsb1, lsb2] = Pair{^^int, 0}; // { dg-error "uses a consteval-only value" }
   constexpr auto [lsb3, lsb4] = Pair{^^int, 0};
   auto [lsb5, lsb6] = Pair{info{}, 0};
 
   auto lptr1 = Ptr{ .p = nullptr };
   constexpr auto lptr2 = Ptr{ .p = &r };
-  auto lptr3 = Ptr{ .p = &r };    // { dg-error "initialized with a consteval-only value" }
+  auto lptr3 = Ptr{ .p = &r };    // { dg-error "uses a consteval-only value" }
 
-  auto lne = Nested{{^^int, 0}, 1};  // { dg-error "initialized with a consteval-only value" }
+  auto lne = Nested{{^^int, 0}, 1};  // { dg-error "uses a consteval-only value" }
   constexpr auto lcne = Nested{{^^int, 0}, 1};
   auto lne2 = Nested{{info{}, 0}, 1};
   constexpr auto lcne2 = Nested{{info{}, 0}, 1};
 
   constexpr DS lcds{ { ^^int }, 0 };
   DS ldsn{ { info{} }, 0 };
-  DS lds{ { ^^int }, 0 };	// { dg-error "initialized with a consteval-only value" }
-  auto lbasep1 = (S *) &cds; // { dg-error "initialized with a consteval-only value" }
+  DS lds{ { ^^int }, 0 };	// { dg-error "uses a consteval-only value" }
+  auto lbasep1 = (S *) &cds; // { dg-error "uses a consteval-only value" }
   constexpr auto lbasep2 = (S *) &cds;
 
   constexpr U lu1 = { .i = 0 };
   constexpr U lu2 = { .r = ^^int };
   auto lu3 = U{ .i = 0 };
-  auto lu4 = U{ .r = ^^int };	// { dg-error "initialized with a consteval-only value" }
+  auto lu4 = U{ .r = ^^int };	// { dg-error "uses a consteval-only value" }
   auto lu5 = U{ .r = info{} };
 
   constexpr auto lr1 = getr ();
   auto lr2 = getnr ();
-  auto lr3 = getr ();	  // { dg-error "initialized with a consteval-only value" }
+  auto lr3 = getr ();	  // { dg-error "uses a consteval-only value" }
 
   // We think that [expr.const.imm]/2 gives us the rationale for
   // rejecting this code, even though r isn't ODR-used here.
@@ -354,7 +354,7 @@ g (bool b)
   a == r; // { dg-error "consteval-only value outside an immediate function context" }
 
   constexpr N cln;
-  N ln;	// { dg-error "initialized with a consteval-only value" }
+  N ln;	// { dg-error "uses a consteval-only value" }
 
   new (&a) info();
   new (&a) info(^^int); // { dg-error "consteval-only value outside an immediate function context" }
@@ -369,11 +369,11 @@ g (bool b)
   lam ();
 
   auto lam2 = [] { return ^^int; };
-  auto e9 = lam2 ();	// { dg-error "initialized with a consteval-only value" }
+  auto e9 = lam2 ();	// { dg-error "uses a consteval-only value" }
   constexpr auto e10 = lam2 ();
   constexpr auto lam3 = [i = ^^int]{ return i; };
-  auto lam4 = [i = ^^int]{ return i; };	// { dg-error "initialized with a consteval-only value" }
-  auto lam5 = [lr]{ return lr; };	// { dg-error "initialized with a consteval-only value" }
+  auto lam4 = [i = ^^int]{ return i; };	// { dg-error "uses a consteval-only value" }
+  auto lam5 = [lr]{ return lr; };	// { dg-error "uses a consteval-only value" }
   constexpr auto lam6 = [lr]{ return lr; };
 
   if consteval {
@@ -381,7 +381,7 @@ g (bool b)
   }
 
   auto x1 = imm_fn ();
-  auto x2 = []() consteval { return ^^int; }();  // { dg-error "initialized with a consteval-only value" }
+  auto x2 = []() consteval { return ^^int; }();  // { dg-error "uses a consteval-only value" }
 
   id (null);
   id (^^int);	// { dg-error "consteval-only value outside an immediate function context" }
@@ -527,15 +527,15 @@ ceg (bool b)
 constexpr void
 cg (bool b)
 {
-  int e3 = (^^int, 42);	    // { dg-error "initialized with a consteval-only value" }
-  int e4 = (r, 42);	    // { dg-error "initialized with a consteval-only value" }
-  int e5 = (r, fn());	    // { dg-error "initialized with a consteval-only value" }
+  int e3 = (^^int, 42);	    // { dg-error "uses a consteval-only value" }
+  int e4 = (r, 42);	    // { dg-error "uses a consteval-only value" }
+  int e5 = (r, fn());	    // { dg-error "uses a consteval-only value" }
   static int e6 = (^^int, 42);
   static int e7 = (r, 42);
-  static int e8 = (r, fn());       // { dg-error "initialized with a consteval-only value" }
+  static int e8 = (r, fn());       // { dg-error "uses a consteval-only value" }
 
-  info rn = b ? info{} : ^^int;	// { dg-error "initialized with a consteval-only value" }
-  info ri = b ? ^^int : info{};	// { dg-error "initialized with a consteval-only value" }
+  info rn = b ? info{} : ^^int;	// { dg-error "uses a consteval-only value" }
+  info ri = b ? ^^int : info{};	// { dg-error "uses a consteval-only value" }
 
   constexpr auto lr1 = getr ();
   auto lr2 = getnr ();

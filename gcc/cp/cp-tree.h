@@ -5359,7 +5359,8 @@ get_vec_init_expr (tree t)
   (((ptrmem_cst_t)PTRMEM_CST_CHECK (NODE))->member)
 
 /* For a pointer-to-member constant `X::Y' this is a location where
-   the address of the member has been taken.  */
+   the address of the member has been taken or where the address has
+   been used.  */
 #define PTRMEM_CST_LOCATION(NODE) \
   (((ptrmem_cst_t)PTRMEM_CST_CHECK (NODE))->locus)
 
@@ -9318,7 +9319,7 @@ extern tree cp_fold_maybe_rvalue		(tree, bool);
 extern tree cp_fold_rvalue			(tree);
 extern tree cp_fold_non_odr_use			(tree, bool);
 extern tree cp_fully_fold			(tree);
-extern tree cp_fully_fold_init			(tree);
+extern tree cp_fully_fold_init			(tree, tree = NULL_TREE);
 extern tree predeclare_vla			(tree);
 extern void clear_fold_cache			(void);
 extern tree lookup_hotness_attribute		(tree);
@@ -9335,6 +9336,8 @@ extern tree cp_fold_immediate			(tree *, mce_value,
 						 tree = current_function_decl);
 extern void process_and_check_pending_immediate_escalating_fns ();
 extern bool is_invisiref_parm 			(const_tree);
+extern void taking_address_of_imm_fn_error	(tree, tree,
+						 diagnostics::kind = diagnostics::kind::error);
 
 /* in name-lookup.cc */
 extern tree strip_using_decl                    (tree);
@@ -9609,7 +9612,7 @@ extern tree get_null_reflection () ATTRIBUTE_PURE;
 extern bool null_reflection_p (const_tree) ATTRIBUTE_PURE;
 extern void rewrite_null_reflection (tree &);
 extern tree splice (tree);
-extern bool check_out_of_consteval_use (tree, bool = true);
+extern bool check_out_of_consteval_use (tree, tree = NULL_TREE);
 extern bool consteval_only_p (tree);
 extern bool compare_reflections (tree, tree) ATTRIBUTE_PURE;
 extern bool valid_splice_type_p (const_tree) ATTRIBUTE_PURE;

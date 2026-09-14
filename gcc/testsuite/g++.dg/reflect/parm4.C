@@ -18,7 +18,7 @@ g (S s)
   constexpr int i1 = s.mfn1 (^^int);
   constexpr int i2 = s.mfn2 (^^int);
   int i3 = s.mfn3 (42, ^^int);  // { dg-error "consteval-only value" }
-  info i4 = s.mfn4 ();
+  info i4 = s.mfn4 ();		// { dg-error ".i4. uses a consteval-only value" "" { target { implicit_constexpr } } }
 }
 
 template<typename T>

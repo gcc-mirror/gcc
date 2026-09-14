@@ -4,25 +4,25 @@
 
 using info = decltype(^^int);
 
-info r1 = ^^int;  // { dg-error ".r1. is initialized with a consteval-only value but is not declared .constexpr." }
-const info r2 = ^^int;  // { dg-error ".r2. is initialized with a consteval-only value but is not declared .constexpr." }
+info r1 = ^^int;  // { dg-error ".r1. uses a consteval-only value" }
+const info r2 = ^^int;  // { dg-error ".r2. uses a consteval-only value" }
 
 constexpr info r3 = ^^int;
-constinit info r4 = ^^int;  // { dg-error ".r4. is initialized with a consteval-only value but is not declared .constexpr." }
-const info *const p1 = &r3;  // { dg-error ".p1. is initialized with a consteval-only value but is not declared .constexpr." }
+constinit info r4 = ^^int;  // { dg-error ".r4. uses a consteval-only value" }
+const info *const p1 = &r3;  // { dg-error ".p1. uses a consteval-only value" }
 info *p2;
-const info &q = r3;  // { dg-error ".q. is initialized with a consteval-only value but is not declared .constexpr." }
+const info &q = r3;  // { dg-error ".q. uses a consteval-only value" }
 
 void
 g ()
 {
-  info l1 = ^^int;  // { dg-error ".l1. is initialized with a consteval-only value but is not declared .constexpr." }
-  const info l2 = ^^int;  // { dg-error ".l2. is initialized with a consteval-only value but is not declared .constexpr." }
+  info l1 = ^^int;  // { dg-error ".l1. uses a consteval-only value" }
+  const info l2 = ^^int;  // { dg-error ".l2. uses a consteval-only value" }
   constexpr info l3 = ^^int;
-  static info l4 = ^^int;  // { dg-error ".l4. is initialized with a consteval-only value but is not declared .constexpr." }
-  static const info l5 = ^^int;  // { dg-error ".l5. is initialized with a consteval-only value but is not declared .constexpr." }
+  static info l4 = ^^int;  // { dg-error ".l4. uses a consteval-only value" }
+  static const info l5 = ^^int;  // { dg-error ".l5. uses a consteval-only value" }
   static constexpr info l6 = ^^int;
-  static constinit info l7 = ^^int;  // { dg-error ".l7. is initialized with a consteval-only value but is not declared .constexpr." }
+  static constinit info l7 = ^^int;  // { dg-error ".l7. uses a consteval-only value" }
 }
 
 consteval void

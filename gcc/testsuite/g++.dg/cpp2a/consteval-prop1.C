@@ -16,7 +16,8 @@ constexpr auto a0 = f0 (3);
 
 // As a consequence of f0<int> being promoted to an immediate function, we
 // can't take its address.
-auto p0 = &f0<int>; // { dg-error "taking address of an immediate function" }
+auto p0 = &f0<int>; // { dg-error ".p0. uses a consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
 
 template <typename T>
 constexpr int
@@ -30,7 +31,8 @@ constexpr auto a1 = f1 (3);
 
 // As a consequence of f1<int> being promoted to an immediate function, we
 // can't take its address.
-auto p1 = &f1<int>; // { dg-error "taking address of an immediate function" }
+auto p1 = &f1<int>; // { dg-error ".p1. uses a consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
 
 template <typename T>
 constexpr int
@@ -61,7 +63,7 @@ f4 (T t)
   return t;
 }
 
-auto p6 = &f4<int>; // { dg-error "taking address of an immediate function" }
+auto p6 = &f4<int>; // { dg-error ".p6. uses a consteval-only value" }
 
 static_assert (f4 (42) == 42);
 
@@ -146,14 +148,16 @@ auto l1 = [](int i) constexpr {
   return id (0);
 };
 
-int (*pl1)(int) = l1; // { dg-error "call to consteval function|returns address of immediate function" }
+int (*pl1)(int) = l1; // { dg-error ".pl1. uses a consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
 
 auto l2 = [](int i) {
   int t = id (i);
   return id (0);
 };
 
-int (*pl2)(int) = l2; // { dg-error "call to consteval function|returns address of immediate function" }
+int (*pl2)(int) = l2; // { dg-error ".pl2. uses a consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
 
 // Not defined = won't produce a constant expression.
 consteval int undef (); // { dg-warning "used but never defined" }

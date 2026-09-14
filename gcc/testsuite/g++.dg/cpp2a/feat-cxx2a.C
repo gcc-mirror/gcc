@@ -481,8 +481,8 @@
 
 #ifndef __cpp_consteval
 #  error "__cpp_consteval"
-#elif __cpp_consteval != 202211L
-#  error "__cpp_consteval != 202211L"
+#elif __cpp_consteval != 202606L
+#  error "__cpp_consteval != 202606L"
 #endif
 
 #ifndef __cpp_concepts

@@ -32,13 +32,16 @@ namespace std {
 
 using namespace std;
 
-auto a = source_location::current;		// { dg-error "taking address of an immediate function" }
-constexpr auto b = &source_location::current;	// { dg-error "constant evaluation returns address of immediate function" }
+auto a = source_location::current;		// { dg-error ".a. uses a consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
+constexpr auto b = &source_location::current;
 
 void
 foo ()
 {
-  auto c = &source_location::current;		// { dg-error "taking address of an immediate function" }
-  constexpr auto d = source_location::current;	// { dg-error "constant evaluation returns address of immediate function" }
-  static auto e = source_location::current;	// { dg-error "taking address of an immediate function" }
+  auto c = &source_location::current;		// { dg-error ".c. uses a consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
+  constexpr auto d = source_location::current;
+  static auto e = source_location::current;	// { dg-error ".e. uses a consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
 }

@@ -61,7 +61,8 @@ static auto p6 = &f7<int>;
 void
 g ()
 {
-  static auto q1 = &f4<int>; // { dg-error "taking address" }
+  static auto q1 = &f4<int>; // { dg-error "consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
   static auto q2 = &f6<int>;
   static auto q3 = &f7<int>;
 }

@@ -13,7 +13,8 @@ f (auto i)
 void
 g ()
 {
-  auto p = &f<int>; // { dg-error "taking address" }
+  auto p = &f<int>; // { dg-error "consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
   decltype(&f<int>) x;
   if consteval {
     auto q = &f<int>;

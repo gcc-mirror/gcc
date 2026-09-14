@@ -10,14 +10,18 @@ constexpr S s;
 int
 bar ()
 {
-  auto c = &S::foo;			// { dg-error "taking address of an immediate function" }
-  constexpr auto d = &S::foo;		// { dg-error "constant evaluation returns address of immediate function" }
-  static auto e = &S::foo;		// { dg-error "taking address of an immediate function" }
-  return (s.*&S::foo) ();		// { dg-error "taking address of an immediate function" }
+  auto c = &S::foo;			// { dg-error ".c. uses a consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
+  constexpr auto d = &S::foo;
+  static auto e = &S::foo;		// { dg-error ".e. uses a consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
+  return (s.*&S::foo) ();		// { dg-error "consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
 }
 
-constexpr auto a = &S::foo;		// { dg-error "constant evaluation returns address of immediate function" }
-auto b = &S::foo;			// { dg-error "taking address of an immediate function" }
+constexpr auto a = &S::foo;
+auto b = &S::foo;			// { dg-error ".b. uses a consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
 
 consteval int
 baz ()

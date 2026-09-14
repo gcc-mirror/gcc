@@ -20,9 +20,11 @@ int e = f6 (d);		// { dg-error "the value of 'd' is not usable in a constant exp
 constexpr int f7 (int x) { return f6 (x); }	// { dg-error "'x' is not a constant expression|call to consteval function" }
 constexpr int f = f7 (5);
 using fnptr = int (int);
-fnptr *g = f6;		// { dg-error "taking address of an immediate function 'consteval int f6\\(int\\)'" }
+fnptr *g = f6;		// { dg-error ".g. uses a consteval-only value" }
+// { dg-message "taking address of an immediate function 'consteval int f6\\(int\\)'" "" { target *-*-* } .-1 }
 int f8 (fnptr *);
-int h = f8 (f6);	// { dg-error "taking address of an immediate function 'consteval int f6\\(int\\)'" }
+int h = f8 (f6);	// { dg-error ".h. uses a consteval-only value" }
+// { dg-message "taking address of an immediate function 'consteval int f6\\(int\\)'" "" { target *-*-* } .-1 }
 consteval constexpr int f9 () { return 0; }	// { dg-error "both 'constexpr' and 'consteval' specified" }
 constexpr consteval int f10 () { return 0; }	// { dg-error "both 'constexpr' and 'consteval' specified" }
 consteval consteval int f11 () { return 0; }	// { dg-error "duplicate 'consteval'" }

@@ -1126,11 +1126,15 @@ store_init_value (tree decl, tree init, vec<tree, va_gc>** cleanups, int flags)
     }
   /* Don't fold initializers of automatic variables in constexpr functions,
      that might fold away something that needs to be diagnosed at constexpr
-     evaluation time.  */
-  if (!current_function_decl
-      || !maybe_constexpr_fn (current_function_decl)
-      || TREE_STATIC (decl))
-    value = cp_fully_fold_init (value);
+     evaluation time, and don't fold initializers of constexpr variables
+     because they have already been constant-evaluated and we don't want the
+     "uses a consteval-only value" error because the initializer is an MCE
+     context.  */
+  if ((!current_function_decl
+       || !maybe_constexpr_fn (current_function_decl)
+       || TREE_STATIC (decl))
+      && !DECL_DECLARED_CONSTEXPR_P (decl))
+    value = cp_fully_fold_init (value, decl);
 
   /* Handle aggregate NSDMI in non-constant initializers, too.  */
   value = replace_placeholders (value, decl);
@@ -1140,16 +1144,16 @@ store_init_value (tree decl, tree init, vec<tree, va_gc>** cleanups, int flags)
   value = braced_lists_to_strings (type, value);
 
   /* Detect stuff like 'info r = ^^int;' outside a manifestly
-     constant-evaluated context.  */
-  if (flag_reflection
-      && !processing_template_decl
+     constant-evaluated context.  Also detect 'auto p = &consteval_fn'.  */
+  if (!processing_template_decl
+      && value != error_mark_node
       && !DECL_DECLARED_CONSTEXPR_P (decl))
     {
       const bool mce_p
 	= (decl_maybe_constant_var_p (decl)
 	   || (TREE_STATIC (decl)
 	       && DECL_INITIALIZED_BY_CONSTANT_EXPRESSION_P (decl)));
-      bool bad = check_out_of_consteval_use (value, /*complain=*/false);
+      bool bad = check_out_of_consteval_use (value, decl);
       /* A non-constexpr variable at namespace scope with a constant
 	 initializer has constant initialization, so we check the folded
 	 value not to wrongly reject "int e = (^^int, 42);".  For non-static
@@ -1163,16 +1167,9 @@ store_init_value (tree decl, tree init, vec<tree, va_gc>** cleanups, int flags)
 	 have escalated and so we may find ourselves in an immediate
 	 context now.  */
       if (!bad && !mce_p && value != init)
-	bad = check_out_of_consteval_use (init, /*complain=*/false);
+	bad = check_out_of_consteval_use (init, decl);
       if (bad)
-	{
-	  auto_diagnostic_group d;
-	  error_at (DECL_SOURCE_LOCATION (decl),
-		    "%qD is initialized with a consteval-only value but is "
-		    "not declared %<constexpr%>", decl);
-	  inform (DECL_SOURCE_LOCATION (decl), "add %<constexpr%>");
-	  value = error_mark_node;
-	}
+	value = error_mark_node;
     }
 
   /* A COMPOUND_LITERAL_P CONSTRUCTOR is the syntactic form; by the time we get

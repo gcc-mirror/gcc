@@ -26,7 +26,8 @@ f3 (auto)
   return f2<int>(); // { dg-message "contains an immediate-escalating expression .id\\(non_const\\)." }
 }
 
-auto a = &f3<int>; // { dg-error "taking address of an immediate function" }
+auto a = &f3<int>; // { dg-error ".a. uses a consteval-only value" }
+// { dg-message "taking address of an immediate function" "" { target *-*-* } .-1 }
 
 void
 g (int i)
