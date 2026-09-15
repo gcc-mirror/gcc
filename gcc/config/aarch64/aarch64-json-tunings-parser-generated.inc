@@ -208,6 +208,7 @@ parse_vec_costs_sve (gcc_json_context &ctxt, const json::object &jo, T &sve)
   PARSE_INTEGER_FIELD (ctxt, jo, "gather_load_x32_init_cost", sve.gather_load_x32_init_cost);
   PARSE_INTEGER_FIELD (ctxt, jo, "gather_load_x64_init_cost", sve.gather_load_x64_init_cost);
   PARSE_INTEGER_FIELD (ctxt, jo, "scatter_store_elt_cost", sve.scatter_store_elt_cost);
+  PARSE_INTEGER_FIELD (ctxt, jo, "read_ffr_cost", sve.read_ffr_cost);
 }
 
 template <typename T>

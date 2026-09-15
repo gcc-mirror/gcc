@@ -242,6 +242,7 @@ serialize_vec_costs_sve (const T &sve)
   SERIALIZE_INTEGER_FIELD (sve_obj, "gather_load_x32_init_cost", sve.gather_load_x32_init_cost);
   SERIALIZE_INTEGER_FIELD (sve_obj, "gather_load_x64_init_cost", sve.gather_load_x64_init_cost);
   SERIALIZE_INTEGER_FIELD (sve_obj, "scatter_store_elt_cost", sve.scatter_store_elt_cost);
+  SERIALIZE_INTEGER_FIELD (sve_obj, "read_ffr_cost", sve.read_ffr_cost);
 
   return sve_obj;
 }

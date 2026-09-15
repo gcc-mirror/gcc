@@ -18846,6 +18846,20 @@ aarch64_builtin_vectorization_cost (enum vect_cost_for_stmt type_of_cost,
 	elements = estimated_poly_value (TYPE_VECTOR_SUBPARTS (vectype));
 	return elements * simd_costs->vec_deconstruct_lane_cost;
 
+      case hssr_read:
+	{
+	  const sve_vec_cost *sve_costs = aarch64_tune_params.vec_costs->sve;
+
+	  /* If we don't have a cost for an FFR read, assume it is the same as
+	     an int stmt.  */
+	  if (!sve_costs)
+	    return simd_costs->int_stmt_cost
+		   + costs->cond_not_taken_branch_cost;
+
+	  /* This will be a rdffr + b.nlast.  */
+	  return sve_costs->read_ffr_cost + costs->cond_not_taken_branch_cost;
+	}
+
       default:
 	gcc_unreachable ();
     }
@@ -19645,6 +19659,8 @@ aarch64_vector_costs::count_ops (unsigned int count, vect_cost_for_stmt kind,
 	ops->pred_ops += count;
       else
 	ops->general_ops += count;
+    case hssr_read:
+      ops->general_ops += count;
       break;
 
     case scalar_load:

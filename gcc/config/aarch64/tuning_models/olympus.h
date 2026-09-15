@@ -94,7 +94,8 @@ static sve_vec_cost olympus_sve_vector_cost =
   12, /* gather_load_x64_cost  */
   42, /* gather_load_x32_init_cost  */
   24, /* gather_load_x64_init_cost  */
-  1 /* scatter_store_elt_cost  */
+  1, /* scatter_store_elt_cost  */
+  5  /* read_ffr_cost */
 };
 
 static aarch64_scalar_vec_issue_info olympus_scalar_issue_info =

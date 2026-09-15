@@ -281,7 +281,9 @@ struct sve_vec_cost : simd_vec_cost
 			  unsigned int gather_load_x64_cost,
 			  unsigned int gather_load_x32_init_cost,
 			  unsigned int gather_load_x64_init_cost,
-			  unsigned int scatter_store_elt_cost)
+			  unsigned int scatter_store_elt_cost,
+			  unsigned int read_ffr_cost
+		)
     : simd_vec_cost (base),
       clast_cost (clast_cost),
       fadda_f16_cost (fadda_f16_cost),
@@ -291,7 +293,8 @@ struct sve_vec_cost : simd_vec_cost
       gather_load_x64_cost (gather_load_x64_cost),
       gather_load_x32_init_cost (gather_load_x32_init_cost),
       gather_load_x64_init_cost (gather_load_x64_init_cost),
-      scatter_store_elt_cost (scatter_store_elt_cost)
+      scatter_store_elt_cost (scatter_store_elt_cost),
+      read_ffr_cost (read_ffr_cost)
   {}
 
   /* The cost of a vector-to-scalar CLASTA or CLASTB instruction,
@@ -318,6 +321,9 @@ struct sve_vec_cost : simd_vec_cost
 
   /* The per-element cost of a scatter store.  */
   int scatter_store_elt_cost;
+
+  /* Cost of an rdffrs.  */
+  int read_ffr_cost;
 };
 
 /* Base information about how the CPU issues code, containing

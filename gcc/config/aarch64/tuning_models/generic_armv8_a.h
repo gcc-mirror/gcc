@@ -112,7 +112,8 @@ static const sve_vec_cost generic_armv8_a_sve_vector_cost =
   2, /* gather_load_x64_cost  */
   12, /* gather_load_x32_init_cost  */
   4, /* gather_load_x64_init_cost  */
-  1 /* scatter_store_elt_cost  */
+  1, /* scatter_store_elt_cost  */
+  5  /* read_ffr_cost */
 };
 
 /* Generic costs for vector insn classes.  */

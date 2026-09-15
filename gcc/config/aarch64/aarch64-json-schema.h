@@ -208,7 +208,8 @@ static const char *schema_json = R"json(
 	"gather_load_x64_cost": "uint",
 	"gather_load_x32_init_cost": "int",
 	"gather_load_x64_init_cost": "int",
-	"scatter_store_elt_cost": "int"
+	"scatter_store_elt_cost": "int",
+	"read_ffr_cost": "int"
       },
       "issue_info": {
 	"scalar": {

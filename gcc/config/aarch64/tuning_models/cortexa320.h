@@ -141,7 +141,8 @@ static const sve_vec_cost cortexa320_sve_vector_cost =
   19, /* gather_load_x64_cost  */
   48, /* gather_load_x32_init_cost  */
   38, /* gather_load_x64_init_cost  */
-  0 /* scatter_store_elt_cost  */
+  0, /* scatter_store_elt_cost  */
+  5  /* read_ffr_cost */
 };
 
 /* Cortexa320 costs for vector insn classes.  */
