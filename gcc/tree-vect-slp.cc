@@ -12731,6 +12731,48 @@ vect_schedule_slp_node (vec_info *vinfo,
 	}
       last_stmt = last_stmt_info->stmt;
       si = gsi_for_stmt (last_stmt);
+
+      loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (vinfo);
+      /* If the load or store  is governed by a HSSR region, then is must come
+	 after the point that the HSSR region mask is available.
+
+	Note, we are certain that there are no scheduling impossibilites
+	and that it is safe to do this due to the checks in
+	vect_create_hssr_regions.
+
+	That is, either:
+	1. This is a load that is used to determine an early break condition.
+	   That is to say, it has some parent slp tree nodes that are gcond's.
+
+	   This includes the case where possibly this load is one of the HSSR
+	   loads that defines the a HSSR region.
+
+	   In this case this load will be governed by the previous region of the
+	   earliest such parent node.
+
+	   And therefore, as the setting of HSSR regions is recursive from the
+	   root nodes, all the parent nodes will necessarily have later
+	   regions and therefore will be scheduled after this point also.
+
+	2. This is a load who's value is only used for the calculation of
+	   stores and reductions, which in the last region, after all the early
+	   break checks.  In which case all its parent SLP nodes must also be in
+	   the last HSSR region and so this is also safe.  */
+      if (loop_vinfo && LOOP_VINFO_USING_HSSR_P (loop_vinfo) && !place_only)
+	{
+	  hssr_region *region
+	    = vect_get_hssr_region (loop_vinfo, SLP_TREE_HSSR_REGION (node));
+	  if (region
+	      && (!last_stmt
+		  || !vect_stmt_dominates_stmt_p (region->hssr_read_point,
+						  last_stmt)))
+	    {
+	      last_stmt = region->hssr_read_point;
+	      si = gsi_for_stmt (last_stmt);
+	      /* Advance this one so it is after the read point.  */
+	      gsi_next (&si);
+	    }
+	}
     }
   else if (!SLP_TREE_PERMUTE_P (node)
 	   && (SLP_TREE_TYPE (node) == cycle_phi_info_type
@@ -12884,6 +12926,20 @@ vect_schedule_slp_node (vec_info *vinfo,
 	 with a definition so this can only be an external.  */
       gcc_checking_assert (!last_stmt
 			   || !is_ctrl_altering_stmt (last_stmt));
+
+      loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (vinfo);
+      /* If the statement is governed by a HSSR region, then is must come after
+	 the point that the HSSR region is .  */
+      if (loop_vinfo && LOOP_VINFO_USING_HSSR_P (loop_vinfo))
+	{
+	  hssr_region *region
+	    = vect_get_hssr_region (loop_vinfo, SLP_TREE_HSSR_REGION (node));
+	  if (region
+	      && (!last_stmt
+		  || vect_stmt_dominates_stmt_p (last_stmt,
+						 region->hssr_read_point)))
+	    last_stmt = region->hssr_read_point;
+	}
 
       if (is_a <bb_vec_info> (vinfo)
 	  && !SLP_TREE_PERMUTE_P (node)
@@ -13430,6 +13486,26 @@ vect_schedule_scc (vec_info *vinfo, slp_tree node, slp_instance instance,
   return true;
 }
 
+/* Insert the HSSR read.  */
+
+static void
+vect_add_hssr_read (vec_info *vinfo, hssr_region *region)
+{
+  loop_vec_info loop_vinfo = dyn_cast <loop_vec_info> (vinfo);
+  gcc_assert (loop_vinfo);
+
+  gimple_stmt_iterator insert_point = gsi_for_stmt (region->hssr_read_point);
+
+  gcall *hssr_read_call = gimple_build_call_internal (IFN_READ_HSSR_STATE, 0);
+  gsi_insert_after (&insert_point, hssr_read_call, GSI_SAME_STMT);
+
+  if (dump_enabled_p ())
+    dump_printf_loc (MSG_NOTE, vect_location,
+		     "add new stmt for region: %G", (gimple *) hssr_read_call);
+
+  region->hssr_read_point = hssr_read_call;
+}
+
 /* Generate vector code for SLP_INSTANCES in the loop/basic block.  Perform
    vector stmt placement only when PLACE_ONLY is true, removing SLP graph
    entries that cannot be scheduled.  If placing, return false if a schedule
@@ -13441,6 +13517,15 @@ vect_schedule_slp (vec_info *vinfo, vec<slp_instance> &slp_instances,
 {
   slp_instance instance;
   unsigned int i;
+
+  loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (vinfo);
+
+  /* Insert the call to read the HSSR now as we need it for data
+     dependencies when scheduling, the actual fixup logic will be added
+     later.  */
+  if (loop_vinfo && LOOP_VINFO_USING_HSSR_P (loop_vinfo))
+    for (auto &region : LOOP_VINFO_MASKS (loop_vinfo).region_vec)
+      vect_add_hssr_read (vinfo, &region);
 
   hash_map<slp_tree, slp_scc_info> scc_info;
   int maxdfs = 0;

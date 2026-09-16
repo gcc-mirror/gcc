@@ -1469,7 +1469,7 @@ public:
 #define LOOP_VINFO_VECT_FACTOR(L)          (L)->vectorization_factor
 #define LOOP_VINFO_IV_INCREMENT(L)         (L)->iv_increment
 #define LOOP_VINFO_IV_INCREMENT_INVARIANT_P(L) \
-  (!LOOP_VINFO_USING_SELECT_VL_P (L))
+  (!LOOP_VINFO_USING_SELECT_VL_P (L) && !LOOP_VINFO_USING_HSSR_P (L))
 #define LOOP_VINFO_MAX_VECT_FACTOR(L)      (L)->max_vectorization_factor
 #define LOOP_VINFO_MASKS(L)                (L)->masks
 #define LOOP_VINFO_LENS(L)                 (L)->lens
@@ -2791,6 +2791,7 @@ class loop *slpeel_tree_duplicate_loop_to_edge_cfg (class loop *, edge,
 						    hash_map<tree, tree> * = nullptr);
 class loop *vect_loop_versioning (loop_vec_info, gimple *);
 extern bool vect_can_add_hssr_controls_p (loop_vec_info);
+extern void vect_add_hssr_fixup_controls (loop_vec_info);
 extern class loop *vect_do_peeling (loop_vec_info, tree, tree,
 				    tree *, tree *, tree *, int, bool, bool,
 				    tree *);
@@ -2983,14 +2984,16 @@ extern opt_loop_vec_info vect_analyze_loop (class loop *, gimple *,
 extern tree vect_build_loop_niters (loop_vec_info, bool * = NULL);
 extern void vect_gen_vector_loop_niters (loop_vec_info, tree, tree *,
 					 tree *, bool);
-extern tree vect_get_loop_iv_increment (loop_vec_info);
-extern void vect_force_iv_increment_to_gimple (loop_vec_info, tree&);
+extern tree vect_get_loop_iv_increment (loop_vec_info, bool = true);
+extern void vect_force_iv_increment_to_gimple (loop_vec_info, tree &);
 extern tree vect_halve_mask_nunits (tree, machine_mode);
 extern tree vect_double_mask_nunits (tree, machine_mode);
 extern void vect_record_mask (vec_info *, unsigned int, tree, tree,
 			      unsigned int = 0);
 extern tree vect_get_mask (vec_info *, gimple_stmt_iterator *, unsigned int,
-			   tree, unsigned int, unsigned int = 0);
+			   tree, unsigned int, unsigned int = 0,
+			   unsigned int = 0);
+extern hssr_region *vect_get_hssr_region (loop_vec_info, unsigned);
 extern void vect_record_len (vec_info *, unsigned int, tree, unsigned int,
 			     unsigned int = 0);
 extern tree vect_get_len (vec_info *, gimple_stmt_iterator *, unsigned int,

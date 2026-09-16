@@ -4115,7 +4115,8 @@ vectorizable_call (vec_info *vinfo,
 		      unsigned int vec_num = vec_oprnds0.length ();
 		      vargs[varg++]
 			= vect_get_mask (vinfo, gsi, vec_num, vectype_out, i,
-					 SLP_TREE_LANES (slp_node));
+					 SLP_TREE_LANES (slp_node),
+					 SLP_TREE_HSSR_REGION (slp_node));
 		    }
 		  else
 		    {
@@ -4187,7 +4188,8 @@ vectorizable_call (vec_info *vinfo,
 		      unsigned int vec_num = vec_oprnds0.length ();
 		      tree mask
 			= vect_get_mask (vinfo, gsi, vec_num, vectype_out, i,
-					 SLP_TREE_LANES (slp_node));
+					 SLP_TREE_LANES (slp_node),
+					 SLP_TREE_HSSR_REGION (slp_node));
 		      vargs[mask_opno]
 			= prepare_vec_mask (vinfo, TREE_TYPE (mask), mask,
 					    vargs[mask_opno], gsi);
@@ -5035,12 +5037,13 @@ vectorizable_simd_clone_call (vec_info *vinfo, stmt_vec_info stmt_info,
 			    {
 			      tree loop_mask
 				= vect_get_mask (loop_vinfo, gsi, ncopies_in,
-						 vectype, m);
+						 vectype, m, 0,
+						 SLP_TREE_HSSR_REGION
+						   (slp_node));
 			      vec_oprnd0
 				= prepare_vec_mask (loop_vinfo,
 						    TREE_TYPE (loop_mask),
-						    loop_mask, vec_oprnd0,
-						    gsi);
+						    loop_mask, vec_oprnd0, gsi);
 			      loop_vinfo->vec_cond_masked_set.add ({ vec_oprnd0,
 								     loop_mask });
 
@@ -5093,12 +5096,13 @@ vectorizable_simd_clone_call (vec_info *vinfo, stmt_vec_info stmt_info,
 			    {
 			      tree loop_mask
 				= vect_get_mask (loop_vinfo, gsi, ncopies_in,
-						 vectype, m);
+						 vectype, m, 0,
+						 SLP_TREE_HSSR_REGION
+						   (slp_node));
 			      vec_oprnd0
 				= prepare_vec_mask (loop_vinfo,
 						    TREE_TYPE (loop_mask),
-						    loop_mask, vec_oprnd0,
-						    gsi);
+						    loop_mask, vec_oprnd0, gsi);
 			    }
 			  /* The vector mask argument matches the input
 			     in the number of lanes, but not necessarily
@@ -5242,7 +5246,8 @@ vectorizable_simd_clone_call (vec_info *vinfo, stmt_vec_info stmt_info,
 	      if (loop_vinfo && LOOP_VINFO_FULLY_MASKED_P (loop_vinfo))
 		{
 		  mask = vect_get_mask (loop_vinfo, gsi, ncopies * o,
-					mask_vectype, m);
+					mask_vectype, m, 0,
+					SLP_TREE_HSSR_REGION (slp_node));
 		}
 	      else if (bestn->simdclone->mask_mode == VOIDmode)
 		{
@@ -7527,7 +7532,8 @@ vectorizable_operation (vec_info *vinfo,
 	  tree mask;
 	  if (masks_p)
 	    mask = vect_get_mask (vinfo, gsi, vec_num, vectype, i,
-				  SLP_TREE_LANES (slp_node));
+				  SLP_TREE_LANES (slp_node),
+				  SLP_TREE_HSSR_REGION (slp_node));
 	  else
 	    /* Dummy mask.  */
 	    mask = build_minus_one_cst (truth_type_for (vectype));
@@ -7582,7 +7588,8 @@ vectorizable_operation (vec_info *vinfo,
 	    {
 	      if (loop_vinfo->scalar_cond_masked_set.contains ({ op0, vec_num }))
 		{
-		  mask = vect_get_mask (loop_vinfo, gsi, vec_num, vectype, i);
+		  mask = vect_get_mask (loop_vinfo, gsi, vec_num, vectype, i, 0,
+					SLP_TREE_HSSR_REGION (slp_node));
 
 		  vop0 = prepare_vec_mask (loop_vinfo, TREE_TYPE (mask), mask,
 					   vop0, gsi);
@@ -7590,7 +7597,8 @@ vectorizable_operation (vec_info *vinfo,
 
 	      if (loop_vinfo->scalar_cond_masked_set.contains ({ op1, vec_num }))
 		{
-		  mask = vect_get_mask (loop_vinfo, gsi, vec_num, vectype, i);
+		  mask = vect_get_mask (loop_vinfo, gsi, vec_num, vectype, i, 0,
+					SLP_TREE_HSSR_REGION (slp_node));
 
 		  vop1 = prepare_vec_mask (loop_vinfo, TREE_TYPE (mask), mask,
 					   vop1, gsi);
@@ -9297,7 +9305,8 @@ vectorizable_store (vec_info *vinfo,
 	  tree bias = NULL;
 	  if (masks_p)
 	    final_mask = vect_get_mask (vinfo, gsi, ncopies, vectype, j,
-					SLP_TREE_LANES (slp_node));
+					SLP_TREE_LANES (slp_node),
+					SLP_TREE_HSSR_REGION (slp_node));
 	  if (vec_mask)
 	    final_mask = prepare_vec_mask (vinfo, mask_vectype, final_mask,
 					   vec_mask, gsi);
@@ -9438,7 +9447,8 @@ vectorizable_store (vec_info *vinfo,
 	    {
 	      if (masks_p)
 		final_mask = vect_get_mask (vinfo, gsi, num_stmts, vectype, j,
-					    SLP_TREE_LANES (slp_node));
+					    SLP_TREE_LANES (slp_node),
+					    SLP_TREE_HSSR_REGION (slp_node));
 	      if (vec_mask)
 		final_mask = prepare_vec_mask (vinfo, mask_vectype, final_mask,
 					       vec_mask, gsi);
@@ -9857,7 +9867,8 @@ vectorizable_store (vec_info *vinfo,
       tree bias = NULL_TREE;
       if (masks_p)
 	final_mask = vect_get_mask (vinfo, gsi, vec_num, vectype, i,
-				    SLP_TREE_LANES (slp_node));
+				    SLP_TREE_LANES (slp_node),
+				    SLP_TREE_HSSR_REGION (slp_node));
       if (vec_mask)
 	vec_mask = vec_masks[i];
       if (vec_mask)
@@ -10528,7 +10539,7 @@ vectorizable_load (vec_info *vinfo,
 
   if (memory_access_type == VMAT_INVARIANT)
     {
-      gcc_assert (!grouped_load && !mask_node && !bb_vinfo);
+      gcc_assert (!grouped_load && !mask_node && !bb_vinfo && !hssr_required);
       /* If we have versioned for aliasing or the loop doesn't
 	 have any data dependencies that would preclude this,
 	 then we are sure this is a loop invariant load and
@@ -10697,6 +10708,7 @@ vectorizable_load (vec_info *vinfo,
 
       gcc_assert (!LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo));
       gcc_assert (!nested_in_vect_loop);
+      gcc_assert (!hssr_required);
 
       if (grouped_load)
 	{
@@ -11044,6 +11056,8 @@ vectorizable_load (vec_info *vinfo,
   if (grouped_load
       || SLP_TREE_LOAD_PERMUTATION (slp_node).exists ())
     {
+      /* HSSR dost not support permutations or grouped loads.  */
+      gcc_assert (!hssr_required);
       if (grouped_load)
 	{
 	  first_stmt_info = DR_GROUP_FIRST_ELEMENT (stmt_info);
@@ -11235,6 +11249,7 @@ vectorizable_load (vec_info *vinfo,
        || alignment_support_scheme == dr_explicit_realign)
       && !compute_in_loop)
     {
+      gcc_assert (!hssr_required);
       /* If we have different first_stmt_info, we can't set up realignment
 	 here, since we can't guarantee first_stmt_info DR has been
 	 initialized yet, use first_stmt_info_for_drptr DR by bumping the
@@ -11281,6 +11296,7 @@ vectorizable_load (vec_info *vinfo,
 
       gcc_assert (alignment_support_scheme == dr_aligned
 		  || alignment_support_scheme == dr_unaligned_supported);
+      gcc_assert (!hssr_required);
 
       aggr_type = build_array_type_nelts (elem_type, group_size * nunits);
       if (!costing_p)
@@ -11353,7 +11369,8 @@ vectorizable_load (vec_info *vinfo,
 	  tree bias = NULL_TREE;
 	  if (masks_p)
 	    final_mask
-	      = vect_get_mask (vinfo, gsi, ncopies, vectype, j, active_lanes);
+	      = vect_get_mask (vinfo, gsi, ncopies, vectype, j, active_lanes,
+			       SLP_TREE_HSSR_REGION (slp_node));
 	  if (vec_mask)
 	    final_mask = prepare_vec_mask (vinfo, mask_vectype, final_mask,
 					   vec_mask, gsi);
@@ -11452,6 +11469,8 @@ vectorizable_load (vec_info *vinfo,
   if (mat_gather_scatter_p (memory_access_type))
     {
       gcc_assert ((!grouped_load && !ls.slp_perm) || ls.ls_type);
+      /* TODO: Add support for HSSR gather.  */
+      gcc_assert (!hssr_required);
 
       auto_vec<tree> dr_chain (vec_num);
 
@@ -11502,7 +11521,8 @@ vectorizable_load (vec_info *vinfo,
 		vec_mask = vec_masks[i];
 	      if (masks_p)
 		final_mask = vect_get_mask (vinfo, gsi, vec_num, vectype, i,
-					    active_lanes);
+					    active_lanes,
+					    SLP_TREE_HSSR_REGION (slp_node));
 	      if (vec_mask)
 		final_mask = prepare_vec_mask (vinfo, mask_vectype, final_mask,
 					       vec_mask, gsi);
@@ -11994,6 +12014,9 @@ vectorizable_load (vec_info *vinfo,
   if (grouped_load || ls.slp_perm)
     dr_chain.create (vec_num);
 
+  /* HSSR only supports vec_num == 1.  */
+  gcc_assert (!hssr_required || vec_num == 1);
+
   gimple *new_stmt = NULL;
   for (i = 0; i < vec_num; i++)
     {
@@ -12007,7 +12030,8 @@ vectorizable_load (vec_info *vinfo,
 	    vec_mask = vec_masks[i];
 	  if (masks_p)
 	    final_mask
-	      = vect_get_mask (vinfo, gsi, vec_num, vectype, i, active_lanes);
+	      = vect_get_mask (vinfo, gsi, vec_num, vectype, i, active_lanes,
+			       SLP_TREE_HSSR_REGION (slp_node));
 	  if (vec_mask)
 	    final_mask = prepare_vec_mask (vinfo, mask_vectype, final_mask,
 					   vec_mask, gsi);
@@ -12099,6 +12123,7 @@ vectorizable_load (vec_info *vinfo,
 
 	    if (final_len)
 	      {
+		gcc_assert (!hssr_required);
 		tree ptr = build_int_cst (ref_type, align * BITS_PER_UNIT);
 		gcall *call;
 
@@ -12148,21 +12173,30 @@ vectorizable_load (vec_info *vinfo,
 	      }
 	    else if (final_mask)
 	      {
+		internal_fn fn = IFN_MASK_LOAD;
+		if (hssr_required)
+		  {
+		    /* HSSR only supports vec_num == 1.  */
+		    gcc_assert (vec_num == 1);
+		    fn = IFN_MASK_FF_HSSR_LOAD;
+		  }
+
 		tree ptr = build_int_cst (ref_type, align * BITS_PER_UNIT);
 		vec_els = vect_get_mask_load_else (maskload_elsval, vectype);
 		if (type_mode_padding_p
 		    && maskload_elsval != MASK_LOAD_ELSE_ZERO)
 		  need_zeroing = true;
-		gcall *call = gimple_build_call_internal (IFN_MASK_LOAD, 4,
-							  dataref_ptr, ptr,
-							  final_mask,
-							  vec_els);
+		/* Do the HSSR read... */
+		gcall *call
+		  = gimple_build_call_internal (fn, 4, dataref_ptr, ptr,
+						final_mask, vec_els);
 		gimple_call_set_nothrow (call, true);
 		new_stmt = call;
 		data_ref = NULL_TREE;
 	      }
 	    else
 	      {
+		gcc_assert (!hssr_required);
 		tree ltype = vectype;
 		tree new_vtype = NULL_TREE;
 		unsigned HOST_WIDE_INT gap = DR_GROUP_GAP (first_stmt_info);
@@ -12326,6 +12360,7 @@ vectorizable_load (vec_info *vinfo,
 	  }
 	case dr_explicit_realign:
 	  {
+	    gcc_assert (!hssr_required);
 	    if (costing_p)
 	      break;
 	    tree ptr, bump;
@@ -12380,6 +12415,7 @@ vectorizable_load (vec_info *vinfo,
 	  }
 	case dr_explicit_realign_optimized:
 	  {
+	    gcc_assert (!hssr_required);
 	    if (costing_p)
 	      break;
 	    if (TREE_CODE (dataref_ptr) == SSA_NAME)
@@ -12464,6 +12500,7 @@ vectorizable_load (vec_info *vinfo,
 	  && (alignment_support_scheme == dr_explicit_realign_optimized
 	      || alignment_support_scheme == dr_explicit_realign))
 	{
+	  gcc_assert (!hssr_required);
 	  lsq = gimple_assign_lhs (new_stmt);
 	  if (!realignment_token)
 	    realignment_token = dataref_ptr;
@@ -12486,6 +12523,8 @@ vectorizable_load (vec_info *vinfo,
 
       if (memory_access_type == VMAT_CONTIGUOUS_REVERSE)
 	{
+	  gcc_assert (!hssr_required);
+
 	  if (costing_p)
 	    {
 	      tree perm_mask = perm_mask_for_reverse (vectype);
@@ -12508,7 +12547,11 @@ vectorizable_load (vec_info *vinfo,
 	dr_chain.quick_push (new_temp);
 
       /* Store vector loads in the corresponding SLP_NODE.  */
-      if (!costing_p && !ls.slp_perm)
+      if (!costing_p && hssr_required)
+	/* For HSSR we cannot use push_vec_def (stmt) as it also defines a
+	   vdef for the HSSR state, so push the result directly.  */
+	slp_node->push_vec_def (new_temp);
+      else if (!costing_p && !ls.slp_perm)
 	slp_node->push_vec_def (new_stmt);
 
       /* With SLP permutation we load the gaps as well, without
@@ -12586,7 +12629,6 @@ vectorizable_load (vec_info *vinfo,
       SLP_TREE_TYPE (slp_node) = load_vec_info_type;
       slp_node->data = new vect_load_store_data (std::move (ls));
     }
-
   return true;
 }
 
@@ -12914,7 +12956,8 @@ vectorizable_condition (vec_info *vinfo,
 	  if (masks_p)
 	    {
 	      tree loop_mask = vect_get_mask (vinfo, gsi, vec_num, vectype, i,
-					      SLP_TREE_LANES (slp_node));
+					      SLP_TREE_LANES (slp_node),
+					      SLP_TREE_HSSR_REGION (slp_node));
 	      tree tmp2 = make_ssa_name (vec_cmp_type);
 	      gassign *g
 		= gimple_build_assign (tmp2, BIT_AND_EXPR, vec_compare,
@@ -13558,7 +13601,8 @@ vectorizable_early_exit (loop_vec_info loop_vinfo, stmt_vec_info stmt_info,
 	for (unsigned i = 0; i < stmts.length (); i++)
 	  {
 	    tree stmt_mask
-	      = vect_get_mask (loop_vinfo, gsi, vec_num, vectype, i);
+	      = vect_get_mask (loop_vinfo, gsi, vec_num, vectype, i, 0,
+			       SLP_TREE_HSSR_REGION (slp_node));
 	    stmt_mask = prepare_vec_mask (loop_vinfo, TREE_TYPE (stmt_mask),
 					  stmt_mask, stmts[i], &cond_gsi);
 	    workset.quick_push (stmt_mask);
@@ -13603,7 +13647,8 @@ vectorizable_early_exit (loop_vec_info loop_vinfo, stmt_vec_info stmt_info,
       new_temp = stmts[0];
       if (masked_loop_p)
 	{
-	  tree mask = vect_get_mask (loop_vinfo, gsi, 1, vectype, 0);
+	  tree mask = vect_get_mask (loop_vinfo, gsi, 1, vectype, 0, 0,
+				     SLP_TREE_HSSR_REGION (slp_node));
 	  new_temp = prepare_vec_mask (loop_vinfo, TREE_TYPE (mask), mask,
 				       new_temp, &cond_gsi);
 	}

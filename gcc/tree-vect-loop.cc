@@ -60,6 +60,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "langhooks.h"
 #include "opts.h"
 #include "hierarchical_discriminator.h"
+#include "tree-into-ssa.h"
 
 /* Loop Vectorization Pass.
 
@@ -7157,7 +7158,8 @@ vectorize_fold_left_reduction (loop_vec_info loop_vinfo,
       if (LOOP_VINFO_FULLY_MASKED_P (loop_vinfo))
 	{
 	  tree loop_mask
-	    = vect_get_mask (loop_vinfo, gsi, vec_num, vectype_in, i);
+	    = vect_get_mask (loop_vinfo, gsi, vec_num, vectype_in, i, 0,
+			     SLP_TREE_HSSR_REGION (slp_node));
 	  if (is_cond_op)
 	    mask = prepare_vec_mask (loop_vinfo, TREE_TYPE (loop_mask),
 				     loop_mask, vec_opmask[i], gsi);
@@ -8880,7 +8882,8 @@ vect_transform_reduction (loop_vec_info loop_vinfo,
 
 	  auto_vec<tree> args (op.num_ops + (cond_fn_p ? 0 : 2));
 	  tree mask = vect_get_mask (loop_vinfo, gsi, vec_in_num, vectype_in,
-				     mask_index++);
+				     mask_index++, 0,
+				     SLP_TREE_HSSR_REGION (slp_node));
 	  if (cond_fn_p)
 	    {
 	      gcc_assert (internal_fn_mask_index (internal_fn (code)) == 0);
@@ -8907,7 +8910,8 @@ vect_transform_reduction (loop_vec_info loop_vinfo,
 	  if (masked_loop_p && mask_by_cond_expr)
 	    {
 	      tree mask = vect_get_mask (loop_vinfo, gsi, vec_in_num,
-					 vectype_in, mask_index++);
+					 vectype_in, mask_index++, 0,
+					 SLP_TREE_HSSR_REGION (slp_node));
 	      build_vect_cond_expr (code, vop, mask, gsi);
 	    }
 
@@ -11040,7 +11044,8 @@ vectorizable_live_operation_1 (loop_vec_info loop_vinfo, basic_block exit_bb,
       tree scalar_type = TREE_TYPE (vectype);
       gimple_seq tem = NULL;
       gimple_stmt_iterator gsi = gsi_last (tem);
-      tree mask = vect_get_mask (loop_vinfo, &gsi, 1, vectype, 0);
+      tree mask = vect_get_mask (loop_vinfo, &gsi, 1, vectype, 0, 0,
+				 SLP_TREE_HSSR_REGION (slp_node));
       tree scalar_res;
       gimple_seq_add_seq (&stmts, tem);
 
@@ -11788,12 +11793,16 @@ vect_record_mask (vec_info *vinfo, unsigned int nvectors, tree vectype,
    gives the total number of active lanes across the sequence.
 
    See the comment above vec_masks for more details about the mask
-   arrangement.  */
+   arrangement.
+
+   REGION_INDEX is the index of the HSSR region governing this operation
+   which should be used to get the loop mask.  Or it is 0 to use the loop
+   control mask.  */
 
 tree
 vect_get_mask (vec_info *vinfo, gimple_stmt_iterator *gsi,
 	       unsigned int nvectors, tree vectype, unsigned int index,
-	       unsigned int group_size)
+	       unsigned int group_size, unsigned int region_index)
 {
   gcc_assert (!is_a <bb_vec_info> (vinfo) || group_size != 0);
   gcc_assert (nvectors != 0);
@@ -11869,9 +11878,40 @@ vect_get_mask (vec_info *vinfo, gimple_stmt_iterator *gsi,
 	      SSA_NAME_DEF_STMT (mask) = gimple_build_nop ();
 	      rgm->controls[i] = mask;
 	    }
+
+	  if (loop_vinfo && LOOP_VINFO_USING_HSSR_P (loop_vinfo))
+	    for (hssr_region &region : &masks->region_vec)
+	      {
+		if (region.controls.length () < nvectors)
+		  region.controls.safe_grow_cleared (nvectors);
+
+		vec<tree> *controls = &region.controls[nvectors - 1];
+		if (!controls->is_empty ())
+		  continue;
+
+		controls->safe_grow_cleared (nvectors, true);
+		for (unsigned int i = 0; i < nvectors; ++i)
+		  {
+		    tree mask
+		      = make_temp_ssa_name (mask_type, NULL, "hssr_loop_mask");
+		    /* Provide a dummy definition until the real one is
+		       available.  */
+		    SSA_NAME_DEF_STMT (mask) = gimple_build_nop ();
+		    (*controls)[i] = mask;
+		  }
+	      }
 	}
 
       tree mask = rgm->controls[index];
+      if (loop_vinfo && LOOP_VINFO_USING_HSSR_P (loop_vinfo)
+	  && region_index)
+	mask = vect_get_hssr_region (loop_vinfo,
+				     region_index)
+		 ->controls[nvectors - 1][index];
+
+      /* If we are in an HSSR region, also populate all the other required
+	 masks, and use the HSSR mask.  */
+
       if (maybe_ne (TYPE_VECTOR_SUBPARTS (mask_type),
 		    TYPE_VECTOR_SUBPARTS (vectype)))
 	{
@@ -13417,6 +13457,39 @@ vect_transform_loop (loop_vec_info loop_vinfo, gimple *loop_vectorized_call)
       if (dump_enabled_p ())
 	dump_printf_loc (MSG_NOTE, vect_location, "Disabling unrolling due to"
 			 " variable-length vectorization factor\n");
+    }
+
+  /* Save and restore the HSSR state.  */
+  if (LOOP_VINFO_USING_HSSR_P (loop_vinfo))
+    {
+      tree hssr_type = LOOP_VINFO_MASKS (loop_vinfo).rgc_vec[0].type;
+
+      tree hssr_ssa = make_temp_ssa_name (hssr_type, NULL, "hssr_preservation");
+
+      gcall *call = gimple_build_call_internal (IFN_READ_HSSR_STATE, 0);
+      gimple_set_lhs (call, hssr_ssa);
+      gsi_insert_on_edge_immediate (loop_preheader_edge (loop), call);
+
+
+      /* Initializze the hssr state to all true.  */
+      gcall *set_hssr_call
+	= gimple_build_call_internal (IFN_SET_HSSR_STATE, 1,
+				      build_all_ones_cst (hssr_type));
+      gsi_insert_on_edge_immediate (loop_preheader_edge (loop), set_hssr_call);
+
+      auto_vec<edge> exits = get_loop_exit_edges (loop);
+      for (edge e: exits)
+	{
+	  gcall *call = gimple_build_call_internal (IFN_SET_HSSR_STATE, 1,
+						    hssr_ssa);
+	  gsi_insert_on_edge_immediate (e, call);
+	}
+
+      vect_add_hssr_fixup_controls (loop_vinfo);
+
+      /* If we were using HSSR then we will have added VDEFS and VUSES for HSSR
+	 elements.  */
+      update_ssa (TODO_update_ssa_only_virtuals);
     }
 
   /* When we have unrolled the loop due to a user requested value we should

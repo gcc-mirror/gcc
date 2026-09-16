@@ -947,52 +947,75 @@ vect_set_loop_condition_partial_vectors (class loop *loop, edge exit_edge,
   auto_vec<rgroup_controls> *controls = use_masks_p
 					  ? &LOOP_VINFO_MASKS (loop_vinfo).rgc_vec
 					  : &LOOP_VINFO_LENS (loop_vinfo);
+
   FOR_EACH_VEC_ELT (*controls, i, rgc)
-    if (!rgc->controls.is_empty ())
-      {
-	/* First try using permutes.  This adds a single vector
-	   instruction to the loop for each mask, but needs no extra
-	   loop invariants or IVs.  */
-	unsigned int nmasks = i + 1;
-	if (use_masks_p && (nmasks & 1) == 0)
-	  {
-	    rgroup_controls *half_rgc = &(*controls)[nmasks / 2 - 1];
-	    if (!half_rgc->controls.is_empty ()
-		&& vect_maybe_permute_loop_masks (&header_seq, rgc, half_rgc))
-	      continue;
-	  }
+    {
+      unsigned int nmasks = i + 1;
+      /* See whether zero-based IV would ever generate all-false masks
+	 or zero length before wrapping around.
 
-	if (!LOOP_VINFO_USING_DECREMENTING_IV_P (loop_vinfo)
-	    || !iv_rgc
-	    || (iv_rgc->max_nscalars_per_iter * iv_rgc->factor
-		!= rgc->max_nscalars_per_iter * rgc->factor))
-	  {
-	    /* See whether zero-based IV would ever generate all-false masks
-	       or zero length before wrapping around.  */
-	    bool might_wrap_p = vect_rgroup_iv_might_wrap_p (loop_vinfo, rgc);
+	 With HSSR we are guaranteed not to wrap as in those cases the
+	 increment is exactly the number of processed elements.  */
+      bool might_wrap_p
+	= vect_rgroup_iv_might_wrap_p (loop_vinfo, rgc)
+	  && !LOOP_VINFO_USING_HSSR_P (loop_vinfo);
 
-	    /* Set up all controls for this group.  */
-	    test_ctrl
-	      = vect_set_loop_controls_directly (loop, loop_vinfo,
-						 &preheader_seq, &header_seq,
-						 loop_cond_gsi, rgc, niters,
-						 niters_skip, might_wrap_p,
-						 &iv_step, &compare_step);
+      if (rgc->controls.is_empty ())
+	{
+	  if (use_masks_p
+	      && LOOP_VINFO_USING_HSSR_P (loop_vinfo)
+	      && (nmasks & 1) == 0
+	      && rgc->type)
+	    {
+	      /* We can do the permutes, otherwise vectorization would have
+		 failed.  Therefore, we just need to create intermediate
+		 mask variables to allow creating all the required base masks
+		 by permutes.  */
+	      rgc->controls.safe_grow (nmasks);
+	      for (unsigned j = 0; j < nmasks; j++)
+		rgc->controls[j] = make_ssa_name (rgc->type);
+	    }
+	  else
+	    continue;
+	}
 
-	    iv_rgc = rgc;
-	  }
+      /* First try using permutes.  This adds a single vector
+	 instruction to the loop for each mask, but needs no extra
+	 loop invariants or IVs.  */
+      if (use_masks_p && (nmasks & 1) == 0)
+	{
+	  rgroup_controls *half_rgc = &(*controls)[nmasks / 2 - 1];
+	  if (!half_rgc->controls.is_empty ()
+	      && vect_maybe_permute_loop_masks (&header_seq, rgc, half_rgc))
+	    continue;
+	}
 
-	if (LOOP_VINFO_USING_DECREMENTING_IV_P (loop_vinfo)
-	    && rgc->controls.length () > 1)
-	  {
-	    /* vect_set_loop_controls_directly creates an IV whose step
-	       is equal to the expected sum of RGC->controls.  Use that
-	       information to populate RGC->controls.  */
-	    tree iv_type = LOOP_VINFO_RGROUP_IV_TYPE (loop_vinfo);
-	    gcc_assert (iv_step);
-	    vect_adjust_loop_lens_control (iv_type, &header_seq, rgc, iv_step);
-	  }
-      }
+      if (!LOOP_VINFO_USING_DECREMENTING_IV_P (loop_vinfo) || !iv_rgc
+	  || (iv_rgc->max_nscalars_per_iter * iv_rgc->factor
+	      != rgc->max_nscalars_per_iter * rgc->factor))
+	{
+	  /* Set up all controls for this group.  */
+	  test_ctrl
+	    = vect_set_loop_controls_directly (loop, loop_vinfo,
+					       &preheader_seq, &header_seq,
+					       loop_cond_gsi, rgc, niters,
+					       niters_skip, might_wrap_p,
+					       &iv_step, &compare_step);
+
+	  iv_rgc = rgc;
+	}
+
+      if (LOOP_VINFO_USING_DECREMENTING_IV_P (loop_vinfo)
+	  && rgc->controls.length () > 1)
+	{
+	  /* vect_set_loop_controls_directly creates an IV whose step
+	     is equal to the expected sum of RGC->controls.  Use that
+	     information to populate RGC->controls.  */
+	  tree iv_type = LOOP_VINFO_RGROUP_IV_TYPE (loop_vinfo);
+	  gcc_assert (iv_step);
+	  vect_adjust_loop_lens_control (iv_type, &header_seq, rgc, iv_step);
+	}
+    }
 
   /* Emit all accumulated statements.  */
   add_preheader_seq (loop, preheader_seq);
@@ -3188,18 +3211,23 @@ vect_gen_vector_loop_niters (loop_vec_info loop_vinfo, tree niters,
   return;
 }
 
-/* Finds the amount IV's should be incremented by each iteration.
-   Stored in LOOP_VINFO_IV_INCREMENT.  */
+/* Finds the amount IV's should be incremented by each iteration in the loop
+   represented by LOOP_VINFO.  Returns a GENERIC tree with the IV increment
+   value, as a sizetype.
+
+   If ALLOW_LOOP_VARIANTS is true, will return a VARYING def when
+   LOOP_VINFO_IV_INCREMENT_INVARIANT_P is not true.  */
 
 tree
-vect_get_loop_iv_increment (loop_vec_info loop_vinfo)
+vect_get_loop_iv_increment (loop_vec_info loop_vinfo,
+			    bool allow_loop_variants)
 {
-  if (LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
-    return build_int_cst (sizetype, LOOP_VINFO_VECT_FACTOR (loop_vinfo));
-
-  /* The loop controls will supply the selected length for this iteration.  */
-  return build_call_expr_internal_loc (UNKNOWN_LOCATION, IFN_VARYING, sizetype,
-				       0);
+  if (!LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo)
+      && allow_loop_variants)
+    /* The loop controls will supply the selected length for this iteration.  */
+    return build_call_expr_internal_loc (UNKNOWN_LOCATION, IFN_VARYING,
+					 sizetype, 0);
+  return build_int_cst (sizetype, LOOP_VINFO_VECT_FACTOR (loop_vinfo));
 }
 
 /* Emits any required statements for emitting the loop IV increment
@@ -4985,4 +5013,276 @@ vect_can_add_hssr_controls_p (loop_vec_info loop_vinfo)
     }
 
   return true;
+}
+
+/* Inserts fixup block for HSSR controls.
+
+   This inserts the following logic:
+
+   <bb 0>:
+     v1 = .MASK_FF_HSSR_LOAD (src1, 64B, loop_mask, { 0, ... });
+     v2 = .MASK_FF_HSSR_LOAD (src2, 64B, loop_mask, { 0, ... });
+     hssr_mask = .READ_FAULT_STATE ();
+     if (.DETECT_HSSR_FAULT (hssr_mask))
+       goto <bb 2>; [99.95%]
+     else
+       goto <bb 1>; [0.05%]
+
+   <bb 1>:
+     .SET_FAULT_STATE ({ -1, ... });
+     hssr_loop_mask = loop_mask & hssr_mask;
+     num_iters = .COUNT_ACTIVE (hssr_loop_mask);
+
+   <bb 2>:
+     # loop_mask_1 = PHI <loop_mask(0), hssr_loop_mask(1)>
+     # num_iters_56 = PHI <POLY_INT_CST [4, 4](0), num_iters (1)>
+
+     ... Logic using loop_mask_1 and incrementing IV's by num_iters_56
+    */
+void
+vect_add_hssr_fixup_controls (loop_vec_info loop_vinfo)
+{
+  gcc_assert (LOOP_VINFO_USING_HSSR_P (loop_vinfo));
+  gcc_assert (LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo));
+
+  /* If the loop might wrap, then we must always increment by exactly the
+     number of processed elements to avoid overflow.  */
+  bool might_wrap_p
+    = vect_rgroup_iv_might_wrap_p (loop_vinfo,
+				   &LOOP_VINFO_MASKS (loop_vinfo).rgc_vec[0]);
+
+  gimple_seq preheader_seq = NULL;
+  gimple_seq header_seq = NULL;
+
+  /* We only handle max_nscalars_per_iter==1 for the base mask for HSSR.
+     This is currently relied upon for the COND_COUNT_ACTIVE logic to get
+     the correct IV increment value.  */
+  gcc_assert (LOOP_VINFO_MASKS (loop_vinfo).rgc_vec[0].max_nscalars_per_iter
+	      == 1);
+
+  tree base_iv_increment;
+  if (might_wrap_p)
+    {
+      /* Calculate the exact number of iterations processed (even if no HSSR
+	 branch is taken) to avoid overflowing the IV.  */
+      base_iv_increment
+	= gimple_build (&header_seq, IFN_COND_COUNT_ACTIVE,
+			sizetype,
+			LOOP_VINFO_MASKS (loop_vinfo).rgc_vec[0].controls[0],
+			LOOP_VINFO_MASKS (loop_vinfo).rgc_vec[0].controls[0]);
+    }
+  else
+    base_iv_increment
+      = force_gimple_operand (vect_get_loop_iv_increment (loop_vinfo, false),
+			      &preheader_seq, true, NULL_TREE);
+
+  /* The final iv num_iter is the iv increment.  */
+  LOOP_VINFO_MASKS (loop_vinfo).region_vec.last ().num_iter
+    = LOOP_VINFO_IV_INCREMENT (loop_vinfo);
+
+  for (hssr_region &region : LOOP_VINFO_MASKS (loop_vinfo).region_vec)
+    {
+      /* At the very least the GCOND must use the HSSR mask so it can't be that
+	 there are no uses.  */
+      gcc_assert (!region.controls.is_empty ());
+
+      vec_masks *masks = &LOOP_VINFO_MASKS (loop_vinfo);
+      rgroup_controls *base_rgm = &masks->rgc_vec[0];
+      tree mask_type = base_rgm->type;
+
+      /* The base mask is established by reading from hssr state.  */
+      tree hssr_read_val = make_temp_ssa_name (mask_type, NULL, "hssr_mask");
+      gimple_call_set_lhs (region.hssr_read_point, hssr_read_val);
+
+      tree fault_detected_p;
+      gimple_stmt_iterator gsi_read = gsi_for_stmt (region.hssr_read_point);
+      if (param_vect_hssr_fixup_branch)
+	{
+	  gcall *detect_fault_call
+	    = gimple_build_call_internal (IFN_DETECT_HSSR_FAULT, 1,
+					  hssr_read_val);
+	  fault_detected_p
+	    = make_temp_ssa_name (boolean_type_node, detect_fault_call,
+				  "partial_read_p");
+	  gimple_call_set_lhs (detect_fault_call, fault_detected_p);
+	  gsi_insert_after (&gsi_read, detect_fault_call, GSI_NEW_STMT);
+	}
+      else
+	fault_detected_p = boolean_true_node;
+
+      /* The fixup is taken if the load is partial.  */
+      gcond *cond = gimple_build_cond (EQ_EXPR, fault_detected_p,
+				       boolean_false_node, NULL_TREE,
+				       NULL_TREE);
+      gsi_insert_after (&gsi_read, cond, GSI_SAME_STMT);
+
+      /* Split the BB after the FF reads and setup control flow for the fixup
+	 block.  */
+      basic_block read_bb = cond->bb;
+      edge non_hssr_edge = split_block (read_bb, cond);
+      non_hssr_edge->flags = EDGE_TRUE_VALUE;
+      non_hssr_edge->probability = profile_probability::very_likely ();
+
+      basic_block continuation_bb = non_hssr_edge->dest;
+      continuation_bb->count = read_bb->count;
+
+      basic_block fixup_bb = create_empty_bb (read_bb);
+
+      edge fixup_edge = make_edge (read_bb, fixup_bb, EDGE_FALSE_VALUE);
+      fixup_edge->probability = profile_probability::very_unlikely ();
+      fixup_bb->count
+	= read_bb->count.apply_probability (fixup_edge->probability);
+
+      edge fixup_cont_edge = make_edge (fixup_bb, continuation_bb,
+					EDGE_FALLTHRU);
+      fixup_cont_edge->probability = profile_probability::always ();
+
+      set_immediate_dominator (CDI_DOMINATORS, fixup_bb, read_bb);
+      set_immediate_dominator (CDI_DOMINATORS, continuation_bb, read_bb);
+
+      add_bb_to_loop (fixup_bb, LOOP_VINFO_LOOP (loop_vinfo));
+
+      /* Mask nodes in the fixup.  */
+      auto_vec<vec<tree>> temp_masks = {};
+      temp_masks.safe_grow_cleared (masks->rgc_vec.length ());
+      temp_masks[0].safe_grow (1);
+
+      gimple_seq fixup_logic = NULL;
+
+      /* We always need the loop to have the nV=1 mask.  */
+      if (base_rgm->controls.is_empty ())
+	{
+	  base_rgm->controls.safe_grow_cleared (1, true);
+	  tree mask = make_temp_ssa_name (mask_type, NULL, "loop_mask");
+	  /* Provide a dummy definition until the real one is available.  */
+	  base_rgm->controls[0] = mask;
+	}
+
+      if (region.controls[0].is_empty ())
+	{
+	  region.controls[0].safe_grow_cleared (1, true);
+	  region.controls[0][0]
+	    = make_temp_ssa_name (mask_type, NULL, "loop_mask_AFTER_HSSR");
+	}
+
+      tree previous_base_mask
+	= region.prev_region
+	    ? vect_get_hssr_region (loop_vinfo, region.prev_region)
+		->controls[0][0]
+	    : masks->rgc_vec[0].controls[0];
+
+      gcall *call = gimple_build_call_internal (IFN_SET_HSSR_STATE, 1,
+						build_all_ones_cst (mask_type));
+      gimple_seq_add_stmt (&fixup_logic, call);
+
+      temp_masks[0][0] = make_temp_ssa_name (mask_type, NULL, "hssr_loop_mask");
+      gimple *hssr_and_loop
+	= gimple_build_assign (temp_masks[0][0], BIT_AND_EXPR,
+			       previous_base_mask, hssr_read_val);
+      gimple_seq_add_stmt (&fixup_logic, hssr_and_loop);
+
+      /* PHI node for the NV=1 mask in the region.  */
+      gphi *phi = create_phi_node (region.controls[0][0], continuation_bb);
+      add_phi_arg (phi, previous_base_mask, non_hssr_edge, UNKNOWN_LOCATION);
+      add_phi_arg (phi, temp_masks[0][0], fixup_cont_edge, UNKNOWN_LOCATION);
+
+      /* Permute the masks from the HSSR mask to all required loop masks.  */
+      unsigned i;
+      rgroup_controls *rgc;
+      FOR_EACH_VEC_ELT (masks->rgc_vec, i, rgc)
+	{
+	  /* The base case is handled above.  */
+	  if (i == 0)
+	    continue;
+
+	  /* If type is not defined then we don't need this mask.  */
+	  if (!rgc->type)
+	    continue;
+
+	  unsigned int nmasks = i + 1;
+	  vec<tree> *this_temps = &temp_masks[i];
+	  this_temps->safe_grow_cleared (nmasks);
+	  for (unsigned j = 0; j < nmasks; j++)
+	    if (!(*this_temps)[j])
+	      (*this_temps)[j] = make_temp_ssa_name (rgc->type, NULL,
+						     "hssr_mask");
+
+	  vec<tree> half_controls_temp = temp_masks[i / 2];
+	  rgroup_controls *half_controls_rgc = &masks->rgc_vec[i / 2];
+	  gcc_assert (half_controls_rgc->type);
+
+	  /* Permute the masks from the half rgoup to this one.  */
+	  bool res = vect_maybe_permute_loop_masks
+			(&fixup_logic,
+			 &rgc->type,
+			 half_controls_rgc->type,
+			 rgc->max_nscalars_per_iter,
+			 half_controls_rgc->max_nscalars_per_iter,
+			 *this_temps,
+			 half_controls_temp);
+	  /* vect_can_add_hssr_controls_p should have checked this is
+	     possible.  */
+	  gcc_assert (res);
+
+	  /* Create PHI nodes for the masks.
+
+	     If these masks are not required, don't bother filling them in.  */
+	  if (rgc->required)
+	    {
+	      vec<tree> *this_masks = &region.controls[i];
+	      vec<tree> *previous_masks
+		= region.prev_region
+		    ? &vect_get_hssr_region (loop_vinfo, region.prev_region)
+			 ->controls[i]
+		    : &rgc->controls;
+
+	      for (unsigned int j = 0; j < nmasks; ++j)
+		{
+		  gphi *mask_phi
+		    = create_phi_node ((*this_masks)[j], continuation_bb);
+		  add_phi_arg (mask_phi, (*previous_masks)[j], non_hssr_edge,
+			       UNKNOWN_LOCATION);
+		  add_phi_arg (mask_phi, (*this_temps)[j], fixup_cont_edge,
+			       UNKNOWN_LOCATION);
+		}
+	    }
+	}
+
+      /* Initialize the num_iter nodes.  */
+      if (!region.num_iter)
+	region.num_iter = make_temp_ssa_name (sizetype, NULL, "hssr_num_iters");
+      else
+	{
+	  gimple *def = SSA_NAME_DEF_STMT (region.num_iter);
+	  gcc_assert (gimple_call_internal_p (def, IFN_VARYING));
+	  gimple_stmt_iterator gsi = gsi_for_stmt (def);
+	  gsi_remove (&gsi, true);
+	}
+
+      tree num_iters
+	= gimple_build (&fixup_logic, IFN_COND_COUNT_ACTIVE, sizetype,
+			previous_base_mask, temp_masks[0][0]);
+
+      gphi *num_iter_phi = create_phi_node (region.num_iter, continuation_bb);
+      SSA_NAME_DEF_STMT (region.num_iter) = num_iter_phi;
+      tree prev_iv_increment
+	= region.prev_region
+	    ? vect_get_hssr_region (loop_vinfo, region.prev_region)->num_iter
+	    : base_iv_increment;
+      add_phi_arg (num_iter_phi, prev_iv_increment, non_hssr_edge,
+		   UNKNOWN_LOCATION);
+      add_phi_arg (num_iter_phi, num_iters, fixup_cont_edge, UNKNOWN_LOCATION);
+
+      gimple_stmt_iterator fixup_gsi = gsi_start_bb (fixup_bb);
+      gsi_insert_seq_before (&fixup_gsi, fixup_logic, GSI_SAME_STMT);
+
+      /* Release the temporary structures.  */
+      for (vec<tree> temp_vec : temp_masks)
+	temp_vec.release ();
+    }
+
+  if (preheader_seq)
+    add_preheader_seq (LOOP_VINFO_LOOP (loop_vinfo), preheader_seq);
+  if (header_seq)
+    add_header_seq (LOOP_VINFO_LOOP (loop_vinfo), header_seq);
 }
