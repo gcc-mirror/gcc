@@ -19664,6 +19664,8 @@ aarch64_vector_costs::count_ops (unsigned int count, vect_cost_for_stmt kind,
 	  || (stmt_info && FLOAT_TYPE_P (aarch64_dr_type (stmt_info))))
 	ops->general_ops += base_issue->fp_simd_store_general_ops * count;
       break;
+    default:
+      gcc_unreachable ();
     }
 
   /* Add any embedded comparison operations.  */

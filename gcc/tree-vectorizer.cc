@@ -172,6 +172,9 @@ dump_stmt_cost (FILE *f, int count, enum vect_cost_for_stmt kind,
     case vec_deconstruct:
       ks = "vec_deconstruct";
       break;
+    case hssr_read:
+      ks = "hssr_read";
+      break;
     }
   fprintf (f, "%s ", ks);
   if (kind == unaligned_load || kind == unaligned_store)

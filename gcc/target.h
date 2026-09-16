@@ -213,7 +213,12 @@ enum vect_cost_for_stmt
   vec_perm,
   vec_promote_demote,
   vec_construct,
-  vec_deconstruct
+  vec_deconstruct,
+  /* Represents the costs of reading the HSSR state, detecting if a partial
+     read occurred, and the possible branch to fixup code.
+
+     Does not cost the fixup code itself.  */
+  hssr_read
 };
 
 /* Separate locations for which the vectorizer cost model should
