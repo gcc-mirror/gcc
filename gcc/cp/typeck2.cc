@@ -1100,12 +1100,9 @@ store_init_value (tree decl, tree init, vec<tree, va_gc>** cleanups, int flags)
 	  || (DECL_IN_AGGR_P (decl)
 	      && DECL_INITIALIZED_IN_CLASS_P (decl)))
 	{
-	  /* As in massage_init_elt, do not fold a CONSTRUCTOR in a template
-	     it has already been folded c++/126811.  */
-	  if (!(processing_template_decl && TREE_CODE (value) == CONSTRUCTOR))
-	    value = fold_non_dependent_expr (value, tf_warning_or_error,
-					     /*manifestly_const_eval=*/true,
-					     decl);
+	  value = fold_non_dependent_expr (value, tf_warning_or_error,
+					   /*manifestly_const_eval=*/true,
+					   decl);
 	  if (value == error_mark_node)
 	    ;
 	  /* Diagnose a non-constant initializer for constexpr variable or
@@ -1840,16 +1837,11 @@ massage_init_elt (tree type, tree init, int nested, int flags,
     new_flags |= LOOKUP_AGGREGATE_PAREN_INIT;
   init = digest_init_r (type, init, nested ? 2 : 1, new_flags, complain);
   /* When we defer constant folding within a statement, we may want to
-     defer this folding as well.  Don't call this on CONSTRUCTORs in
-     a template because their elements have already been folded, and
-     we must avoid folding the result of get_nsdmi.  */
-  if (!(processing_template_decl && TREE_CODE (init) == CONSTRUCTOR))
-    {
-      tree t = fold_non_dependent_init (init, complain);
-      if (TREE_CONSTANT (t))
-	init = t;
-      set_target_expr_eliding (init);
-    }
+     defer this folding as well.  */
+  tree t = fold_non_dependent_init (init, complain);
+  if (TREE_CONSTANT (t))
+    init = t;
+  set_target_expr_eliding (init);
   return init;
 }
 
