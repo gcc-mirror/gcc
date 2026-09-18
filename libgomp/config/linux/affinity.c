@@ -533,7 +533,8 @@ gomp_affinity_print_place (void *p)
 int
 omp_get_place_num_procs (int place_num)
 {
-  if (place_num < 0 || place_num >= gomp_places_list_len)
+  if (place_num < 0
+      || (unsigned long) place_num >= gomp_places_list_len)
     return 0;
 
   cpu_set_t *cpusetp = (cpu_set_t *) gomp_places_list[place_num];
@@ -543,7 +544,8 @@ omp_get_place_num_procs (int place_num)
 void
 omp_get_place_proc_ids (int place_num, int *ids)
 {
-  if (place_num < 0 || place_num >= gomp_places_list_len)
+  if (place_num < 0
+      || (unsigned long) place_num >= gomp_places_list_len)
     return;
 
   cpu_set_t *cpusetp = (cpu_set_t *) gomp_places_list[place_num];
@@ -556,7 +558,8 @@ omp_get_place_proc_ids (int place_num, int *ids)
 void
 gomp_get_place_proc_ids_8 (int place_num, int64_t *ids)
 {
-  if (place_num < 0 || place_num >= gomp_places_list_len)
+  if (place_num < 0
+      || (unsigned long) place_num >= gomp_places_list_len)
     return;
 
   cpu_set_t *cpusetp = (cpu_set_t *) gomp_places_list[place_num];
@@ -572,7 +575,8 @@ gomp_display_affinity_place (char *buffer, size_t size, size_t *ret,
 {
   cpu_set_t *cpusetp;
   char buf[sizeof (long) * 3 + 4];
-  if (place >= 0 && place < gomp_places_list_len)
+  if (place >= 0
+      && (unsigned long) place < gomp_places_list_len)
     cpusetp = (cpu_set_t *) gomp_places_list[place];
   else if (gomp_cpusetp)
     cpusetp = gomp_cpusetp;
