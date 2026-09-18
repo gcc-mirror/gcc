@@ -51,7 +51,7 @@ gomp_sections_init (struct gomp_work_share *ws, unsigned count)
       struct gomp_team *team = thr->ts.team;
       long nthreads = team ? team->nthreads : 1;
 
-      ws->mode = ((nthreads | ws->end)
+      ws->mode = ((unsigned long) (nthreads | ws->end)
 		  < 1UL << (sizeof (long) * __CHAR_BIT__ / 2 - 1));
     }
 #else
