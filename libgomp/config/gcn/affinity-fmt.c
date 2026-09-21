@@ -45,7 +45,8 @@
 /* The GCN newlib implementation does not support fwrite, but it does support
    write.  Map fwrite to write.  */
 #undef fwrite
-#define fwrite(ptr, size, nmemb, stream) write (1, (ptr), (nmemb) * (size))
+#define fwrite(ptr, size, nmemb, stream) \
+  ((size_t) write (1, (ptr), (nmemb) * (size)))
 
 #include "../../affinity-fmt.c"
 
