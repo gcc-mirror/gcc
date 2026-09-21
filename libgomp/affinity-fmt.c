@@ -169,7 +169,7 @@ gomp_display_int (char *buffer, size_t size, size_t *ret,
 
 static void
 gomp_display_string_len (char *buffer, size_t size, size_t *ret,
-			 bool right, size_t sz, char *str, size_t len)
+			 bool right, size_t sz, const char *str, size_t len)
 {
   if (sz == (size_t) -1 || len >= sz)
     {
