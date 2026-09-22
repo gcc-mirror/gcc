@@ -2239,7 +2239,7 @@ prepare_kernel_dispatch (struct kernel_dispatch *shadow,
       /* Divide the LDS between the number of running teams.
 	 Allocate not less than is defined in the kernel metadata.  */
       int teams_per_cu = num_teams / get_cu_count (agent);
-      int LDS_per_team = (teams_per_cu ? 65536 / teams_per_cu : 65536);
+      uint32_t LDS_per_team = (teams_per_cu ? 65536 / teams_per_cu : 65536);
       shadow->group_segment_size
 	= (kernel->group_segment_size > LDS_per_team
 	   ? kernel->group_segment_size
