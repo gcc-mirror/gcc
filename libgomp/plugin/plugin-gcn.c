@@ -563,7 +563,7 @@ struct module_info
   struct kernel_info *init_array_func, *fini_array_func;
 
   /* Number of kernels in this module.  */
-  int kernel_count;
+  unsigned kernel_count;
   /* An array of kernel_info structures describing each kernel in this
      module.  */
   struct kernel_info kernels[];
@@ -2932,8 +2932,7 @@ destroy_hsa_program (struct agent_info *agent)
 
   if (agent->module)
     {
-      int i;
-      for (i = 0; i < agent->module->kernel_count; i++)
+      for (unsigned i = 0; i < agent->module->kernel_count; i++)
 	agent->module->kernels[i].initialized = false;
 
       if (agent->module->heap)
@@ -2971,8 +2970,7 @@ destroy_module (struct module_info *module, bool locked)
     }
   module->constructors_run_p = false;
 
-  int i;
-  for (i = 0; i < module->kernel_count; i++)
+  for (unsigned i = 0; i < module->kernel_count; i++)
     if (pthread_mutex_destroy (&module->kernels[i].init_mutex))
       {
 	GOMP_PLUGIN_error ("Failed to destroy a GCN kernel initialization "
@@ -4128,7 +4126,7 @@ GOMP_OFFLOAD_load_image (int ord, unsigned version, const void *target_data,
   struct addr_pair *pair;
   struct module_info *module;
   struct kernel_info *kernel;
-  int kernel_count = image_desc->kernel_count;
+  unsigned kernel_count = image_desc->kernel_count;
   unsigned ind_func_count = GOMP_VERSION_SUPPORTS_INDIRECT_FUNCS (version)
 			      ? image_desc->ind_func_count : 0;
   unsigned var_count = image_desc->global_variable_count;
@@ -4148,7 +4146,7 @@ GOMP_OFFLOAD_load_image (int ord, unsigned version, const void *target_data,
       && !destroy_hsa_program (agent))
     return -1;
 
-  GCN_DEBUG ("Encountered %d kernels in an image\n", kernel_count);
+  GCN_DEBUG ("Encountered %u kernels in an image\n", kernel_count);
   GCN_DEBUG ("Encountered %d indirect functions in an image\n", ind_func_count);
   GCN_DEBUG ("Encountered %u global variables in an image\n", var_count);
   GCN_DEBUG ("Expect %d other variables in an image\n", other_count);
