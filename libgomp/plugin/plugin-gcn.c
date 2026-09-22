@@ -1694,7 +1694,7 @@ init_hsa_context (bool probe)
   int printed = snprintf (hsa_context.driver_version_s, len,
 			  "HSA Runtime %hu.%hu", (unsigned short int)major,
 			  (unsigned short int)minor);
-  if (printed >= len)
+  if ((size_t) printed >= len)
     GCN_WARNING ("HSA runtime version string was truncated."
 		 "Version %hu.%hu is too long.", (unsigned short int)major,
 		 (unsigned short int)minor);
