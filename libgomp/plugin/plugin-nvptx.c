@@ -983,7 +983,7 @@ nvptx_exec (void (*fn), unsigned *dims, void *targ_mem_desc,
   /* Check if the accelerator has sufficient hardware resources to
      launch the offloaded kernel.  */
   if (dims[GOMP_DIM_WORKER] * dims[GOMP_DIM_VECTOR]
-      > targ_fn->max_threads_per_block)
+      > (unsigned) targ_fn->max_threads_per_block)
     {
       const char *msg
 	= ("The Nvidia accelerator has insufficient resources to launch '%s'"
