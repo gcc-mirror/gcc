@@ -1382,7 +1382,7 @@ parse_target_attributes (void **input,
 	}
       else if (gcn_teams > 0 && gcn_threads <= 0)
 	{
-	  int max_threads = gfx900_workaround_p ? 4 : 16;
+	  uint32_t max_threads = gfx900_workaround_p ? 4 : 16;
 
 	  /* Auto-scale the number of threads with the number of teams.  */
 	  def->gdims[0] = gcn_teams;
@@ -2493,11 +2493,11 @@ run_kernel (struct gomp_offload_session *session,
      registers available to run the kernels together.  */
   if (kla->ndim == 3)
     {
-      int max_threads = kernel_waves_per_cu (agent, kernel);
+      uint32_t max_threads = kernel_waves_per_cu (agent, kernel);
       if (kla->gdims[2] > max_threads)
 	{
-	  GCN_WARNING ("Too many registers required to support %d"
-		       " threads/workers per team/gang - reducing to %d"
+	  GCN_WARNING ("Too many registers required to support %u"
+		       " threads/workers per team/gang - reducing to %u"
 		       " threads/workers.\n",
 		       kla->gdims[2], max_threads);
 	  kla->gdims[2] = max_threads;
