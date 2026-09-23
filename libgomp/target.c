@@ -3904,7 +3904,7 @@ struct cpy_data
 /* Search just mapped reverse-offload data; returns index if found,
    otherwise >= n.  */
 
-static inline int
+static inline size_t
 gomp_map_cdata_lookup_int (struct cpy_data *d, uint64_t *devaddrs,
 			   unsigned short *kinds, uint64_t *sizes, size_t n,
 			   uint64_t tgt_start, uint64_t tgt_end)
@@ -3935,7 +3935,7 @@ gomp_map_cdata_lookup_int (struct cpy_data *d, uint64_t *devaddrs,
   return i;
 }
 
-static inline int
+static inline size_t
 gomp_map_cdata_lookup (struct cpy_data *d, uint64_t *devaddrs,
 		       unsigned short *kinds, uint64_t *sizes,
 		       size_t n, uint64_t tgt_start, uint64_t tgt_end,
@@ -4263,7 +4263,7 @@ gomp_target_rev (uint64_t fn_ptr, uint64_t mapnum, uint64_t devaddrs_ptr,
 			*(uint64_t *) (uintptr_t) (devaddrs[i] + sizes[j]) = 0;
 			continue;
 		      }
-		    int k;
+		    size_t k;
 		    n2 = NULL;
 		    /* Dereference devaddrs[j] to get the device addr.  */
 		    assert (devaddrs[j] - sizes[j] == cdata[i].devaddr);
