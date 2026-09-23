@@ -45,7 +45,116 @@ struct host_offload_session
 _Static_assert (_Alignof (struct host_offload_session) <= __BIGGEST_ALIGNMENT__,
 		"gomp_offload_session requires too high alignment");
 
-static struct gomp_device_descr host_dispatch;
+static const char *host_get_name (void);
+static unsigned int host_get_caps (void);
+static int host_get_type (void);
+static int host_get_num_devices (void);
+static bool host_init_device (int);
+static bool host_fini_device (int);
+static unsigned host_version (void);
+static int host_load_image (int, unsigned, const void *, struct addr_pair **,
+			    uint64_t **, uint64_t *);
+static bool host_unload_image (int, unsigned, const void *);
+static void *host_alloc (int, size_t);
+static bool host_free (int, void *);
+static bool host_dev2host (int, void *, const void *, size_t);
+static bool host_host2dev (int, void *, const void *, size_t);
+static void host_session_start (struct gomp_offload_session *, int);
+static void host_session_set_target_var_table (struct gomp_offload_session *,
+					       void **);
+static void host_run (struct gomp_offload_session *, void *, void **);
+static void host_openacc_exec (struct gomp_offload_session *,
+			       void (*) (void *), size_t, void **, unsigned *,
+			       void *);
+static void host_openacc_async_exec (struct gomp_offload_session *,
+				     void (*) (void *), size_t, void **,
+				     unsigned *, void *,
+				     struct goacc_asyncqueue *);
+static int host_openacc_async_test (struct goacc_asyncqueue *);
+static bool host_openacc_async_synchronize (struct goacc_asyncqueue *);
+static bool host_openacc_async_serialize (struct goacc_asyncqueue *,
+					  struct goacc_asyncqueue *);
+static bool host_openacc_async_host2dev (int, void *, const void *, size_t,
+					 struct goacc_asyncqueue *);
+static bool host_openacc_async_dev2host (int, void *, const void *, size_t,
+					 struct goacc_asyncqueue *);
+static void host_openacc_async_queue_callback (struct goacc_asyncqueue *,
+					       void (*) (void *), void *);
+static struct goacc_asyncqueue *host_openacc_async_construct (int);
+static bool host_openacc_async_destruct (struct goacc_asyncqueue *);
+static union goacc_property_value host_openacc_get_property (int,
+							     enum goacc_property);
+static void *host_openacc_create_thread_data (int);
+static void host_openacc_destroy_thread_data (void *);
+
+static struct gomp_device_descr host_dispatch =
+  {
+    .name = "host",
+    .uid = NULL,
+    .capabilities = (GOMP_OFFLOAD_CAP_SHARED_MEM
+		     | GOMP_OFFLOAD_CAP_NATIVE_EXEC
+		     | GOMP_OFFLOAD_CAP_OPENACC_200),
+    .target_id = 0,
+    .type = OFFLOAD_TARGET_TYPE_HOST,
+
+    .get_name_func = host_get_name,
+    .get_uid_func = NULL,
+    .get_caps_func = host_get_caps,
+    .get_type_func = host_get_type,
+    .get_num_devices_func = host_get_num_devices,
+    .init_device_func = host_init_device,
+    .fini_device_func = host_fini_device,
+    .version_func = host_version,
+    .load_image_func = host_load_image,
+    .unload_image_func = host_unload_image,
+    .alloc_func = host_alloc,
+    .free_func = host_free,
+    .dev2host_func = host_dev2host,
+    .host2dev_func = host_host2dev,
+    .memcpy2d_func = NULL,
+    .memcpy3d_func = NULL,
+    .memspace_validate_func = NULL,
+    .run_func = host_run,
+
+    .session = {
+      .start_func = host_session_start,
+      .set_tvt_func = host_session_set_target_var_table,
+      .size = sizeof (struct host_offload_session),
+    },
+
+    .mem_map = { NULL },
+    .mem_map_rev = { NULL },
+    /* .lock initialized in goacc_host_init.  */
+    .state = GOMP_DEVICE_UNINITIALIZED,
+
+    .openacc = {
+      .exec_func = host_openacc_exec,
+
+      .create_thread_data_func = host_openacc_create_thread_data,
+      .destroy_thread_data_func = host_openacc_destroy_thread_data,
+
+      .async = {
+	.construct_func = host_openacc_async_construct,
+	.destruct_func = host_openacc_async_destruct,
+	.test_func = host_openacc_async_test,
+	.synchronize_func = host_openacc_async_synchronize,
+	.serialize_func = host_openacc_async_serialize,
+	.queue_callback_func = host_openacc_async_queue_callback,
+	.exec_func = host_openacc_async_exec,
+	.dev2host_func = host_openacc_async_dev2host,
+	.host2dev_func = host_openacc_async_host2dev,
+      },
+
+      .get_property_func = host_openacc_get_property,
+
+      .cuda = {
+	.get_current_device_func = NULL,
+	.get_current_context_func = NULL,
+	.get_stream_func = NULL,
+	.set_stream_func = NULL,
+      }
+    }
+  };
 
 static const char *
 host_get_name (void)
@@ -293,75 +402,6 @@ static void
 host_openacc_destroy_thread_data (void *tls_data __attribute__ ((unused)))
 {
 }
-
-static struct gomp_device_descr host_dispatch =
-  {
-    .name = "host",
-    .uid = NULL,
-    .capabilities = (GOMP_OFFLOAD_CAP_SHARED_MEM
-		     | GOMP_OFFLOAD_CAP_NATIVE_EXEC
-		     | GOMP_OFFLOAD_CAP_OPENACC_200),
-    .target_id = 0,
-    .type = OFFLOAD_TARGET_TYPE_HOST,
-
-    .get_name_func = host_get_name,
-    .get_uid_func = NULL,
-    .get_caps_func = host_get_caps,
-    .get_type_func = host_get_type,
-    .get_num_devices_func = host_get_num_devices,
-    .init_device_func = host_init_device,
-    .fini_device_func = host_fini_device,
-    .version_func = host_version,
-    .load_image_func = host_load_image,
-    .unload_image_func = host_unload_image,
-    .alloc_func = host_alloc,
-    .free_func = host_free,
-    .dev2host_func = host_dev2host,
-    .host2dev_func = host_host2dev,
-    .memcpy2d_func = NULL,
-    .memcpy3d_func = NULL,
-    .memspace_validate_func = NULL,
-    .run_func = host_run,
-
-    .session = {
-      .start_func = host_session_start,
-      .set_tvt_func = host_session_set_target_var_table,
-      .size = sizeof (struct host_offload_session),
-    },
-
-    .mem_map = { NULL },
-    .mem_map_rev = { NULL },
-    /* .lock initialized in goacc_host_init.  */
-    .state = GOMP_DEVICE_UNINITIALIZED,
-
-    .openacc = {
-      .exec_func = host_openacc_exec,
-
-      .create_thread_data_func = host_openacc_create_thread_data,
-      .destroy_thread_data_func = host_openacc_destroy_thread_data,
-
-      .async = {
-	.construct_func = host_openacc_async_construct,
-	.destruct_func = host_openacc_async_destruct,
-	.test_func = host_openacc_async_test,
-	.synchronize_func = host_openacc_async_synchronize,
-	.serialize_func = host_openacc_async_serialize,
-	.queue_callback_func = host_openacc_async_queue_callback,
-	.exec_func = host_openacc_async_exec,
-	.dev2host_func = host_openacc_async_dev2host,
-	.host2dev_func = host_openacc_async_host2dev,
-      },
-
-      .get_property_func = host_openacc_get_property,
-
-      .cuda = {
-	.get_current_device_func = NULL,
-	.get_current_context_func = NULL,
-	.get_stream_func = NULL,
-	.set_stream_func = NULL,
-      }
-    }
-  };
 
 /* Initialize and register this device type.  */
 void
