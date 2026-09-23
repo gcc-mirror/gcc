@@ -62,8 +62,10 @@ GOMP_teams4 (unsigned int num_teams_lower, unsigned int num_teams_upper,
     }
   if (!num_teams_upper)
     num_teams_upper = ((GOMP_ADDITIONAL_ICVS.nteams > 0
-			&& num_workgroups > GOMP_ADDITIONAL_ICVS.nteams)
-		       ? GOMP_ADDITIONAL_ICVS.nteams : num_workgroups);
+			&& (num_workgroups
+			    > (unsigned int) GOMP_ADDITIONAL_ICVS.nteams))
+		       ? (unsigned int) GOMP_ADDITIONAL_ICVS.nteams
+		       : num_workgroups);
   else if (num_workgroups < num_teams_lower)
     num_teams_upper = num_teams_lower;
   else if (num_workgroups < num_teams_upper)
