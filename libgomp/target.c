@@ -52,7 +52,7 @@
 #include "splay-tree.h"
 
 /* Used by omp_get_device_from_uid / omp_get_uid_from_device for the host.  */
-static char *str_omp_initial_device = "OMP_INITIAL_DEVICE";
+static const char *str_omp_initial_device = "OMP_INITIAL_DEVICE";
 #define STR_OMP_DEV_PREFIX "OMP_DEV_"
 
 typedef uintptr_t *hash_entry_type;
