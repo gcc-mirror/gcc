@@ -98,7 +98,7 @@ struct offload_image_descr {
 static struct offload_image_descr *offload_images;
 
 /* Total number of offload images.  */
-static int num_offload_images;
+static size_t num_offload_images;
 
 /* Array of descriptors for all available devices.  */
 static struct gomp_device_descr *devices;
@@ -3116,8 +3116,6 @@ GOMP_offload_unregister_ver (unsigned version, const void *host_table,
   enum offload_target_type target_type
     = (enum offload_target_type) target_type_;
 
-  int i;
-
   if (GOMP_VERSION_LIB (version) > GOMP_VERSION)
     gomp_fatal ("Library too old for offload (version %u < %u)",
 		GOMP_VERSION, GOMP_VERSION_LIB (version));
@@ -3131,7 +3129,7 @@ GOMP_offload_unregister_ver (unsigned version, const void *host_table,
   gomp_mutex_lock (&register_lock);
 
   /* Unload image from all initialized devices.  */
-  for (i = 0; i < num_devices; i++)
+  for (int i = 0; i < num_devices; i++)
     {
       struct gomp_device_descr *devicep = &devices[i];
       gomp_mutex_lock (&devicep->lock);
@@ -3143,7 +3141,7 @@ GOMP_offload_unregister_ver (unsigned version, const void *host_table,
     }
 
   /* Remove image from array of pending images.  */
-  for (i = 0; i < num_offload_images; i++)
+  for (size_t i = 0; i < num_offload_images; i++)
     if (offload_images[i].target_data == target_data)
       {
 	offload_images[i] = offload_images[--num_offload_images];
@@ -3169,7 +3167,6 @@ GOMP_offload_unregister (const void *host_table, int target_type,
 attribute_hidden void
 gomp_init_device (struct gomp_device_descr *devicep, bool openmp_p)
 {
-  int i;
   if (!devicep->init_device_func (devicep->target_id))
     {
       gomp_mutex_unlock (&devicep->lock);
@@ -3204,7 +3201,7 @@ gomp_init_device (struct gomp_device_descr *devicep, bool openmp_p)
 
 
   /* Load to device all images registered by the moment.  */
-  for (i = 0; i < num_offload_images; i++)
+  for (size_t i = 0; i < num_offload_images; i++)
     {
       struct offload_image_descr *image = &offload_images[i];
       if (image->type == devicep->type)
@@ -3237,10 +3234,8 @@ gomp_unload_device (struct gomp_device_descr *devicep)
 {
   if (devicep->state == GOMP_DEVICE_INITIALIZED)
     {
-      unsigned i;
-
       /* Unload from device all images registered at the moment.  */
-      for (i = 0; i < num_offload_images; i++)
+      for (size_t i = 0; i < num_offload_images; i++)
 	{
 	  struct offload_image_descr *image = &offload_images[i];
 	  if (image->type == devicep->type)
@@ -6905,7 +6900,7 @@ gomp_target_init (void)
 		if (saved_num_devs == num_devs)
 		  {
 		    bool found = false;
-		    for (int img = 0; img < num_offload_images; img++)
+		    for (size_t img = 0; img < num_offload_images; img++)
 		      if (current_device.type == offload_images[img].type)
 			found = true;
 		    if (found)
