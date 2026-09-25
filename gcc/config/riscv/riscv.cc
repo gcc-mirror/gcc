@@ -13649,7 +13649,8 @@ riscv_slow_unaligned_access (machine_mode mode, unsigned int align)
 {
   /* This must agree with riscv_support_vector_misalignment.  */
   if (VECTOR_MODE_P (mode))
-    return align % GET_MODE_UNIT_SIZE (mode);
+    return !TARGET_VECTOR_MISALIGN_SUPPORTED
+	   && align < GET_MODE_UNIT_BITSIZE (mode);
   else
     return riscv_slow_unaligned_access_p;
 }
