@@ -32,6 +32,7 @@
 #include "insn-codes.h"
 #include "optabs.h"
 #include "aarch64-acle-builtins.h"
+#include "aarch64-neon-builtins-shapes.h"
 #include "aarch64-sve-builtins-shapes.h"
 #include "aarch64-builtins.h"
 
@@ -161,7 +162,7 @@ namespace aarch64_acle {
   namespace shapes {
 #define DEF_NEON_FUNCTION(NAME, TYPES, SHAPE_ARGS)			\
     static constexpr const neon_shape OBJ_NAME (NAME, TYPES) SHAPE_ARGS;\
-    const aarch64_acle::function_shape *SHAPE_NAME (NAME, TYPES)	\
+    const aarch64_acle::function_shape *const SHAPE_NAME (NAME, TYPES)	\
       = &OBJ_NAME (NAME, TYPES);
 #include "aarch64-neon-builtins.def"
   }
