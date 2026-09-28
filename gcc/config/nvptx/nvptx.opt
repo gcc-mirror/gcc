@@ -129,6 +129,7 @@ Target RejectNegative Alias(misa=,sm_89)
 march-map=sm_100a
 Target RejectNegative Alias(misa=,sm_89)
 
+; Note: PTX ISA 9.0 renamed sm_101 to sm_110
 march-map=sm_101
 Target RejectNegative Alias(misa=,sm_89)
 
@@ -145,6 +146,24 @@ march-map=sm_103f
 Target RejectNegative Alias(misa=,sm_89)
 
 march-map=sm_103a
+Target RejectNegative Alias(misa=,sm_89)
+
+march-map=sm_107
+Target RejectNegative Alias(misa=,sm_89)
+
+march-map=sm_107f
+Target RejectNegative Alias(misa=,sm_89)
+
+march-map=sm_107a
+Target RejectNegative Alias(misa=,sm_89)
+
+march-map=sm_110
+Target RejectNegative Alias(misa=,sm_89)
+
+march-map=sm_110f
+Target RejectNegative Alias(misa=,sm_89)
+
+march-map=sm_110a
 Target RejectNegative Alias(misa=,sm_89)
 
 march-map=sm_120
