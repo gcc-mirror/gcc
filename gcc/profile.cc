@@ -668,6 +668,62 @@ compute_branch_probabilities (unsigned cfg_checksum, unsigned lineno_checksum)
        error ("corrupted profile info: profile data is not flow-consistent");
    }
 
+  /* branch_prob replaced each abnormal edge by fake edges from the entry
+     block to its destination and from its source to the exit block.  When
+     the only abnormal predecessor of a block is a computed goto, the fake
+     edge from the entry block carries exactly the flow of that edge.  Move
+     it back to the edge so that the dispatch keeps its measured targets.  */
+  if (!inconsistent || flag_profile_correction)
+    {
+      for (edge fake : ENTRY_BLOCK_PTR_FOR_FN (cfun)->succs)
+	{
+	  if (!(fake->flags & EDGE_FAKE) || EDGE_INFO (fake)->ignore)
+	    continue;
+
+	  edge abnormal = NULL;
+	  unsigned num_ignored = 0;
+	  for (edge e : fake->dest->preds)
+	    if (EDGE_INFO (e)->ignore)
+	      {
+		abnormal = e;
+		num_ignored++;
+	      }
+	  if (num_ignored != 1)
+	    continue;
+	  gimple *last = last_nondebug_stmt (abnormal->src);
+	  if (!last || !computed_goto_p (last))
+	    continue;
+
+	  /* The fake edge from the computed goto to the exit block carries the
+	     flow, unless the block also has a fake edge from the entry block
+	     and that one took the place of it on the spanning tree.  */
+	  edge out = find_edge (abnormal->src, EXIT_BLOCK_PTR_FOR_FN (cfun));
+	  if (!out || EDGE_INFO (out)->ignore)
+	    continue;
+	  /* Counters of a program with threads need not be consistent, so do
+	     not move more than the computed goto has left.  */
+	  gcov_type flow = MIN (edge_gcov_count (fake), edge_gcov_count (out));
+	  if (flow <= 0)
+	    continue;
+
+	  edge_gcov_count (abnormal) = flow;
+	  edge_gcov_count (fake) -= flow;
+	  edge_gcov_count (out) -= flow;
+	  bb_gcov_count (ENTRY_BLOCK_PTR_FOR_FN (cfun)) -= flow;
+	  bb_gcov_count (EXIT_BLOCK_PTR_FOR_FN (cfun)) -= flow;
+	  /* An emptied fake edge was not measured to be dead, so keep it from
+	     turning a partial profile into a guess below.  */
+	  if (!edge_gcov_count (fake))
+	    fake->probability = profile_probability::never ();
+	  if (!edge_gcov_count (out))
+	    out->probability = profile_probability::never ();
+	  if (dump_file)
+	    fprintf (dump_file, "Computed goto edge from %i to %i, count: %"
+		     PRId64 "\n", abnormal->src->index, abnormal->dest->index,
+		     (int64_t) flow);
+	}
+    }
+
   /* For every edge, calculate its branch probability and add a reg_note
      to the branch insn to indicate this.  */
 
