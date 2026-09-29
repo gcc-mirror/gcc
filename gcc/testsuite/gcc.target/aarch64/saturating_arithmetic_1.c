@@ -2,28 +2,31 @@
 /* { dg-options "-O2 --save-temps -fno-schedule-insns2" } */
 /* { dg-final { check-function-bodies "**" "" "" } } */
 
+
 /*
 ** uadd:
-**	dup	v([0-9]+).8b, w[01]
-**	dup	v([0-9]+).8b, w[01]
-**	uqadd	b([0-9]+), (?:b\2, b\1|b\1, b\2)
-**	umov	w0, v\3.b\[0\]
+**	lsl	w([0-9]+), w0, 24
+**	adds	w([0-9]+), w\1, w1, lsl 24
+**	csinv	w([0-9]+), w\2, wzr, cc
+**	lsr	w0, w\3, 24
 **	ret
 */
+
 /*
 ** uadd2:
-**	dup	v([0-9]+).8b, w[01]
-**	dup	v([0-9]+).8b, w[01]
-**	uqadd	b([0-9]+), (?:b\2, b\1|b\1, b\2)
-**	umov	w0, v\3.b\[0\]
+**	lsl	w([0-9]+), w0, 24
+**	adds	w([0-9]+), w\1, w1, lsl 24
+**	csinv	w([0-9]+), w\2, wzr, cc
+**	lsr	w0, w\3, 24
 **	ret
 */
+
 /*
 ** usub:
-**	dup	v([0-9]+).8b, w[01]
-**	dup	v([0-9]+).8b, w[01]
-**	uqsub	b([0-9]+), b\1, b\2
-**	umov	w0, v\3.b\[0\]
+**	lsl	w([0-9]+), w0, 24
+**	subs	w([0-9]+), w\1, w1, lsl 24
+**	csel	w([0-9]+), w\2, wzr, cs
+**	lsr	w0, w\3, 24
 **	ret
 */
 

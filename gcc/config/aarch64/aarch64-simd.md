@@ -5762,10 +5762,10 @@
 ;; <su>q<addsub>
 
 (define_insn "<su_optab>s<addsub><mode>3<vczle><vczbe>"
-  [(set (match_operand:VSDQ_I_QI_HI 0 "register_operand" "=w")
-	(BINQOPS:VSDQ_I_QI_HI
-	  (match_operand:VSDQ_I_QI_HI 1 "register_operand" "w")
-	  (match_operand:VSDQ_I_QI_HI 2 "register_operand" "w")))]
+  [(set (match_operand:VDQ_I 0 "register_operand" "=w")
+	(BINQOPS:VDQ_I
+	  (match_operand:VDQ_I 1 "register_operand" "w")
+	  (match_operand:VDQ_I 2 "register_operand" "w")))]
   "TARGET_SIMD"
   "<su_optab>q<addsub>\\t%<v>0<Vmtype>, %<v>1<Vmtype>, %<v>2<Vmtype>"
   [(set_attr "type" "neon_q<addsub><q>")]
@@ -5813,84 +5813,12 @@
      [ r       , r , JIr , &r ; *		  , *    , 8      ] #
   }
   "&& reload_completed && GP_REGNUM_P (REGNO (operands[0]))"
-  [(set (match_dup 0)
-	(if_then_else:GPI
-	  (match_dup 4)
-	  (match_dup 5)
-	  (match_dup 6)))]
+  [(const_int 0)]
   {
-    if (REG_P (operands[2]))
-      {
-      rtx shift_constant = gen_int_mode (GET_MODE_BITSIZE (<MODE>mode) - 1,
-					 <MODE>mode);
-      auto limit = HOST_WIDE_INT_1U << (GET_MODE_BITSIZE (<MODE>mode) - 1);
-      rtx limit_constant = gen_int_mode (limit, <MODE>mode);
-      emit_insn (gen_ashr<mode>3 (operands[3], operands[2], shift_constant));
-      emit_insn (gen_xor<mode>3 (operands[3], operands[3], limit_constant));
-
-      switch (<CODE>)
-	{
-	case SS_MINUS:
-	  emit_insn (gen_sub<mode>3_compare1 (operands[0], operands[1],
-					      operands[2]));
-	break;
-	case SS_PLUS:
-	  emit_insn (gen_add<mode>3_compare0 (operands[0], operands[1],
-					      operands[2]));
-	  break;
-	default:
-	  gcc_unreachable ();
-	}
-
-      rtx ccin = gen_rtx_REG (E_CC_Vmode, CC_REGNUM);
-      switch (<CODE>)
-	{
-	case SS_PLUS:
-	  operands[4] = gen_rtx_NE (<MODE>mode, ccin, const0_rtx);
-	  operands[5] = gen_rtx_NOT (<MODE>mode, operands[3]);
-	  operands[6] = operands[0];
-	  break;
-	case SS_MINUS:
-	  operands[4] = gen_rtx_EQ (<MODE>mode, ccin, const0_rtx);
-	  operands[5] = operands[0];
-	  operands[6] = operands[3];
-	  break;
-	default:
-	  gcc_unreachable ();
-	}
-      }
-    else
-      {
-	auto imm = INTVAL (operands[2]);
-	rtx neg_imm = gen_int_mode (-imm, <MODE>mode);
-	wide_int limit;
-
-	switch (<CODE>)
-	  {
-	  case SS_MINUS:
-	    emit_insn (gen_sub<mode>3_compare1_imm (operands[0], operands[1],
-						    operands[2], neg_imm));
-	    limit = imm >= 0 ? wi::min_value (<MODE>mode, SIGNED)
-			     : wi::max_value (<MODE>mode, SIGNED);
-	    break;
-	  case SS_PLUS:
-	    emit_insn (gen_sub<mode>3_compare1_imm (operands[0], operands[1],
-						    neg_imm, operands[2]));
-	    limit = imm >= 0 ? wi::max_value (<MODE>mode, SIGNED)
-			     : wi::min_value (<MODE>mode, SIGNED);
-	    break;
-	  default:
-	    gcc_unreachable ();
-	  }
-
-      rtx sat_limit = immed_wide_int_const (limit, <MODE>mode);
-      emit_insn (gen_rtx_SET (operands[3], sat_limit));
-
-      rtx ccin = gen_rtx_REG (E_CC_Vmode, CC_REGNUM);
-      operands[4] = gen_rtx_EQ (<MODE>mode, ccin, const0_rtx);
-      operands[5] = operands[0];
-      operands[6] = operands[3];
-      }
+    aarch64_split_saturating_arith (<CODE>, <MODE>mode, operands[0],
+				    operands[1], operands[2], operands[3],
+				    NULL_RTX);
+    DONE;
   }
 )
 
@@ -5910,62 +5838,85 @@
      [ r       , r , JIr ; *		     , *    , 8      ] #
   }
   "&& reload_completed && GP_REGNUM_P (REGNO (operands[0]))"
-  [(set (match_dup 0)
-	(if_then_else:GPI
-	  (match_dup 3)
-	  (match_dup 0)
-	  (match_dup 4)))]
+  [(const_int 0)]
   {
+    aarch64_split_saturating_arith (<CODE>, <MODE>mode, operands[0],
+				    operands[1], operands[2], NULL_RTX,
+				    NULL_RTX);
+    DONE;
+  }
+)
 
-    if (REG_P (operands[2]))
-      {
-	switch (<CODE>)
-	  {
-	  case US_MINUS:
-	    emit_insn (gen_sub<mode>3_compare1 (operands[0], operands[1],
-						operands[2]));
-	    break;
-	  case US_PLUS:
-	    emit_insn (gen_add<mode>3_compare0 (operands[0], operands[1],
-						operands[2]));
-	    break;
-	  default:
-	    gcc_unreachable ();
-	  }
-      }
-    else
-      {
-	auto imm = UINTVAL (operands[2]);
-	rtx neg_imm = gen_int_mode (-imm, <MODE>mode);
-	switch (<CODE>)
-	  {
-	  case US_MINUS:
-	    emit_insn (gen_sub<mode>3_compare1_imm (operands[0], operands[1],
-						    operands[2], neg_imm));
-	    break;
-	  case US_PLUS:
-	    emit_insn (gen_sub<mode>3_compare1_imm (operands[0], operands[1],
-						    neg_imm, operands[2]));
-	    break;
-	  default:
-	    gcc_unreachable ();
-	  }
-      }
+;; Saturating arithmetic on 8 and 16-bit GPR operands.  As for SI and DI modes
+;; above we would rather not pay for transfers to and from the FP registers,
+;; and compute the result only in GPRs.  This is done through a series of left
+;; and right shifts (see aarch64_split_saturating_arith in aarch64.cc for a
+;; complete explanation).  For example, saturating unsigned addition becomes:
+;;
+;;   lsl	w2, w0, 24
+;;   adds	w0, w2, w1, lsl 24
+;;   csinv	w0, w0, wzr, cc
+;;   lsr	w0, w0, 24
 
-    rtx ccin = gen_rtx_REG (CCmode, CC_REGNUM);
-    switch (<CODE>)
-      {
-      case US_PLUS:
-	operands[3] = gen_rtx_LTU (<MODE>mode, ccin, const0_rtx);
-	operands[4] = gen_int_mode (-1, <MODE>mode);
-	break;
-      case US_MINUS:
-	operands[3] = gen_rtx_GEU (<MODE>mode, ccin, const0_rtx);
-	operands[4] = const0_rtx;
-	break;
-      default:
-	gcc_unreachable ();
-      }
+(define_expand "<su_optab>s<addsub><mode>3"
+  [(parallel
+    [(set (match_operand:SHORT 0 "register_operand")
+	  (UBINQOPS:SHORT (match_operand:SHORT 1 "register_operand")
+			  (match_operand:SHORT 2 "register_operand")))
+     (clobber (scratch:SI))
+     (clobber (reg:CC CC_REGNUM))])]
+)
+
+(define_insn_and_split "aarch64_<su_optab>s<addsub><mode>3"
+  [(set (match_operand:SHORT 0 "register_operand")
+	(UBINQOPS:SHORT (match_operand:SHORT 1 "register_operand")
+			(match_operand:SHORT 2 "register_operand")))
+   (clobber (match_scratch:SI 3))
+   (clobber (reg:CC CC_REGNUM))]
+  ""
+  {@ [ cons: =0, 1 , 2 , =3 ; attrs: type       , arch , length ]
+     [ w       , w , w , X  ; neon_q<addsub><q> , simd , 4      ] <su_optab>q<addsub>\t%<v>0<Vmtype>, %<v>1<Vmtype>, %<v>2<Vmtype>
+     [ r       , r , r , &r ; *                 , *    , 16     ] #
+  }
+  "&& reload_completed && GP_REGNUM_P (REGNO (operands[0]))"
+  [(const_int 0)]
+  {
+    aarch64_split_saturating_arith (<CODE>, <MODE>mode, operands[0],
+				    operands[1], operands[2], NULL_RTX,
+				    operands[3]);
+    DONE;
+  }
+)
+
+(define_expand "<su_optab>s<addsub><mode>3"
+  [(parallel
+    [(set (match_operand:SHORT 0 "register_operand")
+	  (SBINQOPS:SHORT (match_operand:SHORT 1 "register_operand")
+			  (match_operand:SHORT 2 "register_operand")))
+     (clobber (scratch:SI))
+     (clobber (scratch:SI))
+     (clobber (reg:CC CC_REGNUM))])]
+)
+
+(define_insn_and_split "aarch64_<su_optab>s<addsub><mode>3"
+  [(set (match_operand:SHORT 0 "register_operand")
+	(SBINQOPS:SHORT (match_operand:SHORT 1 "register_operand")
+			(match_operand:SHORT 2 "register_operand")))
+   (clobber (match_scratch:SI 3))
+   (clobber (match_scratch:SI 4))
+   (clobber (reg:CC CC_REGNUM))]
+  ""
+  {@ [ cons: =0, 1 , 2 , =3, =4 ; attrs: type       , arch , length ]
+     [ w       , w , w , X , X  ; neon_q<addsub><q> , simd , 4      ] <su_optab>q<addsub>\t%<v>0<Vmtype>, %<v>1<Vmtype>, %<v>2<Vmtype>
+     [ r       , r , r , &r, &r ; *                 , *    , 24     ] #
+  }
+  "&& reload_completed && GP_REGNUM_P (REGNO (operands[0]))"
+  [(const_int 0)]
+  {
+    aarch64_split_saturating_arith (<CODE>, <MODE>mode, operands[0],
+				    operands[1], operands[2], operands[4],
+				    operands[3]);
+    DONE;
   }
 )
 

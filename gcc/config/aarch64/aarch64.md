@@ -3000,7 +3000,7 @@
   DONE;
  })
 
-(define_insn "add<mode>3_compare0"
+(define_insn "@add<mode>3_compare0"
   [(set (reg:CC_NZ CC_REGNUM)
 	(compare:CC_NZ
 	 (plus:GPI (match_operand:GPI 1 "register_operand")
@@ -3127,7 +3127,7 @@
   [(set_attr "type" "alus_sreg")]
 )
 
-(define_insn "*adds_shift_imm_<mode>"
+(define_insn "@adds_<optab>_imm_<mode>"
   [(set (reg:CC_NZ CC_REGNUM)
 	(compare:CC_NZ
 	 (plus:GPI (ASHIFT:GPI
@@ -3143,7 +3143,7 @@
   [(set_attr "type" "alus_shift_imm")]
 )
 
-(define_insn "*subs_shift_imm_<mode>"
+(define_insn "@subs_<optab>_imm_<mode>"
   [(set (reg:CC_NZ CC_REGNUM)
 	(compare:CC_NZ
 	 (minus:GPI (match_operand:GPI 1 "register_operand" "r")
@@ -3815,7 +3815,7 @@
   [(set_attr "type" "alus_sreg")]
 )
 
-(define_insn "sub<mode>3_compare1_imm"
+(define_insn "@sub<mode>3_compare1_imm"
   [(set (reg:CC CC_REGNUM)
 	(compare:CC
 	  (match_operand:GPI 1 "register_operand")
@@ -3832,7 +3832,7 @@
   [(set_attr "type" "alus_imm")]
 )
 
-(define_insn "sub<mode>3_compare1"
+(define_insn "@sub<mode>3_compare1"
   [(set (reg:CC CC_REGNUM)
 	(compare:CC
 	  (match_operand:GPI 1 "aarch64_reg_or_zero" "rkZ")

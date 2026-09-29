@@ -26281,6 +26281,164 @@ aarch64_simd_lowpart_of_p (rtx x, rtx v)
   return rtx_equal_p (x, lowpart_subreg (GET_MODE (x), v, GET_MODE (v)));
 }
 
+/* Split a saturating addition or subtraction into a sequence that computes
+   the result in general registers, rather than transferring the operands to
+   and from the FP registers to use [SU]QADD or [SU]QSUB.
+
+   CODE is the saturating operation and MODE the mode of its operands.  DST is
+   the destination and OP1 and OP2 are the operands.  OP2 may be a constant only
+   when MODE is SImode or DImode.  LIMIT is a scratch register used to hold the
+   saturating limit (which only signed operations need) and TMP a second
+   scratch (which only QI and HI modes need).  Either may be NULL_RTX when the
+   operation does not require it.
+
+   For SI and DI modes the flags set by ADDS or SUBS describe the operation
+   exactly, so the saturated result can be selected against the limit directly.
+   QI and HI mode values cannot overflow a W register, so shifting those up to
+   the top of the register first makes the flags describe the narrow
+   operation and at the same time discards the bits above the mode.  This saves
+   a separate extension.  */
+
+void
+aarch64_split_saturating_arith (rtx_code code, machine_mode mode, rtx dst,
+				rtx op1, rtx op2, rtx limit, rtx tmp)
+{
+  bool signed_p = (code == SS_PLUS || code == SS_MINUS);
+  bool minus_p = (code == SS_MINUS || code == US_MINUS);
+
+  /* QI/HI modes have to be computed in SI mode.  */
+  int shift = 0;
+  if (mode == QImode || mode == HImode)
+    {
+      /* The amount to left-shift by to reach the top of the register.  */
+      shift = GET_MODE_BITSIZE ((machine_mode) SImode).to_constant ()
+	      - GET_MODE_BITSIZE (mode).to_constant ();
+      mode = SImode;
+    }
+
+  int bits = GET_MODE_BITSIZE (mode).to_constant ();
+
+  if (shift > 0)
+    {
+      gcc_assert (REG_P (op2) && tmp);
+      /* Refer to QI or HI mode operands using SI mode (i.e. W) registers.  The
+	 scratches are already SImode.  */
+      dst = gen_rtx_REG (mode, REGNO (dst));
+      op1 = gen_rtx_REG (mode, REGNO (op1));
+      op2 = gen_rtx_REG (mode, REGNO (op2));
+
+      /* Only the first operand is shifted to the top of its register here as
+	 the add or subtract can take the shift of the second one as part of the
+	 instruction.  The result has to go in TMP rather than DST because DST
+	 is not earlyclobber so it may be the same register as OP2.  */
+      emit_insn (
+	gen_rtx_SET (tmp, gen_rtx_ASHIFT (mode, op1, GEN_INT (shift))));
+      op1 = tmp;
+    }
+
+  /* Work out the value to use when the operation saturates and emit the
+     flag-setting add or subtract.  The unsigned saturating value is 0 for minus
+     operations and all-ones for plus.  */
+  rtx saturated = minus_p ? const0_rtx : gen_int_mode (-1, mode);
+  if (REG_P (op2))
+    {
+      if (signed_p)
+	{
+	  /* Signed operations use LIMIT as a scratch register.  */
+	  gcc_assert (limit != NULL_RTX);
+
+	  /* The signed saturating limit can be computed off the sign of OP1.
+	     An overflowing SS_PLUS has SIGN (OP1) == SIGN (OP2) and an
+	     overflowing SS_MINUS has SIGN (OP1) != SIGN (OP2).  For example,
+	     for SI mode:
+
+	       OP1 >= 0: 0x00000000 ^ INT_MAX = INT_MAX
+	       OP1 <  0: 0xFFFFFFFF ^ INT_MAX = INT_MIN
+
+	     ... and likewise for the other modes.  OP1 is used here to read the
+	     sign bit as it has been shifted for QI/HI mode and the bits above
+	     the mode would be undefined for OP2.  */
+	  rtx sign_shift = GEN_INT (bits - 1);
+	  emit_insn (
+	    gen_rtx_SET (limit, gen_rtx_ASHIFTRT (mode, op1, sign_shift)));
+
+	  /* SS_PLUS selects INT_MIN as CSINV computes ~LIMIT, so ~INT_MIN
+	     becomes INT_MAX.  */
+	  wide_int w = minus_p ? wi::max_value (mode, SIGNED)
+			       : wi::min_value (mode, SIGNED);
+	  rtx mask = immed_wide_int_const (w, mode);
+	  emit_insn (gen_rtx_SET (limit, gen_rtx_XOR (mode, limit, mask)));
+
+	  /* Generate ~LIMIT to match the CSINV pattern for SS_PLUS.  */
+	  saturated = minus_p ? limit : gen_rtx_NOT (mode, limit);
+	}
+
+      /* Fold the shift of the second operand into the instruction for QI and HI
+	 modes.  */
+      if (minus_p)
+	emit_insn (shift > 0 ? gen_subs_imm (ASHIFT, mode, dst, op1, op2,
+					     GEN_INT (shift))
+			     : gen_sub3_compare1 (mode, dst, op1, op2));
+      else
+	emit_insn (shift > 0 ? gen_adds_imm (ASHIFT, mode, dst, op2,
+					     GEN_INT (shift), op1)
+			     : gen_add3_compare0 (mode, dst, op1, op2));
+    }
+  else
+    {
+      /* A constant second operand.  Only reachable for SI and DI modes due to
+	 the QI/HI patterns requiring a register_operand.  */
+      gcc_assert (shift == 0);
+      auto imm = INTVAL (op2);
+      rtx neg_imm = gen_int_mode (-imm, mode);
+
+      /* Operand 2 sets the flags and operand 3 is added, and the pattern
+	 requires them to be negatives of each other.  Which way round they go
+	 selects SUBS or ADDS.  */
+      rtx cmp_imm = minus_p ? op2 : neg_imm;
+      rtx add_imm = minus_p ? neg_imm : op2;
+      emit_insn (gen_sub3_compare1_imm (mode, dst, op1, cmp_imm, add_imm));
+
+      if (signed_p)
+	{
+	  bool want_max = (imm >= 0) ^ minus_p;
+	  wide_int lim = want_max ? wi::max_value (mode, SIGNED)
+				  : wi::min_value (mode, SIGNED);
+	  emit_insn (gen_rtx_SET (limit, immed_wide_int_const (lim, mode)));
+	  saturated = limit;
+	}
+    }
+
+  /* Select between the computed result and the saturating limit.  CSINV only
+     matches with the complement in the true arm, so that case tests for
+     overflow rather than for its absence.  */
+  rtx cc = gen_rtx_REG (signed_p ? E_CC_Vmode : CCmode, CC_REGNUM);
+  if (GET_CODE (saturated) == NOT)
+    {
+      gcc_assert (code == SS_PLUS);
+      emit_insn (gen_rtx_SET (
+	dst, gen_rtx_IF_THEN_ELSE (mode, gen_rtx_NE (mode, cc, const0_rtx),
+				   saturated, dst)));
+    }
+  else
+    {
+      rtx no_ovf = (signed_p  ? gen_rtx_EQ (mode, cc, const0_rtx)
+		    : minus_p ? gen_rtx_GEU (mode, cc, const0_rtx)
+			      : gen_rtx_LTU (mode, cc, const0_rtx));
+      emit_insn (
+	gen_rtx_SET (dst, gen_rtx_IF_THEN_ELSE (mode, no_ovf, dst, saturated)));
+    }
+
+  /* Bring a narrow result back down.  */
+  if (shift > 0)
+    {
+      rtx amount = GEN_INT (shift);
+      rtx back = (signed_p ? gen_rtx_ASHIFTRT (mode, dst, amount)
+			   : gen_rtx_LSHIFTRT (mode, dst, amount));
+      emit_insn (gen_rtx_SET (dst, back));
+    }
+}
+
 /* Return a PARALLEL containing NELTS elements, with element I equal
    to BASE + I * STEP.  */
 

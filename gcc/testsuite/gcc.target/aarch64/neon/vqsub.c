@@ -117,40 +117,44 @@ TEST_UNIFORM_BINARY (vqsubq_s64, int64x2_t)
 
 /*
 ** test_vqsubb_u8:
-** dup	v([0-9]+)\.8b, w0
-** dup	v([0-9]+)\.8b, w1
-** uqsub	b([0-9]+), b\1, b\2
-** umov	w0, v\3\.b\[0\]
+** lsl	w([0-9]+), w0, 24
+** subs	w([0-9]+), w\1, w1, lsl 24
+** csel	w([0-9]+), w\2, wzr, cs
+** lsr	w0, w\3, 24
 ** ret
 */
 TEST_UNIFORM_BINARY (vqsubb_u8, uint8_t)
 
 /*
 ** test_vqsubb_s8:
-** dup	v([0-9]+)\.8b, w0
-** dup	v([0-9]+)\.8b, w1
-** sqsub	b([0-9]+), b\1, b\2
-** umov	w0, v\3\.b\[0\]
+** lsl	w([0-9]+), w0, 24
+** subs	w([0-9]+), w\1, w1, lsl 24
+** asr	w([0-9]+), w\1, 31
+** eor	w([0-9]+), w\3, 2147483647
+** csel	w([0-9]+), w\2, w\4, vc
+** asr	w0, w\5, 24
 ** ret
 */
 TEST_UNIFORM_BINARY (vqsubb_s8, int8_t)
 
 /*
 ** test_vqsubh_u16:
-** dup	v([0-9]+)\.4h, w0
-** dup	v([0-9]+)\.4h, w1
-** uqsub	h([0-9]+), h\1, h\2
-** umov	w0, v\3\.h\[0\]
+** lsl	w([0-9]+), w0, 16
+** subs	w([0-9]+), w\1, w1, lsl 16
+** csel	w([0-9]+), w\2, wzr, cs
+** lsr	w0, w\3, 16
 ** ret
 */
 TEST_UNIFORM_BINARY (vqsubh_u16, uint16_t)
 
 /*
 ** test_vqsubh_s16:
-** dup	v([0-9]+)\.4h, w0
-** dup	v([0-9]+)\.4h, w1
-** sqsub	h([0-9]+), h\1, h\2
-** umov	w0, v\3\.h\[0\]
+** lsl	w([0-9]+), w0, 16
+** subs	w([0-9]+), w\1, w1, lsl 16
+** asr	w([0-9]+), w\1, 31
+** eor	w([0-9]+), w\3, 2147483647
+** csel	w([0-9]+), w\2, w\4, vc
+** asr	w0, w\5, 16
 ** ret
 */
 TEST_UNIFORM_BINARY (vqsubh_s16, int16_t)

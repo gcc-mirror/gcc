@@ -4,26 +4,28 @@
 
 /*
 ** uadd:
-**	dup	v([0-9]+).4h, w[01]
-**	dup	v([0-9]+).4h, w[01]
-**	uqadd	h([0-9]+), (?:h\2, h\1|h\1, h\2)
-**	umov	w0, v\3.h\[0\]
+**	lsl	w([0-9]+), w0, 16
+**	adds	w([0-9]+), w\1, w1, lsl 16
+**	csinv	w([0-9]+), w\2, wzr, cc
+**	lsr	w0, w\3, 16
 **	ret
 */
+
 /*
 ** uadd2:
-**	dup	v([0-9]+).4h, w[01]
-**	dup	v([0-9]+).4h, w[01]
-**	uqadd	h([0-9]+), (?:h\2, h\1|h\1, h\2)
-**	umov	w0, v\3.h\[0\]
+**	lsl	w([0-9]+), w0, 16
+**	adds	w([0-9]+), w\1, w1, lsl 16
+**	csinv	w([0-9]+), w\2, wzr, cc
+**	lsr	w0, w\3, 16
 **	ret
 */
+
 /*
-** usub: { xfail *-*-* }
-**	dup	v([0-9]+).4h, w1
-**	dup	v([0-9]+).4h, w0
-**	uqsub	h([0-9]+), h\1, h\2
-**	umov	w0, v\3.h\[0\]
+** usub:
+**	lsl	w([0-9]+), w0, 16
+**	subs	w([0-9]+), w\1, w1, lsl 16
+**	csel	w([0-9]+), w\2, wzr, cs
+**	lsr	w0, w\3, 16
 **	ret
 */
 
