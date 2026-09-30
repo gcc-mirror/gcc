@@ -1,0 +1,12 @@
+{ Freestanding formal hole with one dimensional row.  }
+
+begin
+      mode Struct = struct(long int f1, char f2, real f3);
+
+      proc func = ([]Struct arg) []char:
+         proc([]Struct)[]char (nest C "func") (arg);
+
+      proc ref_func = ([]short int arg) ref []Struct:
+         proc([]short int)ref []Struct (nest C "ref_func") (arg);
+      skip
+end

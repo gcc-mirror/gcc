@@ -1,0 +1,10 @@
+{ Passing a trimmed row to a formal hole.  }
+
+begin
+      [,]int matrix = ((1,2,3),(4,5,6),(7,8,9));
+
+      proc func = ([]int arg) void:
+         proc([]int)void (nest C "func") (arg);
+
+      func(matrix[:,2])
+end

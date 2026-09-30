@@ -1,0 +1,17 @@
+begin
+      proc f0 = (ref string arg) void:
+         proc(ref string)void (nest C "f0") (arg); { dg-error "formal hole cannot be of mode" }
+
+      proc f1 = ([]string arg) void:
+         proc([]string)void (nest C "f1") (arg); { dg-error "formal hole cannot be of mode" }
+
+      proc f2 = []string:
+         proc []string (nest C "f2"); { dg-error "formal hole cannot be of mode" }
+
+      proc f3 = ([][]int arg) void:
+         proc([][]int)void (nest C "f3"); { dg-error "formal hole cannot be of mode" }
+
+      proc f4 = [][]int:
+         proc [][]int (nest C "f4"); { dg-error "formal hole cannot be of mode" }
+      skip
+end

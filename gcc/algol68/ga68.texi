@@ -1306,8 +1306,9 @@ As C @code{unsigned long long} or as C @code{unsigned long} or as C @code{unsign
 As C @code{float}
 @item @code{@B{long} @B{real}}
 As C @code{double}
-@item @code{string} but only as formal parameters of procedures
-Each Algol 68 string formal parameter turns into three parameters in C:
+@item @code{string}
+When used as a formal parameter, each Algol 68 string turns into three
+parameters in C:
 
 @table @code
 @item uint32_t *s
@@ -1317,10 +1318,43 @@ The length of @code{s} in number of characters.
 @item size_t stride
 The distance in bytes between each character in @code{s}.
 @end table
+
+A string yielded by an Algol 68 procedure turns into two additional parameters
+passed to the C function:
+
+@table @code
+@item uint32_t **result
+A pointer to pointer to the returned UCS-4 characters composing the string.
+@item size_t *len
+A pointer to the length of @code{*result} in number of characters.
+@end table
 @item @B{proc} with accepted formal parameter modes and yielded mode
 As the corresponding C functions.
 @item Structs with fields of accepted modes
 As the corresponding C structs.
+@item One dimensional rows of accepted modes
+When used as a formal parameter or yielded by a procedure, each Algol 68 row is
+represented in C as multiple parameters, same as @code{string}.
+
+For example, the row mode @code{[]short int} as a parameter is turned into:
+
+@table @code
+@item short *s
+A pointer to the elements composing the row.
+@item size_t len
+The length of @code{row} in number of elements.
+@item size_t stride
+The distance in bytes between each element in @code{row}.
+@end table
+
+And when yielded by a procedure:
+
+@table @code
+@item short **result
+A pointer to pointer to the returned elements composing the row.
+@item size_t *len
+A pointer to the length of @code{*result} in number of elements.
+@end table
 @end table
 
 @node Comments and pragmats

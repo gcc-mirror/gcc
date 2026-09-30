@@ -100,25 +100,30 @@ a68_wrap_formal_proc_hole (NODE_T *p, tree wrapper)
   int wrapped_nargs = 0;
   for (PACK_T *z = PACK (m); z != NO_PACK; FORWARD (z))
     {
-      if (MOID(z) == M_STRING)
+      if (IS_FLEXETY_ROW (MOID(z)))
 	wrapped_nargs += 3;
       else
 	wrapped_nargs += 1;
     }
-  if (SUB (m) == M_STRING)
+  if (IS_FLEXETY_ROW (SUB (m))
+      || (IS_REF (SUB (m)) && IS_FLEXETY_ROW (SUB_SUB (m))))
     wrapped_nargs += 2;
 
   /* Now build the type of the wrapped function.  */
   tree wrapper_ret_type = TREE_TYPE (TREE_TYPE (wrapper));
-  tree wrapped_ret_type = (SUB (m) == M_STRING || SUB (m) == M_VOID
+  tree wrapped_ret_type = (IS_FLEXETY_ROW (SUB (m)) || SUB (m) == M_VOID
+			   || (IS_REF (SUB (m))
+			       && IS_FLEXETY_ROW (SUB_SUB (m)))
 			   ? void_type_node : wrapper_ret_type);
   tree *wrapped_args_types = XALLOCAVEC (tree, wrapped_nargs);
   int nwrappedarg = 0;
   for (PACK_T *z = PACK (m); z != NO_PACK; FORWARD (z))
     {
-      if (MOID (z) == M_STRING)
+      if (IS_FLEXETY_ROW (MOID (z)))
 	{
-	  wrapped_args_types[nwrappedarg++] = build_pointer_type (a68_char_type);
+	  tree element_type = (MOID (z) == M_STRING) ? a68_char_type
+	    : a68_row_elements_type (CTYPE (MOID (z)));
+	  wrapped_args_types[nwrappedarg++] = build_pointer_type (element_type);
 	  wrapped_args_types[nwrappedarg++] = size_type_node;
 	  wrapped_args_types[nwrappedarg++] = size_type_node;
 	}
@@ -128,12 +133,21 @@ a68_wrap_formal_proc_hole (NODE_T *p, tree wrapper)
 	}
     }
 
-  if (SUB (m) == M_STRING)
+  tree ptrelem_type = NULL_TREE;
+  if (IS_FLEXETY_ROW (SUB (m))
+      || (IS_REF (SUB (m)) && IS_FLEXETY_ROW (SUB_SUB (m))))
     {
-      wrapped_args_types[nwrappedarg++]
-	= build_pointer_type (build_pointer_type (a68_char_type));
-      wrapped_args_types[nwrappedarg++]
-	= build_pointer_type (size_type_node);
+      if (IS_REF (SUB (m)))
+	ptrelem_type = (SUB_SUB (m) == M_STRING)
+	  ? build_pointer_type (a68_char_type)
+	  : a68_row_elements_pointer_type (CTYPE (SUB_SUB (m)));
+      else
+	ptrelem_type = (SUB (m) == M_STRING)
+	  ? build_pointer_type (a68_char_type)
+	  : a68_row_elements_pointer_type (CTYPE (SUB (m)));
+
+      wrapped_args_types[nwrappedarg++] = build_pointer_type (ptrelem_type);
+      wrapped_args_types[nwrappedarg++] = build_pointer_type (size_type_node);
     }
 
   tree wrapped_type = build_function_type_array (wrapped_ret_type,
@@ -157,9 +171,10 @@ a68_wrap_formal_proc_hole (NODE_T *p, tree wrapper)
   vec_alloc (wrapped_args, wrapped_nargs);
   for (PACK_T *z = PACK (m); z != NO_PACK; FORWARD (z))
     {
-      if (MOID (z) == M_STRING)
+      if (IS_FLEXETY_ROW (MOID (z)))
 	{
-	  tree str = a68_low_func_param (wrapper, "str", CTYPE (M_STRING));
+	  const char *name = MOID (z) == M_STRING ? "str" : "row";
+	  tree str = a68_low_func_param (wrapper, name, CTYPE (MOID (z)));
 	  DECL_ARGUMENTS (wrapper) = chainon (str, DECL_ARGUMENTS (wrapper));
 
 	  tree s = a68_multiple_elements (str);
@@ -186,20 +201,20 @@ a68_wrap_formal_proc_hole (NODE_T *p, tree wrapper)
     if (!POINTER_TYPE_P (TREE_TYPE (wrapped)))
       wrapped = fold_build1 (ADDR_EXPR, build_pointer_type (TREE_TYPE (wrapped)),
 			     wrapped);
-    if (SUB (m) == M_STRING
-	|| (IS_REF (SUB (m)) && SUB (SUB (m)) == M_STRING))
+    if (IS_FLEXETY_ROW (SUB (m))
+	|| (IS_REF (SUB (m)) && IS_FLEXETY_ROW (SUB_SUB (m))))
       {
 	a68_push_range (SUB (m));
-	tree ptrchar_type = build_pointer_type (a68_char_type);
-	tree r = a68_lower_tmpvar ("r%", ptrchar_type, build_int_cst (ptrchar_type, 0));
+	gcc_assert (ptrelem_type != NULL_TREE);
+	tree r = a68_lower_tmpvar ("r%", ptrelem_type, build_int_cst (ptrelem_type, 0));
 	tree rlen = a68_lower_tmpvar ("rlen%", sizetype, size_int (0));
 	TREE_ADDRESSABLE (r) = 1;
 	TREE_ADDRESSABLE (rlen) = 1;
 
 	/* Add two additional arguments to the wrapped call if the wrapper
-	   returns a string.  */
+	   returns a string or row.  */
 	wrapped_args->quick_push (fold_build1 (ADDR_EXPR,
-					       build_pointer_type (ptrchar_type), r));
+					       build_pointer_type (ptrelem_type), r));
 	wrapped_args->quick_push (fold_build1 (ADDR_EXPR,
 					       build_pointer_type (sizetype), rlen));
 
@@ -207,21 +222,21 @@ a68_wrap_formal_proc_hole (NODE_T *p, tree wrapper)
 	tree call = build_call_vec (TREE_TYPE (wrapped_type), wrapped, wrapped_args);
 	a68_add_stmt (call);
 
-	/* Build the result string.  */
+	/* Build the result string or row.  */
 	tree lower_bound = ssize_int (1);
 	tree upper_bound = fold_convert (ssizetype, rlen);
-	tree relems_size = fold_build2 (MULT_EXPR, sizetype,
-					rlen, size_in_bytes (a68_char_type));
+	tree relems_size = fold_build2 (MULT_EXPR, sizetype, rlen,
+					size_in_bytes (TREE_TYPE (ptrelem_type)));
 
 
-	if (SUB (m) == M_STRING)
-	  a68_add_stmt (a68_row_value (CTYPE (M_STRING), 1 /* dim */,
+	if (IS_FLEXETY_ROW (SUB (m)))
+	  a68_add_stmt (a68_row_value (CTYPE (SUB (m)), 1 /* dim */,
 				       r, relems_size, &lower_bound, &upper_bound));
 	else
 	  {
-	    /* Return a ref to string.  */
-	    gcc_assert (IS_REF (SUB (m)) && SUB (SUB (m)) == M_STRING);
-	    a68_add_stmt (a68_row_malloc (M_STRING, 1 /* dim */,
+	    /* Return a ref to string or row.  */
+	    gcc_assert (IS_REF (SUB (m)) && IS_FLEXETY_ROW (SUB_SUB (m)));
+	    a68_add_stmt (a68_row_malloc (SUB_SUB (m), 1 /* dim */,
 					  r, relems_size,
 					  &lower_bound, &upper_bound));
 	  }

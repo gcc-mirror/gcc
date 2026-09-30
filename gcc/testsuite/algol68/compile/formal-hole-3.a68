@@ -1,0 +1,10 @@
+{ Freestanding formal hole with string.  }
+
+begin
+      proc func = (string arg) string:
+         proc(string)string (nest C "func") (arg);
+
+      proc ref_func = (string arg) ref string:
+         proc(string)ref string (nest C "ref_func") (arg);
+      skip
+end

@@ -1224,6 +1224,14 @@ a68_determine_unique_mode (SOID_T *z, int deflex)
     }
 }
 
+static bool
+is_one_dimensional_row (MOID_T *m, int level)
+{
+  return m == M_STRING
+    || (IS_ROW (m) && DIM (m) == 1
+	&& a68_is_c_mode (SUB (m), level + 1));
+}
+
 /* Whether the given mode M is a valid mode for a C formal hole.  See
    metaproduction rule 561B in ga68.vw.  */
 
@@ -1244,14 +1252,15 @@ a68_is_c_mode (MOID_T *m, int level)
     {
       bool yielded_mode_valid =
 	((level == 0
-	  && (SUB (m) == M_STRING
-	      || (IS_REF (SUB (m)) && SUB (SUB (m)) == M_STRING)))
+	  && (is_one_dimensional_row (SUB (m), level)
+	      || (IS_REF (SUB (m))
+		  && is_one_dimensional_row (SUB (SUB (m)), level))))
 	 || a68_is_c_mode (SUB (m), level + 1));
       bool params_valid = true;
 
       for (PACK_T *z = PACK (m); z != NO_PACK; FORWARD (z))
 	{
-	  if (level == 0 && MOID (z) == M_STRING)
+	  if (level == 0 && is_one_dimensional_row (MOID (z), level))
 	    ;
 	  else
 	    params_valid &= a68_is_c_mode (MOID (z), level + 1);
