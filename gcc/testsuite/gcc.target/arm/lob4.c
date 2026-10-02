@@ -1,9 +1,10 @@
 /* Check that GCC does not generate Armv8.1-M low over head loop instructions
    if LR is modified within the loop.  */
 /* { dg-do compile } */
-/* { dg-skip-if "avoid conflicting multilib options" { *-*-* } { "-marm" "-mcpu=*" "-mfloat-abi=hard" } } */
-/* { dg-options "-march=armv8.1-m.main -mthumb -O3 --save-temps -mfloat-abi=soft" } */
-/* { dg-require-effective-target arm_softfloat } */
+/* { dg-require-effective-target arm_arch_v8_1m_main_ok } */
+/* { dg-require-effective-target arm_soft_ok } */
+/* { dg-options "-O3 --save-temps -mfloat-abi=soft" } */
+/* { dg-add-options arm_arch_v8_1m_main } */
 #include <stdlib.h>
 #include "lob.h"
 

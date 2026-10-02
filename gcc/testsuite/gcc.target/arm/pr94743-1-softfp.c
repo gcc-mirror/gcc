@@ -1,6 +1,5 @@
 /* PR target/94743 */
 /* { dg-do compile } */
-/* { dg-skip-if "do not override -mfloat-abi" { *-*-* } { "-mfloat-abi=*" } {"-mfloat-abi=softfp" } } */
 /* { dg-require-effective-target arm_vfp_ok } */
 /* { dg-add-options arm_vfp } */
 /* Make sure with use -mfloat-abi=softfp.  */

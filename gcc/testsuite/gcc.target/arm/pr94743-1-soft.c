@@ -2,7 +2,6 @@
 /* { dg-do compile } */
 /* Thumb1 mode not supported for interrupt routines.  */
 /* { dg-require-effective-target arm32 } */
-/* { dg-skip-if "do not override -mfloat-abi" { *-*-* } { "-mfloat-abi=*" } {"-mfloat-abi=soft" } } */
 /* { dg-options "-mfloat-abi=soft" } */
 
 /* Check that we do not emit a warning when compiling an IRQ handler without
