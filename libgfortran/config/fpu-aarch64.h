@@ -223,18 +223,20 @@ set_fpu_except_flags (int set, int clear)
 void
 get_fpu_state (void *state)
 {
-  struct fenv *envp = state;
-  envp->__fpcr = __builtin_aarch64_get_fpcr();
-  envp->__fpsr = __builtin_aarch64_get_fpsr();
+  struct fenv env;
+  env.__fpcr = __builtin_aarch64_get_fpcr();
+  env.__fpsr = __builtin_aarch64_get_fpsr();
+  memcpy (state, &env, sizeof (env));
 }
 
 
 void
 set_fpu_state (void *state)
 {
-  struct fenv *envp = state;
-  __builtin_aarch64_set_fpcr(envp->__fpcr);
-  __builtin_aarch64_set_fpsr(envp->__fpsr);
+  struct fenv env;
+  memcpy (&env, state, sizeof (env));
+  __builtin_aarch64_set_fpcr(env.__fpcr);
+  __builtin_aarch64_set_fpsr(env.__fpsr);
 }
 
 

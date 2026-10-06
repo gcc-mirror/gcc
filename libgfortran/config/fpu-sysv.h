@@ -399,21 +399,23 @@ _Static_assert (sizeof(fpu_state_t) <= (size_t) GFC_FPE_STATE_BUFFER_SIZE,
 void
 get_fpu_state (void *s)
 {
-  fpu_state_t *state = s;
+  fpu_state_t state;
 
-  state->mask = fpgetmask ();
-  state->sticky = fpgetsticky ();
-  state->round = fpgetround ();
+  state.mask = fpgetmask ();
+  state.sticky = fpgetsticky ();
+  state.round = fpgetround ();
+  memcpy (s, &state, sizeof (state));
 }
 
 void
 set_fpu_state (void *s)
 {
-  fpu_state_t *state = s;
+  fpu_state_t state;
 
-  fpsetmask (state->mask);
-  FPSETSTICKY (state->sticky);
-  fpsetround (state->round);
+  memcpy (&state, s, sizeof (state));
+  fpsetmask (state.mask);
+  FPSETSTICKY (state.sticky);
+  fpsetround (state.round);
 }
 
 

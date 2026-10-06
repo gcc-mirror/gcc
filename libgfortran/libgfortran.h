@@ -905,6 +905,8 @@ internal_proto(get_fpu_rounding_mode);
 extern int support_fpu_rounding_mode (int);
 internal_proto(support_fpu_rounding_mode);
 
+/* Save and restore the FPU state in a GFC_FPE_STATE_BUFFER_SIZE buffer,
+   which has no particular alignment.  */
 extern void get_fpu_state (void *);
 internal_proto(get_fpu_state);
 

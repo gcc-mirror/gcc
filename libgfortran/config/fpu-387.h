@@ -429,29 +429,33 @@ support_fpu_rounding_mode (int mode)
 void
 get_fpu_state (void *state)
 {
-  struct fenv *envp = state;
+  struct fenv env;
 
-  __asm__ __volatile__ ("fnstenv\t%0" : "=m" (*envp));
+  __asm__ __volatile__ ("fnstenv\t%0" : "=m" (env));
 
   /* fnstenv has the side effect of masking all exceptions, so we need
      to restore the control word after that.  */
-  __asm__ __volatile__ ("fldcw\t%0" : : "m" (envp->__control_word));
+  __asm__ __volatile__ ("fldcw\t%0" : : "m" (env.__control_word));
 
   if (has_sse())
-    __asm__ __volatile__ ("%vstmxcsr\t%0" : "=m" (envp->__mxcsr));
+    __asm__ __volatile__ ("%vstmxcsr\t%0" : "=m" (env.__mxcsr));
+
+  memcpy (state, &env, sizeof (env));
 }
 
 void
 set_fpu_state (void *state)
 {
-  struct fenv *envp = state;
+  struct fenv env;
+
+  memcpy (&env, state, sizeof (env));
 
   /* glibc sources (sysdeps/x86_64/fpu/fesetenv.c) do something more
      complex than this, but I think it suffices in our case.  */
-  __asm__ __volatile__ ("fldenv\t%0" : : "m" (*envp));
+  __asm__ __volatile__ ("fldenv\t%0" : : "m" (env));
 
   if (has_sse())
-    __asm__ __volatile__ ("%vldmxcsr\t%0" : : "m" (envp->__mxcsr));
+    __asm__ __volatile__ ("%vldmxcsr\t%0" : : "m" (env.__mxcsr));
 }
 
 

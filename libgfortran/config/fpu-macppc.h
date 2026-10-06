@@ -322,12 +322,18 @@ void set_fpu_except_flags (int set, int clear)
 
 void get_fpu_state (void *state)
 {
-  fegetenv (state);
+  fenv_t env;
+
+  fegetenv (&env);
+  memcpy (state, &env, sizeof (env));
 }
 
 void set_fpu_state (void *state)
 {
-  fesetenv (state);
+  fenv_t env;
+
+  memcpy (&env, state, sizeof (env));
+  fesetenv (&env);
 }
 
 int get_fpu_rounding_mode (void)
