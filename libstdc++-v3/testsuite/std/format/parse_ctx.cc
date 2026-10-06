@@ -108,12 +108,6 @@ is_std_format_spec_for(std::string_view spec)
   }
 }
 
-#if __cpp_lib_format_ranges
-constexpr bool escaped_strings_supported = true;
-#else
-constexpr bool escaped_strings_supported = false;
-#endif
-
 void
 test_char()
 {
@@ -149,7 +143,7 @@ test_char()
   VERIFY( is_std_format_spec_for<char>("x") );
   VERIFY( is_std_format_spec_for<char>("X") );
   VERIFY( ! is_std_format_spec_for<char>("s") );
-  VERIFY( is_std_format_spec_for<char>("?") == escaped_strings_supported );
+  VERIFY( is_std_format_spec_for<char>("?") );
   VERIFY( ! is_std_format_spec_for<char>("a") );
   VERIFY( ! is_std_format_spec_for<char>("A") );
   VERIFY( ! is_std_format_spec_for<char>("f") );
@@ -395,7 +389,7 @@ test_string()
   VERIFY( ! is_std_format_spec_for<const char*>("x") );
   VERIFY( ! is_std_format_spec_for<const char*>("X") );
   VERIFY( is_std_format_spec_for<const char*>("s") );
-  VERIFY( is_std_format_spec_for<const char*>("?") == escaped_strings_supported );
+  VERIFY( is_std_format_spec_for<const char*>("?") );
   VERIFY( ! is_std_format_spec_for<const char*>("p") );
   VERIFY( ! is_std_format_spec_for<const char*>("P") );
   VERIFY( ! is_std_format_spec_for<const char*>("a") );
@@ -407,7 +401,7 @@ test_string()
 
   VERIFY( is_std_format_spec_for<const char*>("*^6s") );
   VERIFY( is_std_format_spec_for<const char*>(">6s") );
-  VERIFY( is_std_format_spec_for<const char*>("_<6.4?") == escaped_strings_supported );
+  VERIFY( is_std_format_spec_for<const char*>("_<6.4?") );
 }
 
 struct S { };

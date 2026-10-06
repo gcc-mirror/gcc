@@ -273,6 +273,15 @@ namespace __format
   __failed_to_parse_format_spec()
   { __throw_format_error("format error: failed to parse format-spec"); }
 
+  [[__gnu__::__always_inline__]]
+  constexpr void
+  __warn_extension(const char* __msg)
+  {
+#if __has_builtin(__builtin_constexpr_diag)
+    __builtin_constexpr_diag (1, "format_extensions", __msg);
+#endif
+  }
+
   template<typename _CharT> class _Scanner;
 
   enum class _Arg_t : unsigned char {
@@ -1456,13 +1465,15 @@ namespace __format
 	    __spec._M_type = _Pres_s;
 	    ++__first;
 	  }
-#if __glibcxx_format_ranges // C++ >= 23 && HOSTED
 	else if (*__first == '?')
 	  {
+#ifndef __glibcxx_format_ranges // C++ >= 23 && HOSTED
+	    __format::__warn_extension(
+	      "escaped output ('?') support in std::format is a C++23 feature");
+#endif
 	    __spec._M_debug = true;
 	    ++__first;
 	  }
-#endif
 
 	if (__finished())
 	  return __first;
@@ -1694,14 +1705,16 @@ namespace __format
 		++__first;
 	      }
 	    break;
-#if __glibcxx_format_ranges // C++ >= 23 && HOSTED
 	  case '?':
 	    if (__type == _AsChar)
 	      {
+#ifndef __glibcxx_format_ranges // C++ >= 23 && HOSTED
+		__format::__warn_extension(
+		  "escaped output ('?') support in std::format is a C++23 feature");
+#endif
 		__spec._M_debug = true;
 		++__first;
 	      }
-#endif
 	    break;
 	  }
 
@@ -2588,13 +2601,11 @@ namespace __format
 	if (__finished())
 	  return __first;
 
-// _GLIBCXX_RESOLVE_LIB_DEFECTS
-// P2510R3 Formatting pointers
-#if __glibcxx_format >= 202304L
+	// _GLIBCXX_RESOLVE_LIB_DEFECTS
+	// P2510R3 Formatting pointers
 	__first = __spec._M_parse_zero_fill(__first, __last);
 	if (__finished())
 	  return __first;
-#endif
 
 	__first = __spec._M_parse_width(__first, __last, __pc);
 	if (__finished())
@@ -2606,14 +2617,12 @@ namespace __format
 	    __spec._M_alt = true;
 	    ++__first;
 	  }
-#if __glibcxx_format >= 202304L
 	else if (*__first == 'P')
 	  {
 	    __spec._M_type = _Pres_X;
 	    __spec._M_alt = true;
 	    ++__first;
 	  }
-#endif
 
 	if (__finished())
 	  return __first;
@@ -5609,7 +5618,7 @@ namespace __format
 // instantiates formatters for types stored in basic_format_arg, we can
 // support only single encoding, in this case unicode. This should cover
 // most common use cases.
-#if __cplusplus <= 202002L && _GLIBCXX_EXTERN_TEMPLATE
+#if _GLIBCXX_EXTERN_TEMPLATE
     extern template _Sink_iter<char>
       __do_vformat_to<char, 1>(_Sink_iter<char>, string_view,
 			       format_context&);

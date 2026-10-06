@@ -63,9 +63,9 @@ format.o: format.cc
 if ENABLE_EXTERN_TEMPLATE
 # The unicode literal version of formatters is exported, override the encoding accordingly
 format-inst.lo: format-inst.cc
-	$(LTCXXCOMPILE) -fexec-charset=UTF-8 -c $<
+	$(LTCXXCOMPILE) -std=gnu++26 -fexec-charset=UTF-8 -c $<
 format-inst.o: format-inst.cc
-	$(CXXCOMPILE) -fexec-charset=UTF-8 -c $<
+	$(CXXCOMPILE) -std=gnu++26 -fexec-charset=UTF-8 -c $<
 endif
 
 if GLIBCXX_HOSTED

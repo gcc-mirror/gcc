@@ -1,6 +1,6 @@
 // { dg-options "-fexec-charset=UTF-8 -fwide-exec-charset=UTF-32LE -DUNICODE_ENC -fconstexpr-ops-limit=500000000" { target le } }
 // { dg-options "-fexec-charset=UTF-8 -fwide-exec-charset=UTF-32BE -DUNICODE_ENC -fconstexpr-ops-limit=500000000" { target be } }
-// { dg-do run { target c++23 } }
+// { dg-do run { target c++20 } }
 // { dg-require-effective-target 4byte_wchar_t }
 // { dg-add-options no_pch }
 // { dg-timeout-factor 2 }
@@ -751,6 +751,7 @@ test_char_as_wchar()
   VERIFY( res == LR"('\u{10}'++)" );
 }
 
+#if __cpp_lib_format_ranges
 template<typename T>
 struct DebugWrapper
 {
@@ -832,6 +833,7 @@ test_formatters_c()
   test_formatters<wchar_t>();
   test_formatter_char<wchar_t, char>();
 }
+#endif
 
 CONSTEXPR bool
 test_all()
@@ -867,7 +869,9 @@ test_all()
 
   test_padding();
 
+#if __cpp_lib_format_ranges
   test_formatters_c();
+#endif
 
   return true;
 }
@@ -880,3 +884,5 @@ int main()
 {
   test_all();
 }
+
+// { dg-warning "escaped output.*23 feature" "" { target c++20_down } 0 }

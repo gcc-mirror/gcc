@@ -69,12 +69,6 @@ test_indexing()
   VERIFY( ! is_format_string_for("{} {0}", 1) );
 }
 
-#if __cpp_lib_format_ranges
-constexpr bool escaped_strings_supported = true;
-#else
-constexpr bool escaped_strings_supported = false;
-#endif
-
 CONSTEXPR void
 test_format_spec()
 {
@@ -95,8 +89,8 @@ test_format_spec()
   
   VERIFY( is_format_string_for("{:#d}", 'c') );
   VERIFY( is_format_string_for("{:#d}", true) );
-  VERIFY( is_format_string_for("{0:s} {0:?}", "str") == escaped_strings_supported );
-  VERIFY( is_format_string_for("{0:} {0:?}", 'c') == escaped_strings_supported );
+  VERIFY( is_format_string_for("{0:s} {0:?}", "str") );
+  VERIFY( is_format_string_for("{0:} {0:?}", 'c') );
 
   // Invalid sign options.
   VERIFY( ! is_format_string_for("{:+}", "str") );

@@ -767,9 +767,9 @@ format.o: format.cc
 
 # The unicode literal version of formatters is exported, override the encoding accordingly
 @ENABLE_EXTERN_TEMPLATE_TRUE@format-inst.lo: format-inst.cc
-@ENABLE_EXTERN_TEMPLATE_TRUE@	$(LTCXXCOMPILE) -fexec-charset=UTF-8 -c $<
+@ENABLE_EXTERN_TEMPLATE_TRUE@	$(LTCXXCOMPILE) -std=gnu++26 -fexec-charset=UTF-8 -c $<
 @ENABLE_EXTERN_TEMPLATE_TRUE@format-inst.o: format-inst.cc
-@ENABLE_EXTERN_TEMPLATE_TRUE@	$(CXXCOMPILE) -fexec-charset=UTF-8 -c $<
+@ENABLE_EXTERN_TEMPLATE_TRUE@	$(CXXCOMPILE) -std=gnu++26 -fexec-charset=UTF-8 -c $<
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

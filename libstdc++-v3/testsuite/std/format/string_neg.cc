@@ -9,4 +9,8 @@ struct X { };
 std::format_string<X> str(""); // { dg-error "here" }
 // { dg-error "std::formatter must be specialized" "" { target *-*-* } 0 }
 
+auto s2 = std::format("{:?}", "abcd"); // { dg-warning "expansion of" "" { target c++20_down } 0 }
+// { dg-warning "warning.*escaped output.*23 feature" "" { target c++20_down } 0 }
+// { dg-bogus "warning.*escaped output.*23 feature" "" { target c++23 } 0 }
+
 // { dg-prune-output "use of deleted function" }
