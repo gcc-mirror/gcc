@@ -355,6 +355,29 @@ reload_cse_regs_1 (void)
     cleanup_cfg (0);
 }
 
+/* Add to LOCS the hard registers that hold the contents of MEM, a memory
+   reference, in other modes of the same size.  Express each register
+   in the mode of MEM.  */
+
+static void
+reload_cse_add_mem_regs (rtx mem, vec<rtx> &locs)
+{
+  auto_vec<cselib_val *, 4> values;
+  cselib_lookup_mem_other_modes (mem, values);
+  for (cselib_val *v : values)
+    for (elt_loc_list *l = v->locs; l; l = l->next)
+      if (REG_P (l->loc)
+	  /* The target must allow the bitcast in the register.  */
+	  && REG_CAN_CHANGE_MODE_P (REGNO (l->loc), GET_MODE (l->loc),
+				    GET_MODE (mem)))
+	{
+	  rtx reg = simplify_subreg (GET_MODE (mem), l->loc,
+				     GET_MODE (l->loc), 0);
+	  if (reg && REG_P (reg))
+	    locs.safe_push (reg);
+	}
+}
+
 /* Try to simplify a single SET instruction.  SET is the set pattern.
    INSN is the instruction it came from.
    This function only handles one case: if we set a register to a value
@@ -394,7 +417,13 @@ reload_cse_simplify_set (rtx set, rtx_insn *insn)
     return 0;
 
   val = cselib_lookup (src, GET_MODE (SET_DEST (set)), 0, VOIDmode);
-  if (! val)
+  auto_vec<rtx, 8> locs;
+  if (val)
+    for (l = val->locs; l; l = l->next)
+      locs.safe_push (l->loc);
+  if (MEM_P (src))
+    reload_cse_add_mem_regs (src, locs);
+  if (locs.is_empty ())
     return 0;
 
   /* If memory loads are cheaper than register copies, don't change them.  */
@@ -406,9 +435,8 @@ reload_cse_simplify_set (rtx set, rtx_insn *insn)
   else
     old_cost = set_src_cost (src, GET_MODE (SET_DEST (set)), speed);
 
-  for (l = val->locs; l; l = l->next)
+  for (rtx this_rtx : locs)
     {
-      rtx this_rtx = l->loc;
       int this_cost;
 
       if (CONSTANT_P (this_rtx) && ! references_value_p (this_rtx))

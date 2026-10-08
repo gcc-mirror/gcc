@@ -81,6 +81,7 @@ extern cselib_val *cselib_lookup (rtx, machine_mode,
 				  int, machine_mode);
 extern cselib_val *cselib_lookup_from_insn (rtx, machine_mode,
 					    int, machine_mode, rtx_insn *);
+extern void cselib_lookup_mem_other_modes (rtx, vec<cselib_val *> &);
 extern void cselib_init (int);
 extern void cselib_clear_table (void);
 extern void cselib_finish (void);

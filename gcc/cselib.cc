@@ -1765,6 +1765,30 @@ add_mem_for_addr (cselib_val *addr_elt, cselib_val *mem_elt, rtx x)
     }
 }
 
+/* Return the canonical value for the address of X, which is a MEM rtx.
+   If CREATE, make a new value for the address if we haven't seen it
+   before.  Return null if cselib does not record X or if the address
+   has no value.  */
+
+static cselib_val *
+cselib_lookup_mem_addr (rtx x, int create)
+{
+  machine_mode mode = GET_MODE (x);
+
+  if (MEM_VOLATILE_P (x) || mode == BLKmode
+      || !cselib_record_memory
+      || (FLOAT_MODE_P (mode) && flag_float_store))
+    return NULL;
+
+  machine_mode addr_mode = GET_MODE (XEXP (x, 0));
+  if (addr_mode == VOIDmode)
+    addr_mode = Pmode;
+
+  /* Look up the value for the address.  */
+  cselib_val *addr = cselib_lookup (XEXP (x, 0), addr_mode, create, mode);
+  return addr ? canonical_cselib_val (addr) : NULL;
+}
+
 /* Return true if V has a memory location at address ADDR in address
    space AS.  */
 
@@ -1790,25 +1814,13 @@ static cselib_val *
 cselib_lookup_mem (rtx x, int create)
 {
   machine_mode mode = GET_MODE (x);
-  machine_mode addr_mode;
   cselib_val **slot;
   cselib_val *addr;
   cselib_val *mem_elt;
 
-  if (MEM_VOLATILE_P (x) || mode == BLKmode
-      || !cselib_record_memory
-      || (FLOAT_MODE_P (mode) && flag_float_store))
-    return 0;
-
-  addr_mode = GET_MODE (XEXP (x, 0));
-  if (addr_mode == VOIDmode)
-    addr_mode = Pmode;
-
-  /* Look up the value for the address.  */
-  addr = cselib_lookup (XEXP (x, 0), addr_mode, create, mode);
+  addr = cselib_lookup_mem_addr (x, create);
   if (! addr)
     return 0;
-  addr = canonical_cselib_val (addr);
 
   /* Find a value that describes a value of our mode at that address.  */
   for (elt_list *l = addr->addr_list; l; l = l->next)
@@ -1827,6 +1839,32 @@ cselib_lookup_mem (rtx x, int create)
   slot = cselib_find_slot (mode, x, mem_elt->hash, INSERT, VOIDmode);
   *slot = mem_elt;
   return mem_elt;
+}
+
+/* Add to VALUES the values that describe the contents of X, which is a MEM
+   rtx, in other modes of the same size.  Like cselib_lookup_mem, ignore
+   floating-point modes if -ffloat-store.  */
+
+void
+cselib_lookup_mem_other_modes (rtx x, vec<cselib_val *> &values)
+{
+  cselib_val *addr = cselib_lookup_mem_addr (x, 0);
+  if (!addr)
+    return;
+
+  machine_mode mode = GET_MODE (x);
+  for (elt_list *l = addr->addr_list; l; l = l->next)
+    {
+      machine_mode val_mode = GET_MODE (l->elt->val_rtx);
+      if (val_mode != mode
+	  && known_eq (GET_MODE_SIZE (val_mode), GET_MODE_SIZE (mode))
+	  && !(FLOAT_MODE_P (val_mode) && flag_float_store)
+	  && cselib_has_mem_loc_p (l->elt, addr, MEM_ADDR_SPACE (x)))
+	{
+	  promote_debug_loc (l->elt->locs);
+	  values.safe_push (l->elt);
+	}
+    }
 }
 
 /* Search through the possible substitutions in P.  We prefer a non reg
