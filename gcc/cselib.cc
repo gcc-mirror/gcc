@@ -1765,6 +1765,24 @@ add_mem_for_addr (cselib_val *addr_elt, cselib_val *mem_elt, rtx x)
     }
 }
 
+/* Return true if V has a memory location at address ADDR in address
+   space AS.  */
+
+static bool
+cselib_has_mem_loc_p (cselib_val *v, cselib_val *addr, addr_space_t as)
+{
+  for (elt_loc_list *l = v->locs; l; l = l->next)
+    if (MEM_P (l->loc) && MEM_ADDR_SPACE (l->loc) == as)
+      {
+	/* add_mem_for_addr gives each memory location a VALUE address.  */
+	rtx loc_addr = XEXP (l->loc, 0);
+	gcc_checking_assert (GET_CODE (loc_addr) == VALUE);
+	if (canonical_cselib_val (CSELIB_VAL_PTR (loc_addr)) == addr)
+	  return true;
+      }
+  return false;
+}
+
 /* Subroutine of cselib_lookup.  Return a value for X, which is a MEM rtx.
    If CREATE, make a new one if we haven't seen it before.  */
 
@@ -1793,16 +1811,12 @@ cselib_lookup_mem (rtx x, int create)
   addr = canonical_cselib_val (addr);
 
   /* Find a value that describes a value of our mode at that address.  */
-  addr_space_t as = MEM_ADDR_SPACE (x);
   for (elt_list *l = addr->addr_list; l; l = l->next)
-    if (GET_MODE (l->elt->val_rtx) == mode)
+    if (GET_MODE (l->elt->val_rtx) == mode
+	&& cselib_has_mem_loc_p (l->elt, addr, MEM_ADDR_SPACE (x)))
       {
-	for (elt_loc_list *l2 = l->elt->locs; l2; l2 = l2->next)
-	  if (MEM_P (l2->loc) && MEM_ADDR_SPACE (l2->loc) == as)
-	    {
-	      promote_debug_loc (l->elt->locs);
-	      return l->elt;
-	    }
+	promote_debug_loc (l->elt->locs);
+	return l->elt;
       }
 
   if (! create)
