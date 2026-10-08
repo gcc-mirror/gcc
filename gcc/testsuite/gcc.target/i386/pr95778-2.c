@@ -2,7 +2,7 @@
 /* { dg-options "-O3 -fPIC -fno-asynchronous-unwind-tables" } */
 /* { dg-require-ifunc "" } */
 
-__attribute__((visibility("internal"),target_clones("default,avx2")))
+__attribute__((noinline, visibility("internal"),target_clones("default,avx2")))
 int
 f2(int *p)
 {

@@ -4213,6 +4213,12 @@ tree_inlinable_function_p (tree fn)
   bool do_warning;
   tree always_inline;
 
+  /* Do not inline a target_clones function before its versions have been
+     expanded.  This restriction is temporary: unlike the other reasons below,
+     it must not be cached in DECL_UNINLINABLE and inherited by the clones.  */
+  if (lookup_attribute ("target_clones", DECL_ATTRIBUTES (fn)))
+    return false;
+
   /* If we've already decided this function shouldn't be inlined,
      there's no need to check again.  */
   if (DECL_UNINLINABLE (fn))

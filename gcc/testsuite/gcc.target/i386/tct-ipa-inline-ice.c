@@ -1,8 +1,5 @@
 /* Test function multiversioning and inlining of a function with a
-   target_clones attribute.  Note, we need to allow inlining of
-   target_clones functions, see
-   "Do not inline functions with multiple clone targets." in c-attribs.cc,
-   otherwise the test would not trigger the ICE.  */
+   target_clones attribute.  */
 /* { dg-do assemble } */
 /* { dg-require-ifunc "" } */
 /* { dg-options "-O3" } */
