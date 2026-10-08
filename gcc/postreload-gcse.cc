@@ -33,6 +33,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "recog.h"
 
 #include "cfgrtl.h"
+#include "cfgcleanup.h"
 #include "profile.h"
 #include "expr.h"
 #include "tree-pass.h"
@@ -40,6 +41,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "intl.h"
 #include "gcse-common.h"
 #include "gcse.h"
+#include "lcm.h"
 #include "regs.h"
 #include "function-abi.h"
 
@@ -61,7 +63,11 @@ along with GCC; see the file COPYING3.  If not see
        change until the end of the basic block add this memory expression to
        the hash table.
    2. Perform Redundancy elimination:
+      Compute where the holding register of each available memory
+      expression still contains the memory value.
       For each load instruction do the following:
+	 if the same register holds the value of the load on all incoming
+	 paths, replace the load with a copy from that register.  Otherwise
 	 perform partial redundancy elimination, check if it's worth adding
 	 loads to make the load fully redundant.  If so add loads and
 	 register copies and delete the load.
@@ -81,6 +87,7 @@ static struct
   int moves_inserted;
   int copies_inserted;
   int insns_deleted;
+  int loads_forwarded;
 } stats;
 
 /* We need to keep a hash table of expressions.  The table entries are of
@@ -98,6 +105,12 @@ struct expr
 
   /* Index in the transparent bitmaps.  */
   unsigned int bitmap_index;
+
+  /* The availability facts of this expression, one for each distinct
+     holding register, have the indices FIRST_FACT to
+     FIRST_FACT + NUM_FACTS - 1.  */
+  unsigned int first_fact;
+  unsigned int num_facts;
 
   /* List of available occurrence in basic blocks in the function.  */
   struct occr *avail_occr;
@@ -165,6 +178,9 @@ struct occr
   rtx_insn *insn;
   /* Nonzero if this [anticipatable] occurrence has been deleted.  */
   char deleted_p;
+  /* True if the loaded or stored register of INSN keeps its value until
+     the end of the block.  */
+  bool reg_available_p;
 };
 
 static struct obstack occr_obstack;
@@ -190,6 +206,9 @@ static struct obstack unoccr_obstack;
    It is also used when eliminating partial redundancies (step 2) to see
    if a reg was modified since the start of a basic block.  */
 static int *reg_avail_info;
+
+/* The hard registers that REG_AVAIL_INFO records as set.  */
+static HARD_REG_SET regs_set_in_block;
 
 /* A list of insns that may modify memory within the current basic block.  */
 struct modifies_mem
@@ -229,6 +248,18 @@ static vec<modify_pair> *canon_modify_mem_list;
 /* Vector of simple bitmaps indexed by block number.  Each component sbitmap
    indicates which expressions are transparent through the block.  */
 static sbitmap *transp;
+
+/* Vector indexed by block number of the hard registers that the block
+   modifies, including partial call clobbers.  */
+static HARD_REG_SET *modified_regs;
+
+/* For each availability fact, the hard register that holds the value of
+   the expression.  */
+static vec<rtx> fact_regs;
+
+/* Vector indexed by block number of the availability facts at the start of
+   the block, or null if they are not known.  */
+static sbitmap *fact_avin;
 
 
 /* Helpers for memory allocation/freeing.  */
@@ -236,6 +267,7 @@ static void alloc_mem (void);
 static void free_mem (void);
 
 /* Support for hash table construction and transformations.  */
+static bool reg_changed_after_insn_p (rtx, int);
 static bool oprs_unchanged_p (rtx, rtx_insn *, bool);
 static void record_last_reg_set_info (rtx_insn *, rtx);
 static void record_last_reg_set_info_regno (rtx_insn *, int);
@@ -324,6 +356,7 @@ alloc_mem (void)
   canon_modify_mem_list
     = (vec_modify_pair_heap *) xcalloc (last_basic_block_for_fn (cfun),
 					sizeof (vec_modify_pair_heap));
+  modified_regs = XNEWVEC (HARD_REG_SET, last_basic_block_for_fn (cfun));
 }
 
 /* Free memory allocated by alloc_mem.  */
@@ -354,6 +387,7 @@ free_mem (void)
   free (reg_avail_info);
   free (modify_mem_list);
   free (canon_modify_mem_list);
+  free (modified_regs);
 }
 
 
@@ -425,6 +459,11 @@ insert_expr_in_table (rtx x, rtx_insn *insn)
       avail_occr->deleted_p = 0;
       cur_expr->avail_occr = avail_occr;
     }
+
+  /* REG_AVAIL_INFO describes the whole block at this point.  */
+  avail_occr->reg_available_p
+    = !reg_changed_after_insn_p (get_avail_load_store_reg (insn),
+				 INSN_CUID (insn));
 }
 
 
@@ -679,7 +718,10 @@ record_last_reg_set_info (rtx_insn *insn, rtx reg)
   regno = REGNO (reg);
   end_regno = END_REGNO (reg);
   do
-    reg_avail_info[regno] = INSN_CUID (insn);
+    {
+      reg_avail_info[regno] = INSN_CUID (insn);
+      SET_HARD_REG_BIT (regs_set_in_block, regno);
+    }
   while (++regno < end_regno);
 }
 
@@ -687,6 +729,7 @@ static inline void
 record_last_reg_set_info_regno (rtx_insn *insn, int regno)
 {
   reg_avail_info[regno] = INSN_CUID (insn);
+  SET_HARD_REG_BIT (regs_set_in_block, regno);
 }
 
 
@@ -747,6 +790,7 @@ static void
 reset_opr_set_tables (void)
 {
   memset (reg_avail_info, 0, FIRST_PSEUDO_REGISTER * sizeof (int));
+  CLEAR_HARD_REG_SET (regs_set_in_block);
   obstack_free (&modifies_mem_obstack, modifies_mem_obstack_bottom);
   modifies_mem_list = NULL;
 }
@@ -851,7 +895,8 @@ hash_scan_set (rtx_insn *insn)
    blocks.  Basically you should think of this hash table as the
    representation of AVAIL_OUT.  This is the set of expressions that
    is generated in a basic block and not killed before the end of the
-   same basic block.  Notice that this is really a local computation.  */
+   same basic block.  Notice that this is really a local computation.
+   Also record in MODIFIED_REGS the hard registers that each block sets.  */
 
 static void
 compute_hash_table (void)
@@ -873,6 +918,8 @@ compute_hash_table (void)
 	  if (INSN_P (insn))
             record_opr_changes (insn);
 	}
+
+      modified_regs[bb->index] = regs_set_in_block;
 
       /* The next pass actually builds the hash table.  */
       FOR_BB_INSNS (bb, insn)
@@ -1000,6 +1047,204 @@ compute_expr_transp (expr **slot, FILE *dump_file ATTRIBUTE_UNUSED)
 		  blocks_with_calls, modify_mem_list_set,
 		  canon_modify_mem_list);
   return 1;
+}
+
+/* Return the hash table entry for the memory that INSN loads, if INSN is
+   a load whose memory operands are unchanged since the start of its block.
+   Return null otherwise.  */
+
+static struct expr *
+lookup_load_in_table (rtx_insn *insn)
+{
+  /* Is it a load - of the form (set (reg) (mem))?  */
+  if (!NONJUMP_INSN_P (insn)
+      || GET_CODE (PATTERN (insn)) != SET
+      || !REG_P (SET_DEST (PATTERN (insn)))
+      || !MEM_P (SET_SRC (PATTERN (insn))))
+    return NULL;
+
+  rtx src = SET_SRC (PATTERN (insn));
+  if (MEM_VOLATILE_P (src)
+      || GET_MODE (src) == BLKmode
+      || !general_operand (src, GET_MODE (src))
+      /* Are the operands unchanged since the start of the block?  */
+      || !oprs_unchanged_p (src, insn, false)
+      || (cfun->can_throw_non_call_exceptions && may_trap_p (src))
+      || side_effects_p (src))
+    return NULL;
+
+  /* Is the expression recorded?  */
+  return lookup_expr_in_table (src);
+}
+
+/* Return the index of the availability fact for EXPR held in REG, adding
+   REG to FACT_REGS if necessary.  */
+
+static unsigned int
+get_fact (struct expr *expr, rtx reg)
+{
+  unsigned int i = expr->first_fact;
+  while (i < fact_regs.length () && REGNO (fact_regs[i]) != REGNO (reg))
+    i++;
+  if (i == fact_regs.length ())
+    fact_regs.safe_push (reg);
+  return i;
+}
+
+/* Compute FACT_AVIN, where each fact is a pair of an expression and a hard
+   register that holds its value.  The available occurrences whose register
+   survives to the end of their block generate the facts.  A block kills a
+   fact if the expression is not transparent through it or if it sets the
+   register.
+
+   The facts describe the instructions before the redundancy elimination.
+   For each load that eliminate_partially_redundant_load removes, it adds
+   instructions only to the incoming edges of the load's block.  They only
+   set the destination of the load, which the block does not use or set
+   before the load.  The facts at the start of a block therefore remain
+   valid for the loads that the elimination processes later.  */
+
+static void
+compute_fact_availability (void)
+{
+  /* Number the distinct holding registers of each expression.  */
+  unsigned int n_exprs = expr_table->elements ();
+  auto_vec<struct expr *> exprs;
+  exprs.safe_grow_cleared (n_exprs);
+  for (struct expr *expr : *expr_table)
+    {
+      exprs[expr->bitmap_index] = expr;
+      expr->first_fact = fact_regs.length ();
+      for (struct occr *occr = expr->avail_occr; occr; occr = occr->next)
+	if (occr->reg_available_p)
+	  get_fact (expr, get_avail_load_store_reg (occr->insn));
+      expr->num_facts = fact_regs.length () - expr->first_fact;
+    }
+
+  unsigned int n_facts = fact_regs.length ();
+  if (n_facts == 0)
+    return;
+
+  /* Use the GCSE memory limit for the bitmap vectors of the problem, four
+     indexed by block and one indexed by hard register.  */
+  int n_blocks = last_basic_block_for_fn (cfun);
+  unsigned HOST_WIDE_INT memory_request
+    = ((4 * (unsigned HOST_WIDE_INT) n_blocks + FIRST_PSEUDO_REGISTER)
+       * SBITMAP_SET_SIZE (n_facts) * sizeof (SBITMAP_ELT_TYPE));
+  if (memory_request / 1024 > (unsigned HOST_WIDE_INT) param_max_gcse_memory)
+    {
+      if (dump_file)
+	fprintf (dump_file, "not computing the availability of %u values in "
+		 "registers: needs " HOST_WIDE_INT_PRINT_UNSIGNED "kB, more "
+		 "than max-gcse-memory\n", n_facts, memory_request / 1024);
+      return;
+    }
+
+  sbitmap *avloc = sbitmap_vector_alloc (n_blocks, n_facts);
+  sbitmap *kill = sbitmap_vector_alloc (n_blocks, n_facts);
+  sbitmap *avout = sbitmap_vector_alloc (n_blocks, n_facts);
+  fact_avin = sbitmap_vector_alloc (n_blocks, n_facts);
+  bitmap_vector_clear (avloc, n_blocks);
+  bitmap_vector_clear (kill, n_blocks);
+
+  /* Record the facts held in each hard register.  */
+  sbitmap *reg_facts = sbitmap_vector_alloc (FIRST_PSEUDO_REGISTER, n_facts);
+  bitmap_vector_clear (reg_facts, FIRST_PSEUDO_REGISTER);
+  HARD_REG_SET fact_hard_regs;
+  CLEAR_HARD_REG_SET (fact_hard_regs);
+  for (unsigned int i = 0; i < n_facts; i++)
+    for (unsigned int regno = REGNO (fact_regs[i]);
+	 regno < END_REGNO (fact_regs[i]); regno++)
+      {
+	bitmap_set_bit (reg_facts[regno], i);
+	SET_HARD_REG_BIT (fact_hard_regs, regno);
+      }
+
+  auto_sbitmap has_facts (n_exprs);
+  bitmap_clear (has_facts);
+  for (struct expr *expr : *expr_table)
+    {
+      if (expr->num_facts)
+	bitmap_set_bit (has_facts, expr->bitmap_index);
+      for (struct occr *occr = expr->avail_occr; occr; occr = occr->next)
+	if (occr->reg_available_p)
+	  {
+	    unsigned int i = get_fact (expr,
+				       get_avail_load_store_reg (occr->insn));
+	    gcc_checking_assert (i < expr->first_fact + expr->num_facts);
+	    bitmap_set_bit (avloc[BLOCK_FOR_INSN (occr->insn)->index], i);
+	  }
+    }
+
+  /* Registers need not keep their values on abnormal edges, for example
+     on those to a setjmp receiver.  */
+  auto_sbitmap opaque (n_exprs);
+  basic_block bb;
+  FOR_EACH_BB_FN (bb, cfun)
+    {
+      sbitmap bb_kill = kill[bb->index];
+      if (bb_has_abnormal_pred (bb))
+	{
+	  bitmap_ones (bb_kill);
+	  continue;
+	}
+
+      unsigned int i;
+      sbitmap_iterator sbi;
+      bitmap_and_compl (opaque, has_facts, transp[bb->index]);
+      EXECUTE_IF_SET_IN_BITMAP (opaque, 0, i, sbi)
+	bitmap_set_range (bb_kill, exprs[i]->first_fact, exprs[i]->num_facts);
+
+      hard_reg_set_iterator hrsi;
+      HARD_REG_SET regs = modified_regs[bb->index] & fact_hard_regs;
+      EXECUTE_IF_SET_IN_HARD_REG_SET (regs, 0, i, hrsi)
+	bitmap_ior (bb_kill, bb_kill, reg_facts[i]);
+    }
+
+  compute_available (avloc, kill, avout, fact_avin);
+  sbitmap_vector_free (reg_facts);
+  sbitmap_vector_free (avloc);
+  sbitmap_vector_free (kill);
+  sbitmap_vector_free (avout);
+}
+
+/* Try to replace the source of INSN, a load in BB of the memory in EXPR,
+   with a register that holds the same value.  AVIN contains the facts that
+   are available at the start of BB.  The register must not have changed
+   since the start of BB.  Keep INSN and its destination, so that the
+   occurrences of EXPR remain valid.  Return true on success.  */
+
+static bool
+replace_fully_redundant_load (basic_block bb, rtx_insn *insn,
+			      struct expr *expr, sbitmap avin)
+{
+  rtx set = PATTERN (insn);
+  for (unsigned int i = expr->first_fact;
+       i < expr->first_fact + expr->num_facts; i++)
+    {
+      rtx reg = fact_regs[i];
+      if (!bitmap_bit_p (avin, i) || reg_changed_after_insn_p (reg, 0))
+	continue;
+
+      /* In blocks optimized for size, require a copy that is no larger
+	 than the load.  */
+      if (optimize_bb_for_size_p (bb)
+	  && (set_rtx_cost (gen_rtx_SET (SET_DEST (set), reg), false)
+	      > set_rtx_cost (set, false)))
+	continue;
+
+      if (validate_change (insn, &SET_SRC (set), copy_rtx (reg), 0))
+	{
+	  stats.loads_forwarded++;
+	  if (dump_file)
+	    {
+	      fprintf (dump_file, "forwarding load from available register: ");
+	      print_rtl_single (dump_file, insn);
+	    }
+	  return true;
+	}
+    }
+  return false;
 }
 
 /* This handles the case where several stores feed a partially redundant
@@ -1257,8 +1502,15 @@ eliminate_partially_redundant_loads (void)
       if (! bb_has_well_behaved_predecessors (bb))
 	continue;
 
-      /* Do not try anything on cold basic blocks.  */
-      if (optimize_bb_for_size_p (bb))
+      /* Registers need not keep their values on abnormal edges, for
+	 example on EH edges from instructions that can trap.  */
+      sbitmap avin = NULL;
+      if (fact_avin && !bb_has_abnormal_pred (bb))
+	avin = fact_avin[bb->index];
+
+      /* In cold basic blocks, only try to replace loads with copies.  */
+      bool cold_p = optimize_bb_for_size_p (bb);
+      if (cold_p && (!avin || bitmap_empty_p (avin)))
 	continue;
 
       /* Reset the table of things changed since the start of the current
@@ -1269,33 +1521,12 @@ eliminate_partially_redundant_loads (void)
 	 any loads in it that we can record.  */
       FOR_BB_INSNS (bb, insn)
 	{
-	  /* Is it a load - of the form (set (reg) (mem))?  */
-	  if (NONJUMP_INSN_P (insn)
-              && GET_CODE (PATTERN (insn)) == SET
-	      && REG_P (SET_DEST (PATTERN (insn)))
-	      && MEM_P (SET_SRC (PATTERN (insn))))
-	    {
-	      rtx pat = PATTERN (insn);
-	      rtx src = SET_SRC (pat);
-	      struct expr *expr;
-
-	      if (!MEM_VOLATILE_P (src)
-		  && GET_MODE (src) != BLKmode
-		  && general_operand (src, GET_MODE (src))
-		  /* Are the operands unchanged since the start of the
-		     block?  */
-		  && oprs_unchanged_p (src, insn, false)
-		  && !(cfun->can_throw_non_call_exceptions && may_trap_p (src))
-		  && !side_effects_p (src)
-		  /* Is the expression recorded?  */
-		  && (expr = lookup_expr_in_table (src)) != NULL)
-		{
-		  /* We now have a load (insn) and an available memory at
-		     its BB start (expr). Try to remove the loads if it is
-		     redundant.  */
-		  eliminate_partially_redundant_load (bb, insn, expr);
-		}
-	    }
+	  /* If INSN loads an expression that is available at the end of
+	     some block, try to remove the load if it is redundant.  */
+	  if (struct expr *expr = lookup_load_in_table (insn))
+	    if (!(avin && replace_fully_redundant_load (bb, insn, expr, avin))
+		&& !cold_p)
+	      eliminate_partially_redundant_load (bb, insn, expr);
 
 	  /* Keep track of everything modified by this insn, so that we
 	     know what has been modified since the start of the current
@@ -1351,6 +1582,9 @@ delete_redundant_insns (void)
 static void
 gcse_after_reload_main (rtx_insn *f ATTRIBUTE_UNUSED)
 {
+  /* compute_available requires all blocks to be reachable.  */
+  delete_unreachable_blocks ();
+
   /* Disable computing transparentness if it is too expensive.  */
   bool do_transp
     = !gcse_or_cprop_is_too_expensive (_("using simple load CSE after register "
@@ -1384,6 +1618,7 @@ gcse_after_reload_main (rtx_insn *f ATTRIBUTE_UNUSED)
 					 expr_table->elements ());
 	  bitmap_vector_ones (transp, last_basic_block_for_fn (cfun));
 	  expr_table->traverse <FILE *, compute_expr_transp> (dump_file);
+	  compute_fact_availability ();
 	}
       else
 	transp = NULL;
@@ -1391,16 +1626,23 @@ gcse_after_reload_main (rtx_insn *f ATTRIBUTE_UNUSED)
       delete_redundant_insns ();
       if (do_transp)
 	sbitmap_vector_free (transp);
+      if (fact_avin)
+	sbitmap_vector_free (fact_avin);
+      fact_avin = NULL;
+      fact_regs.release ();
 
       if (dump_file)
 	{
 	  fprintf (dump_file, "GCSE AFTER RELOAD stats:\n");
+	  fprintf (dump_file, "loads forwarded: %d\n", stats.loads_forwarded);
 	  fprintf (dump_file, "copies inserted: %d\n", stats.copies_inserted);
 	  fprintf (dump_file, "moves inserted:  %d\n", stats.moves_inserted);
 	  fprintf (dump_file, "insns deleted:   %d\n", stats.insns_deleted);
 	  fprintf (dump_file, "\n\n");
 	}
 
+      statistics_counter_event (cfun, "loads forwarded",
+				stats.loads_forwarded);
       statistics_counter_event (cfun, "copies inserted",
 				stats.copies_inserted);
       statistics_counter_event (cfun, "moves inserted",
