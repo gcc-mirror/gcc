@@ -2261,7 +2261,8 @@ transfer_array_component (tree expr, gfc_component * cm, locus * where)
    that the procedure interface has been checked during resolution.  */
 
 static tree
-get_dtio_proc (gfc_typespec * ts, gfc_code * code, gfc_symbol **dtio_sub)
+get_dtio_proc (gfc_typespec * ts, gfc_code * code, gfc_symbol **dtio_sub,
+	       tree vptr)
 {
   gfc_symbol *derived;
   bool formatted = false;
@@ -2281,17 +2282,21 @@ get_dtio_proc (gfc_typespec * ts, gfc_code * code, gfc_symbol **dtio_sub)
   if (ts->type == BT_CLASS && tb_io_st)
     {
       // polymorphic DTIO call  (based on the dynamic type)
-      gfc_se se;
-      gfc_expr *expr = gfc_find_and_cut_at_last_class_ref (code->expr1);
-      gfc_add_vptr_component (expr);
-      gfc_add_component_ref (expr,
-			     tb_io_st->n.tb->u.generic->specific_st->name);
+      tree name, vtab, field;
+
       *dtio_sub = tb_io_st->n.tb->u.generic->specific->u.specific->n.sym;
-      gfc_init_se (&se, NULL);
-      se.want_pointer = 1;
-      gfc_conv_expr (&se, expr);
-      gfc_free_expr (expr);
-      return se.expr;
+
+      /* Get the location from the vtable of the dynamic type.  */
+      gcc_assert (vptr != NULL_TREE);
+      name = get_identifier (tb_io_st->n.tb->u.generic->specific_st->name);
+      vtab = build_fold_indirect_ref_loc (input_location, vptr);
+      for (field = TYPE_FIELDS (TREE_TYPE (vtab)); field;
+	   field = DECL_CHAIN (field))
+	if (DECL_NAME (field) == name)
+	  break;
+      gcc_assert (field);
+      return fold_build3_loc (input_location, COMPONENT_REF,
+			      TREE_TYPE (field), vtab, field, NULL_TREE);
     }
   else
     {
@@ -2469,7 +2474,7 @@ transfer_expr (gfc_se * se, gfc_typespec * ts, tree addr_expr,
 	    derived = ts->u.derived->components->ts.u.derived;
 
 	  if (derived->attr.has_dtio_procs)
-	    arg2 = get_dtio_proc (ts, code, &dtio_sub);
+	    arg2 = get_dtio_proc (ts, code, &dtio_sub, vptr);
 
 	  if ((dtio_sub != NULL) && (last_dt != IOLENGTH))
 	    {
@@ -2626,8 +2631,23 @@ gfc_trans_transfer (gfc_code * code)
       /* Transfer a scalar value.  */
       if (expr->ts.type == BT_CLASS)
 	{
+	  gfc_expr *e = expr;
+
+	  /* Mark an allocatable function result to be finalized
+	     after the transfer.  */
+	  while (e->expr_type == EXPR_OP
+		 && e->value.op.op == INTRINSIC_PARENTHESES)
+	    e = e->value.op.op1;
+	  if (gfc_is_alloc_class_scalar_function (e))
+	    e->must_finalize = 1;
+
 	  se.want_pointer = 1;
 	  gfc_conv_expr (&se, expr);
+
+	  /* A function result is returned by value.  */
+	  if (!POINTER_TYPE_P (TREE_TYPE (se.expr)))
+	    se.expr = gfc_build_addr_expr (NULL_TREE,
+					   gfc_evaluate_now (se.expr, &se.pre));
 	  vptr = gfc_get_vptr_from_expr (se.expr);
 	}
       else
@@ -2750,10 +2770,19 @@ scalarize:
       gfc_copy_loopinfo_to_se (&se, &loop);
       se.ss = ss;
 
-      gfc_conv_expr_reference (&se, expr);
+      /* Pass the address of the class element itself.  */
+      if (expr->ts.type == BT_CLASS && expr->expr_type != EXPR_VARIABLE)
+	{
+	  gfc_conv_expr (&se, expr);
+	  se.expr = gfc_build_addr_expr (NULL_TREE, se.expr);
+	}
+      else
+	gfc_conv_expr_reference (&se, expr);
 
       if (expr->ts.type == BT_CLASS)
-	vptr = gfc_get_vptr_from_expr (ss->info->data.array.descriptor);
+	vptr = gfc_get_vptr_from_expr (ss->info->class_container
+				       ? ss->info->class_container
+				       : ss->info->data.array.descriptor);
       else
 	vptr = NULL_TREE;
       transfer_expr (&se, &expr->ts, se.expr, code, vptr);
