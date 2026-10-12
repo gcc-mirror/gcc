@@ -54,7 +54,6 @@
 namespace std _GLIBCXX_VISIBILITY(default)
 {
 _GLIBCXX_BEGIN_NAMESPACE_VERSION
-_GLIBCXX_BEGIN_NAMESPACE_CONTAINER
 
   // [indirect], class template indirect
   template<typename _Tp, size_t _Nm>
@@ -1337,12 +1336,9 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
       { }
     };
 
-_GLIBCXX_END_NAMESPACE_CONTAINER
-
   template<typename _Tp, size_t _Nm, typename _Predicate>
     constexpr size_t
-    erase_if(_GLIBCXX_STD_C::inplace_vector<_Tp, _Nm>& __cont,
-	     _Predicate __pred)
+    erase_if(inplace_vector<_Tp, _Nm>& __cont, _Predicate __pred)
     {
       if constexpr (_Nm != 0)
 	return __detail::__erase_if(__cont, __cont, std::move(__pred));
@@ -1352,15 +1348,11 @@ _GLIBCXX_END_NAMESPACE_CONTAINER
 
   template<typename _Tp, size_t _Nm, typename _Up = _Tp>
     constexpr  size_t
-    erase(_GLIBCXX_STD_C::inplace_vector<_Tp, _Nm>& __cont, const _Up& __value)
+    erase(inplace_vector<_Tp, _Nm>& __cont, const _Up& __value)
     { return std::erase_if(__cont, __gnu_cxx::__ops::__equal_to(__value)); }
 
 _GLIBCXX_END_NAMESPACE_VERSION
 } // namespace
-
-#ifdef _GLIBCXX_DEBUG
-# include <debug/inplace_vector>
-#endif
 
 #endif // __glibcxx_inplace_vector
 #endif // _GLIBCXX_INPLACE_VECTOR

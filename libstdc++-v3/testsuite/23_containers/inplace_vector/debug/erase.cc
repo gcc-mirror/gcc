@@ -1,12 +1,11 @@
 // { dg-do run { target c++26 } }
-// { dg-require-debug-mode "" }
 
-#include <inplace_vector>
+#include <debug/inplace_vector>
 #include <testsuite_hooks.h>
 
 void test01()
 {
-  std::inplace_vector<int, 10> v;
+  __gnu_debug::inplace_vector<int, 10> v;
 
   for (int i = 0; i != 10; ++i)
     v.push_back(i);
@@ -22,7 +21,7 @@ void test01()
 
 void test02()
 {
-  std::inplace_vector<int, 0> v;
+  __gnu_debug::inplace_vector<int, 0> v;
 
   VERIFY( std::erase(v, 6) == 0 );
 }

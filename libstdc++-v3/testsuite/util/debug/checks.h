@@ -20,12 +20,10 @@
 #include <deque>
 #include <list>
 #include <inplace_vector>
-#ifndef _GLIBCXX_DEBUG
-#  include <debug/vector>
-#  include <debug/deque>
-#  include <debug/list>
-#  include <debug/inplace_vector>
-#endif
+#include <debug/vector>
+#include <debug/deque>
+#include <debug/list>
+#include <debug/inplace_vector>
 #include <testsuite_hooks.h>
 
 namespace __gnu_test
@@ -150,7 +148,7 @@ namespace __gnu_test
       typedef _Tp cont_type;
       typedef typename cont_type::value_type cont_val_type;
       typedef typename CopyableValueType<cont_val_type>::value_type val_type;
-      typedef std::list<val_type> list_type;
+      typedef __gnu_debug::list<val_type> list_type;
 
       generate_unique<val_type> gu;
 
@@ -225,7 +223,7 @@ namespace __gnu_test
       typedef _Tp cont_type;
       typedef typename cont_type::value_type cont_val_type;
       typedef typename CopyableValueType<cont_val_type>::value_type val_type;
-      typedef std::list<val_type> list_type;
+      typedef __gnu_debug::list<val_type> list_type;
 
       generate_unique<val_type> gu;
 
@@ -295,13 +293,13 @@ namespace __gnu_test
     struct InsertRangeHelper<__gnu_debug::list<_Tp1, _Tp2> >
     : InsertRangeHelperAux<__gnu_debug::list<_Tp1, _Tp2> >
     { };
+#endif
 
-# ifdef __glibcxx_inplace_vector // C++ >= 26
+#ifdef __glibcxx_inplace_vector // C++ >= 26
   template<typename _Tp, size_t _Nm>
     struct InsertRangeHelper<__gnu_debug::inplace_vector<_Tp, _Nm> >
     : InsertRangeHelperAux<__gnu_debug::inplace_vector<_Tp, _Nm> >
     { };
-# endif
 #endif
 
   template<typename _Tp>
@@ -367,7 +365,7 @@ namespace __gnu_test
       typedef _Tp cont_type;
       typedef typename cont_type::value_type cont_val_type;
       typedef typename CopyableValueType<cont_val_type>::value_type val_type;
-      typedef std::list<val_type> list_type;
+      typedef __gnu_debug::list<val_type> list_type;
 
       generate_unique<val_type> gu;
 

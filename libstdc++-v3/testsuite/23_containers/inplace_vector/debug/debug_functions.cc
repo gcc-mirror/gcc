@@ -1,14 +1,11 @@
 // { dg-do run { target c++26 } }
-// { dg-require-debug-mode "" }
 
-#include <inplace_vector>
+#include <debug/inplace_vector>
 #include <testsuite_hooks.h>
 
 void test02()
 {
-  using namespace __gnu_debug;
-
-  std::inplace_vector<int, 10> v1(3, 1);
+  __gnu_debug::inplace_vector<int, 10> v1(3, 1);
   VERIFY( !__check_singular(v1.begin()) );
   auto it = v1.begin();
   VERIFY( !__check_singular(it) );

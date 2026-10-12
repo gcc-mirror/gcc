@@ -35,10 +35,6 @@
 
 #include <debug/debug.h>
 
-namespace std _GLIBCXX_VISIBILITY(default) { namespace __debug {
-  template<typename _Tp, size_t _Nm> class inplace_vector;
-} } // namespace std::__debug
-
 #include <inplace_vector>
 
 #ifdef __glibcxx_inplace_vector // C++ >= 26
@@ -46,17 +42,15 @@ namespace std _GLIBCXX_VISIBILITY(default) { namespace __debug {
 #include <debug/safe_sequence.h>
 #include <debug/safe_iterator.h>
 
-namespace std _GLIBCXX_VISIBILITY(default)
-{
-namespace __debug
+namespace __gnu_debug
 {
   /// Class std::inplace_vector with safety/checking/debug instrumentation.
   template<typename _Tp, size_t _Nm>
     class inplace_vector
     : public __gnu_debug::_Safe_sequence<inplace_vector<_Tp, _Nm>>
-    , public _GLIBCXX_STD_C::inplace_vector<_Tp, _Nm>
+    , public std::inplace_vector<_Tp, _Nm>
     {
-      using _Base = _GLIBCXX_STD_C::inplace_vector<_Tp, _Nm>;
+      using _Base = std::inplace_vector<_Tp, _Nm>;
       using _Base_iterator = typename _Base::iterator;
       using _Base_const_iterator = typename _Base::const_iterator;
       using _Equal = __gnu_debug::_Equal_to<_Base_const_iterator>;
@@ -91,20 +85,20 @@ namespace __debug
       inplace_vector(size_type __n, const _Tp& __value)
 	: _Base(__n, __value) { }
 
-      template<__any_input_iterator _InputIterator>
+      template<std::__any_input_iterator _InputIterator>
 	constexpr
 	inplace_vector(_InputIterator __first, _InputIterator __last)
 	: _Base(__gnu_debug::__base(
 		  __glibcxx_check_valid_constructor_range(__first, __last)),
 		__gnu_debug::__base(__last)) { }
 
-      template<__detail::__container_compatible_range<_Tp> _Rg>
+      template<std::__detail::__container_compatible_range<_Tp> _Rg>
 	constexpr
-	inplace_vector(from_range_t, _Rg&& __rg)
-	  : _Base(from_range_t{}, std::forward<_Rg>(__rg)) { }
+	inplace_vector(std::from_range_t, _Rg&& __rg)
+	  : _Base(std::from_range_t{}, std::forward<_Rg>(__rg)) { }
 
       constexpr
-      inplace_vector(initializer_list<_Tp> __il)
+      inplace_vector(std::initializer_list<_Tp> __il)
       : _Base(__il) { }
 
       inplace_vector(const inplace_vector&) = default;
@@ -118,14 +112,14 @@ namespace __debug
       operator=(inplace_vector&&) = default;
 
       constexpr inplace_vector&
-      operator=(initializer_list<_Tp> __il)
+      operator=(std::initializer_list<_Tp> __il)
       {
 	_Base::operator=(__il);
 	this->_M_invalidate_all();
 	return *this;
       }
 
-      template<__any_input_iterator _InputIterator>
+      template<std::__any_input_iterator _InputIterator>
 	constexpr void
 	assign(_InputIterator __first, _InputIterator __last)
 	{
@@ -146,7 +140,7 @@ namespace __debug
 	    this->_M_invalidate_if(_Equal(__end));
 	}
 
-      template<__detail::__container_compatible_range<_Tp> _Rg>
+      template<std::__detail::__container_compatible_range<_Tp> _Rg>
 	constexpr void
 	assign_range(_Rg&& __rg)
 	{
@@ -162,7 +156,7 @@ namespace __debug
       }
 
       constexpr void
-      assign(initializer_list<_Tp> __il)
+      assign(std::initializer_list<_Tp> __il)
       {
 	_Base::assign(__il);
 	this->_M_invalidate_all();
@@ -318,7 +312,7 @@ namespace __debug
       push_back(_Tp&& __x)
       { return emplace_back(std::move(__x)); }
 
-      template<__detail::__container_compatible_range<_Tp> _Rg>
+      template<std::__detail::__container_compatible_range<_Tp> _Rg>
 	constexpr void
 	append_range(_Rg&& __rg)
 	{
@@ -338,11 +332,11 @@ namespace __debug
       }
 
       template<typename... _Args>
-	constexpr optional<_Tp&>
+	constexpr std::optional<_Tp&>
 	try_emplace_back(_Args&&... __args)
 	{
 	  auto __end = _Base::cend();
-	  optional<_Tp&> __res
+	  std::optional<_Tp&> __res
 	    = _Base::try_emplace_back(std::forward<_Args>(__args)...);
 
 	  if (__res)
@@ -351,11 +345,11 @@ namespace __debug
 	  return __res;
 	}
 
-      constexpr optional<_Tp&>
+      constexpr std::optional<_Tp&>
       try_push_back(const _Tp& __x)
       {
 	const auto __end = _Base::cend();
-	optional<_Tp&> __res = _Base::try_push_back(__x);
+	std::optional<_Tp&> __res = _Base::try_push_back(__x);
 
 	if (__res)
 	  this->_M_invalidate_if(_Equal(__end));
@@ -363,11 +357,11 @@ namespace __debug
 	return __res;
       }
 
-      constexpr optional<_Tp&>
+      constexpr std::optional<_Tp&>
       try_push_back(_Tp&& __x)
       {
 	const auto __end = _Base::cend();
-	optional<_Tp&> __res = _Base::try_push_back(std::move(__x));
+	std::optional<_Tp&> __res = _Base::try_push_back(std::move(__x));
 
 	if (__res)
 	  this->_M_invalidate_if(_Equal(__end));
@@ -436,7 +430,7 @@ namespace __debug
 	return { __res, this };
       }
 
-      template<__any_input_iterator _InputIterator>
+      template<std::__any_input_iterator _InputIterator>
 	constexpr iterator
 	insert(const_iterator __position, _InputIterator __first,
 	       _InputIterator __last)
@@ -464,7 +458,7 @@ namespace __debug
 	  return { __res, this };
 	}
 
-      template<__detail::__container_compatible_range<_Tp> _Rg>
+      template<std::__detail::__container_compatible_range<_Tp> _Rg>
 	constexpr iterator
 	insert_range(const_iterator __position, _Rg&& __rg)
 	{
@@ -478,7 +472,7 @@ namespace __debug
 	}
 
       constexpr iterator
-      insert(const_iterator __position, initializer_list<_Tp> __il)
+      insert(const_iterator __position, std::initializer_list<_Tp> __il)
       {
 	if consteval {
 	    return iterator(_Base::insert(__position.base(), __il), this);
@@ -531,7 +525,8 @@ namespace __debug
 
       constexpr void
       swap(inplace_vector& __x)
-      noexcept(is_nothrow_swappable_v<_Tp> && is_nothrow_move_constructible_v<_Tp>)
+      noexcept(std::is_nothrow_swappable_v<_Tp> &&
+	       std::is_nothrow_move_constructible_v<_Tp>)
       {
 	this->_M_invalidate_all();
 	__x._M_invalidate_all();
@@ -552,7 +547,7 @@ namespace __debug
       constexpr friend auto
       operator<=>(const inplace_vector& __x, const inplace_vector& __y)
       requires requires (const _Tp __t) {
-	{ __t < __t } -> __detail::__boolean_testable;
+	{ __t < __t } -> std::__detail::__boolean_testable;
       }
       { return __x._M_base() <=> __y._M_base(); }
 
@@ -581,9 +576,9 @@ namespace __debug
   // and empty regardless of _Tp.
   template<typename _Tp>
     class inplace_vector<_Tp, 0>
-    : public _GLIBCXX_STD_C::inplace_vector<_Tp, 0>
+    : public std::inplace_vector<_Tp, 0>
     {
-      using _Base = _GLIBCXX_STD_C::inplace_vector<_Tp, 0>;
+      using _Base = std::inplace_vector<_Tp, 0>;
 
     public:
       // types:
@@ -608,20 +603,20 @@ namespace __debug
       inplace_vector(size_type __n, const _Tp& __value)
 	: _Base(__n, __value) { }
 
-      template<__any_input_iterator _InputIterator>
+      template<std::__any_input_iterator _InputIterator>
 	constexpr
 	inplace_vector(_InputIterator __first, _InputIterator __last)
 	: _Base(__gnu_debug::__base(
 		  __glibcxx_check_valid_constructor_range(__first, __last)),
 		__gnu_debug::__base(__last)) { }
 
-      template <__detail::__container_compatible_range<_Tp> _Rg>
+      template <std::__detail::__container_compatible_range<_Tp> _Rg>
 	constexpr
-	inplace_vector(from_range_t, _Rg&& __rg)
-	  : _Base(from_range_t{}, std::forward<_Rg>(__rg)) { }
+	inplace_vector(std::from_range_t, _Rg&& __rg)
+	  : _Base(std::from_range_t{}, std::forward<_Rg>(__rg)) { }
 
       constexpr
-      inplace_vector(initializer_list<_Tp> __il)
+      inplace_vector(std::initializer_list<_Tp> __il)
 	: _Base(__il) { }
 
       inplace_vector(const inplace_vector&) = default;
@@ -637,7 +632,7 @@ namespace __debug
       operator=(inplace_vector&&) = default;
 
       constexpr inplace_vector&
-      operator=(initializer_list<_Tp> __il)
+      operator=(std::initializer_list<_Tp> __il)
       {
 	_Base::operator=(__il);
 	return *this;
@@ -648,13 +643,15 @@ namespace __debug
       noexcept
       { }
     };
-} // namespace __debug
+} // namespace __gnu_debug
 
+namespace std _GLIBCXX_VISIBILITY(default)
+{
 _GLIBCXX_BEGIN_NAMESPACE_VERSION
 
   template<typename _Tp, size_t _Nm, typename _Predicate>
     constexpr size_t
-    erase_if(__debug::inplace_vector<_Tp, _Nm>& __cont, _Predicate __pred)
+    erase_if(__gnu_debug::inplace_vector<_Tp, _Nm>& __cont, _Predicate __pred)
     {
       if constexpr (_Nm != 0)
 	{
@@ -667,7 +664,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 
   template<typename _Tp, size_t _Nm, typename _Up = _Tp>
     constexpr size_t
-    erase(__debug::inplace_vector<_Tp, _Nm>& __cont, const _Up& __value)
+    erase(__gnu_debug::inplace_vector<_Tp, _Nm>& __cont, const _Up& __value)
     { return std::erase_if(__cont, __gnu_cxx::__ops::__equal_to(__value)); }
 
 _GLIBCXX_END_NAMESPACE_VERSION
