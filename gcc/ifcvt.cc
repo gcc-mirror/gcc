@@ -4124,8 +4124,10 @@ noce_finish_if_conversion (noce_if_info *if_info)
    IF_INFO contains the useful information about the block structure and
    jump instructions.  For an IF-THEN-ELSE-JOIN, first evaluate the else
    arm's sets into temporaries and retain their final values for the
-   conditional moves.  Return true if the replacement is valid and profitable
-   and its CFG changes have been committed, otherwise return false.  */
+   conditional moves.  If either arm sets a condition code or contains a
+   conditional select, also evaluate the then arm's sets into temporaries
+   first.  Return true if the replacement is valid and profitable and its
+   CFG changes have been committed, otherwise return false.  */
 
 static bool
 noce_convert_multiple_sets (noce_if_info *if_info)
@@ -4303,11 +4305,132 @@ noce_seq_clobbers_cc_cmp_p (rtx_insn *seq, rtx cc_cmp, rtx rev_cc_cmp)
   return false;
 }
 
+/* Return true if BB needs its computations emitted before the outer
+   conditional moves, to preserve comparisons used within the block.  */
+
+static bool
+noce_multiple_sets_precompute_p (basic_block bb)
+{
+  rtx_insn *insn;
+  FOR_BB_INSNS (bb, insn)
+    if (active_insn_p (insn))
+      {
+	/* bb_ok_for_noce_convert_multiple_sets only accepts single sets.  */
+	rtx set = single_set (insn);
+	gcc_checking_assert (set);
+
+	if (GET_MODE_CLASS (GET_MODE (SET_DEST (set))) == MODE_CC
+	    || GET_CODE (SET_SRC (set)) == IF_THEN_ELSE)
+	  return true;
+      }
+  return false;
+}
+
+/* Emit the sets of BB ahead of the conditional moves and record in
+   INSN_INFO the register that holds each value.  DESTS holds the pseudo
+   registers that either arm sets, which include all registers that the
+   conditional moves assign.  If COPY_SETS, copy each set in order, so that
+   condition-code definitions stay ahead of their users, and use a source
+   pseudo outside DESTS in place of a copy.  Otherwise expand each value
+   into a new pseudo.  Return false if the instructions emitted so far
+   change a hard register that is live on entry to BB, or if COPY_SETS and
+   a set in BB is part of a PARALLEL.  */
+
+static bool
+noce_emit_multiple_sets (basic_block bb,
+			 auto_delete_vec<noce_multiple_sets_info> &insn_info,
+			 const_bitmap dests, bool copy_sets)
+{
+  int count = 0;
+  HARD_REG_SET modified;
+  CLEAR_HARD_REG_SET (modified);
+  for (rtx_insn *insn = get_insns (); insn; insn = NEXT_INSN (insn))
+    note_stores (insn, record_hard_reg_sets, &modified);
+
+  hard_reg_set_iterator hrsi;
+  unsigned regno;
+  EXECUTE_IF_SET_IN_HARD_REG_SET (modified, 0, regno, hrsi)
+    if (bitmap_bit_p (df_get_live_in (bb), regno))
+      return false;
+
+  rtx_insn *insn;
+  FOR_BB_INSNS (bb, insn)
+    {
+      if (!active_insn_p (insn))
+	continue;
+
+      /* bb_ok_for_noce_convert_multiple_sets only accepts single sets.  */
+      rtx set = single_set (insn);
+      gcc_checking_assert (set);
+
+      rtx target = SET_DEST (set);
+      rtx value = copy_rtx (SET_SRC (set));
+      bool cc_p = GET_MODE_CLASS (GET_MODE (target)) == MODE_CC;
+      /* The rewiring below replaces the destinations of BB one at a time,
+	 so no temporary may be one of them.  */
+      gcc_checking_assert (cc_p
+			   ? HARD_REGISTER_P (target)
+			   : bitmap_bit_p (dests, REGNO (target)));
+
+      if (cc_p)
+	{
+	  auto_bitmap seen;
+	  for (int i = count - 1; i >= 0; --i)
+	    if (bitmap_set_bit (seen, REGNO (insn_info[i]->target)))
+	      value = simplify_replace_rtx (value, insn_info[i]->target,
+					    insn_info[i]->temporary);
+	}
+      else
+	{
+	  int i, ii;
+	  FOR_EACH_VEC_ELT (insn_info[count]->rewired_src, i, ii)
+	    value = simplify_replace_rtx (value, insn_info[ii]->target,
+					  insn_info[ii]->temporary);
+	}
+
+      /* Copying only the SET would drop the rest of a PARALLEL.  */
+      if (copy_sets && GET_CODE (PATTERN (insn)) != SET)
+	return false;
+
+      /* A value that no arm and no conditional move changes needs no
+	 copy.  */
+      if (copy_sets && !cc_p && REG_P (value) && !HARD_REGISTER_P (value)
+	  && !bitmap_bit_p (dests, REGNO (value)))
+	{
+	  insn_info[count++]->temporary = value;
+	  continue;
+	}
+
+      rtx temporary;
+      location_t saved_location = curr_insn_location ();
+      set_curr_insn_location (insn->location ());
+      if (copy_sets)
+	{
+	  temporary = cc_p ? target : gen_reg_rtx (GET_MODE (target));
+	  emit_insn (gen_rtx_SET (temporary, value));
+	}
+      else
+	temporary = copy_to_mode_reg (GET_MODE (target), value);
+      set_curr_insn_location (saved_location);
+      if (!cc_p)
+	{
+	  gcc_checking_assert (rtx_equal_p (target, insn_info[count]->target));
+	  insn_info[count++]->temporary = temporary;
+	}
+    }
+  return true;
+}
+
 /* Try to emit the multiple-set conversion described by IF_INFO, selecting on
    the already decoded jump condition COND.  INSN_INFO holds THEN_COUNT
    then-arm entries followed by entries for the else-only definitions recorded
    in ELSE_ONLY_INDICES.  For a diamond, evaluate ELSE_INSN_INFO first and
-   retain its final values for the conditional moves.
+   retain its final values for the conditional moves.  If either arm sets a
+   condition code or contains a conditional select, also evaluate the then
+   arm first, and if that changes the condition code that the jump tests,
+   emit the comparison at IF_INFO->cond_earliest again when it cannot trap
+   and its inputs are unchanged.  Whenever the condition code changes and
+   is not restored this way, compare COND for each move.
 
    LAST_NEEDS_COMPARISON is -1 on the first attempt.  Record in it the last set
    that needs a temporary to preserve the comparison, then use that boundary
@@ -4338,67 +4461,83 @@ noce_convert_multiple_sets_1 (noce_if_info *if_info, rtx cond,
   bool second_try = *last_needs_comparison != -1;
   *use_cond_earliest = false;
 
-  /* For an IF-THEN-ELSE-JOIN, emit the else block's computations first into
-     fresh temporaries.  This leaves the incoming register values available to
-     the then arm.  The conditional moves below select the then or else
-     values.  */
-  if (if_info->else_bb)
+  bool then_copy = noce_multiple_sets_precompute_p (if_info->then_bb);
+  bool else_copy = (if_info->else_bb
+		    && noce_multiple_sets_precompute_p (if_info->else_bb));
+  bool precompute = then_copy || else_copy;
+  bool recreated_comparison = false;
+  if (if_info->else_bb || precompute)
     {
-      int else_count = 0;
-      rtx_insn *before_else = get_last_insn ();
-      location_t saved_location = curr_insn_location ();
-      rtx_insn *else_insn;
-      FOR_BB_INSNS (if_info->else_bb, else_insn)
+      auto_bitmap dests;
+      for (const noce_multiple_sets_info *info : insn_info)
+	bitmap_set_bit (dests, REGNO (info->target));
+      for (const noce_multiple_sets_info *info : else_insn_info)
+	bitmap_set_bit (dests, REGNO (info->target));
+
+      if ((if_info->else_bb
+	   && !noce_emit_multiple_sets (if_info->else_bb, else_insn_info,
+					dests, else_copy))
+	  || (precompute
+	      && !noce_emit_multiple_sets (if_info->then_bb, insn_info,
+					   dests, then_copy)))
 	{
-	  if (!active_insn_p (else_insn))
-	    continue;
-
-	  noce_multiple_sets_info *info = else_insn_info[else_count];
-	  rtx set = single_set (else_insn);
-	  gcc_checking_assert (set && REG_P (SET_DEST (set))
-			       && !HARD_REGISTER_P (SET_DEST (set)));
-
-	  rtx target = SET_DEST (set);
-	  rtx value = copy_rtx (SET_SRC (set));
-	  int i, ii;
-	  FOR_EACH_VEC_ELT (info->rewired_src, i, ii)
-	    value = simplify_replace_rtx (value,
-					  else_insn_info[ii]->target,
-					  else_insn_info[ii]->temporary);
-
-	  set_curr_insn_location (else_insn->location ());
-	  rtx temporary = copy_to_mode_reg (GET_MODE (target), value);
-
-	  info->temporary = temporary;
-	  else_count++;
+	  end_sequence ();
+	  return false;
 	}
 
-      set_curr_insn_location (saved_location);
-
-      gcc_checking_assert (else_count == (int) else_insn_info.length ());
-
-      /* These insns run ahead of the conditional moves.  If they change a
-	 register the comparison reads we cannot reuse it, so bail.  If they
-	 only clobber the condition code, drop the shared compare so that every
-	 move re-materializes its own.  */
-
-      rtx_insn *first_else
-	= before_else ? NEXT_INSN (before_else) : get_insns ();
-      for (rtx_insn *ei = first_else; ei; ei = NEXT_INSN (ei))
+      /* If these instructions change CC, emit the outer comparison again
+	 after them, provided that it is a single comparison that cannot trap
+	 and that its inputs are unchanged.  Only do this when they include
+	 the then arm.  Otherwise the conditional moves compute the then
+	 values and can change CC again.  */
+      bool clobbered_cc = false;
+      rtx compare = PATTERN (if_info->cond_earliest);
+      bool can_recreate = (precompute
+			   && cc_cmp
+			   && GET_CODE (compare) == SET
+			   && GET_CODE (SET_SRC (compare)) == COMPARE
+			   && noce_operand_ok (SET_SRC (compare))
+			   && reg_overlap_mentioned_p (SET_DEST (compare),
+						       cc_cmp));
+      for (rtx_insn *insn = get_insns (); insn; insn = NEXT_INSN (insn))
 	{
-	  if (modified_in_p (cond, ei))
+	  if (modified_in_p (cond, insn))
 	    {
 	      end_sequence ();
 	      return false;
 	    }
+	  if (can_recreate && modified_in_p (SET_SRC (compare), insn))
+	    can_recreate = false;
 	  if (cc_cmp
-	      && (modified_in_p (cc_cmp, ei)
-		  || (rev_cc_cmp && modified_in_p (rev_cc_cmp, ei))))
+	      && (modified_in_p (cc_cmp, insn)
+		  || (rev_cc_cmp && modified_in_p (rev_cc_cmp, insn))))
+	    clobbered_cc = true;
+	}
+      if (clobbered_cc)
+	{
+	  if (can_recreate)
+	    {
+	      rtx_insn *copy = emit_insn (copy_rtx (compare));
+	      copy->set_location (if_info->cond_earliest->location ());
+	      recreated_comparison = true;
+	    }
+	  else
 	    {
 	      cc_cmp = NULL_RTX;
 	      rev_cc_cmp = NULL_RTX;
 	    }
 	}
+    }
+
+  /* Record the last set of each register in the then arm.  */
+  auto_sbitmap last_set (then_count);
+  bitmap_clear (last_set);
+  if (precompute)
+    {
+      auto_bitmap seen;
+      for (int i = then_count - 1; i >= 0; --i)
+	if (bitmap_set_bit (seen, REGNO (insn_info[i]->target)))
+	  bitmap_set_bit (last_set, i);
     }
 
   for (count = 0; count < (int) insn_info.length (); ++count)
@@ -4413,14 +4552,31 @@ noce_convert_multiple_sets_1 (noce_if_info *if_info, rtx cond,
       rtx new_val;
       rtx old_val;
 
+      /* With the then arm evaluated above, a set needs a conditional move
+	 only if it is the last set of a register that is live after the
+	 block.  */
+      if (precompute
+	  && (unsigned) count < then_count
+	  && (!info->need_cmov || !bitmap_bit_p (last_set, count)))
+	{
+	  info->temporary = target;
+	  continue;
+	}
+
       if ((unsigned) count < then_count)
 	{
-	  new_val = SET_SRC (set);
-
-	  int i, ii;
-	  FOR_EACH_VEC_ELT (info->rewired_src, i, ii)
-	    new_val = simplify_replace_rtx (new_val, insn_info[ii]->target,
-					    insn_info[ii]->temporary);
+	  /* INFO still holds the value of the then arm computed above.  Only
+	     the end of this iteration overwrites it.  */
+	  if (precompute)
+	    new_val = info->temporary;
+	  else
+	    {
+	      new_val = SET_SRC (set);
+	      int i, ii;
+	      FOR_EACH_VEC_ELT (info->rewired_src, i, ii)
+		new_val = simplify_replace_rtx (new_val, insn_info[ii]->target,
+						insn_info[ii]->temporary);
+	    }
 
 	  old_val = target;
 
@@ -4593,7 +4749,8 @@ noce_convert_multiple_sets_1 (noce_if_info *if_info, rtx cond,
 	  temp_dest = temp_dest2;
 	  if (!second_try && read_comparison)
 	    *last_needs_comparison = count;
-	  *use_cond_earliest = true;
+	  if (!recreated_comparison)
+	    *use_cond_earliest = true;
 	}
       else
 	{
@@ -4640,9 +4797,10 @@ noce_convert_multiple_sets_1 (noce_if_info *if_info, rtx cond,
   return true;
 }
 
-/* Fill INSN_INFO with one entry per active insn in BB.  Find local swap-style
-   idioms and mark the first insn (1) that is only a temporary as not needing
-   a conditional move, as it is going to be dead afterwards anyway.
+/* Fill INSN_INFO with one entry per pseudo-register definition in BB.
+   Find local swap-style idioms and mark the first insn (1) that is only a
+   temporary as not needing a conditional move, since its value is dead
+   after the block.
 
      (1) int tmp = a;
 	 a = b;
@@ -4687,15 +4845,17 @@ init_noce_multiple_sets_info (basic_block bb,
       if (!active_insn_p (insn))
 	continue;
 
-      noce_multiple_sets_info *info = new noce_multiple_sets_info;
-      info->temporary = NULL_RTX;
-      insn_info.safe_push (info);
-
       rtx set = single_set (insn);
       gcc_checking_assert (set);
 
       rtx src = SET_SRC (set);
       rtx dest = SET_DEST (set);
+      if (GET_MODE_CLASS (GET_MODE (dest)) == MODE_CC)
+	continue;
+
+      noce_multiple_sets_info *info = new noce_multiple_sets_info;
+      info->temporary = NULL_RTX;
+      insn_info.safe_push (info);
 
       gcc_checking_assert (REG_P (dest) && !HARD_REGISTER_P (dest));
       info->target = dest;
@@ -4719,9 +4879,12 @@ init_noce_multiple_sets_info (basic_block bb,
 
 /* Return true iff basic block TEST_BB is suitable for conversion to a
    series of conditional moves.  Unless REQUIRE_MULTIPLE is false, also check
-   that we have more than one set (other routines can handle a single set
-   better than we would).  A diamond arm may have a single set.
-   Require no more than PARAM_MAX_RTL_IF_CONVERSION_INSNS sets.  While going
+   that we have more than one set, counting condition-code sets (other
+   routines can handle a single set better than we would, but they reject a
+   block that sets the condition codes).  A diamond arm may have a single set.
+   Require a set that is not a condition-code set and no more than
+   PARAM_MAX_RTL_IF_CONVERSION_INSNS sets, and accept condition-code sets and
+   conditional selects only if TEST_BB is optimized for speed.  While going
    through the insns, store the sum of their potential costs in COST.  On
    success, if LIVE_OUT_DESTS is nonnull, record the distinct pseudo
    destinations that are live out of
@@ -4745,9 +4908,8 @@ bb_ok_for_noce_convert_multiple_sets (basic_block test_bb, unsigned *cost,
     bitmap_clear (live_out_dests);
   if (has_non_simple_src)
     *has_non_simple_src = false;
-  bitmap bb_live_out = NULL;
-  if (live_out_dests)
-    bb_live_out = df_get_live_out (test_bb);
+  bitmap bb_live_out = df_get_live_out (test_bb);
+  unsigned outputs = 0;
 
   FOR_BB_INSNS (test_bb, insn)
     {
@@ -4766,26 +4928,47 @@ bb_ok_for_noce_convert_multiple_sets (basic_block test_bb, unsigned *cost,
       if (has_non_simple_src && !noce_simple_cmove_operand_p (src))
 	*has_non_simple_src = true;
 
-      /* Dependency rewiring is keyed by register number, so restrict
-	 destinations to pseudos.  Hard-register definitions can overlap
-	 without having the same mode.  Do not handle anything involving
-	 memory loads/stores since it might violate data-race-freedom
-	 guarantees.  Make sure we can force SRC to a register as that may
-	 be needed in try_emit_cmove_seq.  */
-      if (!REG_P (dest) || HARD_REGISTER_P (dest)
-	  || contains_mem_rtx_p (src)
-	  || !noce_can_force_operand (src))
+      bool cc_p = REG_P (dest) && GET_MODE_CLASS (GET_MODE (dest)) == MODE_CC;
+      bool select_p = GET_CODE (src) == IF_THEN_ELSE;
+
+      /* An arm with either of these is evaluated in full before the
+	 conditional moves.  That keeps every instruction of the arm and adds
+	 a conditional move for each output, so it cannot make the code
+	 smaller.  Only do it when optimizing for speed.  */
+      if ((cc_p || select_p) && !speed_p)
 	return false;
+
+      /* Dependency rewiring is keyed by register number, so restrict
+	 destinations to pseudos, apart from hard condition-code registers,
+	 which are copied without renaming.  Do not handle anything involving
+	 memory loads/stores since it might violate data-race-freedom
+	 guarantees.  Copy condition-code sets and conditional selects as they
+	 are.  Make sure we can force any other SRC to a register as that may
+	 be needed in try_emit_cmove_seq.  */
+      if (!REG_P (dest) || (HARD_REGISTER_P (dest) && !cc_p)
+	  || (cc_p && !HARD_REGISTER_P (dest))
+	  || contains_mem_rtx_p (src)
+	  || ((cc_p || select_p) && GET_CODE (PATTERN (insn)) != SET)
+	  || (!cc_p && !select_p && !noce_can_force_operand (src)))
+	return false;
+
+      if (cc_p)
+	for (unsigned regno = REGNO (dest); regno < END_REGNO (dest); ++regno)
+	  if (bitmap_bit_p (bb_live_out, regno))
+	    return false;
 
       /* Destination and source must be appropriate.  */
       if (!noce_operand_ok (dest) || !noce_operand_ok (src))
 	return false;
 
       /* We must be able to conditionally move in this mode.  */
-      if (!can_conditionally_move_p (GET_MODE (dest)))
+      if (!cc_p && !can_conditionally_move_p (GET_MODE (dest)))
 	return false;
 
-      if (bb_live_out && bitmap_bit_p (bb_live_out, REGNO (dest)))
+      if (!cc_p)
+	outputs++;
+      if (live_out_dests && !cc_p
+	  && bitmap_bit_p (bb_live_out, REGNO (dest)))
 	bitmap_set_bit (live_out_dests, REGNO (dest));
 
       potential_cost += insn_cost (insn, speed_p);
@@ -4797,12 +4980,13 @@ bb_ok_for_noce_convert_multiple_sets (basic_block test_bb, unsigned *cost,
 
   /* If we would only put out one conditional move, the other strategies
      this pass tries are better optimized and will be more appropriate, so
-     require more than one set unless REQUIRE_MULTIPLE is false.  A diamond
-     arm may have one set.
+     require more than one set unless REQUIRE_MULTIPLE is false.  Those
+     strategies reject an arm that sets a condition code, so such sets count
+     here.  A diamond arm may have one set.
      Some targets want to strictly limit the number of conditional moves
      that are emitted, they set this through PARAM, we need to respect
      that.  */
-  bool ok = count >= (require_multiple ? 2u : 1u) && count <= param;
+  bool ok = outputs && count >= (require_multiple ? 2u : 1u) && count <= param;
   if (ok && insn_count)
     *insn_count = count;
   return ok;
