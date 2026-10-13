@@ -2836,6 +2836,35 @@ expr_with_var_bounded_array_refs_p (tree expr)
   return false;
 }
 
+/* Return true if loading a value of MODE into a register and storing it back
+   preserves all bits of its precision.  Unlike mode_can_transfer_bits, do not
+   consider padding bits outside of the precision, such as those of XFmode,
+   which are not part of the value.  */
+
+static bool
+mode_preserves_value_bits_p (machine_mode mode)
+{
+  if (mode == BLKmode || !targetm.mode_can_transfer_bits)
+    return true;
+  return targetm.mode_can_transfer_bits (mode);
+}
+
+/* Return true if the data of scalar ACCESS, a child of PARENT, may both come
+   from an aggregate copy or from outside of the function and be copied out as
+   a part of an aggregate, so that its bit pattern rather than only its value
+   has to be preserved by a replacement.  All accesses in the group of ACCESS
+   have compatible types if the mode of its type cannot transfer bits (see
+   sort_and_splice_var_accesses), so copies of aggregates are only visible in
+   the flags of PARENT which have been inherited from all its ancestors.  */
+
+static bool
+access_bits_copied_through_p (struct access *access, struct access *parent)
+{
+  if (!parent || !parent->grp_read)
+    return false;
+  return parent->grp_write || comes_initialized_p (access->base);
+}
+
 /* Analyze the subtree of accesses rooted in ROOT, scheduling replacements when
    both seeming beneficial and when ALLOW_REPLACEMENTS allows it.  If TOTALLY
    is set, we are totally scalarizing the aggregate.  Also set all sorts of
@@ -2928,6 +2957,33 @@ analyze_access_subtree (struct access *root, struct access *parent,
 	covered_to = limit;
     }
 
+  /* Data copied in between aggregates must not be held in a replacement
+     whose mode cannot transfer all bits.  Use a bitwise type of the same size
+     for the replacement instead.  Direct scalar accesses then either
+     view-convert the replacement or store it to or load it from the
+     aggregate, which preserves the semantics of the original loads and
+     stores.  If there is no suitable bitwise type, do not create a
+     replacement.  */
+  tree bitwise_type = NULL_TREE;
+  if (allow_replacements && scalar && !root->first_child
+      && !mode_preserves_value_bits_p (TYPE_MODE (root->type))
+      && access_bits_copied_through_p (root, parent))
+    {
+      bitwise_type = bitwise_type_for_mode (TYPE_MODE (root->type));
+      if (!bitwise_type)
+	{
+	  if (dump_file && (dump_flags & TDF_DETAILS))
+	    {
+	      fprintf (dump_file, "Not creating a replacement for ");
+	      print_generic_expr (dump_file, root->base);
+	      fprintf (dump_file, " offset: %u, size: %u because data would be "
+		       "held in a mode which is not guaranteed to preserve all "
+		       "bits.\n", (unsigned) root->offset, (unsigned) root->size);
+	    }
+	  allow_replacements = false;
+	}
+    }
+
   if (allow_replacements && scalar && !root->first_child
       && (totally || !root->grp_total_scalarization)
       && (totally
@@ -2935,10 +2991,26 @@ analyze_access_subtree (struct access *root, struct access *parent,
 	  || ((root->grp_scalar_read || root->grp_assignment_read)
 	      && (root->grp_scalar_write || root->grp_assignment_write))))
     {
+      if (bitwise_type)
+	{
+	  root->type = bitwise_type;
+	  root->expr = build_ref_for_offset (UNKNOWN_LOCATION, root->base,
+					     root->offset, root->reverse,
+					     root->type, NULL, false);
+
+	  if (dump_file && (dump_flags & TDF_DETAILS))
+	    {
+	      fprintf (dump_file, "Changing the type of a replacement for ");
+	      print_generic_expr (dump_file, root->base);
+	      fprintf (dump_file, " offset: %u, size: %u ",
+		       (unsigned) root->offset, (unsigned) root->size);
+	      fprintf (dump_file, " to a bitwise type.\n");
+	    }
+	}
       /* Always create access replacements that cover the whole access.
          For integral types this means the precision has to match.
 	 Avoid assumptions based on the integral type kind, too.  */
-      if (INTEGRAL_TYPE_P (root->type)
+      else if (INTEGRAL_TYPE_P (root->type)
 	  && ((TREE_CODE (root->type) != INTEGER_TYPE
 	       && TREE_CODE (root->type) != BITINT_TYPE)
 	      || TYPE_PRECISION (root->type) != root->size)
