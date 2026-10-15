@@ -2989,6 +2989,32 @@ compcode_to_comparison (enum comparison_code code)
     }
 }
 
+/* Return the value of A CODE B, where CODE is LT_EXPR, LE_EXPR, EQ_EXPR,
+   NE_EXPR, GE_EXPR or GT_EXPR, and CMP is negative, zero or positive if A
+   is less than, equal to or greater than B.  */
+
+bool
+comparison_result_p (tree_code code, int cmp)
+{
+  switch (code)
+    {
+    case LT_EXPR:
+      return cmp < 0;
+    case LE_EXPR:
+      return cmp <= 0;
+    case EQ_EXPR:
+      return cmp == 0;
+    case NE_EXPR:
+      return cmp != 0;
+    case GE_EXPR:
+      return cmp >= 0;
+    case GT_EXPR:
+      return cmp > 0;
+    default:
+      gcc_unreachable ();
+    }
+}
+
 /* Return true if COND1 tests the opposite condition of COND2.  */
 
 bool

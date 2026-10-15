@@ -152,6 +152,7 @@ extern tree constant_boolean_node (bool, tree);
 
 extern bool tree_swap_operands_p (const_tree, const_tree);
 extern enum tree_code swap_tree_comparison (enum tree_code);
+extern bool comparison_result_p (tree_code, int);
 
 extern bool ptr_difference_const (tree, tree, poly_int64 *);
 extern enum tree_code invert_tree_comparison (enum tree_code, bool);

@@ -9956,54 +9956,37 @@ x == ~x is impossible, so le/ge behave like lt/gt. */
  (lt:c @0 (convert (ne tree_expr_nonnegative_p@0 integer_zerop)))
  { constant_boolean_node (false, type); })
 
-/* x != (typeof x)(x == CST) -> CST == 0 ? 1 : (CST == 1 ? (x!=0&&x!=1) : x != 0) */
-/* x != (typeof x)(x != CST) -> CST == 1 ? 1 : (CST == 0 ? (x!=0&&x!=1) : x != 1) */
-/* x == (typeof x)(x == CST) -> CST == 0 ? 0 : (CST == 1 ? (x==0||x==1) : x == 0) */
-/* x == (typeof x)(x != CST) -> CST == 1 ? 0 : (CST == 0 ? (x==0||x==1) : x == 1) */
-/* For a signed one-bit x, (typeof x) true is -1, so -1 takes the place
-   of 1 above.  */
+/* (typeof x)(x CMP CST) is 0 or 1, so x can only be equal to it if x is
+   0 or 1.  With C0 = (0 CMP CST) and C1 = (1 CMP CST):
+   x == (typeof x)(x CMP CST) -> C0 ? (C1 ? x == 1 : 0)
+				    : (C1 ? (unsigned) x <= 1 : x == 0)
+   and x != (typeof x)(x CMP CST) is the inverse.  For a signed one-bit x,
+   (typeof x) true is -1, so -1 takes the place of 1.  */
 (for outer (ne eq)
- (for inner (ne eq)
+ (for inner (simple_comparison)
   (simplify
    (outer:c @0 (convert (inner @0 INTEGER_CST@1)))
    (with {
-     bool cst1;
-     if (TYPE_UNSIGNED (TREE_TYPE (@0))
-	 || TYPE_PRECISION (TREE_TYPE (@0)) > 1)
-       cst1 = integer_onep (@1);
+     tree itype = TREE_TYPE (@0);
+     /* -compare_tree_int (@1, V) compares V with CST.  */
+     bool c0 = comparison_result_p (inner, -compare_tree_int (@1, 0));
+     bool c1;
+     if (TYPE_UNSIGNED (itype) || TYPE_PRECISION (itype) > 1)
+       c1 = comparison_result_p (inner, -compare_tree_int (@1, 1));
      else
-       cst1 = integer_minus_onep (@1);
-     bool cst0 = integer_zerop (@1);
-     bool innereq = inner == EQ_EXPR;
+       /* CST is 0 or -1.  */
+       c1 = comparison_result_p (inner, integer_zerop (@1) ? -1 : 0);
      bool outereq = outer == EQ_EXPR;
     }
     (switch
-     (if (innereq ? cst0 : cst1)
+     (if (c0 && !c1)
       { constant_boolean_node (!outereq, type); })
-     (if (innereq ? cst1 : cst0)
-      (with {
-        tree utype = unsigned_type_for (TREE_TYPE (@0));
-        tree ucst1 = build_one_cst (utype);
-       }
-       (if (!outereq)
-        (gt (convert:utype @0) { ucst1; })
-        (le (convert:utype @0) { ucst1; })
-       )
-      )
-     )
-     (with {
-       tree value = build_int_cst (TREE_TYPE (@0), !innereq);
-      }
-      (if (outereq)
-       (eq @0 { value; })
-       (ne @0 { value; })
-      )
-     )
-    )
-   )
-  )
- )
-)
+     (if (!c0 && c1)
+      (with { tree utype = unsigned_type_for (itype); }
+       (if (outereq)
+	(le (convert:utype @0) { build_one_cst (utype); })
+	(gt (convert:utype @0) { build_one_cst (utype); }))))
+     (outer @0 { build_int_cst (itype, c0); }))))))
 
 (for cmp (unordered ordered unlt unle ungt unge uneq ltgt)
  /* If the second operand is NaN, the result is constant.  */
