@@ -9960,12 +9960,19 @@ x == ~x is impossible, so le/ge behave like lt/gt. */
 /* x != (typeof x)(x != CST) -> CST == 1 ? 1 : (CST == 0 ? (x!=0&&x!=1) : x != 1) */
 /* x == (typeof x)(x == CST) -> CST == 0 ? 0 : (CST == 1 ? (x==0||x==1) : x == 0) */
 /* x == (typeof x)(x != CST) -> CST == 1 ? 0 : (CST == 0 ? (x==0||x==1) : x == 1) */
+/* For a signed one-bit x, (typeof x) true is -1, so -1 takes the place
+   of 1 above.  */
 (for outer (ne eq)
  (for inner (ne eq)
   (simplify
    (outer:c @0 (convert (inner @0 INTEGER_CST@1)))
    (with {
-     bool cst1 = integer_onep (@1);
+     bool cst1;
+     if (TYPE_UNSIGNED (TREE_TYPE (@0))
+	 || TYPE_PRECISION (TREE_TYPE (@0)) > 1)
+       cst1 = integer_onep (@1);
+     else
+       cst1 = integer_minus_onep (@1);
      bool cst0 = integer_zerop (@1);
      bool innereq = inner == EQ_EXPR;
      bool outereq = outer == EQ_EXPR;
