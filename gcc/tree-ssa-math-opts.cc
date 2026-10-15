@@ -4180,6 +4180,11 @@ match_saturation_add (gimple_stmt_iterator *gsi, gphi *phi)
       && !gimple_signed_integer_sat_add (phi_result, ops, NULL))
     return false;
 
+  /* .SAT_ADD saturates in the type of its first operand, which must be the
+     type of the result.  */
+  gcc_checking_assert (types_compatible_p (TREE_TYPE (phi_result),
+					   TREE_TYPE (ops[0])));
+
   if (!TYPE_UNSIGNED (TREE_TYPE (ops[0])) && TREE_CODE (ops[1]) == INTEGER_CST)
     ops[1] = fold_convert (TREE_TYPE (ops[0]), ops[1]);
 
