@@ -30745,7 +30745,8 @@ arm_builtin_support_vector_misalignment (machine_mode mode,
 					 bool is_packed,
 					 bool is_gather_scatter)
 {
-  if (TARGET_NEON && !BYTES_BIG_ENDIAN && unaligned_access)
+  if (TARGET_NEON && !BYTES_BIG_ENDIAN && unaligned_access
+      && VECTOR_MODE_P (mode))
     {
       HOST_WIDE_INT align = GET_MODE_UNIT_SIZE (mode);
 
