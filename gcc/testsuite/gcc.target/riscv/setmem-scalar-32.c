@@ -1,5 +1,5 @@
 /* { dg-do compile } */
-/* { dg-options "-march=rv32gc -mabi=ilp32d -mtune=generic-ooo -mstringop-strategy=scalar" } */
+/* { dg-options "-march=rv32gc -mabi=ilp32d -mtune=generic-ooo -mno-strict-align -mstringop-strategy=scalar" } */
 /* { dg-skip-if "" { *-*-* } { "-O0" "-Os" "-Oz" "-Og" "-flto" } } */
 
 #define SET_VAR(N)				\

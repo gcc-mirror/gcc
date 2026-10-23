@@ -1,5 +1,5 @@
 /* { dg-do compile } */
-/* { dg-options "-mtune=thead-c906" } */
+/* { dg-options "-mcpu=thead-c906" } */
 
 int main() {
 

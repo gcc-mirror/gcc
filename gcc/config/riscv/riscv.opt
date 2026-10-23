@@ -141,7 +141,7 @@ Target RejectNegative
 Force Zilsd/Zclsd memory accesses to be 8-byte aligned.
 
 mvector-strict-align
-Target Save Var(rvv_vector_strict_align) Init(1)
+Target Save Var(rvv_vector_strict_align) Init(-1)
 Do not create element-misaligned vector memory accesses.
 
 mfix-sifive-mal-9174

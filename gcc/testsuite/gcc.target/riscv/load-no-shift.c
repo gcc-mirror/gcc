@@ -1,5 +1,5 @@
 /* { dg-do compile } */
-/* { dg-options "-O2 -mtune=generic-ooo" } */
+/* { dg-options "-O2 -mtune=generic-ooo -mno-strict-align" } */
 /* { dg-skip-if "" { *-*-* } { "-O0" } } */
 
 /* Only a narrow field of the loaded word is stored, so a load of the store's

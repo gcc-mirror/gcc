@@ -1480,6 +1480,34 @@ riscv_resolve_errata (const T *opts)
   return errata;
 }
 
+/* Return true if the processor named by -mcpu=CPU_STRING supports
+   unaligned scalar memory accesses.  CPU_STRING may be NULL.  */
+
+static bool
+riscv_scalar_unaligned_access_allowed_p (const char *cpu_string)
+{
+  const riscv_tune_info *cpu
+    = cpu_string ? riscv_parse_tune (cpu_string, true) : nullptr;
+  return cpu && !cpu->tune_param->slow_unaligned_access;
+}
+
+/* Return true if unaligned vector memory accesses may be generated.
+   VECTOR_STRICT_ALIGN is the -m[no-]vector-strict-align setting, -1 if
+   unspecified, in which case it is up to -mcpu=CPU_STRING.  CPU_STRING
+   may be NULL.  */
+
+static bool
+riscv_vector_unaligned_access_allowed_p (int vector_strict_align,
+					 const char *cpu_string)
+{
+  if (vector_strict_align != -1)
+    return vector_strict_align == 0;
+
+  const riscv_tune_info *cpu
+    = cpu_string ? riscv_parse_tune (cpu_string, true) : nullptr;
+  return cpu && cpu->tune_param->vector_unaligned_access;
+}
+
 /* Helper function for riscv_build_integer; arguments are as for
    riscv_build_integer.  */
 
@@ -10035,8 +10063,12 @@ riscv_can_inline_p (tree caller, tree callee)
       != callee_opts->x_riscv_stack_protector_guard_offset)
     return false;
 
-  if (caller_opts->x_rvv_vector_strict_align
-      != callee_opts->x_rvv_vector_strict_align)
+  if (riscv_vector_unaligned_access_allowed_p
+	(caller_opts->x_rvv_vector_strict_align,
+	 caller_opts->x_riscv_cpu_string)
+      != riscv_vector_unaligned_access_allowed_p
+	   (callee_opts->x_rvv_vector_strict_align,
+	    callee_opts->x_riscv_cpu_string))
     return false;
 
   if (riscv_resolve_errata (caller_opts) != riscv_resolve_errata (callee_opts))
@@ -12816,12 +12848,22 @@ riscv_override_options_internal (struct gcc_options *opts)
 	opts->x_str_align_functions = tune_param->function_align;
     }
 
-  /* If -m[no-]strict-align is left unspecified, heed -mtune's advice.
-     Clear the flag too, since OPTS may come from a target attribute or
-     pragma that started from options where it was set.  */
+  /* Make a note if user explicitly passed -mstrict-align for later
+     builtin macro generation.  */
+  riscv_user_wants_strict_align
+    = ((target_flags_explicit & MASK_STRICT_ALIGN) != 0
+       && TARGET_STRICT_ALIGN_OPTS_P (opts));
+
+  /* -mtune only says whether unaligned accesses are fast; whether they
+     work at all comes from -mcpu.  If -m[no-]strict-align is left
+     unspecified, avoid unaligned accesses unless both agree.  Clear the
+     flag too, since OPTS may come from a target attribute or pragma that
+     started from options where it was set.  */
   if ((target_flags_explicit & MASK_STRICT_ALIGN) == 0)
     {
-      if (cpu->tune_param->slow_unaligned_access)
+      if (cpu->tune_param->slow_unaligned_access
+	  || !riscv_scalar_unaligned_access_allowed_p
+		(opts->x_riscv_cpu_string))
 	opts->x_target_flags |= MASK_STRICT_ALIGN;
       else
 	opts->x_target_flags &= ~MASK_STRICT_ALIGN;
@@ -12833,17 +12875,9 @@ riscv_override_options_internal (struct gcc_options *opts)
   riscv_slow_unaligned_access_p = (cpu->tune_param->slow_unaligned_access
 				   || TARGET_STRICT_ALIGN_OPTS_P (opts));
 
-  /* By default, when -mno-vector-strict-align is not specified, do not allow
-     unaligned vector memory accesses except if -mtune's setting explicitly
-     allows it.  */
-  riscv_vector_unaligned_access_p = opts->x_rvv_vector_strict_align == 0
-    || cpu->tune_param->vector_unaligned_access;
-
-  /* Make a note if user explicitly passed -mstrict-align for later
-     builtin macro generation.  */
-  riscv_user_wants_strict_align
-    = ((target_flags_explicit & MASK_STRICT_ALIGN) != 0
-       && TARGET_STRICT_ALIGN_OPTS_P (opts));
+  riscv_vector_unaligned_access_p
+    = riscv_vector_unaligned_access_allowed_p (opts->x_rvv_vector_strict_align,
+					       opts->x_riscv_cpu_string);
 
   riscv_errata = riscv_resolve_errata (opts);
 
