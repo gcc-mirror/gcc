@@ -1,0 +1,82 @@
+This benchmark compares performance of two strategies for
+clearing a hashing container. When the container has few enough
+elements, it is faster to rehash each element and zero only
+those elements' buckets; but with more elements, it is faster
+to zero all the buckets, and avoid re-hashing.
+
+See <https://gcc.gnu.org/bugzilla/show_bug.cgi?id=67922> and WG21
+LWG DR 2550. The Standard requires that the `clear` member's
+performance be linear in the number of elements being cleared,
+not the number of buckets, but we don't want clearing a loaded
+table to take longer than necessary just to conform.
+
+We want a rule for when a container has enough elements that it
+is not worth rehashing all the elements just to avoid zeroing
+empty buckets. The correct number for a given use case depends
+on details of the target architecture, on how expensive it is
+to hash the elements, and on what is cached, details not
+generally available, so we must approximate it with a guess.
+
+Zeroing an individual bucket not in cache may require reading
+(usually) 8 adjacent buckets from backing RAM, poking out the
+one bucket, and writing them all back, where zeroing the whole
+table mostly does not require loading current values. Walking
+the chain of nodes when they are not in cache is commonly much
+slower than actually hashing its elements, but there is no
+avoiding this walk because the nodes must be destroyed and freed.
+
+Much of the cost of zeroing already-empty buckets is borne by
+other code whose cache entries are displaced by zeroed bucket
+contents. It is in general hard to measure that cost, which
+anyway does not figure in the formal complexity guarantee.
+
+This test uses a program that starts two or more threads, one
+that loads up and clears hash tables with varying bucket counts
+and number of elements relative to that count, and others that
+spin, clobbering cache entries. Just two threads may suffice to
+differentiate cache-hot from cache-cold tests, but CPUs with
+many-way caches might need more. The number is chosen in the
+Makefile.
+
+The Makefile also hard-codes the size of the L3 cache, which
+should be adjusted to the host running it, and the ids (0..n)
+of CPU cores that share an L3 cache, likewise. It #defines a
+symbol `FILL` that forces `clear` to use one strategy or the
+other. The Makefile builds eight versions of the program, for
+the two strategies ("walk" and "fill"), for fast and slow (`int`
+and `str`) hash functions, and for running, or not (`_nc`), the
+threads to clobber the cache. `make all` builds and runs tests.
+
+The script `run` executes these programs for a chosen set of
+bucket table sizes and number of elements, reporting the
+relative performance (runs per second; larger numbers indicate
+better performance) of walking the element list rehashing and
+clearing buckets, vs. filling the bucket table. Runs that seem
+to favor zeroing buckets by `fill` are marked with a "*".
+ Running it, we are interested in the transition from more
+than 100% to that or less.
+
+Tests are run without and with cache interference ("" vs. "_nc"),
+for tables with fast and slow hashes ("int" vs.  "str"), and for
+each the set of table sizes and table loading.  Raw numbers
+reported are the actual number of elements inserted each cycle,
+and how many cycles of table load-and-clear were run in one
+second using the "walk" and "fill" strategies.
+
+A sample output stanza with fast hash, and cache interference:
+
+int 100k 100  1000   51627  30467 169% 
+int 100k 50  2000   23923  17621 135% 
+int 100k 35  2857   17774  14033 126% 
+int 100k 20  5000   9382  7817 120% 
+int 100K 16  6250   6678  6015 111% 
+int 100k 12  8333   4260  4766 89% *
+int 100k 10  10000   4183  4079 102% 
+int 100k 7  14285   3095  2909 106% 
+int 100k 5  20000   2108  2113 99% *
+
+Here we see the transition from 111% to 89%, indicating that with
+100k buckets, a fast hash function, and cold cache, in the first
+line there is a definite advantage to rehashing and erasing just
+1000 elements directly, but with 8333 elements, clearing the
+whole table without rehashing is better.

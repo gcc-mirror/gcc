@@ -2778,8 +2778,22 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	       _Hash, _RangeHash, _Unused, _RehashPolicy, _Traits>::
     clear() noexcept
     {
-      this->_M_deallocate_nodes(_M_begin());
-      std::fill_n(_M_buckets, _M_bucket_count, nullptr);
+#ifndef  _GLIBCXX_HASH_CLEAR_THRESHOLD
+# define _GLIBCXX_HASH_CLEAR_THRESHOLD 16  // [0 .. SIZE_MAX]
+#endif
+      const size_t __threshold = _GLIBCXX_HASH_CLEAR_THRESHOLD;
+      if (__threshold != 0 && _M_bucket_count / __threshold < _M_element_count)
+	{ // Avoid computing hashes.
+	  this->_M_deallocate_nodes(_M_begin());
+	  std::fill_n(_M_buckets, _M_bucket_count, nullptr);
+	}
+      else for (auto __n = this->_M_begin(); __n != nullptr;)
+	{
+	  auto __tmp = __n;
+	  __n = __n->_M_next();
+	  _M_buckets[_M_bucket_index(*__tmp)] = nullptr;
+	  this->_M_deallocate_node(__tmp);
+	}
       _M_element_count = 0;
       _M_before_begin._M_nxt = nullptr;
     }

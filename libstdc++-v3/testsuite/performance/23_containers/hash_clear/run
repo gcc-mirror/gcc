@@ -1,0 +1,14 @@
+#!/bin/bash
+for cache in "" "_nc"; do
+  for ty in int str; do
+    for buckets in 1000 500 100 50 30 10 5; do # thousands
+      for ratio in 100 50 35 20 16 12 10 7 5; do  # buckets / element
+	bux=$((buckets*1000))
+	echo -n ${ty}${cache} ${buckets}k $ratio " "$((bux/ratio)) "  "
+	a=$(./bench_${ty}_walk${cache} $bux $ratio)
+	echo -n $a " "
+	b=$(./bench_${ty}_fill${cache} $bux $ratio)
+	r=$((100 * a / b))
+	s= ; if ((r < 101)); then s='*'; fi
+	echo $b $r% "$s"
+done; echo; done; done; done
