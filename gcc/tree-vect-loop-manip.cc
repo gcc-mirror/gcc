@@ -323,29 +323,35 @@ interleave_supported_p (vec_perm_indices *indices, tree vectype,
 			       *indices);
 }
 
-/* Check if its possible to use permutes to define the masks in DEST_RGM using
-   the masks in SRC_RGM, given that the former has twice as many masks as the
-   latter.  Return true on success.
+/* Check if its possible to use permutes to define masks of type *DEST_MASKTYPE
+   using masks of type SRC_MASKTYPE, given that there are twice as many of the
+   former as as the latter, and that there are DEST_MAX_NSCALARS_PER_ITER
+   maximum scalars per iteration governed by the dest mask, and
+   SRC_MAX_NSCALARS_PER_ITER goverened by the src masks.
 
-   Optionally, if SEQ is non-null add new statements for the permutation to SEQ.
-   Additionally, if SRC_MASKS and DST_MASKS are defined, use these instead
-   of the masks from SRC_RGM and DST_RGM.  */
+   If *DEST_MASKTYPE is NULL_TREE, then set it to a mask type for which this is
+   possible.
+
+   Return true on success.
+
+   Optionally, if SEQ is non-null add new statements for the permutation of
+   masks in SRC_CONTOLS to DST_CONTROLS.  */
 
 static bool
 vect_maybe_permute_loop_masks (gimple_seq *seq,
-			       rgroup_controls *dest_rgm,
-			       rgroup_controls *src_rgm,
+			       tree *dest_masktype,
+			       tree src_masktype ,
+			       int dest_max_nscalars_per_iter,
+			       int src_max_nscalars_per_iter,
 			       vec<tree> dst_controls,
 			       vec<tree> src_controls)
 {
-  tree src_masktype = src_rgm->type;
-  tree dest_masktype = dest_rgm->type;
   if (!src_masktype && !seq)
     return false;
   machine_mode src_mode = TYPE_MODE (src_masktype);
   insn_code icode1, icode2;
 
-  if (dest_rgm->max_nscalars_per_iter <= src_rgm->max_nscalars_per_iter
+  if (dest_max_nscalars_per_iter <= src_max_nscalars_per_iter
       && (icode1 = optab_handler (vec_unpacku_hi_optab,
 				  src_mode)) != CODE_FOR_nothing
       && (icode2 = optab_handler (vec_unpacku_lo_optab,
@@ -356,8 +362,9 @@ vect_maybe_permute_loop_masks (gimple_seq *seq,
       machine_mode dest_mode = insn_data[icode1].operand[0].mode;
       gcc_assert (dest_mode == insn_data[icode2].operand[0].mode);
       tree unpack_masktype = vect_halve_mask_nunits (src_masktype, dest_mode);
-      if (!seq)
-	return true;
+      if (*dest_masktype == NULL_TREE)
+	*dest_masktype = unpack_masktype;
+      if (!seq) return true;
       for (unsigned int i = 0; i < dst_controls.length (); ++i)
 	{
 	  tree src = src_controls[i / 2];
@@ -366,7 +373,7 @@ vect_maybe_permute_loop_masks (gimple_seq *seq,
 			    ? VEC_UNPACK_HI_EXPR
 			    : VEC_UNPACK_LO_EXPR);
 	  gassign *stmt;
-	  if (dest_masktype == unpack_masktype)
+	  if (*dest_masktype == unpack_masktype)
 	    stmt = gimple_build_assign (dest, code, src);
 	  else
 	    {
@@ -375,14 +382,14 @@ vect_maybe_permute_loop_masks (gimple_seq *seq,
 	      gimple_seq_add_stmt (seq, stmt);
 	      stmt = gimple_build_assign (dest, VIEW_CONVERT_EXPR,
 					  build1 (VIEW_CONVERT_EXPR,
-						  dest_masktype, temp));
+						  *dest_masktype, temp));
 	    }
 	  gimple_seq_add_stmt (seq, stmt);
 	}
       return true;
     }
   vec_perm_indices indices[2];
-  if (dest_masktype == src_masktype
+  if (*dest_masktype == src_masktype
       && interleave_supported_p (&indices[0], src_masktype, 0)
       && interleave_supported_p (&indices[1], src_masktype, 1))
     {
@@ -406,12 +413,19 @@ vect_maybe_permute_loop_masks (gimple_seq *seq,
   return false;
 }
 
+/* Check if its possible to use permutes to define masks of type *DEST_RGM using
+   masks of type SRC_RGM.
+
+   Optionally, if SEQ is non-null add new statements for the permutation.  */
+
 static bool
 vect_maybe_permute_loop_masks (gimple_seq *seq,
 			       rgroup_controls *dest_rgm,
 			       rgroup_controls *src_rgm)
 {
-  return vect_maybe_permute_loop_masks (seq, dest_rgm, src_rgm,
+  return vect_maybe_permute_loop_masks (seq, &dest_rgm->type, src_rgm->type,
+					dest_rgm->max_nscalars_per_iter,
+					src_rgm->max_nscalars_per_iter,
 					dest_rgm->controls, src_rgm->controls);
 }
 
