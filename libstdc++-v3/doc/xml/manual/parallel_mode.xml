@@ -37,6 +37,12 @@ specific compiler flag.
     which take an execution policy argument. You should consider using those
     instead of the non-standard parallel mode extensions.
   </para>
+  <para>
+    <emphasis role="bold">
+      The parallel mode is deprecated and will be removed in
+      a future version of GCC.
+    </emphasis>
+  </para>
 </note>
 
 <section xml:id="manual.ext.parallel_mode.intro" xreflabel="Intro"><info><title>Intro</title></info>

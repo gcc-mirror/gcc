@@ -32,6 +32,7 @@
       <literal>std::tr1</literal> (except for some points where it differs
       by design).
     </para>
+    <note>
     <para>
       These extensions have not been updated or maintained for many years,
       so only support the interfaces of C++98 containers. In particular,
@@ -42,6 +43,7 @@
 	a future version of GCC.
       </emphasis>
     </para>
+    </note>
 
     <section xml:id="pbds.intro.issues">
       <info><title>Performance Issues</title></info>

@@ -32,6 +32,11 @@
 
 #include <cstdio>
 
+#if defined(__DEPRECATED) && !defined(_GLIBCXX_PARALLEL_NO_DEPRECATION_WARNING)
+# warning "libstdc++ parallel mode (_GLIBCXX_PARALLEL) is deprecated"
+# warning "define _GLIBCXX_PARALLEL_NO_DEPRECATION_WARNING to silence this"
+#endif
+
 /** @brief Determine verbosity level of the parallel mode.
  *  Level 1 prints a message each time a parallel-mode function is entered. */
 #define _GLIBCXX_VERBOSE_LEVEL 0

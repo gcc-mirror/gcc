@@ -163,7 +163,7 @@ check-am:
 
 # Use 'new-abi-baseline' to create an initial symbol file.  Then run
 # 'check-abi' to test for changes against that file.
-check-abi: site.exp baseline_symbols 
+check-abi: site.exp baseline_symbols
 	-@runtest $(AM_RUNTESTFLAGS) --tool libstdc++ $(RUNTESTFLAGS) abi.exp
 
 # Runs the testsuite, but in compile only mode.
@@ -207,7 +207,7 @@ debug_flags = "unix/-D_GLIBCXX_DEBUG"
 
 # Runs the testsuite in parallel mode.
 atomic_flags=$(ATOMIC_FLAGS)
-parallel_flags="unix/-D_GLIBCXX_PARALLEL/-fopenmp"
+parallel_flags="unix/-D_GLIBCXX_PARALLEL/-fopenmp/-D_GLIBCXX_PARALLEL_NO_DEPRECATION_WARNING"
 
 check-debug: site.exp
 	outputdir=debug; export outputdir; \

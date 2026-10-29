@@ -109,12 +109,16 @@
 	<a class="link" href="debug_mode.html" title="Chapter 18. Debug Mode">debug mode</a> assertions.
       </p></dd><dt><span class="term"><code class="code">_GLIBCXX_PARALLEL</code></span></dt><dd><p>Undefined by default. When defined, compiles user code
 	using the <a class="link" href="parallel_mode.html" title="Chapter 19. Parallel Mode">parallel
-	mode</a>.
+	mode</a>. This non-standard extension is deprecated.
+      </p></dd><dt><span class="term"><code class="code">_GLIBCXX_PARALLEL_NO_DEPRECATION_WARNING</code></span></dt><dd><p>Undefined by default. Define this macro to suppress warnings about
+      the parallel mode being deprecated.
       </p></dd><dt><span class="term"><code class="code">_GLIBCXX_PARALLEL_ASSERTIONS</code></span></dt><dd><p>Undefined by default, but when any parallel mode header is included
       this macro will be defined to a non-zero value if
       <code class="code">_GLIBCXX_ASSERTIONS</code> has a non-zero value, otherwise to zero.
       When defined to a non-zero value, it enables extra error checking and
       assertions in the parallel mode.
+      </p></dd><dt><span class="term"><code class="code">_GLIBCXX_PBDS_NO_DEPRECATION_WARNING</code></span></dt><dd><p>Undefined by default. Define this macro to suppress warnings about
+      the policy-based data structures being deprecated.
       </p></dd><dt><span class="term"><code class="code">__STDCPP_WANT_MATH_SPEC_FUNCS__</code></span></dt><dd><p>Undefined by default. When defined to a non-zero integer constant,
 	enables support for ISO/IEC 29124 Special Math Functions.
       </p></dd><dt><span class="term"><code class="code">_GLIBCXX_SANITIZE_VECTOR</code></span></dt><dd><p>

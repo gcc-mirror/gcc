@@ -69,6 +69,7 @@ case ${query} in
       ;;
     --cxxparallelflags)
       CXXFLAGS_parallel="-D_GLIBCXX_PARALLEL -fopenmp
+			 -D_GLIBCXX_PARALLEL_NO_DEPRECATION_WARNING
 			 -B${BUILD_DIR}/../libgomp 
                          -I${BUILD_DIR}/../libgomp 
 			 -L${BUILD_DIR}/../libgomp/.libs -lgomp"

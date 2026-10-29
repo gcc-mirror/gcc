@@ -431,7 +431,7 @@ debug_flags = "unix/-D_GLIBCXX_DEBUG"
 
 # Runs the testsuite in parallel mode.
 atomic_flags = $(ATOMIC_FLAGS)
-parallel_flags = "unix/-D_GLIBCXX_PARALLEL/-fopenmp"
+parallel_flags = "unix/-D_GLIBCXX_PARALLEL/-fopenmp/-D_GLIBCXX_PARALLEL_NO_DEPRECATION_WARNING"
 
 # By adding these files here, automake will remove them for 'make clean'
 CLEANFILES = *.txt *.tst *.exe core* filebuf_* tmp* ostream_* *.log *.sum \
@@ -709,7 +709,7 @@ check-am:
 
 # Use 'new-abi-baseline' to create an initial symbol file.  Then run
 # 'check-abi' to test for changes against that file.
-check-abi: site.exp baseline_symbols 
+check-abi: site.exp baseline_symbols
 	-@runtest $(AM_RUNTESTFLAGS) --tool libstdc++ $(RUNTESTFLAGS) abi.exp
 check-compile: testsuite_files ${compile_script}
 	-@(chmod + ${compile_script}; \
