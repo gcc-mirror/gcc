@@ -484,6 +484,41 @@ namespace ranges
     inline constexpr bool __detail::__is_subrange<subrange<_Iter, _Sent, _Kind>> = true;
 } // namespace ranges
 
+  // Unpack a std::pair into a type trait and use its value. We also verify that
+  // get is supported, i.e. iterator is copyable.
+  template<template<typename...> class _Trait, typename _Tp, typename _It, typename _St>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, ranges::subrange<_It, _St>>
+      = _Trait<_Tp, _It, _St>::value;
+
+  template<template<typename...> class _Trait, typename _Tp, copyable _It, typename _St>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, ranges::subrange<_It, _St>&>
+      = _Trait<_Tp, _It, _St>::value;
+
+  template<template<typename...> class _Trait, typename _Tp, copyable _It, typename _St>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, const ranges::subrange<_It, _St>>
+      = _Trait<_Tp, _It, _St>::value;
+
+  template<template<typename...> class _Trait, typename _Tp, copyable _It, typename _St>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, const ranges::subrange<_It, _St>&>
+      = _Trait<_Tp, _It, _St>::value;
+
+  // Subrange get are not marked noexcept
+  template<template<typename...> class _Trait, typename _Tp, typename _It, typename _St>
+    constexpr bool __noexcept_unpack_tuple_like_v<_Trait, _Tp, ranges::subrange<_It, _St>>
+      = false;
+
+  template<template<typename...> class _Trait, typename _Tp, typename _It, typename _St>
+    constexpr bool __noexcept_unpack_tuple_like_v<_Trait, _Tp, ranges::subrange<_It, _St>&>
+      = false;
+
+  template<template<typename...> class _Trait, typename _Tp, typename _It, typename _St>
+    constexpr bool __noexcept_unpack_tuple_like_v<_Trait, _Tp, const ranges::subrange<_It, _St>>
+      = false;
+
+  template<template<typename...> class _Trait, typename _Tp, typename _It, typename _St>
+    constexpr bool __noexcept_unpack_tuple_like_v<_Trait, _Tp, const ranges::subrange<_It, _St>&>
+      = false;
+
 #if __glibcxx_tuple_like // >= C++23
   // __is_tuple_like_v is defined in <bits/stl_pair.h>.
   template<typename _It, typename _Sent, ranges::subrange_kind _Kind>

@@ -246,6 +246,11 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
   template<template<typename...> class _Trait, typename _Tp, typename _Tuple>
     constexpr bool __unpack_tuple_like_v = false;
 
+  // The version of above that check if calls to get are noexcept.
+  // Assume it is by default.
+  template<template<typename...> class _Trait, typename _Tp, typename _Tuple>
+    constexpr bool __noexcept_unpack_tuple_like_v = __unpack_tuple_like_v<_Trait, _Tp, _Tuple>;
+
   // Unpack a std::tuple into a type trait and use its value.
   template<template<typename...> class _Trait, typename _Tp, typename... _Up>
     constexpr bool __unpack_tuple_like_v<_Trait, _Tp, tuple<_Up...>>

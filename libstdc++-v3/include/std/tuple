@@ -2924,7 +2924,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 #endif
     constexpr decltype(auto)
     apply(_Fn&& __f, _Tuple&& __t)
-    noexcept(__unpack_tuple_like_v<is_nothrow_invocable, _Fn, _Tuple>)
+    noexcept(__noexcept_unpack_tuple_like_v<is_nothrow_invocable, _Fn, _Tuple>)
     {
       using _Indices
 	= make_index_sequence<tuple_size_v<remove_reference_t<_Tuple>>>;
@@ -2935,24 +2935,16 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 #endif
 
 #ifdef __cpp_lib_make_from_tuple // C++ >= 17
-  template <typename _Tp, typename _Tuple, typename _Seq
-	      = make_index_sequence<tuple_size_v<remove_reference_t<_Tuple>>>>
-    constexpr bool __can_make_from_tuple = false;
-
-  // _GLIBCXX_RESOLVE_LIB_DEFECTS
-  // 3528. make_from_tuple can perform (the equivalent of) a C-style cast
-  template <typename _Tp, typename _Tuple, size_t... _Idx>
-    constexpr bool __can_make_from_tuple<_Tp, _Tuple, index_sequence<_Idx...>>
-      = is_constructible_v<_Tp,
-			   decltype(std::get<_Idx>(std::declval<_Tuple>()))...>;
-
   template <typename _Tp, typename _Tuple, size_t... _Idx>
     constexpr _Tp
     __make_from_tuple_impl(_Tuple&& __t, index_sequence<_Idx...>)
     {
-      static_assert(__can_make_from_tuple<_Tp, _Tuple, index_sequence<_Idx...>>);
+      static_assert(__unpack_tuple_like_v<is_constructible, _Tp, _Tuple>);
       return _Tp(std::get<_Idx>(std::forward<_Tuple>(__t))...);
     }
+
+  // _GLIBCXX_RESOLVE_LIB_DEFECTS
+  // 3528. make_from_tuple can perform (the equivalent of) a C-style cast
 
 #if __cpp_lib_tuple_like // >= C++23
   template <typename _Tp, __tuple_like _Tuple>
@@ -2961,12 +2953,12 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 #endif
     constexpr auto
     make_from_tuple(_Tuple&& __t)
-    noexcept(__unpack_tuple_like_v<is_nothrow_constructible, _Tp, _Tuple>)
+    noexcept(__noexcept_unpack_tuple_like_v<is_nothrow_constructible, _Tp, _Tuple>)
 #ifdef __cpp_concepts // >= C++20
     -> _Tp
-    requires __can_make_from_tuple<_Tp, _Tuple>
+    requires __unpack_tuple_like_v<is_constructible, _Tp, _Tuple>
 #else
-    -> __enable_if_t<__can_make_from_tuple<_Tp, _Tuple>, _Tp>
+    -> __enable_if_t<__unpack_tuple_like_v<is_constructible, _Tp, _Tuple>, _Tp>
 #endif
     {
       constexpr size_t __n = tuple_size_v<remove_reference_t<_Tuple>>;
