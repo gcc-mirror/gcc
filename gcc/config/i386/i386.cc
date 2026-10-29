@@ -22368,9 +22368,15 @@ ix86_register_move_cost (machine_mode mode, reg_class_t class1_i,
     gcc_unreachable ();
 
   if (SSE_CLASS_P (class1) != SSE_CLASS_P (class2))
-    return (SSE_CLASS_P (class1)
-	    ? ix86_cost->hard_register.sse_to_integer
-	    : ix86_cost->hard_register.integer_to_sse);
+    {
+      int cost = (SSE_CLASS_P (class1)
+		  ? ix86_cost->hard_register.sse_to_integer
+		  : ix86_cost->hard_register.integer_to_sse);
+      /* A TImode (DImode for -m32) move between a GPR pair and an SSE
+	 register takes two instructions, so count it per GPR word,
+	 like inline_memory_move_cost does.  */
+      return cost * CEIL ((int) GET_MODE_SIZE (mode), UNITS_PER_WORD);
+    }
 
   /* Moves between mask register and GPR.  */
   if (MASK_CLASS_P (class1) != MASK_CLASS_P (class2))
