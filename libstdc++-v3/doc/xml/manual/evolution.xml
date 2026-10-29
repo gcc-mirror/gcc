@@ -1178,6 +1178,11 @@ and <code>enum std::float_denorm_style</code> and its enumerators
 were deprecated for C++23.
 </para>
 
+<para>
+Policy-based data structures in namespace <code>__gnu_pbds</code>
+were deprecated.
+</para>
+
 </section>
 
 </section>

@@ -28,11 +28,19 @@
       This is a library of policy-based elementary data structures:
       associative containers and priority queues. It is designed for
       high-performance, flexibility, semantic safety, and conformance to
-      the corresponding containers in <literal>std</literal> and
+      the corresponding C++98 containers in <literal>std</literal> and
       <literal>std::tr1</literal> (except for some points where it differs
       by design).
     </para>
     <para>
+      These extensions have not been updated or maintained for many years,
+      so only support the interfaces of C++98 containers. In particular,
+      they do not support move semantics, initializer-list constructors,
+      allocator propagation, or scoped allocators.
+      <emphasis role="bold">
+	These data structures are deprecated and will be removed in
+	a future version of GCC.
+      </emphasis>
     </para>
 
     <section xml:id="pbds.intro.issues">

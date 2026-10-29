@@ -45,6 +45,11 @@
 #include <bits/c++config.h>
 #include <ext/pb_ds/detail/type_utils.hpp>
 
+#if defined(__DEPRECATED) && !defined(_GLIBCXX_PBDS_NO_DEPRECATION_WARNING)
+# warning "libstdc++ __gnu_pbds extensions are deprecated"
+# warning "define _GLIBCXX_PBDS_NO_DEPRECATION_WARNING to silence this"
+#endif
+
 /**
  * @namespace __gnu_pbds
  * @brief GNU extensions for policy-based data structures for public use.
@@ -63,12 +68,14 @@ namespace __gnu_pbds
    *  For details, see:
    *  http://gcc.gnu.org/onlinedocs/libstdc++/ext/pb_ds/index.html
    *
+   *  @deprecated The policy-based data structures will be removed from GCC.
+   *
    *  @{
    */
 
   /**
    *  @defgroup tags Tags
-   *  @{   
+   *  @{
    */
   /// A trivial iterator tag. Signifies that the iterators has none of
   /// std::iterators's movement abilities.
