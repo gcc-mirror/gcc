@@ -240,7 +240,94 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       }
     };
 #endif // lib concepts
-  /// @endcond
+
+#if defined(__glibcxx_apply) || defined(__glibcxx_make_from_tuple) // >= C++17
+  // Unpack tuple_like into a type trait and use its value.
+  template<template<typename...> class _Trait, typename _Tp, typename _Tuple>
+    constexpr bool __unpack_tuple_like_v = false;
+
+  // Unpack a std::tuple into a type trait and use its value.
+  template<template<typename...> class _Trait, typename _Tp, typename... _Up>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, tuple<_Up...>>
+      = _Trait<_Tp, _Up...>::value;
+
+  template<template<typename...> class _Trait, typename _Tp, typename... _Up>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, tuple<_Up...>&>
+      = _Trait<_Tp, _Up&...>::value;
+
+  template<template<typename...> class _Trait, typename _Tp, typename... _Up>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, const tuple<_Up...>>
+      = _Trait<_Tp, const _Up...>::value;
+
+  template<template<typename...> class _Trait, typename _Tp, typename... _Up>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, const tuple<_Up...>&>
+      = _Trait<_Tp, const _Up&...>::value;
+
+  // Unpack a std::pair into a type trait and use its value.
+  template<template<typename...> class _Trait, typename _Tp, typename _Fp, typename _Sp>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, pair<_Fp, _Sp>>
+      = _Trait<_Tp, _Fp, _Sp>::value;
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Fp, typename _Sp>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, pair<_Fp, _Sp>&>
+      = _Trait<_Tp, _Fp&, _Sp&>::value;
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Fp, typename _Sp>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, const pair<_Fp, _Sp>>
+      = _Trait<_Tp, const _Fp, const _Sp>::value;
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Fp, typename _Sp>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, const pair<_Fp, _Sp>&>
+      = _Trait<_Tp, const _Fp&, const _Sp&>::value;
+
+  namespace __detail
+  {
+    template<template<typename...> class _Trait, typename _Tp, typename _Up, size_t... _Ids>
+      constexpr bool
+      __apply_repeated_arg(index_sequence<_Ids...>)
+      { return _Trait<_Tp, decltype(((void)_Ids, std::declval<_Up>()))...>::value; }
+  }
+
+  // Unpack a std::array into a type trait and use its value.
+  template<template<typename...> class _Trait, typename _Tp, typename _Up, size_t _Nm>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, array<_Up, _Nm>>
+      = __detail::__apply_repeated_arg<_Trait, _Tp, _Up>(make_index_sequence<_Nm>{});
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Up, size_t _Nm>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, array<_Up, _Nm>&>
+      = __detail::__apply_repeated_arg<_Trait, _Tp, _Up&>(make_index_sequence<_Nm>{});
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Up, size_t _Nm>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, const array<_Up, _Nm>>
+      = __detail::__apply_repeated_arg<_Trait, _Tp, const _Up>(make_index_sequence<_Nm>{});
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Up, size_t _Nm>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, const array<_Up, _Nm>&>
+      = __detail::__apply_repeated_arg<_Trait, _Tp, const _Up&>(make_index_sequence<_Nm>{});
+#endif // >= C++17 
+
+#if __glibcxx_tuple_like >= 202311 // >= C++26
+  // Unpack a std::complex into type trait and use it value.
+  // Assume that real()/imag() does not throw.
+  template<template<typename...> class _Trait, typename _Tp, typename _Up>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, complex<_Up>>
+      = _Trait<_Tp, _Up, _Up>::value;
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Up>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, complex<_Up>&>
+      = _Trait<_Tp, _Up&, _Up&>::value;
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Up>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, const complex<_Up>>
+      = _Trait<_Tp, const _Up, const _Up>::value;
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Up>
+    constexpr bool __unpack_tuple_like_v<_Trait, _Tp, const complex<_Up>&>
+      = _Trait<_Tp, const _Up&, const _Up&>::value;
+#endif // >= C++26
+
+  // __is_tuple_like<subrange> is defined in <bits/ranges_util.h>.
+/// @endcond
 #endif // C++11
 
   /// @cond undocumented

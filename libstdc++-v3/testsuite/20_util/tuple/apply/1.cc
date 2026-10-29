@@ -19,6 +19,7 @@
 // { dg-add-options no_pch }
 
 #include <tuple>
+#include <array>
 
 #if  __cpp_lib_apply < 201603
 #  error "__cpp_lib_apply < 201603"
@@ -35,6 +36,18 @@ test01()
       VERIFY(&c == &std::get<char>(t));
       VERIFY(&d == &std::get<double>(t));
     }, t);
+
+  auto p = std::make_pair(1, '2');
+  std::apply( [&](int& i, char& c) {
+      VERIFY(&i == &p.first);
+      VERIFY(&c == &p.second);
+    }, p);
+
+  auto a = std::array<int, 2>{1, 2};
+  std::apply( [&](int& i, int& j) {
+      VERIFY(&i == &a[0]);
+      VERIFY(&j == &a[1]);
+    }, a);
 }
 
 constexpr int func(int i, int j) { return i + j; }
@@ -45,11 +58,21 @@ test02()
   constexpr auto t = std::make_tuple(1, 2);
   constexpr int i = std::apply(func, t);
   VERIFY( i == 3 );
+
+  constexpr auto p = std::make_pair(2, 4);
+  constexpr int j = std::apply(func, p);
+  VERIFY( j == 6 );
+
+  constexpr auto a = std::array<int, 2>{3, 5};
+  constexpr int k = std::apply(func, a);
+  VERIFY( k == 8 );
 }
 
 struct F
 {
   int f(int i, int j) const { return i + j; }
+  int g(int i) const { return i + 2; }
+  int h() const { return 3; }
 };
 
 void
@@ -58,6 +81,14 @@ test03()
   auto t = std::make_tuple(F{}, 1, 2);
   int r = std::apply(&F::f, t);
   VERIFY( r == 3 );
+
+  auto p = std::make_pair(F{}, 4);
+  int j = std::apply(&F::g, p);
+  VERIFY( j == 6 );
+
+  auto a = std::array<F, 1>{};
+  int k = std::apply(&F::h, a);
+  VERIFY( k == 3 );
 }
 
 int

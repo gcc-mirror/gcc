@@ -116,6 +116,10 @@ test_element_view()
   VERIFY(imag_reduction == T(25));
 }
 
+template<typename Dest, typename Tuple>
+concept can_make_from_tuple = requires (Tuple t)
+{ std::make_from_tuple<Dest>(std::forward<Tuple>(t)); };
+
 template <typename T>
 constexpr
 void
@@ -123,10 +127,16 @@ test_apply()
 {
   std::complex<T> cpx(T(1), T(2));
 
-  auto f = [](T a, T b) { return a + b; };
+  auto f = [](T a, T b) noexcept { return a + b; };
   auto result = std::apply(f, cpx);
-
   VERIFY(result == T(3));
+  static_assert(noexcept(std::apply(f, cpx)));
+
+  auto p = std::make_from_tuple<std::pair<T, T>>(cpx);
+  VERIFY( p.first == T(1) );
+  VERIFY( p.second == T(2) );
+  static_assert(noexcept(std::make_from_tuple<std::pair<T, T>>(cpx)));
+  static_assert(!can_make_from_tuple<std::pair<int*, int*>, std::complex<T>>);
 }
 
 template <typename T>

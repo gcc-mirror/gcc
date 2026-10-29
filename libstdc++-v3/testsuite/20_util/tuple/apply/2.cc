@@ -20,8 +20,11 @@
 // Test noexcept-specifier on std::apply
 
 #include <tuple>
+#include <array>
 
 using std::tuple;
+using std::pair;
+using std::array;
 using std::declval;
 
 void f1();
@@ -59,3 +62,12 @@ static_assert( noexcept(apply(f4, declval<tuple<int, int>>())) );
 static_assert( !noexcept(apply(f4, declval<tuple<int, int>&>())) );
 static_assert( !noexcept(apply(f4, declval<tuple<int&, const int>>())) );
 static_assert( !noexcept(apply(f4, declval<tuple<int, const int>&>())) );
+
+static_assert( noexcept(apply(f4, declval<pair<int, int>>())) );
+static_assert( !noexcept(apply(f4, declval<pair<int, int>&>())) );
+static_assert( !noexcept(apply(f4, declval<pair<int&, const int>>())) );
+static_assert( !noexcept(apply(f4, declval<pair<int, const int>&>())) );
+
+static_assert( noexcept(apply(f4, declval<array<int, 2>>())) );
+static_assert( !noexcept(apply(f4, declval<array<int, 2>&>())) );
+
