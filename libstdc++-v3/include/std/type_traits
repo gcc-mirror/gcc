@@ -39,6 +39,7 @@
 
 #include <bits/c++config.h>
 
+#define __glibcxx_want_apply
 #define __glibcxx_want_bool_constant
 #define __glibcxx_want_bounded_array_traits
 #define __glibcxx_want_common_reference
@@ -3060,6 +3061,22 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     struct __is_tuple_like
     : public __is_tuple_like_impl<__remove_cvref_t<_Tp>>::type
     { };
+
+#if defined(__glibcxx_apply) || defined(__glibcxx_make_from_tuple) // C++ >= 17
+  // Unpack tuple_like into a type trait and use its value.
+  template<template<typename...> class _Trait, typename _Tp, typename _Tuple>
+    constexpr auto __unpack_tuple_like_impl = false_type{};
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Tuple>
+    using __unpack_tuple_like = remove_cv_t<decltype(__unpack_tuple_like_impl<_Trait, _Tp, _Tuple>)>;
+
+  template<template<typename...> class _Trait, typename _Tp, typename _Tuple>
+    constexpr bool __unpack_tuple_like_v = __unpack_tuple_like<_Trait, _Tp, _Tuple>::value;
+
+  // The version of above that check if calls to get are noexcept. Assume it is by default.
+  template<template<typename...> class _Trait, typename _Tp, typename _Tuple>
+    constexpr bool __noexcept_unpack_tuple_like_v = __unpack_tuple_like<_Trait, _Tp, _Tuple>::value;
+#endif
   /// @endcond
 
   template<typename _Tp>
@@ -4396,6 +4413,39 @@ template<typename _Ret, typename _Fn, typename... _Args>
 	      && __builtin_constant_p(static_cast<const volatile _Up*>(__p)
 				      && true));
     }
+#endif
+
+#if __glibcxx_apply >= 202506L // C++26
+ template<typename _Fn, typename _Tuple>
+    struct apply_result
+    { };
+
+  template<typename _Fn, typename _Tuple>
+    requires (!is_same_v<__unpack_tuple_like<__invoke_result, _Fn, _Tuple>, false_type>)
+    struct apply_result<_Fn, _Tuple>
+    : __unpack_tuple_like<__invoke_result, _Fn, _Tuple>
+    { };
+
+  template<typename _Fn, typename _Tuple>
+    using apply_result_t = typename apply_result<_Fn, _Tuple>::type;
+
+  template<typename _Fn, typename _Tuple>
+    struct is_applicable
+    : __unpack_tuple_like<is_invocable, _Fn, _Tuple>
+    { };
+
+  template<typename _Fn, typename _Tuple>
+    struct is_nothrow_applicable
+    : bool_constant<__noexcept_unpack_tuple_like_v<is_nothrow_invocable, _Fn, _Tuple>>
+    { };
+
+  template<typename _Fn, typename _Tuple>
+    constexpr bool is_applicable_v
+      = __unpack_tuple_like_v<is_invocable, _Fn, _Tuple>;
+
+  template<typename _Fn, typename _Tuple>
+    constexpr bool is_nothrow_applicable_v
+      = __noexcept_unpack_tuple_like_v<is_nothrow_invocable, _Fn, _Tuple>;
 #endif
 
   /// @} group metaprogramming

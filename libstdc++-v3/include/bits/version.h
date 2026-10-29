@@ -396,7 +396,12 @@
 #undef __glibcxx_want_any
 
 #if !defined(__cpp_lib_apply)
-# if (__cplusplus >= 201703L)
+# if (__cplusplus >  202302L)
+#  define __glibcxx_apply 202506L
+#  if defined(__glibcxx_want_all) || defined(__glibcxx_want_apply)
+#   define __cpp_lib_apply 202506L
+#  endif
+# elif (__cplusplus >= 201703L)
 #  define __glibcxx_apply 201603L
 #  if defined(__glibcxx_want_all) || defined(__glibcxx_want_apply)
 #   define __cpp_lib_apply 201603L

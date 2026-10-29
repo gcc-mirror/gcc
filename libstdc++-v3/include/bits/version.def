@@ -91,7 +91,7 @@ ftms = {
 ftms = {
   // 202106 P0401R6 Providing size feedback in the Allocator interface
   // 202302 P2652R2 Disallow user specialization of allocator_traits
-  //        LWG3887 Version macro for allocate_at_least 
+  //        LWG3887 Version macro for allocate_at_least
   name = allocate_at_least;
   values = {
     v = 202302;
@@ -371,6 +371,13 @@ ftms = {
 
 ftms = {
   name = apply;
+  // 202506 P1317R2 Remove return type deduction in std::apply
+  // 202603 P3795R2 Miscellaneous Reflection Cleanup
+  //        LWG4567 Feature test macro value for apply_result, is_applicable
+  values = {
+    v = 202506;
+    cxxmin = 26;
+  };
   values = {
     v = 201603;
     cxxmin = 17;

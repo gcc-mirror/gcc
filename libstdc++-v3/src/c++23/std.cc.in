@@ -3631,6 +3631,14 @@ export namespace std
 #if __cpp_lib_within_lifetime >= 202306L
   using std::is_within_lifetime;
 #endif
+#if __cpp_lib_apply >= 202506L
+  using std::apply_result;
+  using std::apply_result_t;
+  using std::is_applicable;
+  using std::is_applicable_v;
+  using std::is_nothrow_applicable;
+  using std::is_nothrow_applicable_v;
+#endif
 }
 
 // <typeindex>

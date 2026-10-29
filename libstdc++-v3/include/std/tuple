@@ -2922,9 +2922,14 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 #else
   template <typename _Fn, typename _Tuple>
 #endif
-    constexpr decltype(auto)
+    constexpr auto
     apply(_Fn&& __f, _Tuple&& __t)
     noexcept(__noexcept_unpack_tuple_like_v<is_nothrow_invocable, _Fn, _Tuple>)
+#if __glibcxx_apply >= 202506L // >= C++26
+    -> apply_result_t<_Fn, _Tuple>
+#else
+    -> decltype(auto)
+#endif
     {
       using _Indices
 	= make_index_sequence<tuple_size_v<remove_reference_t<_Tuple>>>;

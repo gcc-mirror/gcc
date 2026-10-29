@@ -85,9 +85,44 @@ test_tuple_cat()
   VERIFY( std::get<3>(r) == "hello" );
 }
 
+template<typename Fn, typename Tuple>
+concept can_apply = requires (Fn f, Tuple t)
+{ std::apply(std::forward<Fn>(f), std::forward<Tuple>(t)); };
+
 template<typename Dest, typename Tuple>
 concept can_make_from_tuple = requires (Tuple t)
 { std::make_from_tuple<Dest>(std::forward<Tuple>(t)); };
+
+template<int V, typename Res, typename Fn, typename Tuple>
+constexpr void
+check_apply()
+{
+#if __cpp_lib_apply >= 202506L
+  constexpr bool callable = (V > 0);
+  constexpr bool noex = (V > 1);
+
+  static_assert(can_apply<Fn, Tuple> == callable);
+
+  static_assert(std::is_applicable<Fn, Tuple>::value == callable);
+  static_assert(std::is_applicable_v<Fn, Tuple> == callable);
+
+  static_assert(std::is_nothrow_applicable<Fn, Tuple>::value == noex);
+  static_assert(std::is_nothrow_applicable_v<Fn, Tuple> == noex);
+
+  if constexpr (callable)
+  {
+    static_assert(std::is_same_v<Res, typename std::apply_result<Fn, Tuple>::type>);
+    static_assert(std::is_same_v<Res, std::apply_result_t<Fn, Tuple>>);
+  }
+  else
+  {
+    static_assert(!requires { typename std::apply_result<Fn, Tuple>::type; });
+    static_assert(!requires { typename std::apply_result_t<Fn, Tuple>; });
+  }
+#else
+  static_assert(can_apply<F, Tuple>);
+#endif
+}
 
 struct Cont
 {
@@ -115,15 +150,28 @@ test_apply()
     auto r1 = std::apply(f, rng);
     VERIFY( r1 );
     static_assert( noexcept(std::apply(f, rng)) == noexcept_get<R&> );
+    check_apply<1, bool, decltype((f)), R&>();
 
     auto r2 = std::apply(f, crng);
     VERIFY( r2 );
     static_assert( noexcept(std::apply(f, crng)) == noexcept_get<const R&> );
+    check_apply<1, bool, decltype((f)), const R&>();
   }
+  else
+  {
+    check_apply<0, bool, decltype((f)), R&>();
+    check_apply<0, bool, decltype((f)), const R&>();
+  }
+
+  auto g = [](int, int) noexcept { };
+  check_apply<0, void, decltype((g)), R>();
+  check_apply<0, void, decltype((g)), R&>();
+  check_apply<0, void, decltype((g)), const R&>();
 
   auto r = std::apply(f, std::move(rng));
   VERIFY( r );
   static_assert( noexcept(std::apply(f, std::move(rng))) == noexcept_get<R> );
+  check_apply<1, bool, decltype((f)), R>();
 
   if constexpr (std::copyable<It>)
   {
