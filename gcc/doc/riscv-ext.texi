@@ -511,7 +511,7 @@
 @tab Minimal half-precision floating-point in integer registers extension
 
 @item @samp{zvabd}
-@tab 0.7
+@tab 0.9
 @tab Vector absolute difference extension.
 
 @item @samp{sdext}

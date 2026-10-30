@@ -299,6 +299,7 @@ emit_float8_type_index (FILE *fp, const char *format, int lmul_log2)
   fprintf (fp, "  /* OCT_TRUNC.  */ INVALID,\n");
   fprintf (fp, "  /* DOUBLE_TRUNC_SCALAR.  */ INVALID,\n");
   fprintf (fp, "  /* DOUBLE_TRUNC_SIGNED.  */ INVALID,\n");
+  fprintf (fp, "  /* DOUBLE_TRUNC_SIGNED_SCALAR.  */ INVALID,\n");
   fprintf (fp, "  /* DOUBLE_TRUNC_UNSIGNED.  */ INVALID,\n");
   fprintf (fp, "  /* DOUBLE_TRUNC_UNSIGNED_SCALAR.  */ INVALID,\n");
   fprintf (fp, "  /* DOUBLE_TRUNC_BFLOAT_SCALAR.  */ INVALID,\n");
@@ -377,6 +378,7 @@ main (int argc, const char **argv)
       fprintf (fp, "  /*OCT_TRUNC*/ INVALID,\n");
       fprintf (fp, "  /*DOUBLE_TRUNC_SCALAR*/ INVALID,\n");
       fprintf (fp, "  /*DOUBLE_TRUNC_SIGNED*/ INVALID,\n");
+      fprintf (fp, "  /*DOUBLE_TRUNC_SIGNED_SCALAR*/ INVALID,\n");
       fprintf (fp, "  /*DOUBLE_TRUNC_UNSIGNED*/ INVALID,\n");
       fprintf (fp, "  /*DOUBLE_TRUNC_UNSIGNED_SCALAR*/ INVALID,\n");
       fprintf (fp, "  /*DOUBLE_TRUNC_BFLOAT_SCALAR*/ INVALID,\n");
@@ -476,6 +478,13 @@ main (int argc, const char **argv)
 		     same_ratio_eew_type (sew, lmul_log2, sew / 2, false,
 					  false)
 		       .c_str ());
+	    if (!unsigned_p)
+	      fprintf (fp, "  /*DOUBLE_TRUNC_SIGNED_SCALAR*/ INVALID,\n");
+	    else
+	      fprintf (fp, "  /*DOUBLE_TRUNC_SIGNED_SCALAR*/ %s,\n",
+		       same_ratio_eew_type (sew, lmul_log2, sew / 2, false,
+					    false)
+			 .c_str ());
 	    fprintf (fp, "  /*DOUBLE_TRUNC_UNSIGNED*/ %s,\n",
 		     same_ratio_eew_type (sew, lmul_log2, sew / 2, true, false)
 		       .c_str ());
@@ -597,6 +606,7 @@ main (int argc, const char **argv)
 		 same_ratio_eew_type (16, lmul_log2, 8, false, true).c_str ());
 	fprintf (fp, "  /*DOUBLE_TRUNC_SIGNED*/ %s,\n",
 		 same_ratio_eew_type (16, lmul_log2, 8, false, false).c_str ());
+	fprintf (fp, "  /*DOUBLE_TRUNC_SIGNED_SCALAR*/ INVALID,\n");
 	fprintf (fp, "  /*DOUBLE_TRUNC_UNSIGNED*/ %s,\n",
 		 same_ratio_eew_type (16, lmul_log2, 8, true, false).c_str ());
 	fprintf (fp, "  /*DOUBLE_TRUNC_UNSIGNED_SCALAR*/ INVALID,\n");
@@ -683,6 +693,7 @@ main (int argc, const char **argv)
 	  fprintf (fp, "  /*DOUBLE_TRUNC_SIGNED*/ %s,\n",
 		   same_ratio_eew_type (sew, lmul_log2, sew / 2, false, false)
 		     .c_str ());
+	  fprintf (fp, "  /*DOUBLE_TRUNC_SIGNED_SCALAR*/ INVALID,\n");
 	  fprintf (fp, "  /*DOUBLE_TRUNC_UNSIGNED*/ %s,\n",
 		   same_ratio_eew_type (sew, lmul_log2, sew / 2, true, false)
 		     .c_str ());

@@ -405,12 +405,6 @@ along with GCC; see the file COPYING3.  If not see
 #define DEF_RVV_F16_OPS(TYPE, REQUIRE)
 #endif
 
-/* Use "DEF_RVV_QU_HU_OPS" macro include all types for vuint8 and vuint16
-   which will be iterated and registered as intrinsic functions.  */
-#ifndef DEF_RVV_QU_HU_OPS
-#define DEF_RVV_QU_HU_OPS(TYPE, REQUIRE)
-#endif
-
 /* Use "DEF_RVV_HU_SU_OPS" macro include all types for vuint16 and vuint32
    which will be iterated and registered as intrinsic functions.  */
 #ifndef DEF_RVV_HU_SU_OPS
@@ -1590,20 +1584,6 @@ DEF_RVV_F16_OPS (vfloat16m2_t, RVV_REQUIRE_ELEN_FP_16)
 DEF_RVV_F16_OPS (vfloat16m4_t, RVV_REQUIRE_ELEN_FP_16)
 DEF_RVV_F16_OPS (vfloat16m8_t, RVV_REQUIRE_ELEN_FP_16)
 
-DEF_RVV_QU_HU_OPS (vuint8mf8_t, RVV_REQUIRE_ELEN_64)
-DEF_RVV_QU_HU_OPS (vuint8mf4_t, 0)
-DEF_RVV_QU_HU_OPS (vuint8mf2_t, 0)
-DEF_RVV_QU_HU_OPS (vuint8m1_t, 0)
-DEF_RVV_QU_HU_OPS (vuint8m2_t, 0)
-DEF_RVV_QU_HU_OPS (vuint8m4_t, 0)
-DEF_RVV_QU_HU_OPS (vuint8m8_t, 0)
-DEF_RVV_QU_HU_OPS (vuint16mf4_t, RVV_REQUIRE_ELEN_64)
-DEF_RVV_QU_HU_OPS (vuint16mf2_t, 0)
-DEF_RVV_QU_HU_OPS (vuint16m1_t, 0)
-DEF_RVV_QU_HU_OPS (vuint16m2_t, 0)
-DEF_RVV_QU_HU_OPS (vuint16m4_t, 0)
-DEF_RVV_QU_HU_OPS (vuint16m8_t, 0)
-
 DEF_RVV_HU_SU_OPS (vuint16mf4_t, RVV_REQUIRE_ELEN_64)
 DEF_RVV_HU_SU_OPS (vuint16mf2_t, 0)
 DEF_RVV_HU_SU_OPS (vuint16m1_t, 0)
@@ -1687,6 +1667,5 @@ DEF_RVV_DIU_OPS (vuint64m8_t, RVV_REQUIRE_ELEN_64)
 #undef DEF_RVV_Q_OPS
 #undef DEF_RVV_QU_OPS
 #undef DEF_RVV_F16_OPS
-#undef DEF_RVV_QU_HU_OPS
 #undef DEF_RVV_HU_SU_OPS
 #undef DEF_RVV_DIU_OPS

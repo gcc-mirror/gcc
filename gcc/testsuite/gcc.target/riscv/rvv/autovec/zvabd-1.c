@@ -1,5 +1,6 @@
 /* { dg-do compile } */
-/* { dg-additional-options "-march=rv64gcv_zvabd -mabi=lp64d -fno-vect-cost-model" } */
+/* { dg-additional-options "-march=rv32gcv_zvabd -mabi=ilp32d -fno-vect-cost-model" { target { rv32 } } } */
+/* { dg-additional-options "-march=rv64gcv_zvabd -mabi=lp64d -fno-vect-cost-model" { target { rv64 } } } */
 
 #include <stdint-gcc.h>
 
@@ -48,6 +49,8 @@ abs64 (int64_t i)
   TEST_VABD (int16_t, int16_t)     \
   TEST_VABD (uint16_t, uint16_t)   \
   TEST_VABD (int32_t, int32_t)     \
+  TEST_VABD (uint32_t, uint32_t)   \
+  TEST_VABD (int64_t, int64_t)     \
   TEST_VWABDA (int16_t, int8_t)    \
   TEST_VWABDA (uint16_t, uint8_t)  \
   TEST_VWABDA (int32_t, int16_t)   \
@@ -57,8 +60,8 @@ abs64 (int64_t i)
 
 TEST_ALL()
 
-/* { dg-final { scan-assembler-times {\tvabs\.v} 5 } } */
-/* { dg-final { scan-assembler-times {\tvabd\.vv} 2 } } */
-/* { dg-final { scan-assembler-times {\tvabdu\.vv} 2 } } */
+/* { dg-final { scan-assembler-times {\tvabs\.v} 2 } } */
+/* { dg-final { scan-assembler-times {\tvabd\.vv} 5 } } */
+/* { dg-final { scan-assembler-times {\tvabdu\.vv} 4 } } */
 /* { dg-final { scan-assembler-times {\tvwabda\.vv} 2 } } */
 /* { dg-final { scan-assembler-times {\tvwabdau\.vv} 2 } } */

@@ -2469,7 +2469,16 @@ class vabd : public function_base
 public:
   rtx expand (function_expander &e) const override
   {
-    return e.use_exact_insn (code_for_pred_vabd (UNSPEC, e.vector_mode ()));
+    switch (e.op_info->op)
+      {
+      case OP_TYPE_vv:
+	return e.use_exact_insn (code_for_pred_vabd (UNSPEC, e.vector_mode ()));
+      case OP_TYPE_vx:
+	return e.use_exact_insn (
+	  code_for_pred_vabd_scalar (UNSPEC, e.vector_mode ()));
+      default:
+	gcc_unreachable ();
+      }
   }
 };
 
@@ -2492,8 +2501,17 @@ public:
 
   rtx expand (function_expander &e) const override
   {
-    return e.use_widen_ternop_insn (
-      code_for_pred_widen_abd_plus (UNSPEC, e.vector_mode ()));
+    switch (e.op_info->op)
+      {
+      case OP_TYPE_vv:
+	return e.use_widen_ternop_insn (
+	  code_for_pred_widen_abd_plus (UNSPEC, e.vector_mode ()));
+      case OP_TYPE_vx:
+	return e.use_widen_ternop_insn (
+	  code_for_pred_widen_abd_plus_scalar (UNSPEC, e.vector_mode ()));
+      default:
+	gcc_unreachable ();
+      }
   }
 };
 

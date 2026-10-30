@@ -604,13 +604,6 @@ static const rvv_type_info f16_ops[] = {
 #include "riscv-vector-builtins-types.def"
   {NUM_VECTOR_TYPES, 0}};
 
-/* A list of all vuint8m_t and vuint16m_t will be registered for intrinsic
- * functions.  */
-static const rvv_type_info qu_hu_ops[] = {
-#define DEF_RVV_QU_HU_OPS(TYPE, REQUIRE) {VECTOR_TYPE_##TYPE, REQUIRE},
-#include "riscv-vector-builtins-types.def"
-  {NUM_VECTOR_TYPES, 0}};
-
 /* A list of all vuint16m_t and vuint32m_t will be registered for intrinsic
  * functions.  */
 static const rvv_type_info hu_su_ops[] = {
@@ -1549,6 +1542,12 @@ static constexpr const rvv_arg_type_info ss_args[]
   = {rvv_arg_type_info (RVV_BASE_signed_vector),
      rvv_arg_type_info (RVV_BASE_signed_vector), rvv_arg_type_info_end};
 
+/* A list of args for vector_type func (signed vector_type, signed
+   scalar_type) function.  */
+static constexpr const rvv_arg_type_info sx_args[]
+  = {rvv_arg_type_info (RVV_BASE_signed_vector),
+     rvv_arg_type_info (RVV_BASE_signed_scalar), rvv_arg_type_info_end};
+
 /* A list of args for vector_type func (vector_type, signed double demote type,
    signed double demote type) function.  */
 static constexpr const rvv_arg_type_info wwss_args[]
@@ -1556,6 +1555,21 @@ static constexpr const rvv_arg_type_info wwss_args[]
      rvv_arg_type_info (RVV_BASE_double_trunc_signed_vector),
      rvv_arg_type_info (RVV_BASE_double_trunc_signed_vector),
      rvv_arg_type_info_end};
+
+/* A list of args for vector_type func (vector_type, signed double demote
+   vector_type, signed double demote scalar_type) function.  */
+static constexpr const rvv_arg_type_info wwsx_args[]
+  = {rvv_arg_type_info (RVV_BASE_vector),
+     rvv_arg_type_info (RVV_BASE_double_trunc_signed_vector),
+     rvv_arg_type_info (RVV_BASE_double_trunc_signed_scalar),
+     rvv_arg_type_info_end};
+
+/* A list of args for vector_type func (vector_type, double demote
+   vector_type, double demote scalar_type) function.  */
+static constexpr const rvv_arg_type_info wwvx_args[]
+  = {rvv_arg_type_info (RVV_BASE_vector),
+     rvv_arg_type_info (RVV_BASE_double_trunc_vector),
+     rvv_arg_type_info (RVV_BASE_double_trunc_scalar), rvv_arg_type_info_end};
 
 /* A list of none preds that will be registered for intrinsic functions.  */
 static constexpr const predication_type_index none_preds[]
@@ -3896,19 +3910,19 @@ static constexpr const rvv_op_info sf_vc_v_fvw_ops
 
 /* A static operand information for vector_type func (signed vector_type,
    signed vector_type) function registration.  */
-static constexpr const rvv_op_info qu_hu_vss_ops
-  = {qu_hu_ops,			/* Types */
+static constexpr const rvv_op_info u_vss_ops
+  = {u_ops,			/* Types */
      OP_TYPE_vv,			/* Suffix */
      rvv_arg_type_info (RVV_BASE_vector), /* Return type */
      ss_args /* Args */};
 
-/* A static operand information for vector_type func (vector_type, vector_type)
- * function registration.  */
-static constexpr const rvv_op_info qu_hu_vvv_ops
-  = {qu_hu_ops,			/* Types */
-     OP_TYPE_vv,			/* Suffix */
+/* A static operand information for vector_type func (signed vector_type,
+   signed scalar_type) function registration.  */
+static constexpr const rvv_op_info u_vsx_ops
+  = {u_ops,			/* Types */
+     OP_TYPE_vx,			/* Suffix */
      rvv_arg_type_info (RVV_BASE_vector), /* Return type */
-     vv_args /* Args */};
+     sx_args /* Args */};
 
 /* A static operand information for vector_type func (vector_type, signed
    double demote type, signed double demote type) function registration.  */
@@ -3925,6 +3939,22 @@ static constexpr const rvv_op_info hu_su_wwvv_ops
      OP_TYPE_vv,			  /* Suffix */
      rvv_arg_type_info (RVV_BASE_vector), /* Return type */
      wwvv_args /* Args */};
+
+/* A static operand information for vector_type func (vector_type, signed
+   double demote vector_type, signed double demote scalar_type).  */
+static constexpr const rvv_op_info hu_su_wwsx_ops
+  = {hu_su_ops,				  /* Types */
+     OP_TYPE_vx,				  /* Suffix */
+     rvv_arg_type_info (RVV_BASE_vector), /* Return type */
+     wwsx_args /* Args */};
+
+/* A static operand information for vector_type func (vector_type,
+   double demote vector_type, double demote scalar_type).  */
+static constexpr const rvv_op_info hu_su_wwvx_ops
+  = {hu_su_ops,				  /* Types */
+     OP_TYPE_vx,				  /* Suffix */
+     rvv_arg_type_info (RVV_BASE_vector), /* Return type */
+     wwvx_args /* Args */};
 
 /* A static operand information for vector_type func (signed vector_type)
    function registration.  */
@@ -3953,8 +3983,9 @@ static constexpr const function_type_info function_types[] = {
   EEW32_INDEX, EEW64_INDEX, SHIFT, DOUBLE_TRUNC, QUAD_TRUNC, QUAD_EMUL,        \
   QUAD_EMUL_SIGNED, QUAD_EMUL_UNSIGNED, QUAD_FIX, QUAD_FIX_SIGNED,             \
   QUAD_FIX_UNSIGNED, OCT_TRUNC, DOUBLE_TRUNC_SCALAR, DOUBLE_TRUNC_SIGNED,      \
-  DOUBLE_TRUNC_UNSIGNED, DOUBLE_TRUNC_UNSIGNED_SCALAR,                         \
-  DOUBLE_TRUNC_BFLOAT_SCALAR, DOUBLE_TRUNC_BFLOAT, DOUBLE_TRUNC_FLOAT, FLOAT,  \
+  DOUBLE_TRUNC_SIGNED_SCALAR, DOUBLE_TRUNC_UNSIGNED,                          \
+  DOUBLE_TRUNC_UNSIGNED_SCALAR, DOUBLE_TRUNC_BFLOAT_SCALAR,                    \
+  DOUBLE_TRUNC_BFLOAT, DOUBLE_TRUNC_FLOAT, FLOAT,                             \
   LMUL1, WLMUL1, QLMUL1, QLMUL1_SIGNED, QLMUL1_UNSIGNED, XFQF, EEW8_INTERPRET, \
   EEW16_INTERPRET, EEW32_INTERPRET, EEW64_INTERPRET, BOOL1_INTERPRET,          \
   BOOL2_INTERPRET, BOOL4_INTERPRET, BOOL8_INTERPRET, BOOL16_INTERPRET,         \
@@ -3970,6 +4001,7 @@ static constexpr const function_type_info function_types[] = {
     VECTOR_TYPE_INVALID,                                                       \
     VECTOR_TYPE_##MASK,                                                        \
     VECTOR_TYPE_##SIGNED,                                                      \
+    VECTOR_TYPE_INVALID,                                                       \
     VECTOR_TYPE_##UNSIGNED,                                                    \
     VECTOR_TYPE_INVALID,                                                       \
     VECTOR_TYPE_INVALID,                                                       \
@@ -3998,6 +4030,7 @@ static constexpr const function_type_info function_types[] = {
     VECTOR_TYPE_##OCT_TRUNC,                                                   \
     VECTOR_TYPE_##DOUBLE_TRUNC_SCALAR,                                         \
     VECTOR_TYPE_##DOUBLE_TRUNC_SIGNED,                                         \
+    VECTOR_TYPE_##DOUBLE_TRUNC_SIGNED_SCALAR,                                  \
     VECTOR_TYPE_##DOUBLE_TRUNC_UNSIGNED,                                       \
     VECTOR_TYPE_##DOUBLE_TRUNC_UNSIGNED_SCALAR,                                \
     VECTOR_TYPE_##DOUBLE_TRUNC_BFLOAT_SCALAR,                                  \
