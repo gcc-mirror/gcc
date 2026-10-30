@@ -574,6 +574,9 @@ set v3-threads 0
 # True if the library supports symbol versioning.
 set v3-symver 0
 
+# True if the library includes pb_ds headers.
+set v3-pbds 0
+
 # Called from libstdc++-dg-test above.  Calls back into system's
 # target_compile to actually do the work.
 proc v3_target_compile { source dest type options } {
@@ -742,6 +745,7 @@ proc v3-build_support { } {
     global v3-threads
     global v3-symver
     global v3-sharedlib
+    global v3-pbds
 
     # Figure out whether or not the library supports certain features.
     set v3-wchar_t 0
@@ -755,6 +759,9 @@ proc v3-build_support { } {
     set f [open $config_src "w"]
     puts $f "#include <bits/c++config.h>"
     puts $f "#include <bits/gthr.h>"
+    puts $f "#if __has_include(<ext/pb_ds/assoc_container.hpp>)"
+    puts $f "# define HAVE_PBDS 1"
+    puts $f "#endif"
     close $f
     v3_target_compile $config_src $config_out preprocess "additional_flags=-dN"
     set file [open $config_out r]
@@ -771,6 +778,10 @@ proc v3-build_support { } {
     if { [string first "__GTHREADS" $preprocessed] != -1 } {
 	verbose -log "thread support detected"
 	set v3-threads 1
+    }
+    if { [string first "HAVE_PBDS" $preprocessed] != -1 } {
+	verbose -log "pbds headers detected"
+	set v3-pbds 1
     }
 
     # Try to build the MO files that are used by some of the locale

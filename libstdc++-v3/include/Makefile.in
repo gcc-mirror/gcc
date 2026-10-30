@@ -737,295 +737,295 @@ backward_freestanding = \
 @GLIBCXX_HOSTED_TRUE@	${backward_srcdir}/hashtable.h \
 @GLIBCXX_HOSTED_TRUE@	${backward_srcdir}/strstream
 
-pb_srcdir = ${glibcxx_srcdir}/include/ext/pb_ds
-pb_builddir = ./ext/pb_ds
-pb_subdirs = \
-	${pb_builddir}/detail \
-	${pb_builddir}/detail/pairing_heap_ \
-	${pb_builddir}/detail/splay_tree_ \
-	${pb_builddir}/detail/list_update_map_ \
-	${pb_builddir}/detail/branch_policy \
-	${pb_builddir}/detail/trie_policy \
-	${pb_builddir}/detail/gp_hash_table_map_ \
-	${pb_builddir}/detail/tree_policy \
-	${pb_builddir}/detail/binomial_heap_base_ \
-	${pb_builddir}/detail/resize_policy \
-	${pb_builddir}/detail/bin_search_tree_ \
-	${pb_builddir}/detail/binomial_heap_ \
-	${pb_builddir}/detail/thin_heap_ \
-	${pb_builddir}/detail/pat_trie_ \
-	${pb_builddir}/detail/cc_hash_table_map_ \
-	${pb_builddir}/detail/rc_binomial_heap_ \
-	${pb_builddir}/detail/left_child_next_sibling_heap_ \
-	${pb_builddir}/detail/unordered_iterator \
-	${pb_builddir}/detail/binary_heap_ \
-	${pb_builddir}/detail/ov_tree_map_ \
-	${pb_builddir}/detail/hash_fn \
-	${pb_builddir}/detail/eq_fn \
-	${pb_builddir}/detail/rb_tree_map_ \
-	${pb_builddir}/detail/list_update_policy
+@GLIBCXX_PBDS_TRUE@pb_srcdir = ${glibcxx_srcdir}/include/ext/pb_ds
+@GLIBCXX_PBDS_TRUE@pb_builddir = ./ext/pb_ds
+@GLIBCXX_PBDS_TRUE@pb_subdirs = \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/pairing_heap_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/splay_tree_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/list_update_map_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/branch_policy \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/trie_policy \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/gp_hash_table_map_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/tree_policy \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/binomial_heap_base_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/resize_policy \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/bin_search_tree_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/binomial_heap_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/thin_heap_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/pat_trie_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/cc_hash_table_map_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/rc_binomial_heap_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/left_child_next_sibling_heap_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/unordered_iterator \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/binary_heap_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/ov_tree_map_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/hash_fn \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/eq_fn \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/rb_tree_map_ \
+@GLIBCXX_PBDS_TRUE@	${pb_builddir}/detail/list_update_policy
 
 
 # The ability for make and the underlying host to deal with this
 # unwieldy list as one entire entity is not a sure thing, and may
 # cause build errors. Thus, split one list into many smaller
 # mini-lists, with the maximum size per mini-list of no more than 42.
-pb_headers1 = \
-	${pb_srcdir}/assoc_container.hpp \
-	${pb_srcdir}/exception.hpp \
-	${pb_srcdir}/hash_policy.hpp \
-	${pb_srcdir}/list_update_policy.hpp \
-	${pb_srcdir}/priority_queue.hpp \
-	${pb_srcdir}/tag_and_trait.hpp \
-	${pb_srcdir}/tree_policy.hpp \
-	${pb_srcdir}/trie_policy.hpp \
-	${pb_srcdir}/detail/branch_policy/branch_policy.hpp \
-	${pb_srcdir}/detail/branch_policy/null_node_metadata.hpp \
-	${pb_srcdir}/detail/branch_policy/traits.hpp \
-	${pb_srcdir}/detail/binary_heap_/binary_heap_.hpp \
-	${pb_srcdir}/detail/binary_heap_/const_iterator.hpp \
-	${pb_srcdir}/detail/binary_heap_/point_const_iterator.hpp \
-	${pb_srcdir}/detail/binary_heap_/constructors_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/binary_heap_/debug_fn_imps.hpp \
-	${pb_srcdir}/detail/binary_heap_/entry_cmp.hpp \
-	${pb_srcdir}/detail/binary_heap_/entry_pred.hpp \
-	${pb_srcdir}/detail/binary_heap_/erase_fn_imps.hpp \
-	${pb_srcdir}/detail/binary_heap_/find_fn_imps.hpp \
-	${pb_srcdir}/detail/binary_heap_/info_fn_imps.hpp \
-	${pb_srcdir}/detail/binary_heap_/insert_fn_imps.hpp \
-	${pb_srcdir}/detail/binary_heap_/iterators_fn_imps.hpp \
-	${pb_srcdir}/detail/binary_heap_/policy_access_fn_imps.hpp \
-	${pb_srcdir}/detail/binary_heap_/resize_policy.hpp \
-	${pb_srcdir}/detail/binary_heap_/split_join_fn_imps.hpp \
-	${pb_srcdir}/detail/binary_heap_/trace_fn_imps.hpp \
-	${pb_srcdir}/detail/binomial_heap_base_/binomial_heap_base_.hpp \
-	${pb_srcdir}/detail/binomial_heap_base_/constructors_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/binomial_heap_base_/debug_fn_imps.hpp \
-	${pb_srcdir}/detail/binomial_heap_base_/erase_fn_imps.hpp \
-	${pb_srcdir}/detail/binomial_heap_base_/find_fn_imps.hpp \
-	${pb_srcdir}/detail/binomial_heap_base_/insert_fn_imps.hpp \
-	${pb_srcdir}/detail/binomial_heap_base_/split_join_fn_imps.hpp \
-	${pb_srcdir}/detail/binomial_heap_/binomial_heap_.hpp \
-	${pb_srcdir}/detail/binomial_heap_/constructors_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/binomial_heap_/debug_fn_imps.hpp \
-	${pb_srcdir}/detail/bin_search_tree_/bin_search_tree_.hpp
+@GLIBCXX_PBDS_TRUE@pb_headers1 = \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/assoc_container.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/exception.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/hash_policy.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/list_update_policy.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/priority_queue.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/tag_and_trait.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/tree_policy.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/trie_policy.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/branch_policy/branch_policy.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/branch_policy/null_node_metadata.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/branch_policy/traits.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/binary_heap_.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/const_iterator.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/point_const_iterator.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/constructors_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/debug_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/entry_cmp.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/entry_pred.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/find_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/info_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/insert_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/iterators_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/policy_access_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/resize_policy.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/split_join_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binary_heap_/trace_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binomial_heap_base_/binomial_heap_base_.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binomial_heap_base_/constructors_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binomial_heap_base_/debug_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binomial_heap_base_/erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binomial_heap_base_/find_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binomial_heap_base_/insert_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binomial_heap_base_/split_join_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binomial_heap_/binomial_heap_.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binomial_heap_/constructors_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/binomial_heap_/debug_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/bin_search_tree_.hpp
 
-pb_headers2 = \
-	${pb_srcdir}/detail/bin_search_tree_/constructors_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/bin_search_tree_/debug_fn_imps.hpp \
-	${pb_srcdir}/detail/bin_search_tree_/erase_fn_imps.hpp \
-	${pb_srcdir}/detail/bin_search_tree_/find_fn_imps.hpp \
-	${pb_srcdir}/detail/bin_search_tree_/info_fn_imps.hpp \
-	${pb_srcdir}/detail/bin_search_tree_/insert_fn_imps.hpp \
-	${pb_srcdir}/detail/bin_search_tree_/iterators_fn_imps.hpp \
-	${pb_srcdir}/detail/bin_search_tree_/node_iterators.hpp \
-	${pb_srcdir}/detail/bin_search_tree_/point_iterators.hpp \
-	${pb_srcdir}/detail/bin_search_tree_/policy_access_fn_imps.hpp \
-	${pb_srcdir}/detail/bin_search_tree_/r_erase_fn_imps.hpp \
-	${pb_srcdir}/detail/bin_search_tree_/rotate_fn_imps.hpp \
-	${pb_srcdir}/detail/bin_search_tree_/split_join_fn_imps.hpp \
-	${pb_srcdir}/detail/bin_search_tree_/traits.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/cc_ht_map_.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/cmp_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/cond_key_dtor_entry_dealtor.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/constructor_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/constructor_destructor_no_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/constructor_destructor_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/debug_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/debug_no_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/debug_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/entry_list_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/erase_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/erase_no_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/erase_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/find_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/find_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/info_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/insert_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/insert_no_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/insert_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/iterators_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/policy_access_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/resize_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/resize_no_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/resize_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/cc_hash_table_map_/size_fn_imps.hpp
+@GLIBCXX_PBDS_TRUE@pb_headers2 = \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/constructors_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/debug_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/find_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/info_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/insert_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/iterators_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/node_iterators.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/point_iterators.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/policy_access_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/r_erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/rotate_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/split_join_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/bin_search_tree_/traits.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/cc_ht_map_.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/cmp_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/cond_key_dtor_entry_dealtor.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/constructor_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/constructor_destructor_no_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/constructor_destructor_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/debug_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/debug_no_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/debug_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/entry_list_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/erase_no_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/erase_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/find_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/find_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/info_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/insert_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/insert_no_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/insert_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/iterators_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/policy_access_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/resize_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/resize_no_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/resize_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/size_fn_imps.hpp
 
-pb_headers3 = \
-	${pb_srcdir}/detail/cc_hash_table_map_/trace_fn_imps.hpp \
-	${pb_srcdir}/detail/cond_dealtor.hpp \
-	${pb_srcdir}/detail/container_base_dispatch.hpp \
-	${pb_srcdir}/detail/eq_fn/eq_by_less.hpp \
-	${pb_srcdir}/detail/eq_fn/hash_eq_fn.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/constructor_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/constructor_destructor_no_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/constructor_destructor_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/debug_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/debug_no_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/debug_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/erase_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/erase_no_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/erase_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/find_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/find_no_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/find_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/gp_ht_map_.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/info_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/insert_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/insert_no_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/insert_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/iterator_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/policy_access_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/resize_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/resize_no_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/resize_store_hash_fn_imps.hpp \
-	${pb_srcdir}/detail/gp_hash_table_map_/trace_fn_imps.hpp \
-	${pb_srcdir}/detail/hash_fn/direct_mask_range_hashing_imp.hpp \
-	${pb_srcdir}/detail/hash_fn/direct_mod_range_hashing_imp.hpp \
-	${pb_srcdir}/detail/hash_fn/linear_probe_fn_imp.hpp \
-	${pb_srcdir}/detail/hash_fn/mask_based_range_hashing.hpp \
-	${pb_srcdir}/detail/hash_fn/mod_based_range_hashing.hpp \
-	${pb_srcdir}/detail/hash_fn/probe_fn_base.hpp \
-	${pb_srcdir}/detail/hash_fn/quadratic_probe_fn_imp.hpp \
-	${pb_srcdir}/detail/hash_fn/ranged_hash_fn.hpp \
-	${pb_srcdir}/detail/hash_fn/ranged_probe_fn.hpp
+@GLIBCXX_PBDS_TRUE@pb_headers3 = \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cc_hash_table_map_/trace_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/cond_dealtor.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/container_base_dispatch.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/eq_fn/eq_by_less.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/eq_fn/hash_eq_fn.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/constructor_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/constructor_destructor_no_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/constructor_destructor_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/debug_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/debug_no_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/debug_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/erase_no_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/erase_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/find_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/find_no_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/find_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/gp_ht_map_.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/info_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/insert_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/insert_no_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/insert_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/iterator_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/policy_access_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/resize_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/resize_no_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/resize_store_hash_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/gp_hash_table_map_/trace_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/hash_fn/direct_mask_range_hashing_imp.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/hash_fn/direct_mod_range_hashing_imp.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/hash_fn/linear_probe_fn_imp.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/hash_fn/mask_based_range_hashing.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/hash_fn/mod_based_range_hashing.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/hash_fn/probe_fn_base.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/hash_fn/quadratic_probe_fn_imp.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/hash_fn/ranged_hash_fn.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/hash_fn/ranged_probe_fn.hpp
 
-pb_headers4 = \
-	${pb_srcdir}/detail/hash_fn/sample_probe_fn.hpp \
-	${pb_srcdir}/detail/hash_fn/sample_ranged_hash_fn.hpp \
-	${pb_srcdir}/detail/hash_fn/sample_ranged_probe_fn.hpp \
-	${pb_srcdir}/detail/hash_fn/sample_range_hashing.hpp \
-	${pb_srcdir}/detail/left_child_next_sibling_heap_/const_iterator.hpp \
-	${pb_srcdir}/detail/left_child_next_sibling_heap_/point_const_iterator.hpp \
-	${pb_srcdir}/detail/left_child_next_sibling_heap_/constructors_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/left_child_next_sibling_heap_/debug_fn_imps.hpp \
-	${pb_srcdir}/detail/left_child_next_sibling_heap_/erase_fn_imps.hpp \
-	${pb_srcdir}/detail/left_child_next_sibling_heap_/info_fn_imps.hpp \
-	${pb_srcdir}/detail/left_child_next_sibling_heap_/insert_fn_imps.hpp \
-	${pb_srcdir}/detail/left_child_next_sibling_heap_/iterators_fn_imps.hpp \
-	${pb_srcdir}/detail/left_child_next_sibling_heap_/left_child_next_sibling_heap_.hpp \
-	${pb_srcdir}/detail/left_child_next_sibling_heap_/node.hpp \
-	${pb_srcdir}/detail/left_child_next_sibling_heap_/policy_access_fn_imps.hpp \
-	${pb_srcdir}/detail/left_child_next_sibling_heap_/trace_fn_imps.hpp \
-	${pb_srcdir}/detail/list_update_map_/constructor_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/list_update_map_/debug_fn_imps.hpp \
-	${pb_srcdir}/detail/list_update_map_/entry_metadata_base.hpp \
-	${pb_srcdir}/detail/list_update_map_/erase_fn_imps.hpp \
-	${pb_srcdir}/detail/list_update_map_/find_fn_imps.hpp \
-	${pb_srcdir}/detail/list_update_map_/info_fn_imps.hpp \
-	${pb_srcdir}/detail/list_update_map_/insert_fn_imps.hpp \
-	${pb_srcdir}/detail/list_update_map_/iterators_fn_imps.hpp \
-	${pb_srcdir}/detail/list_update_map_/lu_map_.hpp \
-	${pb_srcdir}/detail/list_update_map_/trace_fn_imps.hpp \
-	${pb_srcdir}/detail/list_update_policy/lu_counter_metadata.hpp \
-	${pb_srcdir}/detail/list_update_policy/sample_update_policy.hpp \
-	${pb_srcdir}/detail/debug_map_base.hpp \
-	${pb_srcdir}/detail/ov_tree_map_/constructors_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/ov_tree_map_/debug_fn_imps.hpp \
-	${pb_srcdir}/detail/ov_tree_map_/erase_fn_imps.hpp \
-	${pb_srcdir}/detail/ov_tree_map_/info_fn_imps.hpp \
-	${pb_srcdir}/detail/ov_tree_map_/insert_fn_imps.hpp \
-	${pb_srcdir}/detail/ov_tree_map_/iterators_fn_imps.hpp \
-	${pb_srcdir}/detail/ov_tree_map_/node_iterators.hpp \
-	${pb_srcdir}/detail/ov_tree_map_/ov_tree_map_.hpp
+@GLIBCXX_PBDS_TRUE@pb_headers4 = \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/hash_fn/sample_probe_fn.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/hash_fn/sample_ranged_hash_fn.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/hash_fn/sample_ranged_probe_fn.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/hash_fn/sample_range_hashing.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/left_child_next_sibling_heap_/const_iterator.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/left_child_next_sibling_heap_/point_const_iterator.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/left_child_next_sibling_heap_/constructors_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/left_child_next_sibling_heap_/debug_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/left_child_next_sibling_heap_/erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/left_child_next_sibling_heap_/info_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/left_child_next_sibling_heap_/insert_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/left_child_next_sibling_heap_/iterators_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/left_child_next_sibling_heap_/left_child_next_sibling_heap_.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/left_child_next_sibling_heap_/node.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/left_child_next_sibling_heap_/policy_access_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/left_child_next_sibling_heap_/trace_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/list_update_map_/constructor_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/list_update_map_/debug_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/list_update_map_/entry_metadata_base.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/list_update_map_/erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/list_update_map_/find_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/list_update_map_/info_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/list_update_map_/insert_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/list_update_map_/iterators_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/list_update_map_/lu_map_.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/list_update_map_/trace_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/list_update_policy/lu_counter_metadata.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/list_update_policy/sample_update_policy.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/debug_map_base.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/ov_tree_map_/constructors_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/ov_tree_map_/debug_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/ov_tree_map_/erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/ov_tree_map_/info_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/ov_tree_map_/insert_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/ov_tree_map_/iterators_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/ov_tree_map_/node_iterators.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/ov_tree_map_/ov_tree_map_.hpp
 
-pb_headers5 = \
-	${pb_srcdir}/detail/ov_tree_map_/policy_access_fn_imps.hpp \
-	${pb_srcdir}/detail/ov_tree_map_/split_join_fn_imps.hpp \
-	${pb_srcdir}/detail/ov_tree_map_/traits.hpp \
-	${pb_srcdir}/detail/pairing_heap_/constructors_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/pairing_heap_/debug_fn_imps.hpp \
-	${pb_srcdir}/detail/pairing_heap_/erase_fn_imps.hpp \
-	${pb_srcdir}/detail/pairing_heap_/find_fn_imps.hpp \
-	${pb_srcdir}/detail/pairing_heap_/insert_fn_imps.hpp \
-	${pb_srcdir}/detail/pairing_heap_/pairing_heap_.hpp \
-	${pb_srcdir}/detail/pairing_heap_/split_join_fn_imps.hpp \
-	${pb_srcdir}/detail/pat_trie_/constructors_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/pat_trie_/debug_fn_imps.hpp \
-	${pb_srcdir}/detail/pat_trie_/erase_fn_imps.hpp \
-	${pb_srcdir}/detail/pat_trie_/find_fn_imps.hpp \
-	${pb_srcdir}/detail/pat_trie_/info_fn_imps.hpp \
-	${pb_srcdir}/detail/pat_trie_/insert_join_fn_imps.hpp \
-	${pb_srcdir}/detail/pat_trie_/iterators_fn_imps.hpp \
-	${pb_srcdir}/detail/pat_trie_/pat_trie_.hpp \
-	${pb_srcdir}/detail/pat_trie_/pat_trie_base.hpp \
-	${pb_srcdir}/detail/pat_trie_/policy_access_fn_imps.hpp \
-	${pb_srcdir}/detail/pat_trie_/r_erase_fn_imps.hpp \
-	${pb_srcdir}/detail/pat_trie_/rotate_fn_imps.hpp \
-	${pb_srcdir}/detail/pat_trie_/split_fn_imps.hpp \
-	${pb_srcdir}/detail/pat_trie_/synth_access_traits.hpp \
-	${pb_srcdir}/detail/pat_trie_/trace_fn_imps.hpp \
-	${pb_srcdir}/detail/pat_trie_/traits.hpp \
-	${pb_srcdir}/detail/pat_trie_/update_fn_imps.hpp \
-	${pb_srcdir}/detail/priority_queue_base_dispatch.hpp \
-	${pb_srcdir}/detail/rb_tree_map_/constructors_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/rb_tree_map_/debug_fn_imps.hpp
+@GLIBCXX_PBDS_TRUE@pb_headers5 = \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/ov_tree_map_/policy_access_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/ov_tree_map_/split_join_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/ov_tree_map_/traits.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pairing_heap_/constructors_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pairing_heap_/debug_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pairing_heap_/erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pairing_heap_/find_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pairing_heap_/insert_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pairing_heap_/pairing_heap_.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pairing_heap_/split_join_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/constructors_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/debug_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/find_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/info_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/insert_join_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/iterators_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/pat_trie_.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/pat_trie_base.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/policy_access_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/r_erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/rotate_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/split_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/synth_access_traits.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/trace_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/traits.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/pat_trie_/update_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/priority_queue_base_dispatch.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rb_tree_map_/constructors_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rb_tree_map_/debug_fn_imps.hpp
 
-pb_headers6 = \
-	${pb_srcdir}/detail/rb_tree_map_/erase_fn_imps.hpp \
-	${pb_srcdir}/detail/rb_tree_map_/find_fn_imps.hpp \
-	${pb_srcdir}/detail/rb_tree_map_/info_fn_imps.hpp \
-	${pb_srcdir}/detail/rb_tree_map_/insert_fn_imps.hpp \
-	${pb_srcdir}/detail/rb_tree_map_/node.hpp \
-	${pb_srcdir}/detail/rb_tree_map_/rb_tree_.hpp \
-	${pb_srcdir}/detail/rb_tree_map_/split_join_fn_imps.hpp \
-	${pb_srcdir}/detail/rb_tree_map_/traits.hpp \
-	${pb_srcdir}/detail/rc_binomial_heap_/constructors_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/rc_binomial_heap_/debug_fn_imps.hpp \
-	${pb_srcdir}/detail/rc_binomial_heap_/erase_fn_imps.hpp \
-	${pb_srcdir}/detail/rc_binomial_heap_/insert_fn_imps.hpp \
-	${pb_srcdir}/detail/rc_binomial_heap_/rc_binomial_heap_.hpp \
-	${pb_srcdir}/detail/rc_binomial_heap_/rc.hpp \
-	${pb_srcdir}/detail/rc_binomial_heap_/split_join_fn_imps.hpp \
-	${pb_srcdir}/detail/rc_binomial_heap_/trace_fn_imps.hpp \
-	${pb_srcdir}/detail/resize_policy/cc_hash_max_collision_check_resize_trigger_imp.hpp \
-	${pb_srcdir}/detail/resize_policy/hash_exponential_size_policy_imp.hpp \
-	${pb_srcdir}/detail/resize_policy/hash_load_check_resize_trigger_imp.hpp \
-	${pb_srcdir}/detail/resize_policy/hash_load_check_resize_trigger_size_base.hpp \
-	${pb_srcdir}/detail/resize_policy/hash_prime_size_policy_imp.hpp \
-	${pb_srcdir}/detail/resize_policy/hash_standard_resize_policy_imp.hpp \
-	${pb_srcdir}/detail/resize_policy/sample_resize_policy.hpp \
-	${pb_srcdir}/detail/resize_policy/sample_resize_trigger.hpp \
-	${pb_srcdir}/detail/resize_policy/sample_size_policy.hpp \
-	${pb_srcdir}/detail/splay_tree_/constructors_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/splay_tree_/debug_fn_imps.hpp \
-	${pb_srcdir}/detail/splay_tree_/erase_fn_imps.hpp \
-	${pb_srcdir}/detail/splay_tree_/find_fn_imps.hpp \
-	${pb_srcdir}/detail/splay_tree_/info_fn_imps.hpp \
-	${pb_srcdir}/detail/splay_tree_/insert_fn_imps.hpp \
-	${pb_srcdir}/detail/splay_tree_/node.hpp \
-	${pb_srcdir}/detail/splay_tree_/splay_fn_imps.hpp \
-	${pb_srcdir}/detail/splay_tree_/splay_tree_.hpp \
-	${pb_srcdir}/detail/splay_tree_/split_join_fn_imps.hpp \
-	${pb_srcdir}/detail/splay_tree_/traits.hpp \
-	${pb_srcdir}/detail/standard_policies.hpp \
-	${pb_srcdir}/detail/thin_heap_/constructors_destructor_fn_imps.hpp \
-	${pb_srcdir}/detail/thin_heap_/debug_fn_imps.hpp \
-	${pb_srcdir}/detail/thin_heap_/erase_fn_imps.hpp
+@GLIBCXX_PBDS_TRUE@pb_headers6 = \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rb_tree_map_/erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rb_tree_map_/find_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rb_tree_map_/info_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rb_tree_map_/insert_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rb_tree_map_/node.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rb_tree_map_/rb_tree_.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rb_tree_map_/split_join_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rb_tree_map_/traits.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rc_binomial_heap_/constructors_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rc_binomial_heap_/debug_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rc_binomial_heap_/erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rc_binomial_heap_/insert_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rc_binomial_heap_/rc_binomial_heap_.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rc_binomial_heap_/rc.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rc_binomial_heap_/split_join_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/rc_binomial_heap_/trace_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/resize_policy/cc_hash_max_collision_check_resize_trigger_imp.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/resize_policy/hash_exponential_size_policy_imp.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/resize_policy/hash_load_check_resize_trigger_imp.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/resize_policy/hash_load_check_resize_trigger_size_base.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/resize_policy/hash_prime_size_policy_imp.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/resize_policy/hash_standard_resize_policy_imp.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/resize_policy/sample_resize_policy.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/resize_policy/sample_resize_trigger.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/resize_policy/sample_size_policy.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/splay_tree_/constructors_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/splay_tree_/debug_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/splay_tree_/erase_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/splay_tree_/find_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/splay_tree_/info_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/splay_tree_/insert_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/splay_tree_/node.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/splay_tree_/splay_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/splay_tree_/splay_tree_.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/splay_tree_/split_join_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/splay_tree_/traits.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/standard_policies.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/thin_heap_/constructors_destructor_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/thin_heap_/debug_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/thin_heap_/erase_fn_imps.hpp
 
-pb_headers7 = \
-	${pb_srcdir}/detail/thin_heap_/find_fn_imps.hpp \
-	${pb_srcdir}/detail/thin_heap_/insert_fn_imps.hpp \
-	${pb_srcdir}/detail/thin_heap_/split_join_fn_imps.hpp \
-	${pb_srcdir}/detail/thin_heap_/thin_heap_.hpp \
-	${pb_srcdir}/detail/thin_heap_/trace_fn_imps.hpp \
-	${pb_srcdir}/detail/tree_policy/node_metadata_selector.hpp \
-	${pb_srcdir}/detail/tree_policy/order_statistics_imp.hpp \
-	${pb_srcdir}/detail/tree_policy/sample_tree_node_update.hpp \
-	${pb_srcdir}/detail/tree_trace_base.hpp \
-	${pb_srcdir}/detail/trie_policy/node_metadata_selector.hpp \
-	${pb_srcdir}/detail/trie_policy/order_statistics_imp.hpp \
-	${pb_srcdir}/detail/trie_policy/prefix_search_node_update_imp.hpp \
-	${pb_srcdir}/detail/trie_policy/sample_trie_access_traits.hpp \
-	${pb_srcdir}/detail/trie_policy/sample_trie_node_update.hpp \
-	${pb_srcdir}/detail/trie_policy/trie_string_access_traits_imp.hpp \
-	${pb_srcdir}/detail/trie_policy/trie_policy_base.hpp \
-	${pb_srcdir}/detail/types_traits.hpp \
-	${pb_srcdir}/detail/type_utils.hpp \
-	${pb_srcdir}/detail/unordered_iterator/const_iterator.hpp \
-	${pb_srcdir}/detail/unordered_iterator/point_const_iterator.hpp \
-	${pb_srcdir}/detail/unordered_iterator/iterator.hpp \
-	${pb_srcdir}/detail/unordered_iterator/point_iterator.hpp
+@GLIBCXX_PBDS_TRUE@pb_headers7 = \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/thin_heap_/find_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/thin_heap_/insert_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/thin_heap_/split_join_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/thin_heap_/thin_heap_.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/thin_heap_/trace_fn_imps.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/tree_policy/node_metadata_selector.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/tree_policy/order_statistics_imp.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/tree_policy/sample_tree_node_update.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/tree_trace_base.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/trie_policy/node_metadata_selector.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/trie_policy/order_statistics_imp.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/trie_policy/prefix_search_node_update_imp.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/trie_policy/sample_trie_access_traits.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/trie_policy/sample_trie_node_update.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/trie_policy/trie_string_access_traits_imp.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/trie_policy/trie_policy_base.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/types_traits.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/type_utils.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/unordered_iterator/const_iterator.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/unordered_iterator/point_const_iterator.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/unordered_iterator/iterator.hpp \
+@GLIBCXX_PBDS_TRUE@	${pb_srcdir}/detail/unordered_iterator/point_iterator.hpp
 
 ext_srcdir = ${glibcxx_srcdir}/include/ext
 ext_builddir = ./ext
@@ -1733,51 +1733,51 @@ stamp-ext: ${ext_headers}
 # directory before making the link.
 # XXX check  ${pb_headers}
 stamp-pb:
-	@if [ ! -d "${pb_builddir}" ]; then \
-	    mkdir -p ${pb_subdirs} ;\
-	fi
-	@if [ ! -f stamp-pb ]; then \
-	    cd ${pb_builddir} && for h in ${pb_headers1}; do \
-		build_name=`echo $$h | sed -e "s|${pb_srcdir}|.|g"` ;\
-		$(LN_S) $$h $${build_name} || true ;\
-	      done ;\
-	fi
-	@if [ ! -f stamp-pb ]; then \
-	    cd ${pb_builddir} && for h in ${pb_headers2}; do \
-		build_name=`echo $$h | sed -e "s|${pb_srcdir}|.|g"` ;\
-		$(LN_S) $$h $${build_name} || true ;\
-	      done ;\
-	fi
-	@if [ ! -f stamp-pb ]; then \
-	    cd ${pb_builddir} && for h in ${pb_headers3}; do \
-		build_name=`echo $$h | sed -e "s|${pb_srcdir}|.|g"` ;\
-		$(LN_S) $$h $${build_name} || true ;\
-	      done ;\
-	fi
-	@if [ ! -f stamp-pb ]; then \
-	    cd ${pb_builddir} && for h in ${pb_headers4}; do \
-		build_name=`echo $$h | sed -e "s|${pb_srcdir}|.|g"` ;\
-		$(LN_S) $$h $${build_name} || true ;\
-	      done ;\
-	fi
-	@if [ ! -f stamp-pb ]; then \
-	    cd ${pb_builddir} && for h in ${pb_headers5}; do \
-		build_name=`echo $$h | sed -e "s|${pb_srcdir}|.|g"` ;\
-		$(LN_S) $$h $${build_name} || true ;\
-	      done ;\
-	fi
-	@if [ ! -f stamp-pb ]; then \
-	    cd ${pb_builddir} && for h in ${pb_headers6}; do \
-		build_name=`echo $$h | sed -e "s|${pb_srcdir}|.|g"` ;\
-		$(LN_S) $$h $${build_name} || true ;\
-	      done ;\
-	fi
-	@if [ ! -f stamp-pb ]; then \
-	    cd ${pb_builddir} && for h in ${pb_headers7}; do \
-		build_name=`echo $$h | sed -e "s|${pb_srcdir}|.|g"` ;\
-		$(LN_S) $$h $${build_name} || true ;\
-	      done ;\
-	fi
+@GLIBCXX_PBDS_TRUE@	@if [ ! -d "${pb_builddir}" ]; then \
+@GLIBCXX_PBDS_TRUE@	    mkdir -p ${pb_subdirs} ;\
+@GLIBCXX_PBDS_TRUE@	fi
+@GLIBCXX_PBDS_TRUE@	@if [ ! -f stamp-pb ]; then \
+@GLIBCXX_PBDS_TRUE@	    cd ${pb_builddir} && for h in ${pb_headers1}; do \
+@GLIBCXX_PBDS_TRUE@		build_name=`echo $$h | sed -e "s|${pb_srcdir}|.|g"` ;\
+@GLIBCXX_PBDS_TRUE@		$(LN_S) $$h $${build_name} || true ;\
+@GLIBCXX_PBDS_TRUE@	      done ;\
+@GLIBCXX_PBDS_TRUE@	fi
+@GLIBCXX_PBDS_TRUE@	@if [ ! -f stamp-pb ]; then \
+@GLIBCXX_PBDS_TRUE@	    cd ${pb_builddir} && for h in ${pb_headers2}; do \
+@GLIBCXX_PBDS_TRUE@		build_name=`echo $$h | sed -e "s|${pb_srcdir}|.|g"` ;\
+@GLIBCXX_PBDS_TRUE@		$(LN_S) $$h $${build_name} || true ;\
+@GLIBCXX_PBDS_TRUE@	      done ;\
+@GLIBCXX_PBDS_TRUE@	fi
+@GLIBCXX_PBDS_TRUE@	@if [ ! -f stamp-pb ]; then \
+@GLIBCXX_PBDS_TRUE@	    cd ${pb_builddir} && for h in ${pb_headers3}; do \
+@GLIBCXX_PBDS_TRUE@		build_name=`echo $$h | sed -e "s|${pb_srcdir}|.|g"` ;\
+@GLIBCXX_PBDS_TRUE@		$(LN_S) $$h $${build_name} || true ;\
+@GLIBCXX_PBDS_TRUE@	      done ;\
+@GLIBCXX_PBDS_TRUE@	fi
+@GLIBCXX_PBDS_TRUE@	@if [ ! -f stamp-pb ]; then \
+@GLIBCXX_PBDS_TRUE@	    cd ${pb_builddir} && for h in ${pb_headers4}; do \
+@GLIBCXX_PBDS_TRUE@		build_name=`echo $$h | sed -e "s|${pb_srcdir}|.|g"` ;\
+@GLIBCXX_PBDS_TRUE@		$(LN_S) $$h $${build_name} || true ;\
+@GLIBCXX_PBDS_TRUE@	      done ;\
+@GLIBCXX_PBDS_TRUE@	fi
+@GLIBCXX_PBDS_TRUE@	@if [ ! -f stamp-pb ]; then \
+@GLIBCXX_PBDS_TRUE@	    cd ${pb_builddir} && for h in ${pb_headers5}; do \
+@GLIBCXX_PBDS_TRUE@		build_name=`echo $$h | sed -e "s|${pb_srcdir}|.|g"` ;\
+@GLIBCXX_PBDS_TRUE@		$(LN_S) $$h $${build_name} || true ;\
+@GLIBCXX_PBDS_TRUE@	      done ;\
+@GLIBCXX_PBDS_TRUE@	fi
+@GLIBCXX_PBDS_TRUE@	@if [ ! -f stamp-pb ]; then \
+@GLIBCXX_PBDS_TRUE@	    cd ${pb_builddir} && for h in ${pb_headers6}; do \
+@GLIBCXX_PBDS_TRUE@		build_name=`echo $$h | sed -e "s|${pb_srcdir}|.|g"` ;\
+@GLIBCXX_PBDS_TRUE@		$(LN_S) $$h $${build_name} || true ;\
+@GLIBCXX_PBDS_TRUE@	      done ;\
+@GLIBCXX_PBDS_TRUE@	fi
+@GLIBCXX_PBDS_TRUE@	@if [ ! -f stamp-pb ]; then \
+@GLIBCXX_PBDS_TRUE@	    cd ${pb_builddir} && for h in ${pb_headers7}; do \
+@GLIBCXX_PBDS_TRUE@		build_name=`echo $$h | sed -e "s|${pb_srcdir}|.|g"` ;\
+@GLIBCXX_PBDS_TRUE@		$(LN_S) $$h $${build_name} || true ;\
+@GLIBCXX_PBDS_TRUE@	      done ;\
+@GLIBCXX_PBDS_TRUE@	fi
 	$(STAMP) stamp-pb
 
 stamp-tr1: ${tr1_headers}
@@ -2037,36 +2037,36 @@ install-headers:
 	$(mkinstalldirs) $(DESTDIR)${gxx_include_dir}/${ext_builddir}
 	for file in ${ext_headers}; do \
 	  $(INSTALL_DATA) $${file} $(DESTDIR)${gxx_include_dir}/${ext_builddir}; done
-@GLIBCXX_HOSTED_TRUE@	for dir in ${pb_subdirs}; do \
-@GLIBCXX_HOSTED_TRUE@	  $(mkinstalldirs) $(DESTDIR)${gxx_include_dir}/$${dir} ; done
-@GLIBCXX_HOSTED_TRUE@	for file in ${pb_headers1}; do \
-@GLIBCXX_HOSTED_TRUE@	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
-@GLIBCXX_HOSTED_TRUE@	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
-@GLIBCXX_HOSTED_TRUE@	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
-@GLIBCXX_HOSTED_TRUE@	for file in ${pb_headers2}; do \
-@GLIBCXX_HOSTED_TRUE@	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
-@GLIBCXX_HOSTED_TRUE@	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
-@GLIBCXX_HOSTED_TRUE@	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
-@GLIBCXX_HOSTED_TRUE@	for file in ${pb_headers3}; do \
-@GLIBCXX_HOSTED_TRUE@	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
-@GLIBCXX_HOSTED_TRUE@	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
-@GLIBCXX_HOSTED_TRUE@	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
-@GLIBCXX_HOSTED_TRUE@	for file in ${pb_headers4}; do \
-@GLIBCXX_HOSTED_TRUE@	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
-@GLIBCXX_HOSTED_TRUE@	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
-@GLIBCXX_HOSTED_TRUE@	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
-@GLIBCXX_HOSTED_TRUE@	for file in ${pb_headers5}; do \
-@GLIBCXX_HOSTED_TRUE@	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
-@GLIBCXX_HOSTED_TRUE@	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
-@GLIBCXX_HOSTED_TRUE@	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
-@GLIBCXX_HOSTED_TRUE@	for file in ${pb_headers6}; do \
-@GLIBCXX_HOSTED_TRUE@	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
-@GLIBCXX_HOSTED_TRUE@	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
-@GLIBCXX_HOSTED_TRUE@	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
-@GLIBCXX_HOSTED_TRUE@	for file in ${pb_headers7}; do \
-@GLIBCXX_HOSTED_TRUE@	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
-@GLIBCXX_HOSTED_TRUE@	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
-@GLIBCXX_HOSTED_TRUE@	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	for dir in ${pb_subdirs}; do \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  $(mkinstalldirs) $(DESTDIR)${gxx_include_dir}/$${dir} ; done
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	for file in ${pb_headers1}; do \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	for file in ${pb_headers2}; do \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	for file in ${pb_headers3}; do \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	for file in ${pb_headers4}; do \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	for file in ${pb_headers5}; do \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	for file in ${pb_headers6}; do \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	for file in ${pb_headers7}; do \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
+@GLIBCXX_HOSTED_TRUE@@GLIBCXX_PBDS_TRUE@	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
 @GLIBCXX_HOSTED_TRUE@	$(mkinstalldirs) $(DESTDIR)${gxx_include_dir}/${tr1_builddir}
 @GLIBCXX_HOSTED_TRUE@	for file in ${tr1_headers}; do \
 @GLIBCXX_HOSTED_TRUE@	  $(INSTALL_DATA) $${file} $(DESTDIR)${gxx_include_dir}/${tr1_builddir}; done

@@ -725,6 +725,8 @@ LIBICONV
 OPT_LDFLAGS
 SECTION_LDFLAGS
 GLIBCXX_LIBS
+GLIBCXX_PBDS_FALSE
+GLIBCXX_PBDS_TRUE
 ENABLE_VTABLE_VERIFY_FALSE
 ENABLE_VTABLE_VERIFY_TRUE
 VTV_CYGMIN_FALSE
@@ -954,6 +956,7 @@ enable_extern_template
 with_python_dir
 enable_werror
 enable_vtable_verify
+enable_libstdcxx_pbds
 enable_libstdcxx_time
 enable_tls
 enable_rpath
@@ -1666,6 +1669,7 @@ Optional Features:
                           enable extern template [default=yes]
   --enable-werror         turns on -Werror [default=no]
   --enable-vtable-verify  enable vtable verify [default=no]
+  --enable-libstdcxx-pbds install the include/ext/pb_ds headers [default=yes]
   --enable-libstdcxx-time[=KIND]
                           use KIND for check type [default=auto]
   --enable-tls            Use thread-local storage [default=yes]
@@ -12675,7 +12679,7 @@ else
   lt_dlunknown=0; lt_dlno_uscore=1; lt_dlneed_uscore=2
   lt_status=$lt_dlunknown
   cat > conftest.$ac_ext <<_LT_EOF
-#line 12678 "configure"
+#line 12682 "configure"
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H
@@ -12781,7 +12785,7 @@ else
   lt_dlunknown=0; lt_dlno_uscore=1; lt_dlneed_uscore=2
   lt_status=$lt_dlunknown
   cat > conftest.$ac_ext <<_LT_EOF
-#line 12784 "configure"
+#line 12788 "configure"
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H
@@ -16471,7 +16475,7 @@ $as_echo "$glibcxx_cv_atomic_word" >&6; }
     # Fake what AC_COMPILE_IFELSE does.
 
     cat > conftest.$ac_ext << EOF
-#line 16474 "configure"
+#line 16478 "configure"
 #include "atomic_word.h"
 int main()
 {
@@ -16618,7 +16622,7 @@ $as_echo "mutex" >&6; }
   # unnecessary for this test.
 
     cat > conftest.$ac_ext << EOF
-#line 16621 "configure"
+#line 16625 "configure"
 int main()
 {
   _Decimal32 d1;
@@ -16659,7 +16663,7 @@ ac_compiler_gnu=$ac_cv_cxx_compiler_gnu
   # unnecessary for this test.
 
   cat > conftest.$ac_ext << EOF
-#line 16662 "configure"
+#line 16666 "configure"
 template<typename T1, typename T2>
   struct same
   { typedef T2 type; };
@@ -19776,6 +19780,26 @@ else
   VTV_CYGMIN_FALSE=
 fi
 
+
+
+
+   # Check whether --enable-libstdcxx-pbds was given.
+if test "${enable_libstdcxx_pbds+set}" = set; then :
+  enableval=$enable_libstdcxx_pbds;
+      case "$enableval" in
+       yes|no) ;;
+       *) as_fn_error $? "Unknown argument to enable/disable libstdcxx-pbds" "$LINENO" 5 ;;
+	  	        esac
+
+else
+  enable_libstdcxx_pbds=yes
+fi
+
+
+  { $as_echo "$as_me:${as_lineno-$LINENO}: checking whether to install pb_ds headers" >&5
+$as_echo_n "checking whether to install pb_ds headers... " >&6; }
+  { $as_echo "$as_me:${as_lineno-$LINENO}: result: $enable_libstdcxx_pbds" >&5
+$as_echo "$enable_libstdcxx_pbds" >&6; }
 
 
 
@@ -53626,7 +53650,7 @@ $as_echo "$glibcxx_cv_libbacktrace_atomics" >&6; }
     CXXFLAGS='-O0 -S'
 
     cat > conftest.$ac_ext << EOF
-#line 53629 "configure"
+#line 53653 "configure"
 #include <stddef.h>
 int main()
 {
@@ -55523,6 +55547,15 @@ else
 fi
 
 
+    if test $enable_libstdcxx_pbds = yes; then
+  GLIBCXX_PBDS_TRUE=
+  GLIBCXX_PBDS_FALSE='#'
+else
+  GLIBCXX_PBDS_TRUE='#'
+  GLIBCXX_PBDS_FALSE=
+fi
+
+
     if test $enable_symvers != no; then
   ENABLE_SYMVERS_TRUE=
   ENABLE_SYMVERS_FALSE='#'
@@ -56115,6 +56148,10 @@ Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${ENABLE_VTABLE_VERIFY_TRUE}" && test -z "${ENABLE_VTABLE_VERIFY_FALSE}"; then
   as_fn_error $? "conditional \"ENABLE_VTABLE_VERIFY\" was never defined.
+Usually this means the macro was only invoked conditionally." "$LINENO" 5
+fi
+if test -z "${GLIBCXX_PBDS_TRUE}" && test -z "${GLIBCXX_PBDS_FALSE}"; then
+  as_fn_error $? "conditional \"GLIBCXX_PBDS\" was never defined.
 Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${ENABLE_SYMVERS_TRUE}" && test -z "${ENABLE_SYMVERS_FALSE}"; then

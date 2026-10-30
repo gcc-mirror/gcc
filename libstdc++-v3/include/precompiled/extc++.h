@@ -70,13 +70,15 @@
 #include <ext/stdio_sync_filebuf.h>
 #include <ext/throw_allocator.h>
 #include <ext/vstring.h>
-#include <ext/pb_ds/assoc_container.hpp>
-#include <ext/pb_ds/priority_queue.hpp>
-#include <ext/pb_ds/exception.hpp>
-#include <ext/pb_ds/hash_policy.hpp>
-#include <ext/pb_ds/list_update_policy.hpp>
-#include <ext/pb_ds/tree_policy.hpp>
-#include <ext/pb_ds/trie_policy.hpp>
+#if __has_include(<ext/pb_ds/assoc_container.hpp>)
+# include <ext/pb_ds/assoc_container.hpp>
+# include <ext/pb_ds/priority_queue.hpp>
+# include <ext/pb_ds/exception.hpp>
+# include <ext/pb_ds/hash_policy.hpp>
+# include <ext/pb_ds/list_update_policy.hpp>
+# include <ext/pb_ds/tree_policy.hpp>
+# include <ext/pb_ds/trie_policy.hpp>
+#endif
 
 #ifdef _GLIBCXX_HAVE_ICONV
  #include <ext/codecvt_specializations.h>

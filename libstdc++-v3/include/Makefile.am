@@ -383,6 +383,7 @@ backward_headers = \
 	${backward_srcdir}/strstream
 endif GLIBCXX_HOSTED
 
+if GLIBCXX_PBDS
 pb_srcdir = ${glibcxx_srcdir}/include/ext/pb_ds
 pb_builddir = ./ext/pb_ds
 
@@ -673,7 +674,7 @@ pb_headers7 = \
 	${pb_srcdir}/detail/unordered_iterator/point_const_iterator.hpp \
 	${pb_srcdir}/detail/unordered_iterator/iterator.hpp \
 	${pb_srcdir}/detail/unordered_iterator/point_iterator.hpp
-
+endif GLIBCXX_PBDS
 
 ext_srcdir = ${glibcxx_srcdir}/include/ext
 ext_builddir = ./ext
@@ -1231,6 +1232,7 @@ stamp-ext: ${ext_headers}
 # directory before making the link.
 # XXX check  ${pb_headers}
 stamp-pb:
+if GLIBCXX_PBDS
 	@if [ ! -d "${pb_builddir}" ]; then \
 	    mkdir -p ${pb_subdirs} ;\
 	fi
@@ -1276,6 +1278,7 @@ stamp-pb:
 		$(LN_S) $$h $${build_name} || true ;\
 	      done ;\
 	fi
+endif GLIBCXX_PBDS
 	$(STAMP) stamp-pb
 
 stamp-tr1: ${tr1_headers}
@@ -1562,6 +1565,7 @@ install-headers:
 	for file in ${ext_headers}; do \
 	  $(INSTALL_DATA) $${file} $(DESTDIR)${gxx_include_dir}/${ext_builddir}; done
 if GLIBCXX_HOSTED
+if GLIBCXX_PBDS
 	for dir in ${pb_subdirs}; do \
 	  $(mkinstalldirs) $(DESTDIR)${gxx_include_dir}/$${dir} ; done
 	for file in ${pb_headers1}; do \
@@ -1592,6 +1596,7 @@ if GLIBCXX_HOSTED
 	  install_base=$(DESTDIR)${gxx_include_dir}/${pb_builddir} ; \
 	  relative_name=`echo $$file | sed -e "s|${pb_srcdir}|.|g"` ;\
 	  $(INSTALL_DATA) $${file} $${install_base}/$${relative_name} ; done
+endif GLIBCXX_PBDS
 	$(mkinstalldirs) $(DESTDIR)${gxx_include_dir}/${tr1_builddir}
 	for file in ${tr1_headers}; do \
 	  $(INSTALL_DATA) $${file} $(DESTDIR)${gxx_include_dir}/${tr1_builddir}; done

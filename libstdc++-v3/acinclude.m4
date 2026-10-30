@@ -5894,6 +5894,17 @@ AC_DEFUN([GLIBCXX_CHECK_STDIO_LOCKING], [
   AC_LANG_POP([C++])
 ])
 
+dnl
+dnl Control whether to install the policy-based data structure headers.
+dnl This does not change the libstdc++.so ABI.
+dnl
+AC_DEFUN([GLIBCXX_ENABLE_PBDS], [
+  GLIBCXX_ENABLE(libstdcxx-pbds,$1,,[install the include/ext/pb_ds headers], [permit yes|no])
+  AC_MSG_CHECKING([whether to install pb_ds headers])
+  AC_MSG_RESULT($enable_libstdcxx_pbds)
+  GLIBCXX_CONDITIONAL(GLIBCXX_PBDS, [test $enable_libstdcxx_pbds = yes])
+])
+
 
 # Macros from the top-level gcc directory.
 m4_include([../config/gc++filt.m4])

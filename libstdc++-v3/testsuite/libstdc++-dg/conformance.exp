@@ -96,6 +96,7 @@ if {[info exists tests_file] && [file exists $tests_file]} {
 		 && [string first performance $t] == -1
 		 && (${v3-wchar_t} || [string first wchar_t $t] == -1)
 		 && (${v3-threads} || [string first thread $t] == -1)
+		 && (${v3-pbds} || [string first ext/pb_ds $t] == -1)
 		 && ([string first "_filebuf" $t] == -1
 		     || [check_v3_target_fileio])
 		 && [string first "/experimental/simd/" $t] == -1 } {
