@@ -154,6 +154,7 @@ enum required_ext
   XANDESVPACKFPH_EXT,	/* XANDESVPACKFPH extension */
   XANDESVDOT_EXT,	/* XANDESVDOT extension */
   XXTVARITH_EXT,	/* XXTVARITH extension */
+  XXTVCODER_EXT,	/* XXTVCODER extension */
   /* Please update required_ext_to_isa_name and required_extensions_specified
      when adding or removing enum values.  */
 };
@@ -196,6 +197,7 @@ enum rvv_builtin_partition
   RVV_PARTITION_XANDESVPACKFPH,
   RVV_PARTITION_XANDESVDOT,
   RVV_PARTITION_XXTVARITH,
+  RVV_PARTITION_XXTVCODER,
   NUM_RVV_EXT_PARTITIONS
 };
 
@@ -280,6 +282,8 @@ static inline const char * required_ext_to_isa_name (enum required_ext required)
       return "xandesvdot";
     case XXTVARITH_EXT:
       return "xxtvarith";
+    case XXTVCODER_EXT:
+      return "xxtvcoder";
     default:
       gcc_unreachable ();
   }
@@ -359,6 +363,8 @@ static inline bool required_extensions_specified (enum required_ext required)
       return TARGET_XANDESVDOT;
     case XXTVARITH_EXT:
       return TARGET_XXTVARITH;
+    case XXTVCODER_EXT:
+      return TARGET_XXTVCODER;
     default:
       gcc_unreachable ();
   }

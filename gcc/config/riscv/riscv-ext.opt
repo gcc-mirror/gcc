@@ -532,3 +532,5 @@ Mask(XSMTVDOTII) Var(riscv_xsmt_subext)
 
 Mask(XXTVARITH) Var(riscv_xxt_subext)
 
+Mask(XXTVCODER) Var(riscv_xxt_subext)
+

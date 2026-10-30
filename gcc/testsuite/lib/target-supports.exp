@@ -2585,6 +2585,26 @@ proc check_effective_target_riscv_xxtvarith_ok { } {
     } "-march=${gcc_march}_xxtvarith"]
 }
 
+# Return 1 if the target can execute XXTVcoder instructions.
+
+proc check_effective_target_riscv_xxtvcoder_ok { } {
+    if { [check_effective_target_rv32] } {
+	set opts "-march=rv32gcv_xxtvcoder -mabi=ilp32d"
+    } else {
+	set opts "-march=rv64gcv_xxtvcoder -mabi=lp64d"
+    }
+
+    return [check_runtime riscv_xxtvcoder_exec {
+	int main ()
+	{
+	    __asm__ volatile ("vsetivli zero,1,e8,m1,ta,ma\n\t"
+			  "vmv.v.i v8,0\n\t"
+			  "xt.vabd.vi v8,v8,0" : : : "v8");
+	    return 0;
+	}
+    } $opts]
+}
+
 # Return 1 if we can execute code when using dg-add-options riscv_zfh
 
 proc check_effective_target_riscv_zfh_ok { } {

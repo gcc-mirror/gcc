@@ -30,6 +30,18 @@ extern const function_base *const xt_vilo;
 extern const function_base *const xt_vile;
 extern const function_base *const xt_vcrcfoldr;
 extern const function_base *const xt_vcrcfoldn;
+/* XXTVcoder */
+extern const function_base *const xt_vabd;
+extern const function_base *const xt_vabdu;
+extern const function_base *const xt_vaba;
+extern const function_base *const xt_vabau;
+extern const function_base *const xt_vabsmax;
+extern const function_base *const xt_vfabd;
+extern const function_base *const xt_vfabd_frm;
+extern const function_base *const xt_vwabd;
+extern const function_base *const xt_vwabdu;
+extern const function_base *const xt_vwaba;
+extern const function_base *const xt_vwabau;
 }
 
 } // end namespace riscv_vector

@@ -1152,6 +1152,15 @@
       DONE;
     }
 
+  if (TARGET_XXTVCODER)
+    {
+      rtx ops[] = {operands[0], operands[1],
+		   gen_const_vec_duplicate (<MODE>mode, const0_rtx)};
+      riscv_vector::emit_vlmax_insn (CODE_FOR_xt_pred_vcoder_vabd<mode>,
+				     riscv_vector::BINARY_OP, ops);
+      DONE;
+    }
+
   rtx neg = gen_reg_rtx (<MODE>mode);
   rtx ops1[] = {neg, operands[1]};
   riscv_vector::emit_vlmax_insn (CODE_FOR_pred_neg<mode>,
@@ -1172,13 +1181,14 @@
 	 [(match_operand:V_VLSI 1 "register_operand" "vr")
 	  (match_operand:V_VLSI 2 "register_operand" "vr")]
 	 UNSPEC_VABD))]
-  "TARGET_ZVABD && can_create_pseudo_p ()"
+  "(TARGET_ZVABD || TARGET_XXTVCODER) && can_create_pseudo_p ()"
   "#"
   "&& 1"
   [(const_int 0)]
 {
-  riscv_vector::emit_vlmax_insn (CODE_FOR_pred_vabd<su><mode>,
-				 riscv_vector::BINARY_OP, operands);
+  insn_code icode = TARGET_ZVABD ? CODE_FOR_pred_vabd<su><mode>
+				 : CODE_FOR_xt_pred_vcoder_vabd<u><mode>;
+  riscv_vector::emit_vlmax_insn (icode, riscv_vector::BINARY_OP, operands);
   DONE;
 }
 [(set_attr "type" "vialu")])
@@ -1193,13 +1203,22 @@
     (unspec:VWEXTI_HS
 	 [(match_operand:<V_DOUBLE_TRUNC> 1 "register_operand" "vr")
 	  (match_operand:<V_DOUBLE_TRUNC> 2 "register_operand" "vr")
-	  (match_operand:VWEXTI_HS 3 "register_operand")]
+	  (match_operand:VWEXTI_HS 3 "nonmemory_operand")]
 	 UNSPEC_VABD))]
-  "TARGET_ZVABD"
+  "TARGET_ZVABD || TARGET_XXTVCODER"
 {
-  rtx ops[] = {operands[0], operands[3], operands[1], operands[2]};
-  riscv_vector::emit_vlmax_insn (CODE_FOR_pred_widen_abd_plus<su><mode>,
-				 riscv_vector::WIDEN_TERNARY_OP, ops);
+  if (TARGET_XXTVCODER && operands[3] == CONST0_RTX (<MODE>mode))
+    {
+      riscv_vector::emit_vlmax_insn (CODE_FOR_xt_pred_vcoder_vwabd<u><mode>,
+				     riscv_vector::BINARY_OP, operands);
+      DONE;
+    }
+
+  rtx acc = force_reg (<MODE>mode, operands[3]);
+  rtx ops[] = {operands[0], acc, operands[1], operands[2]};
+  insn_code icode = TARGET_ZVABD ? CODE_FOR_pred_widen_abd_plus<su><mode>
+				 : CODE_FOR_xt_pred_vcoder_vwaba<u><mode>;
+  riscv_vector::emit_vlmax_insn (icode, riscv_vector::WIDEN_TERNARY_OP, ops);
   DONE;
 })
 
@@ -1211,13 +1230,22 @@
          (match_operand:<V_QUAD_TRUNC> 2 "register_operand" "vr")
          (match_operand:VWEXTI_S 3 "register_operand")]
         UNSPEC_VABD))]
-  "TARGET_ZVABD"
+  "TARGET_ZVABD || TARGET_XXTVCODER"
 {
   rtx abd = gen_reg_rtx (<V_DOUBLE_TRUNC>mode);
-  emit_move_insn (abd, CONST0_RTX (<V_DOUBLE_TRUNC>mode));
-  rtx ops1[] = {abd, abd, operands[1], operands[2]};
-  insn_code icode = CODE_FOR_pred_widen_abd_plus<su><v_double_trunc>;
-  riscv_vector::emit_vlmax_insn (icode, riscv_vector::WIDEN_TERNARY_OP, ops1);
+  if (TARGET_XXTVCODER)
+    {
+      rtx ops1[] = {abd, operands[1], operands[2]};
+      insn_code icode = CODE_FOR_xt_pred_vcoder_vwabd<u><v_double_trunc>;
+      riscv_vector::emit_vlmax_insn (icode, riscv_vector::BINARY_OP, ops1);
+    }
+  else
+    {
+      emit_move_insn (abd, CONST0_RTX (<V_DOUBLE_TRUNC>mode));
+      rtx ops1[] = {abd, abd, operands[1], operands[2]};
+      insn_code icode = CODE_FOR_pred_widen_abd_plus<su><v_double_trunc>;
+      riscv_vector::emit_vlmax_insn (icode, riscv_vector::WIDEN_TERNARY_OP, ops1);
+    }
 
   rtx ops2[] = {operands[0], operands[3], abd};
   riscv_vector::emit_vlmax_insn (code_for_pred_single_widen_add (ZERO_EXTEND,

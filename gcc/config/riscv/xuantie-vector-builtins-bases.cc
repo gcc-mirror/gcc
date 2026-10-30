@@ -68,12 +68,79 @@ public:
   }
 };
 
+/* XXTVcoder */
+/* Implements xt.vabd.vv/xt.vabd.vx/xt.vabd.vi
+   xt.vabdu.vv/xt.vabdu.vx/xt.vabdu.vi
+   xt.vaba.vv/xt.vaba.vx/xt.vaba.vi
+   xt.vabau.vv/xt.vabau.vx/xt.vabau.vi
+   xt.vwabd.vv/xt.vwabd.vx/xt.vwabdu.vv/xt.vwabdu.vx
+   xt.vwaba.vv/xt.vwaba.vx/xt.vwabau.vv/xt.vwabau.vx.  */
+template<int UNSPEC, bool HAS_TARGET>
+class xt_vcoder : public function_base
+{
+public:
+  bool has_merge_operand_p () const override { return HAS_TARGET; }
+  rtx expand (function_expander &e) const override
+  {
+    switch (e.op_info->op)
+      {
+      case OP_TYPE_vx:
+	return e.use_exact_insn (code_for_xt_pred_vcoder_scalar (UNSPEC, e.vector_mode ()));
+      case OP_TYPE_vf:
+	return e.use_exact_insn (code_for_xt_pred_vcoder_scalar (UNSPEC, e.vector_mode ()));
+      case OP_TYPE_vv:
+	return e.use_exact_insn (code_for_xt_pred_vcoder (UNSPEC, e.vector_mode ()));
+      default:
+	gcc_unreachable ();
+      }
+  }
+};
+
+/* Implements xt.vfabd.vv/xt.vfabd.vf */
+template <bool MAY_REQUIRE_FRM = false, enum frm_op_type FRM_OP = NO_FRM>
+class xt_vcoder_float : public function_base
+{
+public:
+  bool has_merge_operand_p () const override { return true; }
+  bool has_rounding_mode_operand_p () const override
+  {
+    return FRM_OP == HAS_FRM;
+  }
+
+  bool may_require_frm_p () const override { return MAY_REQUIRE_FRM; }
+
+  rtx expand (function_expander &e) const override
+  {
+    switch (e.op_info->op)
+      {
+      case OP_TYPE_vf:
+	return e.use_exact_insn (code_for_xt_pred_vcoder_float_scalar (e.vector_mode ()));
+      case OP_TYPE_vv:
+	return e.use_exact_insn (code_for_xt_pred_vcoder_float (e.vector_mode ()));
+      default:
+	gcc_unreachable ();
+      }
+  }
+};
+
 /* XXTVarith */
 static constexpr const xt_varith<UNSPEC_XT_VGMULXOR> xt_vgmulxor_obj;
 static constexpr const xt_varith<UNSPEC_XT_VILO> xt_vilo_obj;
 static constexpr const xt_varith<UNSPEC_XT_VILE> xt_vile_obj;
 static constexpr const xt_varith<UNSPEC_XT_VCRCFOLDR> xt_vcrcfoldr_obj;
 static constexpr const xt_varith<UNSPEC_XT_VCRCFOLDN> xt_vcrcfoldn_obj;
+/* XXTVcoder */
+static constexpr const xt_vcoder<UNSPEC_XT_VABD, true> xt_vabd_obj;
+static constexpr const xt_vcoder<UNSPEC_XT_VABDU, true> xt_vabdu_obj;
+static constexpr const xt_vcoder<UNSPEC_XT_VABA, false> xt_vaba_obj;
+static constexpr const xt_vcoder<UNSPEC_XT_VABAU, false> xt_vabau_obj;
+static constexpr const xt_vcoder<UNSPEC_XT_VABSMAX, true> xt_vabsmax_obj;
+static constexpr const xt_vcoder_float<true> xt_vfabd_obj;
+static constexpr const xt_vcoder_float<true, HAS_FRM> xt_vfabd_frm_obj;
+static constexpr const xt_vcoder<UNSPEC_XT_VWABD, true> xt_vwabd_obj;
+static constexpr const xt_vcoder<UNSPEC_XT_VWABDU, true> xt_vwabdu_obj;
+static constexpr const xt_vcoder<UNSPEC_XT_VWABA, false> xt_vwaba_obj;
+static constexpr const xt_vcoder<UNSPEC_XT_VWABAU, false> xt_vwabau_obj;
 
 /* Declare the function base NAME, pointing it to an instance
    of class <NAME>_obj.  */
@@ -86,4 +153,16 @@ BASE (xt_vilo)
 BASE (xt_vile)
 BASE (xt_vcrcfoldr)
 BASE (xt_vcrcfoldn)
+/* XXTVcoder  */
+BASE (xt_vabd)
+BASE (xt_vabdu)
+BASE (xt_vaba)
+BASE (xt_vabau)
+BASE (xt_vabsmax)
+BASE (xt_vfabd)
+BASE (xt_vfabd_frm)
+BASE (xt_vwabd)
+BASE (xt_vwabdu)
+BASE (xt_vwaba)
+BASE (xt_vwabau)
 } // end namespace riscv_vector

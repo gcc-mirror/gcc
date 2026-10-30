@@ -44,4 +44,28 @@ DEF_RVV_FUNCTION (xt_vcrcfoldr, alu, none_tu_preds, xt_diu_vvvv_ops)
 DEF_RVV_FUNCTION (xt_vcrcfoldn, alu, none_tu_preds, xt_diu_vvvv_ops)
 #undef REQUIRED_EXTENSIONS
 
+#define REQUIRED_EXTENSIONS XXTVCODER_EXT
+DEF_RVV_FUNCTION (xt_vabd, alu, full_preds, u_vss_ops)
+DEF_RVV_FUNCTION (xt_vabd, alu, full_preds, u_vsx_ops)
+DEF_RVV_FUNCTION (xt_vabdu, alu, full_preds, u_vvv_ops)
+DEF_RVV_FUNCTION (xt_vabdu, alu, full_preds, u_vvx_ops)
+DEF_RVV_FUNCTION (xt_vaba, alu, full_preds, u_vvss_ops)
+DEF_RVV_FUNCTION (xt_vaba, alu, full_preds, u_vvsx_ops)
+DEF_RVV_FUNCTION (xt_vabau, alu, full_preds, u_vvvv_ops)
+DEF_RVV_FUNCTION (xt_vabau, alu, full_preds, u_vvvx_ops)
+DEF_RVV_FUNCTION (xt_vabsmax, alu, full_preds, u_vss_ops)
+DEF_RVV_FUNCTION (xt_vfabd, alu, full_preds, f_vvv_ops)
+DEF_RVV_FUNCTION (xt_vfabd, alu, full_preds, f_vvf_ops)
+DEF_RVV_FUNCTION (xt_vfabd_frm, alu_frm, full_preds, f_vvv_ops)
+DEF_RVV_FUNCTION (xt_vfabd_frm, alu_frm, full_preds, f_vvf_ops)
+DEF_RVV_FUNCTION (xt_vwabd, alu, full_preds, u_wss_ops)
+DEF_RVV_FUNCTION (xt_vwabd, alu, full_preds, u_wsx_ops)
+DEF_RVV_FUNCTION (xt_vwabdu, alu, full_preds, u_wvv_ops)
+DEF_RVV_FUNCTION (xt_vwabdu, alu, full_preds, u_wvx_ops)
+DEF_RVV_FUNCTION (xt_vwaba, alu, full_preds, u_wwss_ops)
+DEF_RVV_FUNCTION (xt_vwaba, alu, full_preds, u_wwsx_ops)
+DEF_RVV_FUNCTION (xt_vwabau, alu, full_preds, u_wwvv_ops)
+DEF_RVV_FUNCTION (xt_vwabau, alu, full_preds, u_wwvx_ops)
+#undef REQUIRED_EXTENSIONS
+
 #undef DEF_RVV_FUNCTION

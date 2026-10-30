@@ -858,4 +858,8 @@
 @tab 1.0
 @tab XuanTie vector arith turbo extension
 
+@item @samp{xxtvcoder}
+@tab 1.0
+@tab XuanTie vector coder turbo extension
+
 @end multitable

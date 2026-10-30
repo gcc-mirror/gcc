@@ -26,6 +26,7 @@
 #define __XUANTIE_VECTOR_H
 
 #define __riscv_intrinsic_xxtvarith 1
+#define __riscv_intrinsic_xxtvcoder 1
 
 /* TODO: This should have a separate pragma to include only the XuanTie
 	vector intrinsics.  For now, we are including riscv_vector.h.  */

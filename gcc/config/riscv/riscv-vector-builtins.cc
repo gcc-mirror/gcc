@@ -965,6 +965,10 @@ static constexpr const rvv_arg_type_info vvv_args[]
   = {rvv_arg_type_info (RVV_BASE_vector), rvv_arg_type_info (RVV_BASE_vector),
      rvv_arg_type_info (RVV_BASE_vector), rvv_arg_type_info_end};
 
+static constexpr const rvv_arg_type_info vvx_args[]
+  = {rvv_arg_type_info (RVV_BASE_vector), rvv_arg_type_info (RVV_BASE_vector),
+     rvv_arg_type_info (RVV_BASE_scalar), rvv_arg_type_info_end};
+
 /* A list of args for vector_type func (vector_type, vector_type, vector_type)
  * function.  */
 static constexpr const rvv_arg_type_info vqq_args[]
@@ -1547,6 +1551,28 @@ static constexpr const rvv_arg_type_info ss_args[]
 static constexpr const rvv_arg_type_info sx_args[]
   = {rvv_arg_type_info (RVV_BASE_signed_vector),
      rvv_arg_type_info (RVV_BASE_signed_scalar), rvv_arg_type_info_end};
+
+static constexpr const rvv_arg_type_info vss_args[]
+  = {rvv_arg_type_info (RVV_BASE_vector),
+     rvv_arg_type_info (RVV_BASE_signed_vector),
+     rvv_arg_type_info (RVV_BASE_signed_vector),
+     rvv_arg_type_info_end};
+
+static constexpr const rvv_arg_type_info vsx_args[]
+  = {rvv_arg_type_info (RVV_BASE_vector),
+     rvv_arg_type_info (RVV_BASE_signed_vector),
+     rvv_arg_type_info (RVV_BASE_signed_scalar),
+     rvv_arg_type_info_end};
+
+static constexpr const rvv_arg_type_info wss_args[]
+  = {rvv_arg_type_info (RVV_BASE_double_trunc_signed_vector),
+     rvv_arg_type_info (RVV_BASE_double_trunc_signed_vector),
+     rvv_arg_type_info_end};
+
+static constexpr const rvv_arg_type_info wsx_args[]
+  = {rvv_arg_type_info (RVV_BASE_double_trunc_signed_vector),
+     rvv_arg_type_info (RVV_BASE_double_trunc_signed_scalar),
+     rvv_arg_type_info_end};
 
 /* A list of args for vector_type func (vector_type, signed double demote type,
    signed double demote type) function.  */
@@ -2141,6 +2167,12 @@ static constexpr const rvv_op_info u_vvv_ops
      rvv_arg_type_info (RVV_BASE_vector), /* Return type */
      vv_args /* Args */};
 
+static constexpr const rvv_op_info u_vvvv_ops
+  = {u_ops,				  /* Types.  */
+     OP_TYPE_vv,			  /* Suffix.  */
+     rvv_arg_type_info (RVV_BASE_vector), /* Return type.  */
+     vvv_args /* Args.  */};
+
 /* A static operand information for vector_type func (vector_type, vector_type)
  * function registration. */
 static constexpr const rvv_op_info f_vvv_ops
@@ -2220,6 +2252,12 @@ static constexpr const rvv_op_info u_vvx_ops
      OP_TYPE_vx,			/* Suffix */
      rvv_arg_type_info (RVV_BASE_vector), /* Return type */
      vx_args /* Args */};
+
+static constexpr const rvv_op_info u_vvvx_ops
+  = {u_ops,				  /* Types.  */
+     OP_TYPE_vx,			  /* Suffix.  */
+     rvv_arg_type_info (RVV_BASE_vector), /* Return type.  */
+     vvx_args /* Args.  */};
 
 /* A static operand information for vector_type func (vector_type, scalar_type)
  * function registration that require full 'V' extension. */
@@ -2990,6 +3028,14 @@ static constexpr const rvv_op_info u_wwvv_ops
      OP_TYPE_vv,			  /* Suffix */
      rvv_arg_type_info (RVV_BASE_vector), /* Return type */
      wwvv_args /* Args */};
+
+/* A static operand information for vector_type func (vector_type, double demote
+ * scalar_type, double demote type) function registration. */
+static constexpr const rvv_op_info u_wwvx_ops
+  = {wextu_ops,				  /* Types */
+     OP_TYPE_vx,			  /* Suffix */
+     rvv_arg_type_info (RVV_BASE_vector), /* Return type */
+     wwvx_args /* Args */};
 
 /* A static operand information for vector_type func (vector_type, double demote
  * scalar_type, double demote type) function registration. */
@@ -3924,6 +3970,50 @@ static constexpr const rvv_op_info u_vsx_ops
      rvv_arg_type_info (RVV_BASE_vector), /* Return type */
      sx_args /* Args */};
 
+static constexpr const rvv_op_info u_vvss_ops
+  = {u_ops,				  /* Types */
+     OP_TYPE_vv,			  /* Suffix */
+     rvv_arg_type_info (RVV_BASE_vector), /* Return type */
+     vss_args /* Args */};
+
+static constexpr const rvv_op_info u_vvsx_ops
+  = {u_ops,				  /* Types */
+     OP_TYPE_vx,			  /* Suffix */
+     rvv_arg_type_info (RVV_BASE_vector), /* Return type */
+     vsx_args /* Args */};
+
+/* A static operand information for vector_type func (signed double demote
+   type, signed double demote type) function registration.  */
+static constexpr const rvv_op_info u_wss_ops
+  = {wextu_ops,				  /* Types */
+     OP_TYPE_vv,			  /* Suffix */
+     rvv_arg_type_info (RVV_BASE_vector), /* Return type */
+     wss_args /* Args */};
+
+/* A static operand information for vector_type func (signed double demote
+   type, signed double demote scalar_type) function registration.  */
+static constexpr const rvv_op_info u_wsx_ops
+  = {wextu_ops,				  /* Types */
+     OP_TYPE_vx,			  /* Suffix */
+     rvv_arg_type_info (RVV_BASE_vector), /* Return type */
+     wsx_args /* Args */};
+
+/* A static operand information for vector_type func (vector_type, signed
+   double demote type, signed double demote type) function registration.  */
+static constexpr const rvv_op_info u_wwss_ops
+  = {wextu_ops,				  /* Types */
+     OP_TYPE_vv,			  /* Suffix */
+     rvv_arg_type_info (RVV_BASE_vector), /* Return type */
+     wwss_args /* Args */};
+
+/* A static operand information for vector_type func (vector_type, signed
+   double demote vector_type, signed double demote scalar_type).  */
+static constexpr const rvv_op_info u_wwsx_ops
+  = {wextu_ops,				  /* Types */
+     OP_TYPE_vx,			  /* Suffix */
+     rvv_arg_type_info (RVV_BASE_vector), /* Return type */
+     wwsx_args /* Args */};
+
 /* A static operand information for vector_type func (vector_type, signed
    double demote type, signed double demote type) function registration.  */
 static constexpr const rvv_op_info hu_su_wwss_ops
@@ -4241,6 +4331,8 @@ get_builtin_partition (required_ext ext, const function_instance &instance)
       return RVV_PARTITION_XANDESVDOT;
     case XXTVARITH_EXT:
       return RVV_PARTITION_XXTVARITH;
+    case XXTVCODER_EXT:
+      return RVV_PARTITION_XXTVCODER;
     default:
       gcc_unreachable ();
     }
