@@ -5624,7 +5624,7 @@ make_pass_apx_nf_convert (gcc::context *ctxt)
 
 /* When a hot loop can be fit into one cacheline,
    force align the loop without considering the max skip.  */
-static void
+static void ATTRIBUTE_UNUSED
 ix86_align_loops ()
 {
   basic_block bb;
