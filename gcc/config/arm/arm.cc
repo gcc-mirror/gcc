@@ -35117,7 +35117,20 @@ arm_noce_conversion_profitable_p (rtx_insn *seq, struct noce_if_info *if_info)
   if (arm_is_vsel_fp_insn (seq))
     return true;
 
-  return false;
+  /* Keep the PR116444 restriction for conditional sequences, but use
+     normal profitability checks when the conditional has disappeared.  */
+  subrtx_iterator::array_type array;
+  for (rtx_insn *insn = seq; insn; insn = NEXT_INSN (insn))
+    {
+      if (!NONDEBUG_INSN_P (insn))
+	continue;
+
+      FOR_EACH_SUBRTX (iter, array, PATTERN (insn), ALL)
+	if (GET_CODE (*iter) == IF_THEN_ELSE)
+	  return false;
+    }
+
+  return default_noce_conversion_profitable_p (seq, if_info);
 }
 
 /* Output assembly to read the thread pointer from the appropriate TPIDR
