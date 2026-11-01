@@ -1,4 +1,5 @@
 /* { dg-do compile } */
+/* { dg-require-effective-target checking } */
 /* { dg-additional-options "-fno-report-bug" } */
 /* { dg-additional-options "-fplugin-arg-crash_test_plugin-nested" } */
 /* { dg-additional-options "-fdiagnostics-add-output=sarif" } */
