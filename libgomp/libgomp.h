@@ -1596,7 +1596,8 @@ struct gomp_device_descr
    ALLOC. */
 #define gomp_offload_session_new(devicep, alloc)		\
   ({								\
-    void *session = alloc (devicep->session.size);	\
+    struct gomp_offload_session *session			\
+      = (struct gomp_offload_session *) alloc (devicep->session.size); \
     devicep->session.start_func (session, devicep->target_id);	\
     session;							\
   })

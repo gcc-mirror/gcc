@@ -970,7 +970,7 @@ gomp_create_target_task (struct gomp_device_descr *devicep,
   if (session_start_offset)
     {
       uintptr_t session_ptr = (uintptr_t) task + session_start_offset;
-      ttask->offload_session = (void *) session_ptr;
+      ttask->offload_session = (struct gomp_offload_session *) session_ptr;
     }
 
   memcpy (ttask->hostaddrs, hostaddrs, mapnum * sizeof (void *));
