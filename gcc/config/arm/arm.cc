@@ -25809,8 +25809,9 @@ arm_hard_regno_mode_ok (unsigned int regno, machine_mode mode)
 
   /* We allow almost any value to be stored in the general registers.
      Restrict doubleword quantities to even register pairs in ARM state
-     so that we can use ldrd. The same restriction applies for MVE
-     in order to support Armv8.1-M Mainline instructions.
+     so that we can use ldrd.  Thumb-2 has no such requirement;
+     instructions that need an even register pair enforce it through
+     their operand constraints instead.
      Do not allow very large Neon structure  opaque modes in general
      registers; they would use too many.  */
   if (regno <= LAST_ARM_REGNUM)
@@ -25818,11 +25819,10 @@ arm_hard_regno_mode_ok (unsigned int regno, machine_mode mode)
       if (ARM_NUM_REGS (mode) > 4)
 	return false;
 
-      if (TARGET_THUMB2 && !(TARGET_HAVE_MVE || TARGET_CDE))
+      if (TARGET_THUMB2)
 	return true;
 
-      return !((TARGET_LDRD || TARGET_CDE)
-	       && GET_MODE_SIZE (mode) > 4 && (regno & 1) != 0);
+      return !TARGET_LDRD || GET_MODE_SIZE (mode) <= 4 || (regno & 1) == 0;
     }
 
   if (regno == FRAME_POINTER_REGNUM
