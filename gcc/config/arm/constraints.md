@@ -21,8 +21,8 @@
 ;; The following register constraints have been used:
 ;; - in ARM/Thumb-2 state: t, w, x
 ;; - in Thumb state: h, b
-;; - in both states: l, c, k, q, Cs, Ts, US
-;; In ARM state, 'l' is an alias for 'r'
+;; - in both states: l, c, k, q, Cs, Ts, Tl, Tr, US
+;; In ARM state, 'l' is an alias for 'r' and 'Tl' is an alias for 'Tr'
 ;; 'f' and 'v' were previously used for FPA and MAVERICK registers.
 ;; 'y' and 'z' were previously used for iWMMX registers (removed after gcc-15)
 
@@ -65,6 +65,14 @@
 (define_register_constraint "Te" "TARGET_HAVE_MVE ? EVEN_REG : NO_REGS"
   "EVEN core registers @code{r0}, @code{r2}, @code{r4}, @code{r6}, @code{r8},
    @code{r10}, @code{r12}, @code{r14}")
+
+(define_register_constraint "Tr" "GENERAL_REGS"
+  "@internal As @code{r}, but the first register must be even-numbered."
+  "regno % 2 == 0")
+
+(define_register_constraint "Tl" "TARGET_THUMB ? LO_REGS : GENERAL_REGS"
+  "@internal As @code{l}, but the first register must be even-numbered."
+  "regno % 2 == 0")
 
 (define_constraint "Rd"
   "@internal In Thumb-2 state a constant in range 1 to 16"

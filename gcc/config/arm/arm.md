@@ -4515,7 +4515,7 @@
 
 ;; Custom Datapath Extension insns.
 (define_insn "arm_cx1<mode>"
-   [(set (match_operand:SIDI 0 "s_register_operand" "=r")
+   [(set (match_operand:SIDI 0 "s_register_operand" "=<cde_constraint>")
 	 (unspec:SIDI [(match_operand:SI 1 "const_int_coproc_operand" "i")
 	               (match_operand:SI 2 "const_int_ccde1_operand" "i")]
 	    UNSPEC_CDE))]
@@ -4525,7 +4525,7 @@
 )
 
 (define_insn "arm_cx1a<mode>"
-   [(set (match_operand:SIDI 0 "s_register_operand" "=r")
+   [(set (match_operand:SIDI 0 "s_register_operand" "=<cde_constraint>")
 	 (unspec:SIDI [(match_operand:SI 1 "const_int_coproc_operand" "i")
 		       (match_operand:SIDI 2 "s_register_operand" "0")
 	               (match_operand:SI 3 "const_int_ccde1_operand" "i")]
@@ -4536,7 +4536,7 @@
 )
 
 (define_insn "arm_cx2<mode>"
-   [(set (match_operand:SIDI 0 "s_register_operand" "=r")
+   [(set (match_operand:SIDI 0 "s_register_operand" "=<cde_constraint>")
 	 (unspec:SIDI [(match_operand:SI 1 "const_int_coproc_operand" "i")
 		       (match_operand:SI 2 "s_register_operand" "r")
 	               (match_operand:SI 3 "const_int_ccde2_operand" "i")]
@@ -4547,7 +4547,7 @@
 )
 
 (define_insn "arm_cx2a<mode>"
-   [(set (match_operand:SIDI 0 "s_register_operand" "=r")
+   [(set (match_operand:SIDI 0 "s_register_operand" "=<cde_constraint>")
 	 (unspec:SIDI [(match_operand:SI 1 "const_int_coproc_operand" "i")
 		       (match_operand:SIDI 2 "s_register_operand" "0")
 		       (match_operand:SI 3 "s_register_operand" "r")
@@ -4559,7 +4559,7 @@
 )
 
 (define_insn "arm_cx3<mode>"
-   [(set (match_operand:SIDI 0 "s_register_operand" "=r")
+   [(set (match_operand:SIDI 0 "s_register_operand" "=<cde_constraint>")
 	 (unspec:SIDI [(match_operand:SI 1 "const_int_coproc_operand" "i")
 		       (match_operand:SI 2 "s_register_operand" "r")
 		       (match_operand:SI 3 "s_register_operand" "r")
@@ -4571,7 +4571,7 @@
 )
 
 (define_insn "arm_cx3a<mode>"
-   [(set (match_operand:SIDI 0 "s_register_operand" "=r")
+   [(set (match_operand:SIDI 0 "s_register_operand" "=<cde_constraint>")
 	 (unspec:SIDI [(match_operand:SI 1 "const_int_coproc_operand" "i")
 		       (match_operand:SIDI 2 "s_register_operand" "0")
 		       (match_operand:SI 3 "s_register_operand" "r")

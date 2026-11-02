@@ -442,7 +442,7 @@
 ;;
 (define_insn "@mve_<mve_insn>q_<supf>v4si"
   [
-   (set (match_operand:DI 0 "s_register_operand" "=r")
+   (set (match_operand:DI 0 "s_register_operand" "=Tr")
 	(unspec:DI [(match_operand:V4SI 1 "s_register_operand" "w")]
 	 VADDLVQ))
   ]
@@ -618,7 +618,7 @@
 ;;
 (define_insn "@mve_<mve_insn>q_p_<supf>v4si"
   [
-   (set (match_operand:DI 0 "s_register_operand" "=r")
+   (set (match_operand:DI 0 "s_register_operand" "=Tr")
 	(unspec:DI [(match_operand:V4SI 1 "s_register_operand" "w")
 		    (match_operand:V4BI 2 "vpr_register_operand" "Up")]
 	 VADDLVQ_P))
@@ -1135,7 +1135,7 @@
 ;;
 (define_insn "@mve_<mve_insn>q_<supf>v4si"
   [
-   (set (match_operand:DI 0 "s_register_operand" "=r")
+   (set (match_operand:DI 0 "s_register_operand" "=Tr")
 	(unspec:DI [(match_operand:DI 1 "s_register_operand" "0")
 		    (match_operand:V4SI 2 "s_register_operand" "w")]
 	 VADDLVAQ))
@@ -1352,7 +1352,7 @@
 ;;
 (define_insn "@mve_<mve_insn>q_<supf><mode>"
   [
-   (set (match_operand:DI 0 "s_register_operand" "=r")
+   (set (match_operand:DI 0 "s_register_operand" "=Tr")
 	(unspec:DI [(match_operand:MVE_5 1 "s_register_operand" "w")
 		    (match_operand:MVE_5 2 "s_register_operand" "w")]
 	 MVE_VMLxLDAVxQ))
@@ -1491,7 +1491,7 @@
 ;;
 (define_insn "@mve_<mve_insn>q_<supf>v4si"
   [
-   (set (match_operand:DI 0 "s_register_operand" "=r")
+   (set (match_operand:DI 0 "s_register_operand" "=Tr")
 	(unspec:DI [(match_operand:V4SI 1 "s_register_operand" "w")
 		    (match_operand:V4SI 2 "s_register_operand" "w")]
 	 MVE_VRMLxLDAVxQ))
@@ -1631,7 +1631,7 @@
 ;;
 (define_insn "@mve_<mve_insn>q_<supf>v4si"
   [
-   (set (match_operand:DI 0 "s_register_operand" "=r")
+   (set (match_operand:DI 0 "s_register_operand" "=Tr")
 	(unspec:DI [(match_operand:DI 1 "s_register_operand" "0")
 		    (match_operand:V4SI 2 "s_register_operand" "w")
 		    (match_operand:V4SI 3 "s_register_operand" "w")]
@@ -2061,7 +2061,7 @@
 ;;
 (define_insn "@mve_<mve_insn>q_p_<supf>v4si"
   [
-   (set (match_operand:DI 0 "s_register_operand" "=r")
+   (set (match_operand:DI 0 "s_register_operand" "=Tr")
 	(unspec:DI [(match_operand:DI 1 "s_register_operand" "0")
 		       (match_operand:V4SI 2 "s_register_operand" "w")
 		       (match_operand:V4BI 3 "vpr_register_operand" "Up")]
@@ -2250,7 +2250,7 @@
 ;;
 (define_insn "@mve_<mve_insn>q_<supf><mode>"
   [
-   (set (match_operand:DI 0 "s_register_operand" "=r")
+   (set (match_operand:DI 0 "s_register_operand" "=Tr")
 	(unspec:DI [(match_operand:DI 1 "s_register_operand" "0")
 		       (match_operand:MVE_5 2 "s_register_operand" "w")
 		       (match_operand:MVE_5 3 "s_register_operand" "w")]
@@ -2271,7 +2271,7 @@
 ;;
 (define_insn "@mve_<mve_insn>q_p_<supf><mode>"
   [
-   (set (match_operand:DI 0 "s_register_operand" "=r")
+   (set (match_operand:DI 0 "s_register_operand" "=Tr")
 	(unspec:DI [(match_operand:MVE_5 1 "s_register_operand" "w")
 		       (match_operand:MVE_5 2 "s_register_operand" "w")
 		       (match_operand:<MVE_VPRED> 3 "vpr_register_operand" "Up")]
@@ -2434,7 +2434,7 @@
 ;;
 (define_insn "@mve_<mve_insn>q_p_<supf>v4si"
   [
-   (set (match_operand:DI 0 "s_register_operand" "=r")
+   (set (match_operand:DI 0 "s_register_operand" "=Tr")
 	(unspec:DI [(match_operand:V4SI 1 "s_register_operand" "w")
 		       (match_operand:V4SI 2 "s_register_operand" "w")
 		       (match_operand:V4BI 3 "vpr_register_operand" "Up")]
@@ -2847,7 +2847,7 @@
 ;;
 (define_insn "@mve_<mve_insn>q_p_<supf><mode>"
   [
-   (set (match_operand:DI 0 "s_register_operand" "=r")
+   (set (match_operand:DI 0 "s_register_operand" "=Tr")
 	(unspec:DI [(match_operand:DI 1 "s_register_operand" "0")
 		       (match_operand:MVE_5 2 "s_register_operand" "w")
 		       (match_operand:MVE_5 3 "s_register_operand" "w")
@@ -2897,7 +2897,7 @@
 ;;
 (define_insn "@mve_<mve_insn>q_p_<supf>v4si"
   [
-   (set (match_operand:DI 0 "s_register_operand" "=r")
+   (set (match_operand:DI 0 "s_register_operand" "=Tr")
 	(unspec:DI [(match_operand:DI 1 "s_register_operand" "0")
 		       (match_operand:V4SI 2 "s_register_operand" "w")
 		       (match_operand:V4SI 3 "s_register_operand" "w")
@@ -3758,7 +3758,7 @@
 (define_insn "@mve_<mve_insn>q_wb_u<mode>_insn"
   [(set (match_operand:MVE_2 0 "s_register_operand" "=w")
 	(unspec:MVE_2 [(match_operand:SI 2 "s_register_operand" "1")
-		       (subreg:SI (match_operand:DI 3 "s_register_operand" "r") 4)
+		       (subreg:SI (match_operand:DI 3 "s_register_operand" "Tr") 4)
 		       (match_operand:SI 4 "mve_imm_selective_upto_8" "Rg")]
 	 VIDWDUPQ))
    (set (match_operand:SI 1 "s_register_operand" "=Te")
@@ -3778,7 +3778,7 @@
   [(set (match_operand:MVE_2 0 "s_register_operand" "=w")
 	(unspec:MVE_2 [(match_operand:MVE_2 1 "s_register_operand" "0")
 		       (match_operand:SI 3 "s_register_operand" "2")
-		       (subreg:SI (match_operand:DI 4 "s_register_operand" "r") 4)
+		       (subreg:SI (match_operand:DI 4 "s_register_operand" "Tr") 4)
 		       (match_operand:SI 5 "mve_imm_selective_upto_8" "Rg")
 		       (match_operand:<MVE_VPRED> 6 "vpr_register_operand" "Up")]
 	 VIDWDUPQ_M))
@@ -4280,7 +4280,7 @@
 ;; [uqrshll_di]
 ;;
 (define_insn "@mve_uqrshll_sat<supf>_di"
-  [(set (match_operand:DI 0 "arm_low_register_operand" "=l")
+  [(set (match_operand:DI 0 "arm_low_register_operand" "=Tl")
 	(unspec:DI [(match_operand:DI 1 "arm_low_register_operand" "0")
 		    (match_operand:SI 2 "register_operand" "r")]
 	 UQRSHLLQ))]
@@ -4292,7 +4292,7 @@
 ;; [sqrshrl_di]
 ;;
 (define_insn "@mve_sqrshrl_sat<supf>_di"
-  [(set (match_operand:DI 0 "arm_low_register_operand" "=l")
+  [(set (match_operand:DI 0 "arm_low_register_operand" "=Tl")
 	(unspec:DI [(match_operand:DI 1 "arm_low_register_operand" "0")
 		    (match_operand:SI 2 "register_operand" "r")]
 	 SQRSHRLQ))]
@@ -4328,7 +4328,7 @@
 ;; [uqshll_di]
 ;;
 (define_insn "mve_uqshll_di"
-  [(set (match_operand:DI 0 "arm_low_register_operand" "=l")
+  [(set (match_operand:DI 0 "arm_low_register_operand" "=Tl")
 	(us_ashift:DI (match_operand:DI 1 "arm_low_register_operand" "0")
 		      (match_operand:SI 2 "immediate_operand" "Pg")))]
   "TARGET_HAVE_MVE"
@@ -4339,7 +4339,7 @@
 ;; [urshrl_di]
 ;;
 (define_insn "mve_urshrl_di"
-  [(set (match_operand:DI 0 "arm_low_register_operand" "=l")
+  [(set (match_operand:DI 0 "arm_low_register_operand" "=Tl")
 	(unspec:DI [(match_operand:DI 1 "arm_low_register_operand" "0")
 		    (match_operand:SI 2 "immediate_operand" "Pg")]
 	 URSHRL))]
@@ -4397,7 +4397,7 @@
 ;; [srshrl_di]
 ;;
 (define_insn "mve_srshrl_di"
-  [(set (match_operand:DI 0 "arm_low_register_operand" "=l")
+  [(set (match_operand:DI 0 "arm_low_register_operand" "=Tl")
 	(unspec:DI [(match_operand:DI 1 "arm_low_register_operand" "0")
 		    (match_operand:SI 2 "immediate_operand" "Pg")]
 	 SRSHRL))]
@@ -4409,7 +4409,7 @@
 ;; [sqshll_di]
 ;;
 (define_insn "mve_sqshll_di"
-  [(set (match_operand:DI 0 "arm_low_register_operand" "=l")
+  [(set (match_operand:DI 0 "arm_low_register_operand" "=Tl")
 	(ss_ashift:DI (match_operand:DI 1 "arm_low_register_operand" "0")
 		      (match_operand:SI 2 "immediate_operand" "Pg")))]
   "TARGET_HAVE_MVE"
@@ -4760,7 +4760,7 @@
 ;; immediate shift amount
 ;; we have to split the insn if the amount is not in the [1..32] range
 (define_insn_and_split "mve_asrl_imm"
-  [(set (match_operand:DI 0 "arm_general_register_operand" "=r,r")
+  [(set (match_operand:DI 0 "arm_general_register_operand" "=Tr,r")
 	  (ashiftrt:DI (match_operand:DI 1 "arm_general_register_operand" "0,r")
 		       (match_operand:QI 2 "immediate_operand" "Pg,Ph")))]
   "TARGET_HAVE_MVE"
@@ -4816,7 +4816,7 @@
    (set_attr "length" "4,8")])
 
 (define_insn "mve_asrl_internal"
-  [(set (match_operand:DI 0 "arm_general_register_operand" "=r")
+  [(set (match_operand:DI 0 "arm_general_register_operand" "=Tr")
 	(if_then_else:DI
 	  (ge:QI (match_operand:QI 2 "arm_general_register_operand" "r")
 		 (const_int 0))
@@ -4856,7 +4856,7 @@
 ;; immediate shift amount
 ;; we have to split the insn if the amount is not in the [1..32] range
 (define_insn_and_split "mve_lsll_imm"
-  [(set (match_operand:DI 0 "arm_general_register_operand" "=r,r")
+  [(set (match_operand:DI 0 "arm_general_register_operand" "=Tr,r")
 	  (ashift:DI (match_operand:DI 1 "arm_general_register_operand" "0,r")
 		     (match_operand:QI 2 "immediate_operand" "Pg,Ph")))]
   "TARGET_HAVE_MVE"
@@ -4909,7 +4909,7 @@
    (set_attr "length" "4,8")])
 
 (define_insn "mve_lsll_internal"
-  [(set (match_operand:DI 0 "arm_general_register_operand" "=r")
+  [(set (match_operand:DI 0 "arm_general_register_operand" "=Tr")
         (if_then_else:DI
 	  (ge:QI (match_operand:QI 2 "arm_general_register_operand" "r")
 		 (const_int 0))
@@ -4921,7 +4921,7 @@
   [(set_attr "predicable" "yes")])
 
 (define_insn "mve_lsrl"
-  [(set (match_operand:DI 0 "arm_general_register_operand" "=r")
+  [(set (match_operand:DI 0 "arm_general_register_operand" "=Tr")
 	(lshiftrt:DI (match_operand:DI 1 "arm_general_register_operand" "0")
 		     (match_operand:SI 2 "long_shift_imm" "Pg")))]
   "TARGET_HAVE_MVE"

@@ -2024,6 +2024,7 @@
 
 (define_mode_attr cde_suffix [(SI "") (DI "d")])
 (define_mode_attr cde_dest [(SI "%0") (DI "%0, %H0")])
+(define_mode_attr cde_constraint [(SI "r") (DI "Tr")])
 
 ;;MVE mode attribute.
 (define_mode_attr MVE_CNVT [(V8HI "V8HF") (V4SI "V4SF") (V8HF "V8HI")
