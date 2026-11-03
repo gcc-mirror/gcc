@@ -124,6 +124,14 @@ __init_cpu_features_constructor (unsigned long hwcap,
   unsigned long hwcap4 __attribute__ ((unused)) = 0;
   if ((hwcap & _IFUNC_ARG_HWCAP) && arg->_size >= __IFUNC_ARG_SIZE_HWCAP4)
     hwcap4 = arg->_hwcap4;
+
+  /* Kernels before 6.12 may set some SVE2 features without SVE (PR126935).
+     Workaround this by clearing such features if SVE is not enabled.  */
+  if (!(hwcap & HWCAP_SVE))
+    hwcap2 &= ~(HWCAP2_SVE2 | HWCAP2_SVEPMULL | HWCAP2_SVEBITPERM
+		| HWCAP2_SVESHA3 | HWCAP2_SVESM4 | HWCAP2_SVEF32MM
+		| HWCAP2_SVEF64MM);
+
   if (hwcap & HWCAP_CRC32)
     setCPUFeature(FEAT_CRC);
   if (hwcap & HWCAP_PMULL)
