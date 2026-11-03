@@ -52,6 +52,7 @@ main ()
 /* { dg-final { scan-tree-dump "vectorized 1 loops in function" "vect" } } */
 /* AArch64 extracts the IV value directly from the first active vector lane.  */
 /* { dg-final { scan-tree-dump {_[0-9_]+ = \.EXTRACT_FIRST_ACTIVE \(vexit_[0-9_]+, vect_i_[0-9_.]+\)} "vect" { target aarch64*-*-* } } } */
+/* { dg-final { scan-tree-dump {_[0-9_]+ = \.VEC_EXTRACT \(vect_i_[0-9_.]+, vexit_[0-9_]+\)} "vect" { target riscv*-*-* } } } */
 /* Other targets still reset the scalar IV to repeat the last vector
    iteration in the scalar epilogue loop.  */
-/* { dg-final { scan-tree-dump {_[0-9_]+ = BIT_FIELD_REF <vect_i_[0-9_.]+, [0-9]+, 0>} "vect" { target { ! aarch64*-*-* } } } } */
+/* { dg-final { scan-tree-dump {_[0-9_]+ = BIT_FIELD_REF <vect_i_[0-9_.]+, [0-9]+, 0>} "vect" { target { ! { aarch64*-*-* riscv*-*-* } } } } } */

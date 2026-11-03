@@ -1,7 +1,7 @@
 /* { dg-do compile } */
 /* { dg-additional-options "-O3 -march=rv64gcv -mabi=lp64d -ftree-vectorize -std=gnu99" } */
 /* { dg-final { scan-assembler-times {vms[lgen][teq]\.v[vxi]} 6 } } */
-/* { dg-final { scan-assembler-times {vcpop\.m} 6 } } */
+/* { dg-final { scan-assembler-times {vfirst\.m} 6 } } */
 
 #define N 640
 int a[N] = {0};

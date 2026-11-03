@@ -11,7 +11,7 @@ unsigned vect_b[N];
 ** test:
 ** ...
 ** vmsltu\.vv\s+v[0-9]+\s*,v[0-9]+,\s*v[0-9]+
-** vcpop\.m\s+[atx][0-9]+\s*,v[0-9]+
+** vfirst\.m\s+[atx][0-9]+\s*,v[0-9]+
 ** ...
 */
 unsigned test (unsigned limit, int n)

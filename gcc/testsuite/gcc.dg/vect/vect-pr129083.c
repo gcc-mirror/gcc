@@ -3,6 +3,7 @@
 /* { dg-require-effective-target vect_early_break_hw } */
 /* { dg-require-effective-target vect_int } */
 /* { dg-additional-options "-fgimple -Wno-psabi -w" } */
+/* { dg-skip-if "no vector cbranch" { riscv*-*-* } } */
 
 /* A vector compare with a scalar result must not be sunk into the arms
    of a VEC_COND_EXPR: both arms are nonzero, but the selected value is
