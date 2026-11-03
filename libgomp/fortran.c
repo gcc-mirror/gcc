@@ -877,8 +877,9 @@ omp_get_supported_active_league_dims_ (int *device_num, int *native_support)
 }
 
 size_t
-omp_get_gprivate_limit_ (int device_num, int access_group, bool present_agrp)
+omp_get_gprivate_limit_ (int device_num, int access_group_, bool present_agrp)
 {
+  omp_access_t access_group = (omp_access_t) access_group_;
   if (!present_agrp)
     access_group = omp_access_cgroup;
   return omp_get_gprivate_limit (device_num, access_group);
