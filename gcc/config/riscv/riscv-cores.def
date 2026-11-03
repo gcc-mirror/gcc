@@ -74,13 +74,17 @@ RISCV_TUNE("arc-v-rmx-100-series", arcv_rmx100, arcv_rmx100_tune_info)
 
    Before using #include to read this file, define a macro:
 
-      RISCV_CORE(CORE_NAME, ARCH, MICRO_ARCH, MVENDORID, MARCHID, MIMPID)
+      RISCV_CORE(CORE_NAME, ARCH, MICRO_ARCH, FEATURES, MVENDORID, MARCHID,
+		 MIMPID)
 
    The CORE_NAME is the name of the core, represented as a string.
    The ARCH is the default arch of the core, represented as a string,
    can be NULL if no default arch.
    The MICRO_ARCH is the name of the core for which scheduling decisions
    will be made, represented as an identifier.
+   The FEATURES is a mask of riscv_cpu_feature, for what the core can do
+   that is not in its ISA string, or 0 if none.  It does not change with
+   -mtune.
    The MVENDORID, MARCHID and MIMPID are what the core reports in the
    registers of those names, which is how -mcpu=native and -mtune=native
    recognise the core they are running on.  They are riscv_core_id_t
@@ -111,7 +115,8 @@ RISCV_TUNE("arc-v-rmx-100-series", arcv_rmx100, arcv_rmx100_tune_info)
 #define UNKNOWN_ID ((riscv_core_id_t) -1)
 #endif
 #ifndef RISCV_CORE
-#define RISCV_CORE(CORE_NAME, ARCH, MICRO_ARCH, MVENDORID, MARCHID, MIMPID)
+#define RISCV_CORE(CORE_NAME, ARCH, MICRO_ARCH, FEATURES, MVENDORID, MARCHID, \
+		   MIMPID)
 #endif
 #ifndef RISCV_CORE_ALIAS
 #define RISCV_CORE_ALIAS(CANONICAL_NAME, ALIAS_NAME)
@@ -121,57 +126,70 @@ RISCV_TUNE("arc-v-rmx-100-series", arcv_rmx100, arcv_rmx100_tune_info)
 #endif
 
 RISCV_CORE("sifive-e20",      "rv32imc",    "rocket",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("sifive-e21",      "rv32imac",   "rocket",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("sifive-e24",      "rv32imafc",  "rocket",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("sifive-e31",      "rv32imac",   "sifive-3-series",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("sifive-e34",      "rv32imafc",  "sifive-3-series",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("sifive-e76",      "rv32imafc",  "sifive-7-series",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 
 RISCV_CORE("sifive-s21",      "rv64imac",   "rocket",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("sifive-s51",      "rv64imac",   "sifive-5-series",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("sifive-s54",      "rv64imafdc", "sifive-5-series",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("sifive-s76",      "rv64imafdc", "sifive-7-series",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 
 RISCV_CORE("sifive-u54",      "rv64imafdc", "sifive-5-series",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("sifive-u74",      "rv64imafdc", "sifive-7-series",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ 0x489,
 			      /* MARCHID */ 0x8000000000000007ULL,
 			      /* MIMPID */ 0x4210427ULL)
 RISCV_CORE("sifive-x280",     "rv64imafdcv_zfh_zba_zbb_zvfh_zvl512b",
 			      "sifive-7-series",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
@@ -179,11 +197,13 @@ RISCV_CORE("sifive-p450",     "rv64imafdc_za64rs_zic64b_zicbom_zicbop_zicboz_"
 			      "ziccamoa_ziccif_zicclsm_ziccrse_zicsr_zifencei_"
 			      "zihintntl_zihintpause_zihpm_zfhmin_zba_zbb_zbs",
 			      "sifive-p400-series",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("sifive-p550",     "rv64imafdc_zifencei_zfhmin_zba_zbb",
 			      "sifive-p550",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ 0x489,
 			      /* MARCHID */ 0x8000000000000008ULL,
 			      /* MIMPID */ 0x6220425ULL)
@@ -192,6 +212,7 @@ RISCV_CORE("sifive-p670",     "rv64imafdcv_za64rs_zic64b_zicbom_zicbop_zicboz_"
 			      "zihintntl_zihintpause_zihpm_zfhmin_zba_zbb_zbs_"
 			      "zvl128b_zvbb_zvknc_zvkng_zvksc_zvksg",
 			      "sifive-p600-series",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
@@ -201,6 +222,8 @@ RISCV_CORE("sifive-p870-d",   "rv64imafdcbv_zic64b_zicbom_zicbop_zicboz_"
 			      "za64rs_zama16b_zawrs_zfa_zfh_zcb_zcmop_zkr_zkt_"
 			      "zvbb_zvfbfwma_zvfh_zvfhmin_zvknc_zvksg",
 			      "sifive-p870-d",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM
+					   | RISCV_CPU_UNALIGNED_VECTOR_MEM,
 			      /* MVENDORID */ 0x489,
 			      /* MARCHID */ 0x8000000000000109ULL,
 			      /* MIMPID */ 0x14250606ULL)
@@ -210,6 +233,7 @@ RISCV_CORE("thead-c906",      "rv64imafdc_xtheadba_xtheadbb_xtheadbs_xtheadcmo_"
 			      "xtheadcondmov_xtheadfmemidx_xtheadmac_"
 			      "xtheadmemidx_xtheadmempair_xtheadsync",
 			      "thead-c906",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
@@ -220,6 +244,7 @@ RISCV_CORE("xt-c908",         "rv64imafdc_zicbom_zicbop_zicboz_zicntr_zicsr_"
 			      "xtheadbs_xtheadcmo_xtheadcondmov_xtheadfmemidx_"
 			      "xtheadmac_xtheadmemidx_xtheadmempair_xtheadsync",
 			      "xt-c908",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
@@ -230,6 +255,7 @@ RISCV_CORE("xt-c908v",        "rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicsr_"
 			      "xtheadfmemidx_xtheadmac_xtheadmemidx_"
 			      "xtheadmempair_xtheadsync",
 			      "xt-c908",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
@@ -238,6 +264,8 @@ RISCV_CORE("xt-c910",         "rv64imafdc_zicntr_zicsr_zifencei_zihpm_zfh_"
 			      "xtheadcondmov_xtheadfmemidx_xtheadmac_"
 			      "xtheadmemidx_xtheadmempair_xtheadsync",
 			      "xt-c910",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM
+					   | RISCV_CPU_UNALIGNED_VECTOR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
@@ -249,6 +277,8 @@ RISCV_CORE("xt-c910v2",       "rv64imafdc_zicbom_zicbop_zicboz_zicntr_zicond_"
 			      "xtheadcondmov_xtheadfmemidx_xtheadmac_"
 			      "xtheadmemidx_xtheadmempair_xtheadsync",
 			      "xt-c910v2",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM
+					   | RISCV_CPU_UNALIGNED_VECTOR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
@@ -258,6 +288,8 @@ RISCV_CORE("xt-c920",         "rv64imafdc_zicntr_zicsr_zifencei_zihpm_zfh_"
 			      "xtheadmemidx_xtheadmempair_xtheadsync_"
 			      "xtheadvector",
 			      "xt-c910",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM
+					   | RISCV_CPU_UNALIGNED_VECTOR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
@@ -270,6 +302,8 @@ RISCV_CORE("xt-c920v2",       "rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicond_"
 			      "xtheadmac_xtheadmemidx_xtheadmempair_"
 			      "xtheadsync",
 			       "xt-c920v2",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM
+					   | RISCV_CPU_UNALIGNED_VECTOR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
@@ -282,6 +316,7 @@ RISCV_CORE("xt-c9501fdvt",    "rva23s64_zfbfmin_zfh_zicfilp_zicfiss_zkr_zmmul_"
 			      "smnpm_smrnmi_ssaia_sscsrind_sspm_ssstrict_"
 			      "svadu_svvptc_xxtvarith",
 			      "xt-c9501fdvt",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
@@ -290,6 +325,8 @@ RISCV_CORE("tt-ascalon-x",    "rva23s64_zfbfmin_zfh_zkr_zvbc_zvfbfmin_zvfbfwma_"
 			      "zvfh_zvkng_zvl256b_smaia_smmpm_smnpm_smrnmi_"
 			      "smstateen_ssaia_ssstrict_svadu",
 			      "tt-ascalon-x",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM
+					   | RISCV_CPU_UNALIGNED_VECTOR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
@@ -299,6 +336,8 @@ RISCV_CORE("tt-ascalon-xg",   "rva23s64_zfbfmin_zfh_zkr_zvbc_zvfbfmin_zvfbfwma_"
 			      "zvfh_zvl256b_smaia_smmpm_smnpm_smrnmi_smstateen_"
 			      "ssaia_ssstrict_svadu",
 			      "tt-ascalon-xg",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM
+					   | RISCV_CPU_UNALIGNED_VECTOR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
@@ -307,6 +346,7 @@ RISCV_CORE("xiangshan-nanhu",      "rv64imafdc_zba_zbb_zbc_zbs_"
 			      "zbkb_zbkc_zbkx_zknd_zkne_zknh_zksed_zksh_"
 			      "svinval_zicbom_zicboz",
 			      "xiangshan-nanhu",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
@@ -323,80 +363,96 @@ RISCV_CORE("xiangshan-kunminghu",   "rv64imafdcbvh_sdtrig_sha_shcounterenw_"
 			      "zihpm_zimop_zkn_zknd_zkne_zknh_zksed_zksh_zkt_zvbb_zvfh_"
 			      "zvfhmin_zvkt_zvl128b_zvl32b_zvl64b",
 			      "xiangshan-kunminghu",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM
+					   | RISCV_CPU_UNALIGNED_VECTOR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 
 RISCV_CORE("mips-p8700",      "rv64imfd_zicsr_zifencei_zalrsc_zba_zbb",
 			      "mips-p8700",
+			      /* FEATURES */ 0,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 
 RISCV_CORE("andes-n22",       "rv32imc_zicsr_zifencei_xandesperf",
 			      "andes-25-series",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("andes-n25",       "rv32imc_zicsr_zifencei_xandesperf",
 			      "andes-25-series",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("andes-a25",       "rv32imafdc_zicsr_zifencei_xandesperf",
 			      "andes-25-series",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("andes-nx25",      "rv64imc_zicsr_zifencei_xandesperf",
 			      "andes-25-series",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("andes-ax25",      "rv64imafdc_zicsr_zifencei_xandesperf",
 			      "andes-25-series",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("andes-a27",       "rv32imafdc_zicsr_zifencei_xandesperf",
 			      "andes-25-series",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("andes-ax27",      "rv64imafdc_zicsr_zifencei_xandesperf",
 			      "andes-25-series",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("andes-n225",      "rv32im_zicsr_zifencei_zca_zcb_zcmp_zcmt_"
 			      "zba_zbb_zbc_zbs_xandesperf",
 			      "andes-23-series",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("andes-d23",       "rv32im_zicsr_zifencei_zicbop_zicbom_zicboz_"
 			      "zca_zcb_zcmp_zcmt_zba_zbb_zbc_zbs_xandesperf",
 			      "andes-23-series",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("andes-n45",       "rv32imc_zicsr_zifencei_xandesperf",
 			      "andes-45-series",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("andes-nx45",      "rv64imc_zicsr_zifencei_xandesperf",
 			      "andes-45-series",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("andes-a45",       "rv32imafdc_zicsr_zifencei_xandesperf",
 			      "andes-45-series",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
 RISCV_CORE("andes-ax45",      "rv64imafdc_zicsr_zifencei_xandesperf",
 			      "andes-45-series",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ UNKNOWN_ID,
 			      /* MARCHID */ UNKNOWN_ID,
 			      /* MIMPID */ UNKNOWN_ID)
@@ -405,6 +461,7 @@ RISCV_CORE("spacemit-x60",    "rva22u64_v_zicond_zifencei_zihintntl_zfh_zbc_"
 			      "zbkc_zvfh_zvfhmin_zvkt_zvl256b_smepmp_sscofpmf_sstc_"
 			      "svinval_svnapot_svpbmt_xsmtvdot",
 			      "spacemit-x60",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ 0x710,
 			      /* MARCHID */ 0x8000000058000001ULL,
 			      /* MIMPID */ 0x1000000049772200ULL)
@@ -413,6 +470,8 @@ RISCV_CORE("spacemit-x100",   "rva23s64_smepmp_smnpm_smstateen_sspm_zbc_zbkc_"
 			      "zfbfmin_zfh_zvbc_zvfbfwma_zvfh_zvknc_zvkng_zvknha_"
 			      "zvksc_zvksg_zvl256b_xsmtvdot",
 			      "spacemit-x100",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM
+					   | RISCV_CPU_UNALIGNED_VECTOR_MEM,
 			      /* MVENDORID */ 0x710,
 			      /* MARCHID */ 0x8000000058000002ULL,
 			      /* MIMPID */ 0x33d8a600ULL)
@@ -422,6 +481,7 @@ RISCV_CORE("spacemit-a100",   "rva23u64_zfh_zbc_zbkc_zfbfmin_smepmp_smnpm_"
 			      "svnapot_svpbmt_zifencei_zvfh_zvfbfwma_zvkng_zvknha_"
 			      "zvknc_zvksc_zvksg_zvl1024b_xsmtvdotii",
 			      "spacemit-a100",
+			      /* FEATURES */ RISCV_CPU_UNALIGNED_SCALAR_MEM,
 			      /* MVENDORID */ 0x710,
 			      /* MARCHID */ 0x8000000041000002ULL,
 			      /* MIMPID */ 0x10000000d5686200ULL)

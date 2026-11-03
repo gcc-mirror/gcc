@@ -1,6 +1,6 @@
 /* { dg-do compile { target { ! riscv_abi_e } } } */
 /* { dg-skip-if "" { *-*-* } { "-O" "-O0" "-O1" "-O3" "-Og" "-Os" "-Oz" "-Ofast" "-flto" "-flto=*" } } */
-/* { dg-options "-O2 -mtune=generic-ooo -mno-strict-align -mstringop-strategy=scalar --param=memcpy-size-threshold=6" } */
+/* { dg-options "-O2 -mcpu=thead-c906 -mtune=generic-ooo -mstringop-strategy=scalar --param=memcpy-size-threshold=6" } */
 /* { dg-final { check-function-bodies "**" "" } } */
 
 void

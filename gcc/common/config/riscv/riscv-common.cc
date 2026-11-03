@@ -298,10 +298,11 @@ static const riscv_cpu_alias_info riscv_cpu_alias_table[] =
 
 static const riscv_cpu_info riscv_cpu_tables[] =
 {
-#define RISCV_CORE(CORE_NAME, ARCH, TUNE, MVENDORID, MARCHID, MIMPID) \
-    {CORE_NAME, ARCH, TUNE},
+#define RISCV_CORE(CORE_NAME, ARCH, TUNE, FEATURES, MVENDORID, MARCHID, \
+		   MIMPID) \
+    {CORE_NAME, ARCH, TUNE, FEATURES},
 #include "../../../config/riscv/riscv-cores.def"
-    {NULL, NULL, NULL}
+    {NULL, NULL, NULL, 0}
 };
 
 static const char *riscv_tunes[] =

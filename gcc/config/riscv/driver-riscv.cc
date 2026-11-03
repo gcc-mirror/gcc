@@ -110,7 +110,8 @@ struct riscv_core_id
 };
 
 static const struct riscv_core_id riscv_core_ids[] = {
-#define RISCV_CORE(CORE_NAME, ARCH, MICRO_ARCH, MVENDORID, MARCHID, MIMPID) \
+#define RISCV_CORE(CORE_NAME, ARCH, MICRO_ARCH, FEATURES, MVENDORID, MARCHID, \
+		   MIMPID) \
   { CORE_NAME, { (riscv_core_id_t) (MVENDORID),				\
 		 (riscv_core_id_t) (MARCHID),				\
 		 (riscv_core_id_t) (MIMPID) } },
