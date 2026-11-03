@@ -114,6 +114,7 @@ static const unsigned int CP_WRITE_CSR = 1U << 5;
 #define RVV_REQUIRE_MIN_VLEN_128 (1 << 9) /* Require VLEN >= 128.  */
 #define RVV_REQUIRE_MIN_VLEN_256 (1 << 10) /* Require VLEN >= 256.  */
 #define RVV_REQUIRE_MIN_VLEN_512 (1 << 11) /* Require VLEN >= 512.  */
+#define RVV_REQUIRE_ZVFH (1 << 12) /* Require ZVFH extension.  */
 
 /* Enumerates the required extensions.  */
 enum required_ext
