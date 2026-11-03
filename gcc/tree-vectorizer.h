@@ -795,6 +795,12 @@ struct rgroup_controls {
   /* In case of len_load and len_store with a bias there is only one
      rgroup.  This holds the adjusted loop length for the this rgroup.  */
   tree bias_adjusted_ctrl;
+
+  /* Is this mask actually required for masked operations.
+
+     This can be false when type is set if the masks are used temporarily
+     for permutations when creating other required masks.  */
+  bool required;
 };
 
 struct vec_masks

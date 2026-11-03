@@ -914,7 +914,7 @@ can_produce_all_masks_p (vec_info *vinfo, tree cmp_type)
   rgroup_controls *rgm;
   unsigned int i;
   FOR_EACH_VEC_ELT (vinfo->masks.rgc_vec, i, rgm)
-    if (rgm->type != NULL_TREE
+    if (rgm->required
 	&& !direct_internal_fn_supported_p (IFN_WHILE_ULT,
 					    cmp_type, rgm->type,
 					    OPTIMIZE_FOR_SPEED))
@@ -1117,6 +1117,7 @@ vect_verify_full_masking (vec_info *vinfo)
 	  rgm->max_nscalars_per_iter = nscalars_per_iter;
 	  rgm->type = mask_type;
 	  rgm->factor = 1;
+	  rgm->required = true;
 	}
     }
 
@@ -1262,6 +1263,7 @@ vect_verify_full_masking_avx512 (vec_info *vinfo)
 	      rgm->compare_type = NULL_TREE;
 	      rgm->max_nscalars_per_iter = nscalars_per_iter;
 	      rgm->factor = nvectors;
+	      rgm->required = true;
 	      rgm->bias_adjusted_ctrl = NULL_TREE;
 	    }
 	}
@@ -1286,6 +1288,7 @@ vect_verify_full_masking_avx512 (vec_info *vinfo)
 	      rgm->compare_type = NULL_TREE;
 	      rgm->max_nscalars_per_iter = 1;
 	      rgm->factor = 1;
+	      rgm->required = true;
 	      rgm->bias_adjusted_ctrl = NULL_TREE;
 	    }
 	}
@@ -1346,7 +1349,7 @@ vect_verify_full_masking_avx512 (vec_info *vinfo)
   for (auto &rgc : vinfo->masks.rgc_vec)
     {
       tree mask_type = rgc.type;
-      if (!mask_type)
+      if (!rgc.required)
 	continue;
 
       /* If iv_type is usable as compare type use that - we can elide the
@@ -2763,7 +2766,7 @@ start_over:
 
       if (LOOP_VINFO_USING_SELECT_VL_P (loop_vinfo))
 	for (auto rgc : LOOP_VINFO_LENS (loop_vinfo))
-	  if (rgc.type
+	  if (rgc.required
 	      && !direct_internal_fn_supported_p (IFN_SELECT_VL,
 						  rgc.type, iv_type,
 						  OPTIMIZE_FOR_SPEED))
@@ -4512,7 +4515,7 @@ vect_estimate_min_profitable_iters (loop_vec_info loop_vinfo,
       unsigned int num_masks = 0;
       bool need_saturation = false;
       for (auto rgm : LOOP_VINFO_MASKS (loop_vinfo).rgc_vec)
-	if (rgm.type)
+	if (rgm.required)
 	  {
 	    unsigned nvectors = rgm.factor;
 	    num_masks += nvectors;
@@ -4567,7 +4570,7 @@ vect_estimate_min_profitable_iters (loop_vec_info loop_vinfo,
       unsigned int num_vectors_m1;
       FOR_EACH_VEC_ELT (LOOP_VINFO_MASKS (loop_vinfo).rgc_vec,
 			num_vectors_m1, rgm)
-	if (rgm->type)
+	if (rgm->required)
 	  num_masks += num_vectors_m1 + 1;
       gcc_assert (num_masks > 0);
 
@@ -4612,7 +4615,7 @@ vect_estimate_min_profitable_iters (loop_vec_info loop_vinfo,
       rgroup_controls *rgc;
       unsigned int num_vectors_m1;
       FOR_EACH_VEC_ELT (LOOP_VINFO_LENS (loop_vinfo), num_vectors_m1, rgc)
-	if (rgc->type)
+	if (rgc->required)
 	  {
 	    /* May need one SHIFT for nitems_total computation.  */
 	    unsigned nitems = rgc->max_nscalars_per_iter * rgc->factor;
@@ -11697,6 +11700,7 @@ vect_record_len (vec_info *vinfo, unsigned int nvectors, tree vectype,
       rgl->max_nscalars_per_iter = nscalars_per_iter;
       rgl->type = vectype;
       rgl->factor = factor;
+      rgl->required = true;
     }
 }
 

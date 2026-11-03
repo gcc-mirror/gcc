@@ -20599,7 +20599,7 @@ aarch64_vector_costs::finish_cost (const vector_costs *uncast_scalar_costs)
       unsigned int num_vectors_m1;
       FOR_EACH_VEC_ELT (LOOP_VINFO_MASKS (loop_vinfo).rgc_vec,
 			num_vectors_m1, rgm)
-	if (rgm->type)
+	if (rgm->required)
 	  num_masks += num_vectors_m1 + 1;
       for (auto &ops : m_ops)
 	if (auto *issue = ops.sve_issue_info ())
