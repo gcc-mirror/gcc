@@ -4703,6 +4703,26 @@ ix86_expand_sse_movcc (rtx dest, rtx cmp, rtx op_true, rtx op_false)
       if (x != dest)
 	emit_move_insn (dest, gen_lowpart (mode, x));
     }
+  else if ((mode == V4SFmode || mode == V2DFmode
+	    || mode == V8SFmode || mode == V4DFmode
+	    || ((mode == SFmode || mode == DFmode) && TARGET_SSE_MATH))
+	   && !(CONST_VECTOR_P (op_true) && CONST_VECTOR_P (op_false)))
+    {
+      /* Keep the select as a single insn until after combine, so that
+	 a comparison of the two arms can still become a min or max.
+	 It is split by ix86_expand_sse_movcc_logic otherwise.  Two
+	 constant arms can't be a min or max, so leave them to
+	 ix86_expand_sse_movcc_logic directly.  */
+      op_false = force_reg (mode, op_false);
+      if (!VECTOR_MODE_P (mode) || !vector_operand (op_true, mode))
+	op_true = force_reg (mode, op_true);
+      cmp = force_reg (mode, cmp);
+      emit_insn (gen_rtx_SET (dest,
+			      gen_rtx_UNSPEC (mode,
+					      gen_rtvec (3, op_false, op_true,
+							 cmp),
+					      UNSPEC_SSE_MOVCC)));
+    }
   else
     ix86_expand_sse_movcc_logic (dest, cmp, op_true, op_false);
 }

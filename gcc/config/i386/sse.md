@@ -3421,7 +3421,7 @@
    operands[6] = gen_rtx_UNSPEC (<MODE>mode, v, u);
  })
 
-(define_insn_and_split "*minmax<mode>3_2"
+(define_insn_and_split "*minmax<mode>3_2<blendv_or_movcc>"
   [(set (match_operand:VF_128_256 0 "register_operand")
 	(unspec:VF_128_256
 	  [(match_operand:VF_128_256 1 "nonimmediate_operand")
@@ -3429,7 +3429,7 @@
 	   (lt:VF_128_256
 	     (match_operand:VF_128_256 3 "nonimmediate_operand")
 	     (match_operand:VF_128_256 4 "nonimmediate_operand"))]
-	     UNSPEC_BLENDV))]
+	     BLENDV_OR_MOVCC))]
   "TARGET_SSE && ix86_pre_reload_split ()
    && ((rtx_equal_p (operands[1], operands[3])
 	&& rtx_equal_p (operands[2], operands[4]))
@@ -3453,6 +3453,30 @@
    operands[5] = gen_rtx_UNSPEC (<MODE>mode, v, u);
  })
 
+
+;; A vector conditional move on a target that avoids blendv
+;; (see ix86_expand_sse_movcc).  It is kept as one insn so that combine
+;; can turn it into a min or max, and is split into
+;; (op3 & op2) | (~op3 & op1) otherwise by ix86_expand_sse_movcc_logic.
+;; Constant arms are accepted so that a constant that only becomes known
+;; after expand (e.g. a zero arm after if-conversion) still gets the
+;; shorter sequences there.
+(define_insn_and_split "*sse_movcc_logic<mode>"
+  [(set (match_operand:VF_128_256 0 "register_operand")
+	(unspec:VF_128_256
+	  [(match_operand:VF_128_256 1 "vector_or_const_vector_operand")
+	   (match_operand:VF_128_256 2 "vector_or_const_vector_operand")
+	   (match_operand:VF_128_256 3 "register_operand")]
+	  UNSPEC_SSE_MOVCC))]
+  "TARGET_SSE && ix86_pre_reload_split ()"
+  "#"
+  "&& 1"
+  [(const_int 0)]
+{
+  ix86_expand_sse_movcc_logic (operands[0], operands[3], operands[2],
+			       operands[1]);
+  DONE;
+})
 
 (define_insn_and_split "*minmax<mode>3_3"
   [(set (match_operand:VF_128_256 0 "register_operand")

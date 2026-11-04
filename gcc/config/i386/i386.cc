@@ -24290,6 +24290,32 @@ ix86_rtx_costs (rtx x, machine_mode mode, int outer_code_i, int opno,
 	    }
 	  return true;
 
+	case UNSPEC_SSE_MOVCC:
+	  {
+	    /* (op2 & op1) | (~op2 & op0), see ix86_expand_sse_movcc.  */
+	    rtx op_false = XVECEXP (x, 0, 0);
+	    rtx op_true = XVECEXP (x, 0, 1);
+	    rtx mask = XVECEXP (x, 0, 2);
+	    int ninsns = 3;
+	    /* A comparison of the two arms is a min or max, a zero arm
+	       leaves a single and or andnot, and two constant arms an and
+	       and an xor; see ix86_expand_sse_movcc_logic.  */
+	    if (COMPARISON_P (mask)
+		|| op_false == CONST0_RTX (mode)
+		|| op_true == CONST0_RTX (mode))
+	      ninsns = 1;
+	    else if (CONST_VECTOR_P (op_false) && CONST_VECTOR_P (op_true))
+	      ninsns = 2;
+	    *total = ninsns * ix86_vec_cost (mode, cost->sse_op);
+	    if (!REG_P (op_false) && op_false != CONST0_RTX (mode))
+	      *total += rtx_cost (op_false, mode, code, 0, speed);
+	    if (!REG_P (op_true) && op_true != CONST0_RTX (mode))
+	      *total += rtx_cost (op_true, mode, code, 1, speed);
+	    if (!REG_P (mask) && !COMPARISON_P (mask))
+	      *total += rtx_cost (mask, mode, code, 2, speed);
+	    return true;
+	  }
+
 	case UNSPEC_MOVMSK:
 	  *total = cost->sse_op;
 	  return true;
@@ -30141,6 +30167,7 @@ ix86_unspec_may_trap_p (const_rtx x, unsigned flags)
       /* Data movement and shuffles: SDM "SIMD Floating-Point Exceptions:
 	 None".  */
       case UNSPEC_BLENDV:
+      case UNSPEC_SSE_MOVCC:
       case UNSPEC_INSERTPS:
       case UNSPEC_VPERMIL:
       case UNSPEC_VPERMIL2:
