@@ -4546,33 +4546,11 @@ ix86_expand_sse_movcc (rtx dest, rtx cmp, rtx op_true, rtx op_false)
       return;
     }
 
-  if (vector_all_ones_operand (op_true, mode)
-      && op_false == CONST0_RTX (mode))
+  if (op_false == CONST0_RTX (mode)
+      || op_true == CONST0_RTX (mode)
+      || vector_all_ones_operand (op_true, mode))
     {
-      emit_move_insn (dest, cmp);
-      return;
-    }
-  else if (op_false == CONST0_RTX (mode))
-    {
-      x = expand_simple_binop (mode, AND, cmp, op_true,
-			       dest, 1, OPTAB_DIRECT);
-      if (x != dest)
-	emit_move_insn (dest, x);
-      return;
-    }
-  else if (op_true == CONST0_RTX (mode))
-    {
-      op_false = force_reg (mode, op_false);
-      x = gen_rtx_NOT (mode, cmp);
-      ix86_emit_vec_binop (AND, mode, dest, x, op_false);
-      return;
-    }
-  else if (vector_all_ones_operand (op_true, mode))
-    {
-      x = expand_simple_binop (mode, IOR, cmp, op_false,
-			       dest, 1, OPTAB_DIRECT);
-      if (x != dest)
-	emit_move_insn (dest, x);
+      ix86_expand_sse_movcc_logic (dest, cmp, op_true, op_false);
       return;
     }
 
@@ -4725,31 +4703,84 @@ ix86_expand_sse_movcc (rtx dest, rtx cmp, rtx op_true, rtx op_false)
       if (x != dest)
 	emit_move_insn (dest, gen_lowpart (mode, x));
     }
-  else if (CONST_VECTOR_P (op_true) && CONST_VECTOR_P (op_false))
-    {
-      rtx tmp = simplify_const_binary_operation (XOR, mode, op_true, op_false);
-      tmp = expand_simple_binop (mode, AND, cmp, tmp,
-				 NULL, 1, OPTAB_DIRECT);
-      tmp = expand_simple_binop (mode, XOR, tmp, op_false,
-				 dest, 1, OPTAB_DIRECT);
-      if (tmp != dest)
-	emit_move_insn (dest, tmp);
-    }
   else
+    ix86_expand_sse_movcc_logic (dest, cmp, op_true, op_false);
+}
+
+/* Expand DEST = CMP ? OP_TRUE : OP_FALSE for vector mask CMP using
+   logical operations: CMP itself when OP_TRUE is all ones and OP_FALSE
+   is zero, a single AND, ANDNOT or IOR when OP_FALSE is zero, OP_TRUE
+   is zero or OP_TRUE is all ones, ((OP_TRUE ^ OP_FALSE) & CMP) ^ OP_FALSE
+   when both are constant vectors, and (CMP & OP_TRUE) | (~CMP & OP_FALSE)
+   otherwise.  */
+
+void
+ix86_expand_sse_movcc_logic (rtx dest, rtx cmp, rtx op_true, rtx op_false)
+{
+  machine_mode mode = GET_MODE (dest);
+  rtx x;
+
+  if (vector_all_ones_operand (op_true, mode)
+      && op_false == CONST0_RTX (mode))
     {
-      rtx t2 = expand_simple_binop (mode, AND, cmp, op_true,
-				    NULL, 1, OPTAB_DIRECT);
+      emit_move_insn (dest, cmp);
+      return;
+    }
 
-      rtx t3 = gen_reg_rtx (mode);
-      x = gen_rtx_NOT (mode, cmp);
-      op_false = force_reg (mode, op_false);
-      ix86_emit_vec_binop (AND, mode, t3, x, op_false);
-
-      x = expand_simple_binop (mode, IOR, t3, t2,
+  if (op_false == CONST0_RTX (mode))
+    {
+      x = expand_simple_binop (mode, AND, cmp, op_true,
 			       dest, 1, OPTAB_DIRECT);
       if (x != dest)
 	emit_move_insn (dest, x);
+      return;
     }
+
+  if (op_true == CONST0_RTX (mode))
+    {
+      op_false = force_reg (mode, op_false);
+      x = gen_rtx_NOT (mode, cmp);
+      ix86_emit_vec_binop (AND, mode, dest, x, op_false);
+      return;
+    }
+
+  if (vector_all_ones_operand (op_true, mode))
+    {
+      x = expand_simple_binop (mode, IOR, cmp, op_false,
+			       dest, 1, OPTAB_DIRECT);
+      if (x != dest)
+	emit_move_insn (dest, x);
+      return;
+    }
+
+  if (CONST_VECTOR_P (op_true) && CONST_VECTOR_P (op_false))
+    {
+      x = simplify_const_binary_operation (XOR, mode, op_true, op_false);
+      x = expand_simple_binop (mode, AND, cmp, x,
+			       NULL, 1, OPTAB_DIRECT);
+      x = expand_simple_binop (mode, XOR, x, op_false,
+			       dest, 1, OPTAB_DIRECT);
+      if (x != dest)
+	emit_move_insn (dest, x);
+      return;
+    }
+
+  /* OP_TRUE may be a constant or a memory operand: expand_simple_binop
+     legitimizes it for the AND.  OP_FALSE is forced into a register
+     because ix86_emit_vec_binop emits the ANDNOT as is, without
+     legitimizing its operands.  */
+  rtx t2 = expand_simple_binop (mode, AND, cmp, op_true,
+				NULL, 1, OPTAB_DIRECT);
+
+  rtx t3 = gen_reg_rtx (mode);
+  x = gen_rtx_NOT (mode, cmp);
+  op_false = force_reg (mode, op_false);
+  ix86_emit_vec_binop (AND, mode, t3, x, op_false);
+
+  x = expand_simple_binop (mode, IOR, t3, t2,
+			   dest, 1, OPTAB_DIRECT);
+  if (x != dest)
+    emit_move_insn (dest, x);
 }
 
 /* Swap, force into registers, or otherwise massage the two operands
