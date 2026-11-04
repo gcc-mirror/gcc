@@ -3445,6 +3445,10 @@
 
    if (MEM_P (operands[2]))
      operands[2] = force_reg (<MODE>mode, operands[2]);
+   /* ieee_<ieee_maxmin><mode>3 takes a vector_operand here, which rejects
+      a misaligned MEM without AVX.  Use a register in that case.  */
+   if (!vector_operand (operands[1], <MODE>mode))
+     operands[1] = force_reg (<MODE>mode, operands[1]);
    rtvec v = gen_rtvec (2, operands[2], operands[1]);
    operands[5] = gen_rtx_UNSPEC (<MODE>mode, v, u);
  })
@@ -3469,6 +3473,10 @@
      u = UNSPEC_IEEE_MAX;
 
    rtx tmp = force_reg (<MODE>mode, operands[3]);
+   /* ieee_<ieee_maxmin><mode>3 takes a vector_operand here, which rejects
+      a misaligned MEM without AVX.  Use a register in that case.  */
+   if (!vector_operand (operands[2], <MODE>mode))
+     operands[2] = force_reg (<MODE>mode, operands[2]);
    rtvec v = gen_rtvec (2, tmp, operands[2]);
    operands[5] = gen_rtx_UNSPEC (<MODE>mode, v, u);
  })
