@@ -5910,6 +5910,104 @@ loongarch_expand_conditional_branch (rtx *operands)
   emit_jump_insn (gen_condjump (condition, operands[3]));
 }
 
+/* Return the source of the nearest single-set definition of REG in the
+   current expansion sequence, or NULL_RTX if there is no such definition.  */
+
+static rtx
+loongarch_find_reg_def_src (rtx reg)
+{
+  struct sequence_stack *seq;
+  rtx_insn *insn;
+
+  seq = get_current_sequence ()->next;
+  if (!seq)
+    return NULL_RTX;
+
+  for (insn = seq->last; insn; insn = PREV_INSN (insn))
+    {
+      rtx set = single_set (insn);
+      if (set && rtx_equal_p (SET_DEST (set), reg))
+	return SET_SRC (set);
+    }
+
+  return NULL_RTX;
+}
+
+/* Resolve VALUE through transparent RTL wrappers and local register
+   definitions.  */
+
+static rtx
+loongarch_resolve_reg_def_src (rtx value)
+{
+  auto_bitmap visited;
+
+  while (true)
+    {
+      while (SUBREG_P (value) || GET_CODE (value) == SIGN_EXTEND
+	     || GET_CODE (value) == ZERO_EXTEND
+	     || GET_CODE (value) == TRUNCATE)
+	value = XEXP (value, 0);
+
+      if (!REG_P (value))
+	return value;
+
+      if (!bitmap_set_bit (visited, REGNO (value)))
+	return NULL_RTX;
+
+      rtx def_src = loongarch_find_reg_def_src (value);
+      if (!def_src)
+	return value;
+
+      value = def_src;
+    }
+}
+
+/* Try to expand
+
+     DEST = X < 0 ? X + (2^N - 1) : X
+
+   using a sign-splat adjustment.  Return true if the pattern was
+   recognized and the instructions were emitted.  */
+
+static bool
+loongarch_try_expand_sdiv_pow2 (rtx dest, enum rtx_code code, rtx op0, rtx op1,
+				rtx value_if_true, rtx value_if_false)
+{
+  machine_mode mode = GET_MODE (op0);
+  rtx common = loongarch_resolve_reg_def_src (op0);
+  rtx false_src = loongarch_resolve_reg_def_src (value_if_false);
+
+  if (code != LT || !REG_P (op0) || !common || !false_src || op1 != const0_rtx
+      || GET_MODE (dest) != mode || !rtx_equal_p (common, false_src))
+    return false;
+
+  rtx plus = loongarch_resolve_reg_def_src (value_if_true);
+  if (!plus || GET_CODE (plus) != PLUS || GET_MODE (plus) != mode)
+    return false;
+
+  rtx base = loongarch_resolve_reg_def_src (XEXP (plus, 0));
+  rtx bias_rtx = loongarch_resolve_reg_def_src (XEXP (plus, 1));
+
+  if (!rtx_equal_p (base, common) || !bias_rtx || !CONST_INT_P (bias_rtx))
+    return false;
+
+  unsigned HOST_WIDE_INT bias = UINTVAL (bias_rtx);
+  unsigned HOST_WIDE_INT divisor = bias + 1;
+  if (bias == 0 || !pow2p_hwi (divisor))
+    return false;
+
+  int n = exact_log2 (divisor);
+  int bits = GET_MODE_BITSIZE (mode);
+  if (n >= bits)
+    return false;
+
+  rtx sign = loongarch_force_binary (mode, ASHIFTRT, op0, GEN_INT (bits - 1));
+  rtx adjust
+      = loongarch_force_binary (mode, LSHIFTRT, sign, GEN_INT (bits - n));
+  loongarch_emit_binary (PLUS, dest, op0, adjust);
+  return true;
+}
+
 /* Perform the comparison in OPERANDS[1].  Move OPERANDS[2] into OPERANDS[0]
    if the condition holds, otherwise move OPERANDS[3] into OPERANDS[0].  */
 
@@ -5941,32 +6039,14 @@ loongarch_expand_conditional_move (rtx *operands)
 	 to:
 	    dest += (condition ? 1 : 0) << imm;  */
 
-      rtx_insn *insn;
       HOST_WIDE_INT val = 0; /* The value of rtx C.  */
-      /* INSN with operands[2] as the output.  */
-      rtx_insn *value_if_true_insn = NULL;
-      /* INSN with operands[3] as the output.  */
-      rtx_insn *value_if_false_insn = NULL;
-      rtx value_if_true_insn_src = NULL_RTX;
-      /* Common operand var in value_if_true and value_if_false.  */
-      rtx comm_var = NULL_RTX;
+      rtx value_if_true_src = loongarch_find_reg_def_src (operands[2]);
+      rtx value_if_false_src = loongarch_find_reg_def_src (operands[3]);
       bool can_be_optimized = false;
 
-      /* Search value_if_true_insn and value_if_false_insn.  */
-      struct sequence_stack *seq = get_current_sequence ()->next;
-      for (insn = seq->last; insn; insn = PREV_INSN (insn))
-	{
-	  if (single_set (insn))
-	    {
-	      rtx set_dest = SET_DEST (single_set (insn));
-	      if (rtx_equal_p (set_dest, operands[2]))
-		value_if_true_insn = insn;
-	      else if (rtx_equal_p (set_dest, operands[3]))
-		value_if_false_insn = insn;
-	      if (value_if_true_insn && value_if_false_insn)
-		break;
-	    }
-	}
+      if (loongarch_try_expand_sdiv_pow2 (operands[0], code, op0, op1,
+					  operands[2], operands[3]))
+	return;
 
       auto is_binary_op_0_keep_orig = [](enum rtx_code code)
 	{
@@ -5988,32 +6068,16 @@ loongarch_expand_conditional_move (rtx *operands)
 	};
 
       /* Check if the optimization conditions are met.  */
-      if (value_if_true_insn
-	  && value_if_false_insn
+      if (value_if_true_src && value_if_false_src
 	  /* Make sure that the orig value OP 0 keep orig.  */
-	  && (value_if_true_insn_src
-	      = SET_SRC (single_set (value_if_true_insn)))
-	  && is_binary_op_0_keep_orig ( GET_CODE (value_if_true_insn_src))
+	  && is_binary_op_0_keep_orig (GET_CODE (value_if_true_src))
 	  /* Make sure that both value_if_true and value_if_false
-	     has the same var.  */
-	  && rtx_equal_p (XEXP (value_if_true_insn_src, 0),
-			  SET_SRC (single_set (value_if_false_insn))))
+	     have the same var.  */
+	  && rtx_equal_p (XEXP (value_if_true_src, 0), value_if_false_src))
 	{
-	  comm_var = SET_SRC (single_set (value_if_false_insn));
-	  rtx src = XEXP (value_if_true_insn_src, 1);
-	  rtx imm = NULL_RTX;
-	  if (CONST_INT_P (src))
-	    imm = src;
-	  else
-	    for (insn = seq->last; insn; insn = PREV_INSN (insn))
-	      {
-		rtx set = single_set (insn);
-		if (set && rtx_equal_p (SET_DEST (set), src))
-		  {
-		    imm = SET_SRC (set);
-		    break;
-		  }
-	      }
+	  rtx src = XEXP (value_if_true_src, 1);
+	  rtx imm = (CONST_INT_P (src)
+		     ? src : loongarch_find_reg_def_src (src));
 	  if (imm && CONST_INT_P (imm))
 	    {
 	      val = INTVAL (imm);
@@ -6069,13 +6133,14 @@ loongarch_expand_conditional_move (rtx *operands)
 	  loongarch_emit_binary (ASHIFT, target, target,
 				 GEN_INT (exact_log2 (val)));
 	  /* Shift-related insn patterns only support SImode operands[2].  */
-	  enum rtx_code opcode = GET_CODE (value_if_true_insn_src);
+	  enum rtx_code opcode = GET_CODE (value_if_true_src);
 	  if (opcode == ASHIFT || opcode == ASHIFTRT || opcode == LSHIFTRT
 	      || opcode == ROTATE || opcode == ROTATERT)
 	    target = gen_lowpart (SImode, target);
 	  /* Perform target = target OP ((condition ? 1 : 0) << log2 (C)).  */
 	  loongarch_emit_binary (opcode, operands[0],
-				 force_reg (GET_MODE (operands[3]), comm_var),
+				 force_reg (GET_MODE (operands[3]),
+					    value_if_false_src),
 				 target);
 	  return;
 	}
