@@ -253,6 +253,7 @@ static bool arm_allocate_stack_slots_for_args (void);
 static bool arm_warn_func_return (tree);
 static tree arm_promoted_type (const_tree t);
 static bool arm_scalar_mode_supported_p (scalar_mode);
+static bool arm_libgcc_floating_mode_supported_p (scalar_float_mode);
 static bool arm_frame_pointer_required (void);
 static bool arm_can_eliminate (const int, const int);
 static void arm_asm_trampoline_template (FILE *);
@@ -714,6 +715,10 @@ static const scoped_attribute_specs *const arm_attribute_table[] =
 
 #undef TARGET_SCALAR_MODE_SUPPORTED_P
 #define TARGET_SCALAR_MODE_SUPPORTED_P arm_scalar_mode_supported_p
+
+#undef TARGET_LIBGCC_FLOATING_MODE_SUPPORTED_P
+#define TARGET_LIBGCC_FLOATING_MODE_SUPPORTED_P \
+  arm_libgcc_floating_mode_supported_p
 
 #undef TARGET_COMPUTE_FRAME_LAYOUT
 #define TARGET_COMPUTE_FRAME_LAYOUT arm_compute_frame_layout
@@ -25066,6 +25071,20 @@ arm_scalar_mode_supported_p (scalar_mode mode)
     return true;
   else
     return default_scalar_mode_supported_p (mode);
+}
+
+/* Implement TARGET_LIBGCC_FLOATING_MODE_SUPPORTED_P.  HFmode is only
+   supported with the IEEE fp16 format, as that is the format libgcc's
+   HFmode routines are built with.  Other modes are handled by the
+   default implementation.  */
+
+static bool
+arm_libgcc_floating_mode_supported_p (scalar_float_mode mode)
+{
+  if (mode == HFmode)
+    return (arm_fp16_format == ARM_FP16_FORMAT_IEEE);
+  else
+    return default_libgcc_floating_mode_supported_p (mode);
 }
 
 /* Set the value of FLT_EVAL_METHOD.
