@@ -14392,6 +14392,10 @@ clones, which means two copies of the function.  With this option, the
 base and complete variants are changed to be thunks that call a common
 implementation.
 
+On targets without support for COMDAT groups, this optimisation will be
+omitted for cdtors that are instantiated early (for example in constant
+evaluation) even when the translation unit later emits them.
+
 Enabled by @option{-Os}.
 
 @opindex fdelete-null-pointer-checks
