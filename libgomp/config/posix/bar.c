@@ -148,7 +148,7 @@ gomp_team_barrier_wait_end (gomp_barrier_t *bar, gomp_barrier_state_t state,
   else
     {
       gomp_mutex_unlock (&bar->mutex1);
-      int gen;
+      unsigned gen;
       do
 	{
 	  gomp_sem_wait (&bar->sem1);
@@ -219,7 +219,7 @@ gomp_team_barrier_wait_cancel_end (gomp_barrier_t *bar,
 	}
       bar->cancellable = true;
       gomp_mutex_unlock (&bar->mutex1);
-      int gen;
+      unsigned gen;
       do
 	{
 	  gomp_sem_wait (&bar->sem1);
