@@ -1241,6 +1241,66 @@ adjust_range_for_overflow (tree dirtype, tree *argmin, tree *argmax)
   return true;
 }
 
+/* Get the type of modifier for an integer specifier.  */
+static tree
+get_type_tree_for_integer (bool sign, const directive &dir)
+{
+  tree intmax_type_node;
+  tree uintmax_type_node;
+
+  tree dirtype;
+
+  /* Determine the expected type of the argument from the length modifier.  */
+  switch (dir.modifier)
+    {
+    case FMT_LEN_none:
+      if (dir.specifier == 'p')
+	dirtype = ptr_type_node;
+      else
+	dirtype = sign ? integer_type_node : unsigned_type_node;
+      break;
+
+    case FMT_LEN_h:
+      dirtype = sign ? short_integer_type_node : short_unsigned_type_node;
+      break;
+
+    case FMT_LEN_hh:
+      dirtype = sign ? signed_char_type_node : unsigned_char_type_node;
+      break;
+
+    case FMT_LEN_l:
+      dirtype = sign ? long_integer_type_node : long_unsigned_type_node;
+      break;
+
+    /* FIXME: L is used for doubles, not integers.  Handling this as long long
+       is potentially problematic and may depend of printf implementation.  */
+    case FMT_LEN_L:
+    case FMT_LEN_ll:
+      dirtype = (sign
+		 ? long_long_integer_type_node
+		 : long_long_unsigned_type_node);
+      break;
+
+    case FMT_LEN_z:
+      dirtype = signed_or_unsigned_type_for (!sign, size_type_node);
+      break;
+
+    case FMT_LEN_t:
+      dirtype = signed_or_unsigned_type_for (!sign, ptrdiff_type_node);
+      break;
+
+    case FMT_LEN_j:
+      build_intmax_type_nodes (&intmax_type_node, &uintmax_type_node);
+      dirtype = sign ? intmax_type_node : uintmax_type_node;
+      break;
+
+    default:
+      return NULL_TREE;
+    }
+
+  return dirtype;
+}
+
 /* Return a range representing the minimum and maximum number of bytes
    that the format directive DIR will output for any argument given
    the WIDTH and PRECISION (extracted from DIR).  This function is
@@ -1249,9 +1309,6 @@ adjust_range_for_overflow (tree dirtype, tree *argmin, tree *argmax)
 static fmtresult
 format_integer (const directive &dir, tree arg, pointer_query &ptr_qry)
 {
-  tree intmax_type_node;
-  tree uintmax_type_node;
-
   /* Base to format the number in.  */
   int base;
 
@@ -1295,54 +1352,9 @@ format_integer (const directive &dir, tree arg, pointer_query &ptr_qry)
   const unsigned adj = (sign | maybebase) + (base == 2 || base == 16);
 
   /* The type of the "formal" argument expected by the directive.  */
-  tree dirtype = NULL_TREE;
-
-  /* Determine the expected type of the argument from the length
-     modifier.  */
-  switch (dir.modifier)
-    {
-    case FMT_LEN_none:
-      if (dir.specifier == 'p')
-	dirtype = ptr_type_node;
-      else
-	dirtype = sign ? integer_type_node : unsigned_type_node;
-      break;
-
-    case FMT_LEN_h:
-      dirtype = sign ? short_integer_type_node : short_unsigned_type_node;
-      break;
-
-    case FMT_LEN_hh:
-      dirtype = sign ? signed_char_type_node : unsigned_char_type_node;
-      break;
-
-    case FMT_LEN_l:
-      dirtype = sign ? long_integer_type_node : long_unsigned_type_node;
-      break;
-
-    case FMT_LEN_L:
-    case FMT_LEN_ll:
-      dirtype = (sign
-		 ? long_long_integer_type_node
-		 : long_long_unsigned_type_node);
-      break;
-
-    case FMT_LEN_z:
-      dirtype = signed_or_unsigned_type_for (!sign, size_type_node);
-      break;
-
-    case FMT_LEN_t:
-      dirtype = signed_or_unsigned_type_for (!sign, ptrdiff_type_node);
-      break;
-
-    case FMT_LEN_j:
-      build_intmax_type_nodes (&intmax_type_node, &uintmax_type_node);
-      dirtype = sign ? intmax_type_node : uintmax_type_node;
-      break;
-
-    default:
-      return fmtresult ();
-    }
+  tree dirtype = get_type_tree_for_integer (sign, dir);
+  if (dirtype == NULL_TREE)
+    return fmtresult ();
 
   /* The type of the argument to the directive, either deduced from
      the actual non-constant argument if one is known, or from
@@ -1565,6 +1577,24 @@ format_integer (const directive &dir, tree arg, pointer_query &ptr_qry)
   res.adjust_for_width_or_precision (dir.prec, dirtype, base, adj);
 
   return res;
+}
+
+/* Return a string literal holding the decimal representation of the CST, in
+   the execution character set, and set *LEN to its length.  The value of CST
+   must be small enough to fit into HOST_WIDE_INT.  */
+
+static tree
+int_cst_to_string_literal (tree cst, size_t *len)
+{
+  char buf[WIDE_INT_PRINT_BUFFER_SIZE];
+  print_dec (wi::to_wide (cst), buf, TYPE_SIGN (TREE_TYPE (cst)));
+  *len = strlen (buf);
+
+  /* Convert from host character set to execution character set.  */
+  for (unsigned i = 0; i < *len; i++)
+    buf[i] = lang_hooks.to_target_charset (buf[i]);
+
+  return build_string_literal (*len + 1, buf);
 }
 
 /* Return the number of bytes that a format directive consisting of FLAGS,
@@ -4436,6 +4466,9 @@ try_simplify_call_sprintf (const call_info &info, gimple_stmt_iterator *gsi)
       if (dir.have_any_set_flag () == true)
 	goto fail;
 
+      /* In case of integers, flags if it's signed.  */
+      bool sign = false;
+
       /* Computed length of the string.  */
       tree len = NULL_TREE;
 
@@ -4587,6 +4620,57 @@ try_simplify_call_sprintf (const call_info &info, gimple_stmt_iterator *gsi)
 	    /* In case the user provided us broken strings, mark it to silence
 	       the -Warray-bounds warning.  */
 	    warray_bounds_silence.safe_push (repl);
+
+	    break;
+	  }
+
+	case 'd':
+	case 'i':
+	  sign = true;
+	  /* Fallthrough.  */
+
+	case 'u':
+	  {
+	    /* Don't crash on sprintf (str1, "%u").  */
+	    if (!dir.arg)
+	      goto fail;
+
+	    /* Don't fold calls with arguments of invalid (non-integer)
+	       types.  */
+	    tree argtype = TREE_TYPE (dir.arg);
+	    if (!INTEGRAL_TYPE_P (argtype))
+	      goto fail;
+
+	    /* If user specified a precision then let's not optimize it.  */
+	    if (dir.prec[1] >= 0)
+	      goto fail;
+
+	    /* If the parameter to %d is not known in compile time, then do not
+	       optimize it.  */
+	    if (TREE_CODE (dir.arg) != INTEGER_CST)
+	      goto fail;
+
+	    tree dirtype = get_type_tree_for_integer (sign, dir);
+	    if (dirtype == NULL_TREE)
+	      goto fail;
+
+	    /* In case the value doesn't fit, give up.  */
+	    if (!int_fits_type_p (dir.arg, dirtype))
+	      goto fail;
+
+	    /* Build a string literal holding the value in decimal.  */
+	    size_t str_len;
+	    tree addr_str = int_cst_to_string_literal (dir.arg, &str_len);
+
+	    /* Emit the memcpy.  */
+	    len = build_int_cst (size_type_node, str_len);
+	    gimple_build (&stmts, loc, CFN_BUILT_IN_MEMCPY, void_type_node,
+			  last_head, addr_str, len);
+	    gimple *repl = gimple_seq_last_stmt (stmts);
+
+	    /* Propagate the NO_WARNING bit to avoid issuing the same warning
+	       more than once.  */
+	    copy_warning (repl, stmt);
 
 	    break;
 	  }
