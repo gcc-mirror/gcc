@@ -7206,6 +7206,24 @@ proc check_effective_target_aarch64_sve2_hw { } {
     }]
 }
 
+# Return true if this is an AArch64 target that can run SVE2 bit permute
+# instructions.
+
+proc check_effective_target_aarch64_sve2_bitperm_hw { } {
+    if { ![istarget aarch64*-*-*] } {
+	return 0
+    }
+    return [check_runtime aarch64_sve2_bitperm_hw_available {
+	#pragma GCC target "+sve2-bitperm"
+	int
+	main (void)
+	{
+	  asm volatile ("bext z0.b, z1.b, z2.b");
+	  return 0;
+	}
+    }]
+}
+
 # Return true if this is an AArch64 target that can run SVE2.1 code.
 
 proc check_effective_target_aarch64_sve2p1_hw { } {

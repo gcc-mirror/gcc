@@ -560,6 +560,9 @@
 ;; All fully-packed SVE integer vector modes.
 (define_mode_iterator SVE_FULL_I [VNx16QI VNx8HI VNx4SI VNx2DI])
 
+;; SVE_FULL_I plus the scalar modes that fit in an element.
+(define_mode_iterator SVE_FULL_I_SCALAR [SVE_FULL_I SI DI])
+
 ;; All fully-packed SVE integer and Advanced SIMD integer modes.
 (define_mode_iterator SVE_ASIMD_FULL_I [SVE_FULL_I VDQ_I])
 

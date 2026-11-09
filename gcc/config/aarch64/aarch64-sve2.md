@@ -4595,15 +4595,38 @@
 ;; - BGRP
 ;; -------------------------------------------------------------------------
 
+;; The scalar modes are used by the bitcompress and bitexpand optabs below.
+;; They operate on the first element of the SVE registers that hold the
+;; scalar operands.  The other elements are not used.
 (define_insn "@aarch64_sve_<sve_int_op><mode>"
-  [(set (match_operand:SVE_FULL_I 0 "register_operand" "=w")
-	(unspec:SVE_FULL_I
-	  [(match_operand:SVE_FULL_I 1 "register_operand" "w")
-	   (match_operand:SVE_FULL_I 2 "register_operand" "w")]
+  [(set (match_operand:SVE_FULL_I_SCALAR 0 "register_operand" "=w")
+	(unspec:SVE_FULL_I_SCALAR
+	  [(match_operand:SVE_FULL_I_SCALAR 1 "register_operand" "w")
+	   (match_operand:SVE_FULL_I_SCALAR 2 "register_operand" "w")]
 	  SVE2_INT_BITPERM))]
   "TARGET_SVE_BITPERM"
-  "<sve_int_op>\t%0.<Vetype>, %1.<Vetype>, %2.<Vetype>"
+  "<sve_int_op>\t%Z0.<Vetype>, %Z1.<Vetype>, %Z2.<Vetype>"
   [(set_attr "sve_type" "sve_int_bit_perm")]
+)
+
+;; Scalar bit compression and expansion, for __builtin_bitcompressg and
+;; __builtin_bitexpandg.
+(define_expand "bitcompress<mode>3"
+  [(set (match_operand:GPI 0 "register_operand")
+	(unspec:GPI
+	  [(match_operand:GPI 1 "register_operand")
+	   (match_operand:GPI 2 "register_operand")]
+	  UNSPEC_BEXT))]
+  "TARGET_SVE_BITPERM"
+)
+
+(define_expand "bitexpand<mode>3"
+  [(set (match_operand:GPI 0 "register_operand")
+	(unspec:GPI
+	  [(match_operand:GPI 1 "register_operand")
+	   (match_operand:GPI 2 "register_operand")]
+	  UNSPEC_BDEP))]
+  "TARGET_SVE_BITPERM"
 )
 
 ;; =========================================================================
