@@ -88,6 +88,8 @@ along with GCC; see the file COPYING3.  If not see
 #include "tree-ssa-strlen.h"
 #include "tree-dfa.h"
 
+#include "tree-eh.h"
+
 /* The likely worst case value of MB_LEN_MAX for the target, large enough
    for UTF-8.  Ideally, this would be obtained by a target hook if it were
    to be used for optimization but it's good enough as is for warnings.  */
@@ -555,6 +557,9 @@ get_int_range (tree, gimple *, HOST_WIDE_INT *, HOST_WIDE_INT *,
 	       bool, HOST_WIDE_INT, range_query *);
 
 struct call_info;
+struct directive;
+
+static fmtresult format_plain (const directive &, tree, pointer_query &);
 
 /* Description of a format directive.  A directive is either a plain
    string or a conversion specification that starts with '%'.  */
@@ -628,6 +633,16 @@ struct directive
       &= ~(1U << (c % (CHAR_BIT * sizeof *flags)));
   }
 
+  /* Check if there is any set flag.  That means, if the bitfield is != 0.  */
+  bool have_any_set_flag () const
+  {
+    unsigned reduce = 0;
+    for (size_t i = 0; i < ARRAY_SIZE (flags); i++)
+      reduce |= flags[i];
+
+    return reduce;
+  }
+
   /* Set both bounds of the width range to VAL.  */
   void set_width (HOST_WIDE_INT val)
   {
@@ -662,6 +677,35 @@ struct directive
 	     || (unsigned HOST_WIDE_INT)width[1] <= target_int_max ())
 	    && (prec[1] < 0
 		|| (unsigned HOST_WIDE_INT)prec[1] < target_int_max ()));
+  }
+
+  /* Check if the format string is the plain format one, that is without
+     any %.  */
+  inline bool is_plain_format () const
+  {
+    return fmtfunc == format_plain;
+  }
+
+  /* Build a string literal representation of this directive and return a tree
+     node representing a pointer to it.  */
+  inline tree to_string_literal () const
+  {
+    /* The terminating nul of the format string is represented as
+       a directive of length 1 whose BEG points at the nul.  Copying it must
+       write just the nul, so return the empty string.  The code below would
+       build a literal of two characters for it, reading past the end of
+       the copy made by xstrndup.  */
+    if (*beg == '\0')
+      return build_string_literal (1, "");
+
+    /* Copy the directive and \0-terminate it.  */
+    char *dup = xstrndup (beg, len);
+
+    /* Create the string tree object.  */
+    tree string = build_string_literal (len + 1, dup);
+
+    free (dup);
+    return string;
   }
 };
 
@@ -890,6 +934,9 @@ struct call_info
   /* Format argument and format string extracted from it.  */
   tree format;
   const char *fmtstr;
+
+  /* Vector of stored directives.  */
+  auto_vec<directive> directives;
 
   /* The location of the format argument.  */
   location_t fmtloc;
@@ -4084,6 +4131,9 @@ compute_format_length (call_info &info, format_result *res,
       if (!format_directive (info, res, dir, ptr_qry))
 	return false;
 
+      /* Remember the directive.  */
+      info.directives.safe_push (dir);
+
       /* Return success when the directive is zero bytes long and it's
 	 the last thing in the format string (i.e., it's the terminating
 	 nul, which isn't really a directive but handling it as one makes
@@ -4301,6 +4351,300 @@ try_substitute_return_value (gimple_stmt_iterator *gsi,
   return removed;
 }
 
+/* Try to replace the sprintf call at *GSI, described by INFO, with
+   a sequence of simpler statements, such as calls to memcpy and strlen,
+   that write the same output to the destination.
+
+   Return true if the call was replaced, otherwise false.  */
+
+static bool
+try_simplify_call_sprintf (const call_info &info, gimple_stmt_iterator *gsi)
+{
+  /* For readability purposes, just a magic number identifying that a specifier
+     is a plain string.  */
+  const int PLAIN_STRING = 300;
+
+  gimple *stmt = gsi_stmt (*gsi);
+  tree dest = gimple_call_arg (stmt, 0);
+
+  /* gsi_replace_with_seq_vops sets the location of the new statements to
+     LOC.  But warning dispositions are tracked per location so we need to
+     set it on the statements before changing them.  */
+  location_t loc = gimple_location (stmt);
+
+  if (!init_target_chars ())
+    return false;
+
+  tree fn_strlen = builtin_decl_implicit (BUILT_IN_STRLEN);
+  tree fn_memcpy = builtin_decl_implicit (BUILT_IN_MEMCPY);
+
+  /* strnlen is not part of ISO C so the target C library may not provide
+     it.  We can still optimize the calls that don't need it.  */
+  tree fn_strnlen = builtin_decl_implicit (BUILT_IN_STRNLEN);
+
+  if (!gimple_vdef (stmt) && gimple_in_ssa_p (cfun))
+    return false;
+
+  if (!fn_strlen || !fn_memcpy)
+    return false;
+
+  /* In C++, in possible scenarios where sprintf is declared without the
+     NOTHROW keyword and you pass -fnon-call-exceptions, the original
+     call can be marked as throwing, and we are not prepared to deal with
+     such cute scenario.  */
+  if (stmt_can_throw_internal (cfun, stmt)
+      || stmt_can_throw_external (cfun, stmt))
+    return false;
+
+  /* Create a list of statements we will append into.  */
+  gimple_seq stmts = NULL;
+
+  /* Create a temporary that will point to the beginning of the output
+     sprintf buffer.  */
+  tree char_ptr_type = build_pointer_type (char_type_node);
+  tree last_head = make_temp_ssa_name (char_ptr_type, NULL, "head");
+
+  gassign *assign = gimple_build_assign (last_head, dest);
+
+  /* Append the assignment to the beginning of the list.  */
+  gimple_seq_add_stmt_without_update (&stmts, assign);
+
+  /* Get the last directive, we can avoid emitting some statements for the last
+     one.  */
+  const directive &last_dir = info.directives.last ();
+
+  /* List of stmts to silence for Warray-bounds.  Only set if we indeed
+     optimize the sprintf call away.  */
+  auto_vec<gimple *, 8> warray_bounds_silence;
+
+  /* The type 'const char *'.  */
+  tree const_char_ptr_type
+    = build_pointer_type (build_qualified_type (char_type_node,
+						TYPE_QUAL_CONST));
+
+  /* Iterate on every found directive and "compile" into other, cheaper
+     functions if possible.  */
+  for (const directive &dir : info.directives)
+    {
+      /* In case this string has a 'width' value, do not optimize because we
+	 still not support it.  */
+      if (dir.width[0] >= 0 && dir.width[1] > 0)
+	goto fail;
+
+      /* In case there is a special flag to it, do not optimize it because
+	 we don't support it.  */
+      if (dir.have_any_set_flag () == true)
+	goto fail;
+
+      /* Computed length of the string.  */
+      tree len = NULL_TREE;
+
+      int specifier = dir.is_plain_format () ? PLAIN_STRING : dir.specifier;
+
+      /* Now handle the specifiers.  */
+      switch (specifier)
+	{
+	case PLAIN_STRING:
+	  {
+	    /* If the format doesn't contain % args or %%, use plain
+	       memcpy.  */
+	    tree literal = dir.to_string_literal ();
+
+	    size_t dir_len = dir.len;
+
+	    /* Create a tree node with the length of the string.  */
+	    len = build_int_cst (size_type_node, dir_len);
+
+	    /* Convert sprintf (str, fmt) into memcpy (str, fmt, len) when
+	       'format' is known to contain no % formats.  */
+	    gimple_build (&stmts, loc, CFN_BUILT_IN_MEMCPY, void_type_node,
+			  last_head, literal, len);
+	    gimple *repl = gimple_seq_last_stmt (stmts);
+
+	    /* Propagate the NO_WARNING bit to avoid issuing the same warning
+	       more than once.  */
+	    copy_warning (repl, stmt);
+
+	    break;
+	  }
+
+	case 's':
+	  {
+	    /* Don't crash on sprintf (str1, "%s").  */
+	    if (!dir.arg)
+	      goto fail;
+
+	    /* Don't fold calls with source arguments of invalid (nonpointer)
+	       types, or cute address spaces.  */
+	    if (!useless_type_conversion_p (const_char_ptr_type,
+					    TREE_TYPE (dir.arg)))
+	      goto fail;
+
+	    /* In case the precision lower and upper bound don't match, this
+	       means we have a variadic precision and we can't fold the call.
+	       However, in case the precision is known to be negative, C11
+	       7.21.6.1p5 says: "A negative precision argument is taken as if
+	       the precision were omitted." so that can be folded.  Hence why
+	       we check if prec[1] >= 0.  */
+	    if (dir.prec[1] >= 0 && dir.prec[0] != dir.prec[1])
+	      goto fail;
+
+	    /* Zero precision is weird.  Let's steer clear of that.
+	       FIXME: Also optimize zero precision and make sure everything
+	       works correctly.  */
+	    if (dir.prec[1] == 0)
+	      goto fail;
+
+	    /* Bail if the precision is greater than target's maximum value of
+	       'int'.
+
+	       Precision may be either specified directly in the format string
+	       (%.123s) or with an asterisk and an extra argument (%.*s).  For
+	       the asterisk case, C11 7.21.6.1p5 specifies the argument should
+	       have type 'int'.  For the other case, I didn't find what is the
+	       maximum.  However, I experimented with glibc and it doesn't
+	       allow greater precision than INT_MAX.
+
+	       And some cute targets may have smaller `size_t` than `int`, and
+	       we are eventually converting to `size_t`, so check that as
+	       well.
+
+	       Either way, let's steer clear of this edge case.  */
+	    if (dir.prec[1] >= 0
+		&& ((unsigned HOST_WIDE_INT) dir.prec[1] > target_int_max ()
+		    || ((unsigned HOST_WIDE_INT) dir.prec[1]
+			> target_size_max ())))
+	      goto fail;
+
+	    /* In case the format for %s has any length specifier, then quickly
+	       return.  */
+	    if (dir.modifier != FMT_LEN_none)
+	      goto fail;
+
+	    /* Check if we can find the length of the string in compilation
+	       time.  */
+	    tree strlen_cst = c_strlen (dir.arg, 2);
+	    if (strlen_cst
+		&& TREE_CODE (strlen_cst) == INTEGER_CST
+		&& tree_fits_shwi_p (strlen_cst))
+	      {
+		/* We can.  Clamp the string if the format says so.
+		   We want the minimum between the string length and whatever
+		   was specified in the precision.  */
+		HOST_WIDE_INT unclamped_len = tree_to_shwi (strlen_cst);
+		HOST_WIDE_INT clamped_len;
+		if (dir.prec[1] >= 0 && dir.prec[1] < unclamped_len)
+		  clamped_len = dir.prec[1];
+		else
+		  clamped_len = unclamped_len;
+
+		len = build_int_cst (size_type_node, clamped_len);
+	      }
+	    else
+	      {
+		/* We can not.  Create a call to strlen to find the length of
+		   str2.  */
+		if (dir.prec[1] >= 0)
+		  {
+		    /* We need strnlen for this.  */
+		    if (!fn_strnlen)
+		      goto fail;
+
+		    /* We have precision.  Set a call to strnlen to account for
+		       that.  */
+		    tree precision = build_int_cst (size_type_node,
+						    dir.prec[1]);
+
+		    len = gimple_build (&stmts, loc, CFN_BUILT_IN_STRNLEN,
+					size_type_node, dir.arg, precision);
+
+		    gimple *strnlencall = gimple_seq_last_stmt (stmts);
+		    /* At a later pass we might find out that the string length
+		       is actually computable in compilation time, and this can
+		       issue a warning on strnlen.  Hence disable the
+		       warning.  */
+		    if (gimple_call_builtin_p (strnlencall, BUILT_IN_STRNLEN))
+		      warray_bounds_silence.safe_push (strnlencall);
+		  }
+		else
+		  {
+		    /* No precision.  */
+		    len = gimple_build (&stmts, loc, CFN_BUILT_IN_STRLEN,
+					size_type_node, dir.arg);
+		  }
+	      }
+
+	    /* Convert sprintf (str1, "%s", str2) into
+	       memcpy (str1, str2, len).  */
+	    gimple_build (&stmts, loc, CFN_BUILT_IN_MEMCPY, void_type_node,
+			  last_head, dir.arg, len);
+	    gimple *repl = gimple_seq_last_stmt (stmts);
+
+	    /* Propagate the NO_WARNING bit to avoid issuing the same warning
+	       more than once.  */
+	    copy_warning (repl, stmt);
+
+	    /* In case the user provided us broken strings, mark it to silence
+	       the -Warray-bounds warning.  */
+	    warray_bounds_silence.safe_push (repl);
+
+	    break;
+	  }
+
+	default:
+	  /* Unsupported directive.  Abort.  */
+	  goto fail;
+	}
+
+      /* Update the head pointer if necessary.  */
+      if (&dir != &last_dir)
+	{
+	  gcc_assert (len != NULL_TREE);
+	  /* LEN has type size_t but POINTER_PLUS_EXPR needs sizetype.  These
+	     may have different precision.  */
+	  tree off = gimple_convert (&stmts, sizetype, len);
+	  last_head = gimple_build (&stmts, loc, POINTER_PLUS_EXPR,
+				    char_ptr_type, last_head, off);
+	}
+    }
+
+  /* Compute the return value again.  */
+  if (tree lhs = gimple_call_lhs (stmt))
+    {
+      /* Compute the difference buf - head to figure out what sprintf would
+	 return.  We use 'signed_type_for (TREE_TYPE (last_head))' instead of
+	 'ptrdiff_type_node' because on cute targets like m68k with -mshort,
+	 ptrdiff_t has different precision than pointers and GIMPLE validation
+	 requires the LHS of POINTER_DIFF_EXPR to have the same precision as
+	 the pointers on RHS.  */
+      tree len = gimple_build (&stmts, loc, POINTER_DIFF_EXPR,
+			       signed_type_for (TREE_TYPE (last_head)),
+			       last_head, dest);
+
+      /* Make sure we match the original return type of sprintf.  */
+      len = gimple_convert (&stmts, TREE_TYPE (lhs), len);
+
+      /* Replace the original call lhs.  */
+      gassign *assign2 = gimple_build_assign (lhs, len);
+      gimple_seq_add_stmt_without_update (&stmts, assign2);
+    }
+
+  /* Fold the created list of stmts replacing the original call.  */
+  gsi_replace_with_seq_vops (gsi, stmts);
+
+  /* Apply silence of -Warray-bounds to required stmts.  */
+  for (gimple *to_silence_stmt : warray_bounds_silence)
+    suppress_warning (to_silence_stmt, OPT_Warray_bounds_);
+
+  return true;
+
+ fail:
+  /* Release the statements built so far along with the SSA names they
+     define.  */
+  gimple_seq_discard (stmts);
+  return false;
+}
+
 /* Try to simplify a s{,n}printf call described by INFO with result
    RES by replacing it with a simpler and presumably more efficient
    call (such as strcpy).  */
@@ -4320,7 +4664,7 @@ try_simplify_call (gimple_stmt_iterator *gsi,
       return gimple_fold_builtin_snprintf (gsi);
 
     case BUILT_IN_SPRINTF:
-      return gimple_fold_builtin_sprintf (gsi);
+      return try_simplify_call_sprintf (info, gsi);
 
     default:
       ;
