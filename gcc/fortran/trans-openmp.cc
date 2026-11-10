@@ -7652,6 +7652,17 @@ gfc_trans_omp_do (gfc_code *code, gfc_exec_op op, stmtblock_t *pblock,
 	      if (local_dovar != dovar)
 		dovar_found = 3;
 	    }
+	  else if (local_dovar != dovar
+		   && !code->ext.iterator->var->symtree->n.sym->attr.pointer
+		   && !code->ext.iterator->var->symtree->n.sym->attr.allocatable)
+	    {
+	      /* The body sets DOVAR from the counter, so it is no longer the
+		 predetermined lastprivate iteration variable.  */
+	      tmp = build_omp_clause (input_location, OMP_CLAUSE_LASTPRIVATE);
+	      OMP_CLAUSE_DECL (tmp) = dovar_decl;
+	      omp_clauses = gfc_trans_add_clause (tmp, omp_clauses);
+	      dovar_found = 2;
+	    }
 	}
       else if (!dovar_found && local_dovar != dovar)
 	{
