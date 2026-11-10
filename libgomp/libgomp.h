@@ -1859,17 +1859,22 @@ extern int gomp_test_nest_lock_25 (omp_nest_lock_25_t *) __GOMP_NOTHROW;
 #endif
 
 #ifdef HAVE_ATTRIBUTE_ALIAS
+# ifdef __cplusplus
+#  define ialias_extern extern "C"
+# else
+#  define ialias_extern extern
+# endif
 # define strong_alias(fn, al) \
-  extern __typeof (fn) al __attribute__ ((alias (#fn))) attribute_copy (fn);
+  ialias_extern __typeof (fn) al __attribute__ ((alias (#fn))) attribute_copy (fn);
 
 # define ialias_ulp	ialias_str1(__USER_LABEL_PREFIX__)
 # define ialias_str1(x)	ialias_str2(x)
 # define ialias_str2(x)	#x
 # define ialias(fn) \
-  extern __typeof (fn) gomp_ialias_##fn \
+  ialias_extern __typeof (fn) gomp_ialias_##fn \
     __attribute__ ((alias (#fn))) attribute_hidden attribute_copy (fn);
 # define ialias_redirect(fn) \
-  extern __typeof (fn) fn __asm__ (ialias_ulp "gomp_ialias_" #fn) attribute_hidden;
+  ialias_extern __typeof (fn) fn __asm__ (ialias_ulp "gomp_ialias_" #fn) attribute_hidden;
 # define ialias_call(fn) gomp_ialias_ ## fn
 #else
 # define ialias(fn)
