@@ -43,6 +43,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "tree-data-ref.h"
 #include "tree-ssa-loop-niter.h"
 #include "tree-hash-traits.h"
+#include "vec-perm-indices.h"
 
 /* This file should be included last.  */
 #include "riscv-vector-costs.h"
@@ -1513,21 +1514,98 @@ costs::adjust_stmt_cost (enum vect_cost_for_stmt kind, loop_vec_info loop,
      scaling.  */
   if (VECTOR_TYPE_P (vectype))
     {
-      machine_mode mode = TYPE_MODE (vectype);
-      if (kind == vec_perm)
-	{
-	  enum vlmul_type vlmul
-	    = is_frac_vlmul_p (mode) ? LMUL_1 : get_vlmul (mode);
-	  if (riscv_vla_mode_p (mode))
-	    stmt_cost = costs->vla->permute_cost[vlmul];
-	  else
-	    stmt_cost = costs->vls->permute_cost[vlmul];
-	}
-      else
-	stmt_cost *= get_lmul_cost_scaling (kind, mode);
+      gcc_checking_assert (kind != vec_perm);
+      stmt_cost *= get_lmul_cost_scaling (kind, TYPE_MODE (vectype));
     }
 
   return stmt_cost;
+}
+
+/* Determine the costs of a permute-sequence member.  If it is a gather,
+   we scale it according to the cost's permute_cost.  Otherwise, just scale it
+   regularly.  */
+
+static unsigned
+vec_perm_op_cost (const vec_perm_op &op)
+{
+  if (op.type == VEC_PERM_OP_GATHER)
+    {
+      const cpu_vector_cost *costs = get_vector_costs ();
+      enum vlmul_type vlmul
+	= is_frac_vlmul_p (op.mode) ? LMUL_1 : get_vlmul (op.mode);
+      if (riscv_vla_mode_p (op.mode))
+	return costs->vla->permute_cost[vlmul];
+      return costs->vls->permute_cost[vlmul];
+    }
+  return get_lmul_cost_scaling (vec_perm, op.mode);
+}
+
+/* Get a permute list from NODE's data if any.  */
+
+static vec<perm_cost_info> *
+slp_node_perms (slp_tree node)
+{
+  if (!node || !node->data)
+    return nullptr;
+  if (SLP_TREE_PERMUTE_P (node))
+    return &static_cast<vect_permute_data *> (node->data)->perms;
+  if (SLP_TREE_TYPE (node) == load_vec_info_type
+      || SLP_TREE_TYPE (node) == store_vec_info_type)
+    return &static_cast<vect_load_store_data *> (node->data)->perms;
+  if (SLP_TREE_TYPE (node) == call_vec_info_type)
+    return &static_cast<vect_call_data *> (node->data)->perms;
+  return nullptr;
+}
+
+/* Determine the costs of NODE's gather with type VECTYPE and COUNT.  */
+
+unsigned
+costs::vec_perm_cost (int count, slp_tree node, tree vectype)
+{
+  machine_mode mode = TYPE_MODE (vectype);
+  vec_perm_op gather = {VEC_PERM_OP_GATHER, mode};
+
+  vec<perm_cost_info> *perms = slp_node_perms (node);
+  if (!perms || perms->is_empty ())
+    return count * vec_perm_op_cost (gather);
+
+  machine_mode op_mode = mode;
+  if (SLP_TREE_PERMUTE_P (node))
+    {
+      gcc_assert (SLP_TREE_CHILDREN (node).length ());
+      op_mode = TYPE_MODE (SLP_TREE_VECTYPE (SLP_TREE_CHILDREN (node)[0]));
+    }
+
+  unsigned cost = 0;
+  unsigned nperms = 0;
+  auto_vec<vec_perm_op, 8> perm_ops;
+  for (const perm_cost_info &perm : *perms)
+    {
+      /* Reconstruct the perm indices and let expand_vec_perm_const fill the
+	 ops we use to implement the gather.  */
+      vec_perm_builder sel;
+      bool ok = tree_to_vec_perm_builder (&sel, perm.mask);
+      gcc_assert (ok);
+      vec_perm_indices indices (sel, perm.ninputs,
+				GET_MODE_NUNITS (op_mode));
+
+      perm_ops.truncate (0);
+      if (!expand_vec_perm_const (mode, op_mode, NULL_RTX, NULL_RTX, NULL_RTX,
+				  indices, &perm_ops)
+	  && perm_ops.is_empty ())
+	perm_ops.safe_push (gather);
+
+      unsigned mask_cost = 0;
+      for (auto op : perm_ops)
+	mask_cost += vec_perm_op_cost (op);
+      cost += perm.n * mask_cost;
+      nperms += perm.n;
+    }
+
+  if (nperms == 0)
+    return count * vec_perm_op_cost (gather);
+
+  return CEIL (cost * count, nperms);
 }
 
 /* Record the smallest and largest type for this loop only considering
@@ -1627,6 +1705,11 @@ costs::add_stmt_cost (int count, vect_cost_for_stmt kind,
       if (where == vect_body && m_unrolled_vls_niters)
 	m_unrolled_vls_stmts += count * m_unrolled_vls_niters;
     }
+
+  if (kind == vec_perm && m_cost_type != SCALAR_COST
+      && vectype && VECTOR_TYPE_P (vectype))
+    return record_stmt_cost (stmt_info, where,
+			     vec_perm_cost (count, node, vectype));
 
   if (m_cost_type != SCALAR_COST && vectype)
     stmt_cost = adjust_stmt_cost (kind, loop_vinfo, stmt_info, node, vectype,

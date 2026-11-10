@@ -138,6 +138,7 @@ private:
 			     loop_vec_info,
 			     stmt_vec_info stmt_info, slp_tree,
 			     tree vectype, int stmt_cost);
+  unsigned vec_perm_cost (int count, slp_tree node, tree vectype);
   unsigned scale_vector_cost (enum vect_cost_for_stmt kind,
 			      loop_vec_info,
 			      stmt_vec_info stmt_info, slp_tree,

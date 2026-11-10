@@ -17,7 +17,7 @@ void foo (int ncons, t_sortblock *sb, int *iatom)
      iatom[m]=sb[i].iatom[m];
 }
 
-/* { dg-final { scan-assembler {e32,m2} } } */
+/* { dg-final { scan-assembler {e32,m1} } } */
 /* { dg-final { scan-assembler-not {vs1r} } } */
 /* { dg-final { scan-assembler-not {vs2r} } } */
 /* { dg-final { scan-assembler-not {vs4r} } } */
