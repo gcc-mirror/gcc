@@ -1101,6 +1101,10 @@ The minimum value of stage count that swing modulo scheduler generates.
 Common Joined UInteger Var(param_sprintf_fold_ltoa) Init(1) IntegerRange(0, 1) Param Optimization
 Allow replacing a call to sprintf with %d or %u directives whose argument is not known at compile time by a call to __gcc_ltoa or __gcc_ultoa in libgcc.
 
+-param=sprintf-fold-max-pieces=
+Common Joined UInteger Var(param_sprintf_fold_max_pieces) Init(5) Param Optimization
+The maximum number of pieces (directives, plain parts and the terminating nul) in the format string of a call to sprintf that is replaced by simpler statements.
+
 -param=sra-max-scalarization-size-Osize=
 Common Joined UInteger Var(param_sra_max_scalarization_size_size) Param Optimization
 Maximum size, in storage units, of an aggregate which should be considered for scalarization when compiling for size.

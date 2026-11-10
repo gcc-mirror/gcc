@@ -657,6 +657,23 @@ directives whose arguments are not known at compile time may be replaced by
 calls to @code{__gcc_ltoa} or @code{__gcc_ultoa}, which are provided by
 libgcc.  Set to 0 to avoid the dependency on those functions.
 
+@paindex sprintf-fold-max-pieces
+@item sprintf-fold-max-pieces
+The maximum number of pieces in the format string of a call to
+@code{sprintf} for the call to be replaced by simpler statements, such as
+calls to @code{memcpy}.  Each directive, each plain part of the format
+string and its terminating nul count as one piece.  For example, the
+format string @code{"foo%sbar%d"} has five pieces:
+
+@smallexample
+foo%sbar%d\0
+^  ^ ^  ^ ^
+1  2 3  4 5
+@end smallexample
+
+The default is 5, or 2 when optimizing for size with @option{-Os} or
+@option{-Oz}.
+
 @paindex align-threshold
 @item align-threshold
 

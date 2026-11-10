@@ -87,6 +87,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "vr-values.h"
 #include "tree-ssa-strlen.h"
 #include "tree-dfa.h"
+#include "predict.h"
 
 #include "tree-eh.h"
 
@@ -4436,6 +4437,23 @@ try_simplify_call_sprintf (const call_info &info, gimple_stmt_iterator *gsi)
   if (stmt_can_throw_internal (cfun, stmt)
       || stmt_can_throw_external (cfun, stmt))
     return false;
+
+  /* Abort optimization in case the format string of the sprintf call has
+     more pieces than allowed by --param sprintf-fold-max-pieces, which by
+     default is 5, or 2 with -Os and -Oz.  Each directive, each plain part of
+     the format string and its terminating '\0' count as one piece.  The
+     default of 5 comes from the SPEC2026 omnet benchmark.  */
+  unsigned num_pieces = info.directives.length ();
+  if (num_pieces > (unsigned) param_sprintf_fold_max_pieces)
+    return false;
+
+  /* When optimizing for size, only fold calls whose format string consists
+     of plain strings and %s directives to avoid code growth.  With the
+     default of 2 for -Os and -Oz, that is a plain string or a single "%s".  */
+  if (optimize_function_for_size_p (cfun))
+    for (const directive &dir : info.directives)
+      if (!dir.is_plain_format () && dir.specifier != 's')
+	return false;
 
   /* Create a list of statements we will append into.  */
   gimple_seq stmts = NULL;
