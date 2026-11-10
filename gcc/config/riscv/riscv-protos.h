@@ -616,6 +616,24 @@ enum avl_type
   VLMAX = 1,
   VLS = 2,
 };
+
+enum vec_perm_op_type
+{
+  VEC_PERM_OP_SLIDE,
+  VEC_PERM_OP_GATHER,
+  VEC_PERM_OP_MERGE,
+  VEC_PERM_OP_COMPRESS,
+  VEC_PERM_OP_INTERLEAVE,
+  VEC_PERM_OP_ZIP,
+  VEC_PERM_OP_ALU
+};
+
+struct vec_perm_op
+{
+  enum vec_perm_op_type type;
+  machine_mode mode;
+};
+
 /* Routines implemented in riscv-vector-builtins.cc.  */
 void init_builtins (void);
 void reinit_builtins (void);
@@ -625,7 +643,8 @@ bool builtin_type_p (const_tree);
 #ifdef GCC_TARGET_H
 bool verify_type_context (location_t, type_context_kind, const_tree, bool);
 bool expand_vec_perm_const (machine_mode, machine_mode, rtx, rtx, rtx,
-			    const vec_perm_indices &);
+			    const vec_perm_indices &,
+			    vec<vec_perm_op> * = nullptr);
 #endif
 void handle_pragma_vector (void);
 tree builtin_decl (unsigned, bool);

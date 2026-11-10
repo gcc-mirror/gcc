@@ -3357,6 +3357,13 @@ struct expand_vec_perm_d
   machine_mode op_mode;
   bool one_vector_p;
   bool testing_p;
+  vec<vec_perm_op> *ops;
+
+  void add_op (vec_perm_op_type kind, machine_mode mode)
+  {
+    if (ops)
+      ops->safe_push ({kind, mode});
+  }
 };
 
 /* Return the appropriate index mode for gather instructions.  */
@@ -3430,6 +3437,7 @@ shuffle_merge_patterns (struct expand_vec_perm_d *d)
   if (!indices_fit_selector_p && !vec_len.is_constant ())
     return false;
 
+  d->add_op (VEC_PERM_OP_MERGE, vmode);
   if (d->testing_p)
     return true;
 
@@ -3576,6 +3584,7 @@ shuffle_consecutive_patterns (struct expand_vec_perm_d *d)
   machine_mode sel_mode = related_int_vector_mode (vmode).require ();
 
   /* Success! */
+  d->add_op (VEC_PERM_OP_GATHER, vmode);
   if (d->testing_p)
     return true;
 
@@ -3611,6 +3620,7 @@ shuffle_interleave_even_odd_patterns (struct expand_vec_perm_d *d)
     return false;
 
   /* Success!  */
+  d->add_op (VEC_PERM_OP_INTERLEAVE, vmode);
   if (d->testing_p)
     return true;
 
@@ -3689,10 +3699,6 @@ shuffle_compress_patterns (struct expand_vec_perm_d *d)
     if (maybe_ne (d->perm[i], d->perm[i - 1] + 1))
       return false;
 
-  /* Success!  */
-  if (d->testing_p)
-    return true;
-
   /* Check whether we need to slideup op1 to apply compress approach.
 
        E.g. For index = { 0, 2, 6, 7}, since d->perm[i - 1] = 7 which
@@ -3701,7 +3707,14 @@ shuffle_compress_patterns (struct expand_vec_perm_d *d)
 	    For index = { 0, 2, 5, 6}, we need to slide op1 up before
 	    we apply compress approach.  */
   bool need_slideup_p = maybe_ne (d->perm[vlen - 1], 2 * vec_len - 1)
-			&& !const_vec_duplicate_p (d->op1);
+			&& !(d->op1 && const_vec_duplicate_p (d->op1));
+
+  /* Success!  */
+  if (need_slideup_p)
+    d->add_op (VEC_PERM_OP_SLIDE, vmode);
+  d->add_op (VEC_PERM_OP_COMPRESS, vmode);
+  if (d->testing_p)
+    return true;
 
   /* If we leave it directly be handled by general gather,
      the code sequence will be:
@@ -3781,7 +3794,7 @@ shuffle_slide_patterns (struct expand_vec_perm_d *d)
 
   int vlen = vec_len.to_constant ();
   int len = 0;
-  if (vlen < 4)
+  if (vlen < 2)
     return false;
 
   if (d->one_vector_p)
@@ -3873,6 +3886,9 @@ shuffle_slide_patterns (struct expand_vec_perm_d *d)
       return false;
 
   /* Success!  */
+  d->add_op (VEC_PERM_OP_SLIDE, vmode);
+  if (need_slideup_p)
+    d->add_op (VEC_PERM_OP_SLIDE, vmode);
   if (d->testing_p)
     return true;
 
@@ -3940,6 +3956,8 @@ shuffle_extract_patterns (struct expand_vec_perm_d *d)
   if (!d->perm.series_p (0, 1, d->perm[0], 1))
     return false;
 
+  if (known_ne (d->perm[0], 0))
+    d->add_op (VEC_PERM_OP_SLIDE, d->op_mode);
   if (d->testing_p)
     return true;
 
@@ -4009,6 +4027,8 @@ shuffle_interleave_patterns (struct expand_vec_perm_d *d)
     return false;
 
   /* Success!  */
+  d->add_op (VEC_PERM_OP_SLIDE, vmode);
+  d->add_op (VEC_PERM_OP_GATHER, vmode);
   if (d->testing_p)
     return true;
 
@@ -4070,16 +4090,34 @@ shuffle_even_odd_patterns (struct expand_vec_perm_d *d)
 	return false;
     }
 
-  /* Success!  */
-  if (d->testing_p)
-    return true;
-
   /* When the element width is smaller than the greatest ELEN, we can use two
      vnsrl instructions, each extracting the even/odd elements of one source,
      and a vslideup instruction to merge them into one vector.  */
 
   unsigned int max_elen = TARGET_VECTOR_ELEN_64 ? 64 : 32;
-  if (GET_MODE_BITSIZE (GET_MODE_INNER (vmode)) * 2 <= max_elen)
+  bool narrow_p = GET_MODE_BITSIZE (GET_MODE_INNER (vmode)) * 2 <= max_elen;
+
+  /* Success!  */
+  if (narrow_p)
+    {
+      scalar_int_mode smode_elen2x
+	= int_mode_for_size (GET_MODE_BITSIZE (GET_MODE_INNER (vmode)) * 2,
+			     0).require ();
+      machine_mode vmode_elen2x
+	= get_vector_mode (smode_elen2x, vlen / 2).require ();
+      d->add_op (VEC_PERM_OP_ALU, vmode_elen2x);
+      d->add_op (VEC_PERM_OP_ALU, vmode_elen2x);
+    }
+  else
+    {
+      d->add_op (VEC_PERM_OP_COMPRESS, vmode);
+      d->add_op (VEC_PERM_OP_COMPRESS, vmode);
+    }
+  d->add_op (VEC_PERM_OP_SLIDE, vmode);
+  if (d->testing_p)
+    return true;
+
+  if (narrow_p)
     {
       unsigned int elen = GET_MODE_BITSIZE (GET_MODE_INNER (vmode));
       unsigned int elen2x = elen * 2;
@@ -4176,6 +4214,14 @@ shuffle_decompress_patterns (struct expand_vec_perm_d *d)
     return false;
 
   /* Success!  */
+  if (maybe_ne (first, 0U))
+    {
+      d->add_op (VEC_PERM_OP_SLIDE, d->vmode);
+      d->add_op (VEC_PERM_OP_SLIDE, d->vmode);
+    }
+  d->add_op (VEC_PERM_OP_GATHER, d->vmode);
+  d->add_op (VEC_PERM_OP_GATHER, d->vmode);
+  d->add_op (VEC_PERM_OP_MERGE, d->vmode);
   if (d->testing_p)
     return true;
 
@@ -4300,16 +4346,26 @@ shuffle_bswap_pattern (struct expand_vec_perm_d *d)
     return false;
 
   insn_code icode = code_for_pred_v (UNSPEC_VREV8, swap_mode);
-  bool zvbb_supported = icode != CODE_FOR_nothing;
+  bool zvbb_supported = (TARGET_ZVBB || TARGET_ZVKB)
+    && icode != CODE_FOR_nothing;
   if (need_zvbb && !zvbb_supported)
     return false;
+
+  if (!zvbb_supported)
+    {
+      d->add_op (VEC_PERM_OP_ALU, swap_mode);
+      d->add_op (VEC_PERM_OP_ALU, swap_mode);
+      d->add_op (VEC_PERM_OP_ALU, d->vmode);
+    }
+  else
+    /* Let's cost vbrev as an ALU op.  */
+    d->add_op (VEC_PERM_OP_ALU, d->vmode);
 
   if (d->testing_p)
     return true;
 
   /* With Zvbb, this is just one instruction.  */
-  if ((TARGET_ZVBB || TARGET_ZVKB)
-      && zvbb_supported)
+  if (zvbb_supported)
     {
       rtx src = lowpart_subreg (swap_mode, d->op0, d->vmode);
       rtx dest = lowpart_subreg (swap_mode, d->target, d->vmode);
@@ -4360,7 +4416,12 @@ shuffle_off_by_one_patterns (struct expand_vec_perm_d *d)
   if (!known_gt (nunits, 2))
     return false;
 
+  /* ??? This doesn't need to be a special pattern at all.  The slide case
+     should cover it but is currently guarded with !vla.  */
+
   /* Success! */
+  d->add_op (VEC_PERM_OP_SLIDE, d->vmode);
+  d->add_op (VEC_PERM_OP_SLIDE, d->vmode);
   if (d->testing_p)
     return true;
 
@@ -4466,6 +4527,7 @@ shuffle_series_patterns (struct expand_vec_perm_d *d)
     return false;
 
   /* Success! */
+  d->add_op (VEC_PERM_OP_GATHER, d->vmode);
   if (d->testing_p)
     return true;
 
@@ -4525,6 +4587,12 @@ shuffle_generic_patterns (struct expand_vec_perm_d *d)
     return false;
 
   /* Success! */
+  d->add_op (VEC_PERM_OP_GATHER, d->vmode);
+  if (!is_simple)
+    {
+      d->add_op (VEC_PERM_OP_GATHER, d->vmode);
+      d->add_op (VEC_PERM_OP_MERGE, d->vmode);
+    }
   if (d->testing_p)
     return true;
 
@@ -4554,6 +4622,7 @@ prepare_coalesced_vec_perm (expand_vec_perm_d *coalesced,
   coalesced->target = NULL_RTX;
   coalesced->op0 = NULL_RTX;
   coalesced->op1 = NULL_RTX;
+  coalesced->ops = d->ops;
   return true;
 }
 
@@ -4609,6 +4678,7 @@ try_shuffle (expand_vec_perm_d *d, coalesced_vec_perm_cache &cache,
       c->op0 = gen_lowpart (mode, op0);
       c->op1 = gen_lowpart (mode, op1);
       c->testing_p = false;
+      c->ops = nullptr;
       bool success = recognize (c);
       gcc_assert (success);
       return success;
@@ -4686,7 +4756,8 @@ expand_vec_perm_const_1 (struct expand_vec_perm_d *d)
  * instructions.  */
 bool
 expand_vec_perm_const (machine_mode vmode, machine_mode op_mode, rtx target,
-		       rtx op0, rtx op1, const vec_perm_indices &sel)
+		       rtx op0, rtx op1, const vec_perm_indices &sel,
+		       vec<vec_perm_op> *perm_ops)
 {
   /* RVV doesn't have Mask type pack/unpack instructions and we don't use
      mask to do the iteration loop control.  Just disable it directly.  */
@@ -4730,13 +4801,26 @@ expand_vec_perm_const (machine_mode vmode, machine_mode op_mode, rtx target,
   else
     d.op1 = op1;
   d.testing_p = !target;
+  d.ops = perm_ops;
 
   if (!d.testing_p)
     return expand_vec_perm_const_1 (&d);
 
+  unsigned int nops = perm_ops ? perm_ops->length () : 0;
   rtx_insn *last = get_last_insn ();
   bool ret = expand_vec_perm_const_1 (&d);
   gcc_assert (last == get_last_insn ());
+
+  if (!ret && perm_ops)
+    {
+      gcc_checking_assert (perm_ops->length () == nops);
+      d.add_op (VEC_PERM_OP_GATHER, vmode);
+      if (!d.one_vector_p)
+	{
+	  d.add_op (VEC_PERM_OP_GATHER, vmode);
+	  d.add_op (VEC_PERM_OP_MERGE, vmode);
+	}
+    }
 
   return ret;
 }
