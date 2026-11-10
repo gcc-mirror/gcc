@@ -5553,7 +5553,6 @@ gfc_trans_forall_1 (gfc_code * code, forall_info * nested_forall_info)
   tree maskindex;
   tree mask;
   tree pmask;
-  tree cycle_label = NULL_TREE;
   int n;
   int nvar;
   int need_temp;
@@ -5758,30 +5757,7 @@ gfc_trans_forall_1 (gfc_code * code, forall_info * nested_forall_info)
 
   if (code->op == EXEC_DO_CONCURRENT)
     {
-      gfc_init_block (&body);
-      cycle_label = gfc_build_label_decl (NULL_TREE);
-      code->cycle_label = cycle_label;
-
-      /* Handle LOCAL and LOCAL_INIT.  */
-      std::vector<symbol_and_tree_t> saved_decls;
-      gfc_trans_concurrent_locality_spec (false, &body, &saved_decls,
-					  code->ext.concur.locality);
-
-      /* Translate the body.  */
-      tmp = gfc_trans_code (code->block->next);
-      gfc_add_expr_to_block (&body, tmp);
-
-      if (TREE_USED (cycle_label))
-	{
-	  tmp = build1_v (LABEL_EXPR, cycle_label);
-	  gfc_add_expr_to_block (&body, tmp);
-	}
-
-      /* Reset locality variables. */
-      gfc_trans_concurrent_locality_spec (true, &body, &saved_decls,
-					  code->ext.concur.locality);
-
-      tmp = gfc_finish_block (&body);
+      tmp = gfc_trans_do_concurrent_iteration (code);
       nested_forall_info->do_concurrent = true;
       tmp = gfc_trans_nested_forall_loop (nested_forall_info, tmp, 1);
       gfc_add_expr_to_block (&block, tmp);
@@ -5922,8 +5898,48 @@ tree gfc_trans_forall (gfc_code * code)
 
 /* Translate the DO CONCURRENT construct.  */
 
+/* Translate one iteration of the DO CONCURRENT construct CODE: its body,
+   with the variables of LOCAL and LOCAL_INIT locality local to it.  */
+
+tree
+gfc_trans_do_concurrent_iteration (gfc_code *code)
+{
+  stmtblock_t body;
+  tree tmp;
+
+  gfc_init_block (&body);
+  code->cycle_label = gfc_build_label_decl (NULL_TREE);
+
+  std::vector<symbol_and_tree_t> saved_decls;
+  gfc_trans_concurrent_locality_spec (false, &body, &saved_decls,
+				      code->ext.concur.locality);
+
+  tmp = gfc_trans_code (code->block->next);
+  gfc_add_expr_to_block (&body, tmp);
+
+  if (TREE_USED (code->cycle_label))
+    {
+      tmp = build1_v (LABEL_EXPR, code->cycle_label);
+      gfc_add_expr_to_block (&body, tmp);
+    }
+
+  gfc_trans_concurrent_locality_spec (true, &body, &saved_decls,
+				      code->ext.concur.locality);
+
+  return gfc_finish_block (&body);
+}
+
+
 tree gfc_trans_do_concurrent (gfc_code * code)
 {
+  /* A construct without concurrent-controls is one iteration of a
+     construct lowered to OpenMP by gfc_trans_omp_do_concurrent.  */
+  if (code->ext.concur.forall_iterator == NULL)
+    return gfc_trans_do_concurrent_iteration (code);
+
+  if (gfc_dc_omp_lowering (code) != GFC_DC_OMP_NONE)
+    return gfc_trans_omp_do_concurrent (code);
+
   return gfc_trans_forall_1 (code, NULL);
 }
 

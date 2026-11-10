@@ -192,7 +192,9 @@ and warnings}.
 -fbounds-check -ftail-call-workaround -ftail-call-workaround=@var{n}
 -fcheck-array-temporaries
 -fcheck=<all|array-temps|bits|bounds|do|mem|pointer|recursion>
--fcoarray=<none|single|shared|lib> -fexternal-blas -fexternal-blas64 -ff2c
+-fcoarray=<none|single|shared|lib>
+-fdo-concurrent-to-openmp=<none|host>
+-fexternal-blas -fexternal-blas64 -ff2c
 -ffrontend-loop-interchange -ffrontend-optimize
 -finit-character=@var{n} -finit-integer=@var{n} -finit-local-zero
 -finit-derived -finit-logical=<true|false>
@@ -1862,6 +1864,37 @@ albeit it only supports a single image.
 
 @end table
 
+
+@opindex fdo-concurrent-to-openmp
+@cindex DO CONCURRENT, parallelization
+@cindex parallelization, DO CONCURRENT
+@item -fdo-concurrent-to-openmp=@var{<keyword>}
+Select whether @code{DO CONCURRENT} constructs are translated to OpenMP
+loops.  The option has an effect only together with @option{-fopenmp}.
+
+@table @asis
+@item @samp{none}
+Translate @code{DO CONCURRENT} constructs serially.  (Default)
+
+@item @samp{host}
+Translate @code{DO CONCURRENT} constructs into OpenMP @code{parallel do
+simd} loops that run on multiple host threads.  The number of threads is
+controlled by the usual OpenMP mechanisms, such as the
+@env{OMP_NUM_THREADS} environment variable.
+@end table
+
+The standard permits the iterations of a @code{DO CONCURRENT} construct
+to be executed in any order, so no dependence analysis is done; a
+construct whose iterations are not in fact independent does not conform,
+and this option may expose that as a data race.  A construct is still
+translated serially when it is nested in another @code{DO CONCURRENT}
+construct translated to OpenMP or in an OpenMP or OpenACC construct
+other than @code{TARGET DATA}, when its body contains input/output
+statements or OpenMP or OpenACC directives, when it references a
+@code{threadprivate} variable, and when its translation is not yet
+supported.  A procedure that the body calls sees the copy of a
+@code{threadprivate} variable that belongs to the thread running the
+iteration.
 
 @opindex fcheck
 @cindex array, bounds checking

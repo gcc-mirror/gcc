@@ -858,6 +858,9 @@ bool gfc_omp_private_debug_clause (tree, bool);
 bool gfc_omp_private_outer_ref (tree);
 struct gimplify_omp_ctx;
 void gfc_omp_firstprivatize_type_sizes (struct gimplify_omp_ctx *, tree);
+extern int gfc_omp_construct_depth;
+enum gfc_dc_to_omp gfc_dc_omp_lowering (gfc_code *);
+tree gfc_trans_omp_do_concurrent (gfc_code *);
 
 /* In trans-intrinsic.cc.  */
 void gfc_conv_intrinsic_mvbits (gfc_se *, gfc_actual_arglist *,

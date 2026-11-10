@@ -2714,7 +2714,14 @@ trans_code (gfc_code * code, tree cond)
 	case EXEC_OMP_TILE:
 	case EXEC_OMP_UNROLL:
 	case EXEC_OMP_WORKSHARE:
-	  res = gfc_trans_omp_directive (code);
+	  {
+	    /* A DO CONCURRENT inside TARGET DATA may still become an
+	       OpenMP loop.  */
+	    int depth = code->op != EXEC_OMP_TARGET_DATA;
+	    gfc_omp_construct_depth += depth;
+	    res = gfc_trans_omp_directive (code);
+	    gfc_omp_construct_depth -= depth;
+	  }
 	  break;
 
 	case EXEC_OACC_CACHE:
@@ -2736,7 +2743,9 @@ trans_code (gfc_code * code, tree cond)
 	case EXEC_OACC_INIT:
 	case EXEC_OACC_SHUTDOWN:
 	case EXEC_OACC_SET:
+	  gfc_omp_construct_depth++;
 	  res = gfc_trans_oacc_directive (code);
+	  gfc_omp_construct_depth--;
 	  break;
 
 	default:

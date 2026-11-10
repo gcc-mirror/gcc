@@ -461,6 +461,15 @@ enum gfc_fcoarray
 };
 
 
+/* gfortran -fdo-concurrent-to-openmp= values.  */
+
+enum gfc_dc_to_omp
+{
+  GFC_DC_OMP_NONE = 0,
+  GFC_DC_OMP_HOST
+};
+
+
 /* gfortran -fconvert= values; used for unformatted I/O.
    Keep in sync with GFC_CONVERT_* in gcc/fortran/libgfortran.h.   */
 enum gfc_convert

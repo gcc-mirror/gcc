@@ -451,6 +451,13 @@ gfc_post_options (const char **pfilename)
 		     "%<-frecursive%> implied by %qs", flag_max_stack_var_size,
 		     flag_openmp ? "-fopenmp" : "-fopenacc");
 
+  if (flag_do_concurrent_to_openmp != GFC_DC_OMP_NONE && !flag_openmp)
+    {
+      gfc_warning_now (0, "%<-fdo-concurrent-to-openmp=%> ignored without "
+		       "%<-fopenmp%>");
+      flag_do_concurrent_to_openmp = GFC_DC_OMP_NONE;
+    }
+
   /* Implement -frecursive as -fmax-stack-var-size=-1.  */
   if (flag_recursive)
     flag_max_stack_var_size = -1;
