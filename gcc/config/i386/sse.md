@@ -34289,7 +34289,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   [(set_attr "prefix" "evex")
    (set_attr "mode" "<sseinsnmode>")])
 
-(define_insn "avx512bmm_vbitrevb_<mode>"
+(define_insn "@avx512bmm_vbitrevb_<mode>"
   [(set (match_operand:VI1_AVX512VL 0 "register_operand" "=v")
 	(unspec:VI1_AVX512VL
 	  [(match_operand:VI1_AVX512VL 1 "nonimmediate_operand" "vm")]
@@ -34306,7 +34306,17 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
 	  (match_operand:VI1_AVX512VL 1 "nonimmediate_operand")))]
   "TARGET_AVX512BMM"
 {
-  emit_insn (gen_avx512bmm_vbitrevb_<mode> (operands[0], operands[1]));
+  emit_insn (gen_avx512bmm_vbitrevb (<MODE>mode, operands[0], operands[1]));
+  DONE;
+})
+
+(define_expand "bitreverse<mode>2"
+  [(set (match_operand:VI248_AVX512VL 0 "register_operand")
+	(bitreverse:VI248_AVX512VL
+	  (match_operand:VI248_AVX512VL 1 "nonimmediate_operand")))]
+  "TARGET_AVX512BMM"
+{
+  ix86_expand_vector_bitreverse (operands[0], operands[1]);
   DONE;
 })
 
