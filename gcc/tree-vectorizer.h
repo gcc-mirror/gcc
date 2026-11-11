@@ -2469,17 +2469,6 @@ vect_get_num_copies (vec_info *vinfo, slp_tree node)
     }
 }
 
-/* Return the vectorization factor that should be used for costing
-   purposes while vectorizing the loop described by LOOP_VINFO.
-   Pick a reasonable estimate if the vectorization factor isn't
-   known at compile time.  */
-
-inline unsigned int
-vect_vf_for_cost (loop_vec_info loop_vinfo)
-{
-  return estimated_poly_value (LOOP_VINFO_VECT_FACTOR (loop_vinfo));
-}
-
 /* Estimate the number of elements in VEC_TYPE for costing purposes.
    Pick a reasonable estimate if the exact number isn't known at
    compile time.  */
@@ -2499,6 +2488,100 @@ vect_max_vf (loop_vec_info loop_vinfo)
   if (LOOP_VINFO_VECT_FACTOR (loop_vinfo).is_constant (&vf))
     return vf;
   return MAX_VECTORIZATION_FACTOR;
+}
+
+/* Return the maximum possible vectorization factor for LOOP_VINFO.  */
+
+inline unsigned HOST_WIDE_INT
+vect_max_iv_increment (loop_vec_info loop_vinfo)
+{
+  return vect_max_vf (loop_vinfo);
+}
+
+/* Return the minimum possible vectorization factor for LOOP_VINFO.  */
+
+inline unsigned HOST_WIDE_INT
+vect_min_iv_increment (loop_vec_info loop_vinfo)
+{
+  /* Invariant iv increments are still required to always process 1 scalar
+     iteration.  */
+  if (!LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
+    return 1;
+
+  else
+    return constant_lower_bound (LOOP_VINFO_VECT_FACTOR (loop_vinfo));
+}
+
+/* Return the the constant iv increment for LOOP_VINFO if statically known.  */
+
+inline bool
+vect_known_const_iv_increment (loop_vec_info loop_vinfo,
+			       unsigned int *iv_increment = NULL)
+{
+  if (vect_max_iv_increment (loop_vinfo) != vect_min_iv_increment (loop_vinfo))
+    return false;
+
+  if (iv_increment != NULL)
+    *iv_increment = vect_min_iv_increment (loop_vinfo);
+  return true;
+}
+
+/* Return the the polyint iv increment for LOOP_VINFO if statically known.  */
+
+inline bool
+vect_known_iv_increment (loop_vec_info loop_vinfo,
+			 poly_uint64 *iv_increment = NULL)
+{
+  unsigned int const_iv_increment;
+  if (vect_known_const_iv_increment (loop_vinfo, &const_iv_increment))
+    {
+      if (iv_increment != NULL)
+	*iv_increment = const_iv_increment;
+      return true;
+    }
+
+  /* If IV increment is loop variant or we have capped vf and don't know it
+     to be a constant then it is not statically known.  */
+  if (!LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
+    return false;
+
+  if (iv_increment != NULL)
+    *iv_increment = LOOP_VINFO_VECT_FACTOR (loop_vinfo);
+  return true;
+}
+
+/* Return the iv increment that should be used for costing
+   purposes while vectorizing the loop described by LOOP_VINFO.
+   Pick a reasonable estimate if the vectorization factor isn't
+   known at compile time.  */
+
+inline unsigned int
+vect_vf_for_cost (loop_vec_info loop_vinfo)
+{
+  unsigned int known_iv_increment;
+  if (vect_known_const_iv_increment (loop_vinfo, &known_iv_increment))
+    return known_iv_increment;
+
+  /* We assume even with variant iv increment the loop will normally
+     process VF iterations.  */
+  unsigned int estimate
+    = estimated_poly_value (LOOP_VINFO_VECT_FACTOR (loop_vinfo));
+
+  return estimate;
+}
+
+
+/* Return the likely samllest normal iv increment value.  */
+inline unsigned HOST_WIDE_INT
+vect_likely_min_iv_increment (loop_vec_info loop_vinfo)
+{
+  unsigned int known_const_iv_increment;
+  if (vect_known_const_iv_increment (loop_vinfo, &known_const_iv_increment))
+    return known_const_iv_increment;
+
+  /* We assume the IV increment for loops with loop variant IV is still
+     normally VF, so use it for the lower bound of IV increment regardless.  */
+  return constant_lower_bound (LOOP_VINFO_VECT_FACTOR (loop_vinfo));
 }
 
 /* Return the size of the value accessed by unvectorized data reference
@@ -2791,6 +2874,7 @@ extern tree vect_build_loop_niters (loop_vec_info, bool * = NULL);
 extern void vect_gen_vector_loop_niters (loop_vec_info, tree, tree *,
 					 tree *, bool);
 extern tree vect_get_loop_iv_increment (loop_vec_info);
+extern void vect_force_iv_increment_to_gimple (loop_vec_info, tree&);
 extern tree vect_halve_mask_nunits (tree, machine_mode);
 extern tree vect_double_mask_nunits (tree, machine_mode);
 extern void vect_record_mask (vec_info *, unsigned int, tree, tree,

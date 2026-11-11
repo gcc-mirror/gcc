@@ -750,6 +750,7 @@ _loop_vec_info::_loop_vec_info (class loop *loop_in, vec_info_shared *shared,
     scalar_costs (nullptr),
     th (0),
     versioning_threshold (0),
+    iv_increment (NULL),
     main_loop_edge (nullptr),
     skip_main_loop_edge (nullptr),
     skip_this_loop_edge (nullptr),
@@ -969,9 +970,13 @@ vect_min_prec_for_max_niters (loop_vec_info loop_vinfo, unsigned int factor)
 static bool
 vect_need_peeling_or_partial_vectors_p (loop_vec_info loop_vinfo)
 {
-  unsigned HOST_WIDE_INT const_vf;
-
   if (LOOP_VINFO_PEELING_FOR_GAPS (loop_vinfo))
+    return true;
+
+  /* If we do not statically know the IV increment, then we always need peeling
+     or partial vectors.  */
+  poly_uint64 known_iv_increment;
+  if (!vect_known_iv_increment (loop_vinfo, &known_iv_increment))
     return true;
 
   loop_vec_info main_loop_vinfo
@@ -985,17 +990,19 @@ vect_need_peeling_or_partial_vectors_p (loop_vec_info loop_vinfo)
       unsigned int peel_niter
 	= LOOP_VINFO_PEELING_FOR_ALIGNMENT (main_loop_vinfo);
       return !multiple_p (LOOP_VINFO_INT_NITERS (loop_vinfo) - peel_niter,
-			  LOOP_VINFO_VECT_FACTOR (loop_vinfo));
+			  known_iv_increment);
     }
 
+  unsigned HOST_WIDE_INT const_iv_increment;
   if (!LOOP_VINFO_PEELING_FOR_ALIGNMENT (main_loop_vinfo)
-      && LOOP_VINFO_VECT_FACTOR (loop_vinfo).is_constant (&const_vf))
+      && known_iv_increment.is_constant (&const_iv_increment)
+      && pow2p_hwi (const_iv_increment))
     {
       /* When the number of iterations is a multiple of the vectorization
 	 factor and we are not doing prologue or forced epilogue peeling
 	 the epilogue isn't necessary.  */
       if (tree_ctz (LOOP_VINFO_NITERS (loop_vinfo))
-	  >= (unsigned) exact_log2 (const_vf))
+	  >= (unsigned) exact_log2 (const_iv_increment))
 	return false;
     }
 
@@ -1862,9 +1869,9 @@ vect_create_loop_vinfo (class loop *loop, vec_info_shared *shared,
    either way.  */
 
 static bool
-vect_known_niters_smaller_than_vf (loop_vec_info loop_vinfo)
+vect_known_niters_smaller_than_iv_increment (loop_vec_info loop_vinfo)
 {
-  unsigned int assumed_vf = vect_vf_for_cost (loop_vinfo);
+  unsigned int minimum_inc = vect_min_iv_increment (loop_vinfo);
 
   HOST_WIDE_INT max_niter;
   if (LOOP_VINFO_NITERS_KNOWN_P (loop_vinfo))
@@ -1872,7 +1879,7 @@ vect_known_niters_smaller_than_vf (loop_vec_info loop_vinfo)
   else
     max_niter = max_stmt_executions_int (LOOP_VINFO_LOOP (loop_vinfo));
 
-  if (max_niter != -1 && (unsigned HOST_WIDE_INT) max_niter < assumed_vf)
+  if (max_niter != -1 && (unsigned HOST_WIDE_INT) max_niter < minimum_inc)
     return true;
 
   return false;
@@ -1892,7 +1899,7 @@ vect_analyze_loop_costing (loop_vec_info loop_vinfo,
   /* Only loops that can handle partially-populated vectors can have iteration
      counts less than the vectorization factor.  */
   if (!LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo)
-      && vect_known_niters_smaller_than_vf (loop_vinfo))
+      && vect_known_niters_smaller_than_iv_increment (loop_vinfo))
     {
       if (dump_enabled_p ())
 	dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
@@ -1915,19 +1922,18 @@ vect_analyze_loop_costing (loop_vec_info loop_vinfo,
 	    = LOOP_VINFO_ORIG_LOOP_INFO (loop_vinfo);
 	  loop_vec_info main_loop_vinfo
 	    = LOOP_VINFO_MAIN_LOOP_INFO (loop_vinfo);
-	  unsigned lowest_vf
-	    = constant_lower_bound (LOOP_VINFO_VECT_FACTOR (orig_loop_vinfo));
 	  int prolog_peeling = 0;
 	  if (!vect_use_loop_mask_for_alignment_p (main_loop_vinfo))
 	    prolog_peeling = LOOP_VINFO_PEELING_FOR_ALIGNMENT (main_loop_vinfo);
+	  unsigned int known_iv_increment;
 	  if (prolog_peeling >= 0
-	      && known_eq (LOOP_VINFO_VECT_FACTOR (orig_loop_vinfo),
-			   lowest_vf))
+	      && vect_known_const_iv_increment (orig_loop_vinfo,
+						&known_iv_increment))
 	    {
 	      unsigned gap
 		= LOOP_VINFO_PEELING_FOR_GAPS (main_loop_vinfo) ? 1 : 0;
 	      scalar_niters = ((scalar_niters - gap - prolog_peeling)
-			       % lowest_vf + gap);
+			       % known_iv_increment + gap);
 	    }
 	}
       /* Reject vectorizing for a single scalar iteration, even if
@@ -2053,7 +2059,8 @@ vect_analyze_loop_costing (loop_vec_info loop_vinfo,
      would be to stick with the scalar code.  */
   if (loop_cost_model (loop) == VECT_COST_MODEL_VERY_CHEAP
       && !LOOP_VINFO_NITERS_KNOWN_P (loop_vinfo)
-      && min_profitable_estimate > (int) vect_vf_for_cost (loop_vinfo))
+      && min_profitable_estimate
+	   > (int) vect_vf_for_cost (loop_vinfo))
     {
       if (dump_enabled_p ())
 	dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
@@ -2101,7 +2108,8 @@ vect_analyze_loop_costing (loop_vec_info loop_vinfo,
      likely alignment prologue).   */
   if (LOOP_VINFO_NITERS_UNCOUNTED_P (loop_vinfo)
       && estimated_niter == -1
-      && min_profitable_estimate > (int) vect_vf_for_cost (loop_vinfo))
+      && min_profitable_estimate
+	 > (int) vect_vf_for_cost (loop_vinfo))
     {
       if (dump_enabled_p ())
 	dump_printf_loc (MSG_NOTE, vect_location,
@@ -2355,7 +2363,7 @@ vect_determine_partial_vectors_and_peeling (loop_vec_info loop_vinfo,
       if ((param_vect_partial_vector_usage == 1
 	   || loop_vinfo->suggested_unroll_factor > 1)
 	  && !LOOP_VINFO_EPILOGUE_P (loop_vinfo)
-	  && !vect_known_niters_smaller_than_vf (loop_vinfo))
+	  && !vect_known_niters_smaller_than_iv_increment (loop_vinfo))
 	;
       else
 	LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo) = true;
@@ -2719,6 +2727,7 @@ start_over:
       tree iv_type = LOOP_VINFO_RGROUP_IV_TYPE (loop_vinfo);
       if (LOOP_VINFO_LENS (loop_vinfo).length () == 1
 	  && LOOP_VINFO_LENS (loop_vinfo)[0].factor == 1
+	  && !LOOP_VINFO_NON_LINEAR_IV (loop_vinfo)
 	  && (!LOOP_VINFO_NITERS_KNOWN_P (loop_vinfo)
 	      || !LOOP_VINFO_VECT_FACTOR (loop_vinfo).is_constant ()))
 	LOOP_VINFO_USING_SELECT_VL_P (loop_vinfo) = true;
@@ -2926,6 +2935,7 @@ again:
 
   /* Reset the vectorization factor.  */
   LOOP_VINFO_VECT_FACTOR (loop_vinfo) = 0;
+  LOOP_VINFO_IV_INCREMENT (loop_vinfo) = NULL_TREE;
   /* Free the SLP instances.  */
   FOR_EACH_VEC_ELT (LOOP_VINFO_SLP_INSTANCES (loop_vinfo), j, instance)
     vect_free_slp_instance (instance);
@@ -4563,7 +4573,7 @@ vect_estimate_min_profitable_iters (loop_vec_info loop_vinfo,
 	= LOOP_VINFO_PARTIAL_LOAD_STORE_BIAS (loop_vinfo);
       bool need_iterate_p
 	= (!LOOP_VINFO_EPILOGUE_P (loop_vinfo)
-	   && !vect_known_niters_smaller_than_vf (loop_vinfo));
+	   && !vect_known_niters_smaller_than_iv_increment (loop_vinfo));
 
       /* Calculate how many statements to be added.  */
       unsigned int prologue_stmts = 0;
@@ -9549,6 +9559,16 @@ vectorizable_nonlinear_induction (loop_vec_info loop_vinfo,
      .i.e. uint64 a >> 1, step is int, but vector<uint64> shift is used.  */
   step_expr = fold_convert (TREE_TYPE (vectype), step_expr);
 
+  /* We currently do not support variant IV increments for non-linear
+     inductions.
+
+     Variant IV increments should not be enabled if there are any non-linear
+     IV's.
+
+     TODO: Add support for this.  */
+  if (!LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
+    return false;
+
   if (TREE_CODE (init_expr) == INTEGER_CST)
     init_expr = fold_convert (TREE_TYPE (vectype), init_expr);
   else if (!tree_nop_conversion_p (TREE_TYPE (vectype), TREE_TYPE (init_expr)))
@@ -10064,6 +10084,11 @@ vectorizable_induction (loop_vec_info loop_vinfo,
 
   /* Transform.  */
 
+  /* Do we know the number of units processed each iteration statically.  */
+  unsigned HOST_WIDE_INT const_nunits = 0;
+  bool known_nunits_p = nunits.is_constant (&const_nunits)
+			&& LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo);
+
   /* Compute a vector variable, initialized with the first VF values of
      the induction variable.  E.g., for an iv with IV_PHI='X' and
      evolution S, for a vector of 4 units, we want to compute:
@@ -10107,7 +10132,6 @@ vectorizable_induction (loop_vec_info loop_vinfo,
   /* Now generate the IVs.  */
   gcc_assert (multiple_p (nunits * nvects, group_size));
   unsigned nivs;
-  unsigned HOST_WIDE_INT const_nunits;
   if (nested_in_vect_loop)
     nivs = nvects;
   else if (periodic_p)
@@ -10118,8 +10142,7 @@ vectorizable_induction (loop_vec_info loop_vinfo,
 	 advance by nunits/group_size iterations.  */
       nivs = 1;
     }
-  else if (nunits.is_constant (&const_nunits)
-	   && LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
+  else if (known_nunits_p)
     {
       gcc_assert (!init_node);
       /* Compute the number of distinct IVs we need.  We can reduce the
@@ -10154,8 +10177,7 @@ vectorizable_induction (loop_vec_info loop_vinfo,
   tree lupdate_mul = NULL_TREE;
   if (!nested_in_vect_loop)
     {
-      if (nunits.is_constant (&const_nunits)
-	  && LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
+      if (known_nunits_p)
 	{
 	  /* The number of iterations covered in one vector iteration.  */
 	  unsigned lup_mul = (nvects * const_nunits) / group_size;
@@ -10297,8 +10319,7 @@ vectorizable_induction (loop_vec_info loop_vinfo,
 					 step_mul);
 	    }
 	}
-      else if (nunits.is_constant (&const_nunits)
-	       && LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
+      else if (known_nunits_p)
 	{
 	  tree_vector_builder step_elts (step_vectype, const_nunits, 1);
 	  tree_vector_builder init_elts (vectype, const_nunits, 1);
@@ -10386,7 +10407,7 @@ vectorizable_induction (loop_vec_info loop_vinfo,
 	{
 	  if (!step_mul)
 	    {
-	      gcc_assert (!nunits.is_constant ());
+	      gcc_assert (!known_nunits_p);
 	      step_mul = gimple_build (&init_stmts,
 				       MINUS_EXPR, step_vectype,
 				       build_zero_cst (step_vectype), peel_mul);
@@ -10442,8 +10463,7 @@ vectorizable_induction (loop_vec_info loop_vinfo,
   if (!nested_in_vect_loop)
     {
       /* Fill up to the number of vectors we need for the whole group.  */
-      if (nunits.is_constant (&const_nunits)
-	  && LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
+      if (known_nunits_p)
 	nivs = least_common_multiple (group_size, const_nunits) / const_nunits;
       else
 	nivs = 1;
@@ -10462,8 +10482,7 @@ vectorizable_induction (loop_vec_info loop_vinfo,
      stmts by adding VF' * stride to the IVs generated above.  */
   if (ivn < nvects)
     {
-      if (nunits.is_constant (&const_nunits)
-	  && LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
+      if (known_nunits_p)
 	{
 	  unsigned vfp = (least_common_multiple (group_size, const_nunits)
 			  / group_size);
@@ -12435,8 +12454,6 @@ vect_transform_loop (loop_vec_info loop_vinfo, gimple *loop_vectorized_call)
   tree niters_vector = NULL_TREE;
   tree step_vector = NULL_TREE;
   tree niters_vector_mult_vf = NULL_TREE;
-  poly_uint64 vf = LOOP_VINFO_VECT_FACTOR (loop_vinfo);
-  unsigned int lowest_vf = constant_lower_bound (vf);
   gimple *stmt;
   bool check_profitability = false;
   unsigned int th;
@@ -12510,13 +12527,15 @@ vect_transform_loop (loop_vec_info loop_vinfo, gimple *loop_vectorized_call)
   bool niters_no_overflow = uncounted_p ? false /* Not known.  */
 					: loop_niters_no_overflow (loop_vinfo);
 
+  LOOP_VINFO_IV_INCREMENT (loop_vinfo)
+    = vect_get_loop_iv_increment (loop_vinfo);
+
   epilogue = vect_do_peeling (loop_vinfo, niters, nitersm1, &niters_vector,
 			      &step_vector, &niters_vector_mult_vf, th,
 			      check_profitability, niters_no_overflow,
 			      &advance);
 
-  LOOP_VINFO_IV_INCREMENT (loop_vinfo)
-    = vect_get_loop_iv_increment (loop_vinfo);
+  vect_force_iv_increment_to_gimple (loop_vinfo, step_vector);
 
   /* Assign hierarchical discriminators to the vectorized loop.  */
   poly_uint64 vf_val = LOOP_VINFO_VECT_FACTOR (loop_vinfo);
@@ -12551,13 +12570,16 @@ vect_transform_loop (loop_vec_info loop_vinfo, gimple *loop_vectorized_call)
 
   if (niters_vector == NULL_TREE && !uncounted_p)
     {
+      unsigned int const_iv_increment;
       if (LOOP_VINFO_NITERS_KNOWN_P (loop_vinfo)
+	  && LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo)
 	  && !LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo)
-	  && known_eq (lowest_vf, vf))
+	  && vect_known_const_iv_increment (loop_vinfo, &const_iv_increment))
 	{
 	  niters_vector
 	    = build_int_cst (TREE_TYPE (LOOP_VINFO_NITERS (loop_vinfo)),
-			     LOOP_VINFO_INT_NITERS (loop_vinfo) / lowest_vf);
+			     LOOP_VINFO_INT_NITERS (loop_vinfo)
+			       / const_iv_increment);
 	  step_vector = build_one_cst (TREE_TYPE (niters));
 	}
       else if (vect_use_loop_mask_for_alignment_p (loop_vinfo))
@@ -12712,6 +12734,7 @@ vect_transform_loop (loop_vec_info loop_vinfo, gimple *loop_vectorized_call)
   int alignment_npeels = LOOP_VINFO_PEELING_FOR_ALIGNMENT (loop_vinfo);
   if (alignment_npeels && LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo))
     {
+      unsigned lowest_vf = vect_min_iv_increment (loop_vinfo);
       /* When the amount of peeling is known at compile time, the first
 	 iteration will have exactly alignment_npeels active elements.
 	 In the worst case it will have at least one.  */
@@ -12720,44 +12743,56 @@ vect_transform_loop (loop_vec_info loop_vinfo, gimple *loop_vectorized_call)
       bias_for_assumed += assumed_vf - min_first_active;
     }
   /* In these calculations the "- 1" converts loop iteration counts
-     back to latch counts.  */
-  if (loop->any_upper_bound)
+     back to latch counts.
+
+     If the loop IV increment is variant, then we could theoretically only
+     process 1 scalar iteration per loop iteration so upper bound is
+     unchanged.  */
+  if (loop->any_upper_bound
+      && LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
     {
       loop_vec_info main_vinfo = LOOP_VINFO_ORIG_LOOP_INFO (loop_vinfo);
       loop->nb_iterations_upper_bound
 	= (final_iter_may_be_partial
 	   ? wi::udiv_ceil (loop->nb_iterations_upper_bound + bias_for_lowest,
-			    lowest_vf) - 1
+			    vect_min_iv_increment (loop_vinfo)) - 1
 	   : wi::udiv_floor (loop->nb_iterations_upper_bound + bias_for_lowest,
-			     lowest_vf) - 1);
+			     vect_min_iv_increment (loop_vinfo)) - 1);
+
+      poly_uint64 main_known_iv_increment;
+      poly_uint64 loop_known_iv_increment;
       if (main_vinfo
 	  /* Both peeling for alignment and peeling for gaps can end up
 	     with the scalar epilogue running for more than VF-1 iterations.  */
 	  && !main_vinfo->peeling_for_alignment
-	  && !main_vinfo->peeling_for_gaps)
+	  && !main_vinfo->peeling_for_gaps
+	  && vect_known_iv_increment (main_vinfo, &main_known_iv_increment)
+	  && vect_known_iv_increment (loop_vinfo, &loop_known_iv_increment))
 	{
 	  unsigned int bound;
 	  poly_uint64 main_iters
-	    = upper_bound (LOOP_VINFO_VECT_FACTOR (main_vinfo),
+	    = upper_bound (main_known_iv_increment,
 			   LOOP_VINFO_COST_MODEL_THRESHOLD (main_vinfo));
 	  main_iters
 	    = upper_bound (main_iters,
 			   LOOP_VINFO_VERSIONING_THRESHOLD (main_vinfo));
 	  if (can_div_away_from_zero_p (main_iters,
-					LOOP_VINFO_VECT_FACTOR (loop_vinfo),
+					loop_known_iv_increment,
 					&bound))
 	    loop->nb_iterations_upper_bound
 	      = wi::umin ((bound_wide_int) (bound - 1),
 			  loop->nb_iterations_upper_bound);
       }
-  }
+    }
   if (loop->any_likely_upper_bound)
     loop->nb_iterations_likely_upper_bound
       = (final_iter_may_be_partial
 	 ? wi::udiv_ceil (loop->nb_iterations_likely_upper_bound
-			  + bias_for_lowest, lowest_vf) - 1
+			  + bias_for_lowest,
+			  vect_likely_min_iv_increment (loop_vinfo)) - 1
 	 : wi::udiv_floor (loop->nb_iterations_likely_upper_bound
-			   + bias_for_lowest, lowest_vf) - 1);
+			   + bias_for_lowest,
+			  vect_likely_min_iv_increment (loop_vinfo)) - 1);
   if (loop->any_estimate)
     loop->nb_iterations_estimate
       = (final_iter_may_be_partial
@@ -12788,7 +12823,7 @@ vect_transform_loop (loop_vec_info loop_vinfo, gimple *loop_vectorized_call)
 
   /* Loops vectorized with a variable factor won't benefit from
      unrolling/peeling.  */
-  if (!vf.is_constant ())
+  if (!vect_known_const_iv_increment (loop_vinfo))
     {
       loop->unroll = 1;
       if (dump_enabled_p ())
@@ -13052,7 +13087,7 @@ vect_iv_limit_for_partial_vectors (loop_vec_info loop_vinfo)
 {
   tree niters_skip = LOOP_VINFO_MASK_SKIP_NITERS (loop_vinfo);
   class loop *loop = LOOP_VINFO_LOOP (loop_vinfo);
-  unsigned HOST_WIDE_INT max_vf = vect_max_vf (loop_vinfo);
+  unsigned HOST_WIDE_INT max_iv_increment = vect_max_iv_increment (loop_vinfo);
 
   /* Calculate the value that the induction variable must be able
      to hit in order to ensure that we end the loop with an all-false mask.
@@ -13068,17 +13103,24 @@ vect_iv_limit_for_partial_vectors (loop_vec_info loop_vinfo)
 	  if (TREE_CODE (niters_skip) == INTEGER_CST)
 	    iv_limit += wi::to_widest (niters_skip);
 	  else
-	    iv_limit += max_vf - 1;
+	    iv_limit += max_iv_increment - 1;
 	}
       else if (LOOP_VINFO_PEELING_FOR_ALIGNMENT (loop_vinfo))
 	/* Make a conservatively-correct assumption.  */
-	iv_limit += max_vf - 1;
+	iv_limit += max_iv_increment - 1;
 
-      /* IV_LIMIT is the maximum number of latch iterations, which is also
-	 the maximum in-range IV value.  Round this value down to the previous
-	 vector alignment boundary and then add an extra full iteration.  */
-      poly_uint64 vf = LOOP_VINFO_VECT_FACTOR (loop_vinfo);
-      iv_limit = (iv_limit & -(int) known_alignment (vf)) + max_vf;
+      poly_uint64 known_iv_increment;
+      if (vect_known_iv_increment (loop_vinfo, &known_iv_increment))
+	/* IV_LIMIT is the maximum number of latch iterations, which is also
+	   the maximum in-range IV value.  Round this value down to the
+	   previous vector alignment boundary and then add an extra full
+	   iteration.  */
+	iv_limit = (iv_limit & -(int) known_alignment (known_iv_increment))
+		   + max_iv_increment;
+      else
+	/* Otherwise, if we do not know the vector alignment boundary, then
+	   the limit is one max iv increment over the max iv.  */
+	iv_limit = iv_limit + max_iv_increment;
     }
   return iv_limit;
 }

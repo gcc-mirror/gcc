@@ -681,6 +681,12 @@ vect_set_loop_controls_directly (class loop *loop, loop_vec_info loop_vinfo,
   tree test_index, test_limit, first_limit;
   if (might_wrap_p)
     {
+      /* This should never happen as either, this is a DECREMENTING_IV loop
+	 which is handled above, or it is a HSSR loop, where all but the
+	 base mask are handled by permutes, and the base mask overflow is
+	 avoided separately.  */
+      gcc_assert (LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo));
+
       /* In principle the loop should stop iterating once the incremented
 	 IV reaches a value greater than or equal to:
 
@@ -709,7 +715,7 @@ vect_set_loop_controls_directly (class loop *loop, loop_vec_info loop_vinfo,
 	 COMPARE_TYPE.  */
       test_index = index_before_incr;
       tree adjust = gimple_convert (preheader_seq, compare_type,
-				    nitems_vf);
+				    nitems_step);
       if (nitems_skip)
 	adjust = gimple_build (preheader_seq, MINUS_EXPR, compare_type,
 			       adjust, nitems_skip);
@@ -724,9 +730,8 @@ vect_set_loop_controls_directly (class loop *loop, loop_vec_info loop_vinfo,
 	  /* The first vector iteration can handle at most NITEMS_STEP
 	     items.  NITEMS_STEP <= CONST_LIMIT, and adding
 	     NITEMS_SKIP to that cannot overflow.  */
-	  tree const_limit = build_int_cst (compare_type,
-					    LOOP_VINFO_VECT_FACTOR (loop_vinfo)
-					    * nitems_per_iter);
+	  tree const_limit
+	    = gimple_convert (preheader_seq, compare_type, nitems_step);
 	  first_limit = gimple_build (preheader_seq, MIN_EXPR, compare_type,
 				      nitems_total, const_limit);
 	  first_limit = gimple_build (preheader_seq, PLUS_EXPR, compare_type,
@@ -1010,14 +1015,23 @@ vect_set_loop_condition_partial_vectors (class loop *loop, edge exit_edge,
       cond_stmt
 	= gimple_build_cond (code, test_ctrl, zero_ctrl, NULL_TREE, NULL_TREE);
     }
-  /* The loop iterates (NITERS - 1) / VF + 1 times.
-     Subtract one from this to get the latch count.  */
-  tree step = build_int_cst (compare_type,
-			     LOOP_VINFO_VECT_FACTOR (loop_vinfo));
-  tree niters_minus_one = fold_build2 (PLUS_EXPR, compare_type, niters,
-				       build_minus_one_cst (compare_type));
-  loop->nb_iterations = fold_build2 (TRUNC_DIV_EXPR, compare_type,
-				     niters_minus_one, step);
+
+  poly_uint64 step;
+  if (vect_known_iv_increment (loop_vinfo, &step))
+    {
+      /* The loop iterates (NITERS - 1) / VF + 1 times.
+	 Subtract one from this to get the latch count.  */
+      tree step
+	= build_int_cst (compare_type, LOOP_VINFO_VECT_FACTOR (loop_vinfo));
+      tree niters_minus_one = fold_build2 (PLUS_EXPR, compare_type, niters,
+					   build_minus_one_cst (compare_type));
+      loop->nb_iterations
+	= fold_build2 (TRUNC_DIV_EXPR, compare_type, niters_minus_one, step);
+    }
+  else
+    /* With a loop variant IV step, its not possible to know the number of latch
+       executions.  */
+    loop->nb_iterations = NULL;
 
   return cond_stmt;
 }
@@ -1326,6 +1340,7 @@ vect_set_loop_condition_normal (loop_vec_info loop_vinfo, edge exit_edge,
 	 In both cases the loop limit is NITERS - STEP.  */
       gimple_seq seq = NULL;
       limit = force_gimple_operand (niters, &seq, true, NULL_TREE);
+      step = gimple_convert (&seq, TREE_TYPE (limit), step);
       limit = gimple_build (&seq, MINUS_EXPR, TREE_TYPE (limit), limit, step);
       if (seq)
 	{
@@ -2361,6 +2376,7 @@ vect_can_peel_nonlinear_iv_p (loop_vec_info loop_vinfo,
      See also PR113163,  PR114196 and PR114485.  */
   if (!LOOP_VINFO_VECT_FACTOR (loop_vinfo).is_constant ()
       || LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo)
+      || !LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo)
       || (!LOOP_VINFO_NITERS_KNOWN_P (loop_vinfo)
 	  && induction_type != vect_step_op_neg))
     {
@@ -3061,7 +3077,6 @@ vect_gen_vector_loop_niters (loop_vec_info loop_vinfo, tree niters,
   tree ni_minus_gap, var;
   tree niters_vector, step_vector;
   tree type = niters ? TREE_TYPE (niters) : sizetype;
-  poly_uint64 vf = LOOP_VINFO_VECT_FACTOR (loop_vinfo);
   edge pe = loop_preheader_edge (LOOP_VINFO_LOOP (loop_vinfo));
 
   /* With a counting exit before the loop body, the final scalar iteration
@@ -3091,8 +3106,8 @@ vect_gen_vector_loop_niters (loop_vec_info loop_vinfo, tree niters,
     ni_minus_gap = niters;
 
   /* To silence some unexpected warnings, simply initialize to 0. */
-  unsigned HOST_WIDE_INT const_vf = 0;
-  if (vf.is_constant (&const_vf)
+  unsigned int const_iv_increment = 0;
+  if (vect_known_const_iv_increment (loop_vinfo, &const_iv_increment)
       && !LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo)
       && LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
     {
@@ -3103,7 +3118,7 @@ vect_gen_vector_loop_niters (loop_vec_info loop_vinfo, tree niters,
 	 overflow, we can generate niters / vf; otherwise we generate
 	 (niters - vf) / vf + 1 by using the fact that we know ratio
 	 will be at least one.  */
-      tree var_vf = build_int_cst (type, const_vf);
+      tree var_vf = build_int_cst (type, const_iv_increment);
       if (niters_no_overflow)
 	niters_vector = fold_build2 (TRUNC_DIV_EXPR, type, ni_minus_gap,
 				     var_vf);
@@ -3121,7 +3136,7 @@ vect_gen_vector_loop_niters (loop_vec_info loop_vinfo, tree niters,
   else
     {
       niters_vector = ni_minus_gap;
-      step_vector = build_int_cst (type, vf);
+      step_vector = LOOP_VINFO_IV_INCREMENT (loop_vinfo);
     }
 
   if (!is_gimple_val (niters_vector))
@@ -3137,6 +3152,9 @@ vect_gen_vector_loop_niters (loop_vec_info loop_vinfo, tree niters,
       if (stmts != NULL
 	  && integer_onep (step_vector))
 	{
+	  /* As step vector is 1, IV increment must be invariant.  */
+	  gcc_assert (LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo));
+
 	  if (niters_no_overflow)
 	    {
 	      int_range<1> vr (type,
@@ -3144,20 +3162,21 @@ vect_gen_vector_loop_niters (loop_vec_info loop_vinfo, tree niters,
 			       wi::div_trunc (wi::max_value
 					      (TYPE_PRECISION (type),
 					       TYPE_SIGN (type)),
-					      const_vf,
+					      const_iv_increment,
 					      TYPE_SIGN (type)));
 	      set_range_info (niters_vector, vr);
 	    }
 	  /* For VF == 1 the vector IV might also overflow so we cannot
 	     assert a minimum value of 1.  */
-	  else if (const_vf > 1)
+	  else if (const_iv_increment > 1)
 	    {
 	      int_range<1> vr (type,
 			       wi::one (TYPE_PRECISION (type)),
 			       wi::rshift (wi::max_value (TYPE_PRECISION (type),
 							  TYPE_SIGN (type))
-					   - (const_vf - 1),
-					   exact_log2 (const_vf), TYPE_SIGN (type))
+					   - (const_iv_increment - 1),
+					   floor_log2 (const_iv_increment),
+					   TYPE_SIGN (type))
 			       + 1);
 	      set_range_info (niters_vector, vr);
 	    }
@@ -3175,22 +3194,50 @@ vect_gen_vector_loop_niters (loop_vec_info loop_vinfo, tree niters,
 tree
 vect_get_loop_iv_increment (loop_vec_info loop_vinfo)
 {
-  if (LOOP_VINFO_USING_SELECT_VL_P (loop_vinfo))
-    {
-      /* For now, set this as varying.
-	 Fill this in later when building the loop controls.  */
-      tree iv_increment = make_temp_ssa_name (sizetype, NULL, "iv_increment");
-
-      gcall *varying_call = gimple_build_call_internal (IFN_VARYING, 0);
-      gimple_call_set_lhs (varying_call, iv_increment);
-
-      gimple_stmt_iterator gsi = gsi_after_labels (loop_vinfo->loop->header);
-      gsi_insert_before (&gsi, varying_call, GSI_NEW_STMT);
-
-      return iv_increment;
-    }
-  else
+  if (LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
     return build_int_cst (sizetype, LOOP_VINFO_VECT_FACTOR (loop_vinfo));
+
+  /* The loop controls will supply the selected length for this iteration.  */
+  return build_call_expr_internal_loc (UNKNOWN_LOCATION, IFN_VARYING, sizetype,
+				       0);
+}
+
+/* Emits any required statements for emitting the loop IV increment
+   for LOOP_VINFO and changes it to be an SSA node.
+
+   Additionally, if the STEP_VECTOR uses the IV increment value, modified it
+   to use the new variant iv increment SSA node.
+
+   Note, this must happen after loop versioning.  */
+
+void
+vect_force_iv_increment_to_gimple (loop_vec_info loop_vinfo, tree &step_vector)
+{
+  /* Emit the IV calculation.  */
+  gimple_seq force_iv_increment_seq = {};
+  tree iv_increment = create_tmp_var (sizetype, "iv_increment");
+  iv_increment
+    = force_gimple_operand (LOOP_VINFO_IV_INCREMENT (loop_vinfo),
+			    &force_iv_increment_seq, true, iv_increment);
+  if (step_vector == LOOP_VINFO_IV_INCREMENT (loop_vinfo))
+    step_vector = iv_increment;
+  else if (step_vector)
+    {
+      gimple_seq step_seq;
+      step_vector = force_gimple_operand (step_vector, &step_seq, true,
+					  NULL_TREE);
+      gimple_seq_add_seq (&force_iv_increment_seq, step_seq);
+    }
+
+  LOOP_VINFO_IV_INCREMENT (loop_vinfo) = iv_increment;
+
+  if (!force_iv_increment_seq)
+    return;
+
+  if (LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
+    add_preheader_seq (LOOP_VINFO_LOOP (loop_vinfo), force_iv_increment_seq);
+  else
+    add_header_seq (LOOP_VINFO_LOOP (loop_vinfo), force_iv_increment_seq);
 }
 
 /* Given NITERS_VECTOR which is the number of iterations for vectorized
@@ -3204,14 +3251,18 @@ vect_gen_vector_loop_niters_mult_vf (loop_vec_info loop_vinfo,
 				     tree *niters_vector_mult_vf_ptr)
 {
   /* We should be using a step_vector of VF if VF is variable.  */
-  int vf = LOOP_VINFO_VECT_FACTOR (loop_vinfo).to_constant ();
+  unsigned int iv_increment;
+  bool const_iv_p = vect_known_const_iv_increment (loop_vinfo, &iv_increment);
+  gcc_assert (const_iv_p);
+
   tree type = TREE_TYPE (niters_vector);
-  tree tree_vf = build_int_cst (type, vf);
+  tree tree_iv_inc = build_int_cst (type, iv_increment);
   basic_block exit_bb = LOOP_VINFO_MAIN_EXIT (loop_vinfo)->dest;
+
 
   gcc_assert (niters_vector_mult_vf_ptr != NULL);
   tree niters_vector_mult_vf = fold_build2 (MULT_EXPR, type,
-					    niters_vector, tree_vf);
+					    niters_vector, tree_iv_inc);
 
   if (!is_gimple_val (niters_vector_mult_vf))
     {
