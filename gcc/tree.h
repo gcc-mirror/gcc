@@ -316,6 +316,14 @@ code_helper::is_builtin_fn () const
   case FN##F32X: case FN##F64X: case FN##F128X
 #define CASE_FLT_FN_REENT(FN) case FN##_R: case FN##F_R: case FN##L_R
 #define CASE_INT_FN(FN) case FN: case FN##L: case FN##LL: case FN##IMAX
+/* Builtins of the form BUILT_IN_<FN>{16,32,64,128}, shared by BSWAP and
+   BITREVERSE.  The 8-bit variant is not included: there is no
+   BUILT_IN_BSWAP8, because swapping the bytes of a single byte is the
+   identity.  BUILT_IN_BITREVERSE8 does exist, because reversing the bits
+   of a byte is not the identity, so users of this macro handle it
+   separately.  */
+#define CASE_INTSZ_FN(FN) \
+  case FN##16: case FN##32: case FN##64: case FN##128
 
 #define NULL_TREE (tree) NULL
 

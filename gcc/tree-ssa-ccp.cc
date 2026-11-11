@@ -2416,10 +2416,7 @@ evaluate_stmt (gimple *stmt)
 		break;
 	      }
 
-	    case BUILT_IN_BSWAP16:
-	    case BUILT_IN_BSWAP32:
-	    case BUILT_IN_BSWAP64:
-	    case BUILT_IN_BSWAP128:
+	    CASE_INTSZ_FN (BUILT_IN_BSWAP):
 	      val = get_value_for_expr (gimple_call_arg (stmt, 0), true);
 	      if (val.lattice_val == UNDEFINED)
 		break;
@@ -2447,11 +2444,9 @@ evaluate_stmt (gimple *stmt)
 	      val.mask = -1;
 	      break;
 
+	    CASE_INTSZ_FN (BUILT_IN_BITREVERSE):
+	    /* Not part of CASE_INTSZ_FN: there is no BUILT_IN_BSWAP8.  */
 	    case BUILT_IN_BITREVERSE8:
-	    case BUILT_IN_BITREVERSE16:
-	    case BUILT_IN_BITREVERSE32:
-	    case BUILT_IN_BITREVERSE64:
-	    case BUILT_IN_BITREVERSE128:
 	      val = get_value_for_expr (gimple_call_arg (stmt, 0), true);
 	      if (val.lattice_val == UNDEFINED)
 		break;

@@ -2221,7 +2221,16 @@ associated_internal_fn (built_in_function fn, tree return_type)
     CASE_FLT_FN_FLOATN_NX (BUILT_IN_##NAME): return IFN_##NAME;
 #define DEF_INTERNAL_INT_FN(NAME, FLAGS, OPTAB, TYPE) \
     CASE_INT_FN (BUILT_IN_##NAME): return IFN_##NAME;
+#define DEF_INTERNAL_INTSZ_EXT_FN(NAME, FLAGS, OPTAB, TYPE) \
+    CASE_INTSZ_FN (BUILT_IN_##NAME): return IFN_##NAME;
 #include "internal-fn.def"
+#undef DEF_INTERNAL_INTSZ_EXT_FN
+
+    /* CASE_INTSZ_FN does not cover the 8-bit builtin: there is no
+       BUILT_IN_BSWAP8 (a one byte swap is the identity), but
+       BUILT_IN_BITREVERSE8 exists and must map to IFN_BITREVERSE.  */
+    case BUILT_IN_BITREVERSE8:
+      return IFN_BITREVERSE;
 
     CASE_FLT_FN (BUILT_IN_POW10):
       return IFN_EXP10;
@@ -8214,20 +8223,15 @@ expand_builtin (tree exp, rtx target, rtx subtarget, machine_mode mode,
       expand_stack_restore (CALL_EXPR_ARG (exp, 0));
       return const0_rtx;
 
-    case BUILT_IN_BSWAP16:
-    case BUILT_IN_BSWAP32:
-    case BUILT_IN_BSWAP64:
-    case BUILT_IN_BSWAP128:
+    CASE_INTSZ_FN (BUILT_IN_BSWAP):
       target = expand_builtin_bswap (target_mode, exp, target, subtarget);
       if (target)
 	return target;
       break;
 
+    CASE_INTSZ_FN (BUILT_IN_BITREVERSE):
+    /* Not part of CASE_INTSZ_FN: there is no BUILT_IN_BSWAP8.  */
     case BUILT_IN_BITREVERSE8:
-    case BUILT_IN_BITREVERSE16:
-    case BUILT_IN_BITREVERSE32:
-    case BUILT_IN_BITREVERSE64:
-    case BUILT_IN_BITREVERSE128:
       target = expand_builtin_unop (target_mode, exp, target, subtarget,
 				    bitreverse_optab);
       if (target)
@@ -12584,15 +12588,10 @@ is_inexpensive_builtin (tree decl)
       {
       case BUILT_IN_ABS:
       CASE_BUILT_IN_ALLOCA:
-      case BUILT_IN_BSWAP16:
-      case BUILT_IN_BSWAP32:
-      case BUILT_IN_BSWAP64:
-      case BUILT_IN_BSWAP128:
+      CASE_INTSZ_FN (BUILT_IN_BSWAP):
+      CASE_INTSZ_FN (BUILT_IN_BITREVERSE):
+      /* Not part of CASE_INTSZ_FN: there is no BUILT_IN_BSWAP8.  */
       case BUILT_IN_BITREVERSE8:
-      case BUILT_IN_BITREVERSE16:
-      case BUILT_IN_BITREVERSE32:
-      case BUILT_IN_BITREVERSE64:
-      case BUILT_IN_BITREVERSE128:
       case BUILT_IN_CLZ:
       case BUILT_IN_CLZIMAX:
       case BUILT_IN_CLZL:
