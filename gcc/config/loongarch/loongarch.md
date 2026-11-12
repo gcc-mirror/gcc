@@ -2101,6 +2101,32 @@
    (set_attr "mode" "SF")
    (set_attr "cnv_mode"	"I2S")])
 
+;; Convert unsigned integers (SI/DI) to double.
+
+(define_expand "floatunssidf2"
+  [(set (match_operand:DF 0 "register_operand")
+    (unsigned_float:DF (match_operand:SI 1 "register_operand")))]
+  "TARGET_64BIT && TARGET_DOUBLE_FLOAT"
+{
+  rtx tmp = gen_reg_rtx (DImode);
+  emit_insn (gen_zero_extendsidi2 (tmp, operands[1]));
+  emit_insn (gen_floatdidf2 (operands[0], tmp));
+  DONE;
+})
+
+(define_expand "floatunsdidf2"
+  [(set (match_operand:DF 0 "register_operand")
+    (unsigned_float:DF (match_operand:DI 1 "register_operand")))]
+  "ISA_HAS_LSX"
+{
+  rtx vec_op1 = gen_reg_rtx (V2DImode);
+  emit_insn (gen_lsx_vreplgr2vr_d (vec_op1, operands[1]));
+  rtx vec_op0 = gen_reg_rtx (V2DFmode);
+  emit_insn (gen_floatunsv2div2df2 (vec_op0, vec_op1));
+  emit_move_insn (operands[0], lowpart_subreg (DFmode, vec_op0, V2DFmode));
+  DONE;
+})
+
 ;; Convert a floating-point value to an unsigned integer.
 
 (define_expand "fixuns_truncdfsi2"
