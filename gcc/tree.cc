@@ -11111,8 +11111,12 @@ record_uniform_integer_difference (const_tree elt1, const_tree elt2,
   return *diff == elt_diff;
 }
 
-/* Return the uniform difference between two INTEGER_CSTs or corresponding
-   elements of two VECTOR_CSTs or NULL_TREE if no such difference exists.  */
+/* Return the uniform difference T1 - T2 as an INTEGER_CST of type long long.
+   T1 and T2 are two INTEGER_CSTs or two VECTOR_CSTs of the same type.
+   Return NULL_TREE if no such difference exists.
+   The encoded elements of a stepped VECTOR_CST do not reveal where the
+   series wraps around, so stepped vectors are compared element by element
+   and only if the number of elements is constant.  */
 
 tree
 uniform_vector_difference_p (const_tree t1, const_tree t2)
@@ -11139,7 +11143,8 @@ uniform_vector_difference_p (const_tree t1, const_tree t2)
 
   if (VECTOR_CST_LOG2_NPATTERNS (t1) == VECTOR_CST_LOG2_NPATTERNS (t2)
       && (VECTOR_CST_NELTS_PER_PATTERN (t1)
-	  == VECTOR_CST_NELTS_PER_PATTERN (t2)))
+	  == VECTOR_CST_NELTS_PER_PATTERN (t2))
+      && !VECTOR_CST_STEPPED_P (t1))
     {
       unsigned int encoded_nelts = vector_cst_encoded_nelts (t1);
       gcc_assert (encoded_nelts == vector_cst_encoded_nelts (t2));
@@ -11149,6 +11154,8 @@ uniform_vector_difference_p (const_tree t1, const_tree t2)
 						VECTOR_CST_ENCODED_ELT (t2, i),
 						&diff, &diff_p))
 	  return NULL_TREE;
+      /* A uniform difference between the encodings implies equal steps.  */
+      gcc_checking_assert (!VECTOR_CST_STEPPED_P (t2));
     }
   else
     {
