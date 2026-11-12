@@ -3459,21 +3459,26 @@ generate_strlen_builtin_1 (loop_p loop, gimple_seq &seq,
 			   tree reduction_var_old, tree reduction_var_new,
 			   machine_mode mode, tree start_len)
 {
-  /* REDUCTION_VAR_NEW has either size type or ptrdiff type and must be
-     converted if types of old and new reduction variable are not compatible. */
-  reduction_var_new = gimple_convert (&seq, TREE_TYPE (reduction_var_old),
-				      reduction_var_new);
+  tree type = TREE_TYPE (reduction_var_old);
 
   /* Loops of the form `for (i=42; s[i]; ++i);` have an additional start
-     length.  */
+     length.  Add it in an unsigned type, since the reduction variable may
+     have undefined overflow but the narrowing of the length to its type
+     wraps.  */
   if (!integer_zerop (start_len))
     {
-      tree lhs = make_ssa_name (TREE_TYPE (reduction_var_new));
-      gimple *g = gimple_build_assign (lhs, PLUS_EXPR, reduction_var_new,
-				       start_len);
-      gimple_seq_add_stmt (&seq, g);
-      reduction_var_new = lhs;
+      tree utype = unsigned_type_for (type);
+      reduction_var_new = gimple_convert (&seq, utype, reduction_var_new);
+      reduction_var_new = gimple_build (&seq, PLUS_EXPR, utype,
+					reduction_var_new,
+					gimple_convert (&seq, utype,
+							start_len));
     }
+
+  /* REDUCTION_VAR_NEW has either size type or ptrdiff type and must be
+     converted if types of old and new reduction variable are not
+     compatible.  */
+  reduction_var_new = gimple_convert (&seq, type, reduction_var_new);
 
   generate_reduction_builtin_1 (loop, seq, reduction_var_old, reduction_var_new,
 				"generated strlen%s\n", mode);
