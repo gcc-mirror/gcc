@@ -10933,7 +10933,10 @@ vectorizable_live_operation (vec_info *vinfo, stmt_vec_info stmt_info,
 	    LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo) = true;
 
 	  if (!direct_internal_fn_supported_p (IFN_EXTRACT_FIRST_ACTIVE,
-						vectype, OPTIMIZE_FOR_BOTH))
+					       vectype, OPTIMIZE_FOR_BOTH)
+	      && !(can_vec_extract_var_idx_p (TYPE_MODE (vectype),
+					      TYPE_MODE (TREE_TYPE (vectype)))
+		   && vect_can_build_early_break_index_p (live_mask_type)))
 	    {
 	      if (dump_enabled_p ())
 		dump_printf_loc (
@@ -11084,9 +11087,10 @@ vectorizable_live_operation (vec_info *vinfo, stmt_vec_info stmt_info,
 		     the VUSE chain.  */
 		  if (single_pred_p (e->dest)
 		      && LOOP_VINFO_EARLY_BRK_STORES (loop_vinfo).is_empty ()
-		      && direct_internal_fn_supported_p
-			   (IFN_INDEX_FIRST_ACTIVE, TREE_TYPE (cmp_op),
-			    OPTIMIZE_FOR_BOTH)
+		      && (direct_internal_fn_supported_p
+			    (IFN_INDEX_FIRST_ACTIVE, TREE_TYPE (cmp_op),
+			     OPTIMIZE_FOR_BOTH)
+			  || vect_early_break_index_based_p (TREE_TYPE (cmp_op)))
 		      && dr
 		      && SLP_TREE_LANES (slp_node) == 1
 		      && !STMT_VINFO_GROUPED_ACCESS (stmt_info)
@@ -11123,8 +11127,8 @@ vectorizable_live_operation (vec_info *vinfo, stmt_vec_info stmt_info,
 
 			  tree ptr = TREE_OPERAND (vec_ref, 0);
 			  tree first
-			    = gimple_build (&stmts, IFN_INDEX_FIRST_ACTIVE,
-					    unsigned_intDI_type_node, cmp_op);
+			    = vect_build_early_break_index (loop_vinfo, &stmts,
+							    cmp_op);
 			  tree offset = gimple_convert (&stmts, sizetype, first);
 			  offset
 			    = gimple_build (&stmts, MULT_EXPR, sizetype, offset,
@@ -11153,10 +11157,19 @@ vectorizable_live_operation (vec_info *vinfo, stmt_vec_info stmt_info,
 
 		  if (!new_tree)
 		    {
+		      /* Convert the extracted vector element to the scalar
+			 type.  */
 		      tree tmp
-			= gimple_build (&stmts, CFN_EXTRACT_FIRST_ACTIVE,
-					TREE_TYPE (vectype), cmp_op,
-					tmp_vec_lhs);
+			= (direct_internal_fn_supported_p
+			     (IFN_EXTRACT_FIRST_ACTIVE, vectype,
+			      OPTIMIZE_FOR_BOTH)
+			   ? gimple_build (&stmts, CFN_EXTRACT_FIRST_ACTIVE,
+					   TREE_TYPE (vectype), cmp_op,
+					   tmp_vec_lhs)
+			   : gimple_build (&stmts, CFN_VEC_EXTRACT,
+					   TREE_TYPE (vectype), tmp_vec_lhs,
+					   vect_build_early_break_index
+					     (loop_vinfo, &stmts, cmp_op)));
 		      new_tree = gimple_convert (&stmts, lhs_type, tmp);
 		    }
 
@@ -11859,6 +11872,150 @@ vect_get_len (vec_info *vinfo, gimple_stmt_iterator *gsi, unsigned int nvectors,
   return loop_len;
 }
 
+/* The index-based approach requires us to be able to reduce a mask
+   to a boolean via (length-controlled) ANY_ACTIVE.  Similarly, we need to be
+   able to obtain the index of the first active element in a mask.
+   Return true if both are supported and false otherwise.
+
+   ??? Naming and concept are somewhat blurred.
+   The two approaches are very roughly:
+
+   (1) SVE
+    loop:
+      vexit = data CMP key
+      vexit = vexit & loop_mask
+      if (vexit != 0)
+	goto exit1
+      ...
+    exit1:
+      idx = INDEX_FIRST_ACTIVE (vexit)
+      out = EXTRACT_FIRST_ACTIVE (data, vexit)
+
+   (2a) RVV "index based"
+    loop:
+      vexit = data CMP key
+      any = COND_LEN_ANY_ACTIVE (vexit)           #3 = (vfirst >= 0)
+      if (any != 0)
+	goto exit1
+      ...
+    exit1:
+      idx = COND_LEN_INDEX_FIRST_ACTIVE (vexit)   #4 = vfirst
+      out = VEC_EXTRACT (data, idx)
+
+   (2b) RVV "index direct"
+    loop:
+      vexit = data CMP key
+      idx = COND_LEN_INDEX_FIRST_ACTIVE (vexit)   # = vfirst, -1 if mask empty
+      if (idx > -1)
+	goto exit1
+      ...
+    exit1:
+      out = VEC_EXTRACT (data, idx)
+
+   (1) has vexit as vector mask and its IFNs reduce the mask, while
+   (2a) and (2b) reduce to a scalar flag/index inside the loop.
+   In (2a) we use COND_LEN_ANY_ACTIVE inside the loop and
+   COND_LEN_INDEX_FIRST_ACTIVE in the exit block which both map to vfirst
+   internally.
+   (2b) would be feasible if we could stipulate COND_LEN_INDEX_FIRST_ACTIVE's
+   return value to -1 for an empty mask but that would pessimize other targets
+   which cannot directly return -1.  For that reason as well as for consistency
+   with (1), we go with (2a).
+   #4 can be elided by RTL CSE later on, as long as it has the exact same
+   RTL expansion as #3.  That's also the reason we emit
+   COND_LEN_INDEX_FIRST_ACTIVE rather than INDEX_FIRST_ACTIVE.  The latter
+   is sufficient but results in a different RTL pattern and couldn't be elided.
+
+   Currently, RVV is the only target that prefers the index approach, hence
+   (2a)'s code is entangled in length masking.  */
+
+bool
+vect_early_break_index_based_p (tree mask_type)
+{
+  return (direct_internal_fn_supported_p (IFN_COND_LEN_ANY_ACTIVE, mask_type,
+					  OPTIMIZE_FOR_BOTH)
+	  && direct_internal_fn_supported_p (IFN_COND_LEN_INDEX_FIRST_ACTIVE,
+					     mask_type, OPTIMIZE_FOR_BOTH));
+}
+
+/* Build a length-masked call to IFN, where IFN is either
+   IFN_COND_LEN_ANY_ACTIVE (MASK) or IFN_COND_LEN_INDEX_FIRST_ACTIVE (MASK)
+   and add the necessary statements to SEQ.  NVECTORS and INDEX refer to
+   the LOOP_VINFO's length-mask index. */
+
+tree
+vect_build_len_mask_reduction (loop_vec_info loop_vinfo, gimple_seq *seq,
+			       internal_fn ifn, tree mask,
+			       unsigned int nvectors, unsigned int index)
+{
+  gcc_assert (ifn == IFN_COND_LEN_ANY_ACTIVE
+	      || ifn == IFN_COND_LEN_INDEX_FIRST_ACTIVE);
+
+  tree mask_type = TREE_TYPE (mask);
+  tree len = size_int (TYPE_VECTOR_SUBPARTS (mask_type));
+  gimple_stmt_iterator gsi = gsi_end (*seq);
+  if (LOOP_VINFO_FULLY_WITH_LENGTH_P (loop_vinfo))
+    len = vect_get_len (loop_vinfo, &gsi, nvectors, mask_type, index, 1,
+			true);
+  tree bias = build_int_cst (intQI_type_node,
+			     LOOP_VINFO_PARTIAL_LOAD_STORE_BIAS (loop_vinfo));
+  tree res = make_temp_ssa_name (unsigned_intDI_type_node, NULL, "vexit");
+  gcall *call = gimple_build_call_internal (ifn, 4,
+					    build_all_ones_cst (mask_type),
+					    mask, len, bias);
+  gimple_call_set_lhs (call, res);
+  gimple_seq_add_stmt (seq, call);
+  return res;
+}
+
+/* Return true if vect_build_early_break_index can compute the index of
+   the first active element of a mask of type MASK_TYPE.  */
+
+bool
+vect_can_build_early_break_index_p (tree mask_type)
+{
+  return (vect_early_break_index_based_p (mask_type)
+	  || direct_internal_fn_supported_p (IFN_INDEX_FIRST_ACTIVE, mask_type,
+					     OPTIMIZE_FOR_BOTH)
+	  || (direct_internal_fn_supported_p (IFN_TAKE_EXCL_ACTIVE, mask_type,
+					      OPTIMIZE_FOR_BOTH)
+	      && direct_internal_fn_supported_p (IFN_COUNT_ACTIVE, mask_type,
+						 OPTIMIZE_FOR_BOTH)));
+}
+
+/* Build the first active index for both mask-based and index-based
+   approaches and return it, adding statements to SEQ.  To be used for
+   live outs and related after the loop.*/
+
+tree
+vect_build_early_break_index (loop_vec_info loop_vinfo, gimple_seq *seq,
+			      tree mask)
+{
+  tree mask_type = TREE_TYPE (mask);
+  tree idx_type = unsigned_intDI_type_node;
+
+  if (vect_early_break_index_based_p (mask_type))
+    {
+      /* This is supposed to be called in an exit block and we don't actually
+	 need INDEX_FIRST_ACTIVE to be length controlled at that point as we
+	 know the exit was taken.  Elements past the length cannot spoil that
+	 result anymore so a simple IFN_INDEX_FIRST_ACTIVE would suffice.
+	 But we need to make sure to emit the exact same operation as inside
+	 the loop in order to be able to rely on CSE to elide the operation we
+	 emit here.  COND_LEN_INDEX_FIRST_ACTIVE and INDEX_FIRST_ACTIVE have
+	 different RTL representations and wouldn't be treated as similar.  */
+      return vect_build_len_mask_reduction
+	(loop_vinfo, seq, IFN_COND_LEN_INDEX_FIRST_ACTIVE, mask, 1, 0);
+    }
+
+  if (direct_internal_fn_supported_p (IFN_INDEX_FIRST_ACTIVE, mask_type,
+				      OPTIMIZE_FOR_BOTH))
+    return gimple_build (seq, IFN_INDEX_FIRST_ACTIVE, idx_type, mask);
+
+  tree pred = gimple_build (seq, IFN_TAKE_EXCL_ACTIVE, mask_type, mask);
+  return gimple_build (seq, IFN_COUNT_ACTIVE, idx_type, pred);
+}
+
 /* Generate the tree for the loop len mask and return it.  Given the lens,
    nvectors, vectype, index and factor to gen the len mask as below.
 
@@ -12310,7 +12467,6 @@ vect_update_ivs_after_vectorizer_for_early_breaks (loop_vec_info loop_vinfo)
 	    continue;
 	  auto bb = gcond->bb;
 	  tree cmp_op = *LOOP_VINFO_EARLY_BRK_DEPS (loop_vinfo)->get (bb);
-	  tree mask_type = TREE_TYPE (cmp_op);
 	  /* Now rewrite the code to use the new IV for linear IVs.  */
 	  edge exit_e = EDGE_SUCC (bb, 0);
 	  if (flow_bb_inside_loop_p (loop, exit_e->dest))
@@ -12333,19 +12489,10 @@ vect_update_ivs_after_vectorizer_for_early_breaks (loop_vec_info loop_vinfo)
 
 	     This distinction lets targets choose either a direct first-active
 	     operation or a partition-and-count sequence.  */
-	  internal_fn active_fn = IFN_INDEX_FIRST_ACTIVE;
-	  tree active_mask = cmp_op;
-	  if (!direct_internal_fn_supported_p (active_fn, mask_type,
-					       OPTIMIZE_FOR_BOTH))
-	    {
-	      active_mask = make_temp_ssa_name (mask_type, NULL, "pred");
-	      gcall *p_call
-		= gimple_build_call_internal (IFN_TAKE_EXCL_ACTIVE, 1,
-					      cmp_op);
-	      gimple_call_set_lhs (p_call, active_mask);
-	      gsi_insert_before (&last_gsi, p_call, GSI_SAME_STMT);
-	      active_fn = IFN_COUNT_ACTIVE;
-	    }
+	  gimple_seq idx_stmts = NULL;
+	  tree first_idx
+	    = vect_build_early_break_index (loop_vinfo, &idx_stmts, cmp_op);
+	  gsi_insert_seq_before (&last_gsi, idx_stmts, GSI_SAME_STMT);
 
 	  gphi_iterator gsi1;
 	  for (gsi1 = gsi_start_phis (update_bb); !gsi_end_p (gsi1);)
@@ -12417,9 +12564,7 @@ vect_update_ivs_after_vectorizer_for_early_breaks (loop_vec_info loop_vinfo)
 				 (gimple *) phi);
 
 	      tree res = PHI_RESULT (phi1);
-	      tree reduc_iv = gimple_build (&stmts, active_fn,
-					    unsigned_intDI_type_node,
-					    active_mask);
+	      tree reduc_iv = first_idx;
 
 	      tree stype = TREE_TYPE (step_expr);
 	      /* The offset can overflow even when every scalar IV value is

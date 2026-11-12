@@ -13333,17 +13333,22 @@ vectorizable_early_exit (loop_vec_info loop_vinfo, stmt_vec_info stmt_info,
 	}
     }
 
+  tree mask_vectype = truth_type_for (vectype);
+  bool index_based_p = vect_early_break_index_based_p (mask_vectype);
+
   /* Analyze only.  */
   if (cost_vec)
     {
-      if (!addhn_supported_p
+      if (!index_based_p
+	  && !addhn_supported_p
 	  && !supports_vector_compare_and_branch (loop_vinfo, mode))
 	{
 	  if (dump_enabled_p ())
-	      dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
-			       "can't vectorize early exit because the "
-			       "target doesn't support flag setting vector "
-			       "comparisons.\n");
+	    dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
+			     "can't vectorize early exit because the "
+			     "target supports neither a vector compare and "
+			     "branch nor a length-controlled reduction of the "
+			     "exit mask to a scalar.\n");
 	  return false;
 	}
 
@@ -13353,8 +13358,9 @@ vectorizable_early_exit (loop_vec_info loop_vinfo, stmt_vec_info stmt_info,
 
       if (LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo))
 	{
-	  if (direct_internal_fn_supported_p (IFN_VCOND_MASK_LEN, vectype,
-					      OPTIMIZE_FOR_SPEED))
+	  if (index_based_p
+	      || direct_internal_fn_supported_p (IFN_VCOND_MASK_LEN, vectype,
+						 OPTIMIZE_FOR_SPEED))
 	    vect_record_len (loop_vinfo, vec_num, vectype, 1);
 	  else
 	    vect_record_mask (loop_vinfo, vec_num, vectype, NULL_TREE);
@@ -13362,9 +13368,6 @@ vectorizable_early_exit (loop_vec_info loop_vinfo, stmt_vec_info stmt_info,
 
       if (!vect_compute_type_for_early_break_scalar_iv (loop_vinfo))
 	return false;
-
-      tree mask_vectype = (VECTOR_BOOLEAN_TYPE_P (vectype)
-			   ? vectype : truth_type_for (vectype));
 
       if (!LOOP_VINFO_EARLY_BREAKS_LIVE_IVS (loop_vinfo).is_empty ()
 	  && !LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo))
@@ -13375,15 +13378,7 @@ vectorizable_early_exit (loop_vec_info loop_vinfo, stmt_vec_info stmt_info,
 	     provide a predicate for the lanes before the first active lane and
 	     then count those lanes.  This lets the vector loop update a live IV
 	     without replaying the iteration in a scalar epilogue.  */
-	  if (!direct_internal_fn_supported_p (IFN_INDEX_FIRST_ACTIVE,
-					       mask_vectype,
-					       OPTIMIZE_FOR_BOTH)
-	      && (!direct_internal_fn_supported_p (IFN_TAKE_EXCL_ACTIVE,
-						   mask_vectype,
-						   OPTIMIZE_FOR_BOTH)
-		  || !direct_internal_fn_supported_p (IFN_COUNT_ACTIVE,
-						      mask_vectype,
-						      OPTIMIZE_FOR_BOTH)))
+	  if (!vect_can_build_early_break_index_p (mask_vectype))
 	    {
 	      if (dump_enabled_p ())
 		dump_printf_loc (
@@ -13471,7 +13466,9 @@ vectorizable_early_exit (loop_vec_info loop_vinfo, stmt_vec_info stmt_info,
     }
 
   /* Determine if we need to reduce the final value.  */
-  if (stmts.length () > 1)
+  if (index_based_p)
+    new_temp = stmts[0];
+  else if (stmts.length () > 1)
     {
       /* We build the reductions in a way to maintain as much parallelism as
 	 possible.  */
@@ -13555,11 +13552,26 @@ vectorizable_early_exit (loop_vec_info loop_vinfo, stmt_vec_info stmt_info,
 	}
       new_stmt = gimple_build_assign (cmp_op, new_temp);
       vect_finish_stmt_generation (loop_vinfo, stmt_info, new_stmt,
-				    &cond_gsi);
+				   &cond_gsi);
       new_temp = cmp_op;
     }
 
-  tree cst = build_zero_cst (vectype_out);
+  if (index_based_p)
+    {
+      gimple_seq seq = NULL;
+      unsigned int nvectors = stmts.length ();
+      for (unsigned int i = 0; i < nvectors; i++)
+	{
+	  tree any = vect_build_len_mask_reduction
+	    (loop_vinfo, &seq, IFN_COND_LEN_ANY_ACTIVE, stmts[i], nvectors, i);
+	  new_temp = (i == 0 ? any
+		      : gimple_build (&seq, BIT_IOR_EXPR, TREE_TYPE (any),
+				      new_temp, any));
+	}
+      gsi_insert_seq_before (&cond_gsi, seq, GSI_SAME_STMT);
+    }
+
+  tree cst = build_zero_cst (TREE_TYPE (new_temp));
   gimple_cond_set_condition (cond_stmt, NE_EXPR, new_temp, cst);
   update_stmt (orig_stmt);
 

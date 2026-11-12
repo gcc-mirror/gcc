@@ -2923,6 +2923,12 @@ extern void vect_record_len (vec_info *, unsigned int, tree, unsigned int,
 extern tree vect_get_len (vec_info *, gimple_stmt_iterator *, unsigned int,
 			  tree, unsigned int, unsigned int, bool,
 			  unsigned int = 0);
+extern bool vect_early_break_index_based_p (tree);
+extern bool vect_can_build_early_break_index_p (tree);
+extern tree vect_build_len_mask_reduction (loop_vec_info, gimple_seq *,
+					  internal_fn, tree,
+					  unsigned int, unsigned int);
+extern tree vect_build_early_break_index (loop_vec_info, gimple_seq *, tree);
 extern tree vect_gen_loop_len_mask (loop_vec_info, gimple_stmt_iterator *,
 				    gimple_stmt_iterator *, unsigned int, tree,
 				    tree, unsigned int, unsigned int);
