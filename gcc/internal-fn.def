@@ -360,6 +360,8 @@ DEF_INTERNAL_OPTAB_FN (COND_INDEX_FIRST_ACTIVE, ECF_CONST | ECF_NOTHROW,
 		       cond_index_first_active, active_cond_mask_unary)
 DEF_INTERNAL_OPTAB_FN (COND_LEN_INDEX_FIRST_ACTIVE, ECF_CONST | ECF_NOTHROW,
 		       cond_len_index_first_active, active_cond_len_mask_unary)
+DEF_INTERNAL_OPTAB_FN (COND_LEN_ANY_ACTIVE, ECF_CONST | ECF_NOTHROW,
+		       cond_len_any_active, active_cond_len_mask_unary)
 DEF_INTERNAL_OPTAB_FN (TAKE_INCL_ACTIVE, ECF_CONST | ECF_NOTHROW,
 		       take_incl_active, active_unary)
 DEF_INTERNAL_OPTAB_FN (COND_TAKE_INCL_ACTIVE, ECF_CONST | ECF_NOTHROW,

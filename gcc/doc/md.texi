@@ -8903,6 +8903,14 @@ elements whose index is greater than or equal to operand 3 minus operand 4.
 Operand 3 has whichever integer mode the target prefers, and
 operand 4 is a bias.
 
+@mdindex cond_len_any_active_@var{mode}
+@item @samp{cond_len_any_active_@var{mode}}
+Set scalar integer operand 0 to 1 if at least one element of operand 2 is
+active under the mask in operand 1 and has an index less than the sum of
+operands 3 and 4, and to 0 otherwise.  Operands 1 and 2 have mode
+@var{mode}, operand 3 has whichever integer mode the target prefers, and
+operand 4 is a bias.
+
 @mdindex cond_take_incl_active_@var{mode}
 @item @samp{cond_take_incl_active_@var{mode}}
 Find the first element that is active in both operands 1 and 2.  Under the

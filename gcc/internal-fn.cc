@@ -5419,6 +5419,7 @@ internal_fn_len_index (internal_fn fn)
 
     case IFN_COND_LEN_COUNT_ACTIVE:
     case IFN_COND_LEN_INDEX_FIRST_ACTIVE:
+    case IFN_COND_LEN_ANY_ACTIVE:
       return 2;
 
     case IFN_COND_LEN_TAKE_INCL_ACTIVE:
@@ -5573,6 +5574,7 @@ internal_fn_mask_index (internal_fn fn)
     case IFN_COND_LEN_COUNT_ACTIVE:
     case IFN_COND_INDEX_FIRST_ACTIVE:
     case IFN_COND_LEN_INDEX_FIRST_ACTIVE:
+    case IFN_COND_LEN_ANY_ACTIVE:
       return 0;
 
     case IFN_COND_VEC_CMP:
