@@ -575,10 +575,10 @@ check_all_va_list_escapes (struct stdarg_info *si)
 				  SSA_NAME_VERSION (use)))
 		continue;
 
-	      if (is_gimple_assign (stmt))
+	      if (auto a_stmt = dyn_cast<gassign *> (stmt))
 		{
-		  tree rhs = gimple_assign_rhs1 (stmt);
-		  enum tree_code rhs_code = gimple_assign_rhs_code (stmt);
+		  tree rhs = gimple_assign_rhs1 (a_stmt);
+		  enum tree_code rhs_code = gimple_assign_rhs_code (a_stmt);
 
 		  /* x = *ap_temp;  */
 		  if (rhs_code == MEM_REF
@@ -608,13 +608,13 @@ check_all_va_list_escapes (struct stdarg_info *si)
 		     statements.  */
 		  if (rhs == use
 		      && ((rhs_code == POINTER_PLUS_EXPR
-			   && (TREE_CODE (gimple_assign_rhs2 (stmt))
+			   && (TREE_CODE (gimple_assign_rhs2 (a_stmt))
 			       == INTEGER_CST))
-			  || gimple_assign_cast_p (stmt)
+			  || gimple_assign_cast_p (a_stmt)
 			  || (get_gimple_rhs_class (rhs_code)
 			      == GIMPLE_SINGLE_RHS)))
 		    {
-		      tree lhs = gimple_assign_lhs (stmt);
+		      tree lhs = gimple_assign_lhs (a_stmt);
 
 		      if (TREE_CODE (lhs) == SSA_NAME
 			  && bitmap_bit_p (si->va_list_escape_vars,
@@ -630,7 +630,7 @@ check_all_va_list_escapes (struct stdarg_info *si)
 			   && TREE_CODE (TREE_OPERAND (rhs, 0)) == MEM_REF
 			   && TREE_OPERAND (TREE_OPERAND (rhs, 0), 0) == use)
 		    {
-		      tree lhs = gimple_assign_lhs (stmt);
+		      tree lhs = gimple_assign_lhs (a_stmt);
 
 		      if (bitmap_bit_p (si->va_list_escape_vars,
 					SSA_NAME_VERSION (lhs)))
@@ -872,10 +872,10 @@ optimize_va_list_gpr_fpr_size (function *fun)
 		continue;
 	    }
 
-	  if (is_gimple_assign (stmt))
+	  if (auto a_stmt = dyn_cast<gassign *> (stmt))
 	    {
-	      lhs = gimple_assign_lhs (stmt);
-	      rhs = gimple_assign_rhs1 (stmt);
+	      lhs = gimple_assign_lhs (a_stmt);
+	      rhs = gimple_assign_rhs1 (a_stmt);
 
 	      if (va_list_simple_ptr)
 		{

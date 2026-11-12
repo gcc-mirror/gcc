@@ -609,15 +609,16 @@ find_bswap_or_nop_1 (gimple *stmt, struct symbolic_number *n, int limit)
   gimple *rhs1_stmt, *rhs2_stmt, *source_stmt1;
   enum gimple_rhs_class rhs_class;
 
+  gassign *assign_stmt = dyn_cast<gassign *> (stmt);
   if (!limit
-      || !is_gimple_assign (stmt)
-      || stmt_can_throw_internal (cfun, stmt))
+      || !assign_stmt
+      || stmt_can_throw_internal (cfun, assign_stmt))
     return NULL;
 
-  rhs1 = gimple_assign_rhs1 (stmt);
+  rhs1 = gimple_assign_rhs1 (assign_stmt);
 
-  if (find_bswap_or_nop_load (stmt, rhs1, n))
-    return stmt;
+  if (find_bswap_or_nop_load (assign_stmt, rhs1, n))
+    return assign_stmt;
 
   /* Handle BIT_FIELD_REF.  */
   if (TREE_CODE (rhs1) == BIT_FIELD_REF
@@ -649,13 +650,13 @@ find_bswap_or_nop_1 (gimple *stmt, struct symbolic_number *n, int limit)
 
 	  /* Convert.  */
 	  n->type = TREE_TYPE (rhs1);
-	  if (!verify_symbolic_number_p (n, stmt))
+	  if (!verify_symbolic_number_p (n, assign_stmt))
 	    return NULL;
 
 	  if (!n->base_addr)
 	    n->range = TYPE_PRECISION (n->type) / BITS_PER_UNIT;
 
-	  return stmt;
+	  return assign_stmt;
 	}
 
       return NULL;
@@ -664,12 +665,12 @@ find_bswap_or_nop_1 (gimple *stmt, struct symbolic_number *n, int limit)
   if (TREE_CODE (rhs1) != SSA_NAME)
     return NULL;
 
-  code = gimple_assign_rhs_code (stmt);
-  rhs_class = gimple_assign_rhs_class (stmt);
+  code = gimple_assign_rhs_code (assign_stmt);
+  rhs_class = gimple_assign_rhs_class (assign_stmt);
   rhs1_stmt = SSA_NAME_DEF_STMT (rhs1);
 
   if (rhs_class == GIMPLE_BINARY_RHS)
-    rhs2 = gimple_assign_rhs2 (stmt);
+    rhs2 = gimple_assign_rhs2 (assign_stmt);
 
   /* Handle unary rhs and binary rhs with integer constants as second
      operand.  */
@@ -692,10 +693,10 @@ find_bswap_or_nop_1 (gimple *stmt, struct symbolic_number *n, int limit)
 	 we have to initialize the symbolic number.  */
       if (!source_stmt1)
 	{
-	  if (gimple_assign_load_p (stmt)
+	  if (gimple_assign_load_p (assign_stmt)
 	      || !init_symbolic_number (n, rhs1))
 	    return NULL;
-	  source_stmt1 = stmt;
+	  source_stmt1 = assign_stmt;
 	}
 
       switch (code)
@@ -728,7 +729,7 @@ find_bswap_or_nop_1 (gimple *stmt, struct symbolic_number *n, int limit)
 	    int i, type_size, old_type_size;
 	    tree type;
 
-	    type = TREE_TYPE (gimple_assign_lhs (stmt));
+	    type = TREE_TYPE (gimple_assign_lhs (assign_stmt));
 	    type_size = TYPE_PRECISION (type);
 	    if (type_size % BITS_PER_UNIT != 0)
 	      return NULL;
@@ -822,20 +823,21 @@ find_bswap_or_nop_2 (gimple *stmt, struct symbolic_number *n, int limit)
   if (gimple *ret = find_bswap_or_nop_1 (stmt, n, limit))
     return ret;
 
+  gassign *assign_stmt = dyn_cast<gassign *> (stmt);
   if (!limit
-      || !is_gimple_assign (stmt)
+      || !assign_stmt
       || BYTES_BIG_ENDIAN != WORDS_BIG_ENDIAN
       || stmt_can_throw_internal (cfun, stmt))
     return NULL;
 
-  tree rhs1 = gimple_assign_rhs1 (stmt);
-  if (gimple_assign_rhs_code (stmt) == VEC_PACK_TRUNC_EXPR
+  tree rhs1 = gimple_assign_rhs1 (assign_stmt);
+  if (gimple_assign_rhs_code (assign_stmt) == VEC_PACK_TRUNC_EXPR
       && TREE_CODE (rhs1) == SSA_NAME)
     {
       if (BYTES_BIG_ENDIAN)
 	return NULL; /* For now... */
       gimple *rhs1_stmt = SSA_NAME_DEF_STMT (rhs1);
-      tree rhs2 = gimple_assign_rhs2 (stmt);
+      tree rhs2 = gimple_assign_rhs2 (assign_stmt);
       if (TREE_CODE (rhs2) != SSA_NAME)
 	return NULL;
       gimple *rhs2_stmt = SSA_NAME_DEF_STMT (rhs2);
@@ -871,7 +873,7 @@ find_bswap_or_nop_2 (gimple *stmt, struct symbolic_number *n, int limit)
 				  BIT_IOR_EXPR);
       gcc_assert (source_stmt == source_stmt3);
       nn2 = n->n;
-      tree lhs = gimple_assign_lhs (stmt);
+      tree lhs = gimple_assign_lhs (assign_stmt);
       int eltsize
 	= TYPE_PRECISION (TREE_TYPE (TREE_TYPE (lhs))) / BITS_PER_UNIT;
       int nelts = TYPE_VECTOR_SUBPARTS (TREE_TYPE (lhs)).to_constant ();
@@ -889,10 +891,10 @@ find_bswap_or_nop_2 (gimple *stmt, struct symbolic_number *n, int limit)
       return source_stmt;
     }
 
-  if (gimple_assign_rhs_code (stmt) != CONSTRUCTOR)
+  if (gimple_assign_rhs_code (assign_stmt) != CONSTRUCTOR)
     return NULL;
 
-  tree type_size = TYPE_SIZE_UNIT (TREE_TYPE (gimple_get_lhs (stmt)));
+  tree type_size = TYPE_SIZE_UNIT (TREE_TYPE (gimple_get_lhs (assign_stmt)));
   unsigned HOST_WIDE_INT sz = tree_to_uhwi (type_size) * BITS_PER_UNIT;
   if (sz != 16 && sz != 32 && sz != 64)
     return NULL;
@@ -1659,7 +1661,8 @@ pass_optimize_bswap::execute (function *fun)
 	 variant wouldn't be detected.  */
       for (gsi = gsi_last_bb (bb); !gsi_end_p (gsi);)
 	{
-	  gimple *ins_stmt, *cur_stmt = gsi_stmt (gsi);
+	  gimple *ins_stmt;
+	  gassign *cur_stmt = dyn_cast<gassign *> (gsi_stmt (gsi));
 	  tree fndecl = NULL_TREE, bswap_type = NULL_TREE, load_type;
 	  enum tree_code code;
 	  struct symbolic_number n;
@@ -1674,7 +1677,7 @@ pass_optimize_bswap::execute (function *fun)
 	     considered in this basic block.  */
 	  gsi_prev (&gsi);
 
-	  if (!is_gimple_assign (cur_stmt))
+	  if (!cur_stmt)
 	    continue;
 
 	  code = gimple_assign_rhs_code (cur_stmt);
@@ -2844,8 +2847,8 @@ gather_bswap_load_refs (vec<tree> *refs, tree val)
   if (TREE_CODE (val) != SSA_NAME)
     return;
 
-  gimple *stmt = SSA_NAME_DEF_STMT (val);
-  if (!is_gimple_assign (stmt))
+  gassign *stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (val));
+  if (!stmt)
     return;
 
   if (gimple_assign_load_p (stmt))
@@ -5197,11 +5200,12 @@ mem_valid_for_store_merging (tree mem, poly_uint64 *pbitsize,
    BITREGION_END are properties of the corresponding store.  */
 
 static bool
-handled_load (gimple *stmt, store_operand_info *op,
+handled_load (gimple *gs, store_operand_info *op,
 	      poly_uint64 bitsize, poly_uint64 bitpos,
 	      poly_uint64 bitregion_start, poly_uint64 bitregion_end)
 {
-  if (!is_gimple_assign (stmt))
+  auto stmt = dyn_cast<gassign *> (gs);
+  if (!stmt)
     return false;
   if (gimple_assign_rhs_code (stmt) == BIT_NOT_EXPR)
     {
@@ -5395,11 +5399,12 @@ pass_store_merging::process_store (gimple *stmt)
 	  && const_bitsize <= MAX_FIXED_MODE_SIZE)
 	{
 	  /* Bypass a conversion to the bit-field type.  */
+	  auto assign = dyn_cast<gassign *> (def_stmt);
 	  if (!bit_not_p
-	      && is_gimple_assign (def_stmt)
+	      && assign
 	      && CONVERT_EXPR_CODE_P (rhs_code))
 	    {
-	      tree rhs1 = gimple_assign_rhs1 (def_stmt);
+	      tree rhs1 = gimple_assign_rhs1 (assign);
 	      if (TREE_CODE (rhs1) == SSA_NAME
 		  && INTEGRAL_TYPE_P (TREE_TYPE (rhs1)))
 		rhs = rhs1;
@@ -5559,14 +5564,15 @@ get_status_for_store_merging (basic_block bb)
       if (store_valid_for_store_merging_p (stmt) && ++num_statements >= 2)
 	break;
 
-      if (is_gimple_assign (stmt)
-	  && (gimple_assign_rhs_code (stmt) == CONSTRUCTOR
-	      || gimple_assign_rhs_code (stmt) == VEC_PACK_TRUNC_EXPR))
+      gassign *assign_stmt = dyn_cast<gassign *> (stmt);
+      if (assign_stmt
+	  && (gimple_assign_rhs_code (assign_stmt) == CONSTRUCTOR
+	      || gimple_assign_rhs_code (assign_stmt) == VEC_PACK_TRUNC_EXPR))
 	{
-	  tree rhs = gimple_assign_rhs1 (stmt);
+	  tree rhs = gimple_assign_rhs1 (assign_stmt);
 	  if (VECTOR_TYPE_P (TREE_TYPE (rhs))
 	      && INTEGRAL_TYPE_P (TREE_TYPE (TREE_TYPE (rhs)))
-	      && gimple_assign_lhs (stmt) != NULL_TREE)
+	      && gimple_assign_lhs (assign_stmt) != NULL_TREE)
 	    {
 	      HOST_WIDE_INT sz
 		= int_size_in_bytes (TREE_TYPE (rhs)) * BITS_PER_UNIT;
@@ -5647,14 +5653,15 @@ pass_store_merging::execute (function *fun)
 	      continue;
 	    }
 
-	  if (is_gimple_assign (stmt)
-	      && (gimple_assign_rhs_code (stmt) == CONSTRUCTOR
-		  || gimple_assign_rhs_code (stmt) == VEC_PACK_TRUNC_EXPR)
-	      && maybe_optimize_vector_constructor (stmt))
+	  gassign *assign = dyn_cast<gassign *> (stmt);
+	  if (assign
+	      && (gimple_assign_rhs_code (assign) == CONSTRUCTOR
+		  || gimple_assign_rhs_code (assign) == VEC_PACK_TRUNC_EXPR)
+	      && maybe_optimize_vector_constructor (assign))
 	    continue;
 
 	  if (store_valid_for_store_merging_p (stmt))
-	    changed |= process_store (stmt);
+	    changed |= process_store (assign);
 	  else
 	    changed |= terminate_all_aliasing_chains (NULL, stmt);
 	}

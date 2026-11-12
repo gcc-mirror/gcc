@@ -707,12 +707,11 @@ overflow_comparison_p_1 (enum tree_code code, tree op0, tree op1,
       && TYPE_UNSIGNED (TREE_TYPE (op0))
       && TYPE_OVERFLOW_WRAPS (TREE_TYPE (op0)))
     {
-      gimple *op1_def = SSA_NAME_DEF_STMT (op1);
+      auto *op1_def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (op1));
 
       /* Now look at the defining statement of OP1 to see if it adds
 	 or subtracts a nonzero constant from another operand.  */
       if (op1_def
-	  && is_gimple_assign (op1_def)
 	  && gimple_assign_rhs_code (op1_def) == PLUS_EXPR
 	  && TREE_CODE (gimple_assign_rhs2 (op1_def)) == INTEGER_CST
 	  && !integer_zerop (gimple_assign_rhs2 (op1_def)))

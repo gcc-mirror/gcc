@@ -1248,10 +1248,10 @@ simplify_using_ranges::simplify_casted_compare (tree_code &, tree &op0, tree &op
   if (TREE_CODE (op0) == SSA_NAME
       && TREE_CODE (op1) == INTEGER_CST)
     {
-      gimple *def_stmt = SSA_NAME_DEF_STMT (op0);
       tree innerop;
 
-      if (!is_gimple_assign (def_stmt))
+      auto *def_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (op0));
+      if (!def_stmt)
 	return false;
 
       switch (gimple_assign_rhs_code (def_stmt))
@@ -1470,7 +1470,6 @@ static bool
 simplify_conversion_using_ranges (gimple_stmt_iterator *gsi, gimple *stmt)
 {
   tree innerop, middleop, finaltype;
-  gimple *def_stmt;
   signop inner_sgn, middle_sgn, final_sgn;
   unsigned inner_prec, middle_prec, final_prec;
   widest_int innermin, innermed, innermax, middlemin, middlemed, middlemax;
@@ -1479,9 +1478,8 @@ simplify_conversion_using_ranges (gimple_stmt_iterator *gsi, gimple *stmt)
   if (!INTEGRAL_TYPE_P (finaltype))
     return false;
   middleop = gimple_assign_rhs1 (stmt);
-  def_stmt = SSA_NAME_DEF_STMT (middleop);
-  if (!is_gimple_assign (def_stmt)
-      || !CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (def_stmt)))
+  auto def_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (middleop));
+  if (!def_stmt || !CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (def_stmt)))
     return false;
   innerop = gimple_assign_rhs1 (def_stmt);
   if (TREE_CODE (innerop) != SSA_NAME
@@ -1765,12 +1763,12 @@ simplify_using_ranges::simplify (gimple_stmt_iterator *gsi)
   gcc_checking_assert (query);
 
   gimple *stmt = gsi_stmt (*gsi);
-  if (is_gimple_assign (stmt))
+  if (auto assign = dyn_cast<gassign *> (stmt))
     {
-      enum tree_code rhs_code = gimple_assign_rhs_code (stmt);
-      tree rhs1 = gimple_assign_rhs1 (stmt);
-      tree rhs2 = gimple_assign_rhs2 (stmt);
-      tree lhs = gimple_assign_lhs (stmt);
+      enum tree_code rhs_code = gimple_assign_rhs_code (assign);
+      tree rhs1 = gimple_assign_rhs1 (assign);
+      tree rhs2 = gimple_assign_rhs2 (assign);
+      tree lhs = gimple_assign_lhs (assign);
       tree val1 = NULL_TREE, val2 = NULL_TREE;
       use_operand_p use_p;
       gimple *use_stmt;
@@ -1837,7 +1835,7 @@ simplify_using_ranges::simplify (gimple_stmt_iterator *gsi)
 	}
 
       if (TREE_CODE_CLASS (rhs_code) == tcc_comparison)
-	return simplify_compare_assign_using_ranges_1 (gsi, stmt);
+	return simplify_compare_assign_using_ranges_1 (gsi, assign);
 
       switch (rhs_code)
 	{
@@ -1853,14 +1851,14 @@ simplify_using_ranges::simplify (gimple_stmt_iterator *gsi)
 	  if ((TREE_CODE (rhs1) == SSA_NAME
 	       || TREE_CODE (rhs1) == INTEGER_CST)
 	      && INTEGRAL_TYPE_P (TREE_TYPE (rhs1)))
-	    return simplify_div_or_mod_using_ranges (gsi, stmt);
+	    return simplify_div_or_mod_using_ranges (gsi, assign);
 	  break;
 
       /* Transform ABS (X) into X or -X as appropriate.  */
 	case ABS_EXPR:
 	  if (TREE_CODE (rhs1) == SSA_NAME
 	      && INTEGRAL_TYPE_P (TREE_TYPE (rhs1)))
-	    return simplify_abs_using_ranges (gsi, stmt);
+	    return simplify_abs_using_ranges (gsi, assign);
 	  break;
 
 	case BIT_AND_EXPR:
@@ -1872,28 +1870,28 @@ simplify_using_ranges::simplify (gimple_stmt_iterator *gsi)
 	  if (INTEGRAL_TYPE_P (TREE_TYPE (rhs1))
 	      && (TREE_CODE (TREE_TYPE (rhs1)) != BOOLEAN_TYPE
 		  || TYPE_PRECISION (TREE_TYPE (rhs1)) == 1))
-	    return simplify_bit_ops_using_ranges (gsi, stmt);
+	    return simplify_bit_ops_using_ranges (gsi, assign);
 	  break;
 
 	CASE_CONVERT:
 	  if (TREE_CODE (rhs1) == SSA_NAME
 	      && INTEGRAL_TYPE_P (TREE_TYPE (rhs1)))
-	    return simplify_conversion_using_ranges (gsi, stmt);
+	    return simplify_conversion_using_ranges (gsi, assign);
 	  break;
 
 	case FLOAT_EXPR:
 	  if (TREE_CODE (rhs1) == SSA_NAME
 	      && INTEGRAL_TYPE_P (TREE_TYPE (rhs1)))
-	    return simplify_float_conversion_using_ranges (gsi, stmt);
+	    return simplify_float_conversion_using_ranges (gsi, assign);
 	  break;
 
 	case MIN_EXPR:
 	case MAX_EXPR:
-	  return simplify_min_or_max_using_ranges (gsi, stmt);
+	  return simplify_min_or_max_using_ranges (gsi, assign);
 
 	case RSHIFT_EXPR:
 	  {
-	    tree op0 = gimple_assign_rhs1 (stmt);
+	    tree op0 = gimple_assign_rhs1 (assign);
 	    tree type = TREE_TYPE (op0);
 	    int_range_max range;
 	    if (TYPE_SIGN (type) == SIGNED

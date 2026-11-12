@@ -2460,10 +2460,10 @@ find_interesting_uses_stmt (struct ivopts_data *data, gimple *stmt)
       return;
     }
 
-  if (is_gimple_assign (stmt))
+  if (auto assign = dyn_cast<gassign *> (stmt))
     {
-      lhs = gimple_assign_lhs_ptr (stmt);
-      rhs = gimple_assign_rhs1_ptr (stmt);
+      lhs = gimple_assign_lhs_ptr (assign);
+      rhs = gimple_assign_rhs1_ptr (assign);
 
       if (TREE_CODE (*lhs) == SSA_NAME)
 	{
@@ -2476,23 +2476,23 @@ find_interesting_uses_stmt (struct ivopts_data *data, gimple *stmt)
 	    return;
 	}
 
-      code = gimple_assign_rhs_code (stmt);
+      code = gimple_assign_rhs_code (assign);
       if (get_gimple_rhs_class (code) == GIMPLE_SINGLE_RHS
 	  && (REFERENCE_CLASS_P (*rhs)
 	      || is_gimple_val (*rhs)))
 	{
 	  if (REFERENCE_CLASS_P (*rhs))
-	    find_interesting_uses_address (data, stmt, rhs);
+	    find_interesting_uses_address (data, assign, rhs);
 	  else
 	    find_interesting_uses_op (data, *rhs);
 
 	  if (REFERENCE_CLASS_P (*lhs))
-	    find_interesting_uses_address (data, stmt, lhs);
+	    find_interesting_uses_address (data, assign, lhs);
 	  return;
 	}
       else if (TREE_CODE_CLASS (code) == tcc_comparison)
 	{
-	  find_interesting_uses_cond (data, stmt);
+	  find_interesting_uses_cond (data, assign);
 	  return;
 	}
 

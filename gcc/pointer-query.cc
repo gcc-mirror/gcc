@@ -759,9 +759,9 @@ access_ref::get_ref (vec<access_ref> *all_refs,
   if (!qry)
     qry = &empty_qry;
 
-  if (gimple *def_stmt = SSA_NAME_DEF_STMT (ref))
+  if (gimple *def_gs = SSA_NAME_DEF_STMT (ref))
     {
-      if (is_gimple_assign (def_stmt))
+      if (gassign *def_stmt = dyn_cast<gassign *> (def_gs))
 	{
 	  tree_code code = gimple_assign_rhs_code (def_stmt);
 	  if (code != MIN_EXPR && code != MAX_EXPR)
@@ -2133,7 +2133,8 @@ handle_ssa_name (tree ptr, bool addr, int ostype,
       return true;
     }
 
-  if (!is_gimple_assign (stmt))
+  gassign *assign = dyn_cast<gassign *> (stmt);
+  if (!assign)
     {
       /* Clear BASE0 since the assigned pointer might point into
 	 the middle of the object, set the maximum size range and,
@@ -2145,7 +2146,7 @@ handle_ssa_name (tree ptr, bool addr, int ostype,
       return true;
     }
 
-  tree_code code = gimple_assign_rhs_code (stmt);
+  tree_code code = gimple_assign_rhs_code (assign);
 
   if (code == MAX_EXPR || code == MIN_EXPR)
     {
@@ -2156,19 +2157,19 @@ handle_ssa_name (tree ptr, bool addr, int ostype,
       return true;
     }
 
-  tree rhs = gimple_assign_rhs1 (stmt);
+  tree rhs = gimple_assign_rhs1 (assign);
 
   if (code == POINTER_PLUS_EXPR
       && TREE_CODE (TREE_TYPE (rhs)) == POINTER_TYPE)
     {
       /* Compute the size of the object first. */
-      if (!compute_objsize_r (rhs, stmt, addr, ostype, pref, snlim, qry))
+      if (!compute_objsize_r (rhs, assign, addr, ostype, pref, snlim, qry))
 	return false;
 
       offset_int orng[2];
-      tree off = gimple_assign_rhs2 (stmt);
+      tree off = gimple_assign_rhs2 (assign);
       range_query *const rvals = qry ? qry->rvals : NULL;
-      if (get_offset_range (off, stmt, orng, rvals))
+      if (get_offset_range (off, assign, orng, rvals))
 	pref->add_offset (orng[0], orng[1]);
       else
 	pref->add_max_offset ();
@@ -2179,7 +2180,7 @@ handle_ssa_name (tree ptr, bool addr, int ostype,
 
   if (code == ADDR_EXPR || code == SSA_NAME)
     {
-      if (!compute_objsize_r (rhs, stmt, addr, ostype, pref, snlim, qry))
+      if (!compute_objsize_r (rhs, assign, addr, ostype, pref, snlim, qry))
 	return false;
       qry->put_ref (ptr, *pref, ostype);
       return true;
@@ -2192,7 +2193,7 @@ handle_ssa_name (tree ptr, bool addr, int ostype,
 	 and/or dereferenced the computed size and offset need
 	 not be meaningful for other queries involving the same
 	 pointer.  */
-      if (!compute_objsize_r (rhs, stmt, addr, ostype, pref, snlim, qry))
+      if (!compute_objsize_r (rhs, assign, addr, ostype, pref, snlim, qry))
 	return false;
 
       rhs = pref->ref;

@@ -2805,6 +2805,7 @@ vect_recog_bitfield_ref_pattern (vec_info *vinfo, stmt_vec_info stmt_info,
   tree lhs = NULL_TREE;
   tree ret_type = NULL_TREE;
   gimple *stmt = STMT_VINFO_STMT (stmt_info);
+  auto assign = dyn_cast<gassign *> (stmt);
   if (gcond *cond_stmt = dyn_cast <gcond *> (stmt))
     {
       tree op = gimple_cond_lhs (cond_stmt);
@@ -2814,11 +2815,11 @@ vect_recog_bitfield_ref_pattern (vec_info *vinfo, stmt_vec_info stmt_info,
       if (TREE_CODE (gimple_cond_rhs (cond_stmt)) != INTEGER_CST)
 	return NULL;
     }
-  else if (is_gimple_assign (stmt)
-	   && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (stmt))
-	   && TREE_CODE (gimple_assign_rhs1 (stmt)) == SSA_NAME)
+  else if (assign
+	   && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (assign))
+	   && TREE_CODE (gimple_assign_rhs1 (assign)) == SSA_NAME)
     {
-      gimple *second_stmt = SSA_NAME_DEF_STMT (gimple_assign_rhs1 (stmt));
+      gimple *second_stmt = SSA_NAME_DEF_STMT (gimple_assign_rhs1 (assign));
       bf_stmt = dyn_cast <gassign *> (second_stmt);
       lhs = gimple_assign_lhs (stmt);
       ret_type = TREE_TYPE (lhs);
@@ -4249,12 +4250,12 @@ vect_recog_vector_vector_shift_pattern (vec_info *vinfo,
 					stmt_vec_info stmt_vinfo,
 					tree *type_out)
 {
-  gimple *last_stmt = stmt_vinfo->stmt;
+  auto last_stmt = dyn_cast<gassign *> (stmt_vinfo->stmt);
   tree oprnd0, oprnd1, lhs, var;
   gimple *pattern_stmt;
   enum tree_code rhs_code;
 
-  if (!is_gimple_assign (last_stmt))
+  if (!last_stmt)
     return NULL;
 
   rhs_code = gimple_assign_rhs_code (last_stmt);
@@ -4685,11 +4686,11 @@ static gimple *
 vect_recog_mult_pattern (vec_info *vinfo,
 			 stmt_vec_info stmt_vinfo, tree *type_out)
 {
-  gimple *last_stmt = stmt_vinfo->stmt;
   tree oprnd0, oprnd1, vectype, itype;
   gimple *pattern_stmt;
 
-  if (!is_gimple_assign (last_stmt))
+  auto *last_stmt = dyn_cast<gassign *> (stmt_vinfo->stmt);
+  if (!last_stmt)
     return NULL;
 
   if (gimple_assign_rhs_code (last_stmt) != MULT_EXPR)
@@ -4791,9 +4792,9 @@ static gimple *
 vect_recog_sat_add_pattern (vec_info *vinfo, stmt_vec_info stmt_vinfo,
 			    tree *type_out)
 {
-  gimple *last_stmt = STMT_VINFO_STMT (stmt_vinfo);
+  auto last_stmt = dyn_cast<gassign *> (STMT_VINFO_STMT (stmt_vinfo));
 
-  if (!is_gimple_assign (last_stmt))
+  if (!last_stmt)
     return NULL;
 
   tree ops[2];
@@ -4982,9 +4983,9 @@ static gimple *
 vect_recog_sat_trunc_pattern (vec_info *vinfo, stmt_vec_info stmt_vinfo,
 			      tree *type_out)
 {
-  gimple *last_stmt = STMT_VINFO_STMT (stmt_vinfo);
+  auto last_stmt = dyn_cast<gassign *> (STMT_VINFO_STMT (stmt_vinfo));
 
-  if (!is_gimple_assign (last_stmt))
+  if (!last_stmt)
     return NULL;
 
   tree ops[1];
@@ -5400,7 +5401,6 @@ static gimple *
 vect_recog_divmod_pattern (vec_info *vinfo,
 			   stmt_vec_info stmt_vinfo, tree *type_out)
 {
-  gimple *last_stmt = stmt_vinfo->stmt;
   tree oprnd0, oprnd1, vectype, itype, cond;
   gimple *pattern_stmt = NULL;
   gimple *def_stmt = NULL;
@@ -5409,7 +5409,8 @@ vect_recog_divmod_pattern (vec_info *vinfo,
   tree q, cst;
   int prec;
 
-  if (!is_gimple_assign (last_stmt)
+  auto *last_stmt = dyn_cast<gassign *> (stmt_vinfo->stmt);
+  if (!last_stmt
       /* The pattern will disrupt the reduction chain with multiple uses.  */
       || vect_is_reduction (stmt_vinfo))
     return NULL;
@@ -5976,12 +5977,12 @@ static gimple *
 vect_recog_mod_var_pattern (vec_info *vinfo,
 			    stmt_vec_info stmt_vinfo, tree *type_out)
 {
-  gimple *last_stmt = STMT_VINFO_STMT (stmt_vinfo);
   tree oprnd0, oprnd1, vectype, itype;
   gimple *pattern_stmt, *def_stmt;
   enum tree_code rhs_code;
 
-  if (!is_gimple_assign (last_stmt) || vect_is_reduction (stmt_vinfo))
+  auto *last_stmt = dyn_cast<gassign *> (STMT_VINFO_STMT (stmt_vinfo));
+  if (!last_stmt || vect_is_reduction (stmt_vinfo))
     return NULL;
 
   rhs_code = gimple_assign_rhs_code (last_stmt);
@@ -6234,12 +6235,12 @@ static gimple *
 vect_recog_bool_pattern (vec_info *vinfo,
 			 stmt_vec_info stmt_vinfo, tree *type_out)
 {
-  gimple *last_stmt = stmt_vinfo->stmt;
+  auto last_stmt = dyn_cast<gassign *> (stmt_vinfo->stmt);
   enum tree_code rhs_code;
   tree var, lhs, rhs, vectype;
   gimple *pattern_stmt;
 
-  if (!is_gimple_assign (last_stmt))
+  if (!last_stmt)
     return NULL;
 
   var = gimple_assign_rhs1 (last_stmt);
@@ -6586,13 +6587,14 @@ vect_recog_mask_conversion_pattern (vec_info *vinfo,
       return pattern_stmt;
     }
 
-  if (!is_gimple_assign (last_stmt))
+  auto assign = dyn_cast<gassign *> (last_stmt);
+  if (!assign)
     return NULL;
 
   gimple *pattern_stmt;
-  lhs = gimple_assign_lhs (last_stmt);
-  rhs1 = gimple_assign_rhs1 (last_stmt);
-  rhs_code = gimple_assign_rhs_code (last_stmt);
+  lhs = gimple_assign_lhs (assign);
+  rhs1 = gimple_assign_rhs1 (assign);
+  rhs_code = gimple_assign_rhs_code (assign);
 
   /* Check for cond expression requiring mask conversion.  */
   if (rhs_code == COND_EXPR)

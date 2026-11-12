@@ -2158,15 +2158,14 @@ check_for_plus_in_loops_1 (struct object_size_info *osi, tree var,
 static void
 check_for_plus_in_loops (struct object_size_info *osi, tree var)
 {
-  gimple *stmt = SSA_NAME_DEF_STMT (var);
+  auto *stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (var));
 
   /* NOTE: In the pre-tuples code, we handled a CALL_EXPR here,
      and looked for a POINTER_PLUS_EXPR in the pass-through
      argument, if any.  In GIMPLE, however, such an expression
      is not a valid call operand.  */
 
-  if (is_gimple_assign (stmt)
-      && gimple_assign_rhs_code (stmt) == POINTER_PLUS_EXPR)
+  if (stmt && gimple_assign_rhs_code (stmt) == POINTER_PLUS_EXPR)
     {
       tree basevar = gimple_assign_rhs1 (stmt);
       tree offset = gimple_assign_rhs2 (stmt);

@@ -4605,8 +4605,8 @@ vect_analyze_slp_reduc_chain (loop_vec_info vinfo,
 	  && (code == PLUS_EXPR || code == MULT_EXPR || code == BIT_IOR_EXPR
 	      || code == BIT_AND_EXPR || code == BIT_XOR_EXPR))
 	{
-	  gimple *stmt = scalar_stmts[0]->stmt;
-	  if (!is_gimple_assign (stmt)
+	  auto stmt = dyn_cast<gassign *> (scalar_stmts[0]->stmt);
+	  if (!stmt
 	      || !CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (stmt))
 	      || TREE_CODE (gimple_assign_rhs1 (stmt)) != SSA_NAME
 	      || !tree_nop_conversion_p (TREE_TYPE (gimple_assign_lhs (stmt)),
@@ -4615,8 +4615,9 @@ vect_analyze_slp_reduc_chain (loop_vec_info vinfo,
 	      scalar_stmts.release ();
 	      return false;
 	    }
-	  stmt = SSA_NAME_DEF_STMT (gimple_assign_rhs1 (stmt));
-	  if (!is_gimple_assign (stmt)
+	  stmt = dyn_cast<gassign *>
+		   (SSA_NAME_DEF_STMT (gimple_assign_rhs1 (stmt)));
+	  if (!stmt
 	      || gimple_assign_rhs_code (stmt) != (tree_code)code)
 	    {
 	      scalar_stmts.release ();
@@ -4846,8 +4847,9 @@ vect_analyze_slp_reduc_chain (loop_vec_info vinfo,
       /* Fixup SLP reduction chains.  If this is a reduction chain with
 	 a conversion in front amend the SLP tree with a node for that.  */
       gimple *scalar_def = STMT_VINFO_REDUC_DEF (reduc_phi_info)->stmt;
-      if (is_gimple_assign (scalar_def)
-	  && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (scalar_def)))
+      auto a_scalar_def = dyn_cast<gassign *> (scalar_def);
+      if (a_scalar_def
+	  && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (a_scalar_def)))
 	{
 	  stmt_vec_info conv_info = vect_stmt_to_vectorize
 					(STMT_VINFO_REDUC_DEF (reduc_phi_info));
@@ -4859,7 +4861,7 @@ vect_analyze_slp_reduc_chain (loop_vec_info vinfo,
 	  SLP_TREE_VECTYPE (conv)
 	    = get_vectype_for_scalar_type (vinfo,
 					   TREE_TYPE
-					     (gimple_assign_lhs (scalar_def)),
+					     (gimple_assign_lhs (a_scalar_def)),
 					   group_size);
 	  SLP_TREE_REDUC_IDX (conv) = 0;
 	  conv->cycle_info.id = node->cycle_info.id;

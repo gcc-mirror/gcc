@@ -1750,16 +1750,14 @@ find_candidates_dom_walker::before_dom_children (basic_block bb)
   for (gimple_stmt_iterator gsi = gsi_start_bb (bb); !gsi_end_p (gsi);
        gsi_next (&gsi))
     {
-      gimple *gs = gsi_stmt (gsi);
-
-      if (stmt_could_throw_p (cfun, gs))
+      auto *gs = dyn_cast<gassign *> (gsi_stmt (gsi));
+      if (!gs || stmt_could_throw_p (cfun, gs))
 	continue;
 
       if (gimple_vuse (gs) && gimple_assign_single_p (gs))
 	slsr_process_ref (gs);
 
-      else if (is_gimple_assign (gs)
-	       && (INTEGRAL_TYPE_P (TREE_TYPE (gimple_assign_lhs (gs)))
+      else if ((INTEGRAL_TYPE_P (TREE_TYPE (gimple_assign_lhs (gs)))
 		   || POINTER_TYPE_P (TREE_TYPE (gimple_assign_lhs (gs)))))
 	{
 	  tree rhs1 = NULL_TREE, rhs2 = NULL_TREE;

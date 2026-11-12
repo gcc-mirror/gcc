@@ -591,9 +591,9 @@ var_is_used_for_virtual_call_p (tree lhs, int *mem_ref_depth,
 	                                             mem_ref_depth,
 						     recursion_depth);
         }
-      else if (is_gimple_assign (stmt2))
+      else if (auto assign = dyn_cast<gassign *> (stmt2))
         {
-	  tree rhs = gimple_assign_rhs1 (stmt2);
+	  tree rhs = gimple_assign_rhs1 (assign);
 	  if (TREE_CODE (rhs) == ADDR_EXPR
 	      || TREE_CODE (rhs) == MEM_REF)
 	    *mem_ref_depth = *mem_ref_depth + 1;

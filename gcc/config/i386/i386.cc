@@ -27839,18 +27839,19 @@ ix86_vector_costs::add_slp_cost (slp_tree node,
 	      || TREE_VISITED (op))
 	    continue;
 	  TREE_VISITED (op) = 1;
-	  gimple *def = SSA_NAME_DEF_STMT (op);
+	  gassign *def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (op));
 	  tree tem;
 	  /* Look through a conversion.  */
-	  if (is_gimple_assign (def)
+	  if (def
 	      && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (def))
 	      && ((tem = gimple_assign_rhs1 (def)), true)
 	      && TREE_CODE (tem) == SSA_NAME)
-	    def = SSA_NAME_DEF_STMT (tem);
+	    def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (tem));
 	  /* When the component is loaded from memory without sign-
 	     or zero-extension we can move it to a vector register and/or
 	     insert it via vpinsr with a memory operand.  */
-	  if (gimple_assign_load_p (def)
+	  if (def
+	      && gimple_assign_load_p (def)
 	      && tree_nop_conversion_p (TREE_TYPE (op),
 					TREE_TYPE (gimple_assign_lhs (def)))
 	      && (GET_MODE_SIZE (TYPE_MODE (TREE_TYPE (op))) > 1
@@ -27858,7 +27859,7 @@ ix86_vector_costs::add_slp_cost (slp_tree node,
 	    ;
 	  /* When the component is extracted from a vector it is already
 	     in a vector register.  */
-	  else if (is_gimple_assign (def)
+	  else if (def
 		   && gimple_assign_rhs_code (def) == BIT_FIELD_REF
 		   && VECTOR_TYPE_P (TREE_TYPE
 				(TREE_OPERAND (gimple_assign_rhs1 (def), 0))))

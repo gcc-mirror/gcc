@@ -350,14 +350,15 @@ compute_merit (struct occurrence *occ)
 static inline bool
 is_division_by (gimple *use_stmt, tree def)
 {
-  return is_gimple_assign (use_stmt)
-	 && gimple_assign_rhs_code (use_stmt) == RDIV_EXPR
-	 && gimple_assign_rhs2 (use_stmt) == def
+  auto assign = dyn_cast<gassign *> (use_stmt);
+  return assign
+	 && gimple_assign_rhs_code (assign) == RDIV_EXPR
+	 && gimple_assign_rhs2 (assign) == def
 	 /* Do not recognize x / x as valid division, as we are getting
 	    confused later by replacing all immediate uses x in such
 	    a stmt.  */
-	 && gimple_assign_rhs1 (use_stmt) != def
-	 && !stmt_can_throw_internal (cfun, use_stmt);
+	 && gimple_assign_rhs1 (assign) != def
+	 && !stmt_can_throw_internal (cfun, assign);
 }
 
 /* Return TRUE if USE_STMT is a multiplication of DEF by A.  */
@@ -773,9 +774,9 @@ execute_cse_reciprocals_1 (gimple_stmt_iterator *def_gsi, tree def)
        t1 = b / def
        t2 = c / x
      Reciprocal optimization of x results in 1 division rather than 2 or 3.  */
-  gimple *def_stmt = SSA_NAME_DEF_STMT (def);
+  auto *def_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (def));
 
-  if (is_gimple_assign (def_stmt)
+  if (def_stmt
       && gimple_assign_rhs_code (def_stmt) == MULT_EXPR
       && TREE_CODE (gimple_assign_rhs1 (def_stmt)) == SSA_NAME
       && gimple_assign_rhs1 (def_stmt) == gimple_assign_rhs2 (def_stmt))
@@ -979,12 +980,12 @@ pass_cse_reciprocals::execute (function *fun)
 	      && TREE_CODE (def) == SSA_NAME)
 	    {
 	      execute_cse_reciprocals_1 (&gsi, def);
-	      stmt = gsi_stmt (gsi);
+	      auto assign = dyn_cast< gassign *> (gsi_stmt (gsi));
 	      if (flag_unsafe_math_optimizations
-		  && is_gimple_assign (stmt)
-		  && gimple_assign_lhs (stmt) == def
-		  && !stmt_can_throw_internal (cfun, stmt)
-		  && gimple_assign_rhs_code (stmt) == RDIV_EXPR)
+		  && assign
+		  && gimple_assign_lhs (assign) == def
+		  && !stmt_can_throw_internal (cfun, assign)
+		  && gimple_assign_rhs_code (assign) == RDIV_EXPR)
 		optimize_recip_sqrt (&gsi, def);
 	    }
 	}
@@ -1036,10 +1037,11 @@ pass_cse_reciprocals::execute (function *fun)
 		  fail = false;
 		  FOR_EACH_IMM_USE_FAST (use_p, ui, arg1)
 		    {
-		      gimple *stmt2 = USE_STMT (use_p);
-		      if (is_gimple_debug (stmt2))
+		      if (is_gimple_debug (USE_STMT (use_p)))
 			continue;
-		      if (!is_gimple_assign (stmt2)
+
+		      auto *stmt2 = dyn_cast<gassign *> (USE_STMT (use_p));
+		      if (!stmt2
 			  || gimple_assign_rhs_code (stmt2) != RDIV_EXPR
 			  || gimple_assign_rhs1 (stmt2) == arg1
 			  || gimple_assign_rhs2 (stmt2) != arg1)
@@ -2535,12 +2537,12 @@ is_widening_mult_rhs_p (tree type, tree rhs, tree *type_out,
 	}
 
       stmt = SSA_NAME_DEF_STMT (rhs);
-      if (is_gimple_assign (stmt))
+      if (auto a_stmt = dyn_cast<gassign *> (stmt))
 	{
 
-	  if (widening_mult_conversion_strippable_p (type, stmt))
+	  if (widening_mult_conversion_strippable_p (type, a_stmt))
 	    {
-	      rhs1 = gimple_assign_rhs1 (stmt);
+	      rhs1 = gimple_assign_rhs1 (a_stmt);
 
 	      if (TREE_CODE (rhs1) == INTEGER_CST)
 		{
@@ -3151,13 +3153,13 @@ convert_mult_to_fma_1 (tree mul_result, tree op1, tree op2)
 	    }
 	}
 
-      if (is_gimple_assign (use_stmt)
-	  && gimple_assign_rhs_code (use_stmt) == NEGATE_EXPR)
+      auto use_assign = dyn_cast<gassign *> (use_stmt);
+      if (use_assign && gimple_assign_rhs_code (use_assign) == NEGATE_EXPR)
 	{
-	  result = gimple_assign_lhs (use_stmt);
+	  result = gimple_assign_lhs (use_assign);
 	  use_operand_p use_p;
 	  gimple *neguse_stmt;
-	  single_imm_use (gimple_assign_lhs (use_stmt), &use_p, &neguse_stmt);
+	  single_imm_use (gimple_assign_lhs (use_assign), &use_p, &neguse_stmt);
 	  gsi_remove (&gsi, true);
 	  release_defs (use_stmt);
 
@@ -3485,8 +3487,8 @@ convert_mult_to_fma (gimple *mul_stmt, tree op1, tree op2,
 	return false;
 
       /* A negate on the multiplication leads to FNMA.  */
-      if (is_gimple_assign (use_stmt)
-	  && gimple_assign_rhs_code (use_stmt) == NEGATE_EXPR)
+      auto use_assign = dyn_cast<gassign *> (use_stmt);
+      if (use_assign && gimple_assign_rhs_code (use_assign) == NEGATE_EXPR)
 	{
 	  ssa_op_iter iter;
 	  use_operand_p usep;
@@ -3497,11 +3499,11 @@ convert_mult_to_fma (gimple *mul_stmt, tree op1, tree op2,
 	  if (seen_negate_p)
 	    return false;
 
-	  result = gimple_assign_lhs (use_stmt);
+	  result = gimple_assign_lhs (use_assign);
 
 	  /* Make sure the negate statement becomes dead with this
 	     single transformation.  */
-	  if (!single_imm_use (gimple_assign_lhs (use_stmt),
+	  if (!single_imm_use (gimple_assign_lhs (use_assign),
 			       &use_p, &neguse_stmt))
 	    return false;
 
@@ -3910,28 +3912,29 @@ arith_overflow_check_p (gimple *stmt, gimple *cast_stmt, gimple *&use_stmt,
 
   if (code == MULT_EXPR)
     {
-      if (!is_gimple_assign (use_stmt))
+      auto assign = dyn_cast<gassign *> (use_stmt);
+      if (!assign)
 	return 0;
-      if (gimple_assign_rhs_code (use_stmt) != TRUNC_DIV_EXPR)
+      if (gimple_assign_rhs_code (assign) != TRUNC_DIV_EXPR)
 	return 0;
-      if (gimple_assign_rhs1 (use_stmt) != lhs)
+      if (gimple_assign_rhs1 (assign) != lhs)
 	return 0;
       if (cast_stmt)
 	{
-	  if (arith_cast_equal_p (gimple_assign_rhs2 (use_stmt), rhs1))
+	  if (arith_cast_equal_p (gimple_assign_rhs2 (assign), rhs1))
 	    multop = rhs2;
-	  else if (arith_cast_equal_p (gimple_assign_rhs2 (use_stmt), rhs2))
+	  else if (arith_cast_equal_p (gimple_assign_rhs2 (assign), rhs2))
 	    multop = rhs1;
 	  else
 	    return 0;
 	}
-      else if (gimple_assign_rhs2 (use_stmt) == rhs1)
+      else if (gimple_assign_rhs2 (assign) == rhs1)
 	multop = rhs2;
-      else if (operand_equal_p (gimple_assign_rhs2 (use_stmt), rhs2, 0))
+      else if (operand_equal_p (gimple_assign_rhs2 (assign), rhs2, 0))
 	multop = rhs1;
       else
 	return 0;
-      if (stmt_ends_bb_p (use_stmt))
+      if (stmt_ends_bb_p (assign))
 	return 0;
       divlhs = gimple_assign_lhs (use_stmt);
       if (!divlhs)
@@ -3961,13 +3964,13 @@ arith_overflow_check_p (gimple *stmt, gimple *cast_stmt, gimple *&use_stmt,
       crhs1 = gimple_cond_lhs (cur_use_stmt);
       crhs2 = gimple_cond_rhs (cur_use_stmt);
     }
-  else if (is_gimple_assign (cur_use_stmt))
+  else if (auto assign = dyn_cast<gassign *> (cur_use_stmt))
     {
-      if (gimple_assign_rhs_class (cur_use_stmt) == GIMPLE_BINARY_RHS)
+      if (gimple_assign_rhs_class (assign) == GIMPLE_BINARY_RHS)
 	{
-	  ccode = gimple_assign_rhs_code (cur_use_stmt);
-	  crhs1 = gimple_assign_rhs1 (cur_use_stmt);
-	  crhs2 = gimple_assign_rhs2 (cur_use_stmt);
+	  ccode = gimple_assign_rhs_code (assign);
+	  crhs1 = gimple_assign_rhs1 (assign);
+	  crhs2 = gimple_assign_rhs2 (assign);
 	}
       else
 	return 0;
@@ -3993,17 +3996,17 @@ arith_overflow_check_p (gimple *stmt, gimple *cast_stmt, gimple *&use_stmt,
 	  crhs1 = gimple_cond_lhs (cur_use_stmt);
 	  crhs2 = gimple_cond_rhs (cur_use_stmt);
 	}
-      else if (is_gimple_assign (cur_use_stmt))
+      else if (auto cur_use_assign = dyn_cast<gassign *> (cur_use_stmt))
 	{
-	  if (gimple_assign_rhs_class (cur_use_stmt) == GIMPLE_BINARY_RHS)
+	  if (gimple_assign_rhs_class (cur_use_assign) == GIMPLE_BINARY_RHS)
 	    {
-	      ccode = gimple_assign_rhs_code (cur_use_stmt);
-	      crhs1 = gimple_assign_rhs1 (cur_use_stmt);
-	      crhs2 = gimple_assign_rhs2 (cur_use_stmt);
+	      ccode = gimple_assign_rhs_code (cur_use_assign);
+	      crhs1 = gimple_assign_rhs1 (cur_use_assign);
+	      crhs2 = gimple_assign_rhs2 (cur_use_assign);
 	    }
-	  else if (gimple_assign_rhs_code (cur_use_stmt) == COND_EXPR)
+	  else if (gimple_assign_rhs_code (cur_use_assign) == COND_EXPR)
 	    {
-	      tree cond = gimple_assign_rhs1 (cur_use_stmt);
+	      tree cond = gimple_assign_rhs1 (cur_use_assign);
 	      if (COMPARISON_CLASS_P (cond))
 		{
 		  ccode = TREE_CODE (cond);
@@ -4015,8 +4018,8 @@ arith_overflow_check_p (gimple *stmt, gimple *cast_stmt, gimple *&use_stmt,
 	    }
 	  else
 	    {
-	      enum tree_code sc = gimple_assign_rhs_code (cur_use_stmt);
-	      tree castlhs = gimple_assign_lhs (cur_use_stmt);
+	      enum tree_code sc = gimple_assign_rhs_code (cur_use_assign);
+	      tree castlhs = gimple_assign_lhs (cur_use_assign);
 	      if (!CONVERT_EXPR_CODE_P (sc)
 		  || !castlhs
 		  || !INTEGRAL_TYPE_P (TREE_TYPE (castlhs))
@@ -4852,26 +4855,27 @@ match_arith_overflow (gimple_stmt_iterator *gsi, gimple *stmt,
 	      if (use_stmt == stmt)
 		continue;
 
-	      if (!is_gimple_assign (use_stmt)
-		  || gimple_bb (use_stmt) != use_bb
-		  || gimple_assign_rhs_code (use_stmt) != PLUS_EXPR)
+	      auto assign = dyn_cast<gassign *> (use_stmt);
+	      if (!assign
+		  || gimple_bb (assign) != use_bb
+		  || gimple_assign_rhs_code (assign) != PLUS_EXPR)
 		continue;
 
-	      if (gimple_assign_rhs1 (use_stmt) == rhs1)
+	      if (gimple_assign_rhs1 (assign) == rhs1)
 		{
-		  if (!operand_equal_p (gimple_assign_rhs2 (use_stmt),
+		  if (!operand_equal_p (gimple_assign_rhs2 (assign),
 					rhs2, 0))
 		    continue;
 		}
-	      else if (gimple_assign_rhs2 (use_stmt) == rhs1)
+	      else if (gimple_assign_rhs2 (assign) == rhs1)
 		{
-		  if (gimple_assign_rhs1 (use_stmt) != rhs2)
+		  if (gimple_assign_rhs1 (assign) != rhs2)
 		    continue;
 		}
 	      else
 		continue;
 
-	      add_stmt = use_stmt;
+	      add_stmt = assign;
 	      break;
 	    }
 	  if (add_stmt == NULL)
@@ -5210,12 +5214,13 @@ uaddc_cast (gimple *g)
 static gimple *
 uaddc_ne0 (gimple *g)
 {
-  if (is_gimple_assign (g)
-      && gimple_assign_rhs_code (g) == NE_EXPR
-      && integer_zerop (gimple_assign_rhs2 (g))
-      && TREE_CODE (gimple_assign_rhs1 (g)) == SSA_NAME
-      && has_single_use (gimple_assign_lhs (g)))
-    return SSA_NAME_DEF_STMT (gimple_assign_rhs1 (g));
+  auto a = dyn_cast<gassign *> (g);
+  if (a
+      && gimple_assign_rhs_code (a) == NE_EXPR
+      && integer_zerop (gimple_assign_rhs2 (a))
+      && TREE_CODE (gimple_assign_rhs1 (a)) == SSA_NAME
+      && has_single_use (gimple_assign_lhs (a)))
+    return SSA_NAME_DEF_STMT (gimple_assign_rhs1 (a));
   return g;
 }
 
@@ -6069,26 +6074,27 @@ convert_to_divmod (gassign *stmt)
 
   FOR_EACH_IMM_USE_STMT (use_stmt, use_iter, op1)
     {
-      if (is_gimple_assign (use_stmt)
-	  && (gimple_assign_rhs_code (use_stmt) == TRUNC_DIV_EXPR
-	      || gimple_assign_rhs_code (use_stmt) == TRUNC_MOD_EXPR)
-	  && operand_equal_p (op1, gimple_assign_rhs1 (use_stmt), 0)
-	  && operand_equal_p (op2, gimple_assign_rhs2 (use_stmt), 0))
+      auto assign = dyn_cast<gassign *> (use_stmt);
+      if (assign
+	  && (gimple_assign_rhs_code (assign) == TRUNC_DIV_EXPR
+	      || gimple_assign_rhs_code (assign) == TRUNC_MOD_EXPR)
+	  && operand_equal_p (op1, gimple_assign_rhs1 (assign), 0)
+	  && operand_equal_p (op2, gimple_assign_rhs2 (assign), 0))
 	{
-	  if (stmt_can_throw_internal (cfun, use_stmt))
+	  if (stmt_can_throw_internal (cfun, assign))
 	    continue;
 
-	  basic_block bb = gimple_bb (use_stmt);
+	  basic_block bb = gimple_bb (assign);
 
 	  if (bb == top_bb)
 	    {
-	      if (gimple_uid (use_stmt) < gimple_uid (top_stmt))
-		top_stmt = use_stmt;
+	      if (gimple_uid (assign) < gimple_uid (top_stmt))
+		top_stmt = assign;
 	    }
 	  else if (dominated_by_p (CDI_DOMINATORS, top_bb, bb))
 	    {
 	      top_bb = bb;
-	      top_stmt = use_stmt;
+	      top_stmt = assign;
 	    }
 	}
     }
@@ -6106,19 +6112,20 @@ convert_to_divmod (gassign *stmt)
 
   FOR_EACH_IMM_USE_STMT (use_stmt, use_iter, top_op1)
     {
-      if (is_gimple_assign (use_stmt)
-	  && (gimple_assign_rhs_code (use_stmt) == TRUNC_DIV_EXPR
-	      || gimple_assign_rhs_code (use_stmt) == TRUNC_MOD_EXPR)
-	  && operand_equal_p (top_op1, gimple_assign_rhs1 (use_stmt), 0)
-	  && operand_equal_p (top_op2, gimple_assign_rhs2 (use_stmt), 0))
+      auto assign = dyn_cast<gassign *> (use_stmt);
+      if (assign
+	  && (gimple_assign_rhs_code (assign) == TRUNC_DIV_EXPR
+	      || gimple_assign_rhs_code (assign) == TRUNC_MOD_EXPR)
+	  && operand_equal_p (top_op1, gimple_assign_rhs1 (assign), 0)
+	  && operand_equal_p (top_op2, gimple_assign_rhs2 (assign), 0))
 	{
-	  if (use_stmt == top_stmt
-	      || stmt_can_throw_internal (cfun, use_stmt)
-	      || !dominated_by_p (CDI_DOMINATORS, gimple_bb (use_stmt), top_bb))
+	  if (assign == top_stmt
+	      || stmt_can_throw_internal (cfun, assign)
+	      || !dominated_by_p (CDI_DOMINATORS, gimple_bb (assign), top_bb))
 	    continue;
 
-	  stmts.safe_push (use_stmt);
-	  if (gimple_assign_rhs_code (use_stmt) == TRUNC_DIV_EXPR)
+	  stmts.safe_push (assign);
+	  if (gimple_assign_rhs_code (assign) == TRUNC_DIV_EXPR)
 	    div_seen = true;
 	}
     }
@@ -6772,12 +6779,12 @@ long_mul_op_fits_p (tree op, unsigned narrow_prec, bitmap phi_seen)
     return true;
   if (TREE_CODE (op) == SSA_NAME)
     {
-      gimple *def = SSA_NAME_DEF_STMT (op);
-      if (is_gimple_assign (def)
+      gassign *def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (op));
+      if (def
 	  && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (def)))
 	return long_mul_op_fits_p (gimple_assign_rhs1 (def), narrow_prec,
 				   phi_seen);
-      if (gphi *phi = dyn_cast <gphi *> (def))
+      if (gphi *phi = dyn_cast <gphi *> (SSA_NAME_DEF_STMT (op)))
 	if (bitmap_set_bit (phi_seen, SSA_NAME_VERSION (op)))
 	  {
 	    for (unsigned i = 0; i < gimple_phi_num_args (phi); ++i)
@@ -6900,8 +6907,8 @@ long_mul_split_operand (gimple_seq *seq, location_t loc, tree op,
   unsigned int narrow_prec = TYPE_PRECISION (narrow_type);
   if (TREE_CODE (op) == SSA_NAME)
     {
-      gimple *def = SSA_NAME_DEF_STMT (op);
-      if (is_gimple_assign (def) && gimple_assign_rhs_code (def) == MULT_EXPR)
+      auto *def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (op));
+      if (def && gimple_assign_rhs_code (def) == MULT_EXPR)
 	{
 	  tree a_lo, a_hi, b_lo, b_hi;
 	  if (!long_mul_split_operand (seq, loc, gimple_assign_rhs1 (def),
@@ -6919,7 +6926,7 @@ long_mul_split_operand (gimple_seq *seq, location_t loc, tree op,
 	 live, and the target cannot expand it.  This has to come before the
 	 widening-cast case below, which would take such a value as it
 	 stands.  */
-      if (is_gimple_assign (def)
+      if (def
 	  && gimple_assign_rhs_code (def) == RSHIFT_EXPR
 	  && tree_fits_uhwi_p (gimple_assign_rhs2 (def))
 	  && tree_to_uhwi (gimple_assign_rhs2 (def)) == narrow_prec)
@@ -6932,8 +6939,7 @@ long_mul_split_operand (gimple_seq *seq, location_t loc, tree op,
 	  *hi = build_zero_cst (narrow_type);
 	  return true;
 	}
-      if (is_gimple_assign (def)
-	  && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (def)))
+      if (def && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (def)))
 	{
 	  tree src = gimple_assign_rhs1 (def);
 	  tree src_type = TREE_TYPE (src);
@@ -6990,24 +6996,25 @@ long_mul_high_half_uses (tree prod, unsigned int narrow_prec,
     {
       if (is_gimple_debug (use_stmt))
 	continue;
-      if (!is_gimple_assign (use_stmt))
+      auto a_use = dyn_cast<gassign *> (use_stmt);
+      if (!a_use)
 	return false;
-      tree_code code = gimple_assign_rhs_code (use_stmt);
+      tree_code code = gimple_assign_rhs_code (a_use);
       if (code == RSHIFT_EXPR
-	  && gimple_assign_rhs1 (use_stmt) == prod
-	  && tree_fits_uhwi_p (gimple_assign_rhs2 (use_stmt))
-	  && tree_to_uhwi (gimple_assign_rhs2 (use_stmt)) == narrow_prec)
-	high_uses->safe_push (use_stmt);
+	  && gimple_assign_rhs1 (a_use) == prod
+	  && tree_fits_uhwi_p (gimple_assign_rhs2 (a_use))
+	  && tree_to_uhwi (gimple_assign_rhs2 (a_use)) == narrow_prec)
+	high_uses->safe_push (a_use);
       else if (CONVERT_EXPR_CODE_P (code))
 	{
-	  tree t = TREE_TYPE (gimple_assign_lhs (use_stmt));
+	  tree t = TREE_TYPE (gimple_assign_lhs (a_use));
 	  if (!INTEGRAL_TYPE_P (t) || TYPE_PRECISION (t) > narrow_prec)
 	    return false;
 	}
       else if (code == BIT_AND_EXPR
-	       && TREE_CODE (gimple_assign_rhs2 (use_stmt)) == INTEGER_CST)
+	       && TREE_CODE (gimple_assign_rhs2 (a_use)) == INTEGER_CST)
 	{
-	  if (wi::min_precision (wi::to_wide (gimple_assign_rhs2 (use_stmt)),
+	  if (wi::min_precision (wi::to_wide (gimple_assign_rhs2 (a_use)),
 				 UNSIGNED) > narrow_prec)
 	    return false;
 	}
@@ -7036,10 +7043,11 @@ long_mul_only_low_half_used_p (tree prod, unsigned int narrow_prec)
 static bool
 unexpandable_long_mul_p (gimple *stmt, tree *narrow_type)
 {
-  if (!is_gimple_assign (stmt) || gimple_assign_rhs_code (stmt) != MULT_EXPR)
+  auto a_stmt = dyn_cast<gassign *> (stmt);
+  if (!a_stmt || gimple_assign_rhs_code (a_stmt) != MULT_EXPR)
     return false;
 
-  tree wide_type = TREE_TYPE (gimple_assign_lhs (stmt));
+  tree wide_type = TREE_TYPE (gimple_assign_lhs (a_stmt));
   scalar_int_mode wide_mode;
   if (!INTEGRAL_TYPE_P (wide_type)
       || !TYPE_UNSIGNED (wide_type)
@@ -7221,8 +7229,8 @@ extern bool gimple_long_mul_high_chain (tree, tree *, tree (*)(tree));
 static bool
 lower_long_mul_high_chain (gimple_stmt_iterator *gsi)
 {
-  gimple *trunc_stmt = gsi_stmt (*gsi);
-  if (!is_gimple_assign (trunc_stmt))
+  gassign *trunc_stmt = dyn_cast<gassign *> (gsi_stmt (*gsi));
+  if (!trunc_stmt)
     return false;
 
   tree narrow_lhs = gimple_assign_lhs (trunc_stmt);
@@ -7400,23 +7408,23 @@ math_opts_dom_walker::after_dom_children (basic_block bb)
       gimple *stmt = gsi_stmt (gsi);
       enum tree_code code;
 
-      if (is_gimple_assign (stmt))
+      if (auto assign = dyn_cast<gassign *> (stmt))
 	{
-	  code = gimple_assign_rhs_code (stmt);
+	  code = gimple_assign_rhs_code (assign);
 	  switch (code)
 	    {
 	    case MULT_EXPR:
 	      if (narrow_long_mul_low_half (&gsi))
 		break;
-	      if (!convert_mult_to_widen (stmt, &gsi)
-		  && !convert_expand_mult_copysign (stmt, &gsi)
-		  && convert_mult_to_fma (stmt,
-					  gimple_assign_rhs1 (stmt),
-					  gimple_assign_rhs2 (stmt),
+	      if (!convert_mult_to_widen (assign, &gsi)
+		  && !convert_expand_mult_copysign (assign, &gsi)
+		  && convert_mult_to_fma (assign,
+					  gimple_assign_rhs1 (assign),
+					  gimple_assign_rhs2 (assign),
 					  &fma_state))
 		{
 		  gsi_remove (&gsi, true);
-		  release_defs (stmt);
+		  release_defs (assign);
 		  continue;
 		}
 	      match_arith_overflow (&gsi, stmt, code, m_cfg_changed_p);
@@ -7433,14 +7441,14 @@ math_opts_dom_walker::after_dom_children (basic_block bb)
 						  as_a<gassign *> (stmt))
 		  && !convert_plusminus_to_widen (&gsi, stmt, code))
 		{
-		  match_arith_overflow (&gsi, stmt, code, m_cfg_changed_p);
-		  if (gsi_stmt (gsi) == stmt)
+		  match_arith_overflow (&gsi, assign, code, m_cfg_changed_p);
+		  if (gsi_stmt (gsi) == assign)
 		    match_uaddc_usubc (&gsi, stmt, code);
 		}
 	      break;
 
 	    case BIT_NOT_EXPR:
-	      if (match_arith_overflow (&gsi, stmt, code, m_cfg_changed_p))
+	      if (match_arith_overflow (&gsi, assign, code, m_cfg_changed_p))
 		continue;
 	      break;
 
@@ -7458,14 +7466,14 @@ math_opts_dom_walker::after_dom_children (basic_block bb)
 	      match_unsigned_saturation_trunc (&gsi, as_a<gassign *> (stmt));
 	      /* fall-through  */
 	    case BIT_XOR_EXPR:
-	      match_uaddc_usubc (&gsi, stmt, code);
+	      match_uaddc_usubc (&gsi, assign, code);
 	      break;
 
 	    case EQ_EXPR:
 	    case NE_EXPR:
 	    case LE_EXPR:
 	    case GT_EXPR:
-	      match_single_bit_test (&gsi, stmt);
+	      match_single_bit_test (&gsi, assign);
 	      break;
 
 	    case COND_EXPR:
@@ -7485,7 +7493,7 @@ math_opts_dom_walker::after_dom_children (basic_block bb)
 		 chain has no expansion strategy at the 2N width, lower
 		 the whole chain to a longhand high-part at narrow
 		 precision.  */
-	      if (gsi_stmt (gsi) == stmt
+	      if (gsi_stmt (gsi) == assign
 		  && lower_long_mul_high_chain (&gsi))
 		continue;
 	      break;

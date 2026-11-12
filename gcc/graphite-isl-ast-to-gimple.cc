@@ -1127,9 +1127,10 @@ should_copy_to_new_region (gimple *stmt, sese_info_p region)
     return false;
 
   tree lhs;
+  gassign *assign = dyn_cast<gassign *> (stmt);
   /* Do not copy induction variables.  */
-  if (is_gimple_assign (stmt)
-      && (lhs = gimple_assign_lhs (stmt))
+  if (assign
+      && (lhs = gimple_assign_lhs (assign))
       && TREE_CODE (lhs) == SSA_NAME
       && scev_analyzable_p (lhs, region->region)
       /* But to code-generate liveouts - liveout PHI generation is

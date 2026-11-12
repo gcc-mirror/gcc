@@ -583,10 +583,10 @@ adjust_imagpart_expr (vrange &res, const gimple *stmt)
 	}
       return;
     }
-  if (is_gimple_assign (def_stmt)
-      && gimple_assign_rhs_code (def_stmt) == COMPLEX_CST)
+  gassign *assign = dyn_cast<gassign *> (def_stmt);
+  if (assign && gimple_assign_rhs_code (assign) == COMPLEX_CST)
     {
-      tree cst = gimple_assign_rhs1 (def_stmt);
+      tree cst = gimple_assign_rhs1 (assign);
       if (TREE_CODE (cst) == COMPLEX_CST
 	  && TREE_CODE (TREE_TYPE (TREE_TYPE (cst))) == INTEGER_TYPE)
 	{
@@ -607,12 +607,11 @@ adjust_realpart_expr (vrange &res, const gimple *stmt)
   if (TREE_CODE (name) != SSA_NAME)
     return;
 
-  gimple *def_stmt = SSA_NAME_DEF_STMT (name);
-  if (!SSA_NAME_DEF_STMT (name))
+  auto *def_stmt = safe_dyn_cast<gassign *> (SSA_NAME_DEF_STMT (name));
+  if (!def_stmt)
     return;
 
-  if (is_gimple_assign (def_stmt)
-      && gimple_assign_rhs_code (def_stmt) == COMPLEX_CST)
+  if (gimple_assign_rhs_code (def_stmt) == COMPLEX_CST)
     {
       tree cst = gimple_assign_rhs1 (def_stmt);
       if (TREE_CODE (cst) == COMPLEX_CST

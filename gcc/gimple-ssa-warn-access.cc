@@ -4398,12 +4398,12 @@ pass_waccess::check_pointer_uses (gimple *stmt, tree ptr,
 	      continue;
 	    }
 
-	  if (is_gimple_assign (use_stmt))
+	  if (gassign *use_assign = dyn_cast<gassign *> (use_stmt))
 	    {
-	      tree lhs = gimple_assign_lhs (use_stmt);
+	      tree lhs = gimple_assign_lhs (use_assign);
 	      if (TREE_CODE (lhs) == SSA_NAME)
 		{
-		  tree_code rhs_code = gimple_assign_rhs_code (use_stmt);
+		  tree_code rhs_code = gimple_assign_rhs_code (use_assign);
 		  if (rhs_code == POINTER_PLUS_EXPR || rhs_code == SSA_NAME)
 		    pointers.safe_push (lhs);
 		}
@@ -4479,6 +4479,7 @@ pass_waccess::check_call (gcall *stmt)
 void
 pass_waccess::check_stmt (gimple *stmt)
 {
+  gassign *assign = dyn_cast<gassign *> (stmt);
   if (m_check_dangling_p
       && gimple_clobber_p (stmt, CLOBBER_STORAGE_END))
     {
@@ -4488,17 +4489,17 @@ pass_waccess::check_stmt (gimple *stmt)
       if (e->flags & EDGE_EH)
 	return;
 
-      tree var = gimple_assign_lhs (stmt);
+      tree var = gimple_assign_lhs (assign);
       m_clobbers.put (var, stmt);
       return;
     }
 
-  if (is_gimple_assign (stmt))
+  if (assign)
     {
       /* Clobbered unnamed temporaries such as compound literals can be
 	 revived.  Check for an assignment to one and remove it from
 	 M_CLOBBERS.  */
-      tree lhs = gimple_assign_lhs (stmt);
+      tree lhs = gimple_assign_lhs (assign);
       while (handled_component_p (lhs))
 	lhs = TREE_OPERAND (lhs, 0);
 
@@ -4655,12 +4656,13 @@ pass_waccess::check_dangling_stores (basic_block bb,
 	   use the escaped locals.  */
 	return false;
 
-      if (!is_gimple_assign (stmt) || gimple_clobber_p (stmt)
+      gassign *assign = dyn_cast<gassign *> (stmt);
+      if (!assign || gimple_clobber_p (stmt)
 	  || !gimple_store_p (stmt))
 	continue;
 
       access_ref lhs_ref;
-      tree lhs = gimple_assign_lhs (stmt);
+      tree lhs = gimple_assign_lhs (assign);
       if (!m_ptr_qry.get_ref (lhs, stmt, &lhs_ref, 0))
 	continue;
 
@@ -4776,9 +4778,9 @@ pass_waccess::check_dangling_uses ()
 	 from VAR) happens after the clobber.  If so, warn.  */
 
       gimple *def_stmt = SSA_NAME_DEF_STMT (var);
-      if (is_gimple_assign (def_stmt))
+      if (auto assign = dyn_cast<gassign *> (def_stmt))
 	{
-	  tree rhs = gimple_assign_rhs1 (def_stmt);
+	  tree rhs = gimple_assign_rhs1 (assign);
 	  if (TREE_CODE (rhs) == ADDR_EXPR)
 	    {
 	      if (!POINTER_TYPE_P (TREE_TYPE (var)))

@@ -906,11 +906,12 @@ ao_ref_init_from_ptr_and_range (ao_ref *ref, tree ptr,
   ref->ref = NULL_TREE;
   if (TREE_CODE (ptr) == SSA_NAME)
     {
-      gimple *stmt = SSA_NAME_DEF_STMT (ptr);
-      if (gimple_assign_single_p (stmt)
+      auto *stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (ptr));
+      if (stmt
+		      && gimple_assign_single_p (stmt)
 	  && gimple_assign_rhs_code (stmt) == ADDR_EXPR)
 	ptr = gimple_assign_rhs1 (stmt);
-      else if (is_gimple_assign (stmt)
+      else if (stmt
 	       && gimple_assign_rhs_code (stmt) == POINTER_PLUS_EXPR
 	       && ptrdiff_tree_p (gimple_assign_rhs2 (stmt), &t)
 	       && coeffs_in_range_p (t,
@@ -3061,18 +3062,18 @@ ref_maybe_used_by_call_p (gcall *call, ao_ref *ref, bool tbaa_p)
 bool
 ref_maybe_used_by_stmt_p (gimple *stmt, ao_ref *ref, bool tbaa_p)
 {
-  if (is_gimple_assign (stmt))
+  if (auto assign = dyn_cast<gassign *> (stmt))
     {
       tree rhs;
 
       /* All memory assign statements are single.  */
-      if (!gimple_assign_single_p (stmt))
+      if (!gimple_assign_single_p (assign))
 	return false;
 
-      rhs = gimple_assign_rhs1 (stmt);
+      rhs = gimple_assign_rhs1 (assign);
       if (is_gimple_reg (rhs)
 	  || is_gimple_min_invariant (rhs)
-	  || gimple_assign_rhs_code (stmt) == CONSTRUCTOR)
+	  || gimple_assign_rhs_code (assign) == CONSTRUCTOR)
 	return false;
 
       return refs_may_alias_p (rhs, ref, tbaa_p);

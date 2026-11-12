@@ -102,9 +102,10 @@ ssa_is_replaceable_p (gimple *stmt)
 
   /* An assignment with a register variable on the RHS is not
      replaceable.  */
-  if (is_gimple_assign (stmt)
-      && gimple_assign_rhs_code (stmt) == VAR_DECL
-      && DECL_HARD_REGISTER (gimple_assign_rhs1 (stmt)))
+  auto assign = dyn_cast<gassign *> (stmt);
+  if (assign
+      && gimple_assign_rhs_code (assign) == VAR_DECL
+      && DECL_HARD_REGISTER (gimple_assign_rhs1 (assign)))
     return false;
 
   /* Leave any stmt with volatile operands alone as well.  */
@@ -1407,16 +1408,19 @@ insert_backedge_copies (void)
 		     use in a (exit) condition with a NE compare,
 		     replacing a pre-IV-increment compare with a
 		     post-IV-increment one.  */
+		  auto assign_def = dyn_cast<gassign *> (def);
 		  if (idx >= 0
 		      && is_a <gcond *> (USE_STMT (uses[idx]))
 		      && (gimple_cond_code (USE_STMT (uses[idx])) == NE_EXPR
 			  || gimple_cond_code (USE_STMT (uses[idx])) == EQ_EXPR)
-		      && is_gimple_assign (def)
-		      && gimple_assign_rhs1 (def) == result
-		      && (gimple_assign_rhs_code (def) == PLUS_EXPR
-			  || gimple_assign_rhs_code (def) == MINUS_EXPR
-			  || gimple_assign_rhs_code (def) == POINTER_PLUS_EXPR)
-		      && TREE_CODE (gimple_assign_rhs2 (def)) == INTEGER_CST)
+		      && assign_def
+		      && gimple_assign_rhs1 (assign_def) == result
+		      && (gimple_assign_rhs_code (assign_def) == PLUS_EXPR
+			  || gimple_assign_rhs_code (assign_def) == MINUS_EXPR
+			  || (gimple_assign_rhs_code (assign_def)
+			      == POINTER_PLUS_EXPR))
+		      && TREE_CODE (gimple_assign_rhs2 (assign_def))
+			  == INTEGER_CST)
 		    {
 		      gcond *cond = as_a <gcond *> (USE_STMT (uses[idx]));
 		      tree *adj;
@@ -1428,9 +1432,9 @@ insert_backedge_copies (void)
 		      tree newval
 			= gimple_build (&gsi, true, GSI_SAME_STMT,
 					UNKNOWN_LOCATION,
-					gimple_assign_rhs_code (def),
+					gimple_assign_rhs_code (assign_def),
 					TREE_TYPE (*adj),
-					*adj, gimple_assign_rhs2 (def));
+					*adj, gimple_assign_rhs2 (assign_def));
 		      *adj = newval;
 		      SET_USE (uses[idx], arg);
 		      update_stmt (cond);

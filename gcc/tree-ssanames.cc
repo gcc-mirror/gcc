@@ -609,9 +609,8 @@ get_nonzero_bits (const_tree name)
 	    & get_nonzero_bits_1 (TREE_OPERAND (name, 1)));
   if (TREE_CODE (name) == SSA_NAME)
     {
-      gimple *g = SSA_NAME_DEF_STMT (name);
+      auto *g = safe_dyn_cast<gassign *> (SSA_NAME_DEF_STMT (name));
       if (g
-	  && is_gimple_assign (g)
 	  && gimple_assign_rhs_code (g) == BIT_AND_EXPR)
 	return (get_nonzero_bits_1 (name)
 		& get_nonzero_bits_1 (gimple_assign_rhs1 (g))
@@ -674,9 +673,8 @@ get_known_nonzero_bits (const_tree name)
 	    | get_known_nonzero_bits_1 (TREE_OPERAND (name, 1)));
   if (TREE_CODE (name) == SSA_NAME)
     {
-      gimple *g = SSA_NAME_DEF_STMT (name);
+      auto *g = safe_dyn_cast<gassign *> (SSA_NAME_DEF_STMT (name));
       if (g
-	  && is_gimple_assign (g)
 	  && gimple_assign_rhs_code (g) == BIT_IOR_EXPR)
 	return (get_known_nonzero_bits_1 (name)
 		| get_known_nonzero_bits_1 (gimple_assign_rhs1 (g))

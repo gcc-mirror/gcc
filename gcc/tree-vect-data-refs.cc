@@ -4899,9 +4899,9 @@ vect_check_gather_scatter (stmt_vec_info stmt_info, tree vectype,
       && integer_zerop (TREE_OPERAND (base, 1))
       && !expr_invariant_in_loop_p (loop, TREE_OPERAND (base, 0)))
     {
-      gimple *def_stmt = SSA_NAME_DEF_STMT (TREE_OPERAND (base, 0));
-      if (is_gimple_assign (def_stmt)
-	  && gimple_assign_rhs_code (def_stmt) == ADDR_EXPR)
+      auto *def_stmt
+	= dyn_cast<gassign *> (SSA_NAME_DEF_STMT (TREE_OPERAND (base, 0)));
+      if (def_stmt && gimple_assign_rhs_code (def_stmt) == ADDR_EXPR)
 	base = TREE_OPERAND (gimple_assign_rhs1 (def_stmt), 0);
     }
 
@@ -4978,12 +4978,11 @@ vect_check_gather_scatter (stmt_vec_info stmt_info, tree vectype,
 
       if (TREE_CODE (off) == SSA_NAME)
 	{
-	  gimple *def_stmt = SSA_NAME_DEF_STMT (off);
-
 	  if (expr_invariant_in_loop_p (loop, off))
 	    return false;
 
-	  if (gimple_code (def_stmt) != GIMPLE_ASSIGN)
+	  auto *def_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (off));
+	  if (!def_stmt)
 	    break;
 
 	  op0 = gimple_assign_rhs1 (def_stmt);
@@ -5293,10 +5292,11 @@ vect_find_stmt_data_reference (loop_p loop, gimple *stmt,
 	    {
 	      gimple *def = SSA_NAME_DEF_STMT (off);
 	      /* Look through widening conversion.  */
-	      if (is_gimple_assign (def)
-		  && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (def)))
+	      gassign *conv = dyn_cast<gassign *> (def);
+	      if (conv
+		  && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (conv)))
 		{
-		  tree rhs1 = gimple_assign_rhs1 (def);
+		  tree rhs1 = gimple_assign_rhs1 (conv);
 		  if (TREE_CODE (rhs1) == SSA_NAME
 		      && INTEGRAL_TYPE_P (TREE_TYPE (rhs1))
 		      && (TYPE_PRECISION (TREE_TYPE (off))

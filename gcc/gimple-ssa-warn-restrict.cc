@@ -400,9 +400,9 @@ builtin_memref::extend_offset_range (tree offset)
 	}
 
       /* Handle an anti-range the same as no range at all.  */
-      gimple *stmt = SSA_NAME_DEF_STMT (offset);
+      auto *stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (offset));
       tree type;
-      if (is_gimple_assign (stmt)
+      if (stmt
 	  && (type = TREE_TYPE (gimple_assign_rhs1 (stmt)))
 	  && INTEGRAL_TYPE_P (type)
 	  && TYPE_PRECISION (type) <= TYPE_PRECISION (TREE_TYPE (offset)))
@@ -443,14 +443,14 @@ builtin_memref::set_base_and_offset (tree expr)
 	  && gimple_assign_single_p (stmt)
 	  && gimple_assign_rhs_code (stmt) == ADDR_EXPR)
 	expr = gimple_assign_rhs1 (stmt);
-      else if (is_gimple_assign (stmt))
+      else if (auto assign = dyn_cast<gassign *> (stmt))
 	{
-	  tree_code code = gimple_assign_rhs_code (stmt);
+	  tree_code code = gimple_assign_rhs_code (assign);
 	  if (CONVERT_EXPR_CODE_P (code))
 	    {
-	      tree rhs = gimple_assign_rhs1 (stmt);
+	      tree rhs = gimple_assign_rhs1 (assign);
 	      if (POINTER_TYPE_P (TREE_TYPE (rhs)))
-		expr = gimple_assign_rhs1 (stmt);
+		expr = gimple_assign_rhs1 (assign);
 	      else
 		{
 		  base = expr;
@@ -459,8 +459,8 @@ builtin_memref::set_base_and_offset (tree expr)
 	    }
 	  else if (code == POINTER_PLUS_EXPR)
 	    {
-	      expr = gimple_assign_rhs1 (stmt);
-	      offset = gimple_assign_rhs2 (stmt);
+	      expr = gimple_assign_rhs1 (assign);
+	      offset = gimple_assign_rhs2 (assign);
 	    }
 	  else
 	    {

@@ -166,8 +166,8 @@ edge_info::derive_equivalences (tree name, tree value, int recursion_limit)
 
   /* We can walk up the use-def chains to potentially find more
      equivalences.  */
-  gimple *def_stmt = SSA_NAME_DEF_STMT (name);
-  if (is_gimple_assign (def_stmt))
+  auto *def_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (name));
+  if (def_stmt)
     {
       enum tree_code code = gimple_assign_rhs_code (def_stmt);
       switch (code)
@@ -1233,8 +1233,8 @@ maybe_set_nonzero_bits (edge e, tree var)
       || !integer_zerop (gimple_cond_rhs (cond)))
     return;
 
-  gimple *stmt = SSA_NAME_DEF_STMT (gimple_cond_lhs (cond));
-  if (!is_gimple_assign (stmt)
+  auto stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (gimple_cond_lhs (cond)));
+  if (!stmt
       || gimple_assign_rhs_code (stmt) != BIT_AND_EXPR
       || TREE_CODE (gimple_assign_rhs2 (stmt)) != INTEGER_CST)
     return;
@@ -1674,16 +1674,16 @@ dom_opt_dom_walker::const_or_copy_of_stmt (gimple *stmt)
   /* We could remove this gate, but we'd end up with tons of useless
      replacements (casts, copies, etc).  Best to keep it to binops, which is
      what the original code did.  */
-  if (!is_gimple_assign (stmt)
-      || gimple_assign_rhs_class (stmt) != GIMPLE_BINARY_RHS)
+  auto assign = dyn_cast<gassign *> (stmt);
+  if (!assign || gimple_assign_rhs_class (assign) != GIMPLE_BINARY_RHS)
     return NULL_TREE;
 
-  tree lhs = gimple_assign_lhs (stmt);
-  tree rhs1 = gimple_assign_rhs1 (stmt);
-  tree rhs2 = gimple_assign_rhs2 (stmt);
-  if (m_ranger->relation ().query (stmt, lhs, rhs1) == VREL_EQ)
+  tree lhs = gimple_assign_lhs (assign);
+  tree rhs1 = gimple_assign_rhs1 (assign);
+  tree rhs2 = gimple_assign_rhs2 (assign);
+  if (m_ranger->relation ().query (assign, lhs, rhs1) == VREL_EQ)
     return rhs1;
-  if (m_ranger->relation ().query (stmt, lhs, rhs2) == VREL_EQ)
+  if (m_ranger->relation ().query (assign, lhs, rhs2) == VREL_EQ)
     return rhs2;
 
   return NULL_TREE;
@@ -1731,9 +1731,9 @@ dom_opt_dom_walker::eliminate_redundant_computations (gimple_stmt_iterator *gsi)
   opt_stats.num_exprs_considered++;
 
   /* Get the type of the expression we are trying to optimize.  */
-  if (is_gimple_assign (stmt))
+  if (auto assign = dyn_cast<gassign *> (stmt))
     {
-      expr_type = TREE_TYPE (gimple_assign_lhs (stmt));
+      expr_type = TREE_TYPE (gimple_assign_lhs (assign));
       assigns_var_p = true;
     }
   else if (gimple_code (stmt) == GIMPLE_COND)
@@ -2204,13 +2204,14 @@ dom_opt_dom_walker::optimize_stmt (basic_block bb, gimple_stmt_iterator *si,
       stmt = gsi_stmt (*si);
 
       /* Perform simple redundant store elimination.  */
+      auto assign = dyn_cast<gassign *> (stmt);
       if (gimple_assign_single_p (stmt)
-	  && TREE_CODE (gimple_assign_lhs (stmt)) != SSA_NAME
-	  && (TREE_CODE (gimple_assign_lhs (stmt)) != VAR_DECL
-	      || !DECL_HARD_REGISTER (gimple_assign_lhs (stmt))))
+	  && TREE_CODE (gimple_assign_lhs (assign)) != SSA_NAME
+	  && (TREE_CODE (gimple_assign_lhs (assign)) != VAR_DECL
+	      || !DECL_HARD_REGISTER (gimple_assign_lhs (assign))))
 	{
-	  tree lhs = gimple_assign_lhs (stmt);
-	  tree rhs = gimple_assign_rhs1 (stmt);
+	  tree lhs = gimple_assign_lhs (assign);
+	  tree rhs = gimple_assign_rhs1 (assign);
 	  tree cached_lhs;
 	  gassign *new_stmt;
 	  rhs = dom_valueize (rhs);
@@ -2255,8 +2256,8 @@ dom_opt_dom_walker::optimize_stmt (basic_block bb, gimple_stmt_iterator *si,
     }
 
   /* Record any additional equivalences created by this statement.  */
-  if (is_gimple_assign (stmt))
-    record_equivalences_from_stmt (stmt, may_optimize_p);
+  if (auto assign = dyn_cast<gassign *> (stmt))
+    record_equivalences_from_stmt (assign, may_optimize_p);
 
   /* If STMT is a COND_EXPR or SWITCH_EXPR and it was modified, then we may
      know where it goes.  */

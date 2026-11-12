@@ -483,8 +483,8 @@ get_stridx (tree exp, gimple *stmt,
       /* Follow a chain of at most 5 assignments.  */
       for (int i = 0; i < 5; i++)
 	{
-	  gimple *def_stmt = SSA_NAME_DEF_STMT (e);
-	  if (!is_gimple_assign (def_stmt))
+	  auto *def_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (e));
+	  if (!def_stmt)
 	    return last_idx;
 
 	  tree_code rhs_code = gimple_assign_rhs_code (def_stmt);
@@ -1680,8 +1680,8 @@ find_equal_ptrs (tree ptr, int idx)
     return;
   while (1)
     {
-      gimple *stmt = SSA_NAME_DEF_STMT (ptr);
-      if (!is_gimple_assign (stmt))
+      auto *stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (ptr));
+      if (!stmt)
 	return;
       ptr = gimple_assign_rhs1 (stmt);
       switch (gimple_assign_rhs_code (stmt))
@@ -1828,17 +1828,17 @@ strlen_pass::adjust_last_stmt (strinfo *si, gimple *stmt, bool is_strcat)
   if (!is_strcat && !zero_length_string_p (si))
     return;
 
-  if (is_gimple_assign (last.stmt))
+  if (auto assign = dyn_cast<gassign *> (last.stmt))
     {
       gimple_stmt_iterator gsi;
 
-      if (!integer_zerop (gimple_assign_rhs1 (last.stmt)))
+      if (!integer_zerop (gimple_assign_rhs1 (assign)))
 	return;
-      if (stmt_could_throw_p (cfun, last.stmt))
+      if (stmt_could_throw_p (cfun, assign))
 	return;
-      gsi = gsi_for_stmt (last.stmt);
-      unlink_stmt_vdef (last.stmt);
-      release_defs (last.stmt);
+      gsi = gsi_for_stmt (assign);
+      unlink_stmt_vdef (assign);
+      release_defs (assign);
       gsi_remove (&gsi, true);
       return;
     }
@@ -1879,8 +1879,8 @@ strlen_pass::adjust_last_stmt (strinfo *si, gimple *stmt, bool is_strcat)
     }
   else if (TREE_CODE (len) == SSA_NAME)
     {
-      gimple *def_stmt = SSA_NAME_DEF_STMT (len);
-      if (!is_gimple_assign (def_stmt)
+      auto *def_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (len));
+      if (!def_stmt
 	  || gimple_assign_rhs_code (def_stmt) != PLUS_EXPR
 	  || gimple_assign_rhs1 (def_stmt) != last.len
 	  || !integer_onep (gimple_assign_rhs2 (def_stmt)))
@@ -1963,9 +1963,8 @@ maybe_set_strlen_range (tree lhs, tree src, tree bound)
 
   if (TREE_CODE (src) == SSA_NAME)
     {
-      gimple *def = SSA_NAME_DEF_STMT (src);
-      if (is_gimple_assign (def)
-	  && gimple_assign_rhs_code (def) == ADDR_EXPR)
+      auto *def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (src));
+      if (def && gimple_assign_rhs_code (def) == ADDR_EXPR)
 	src = gimple_assign_rhs1 (def);
     }
 
@@ -2045,8 +2044,8 @@ strlen_pass::maybe_warn_overflow (gimple *stmt, bool call_lhs, tree len,
   /* The destination expression involved in the store or call STMT.  */
   tree dest = NULL_TREE;
 
-  if (is_gimple_assign (stmt))
-    dest = gimple_assign_lhs (stmt);
+  if (auto assign = dyn_cast<gassign *> (stmt))
+    dest = gimple_assign_lhs (assign);
   else if (is_gimple_call (stmt))
     {
       if (call_lhs)
@@ -2813,14 +2812,14 @@ is_strlen_related_p (tree src, tree len)
   if (TREE_CODE (src) == SSA_NAME)
     {
       gimple *srcdef = SSA_NAME_DEF_STMT (src);
-      if (is_gimple_assign (srcdef))
+      if (auto assign = dyn_cast<gassign *> (srcdef))
 	{
 	  /* Handle bitwise AND used in conversions from wider size_t
 	     to narrower unsigned types.  */
-	  tree_code code = gimple_assign_rhs_code (srcdef);
+	  tree_code code = gimple_assign_rhs_code (assign);
 	  if (code == BIT_AND_EXPR
 	      || code == NOP_EXPR)
-	    return is_strlen_related_p (gimple_assign_rhs1 (srcdef), len);
+	    return is_strlen_related_p (gimple_assign_rhs1 (assign), len);
 
 	  return false;
 	}
@@ -2857,11 +2856,12 @@ is_strlen_related_p (tree src, tree len)
       return is_strlen_related_p (src, arg);
     }
 
-  if (!is_gimple_assign (lendef))
+  auto lenassign = dyn_cast<gassign *> (lendef);
+  if (!lenassign)
     return false;
 
-  tree_code code = gimple_assign_rhs_code (lendef);
-  tree rhs1 = gimple_assign_rhs1 (lendef);
+  tree_code code = gimple_assign_rhs_code (lenassign);
+  tree rhs1 = gimple_assign_rhs1 (lenassign);
   tree rhstype = TREE_TYPE (rhs1);
 
   if ((POINTER_TYPE_P (rhstype) && code == POINTER_PLUS_EXPR)
@@ -3000,9 +3000,9 @@ maybe_diag_stxncpy_trunc (gimple_stmt_iterator gsi, tree src, tree cnt,
 	}
     }
 
-  if (next_stmt && is_gimple_assign (next_stmt))
+  if (auto assign = safe_dyn_cast<gassign *> (next_stmt))
     {
-      tree lhs = gimple_assign_lhs (next_stmt);
+      tree lhs = gimple_assign_lhs (assign);
       tree_code code = TREE_CODE (lhs);
       if (code == ARRAY_REF || code == MEM_REF)
 	lhs = TREE_OPERAND (lhs, 0);
@@ -5015,10 +5015,10 @@ strlen_pass::handle_store (bool *zero_write)
      call.  STORETYPE is the type of the store (determined from either
      the RHS of the assignment statement or the LHS of a function call.  */
   tree lhs, rhs, storetype;
-  if (is_gimple_assign (stmt))
+  if (auto a_stmt = dyn_cast<gassign *> (stmt))
     {
-      lhs = gimple_assign_lhs (stmt);
-      rhs = gimple_assign_rhs1 (stmt);
+      lhs = gimple_assign_lhs (a_stmt);
+      rhs = gimple_assign_rhs1 (a_stmt);
       storetype = TREE_TYPE (rhs);
     }
   else if (is_gimple_call (stmt))
@@ -5405,18 +5405,18 @@ fold_strstr_to_strncmp (tree rhs1, tree rhs2, gimple *stmt)
 	      gsi_insert_before (&gsi, strncmp_call, GSI_SAME_STMT);
 	      tree zero = build_zero_cst (TREE_TYPE (strncmp_lhs));
 
-	      if (is_gimple_assign (stmt))
+	      if (auto assign = dyn_cast<gassign *> (stmt))
 		{
-		  if (gimple_assign_rhs_code (stmt) == COND_EXPR)
+		  if (gimple_assign_rhs_code (assign) == COND_EXPR)
 		    {
-		      tree cond = gimple_assign_rhs1 (stmt);
+		      tree cond = gimple_assign_rhs1 (assign);
 		      TREE_OPERAND (cond, 0) = strncmp_lhs;
 		      TREE_OPERAND (cond, 1) = zero;
 		    }
 		  else
 		    {
-		      gimple_assign_set_rhs1 (stmt, strncmp_lhs);
-		      gimple_assign_set_rhs2 (stmt, zero);
+		      gimple_assign_set_rhs1 (assign, strncmp_lhs);
+		      gimple_assign_set_rhs2 (assign, zero);
 		    }
 		}
 	      else
@@ -5780,6 +5780,7 @@ strlen_pass::check_and_optimize_stmt (bool *cleanup_eh)
      is only zeros.  */
   bool zero_write = false;
 
+  auto assign = dyn_cast<gassign *> (stmt);
   if (is_gimple_call (stmt))
     {
       if (!check_and_optimize_call (&zero_write))
@@ -5787,29 +5788,29 @@ strlen_pass::check_and_optimize_stmt (bool *cleanup_eh)
     }
   else if (!flag_optimize_strlen || !strlen_optimize)
     return true;
-  else if (is_gimple_assign (stmt) && !gimple_clobber_p (stmt))
+  else if (assign && !gimple_clobber_p (assign))
     {
       /* Handle non-clobbering assignment.  */
-      tree lhs = gimple_assign_lhs (stmt);
+      tree lhs = gimple_assign_lhs (assign);
       tree lhs_type = TREE_TYPE (lhs);
 
       if (TREE_CODE (lhs) == SSA_NAME && POINTER_TYPE_P (lhs_type))
 	{
-	  if (gimple_assign_single_p (stmt)
-	      || (gimple_assign_cast_p (stmt)
-		  && POINTER_TYPE_P (TREE_TYPE (gimple_assign_rhs1 (stmt)))))
+	  if (gimple_assign_single_p (assign)
+	      || (gimple_assign_cast_p (assign)
+		  && POINTER_TYPE_P (TREE_TYPE (gimple_assign_rhs1 (assign)))))
 	    {
-	      int idx = get_stridx (gimple_assign_rhs1 (stmt), stmt);
+	      int idx = get_stridx (gimple_assign_rhs1 (assign), assign);
 	      ssa_ver_to_stridx[SSA_NAME_VERSION (lhs)] = idx;
 	    }
-	  else if (gimple_assign_rhs_code (stmt) == POINTER_PLUS_EXPR)
+	  else if (gimple_assign_rhs_code (assign) == POINTER_PLUS_EXPR)
 	    handle_pointer_plus ();
 	}
       else if (TREE_CODE (lhs) == SSA_NAME && INTEGRAL_TYPE_P (lhs_type))
 	/* Handle assignment to a character.  */
 	handle_integral_assign (cleanup_eh);
       else if (TREE_CODE (lhs) != SSA_NAME && !TREE_SIDE_EFFECTS (lhs))
-	if (!handle_assign (lhs, gimple_assign_rhs1 (stmt), &zero_write))
+	if (!handle_assign (lhs, gimple_assign_rhs1 (assign), &zero_write))
 	  return false;
     }
   else if (gcond *cond = dyn_cast<gcond *> (stmt))

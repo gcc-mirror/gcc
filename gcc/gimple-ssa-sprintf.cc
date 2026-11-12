@@ -1412,8 +1412,7 @@ format_integer (const directive &dir, tree arg, pointer_query &ptr_qry)
 	     argument to int.  Try to determine the type of the actual
 	     argument before promotion and narrow down its range that
 	     way.  */
-	  gimple *def = SSA_NAME_DEF_STMT (arg);
-	  if (is_gimple_assign (def))
+	  if (auto *def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (arg)))
 	    {
 	      tree_code code = gimple_assign_rhs_code (def);
 	      if (code == INTEGER_CST)
@@ -2383,22 +2382,22 @@ get_origin_and_offset_r (tree x, HOST_WIDE_INT *fldoff, HOST_WIDE_INT *fldsize,
     case SSA_NAME:
       {
 	gimple *def = SSA_NAME_DEF_STMT (x);
-	if (is_gimple_assign (def))
+	if (auto assign = dyn_cast<gassign *> (def))
 	  {
-	    tree_code code = gimple_assign_rhs_code (def);
+	    tree_code code = gimple_assign_rhs_code (assign);
 	    if (code == ADDR_EXPR)
 	      {
-		x = gimple_assign_rhs1 (def);
+		x = gimple_assign_rhs1 (assign);
 		return get_origin_and_offset_r (x, fldoff, fldsize, off);
 	      }
 
 	    if (code == POINTER_PLUS_EXPR)
 	      {
-		tree offset = gimple_assign_rhs2 (def);
+		tree offset = gimple_assign_rhs2 (assign);
 		if (off && tree_fits_uhwi_p (offset))
 		  *off = tree_to_uhwi (offset);
 
-		x = gimple_assign_rhs1 (def);
+		x = gimple_assign_rhs1 (assign);
 		x = get_origin_and_offset_r (x, fldoff, fldsize, off);
 		if (off && !tree_fits_uhwi_p (offset))
 		  *off = HOST_WIDE_INT_MAX;
@@ -2411,7 +2410,7 @@ get_origin_and_offset_r (tree x, HOST_WIDE_INT *fldoff, HOST_WIDE_INT *fldsize,
 	      }
 	    else if (code == VAR_DECL)
 	      {
-		x = gimple_assign_rhs1 (def);
+		x = gimple_assign_rhs1 (assign);
 		return get_origin_and_offset_r (x, fldoff, fldsize, off);
 	      }
 	  }

@@ -1211,24 +1211,25 @@ scev_dfs::follow_ssa_edge_expr (gimple *at_stmt, tree expr,
       /* At this level of abstraction, the program is just a set
 	 of GIMPLE_ASSIGNs and PHI_NODEs.  In principle there is no
 	 other def to be handled.  */
-      if (!is_gimple_assign (def))
+      gassign *assign = dyn_cast<gassign *> (def);
+      if (!assign)
 	return t_false;
 
-      code = gimple_assign_rhs_code (def);
+      code = gimple_assign_rhs_code (assign);
       switch (get_gimple_rhs_class (code))
 	{
 	case GIMPLE_BINARY_RHS:
-	  rhs0 = gimple_assign_rhs1 (def);
-	  rhs1 = gimple_assign_rhs2 (def);
+	  rhs0 = gimple_assign_rhs1 (assign);
+	  rhs1 = gimple_assign_rhs2 (assign);
 	  break;
 	case GIMPLE_UNARY_RHS:
 	case GIMPLE_SINGLE_RHS:
-	  rhs0 = gimple_assign_rhs1 (def);
+	  rhs0 = gimple_assign_rhs1 (assign);
 	  break;
 	default:
 	  return t_false;
 	}
-      type = TREE_TYPE (gimple_assign_lhs (def));
+      type = TREE_TYPE (gimple_assign_lhs (assign));
       at_stmt = def;
     }
   else
@@ -3931,9 +3932,8 @@ analyze_and_compute_bitop_with_inv_effect (class loop* loop, tree phidef,
     phidef = op0 & op1
     if op0 is an invariant, it could change to
     phidef = op0 & inv.  */
-  gimple *def;
-  def = SSA_NAME_DEF_STMT (phidef);
-  if (!(is_gimple_assign (def)
+  auto def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (phidef));
+  if (!(def
       && ((code = gimple_assign_rhs_code (def)), true)
       && (code == BIT_AND_EXPR || code == BIT_IOR_EXPR
 	  || code == BIT_XOR_EXPR)))

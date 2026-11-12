@@ -234,9 +234,9 @@ omp_sese_split_blocks (bb_stmt_map_t *map)
 		       && !gimple_call_internal_p (stmt)
 		       && !omp_sese_active_worker_call (as_a <gcall *> (stmt))))
 	    worklist.safe_push (stmt);
-	  else if (is_gimple_assign (stmt))
+	  else if (gassign *a_stmt = dyn_cast<gassign *> (stmt))
 	    {
-	      tree lhs = gimple_assign_lhs (stmt);
+	      tree lhs = gimple_assign_lhs (a_stmt);
 
 	      /* Force assignments to components/fields/elements of local
 		 aggregates into fully-partitioned (redundant) mode.  This

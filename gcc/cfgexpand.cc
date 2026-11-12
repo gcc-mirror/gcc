@@ -5753,8 +5753,8 @@ expand_debug_expr (tree exp)
 	      }
 	    if (t == NULL_TREE)
 	      {
-		if (is_gimple_assign (g))
-		  t = gimple_assign_rhs_to_tree (g);
+		if (gassign *ga = dyn_cast<gassign *> (g))
+		  t = gimple_assign_rhs_to_tree (ga);
 		else
 		  /* expand_debug_expr doesn't handle CALL_EXPR right now.  */
 		  return NULL;
@@ -6330,9 +6330,10 @@ expand_gimple_basic_block (basic_block bb, rtx_insn *asan_epilog_seq)
 
 	  /* Look for SSA names that have their last use here (TERed
 	     names always have only one real use).  */
+	  gassign *as_def;
 	  FOR_EACH_SSA_TREE_OPERAND (op, stmt, iter, SSA_OP_USE)
 	    if ((def = get_gimple_for_ssa_name (op))
-		&& is_gimple_assign (def))
+		&& (as_def = dyn_cast<gassign *> (def)))
 	      {
 		imm_use_iterator imm_iter;
 		use_operand_p use_p;
@@ -6355,7 +6356,7 @@ expand_gimple_basic_block (basic_block bb, rtx_insn *asan_epilog_seq)
 		       replace all uses of OP in debug insns with that
 		       temporary.  */
 		    gimple *debugstmt;
-		    tree value = gimple_assign_rhs_to_tree (def);
+		    tree value = gimple_assign_rhs_to_tree (as_def);
 		    tree vexpr = build_debug_expr_decl (TREE_TYPE (value));
 		    rtx val;
 		    machine_mode mode;

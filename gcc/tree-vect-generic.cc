@@ -1453,8 +1453,8 @@ optimize_vector_constructor (gimple_stmt_iterator *gsi)
 	  all_same = false;
 	for (j = 0; j < nelts + 1; j++)
 	  {
-	    g = SSA_NAME_DEF_STMT (this_base);
-	    if (is_gimple_assign (g)
+	    auto g = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (this_base));
+	    if (g
 		&& gimple_assign_rhs_code (g) == PLUS_EXPR
 		&& TREE_CODE (gimple_assign_rhs2 (g)) == INTEGER_CST
 		&& TREE_CODE (gimple_assign_rhs1 (g)) == SSA_NAME
@@ -1582,8 +1582,8 @@ vector_element (gimple_stmt_iterator *gsi, tree vect, tree idx, tree *ptmpvec)
          simplification by looking through intermediate vector results.  */
       if (TREE_CODE (vect) == SSA_NAME)
 	{
-	  gimple *def_stmt = SSA_NAME_DEF_STMT (vect);
-	  if (is_gimple_assign (def_stmt)
+	  auto *def_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (vect));
+	  if (def_stmt
 	      && (gimple_assign_rhs_code (def_stmt) == VECTOR_CST
 		  || gimple_assign_rhs_code (def_stmt) == CONSTRUCTOR))
 	    vect = gimple_assign_rhs1 (def_stmt);
@@ -1675,9 +1675,8 @@ lower_vec_perm (gimple_stmt_iterator *gsi)
 
   if (TREE_CODE (mask) == SSA_NAME)
     {
-      gimple *def_stmt = SSA_NAME_DEF_STMT (mask);
-      if (is_gimple_assign (def_stmt)
-	  && gimple_assign_rhs_code (def_stmt) == VECTOR_CST)
+      auto *def_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (mask));
+      if (def_stmt && gimple_assign_rhs_code (def_stmt) == VECTOR_CST)
 	mask = gimple_assign_rhs1 (def_stmt);
     }
 

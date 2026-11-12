@@ -2528,16 +2528,17 @@ expr_expected_value_1 (tree type, tree op0, enum tree_code code,
 	  res->probability = *probability;
 	  return val;
 	}
-      if (is_gimple_assign (def))
+      if (auto a_def = dyn_cast<gassign *> (def))
 	{
-	  if (gimple_assign_lhs (def) != op0)
+	  if (gimple_assign_lhs (a_def) != op0)
 	    return NULL;
 
-	  tree val = expr_expected_value_1 (TREE_TYPE (gimple_assign_lhs (def)),
-					    gimple_assign_rhs1 (def),
-					    gimple_assign_rhs_code (def),
-					    gimple_assign_rhs2 (def),
-					    predictor, probability);
+	  tree val
+	    = expr_expected_value_1 (TREE_TYPE (gimple_assign_lhs (a_def)),
+				     gimple_assign_rhs1 (a_def),
+				     gimple_assign_rhs_code (a_def),
+				     gimple_assign_rhs2 (a_def),
+				     predictor, probability);
 	  if (val)
 	    {
 	      res = ssa_expected_value->get (SSA_NAME_VERSION (op0));
@@ -3075,11 +3076,12 @@ zero_one_minusone (gphi *phi, int limit)
 	    ret |= r;
 	    continue;
 	  }
-      if (!is_gimple_assign (g))
+      gassign *assign = dyn_cast<gassign *> (g);
+      if (!assign)
 	return 0;
-      if (gimple_assign_cast_p (g))
+      if (gimple_assign_cast_p (assign))
 	{
-	  tree rhs1 = gimple_assign_rhs1 (g);
+	  tree rhs1 = gimple_assign_rhs1 (assign);
 	  if (TREE_CODE (rhs1) != SSA_NAME
 	      || !INTEGRAL_TYPE_P (TREE_TYPE (rhs1))
 	      || TYPE_PRECISION (TREE_TYPE (rhs1)) != 1

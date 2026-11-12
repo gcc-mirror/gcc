@@ -1917,13 +1917,14 @@ decompose_param_expr (struct ipa_func_body_info *fbi,
 	  continue;
 	}
 
-      if (!is_gimple_assign (stmt = SSA_NAME_DEF_STMT (expr)))
+      gassign *a_stmt = dyn_cast<gassign *> (stmt = SSA_NAME_DEF_STMT (expr));
+      if (!a_stmt)
 	break;
 
-      switch (gimple_assign_rhs_class (stmt))
+      switch (gimple_assign_rhs_class (a_stmt))
 	{
 	case GIMPLE_SINGLE_RHS:
-	  expr = gimple_assign_rhs1 (stmt);
+	  expr = gimple_assign_rhs1 (a_stmt);
 	  continue;
 
 	case GIMPLE_UNARY_RHS:
@@ -1948,8 +1949,8 @@ decompose_param_expr (struct ipa_func_body_info *fbi,
 
       if (param_ops_p)
 	{
-	  eval_op.code = gimple_assign_rhs_code (stmt);
-	  eval_op.type = TREE_TYPE (gimple_assign_lhs (stmt));
+	  eval_op.code = gimple_assign_rhs_code (a_stmt);
+	  eval_op.type = TREE_TYPE (gimple_assign_lhs (a_stmt));
 	  eval_op.val[0] = NULL_TREE;
 	  eval_op.val[1] = NULL_TREE;
 	}
@@ -3040,8 +3041,8 @@ find_foldable_builtin_expect (basic_block bb)
 
           while (TREE_CODE (arg) == SSA_NAME)
             {
-	      gimple *stmt_tmp = SSA_NAME_DEF_STMT (arg);
-              if (!is_gimple_assign (stmt_tmp))
+	      auto *stmt_tmp = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (arg));
+	      if (!stmt_tmp)
                 break;
               switch (gimple_assign_rhs_code (stmt_tmp))
                 {
@@ -3844,9 +3845,8 @@ analyze_function_body (struct cgraph_node *node, bool early)
 	      for (gsi = gsi_start_bb (body[i]); !gsi_end_p (gsi);
 		   gsi_next (&gsi))
 		{
-		  gimple *stmt = gsi_stmt (gsi);
-
-		  if (!is_gimple_assign (stmt))
+		  auto *stmt = dyn_cast<gassign *> (gsi_stmt (gsi));
+		  if (!stmt)
 		    continue;
 
 		  tree def = gimple_assign_lhs (stmt);

@@ -1166,11 +1166,11 @@ struct type_change_info
 static bool
 noncall_stmt_may_be_vtbl_ptr_store (gimple *stmt)
 {
-  if (is_gimple_assign (stmt))
+  if (gassign *a_stmt = dyn_cast<gassign *> (stmt))
     {
-      tree lhs = gimple_assign_lhs (stmt);
+      tree lhs = gimple_assign_lhs (a_stmt);
 
-      if (gimple_clobber_p (stmt))
+      if (gimple_clobber_p (a_stmt))
 	return false;
       if (!AGGREGATE_TYPE_P (TREE_TYPE (lhs)))
 	{

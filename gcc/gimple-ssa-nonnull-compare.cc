@@ -65,13 +65,13 @@ do_warn_nonnull_compare (function *fun, tree arg)
 	  default:
 	    break;
 	  }
-      else if (is_gimple_assign (stmt))
-	switch (gimple_assign_rhs_code (stmt))
+      else if (auto assign = dyn_cast<gassign *> (stmt))
+	switch (gimple_assign_rhs_code (assign))
 	  {
 	  case EQ_EXPR:
 	  case NE_EXPR:
-	    if (gimple_assign_rhs1 (stmt) == d)
-	      op = gimple_assign_rhs2 (stmt);
+	    if (gimple_assign_rhs1 (assign) == d)
+	      op = gimple_assign_rhs2 (assign);
 	    break;
 	  default:
 	    break;

@@ -181,9 +181,10 @@ optimize_pow_to_exp (tree arg0, tree arg1)
   enum tree_code code = ERROR_MARK;
   if (!phi)
     {
-      if (!is_gimple_assign (def))
+      gassign *assign = dyn_cast<gassign *> (def);
+      if (!assign)
 	return true;
-      code = gimple_assign_rhs_code (def);
+      code = gimple_assign_rhs_code (assign);
       switch (code)
 	{
 	case PLUS_EXPR:
@@ -192,13 +193,13 @@ optimize_pow_to_exp (tree arg0, tree arg1)
 	default:
 	  return true;
 	}
-      if (TREE_CODE (gimple_assign_rhs1 (def)) != SSA_NAME
-	  || TREE_CODE (gimple_assign_rhs2 (def)) != REAL_CST)
+      if (TREE_CODE (gimple_assign_rhs1 (assign)) != SSA_NAME
+	  || TREE_CODE (gimple_assign_rhs2 (assign)) != REAL_CST)
 	return true;
 
-      cst1 = gimple_assign_rhs2 (def);
+      cst1 = gimple_assign_rhs2 (assign);
 
-      phi = dyn_cast <gphi *> (SSA_NAME_DEF_STMT (gimple_assign_rhs1 (def)));
+      phi = dyn_cast <gphi *> (SSA_NAME_DEF_STMT (gimple_assign_rhs1 (assign)));
       if (!phi)
 	return true;
     }

@@ -800,21 +800,22 @@ maybe_trim_memstar_call (ao_ref *ref, sbitmap live, gimple *stmt)
 static void
 maybe_trim_partially_dead_store (ao_ref *ref, sbitmap live, gimple *stmt)
 {
-  if (is_gimple_assign (stmt)
-      && TREE_CODE (gimple_assign_lhs (stmt)) != TARGET_MEM_REF)
+  auto assign = dyn_cast<gassign *> (stmt);
+  if (assign && TREE_CODE (gimple_assign_lhs (assign)) != TARGET_MEM_REF)
     {
-      switch (gimple_assign_rhs_code (stmt))
+      switch (gimple_assign_rhs_code (assign))
 	{
 	case CONSTRUCTOR:
-	  maybe_trim_constructor_store (ref, live, stmt, false);
+	  maybe_trim_constructor_store (ref, live, assign, false);
 	  break;
 	case COMPLEX_CST:
-	  maybe_trim_complex_store (ref, live, stmt);
+	  maybe_trim_complex_store (ref, live, assign);
 	  break;
 	case INTEGER_CST:
-	  if (integer_zerop (gimple_assign_rhs1 (stmt))
-	      && type_has_mode_precision_p (TREE_TYPE (gimple_assign_lhs (stmt))))
-	    maybe_trim_constructor_store (ref, live, stmt, true);
+	  if (integer_zerop (gimple_assign_rhs1 (assign))
+	      && type_has_mode_precision_p (TREE_TYPE
+					   (gimple_assign_lhs (assign))))
+	    maybe_trim_constructor_store (ref, live, assign, true);
 	  break;
 	default:
 	  break;
@@ -881,10 +882,10 @@ dse_optimize_redundant_stores (gimple *stmt)
   /* TBAA state of STMT, if it is a call it is effectively alias-set zero.  */
   alias_set_type earlier_set = 0;
   alias_set_type earlier_base_set = 0;
-  if (is_gimple_assign (stmt))
+  if (auto assign = dyn_cast<gassign *> (stmt))
     {
       ao_ref lhs_ref;
-      ao_ref_init (&lhs_ref, gimple_assign_lhs (stmt));
+      ao_ref_init (&lhs_ref, gimple_assign_lhs (assign));
       earlier_set = ao_ref_alias_set (&lhs_ref);
       earlier_base_set = ao_ref_base_alias_set (&lhs_ref);
     }
@@ -909,11 +910,12 @@ dse_optimize_redundant_stores (gimple *stmt)
 	 as STMT and STMT would kill USE_STMT, then we can just remove
 	 USE_STMT.  */
       tree fndecl;
-      if ((is_gimple_assign (use_stmt)
-	   && gimple_vdef (use_stmt)
-	   && gimple_assign_single_p (use_stmt)
-	   && !gimple_has_volatile_ops (use_stmt)
-	   && initializer_zerop (gimple_assign_rhs1 (use_stmt)))
+      auto assign = dyn_cast<gassign *> (use_stmt);
+      if ((assign
+	   && gimple_vdef (assign)
+	   && (gimple_assign_single_p (assign)
+	       && !gimple_has_volatile_ops (use_stmt)
+	       && initializer_zerop (gimple_assign_rhs1 (assign))))
 	  || (gimple_call_builtin_p (use_stmt, BUILT_IN_NORMAL)
 	      && (fndecl = gimple_call_fndecl (use_stmt)) != NULL
 	      && (DECL_FUNCTION_CODE (fndecl) == BUILT_IN_MEMSET
@@ -929,10 +931,10 @@ dse_optimize_redundant_stores (gimple *stmt)
 	      && stmt_kills_ref_p (stmt, &write))
 	    {
 	      gimple_stmt_iterator gsi = gsi_for_stmt (use_stmt);
-	      if (is_gimple_assign (use_stmt))
+	      if (auto use_assign = dyn_cast<gassign *> (use_stmt))
 		{
 		  ao_ref lhs_ref;
-		  ao_ref_init (&lhs_ref, gimple_assign_lhs (use_stmt));
+		  ao_ref_init (&lhs_ref, gimple_assign_lhs (use_assign));
 		  if ((earlier_set == ao_ref_alias_set (&lhs_ref)
 		       || alias_set_subset_of (ao_ref_alias_set (&lhs_ref),
 					       earlier_set))
@@ -1085,25 +1087,26 @@ dse_classify_store (ao_ref *ref, gimple *stmt,
 	      /* If the statement is a use the store is not dead.  */
 	      else if (ref_maybe_used_by_stmt_p (use_stmt, ref))
 		{
+		  auto assign = dyn_cast<gassign *> (use_stmt);
 		  if (dse_stmt_to_dr_map
 		      && ref->ref
-		      && is_gimple_assign (use_stmt))
+		      && assign)
 		    {
 		      if (!dra)
 			dra.reset (create_data_ref (NULL, NULL, ref->ref, stmt,
 						    false, false));
 		      bool existed_p;
 		      data_reference_p &drb
-			= dse_stmt_to_dr_map->get_or_insert (use_stmt,
+			= dse_stmt_to_dr_map->get_or_insert (assign,
 							     &existed_p);
 		      if (!existed_p)
 			drb = create_data_ref (NULL, NULL,
-					       gimple_assign_rhs1 (use_stmt),
-					       use_stmt, false, false);
+					       gimple_assign_rhs1 (assign),
+					       assign, false, false);
 		      if (!dr_may_alias_p (dra.get (), drb, NULL))
 			{
-			  if (gimple_vdef (use_stmt))
-			    defs.safe_push (use_stmt);
+			  if (gimple_vdef (assign))
+			    defs.safe_push (assign);
 			  continue;
 			}
 		    }
@@ -1594,9 +1597,10 @@ dse_optimize_stmt (function *fun, gimple_stmt_iterator *gsi, sbitmap live_bytes)
     dse_optimize_redundant_stores (stmt);
 
   /* Self-assignments are zombies.  */
-  if (is_gimple_assign (stmt)
-      && operand_equal_p (gimple_assign_rhs1 (stmt),
-			  gimple_assign_lhs (stmt), 0))
+  auto assign = dyn_cast<gassign *> (stmt);
+  if (assign
+      && operand_equal_p (gimple_assign_rhs1 (assign),
+			  gimple_assign_lhs (assign), 0))
     ;
   else
     {

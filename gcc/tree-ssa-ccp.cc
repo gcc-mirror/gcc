@@ -329,12 +329,12 @@ get_default_value (tree var)
 	    }
 	}
     }
-  else if (is_gimple_assign (stmt))
+  else if (auto assign = dyn_cast<gassign *> (stmt))
     {
       tree cst;
-      if (gimple_assign_single_p (stmt)
-	  && DECL_P (gimple_assign_rhs1 (stmt))
-	  && (cst = get_symbol_constant_value (gimple_assign_rhs1 (stmt))))
+      if (gimple_assign_single_p (assign)
+	  && DECL_P (gimple_assign_rhs1 (assign))
+	  && (cst = get_symbol_constant_value (gimple_assign_rhs1 (assign))))
 	{
 	  val.lattice_val = CONSTANT;
 	  val.value = cst;

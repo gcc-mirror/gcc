@@ -81,8 +81,8 @@ pass_laddress::execute (function *fun)
     {
       for (gimple_stmt_iterator gsi = gsi_start_bb (bb); !gsi_end_p (gsi);)
 	{
-	  gimple *stmt = gsi_stmt (gsi);
-	  if (!is_gimple_assign (stmt)
+	  gassign *stmt = dyn_cast<gassign *> (gsi_stmt (gsi));
+	  if (!stmt
 	      || gimple_assign_rhs_code (stmt) != ADDR_EXPR
 	      || is_gimple_invariant_address (gimple_assign_rhs1 (stmt)))
 	    {

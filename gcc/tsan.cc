@@ -718,6 +718,7 @@ instrument_gimple (gimple_stmt_iterator *gsi)
   bool instrumented = false;
 
   stmt = gsi_stmt (*gsi);
+  gassign *assign = dyn_cast<gassign *> (stmt);
   if (is_gimple_call (stmt)
       && (gimple_call_fndecl (stmt)
 	  != builtin_decl_implicit (BUILT_IN_TSAN_INIT)))
@@ -730,17 +731,16 @@ instrument_gimple (gimple_stmt_iterator *gsi)
 	instrument_builtin_call (gsi);
       return true;
     }
-  else if (is_gimple_assign (stmt)
-	   && !gimple_clobber_p (stmt))
+  else if (assign && !gimple_clobber_p (assign))
     {
-      if (gimple_store_p (stmt))
+      if (gimple_store_p (assign))
 	{
-	  lhs = gimple_assign_lhs (stmt);
+	  lhs = gimple_assign_lhs (assign);
 	  instrumented = instrument_expr (*gsi, lhs, true);
 	}
-      if (gimple_assign_load_p (stmt))
+      if (gimple_assign_load_p (assign))
 	{
-	  rhs = gimple_assign_rhs1 (stmt);
+	  rhs = gimple_assign_rhs1 (assign);
 	  instrumented = instrument_expr (*gsi, rhs, false);
 	}
     }

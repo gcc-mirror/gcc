@@ -1421,23 +1421,23 @@ thread_private_new_memory (basic_block entry_block, tree x)
 	  && !dominated_by_p (CDI_DOMINATORS, gimple_bb (stmt), entry_block))
 	retval = mem_thread_local;
 
-      if (is_gimple_assign (stmt))
+      if (auto assign = dyn_cast<gassign *> (stmt))
 	{
-	  code = gimple_assign_rhs_code (stmt);
+	  code = gimple_assign_rhs_code (assign);
 	  /* x = foo ==> foo */
 	  if (code == SSA_NAME)
-	    x = gimple_assign_rhs1 (stmt);
+	    x = gimple_assign_rhs1 (assign);
 	  /* x = foo + n ==> foo */
 	  else if (code == POINTER_PLUS_EXPR)
-	    x = gimple_assign_rhs1 (stmt);
+	    x = gimple_assign_rhs1 (assign);
 	  /* x = (cast*) foo ==> foo */
 	  else if (code == VIEW_CONVERT_EXPR || CONVERT_EXPR_CODE_P (code))
-	    x = gimple_assign_rhs1 (stmt);
+	    x = gimple_assign_rhs1 (assign);
 	  /* x = c ? op1 : op2 == > op1 or op2 just like a PHI */
 	  else if (code == COND_EXPR)
 	    {
-	      tree op1 = gimple_assign_rhs2 (stmt);
-	      tree op2 = gimple_assign_rhs3 (stmt);
+	      tree op1 = gimple_assign_rhs2 (assign);
+	      tree op2 = gimple_assign_rhs3 (assign);
 	      enum thread_memory_type mem;
 	      retval = thread_private_new_memory (entry_block, op1);
 	      if (retval == mem_non_local)

@@ -658,8 +658,8 @@ purge_all_uses (tree name, hash_set <tree> *killed_ssas)
 	    }
 
 	  tree lhs = NULL_TREE;
-	  if (is_gimple_assign (stmt))
-	    lhs = gimple_assign_lhs (stmt);
+	  if (gassign *a_stmt = dyn_cast<gassign *> (stmt))
+	    lhs = gimple_assign_lhs (a_stmt);
 	  else if (gimple_code (stmt) == GIMPLE_PHI)
 	    lhs = gimple_phi_result (stmt);
 	  gcc_assert (lhs
@@ -1262,12 +1262,12 @@ ipa_param_body_adjustments::mark_dead_statements (tree dead_param,
 		    stack.safe_push (res);
 		}
 	    }
-	  else if (is_gimple_assign (stmt))
+	  else if (gassign *a_stmt = dyn_cast<gassign *> (stmt))
 	    {
-	      m_dead_stmts.add (stmt);
-	      if (!gimple_clobber_p (stmt))
+	      m_dead_stmts.add (a_stmt);
+	      if (!gimple_clobber_p (a_stmt))
 		{
-		  tree lhs = gimple_assign_lhs (stmt);
+		  tree lhs = gimple_assign_lhs (a_stmt);
 		  gcc_assert (TREE_CODE (lhs) == SSA_NAME);
 		  if (!m_dead_ssas.add (lhs))
 		    stack.safe_push (lhs);
@@ -1433,20 +1433,20 @@ ipa_param_body_adjustments::prepare_debug_expressions (tree dead_ssa)
       return false;
     }
 
-  if (is_gimple_assign (def))
+  if (gassign *a_def = dyn_cast<gassign *> (def))
     {
-      gcc_assert (!gimple_clobber_p (def));
-      if (gimple_assign_copy_p (def)
-	  && TREE_CODE (gimple_assign_rhs1 (def)) == SSA_NAME)
+      gcc_assert (!gimple_clobber_p (a_def));
+      if (gimple_assign_copy_p (a_def)
+	  && TREE_CODE (gimple_assign_rhs1 (a_def)) == SSA_NAME)
 	{
-	  tree d = *m_dead_ssa_debug_equiv.get (gimple_assign_rhs1 (def));
+	  tree d = *m_dead_ssa_debug_equiv.get (gimple_assign_rhs1 (a_def));
 	  gcc_assert (d);
 	  m_dead_ssa_debug_equiv.put (dead_ssa, d);
 	  return true;
 	}
 
       tree val
-	= unshare_expr_without_location (gimple_assign_rhs_to_tree (def));
+	= unshare_expr_without_location (gimple_assign_rhs_to_tree (a_def));
       remap_with_debug_expressions (&val);
 
       tree vexpr = build_debug_expr_decl (TREE_TYPE (val));

@@ -1150,11 +1150,11 @@ optimize_atomic_op_fetch_cmp_0 (gimple_stmt_iterator *gsip,
     }
   enum tree_code code = ERROR_MARK;
   tree op0 = NULL_TREE, op1 = NULL_TREE;
-  if (is_gimple_assign (use_stmt))
-    switch (gimple_assign_rhs_code (use_stmt))
+  if (auto assign = dyn_cast<gassign *> (use_stmt))
+    switch (gimple_assign_rhs_code (assign))
       {
       case COND_EXPR:
-	op1 = gimple_assign_rhs1 (use_stmt);
+	op1 = gimple_assign_rhs1 (assign);
 	code = TREE_CODE (op1);
 	if (TREE_CODE_CLASS (code) == tcc_comparison)
 	  {
@@ -1163,11 +1163,11 @@ optimize_atomic_op_fetch_cmp_0 (gimple_stmt_iterator *gsip,
 	  }
 	break;
       default:
-	code = gimple_assign_rhs_code (use_stmt);
+	code = gimple_assign_rhs_code (assign);
 	if (TREE_CODE_CLASS (code) == tcc_comparison)
 	  {
-	    op0 = gimple_assign_rhs1 (use_stmt);
-	    op1 = gimple_assign_rhs2 (use_stmt);
+	    op0 = gimple_assign_rhs1 (assign);
+	    op1 = gimple_assign_rhs2 (assign);
 	  }
 	break;
       }
@@ -1237,15 +1237,15 @@ optimize_atomic_op_fetch_cmp_0 (gimple_stmt_iterator *gsip,
   gsi_insert_after (&gsi, g, GSI_SAME_STMT);
   if (throws)
     maybe_clean_or_replace_eh_stmt (call, g);
-  if (is_gimple_assign (use_stmt))
-    switch (gimple_assign_rhs_code (use_stmt))
+  if (auto assign = dyn_cast<gassign *> (use_stmt))
+    switch (gimple_assign_rhs_code (assign))
       {
       case COND_EXPR:
-	gimple_assign_set_rhs1 (use_stmt, new_lhs);
+	gimple_assign_set_rhs1 (assign, new_lhs);
 	break;
       default:
-	gsi = gsi_for_stmt (use_stmt);
-	if (tree ulhs = gimple_assign_lhs (use_stmt))
+	gsi = gsi_for_stmt (assign);
+	if (tree ulhs = gimple_assign_lhs (assign))
 	  if (useless_type_conversion_p (TREE_TYPE (ulhs),
 					 boolean_type_node))
 	    {

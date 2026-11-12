@@ -3849,14 +3849,12 @@ use_group_regs (rtx *call_fusage, rtx regs)
 static gimple *
 get_def_for_expr (tree name, enum tree_code code)
 {
-  gimple *def_stmt;
 
   if (TREE_CODE (name) != SSA_NAME)
     return NULL;
 
-  def_stmt = get_gimple_for_ssa_name (name);
+  auto def_stmt = safe_dyn_cast<gassign *> (get_gimple_for_ssa_name (name));
   if (!def_stmt
-      || !is_gimple_assign (def_stmt)
       || gimple_assign_rhs_code (def_stmt) != code)
     return NULL;
 
@@ -3870,14 +3868,12 @@ get_def_for_expr (tree name, enum tree_code code)
 static gimple *
 get_def_for_expr_class (tree name, enum tree_code_class tclass)
 {
-  gimple *def_stmt;
 
   if (TREE_CODE (name) != SSA_NAME)
     return NULL;
 
-  def_stmt = get_gimple_for_ssa_name (name);
+  auto def_stmt = safe_dyn_cast<gassign *> (get_gimple_for_ssa_name (name));
   if (!def_stmt
-      || !is_gimple_assign (def_stmt)
       || TREE_CODE_CLASS (gimple_assign_rhs_code (def_stmt)) != tclass)
     return NULL;
 
@@ -5696,7 +5692,6 @@ optimize_bitfield_assignment_op (poly_uint64 pbitsize,
   tree op0, op1;
   rtx value, result;
   optab binop;
-  gimple *srcstmt;
   enum tree_code code;
 
   unsigned HOST_WIDE_INT bitsize, bitpos, bitregion_start, bitregion_end;
@@ -5718,9 +5713,8 @@ optimize_bitfield_assignment_op (poly_uint64 pbitsize,
   if (TREE_CODE (TREE_TYPE (src)) != INTEGER_TYPE)
     return false;
 
-  srcstmt = get_gimple_for_ssa_name (src);
+  auto srcstmt = safe_dyn_cast<gassign *> (get_gimple_for_ssa_name (src));
   if (!srcstmt
-      || !is_gimple_assign (srcstmt)
       || TREE_CODE_CLASS (gimple_assign_rhs_code (srcstmt)) != tcc_binary)
     return false;
 
@@ -5733,12 +5727,11 @@ optimize_bitfield_assignment_op (poly_uint64 pbitsize,
      be from a bitfield load.  */
   if (TREE_CODE (op0) == SSA_NAME)
     {
-      gimple *op0stmt = get_gimple_for_ssa_name (op0);
+      auto *op0stmt = safe_dyn_cast<gassign *> (get_gimple_for_ssa_name (op0));
 
       /* We want to eventually have OP0 be the same as TO, which
 	 should be a bitfield.  */
       if (!op0stmt
-	  || !is_gimple_assign (op0stmt)
 	  || gimple_assign_rhs_code (op0stmt) != TREE_CODE (to))
 	return false;
       op0 = gimple_assign_rhs1 (op0stmt);
@@ -10986,9 +10979,8 @@ expand_expr_real_2 (const_sepops ops, rtx target, machine_mode tmode,
 	    && TREE_CONSTANT (treeop1)
 	    && TREE_CODE (treeop0) == SSA_NAME)
 	  {
-	    gimple *def = SSA_NAME_DEF_STMT (treeop0);
-	    if (is_gimple_assign (def)
-		&& gimple_assign_rhs_code (def) == NOP_EXPR)
+	    auto *def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (treeop0));
+	    if (def && gimple_assign_rhs_code (def) == NOP_EXPR)
 	      {
 		scalar_int_mode rmode = SCALAR_INT_TYPE_MODE
 		  (TREE_TYPE (gimple_assign_rhs1 (def)));
@@ -13776,15 +13768,16 @@ maybe_optimize_mod_cmp (enum tree_code code, tree *arg0, tree *arg1)
   use_operand_p use_p;
   FOR_EACH_IMM_USE_FAST (use_p, imm_iter, treeop0)
     {
-      gimple *use_stmt = USE_STMT (use_p);
+      auto *use_stmt = dyn_cast<gassign *> (USE_STMT (use_p));
+      if (!use_stmt)
+	continue;
       /* Punt if treeop0 is used in the same bb in a division
 	 or another modulo with the same divisor.  We should expect
 	 the division and modulo combined together.  */
       if (use_stmt == stmt
 	  || gimple_bb (use_stmt) != gimple_bb (stmt))
 	continue;
-      if (!is_gimple_assign (use_stmt)
-	  || (gimple_assign_rhs_code (use_stmt) != TRUNC_DIV_EXPR
+      if ((gimple_assign_rhs_code (use_stmt) != TRUNC_DIV_EXPR
 	      && gimple_assign_rhs_code (use_stmt) != TRUNC_MOD_EXPR))
 	continue;
       if (gimple_assign_rhs1 (use_stmt) != treeop0

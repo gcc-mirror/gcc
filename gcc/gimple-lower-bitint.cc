@@ -218,9 +218,10 @@ maybe_cast_middle_bitint (gimple_stmt_iterator *gsi, tree op, tree &type)
 bool
 mergeable_op (gimple *stmt)
 {
-  if (!is_gimple_assign (stmt))
+  gassign *stmt_a = dyn_cast<gassign *> (stmt);
+  if (!stmt_a)
     return false;
-  switch (gimple_assign_rhs_code (stmt))
+  switch (gimple_assign_rhs_code (stmt_a))
     {
     case PLUS_EXPR:
     case MINUS_EXPR:
@@ -235,7 +236,7 @@ mergeable_op (gimple *stmt)
       return true;
     case LSHIFT_EXPR:
       {
-	tree cnt = gimple_assign_rhs2 (stmt);
+	tree cnt = gimple_assign_rhs2 (stmt_a);
 	if (tree_fits_uhwi_p (cnt)
 	    && tree_to_uhwi (cnt) < (unsigned HOST_WIDE_INT) limb_prec)
 	  return true;
@@ -244,9 +245,9 @@ mergeable_op (gimple *stmt)
     CASE_CONVERT:
     case VIEW_CONVERT_EXPR:
       {
-	tree lhs_type = TREE_TYPE (gimple_assign_lhs (stmt));
-	tree rhs_type = TREE_TYPE (gimple_assign_rhs1 (stmt));
-	if (TREE_CODE (gimple_assign_rhs1 (stmt)) == SSA_NAME
+	tree lhs_type = TREE_TYPE (gimple_assign_lhs (stmt_a));
+	tree rhs_type = TREE_TYPE (gimple_assign_rhs1 (stmt_a));
+	if (TREE_CODE (gimple_assign_rhs1 (stmt_a)) == SSA_NAME
 	    && BITINT_TYPE_P (lhs_type)
 	    && BITINT_TYPE_P (rhs_type)
 	    && bitint_precision_kind (lhs_type) >= bitint_prec_large
@@ -332,16 +333,17 @@ optimizable_arith_overflow (gimple *stmt)
       gimple *g = USE_STMT (use_p);
       if (is_gimple_debug (g))
 	continue;
-      if (!is_gimple_assign (g) || gimple_bb (g) != gimple_bb (stmt))
+      gassign *use_g = dyn_cast<gassign *> (g);
+      if (!use_g || gimple_bb (g) != gimple_bb (stmt))
 	return 0;
-      if (gimple_assign_rhs_code (g) == REALPART_EXPR)
+      if (gimple_assign_rhs_code (use_g) == REALPART_EXPR)
 	{
 	  if ((seen & 1) != 0)
 	    return 0;
 	  seen |= 1;
-	  realpart = g;
+	  realpart = use_g;
 	}
-      else if (gimple_assign_rhs_code (g) == IMAGPART_EXPR)
+      else if (gimple_assign_rhs_code (use_g) == IMAGPART_EXPR)
 	{
 	  if ((seen & 2) != 0)
 	    return 0;
@@ -349,7 +351,7 @@ optimizable_arith_overflow (gimple *stmt)
 
 	  use_operand_p use2_p;
 	  gimple *use_stmt;
-	  tree lhs2 = gimple_assign_lhs (g);
+	  tree lhs2 = gimple_assign_lhs (use_g);
 	  if (SSA_NAME_OCCURS_IN_ABNORMAL_PHI (lhs2))
 	    return 0;
 	  if (!single_imm_use (lhs2, &use2_p, &use_stmt)
@@ -407,13 +409,13 @@ comparison_op (gimple *stmt, tree *pop1, tree *pop2)
       op1 = gimple_cond_lhs (stmt);
       op2 = gimple_cond_rhs (stmt);
     }
-  else if (is_gimple_assign (stmt))
+  else if (auto assign = dyn_cast<gassign *> (stmt))
     {
-      code = gimple_assign_rhs_code (stmt);
-      op1 = gimple_assign_rhs1 (stmt);
+      code = gimple_assign_rhs_code (assign);
+      op1 = gimple_assign_rhs1 (assign);
       if (TREE_CODE_CLASS (code) == tcc_comparison
 	  || TREE_CODE_CLASS (code) == tcc_binary)
-	op2 = gimple_assign_rhs2 (stmt);
+	op2 = gimple_assign_rhs2 (assign);
     }
   if (TREE_CODE_CLASS (code) != tcc_comparison)
     return ERROR_MARK;
@@ -4634,11 +4636,10 @@ bitint_large_huge::finish_arith_overflow (tree var, tree obj, tree type,
 	  use_operand_p use_p;
 	  FOR_EACH_IMM_USE_FAST (use_p, ui, lhs)
 	    {
-	      g = USE_STMT (use_p);
-	      if (!is_gimple_assign (g)
-		  || gimple_assign_rhs_code (g) != IMAGPART_EXPR)
+	      gassign *stmt = dyn_cast<gassign *> (USE_STMT (use_p));
+	      if (!stmt || gimple_assign_rhs_code (stmt) != IMAGPART_EXPR)
 		continue;
-	      tree lhs2 = gimple_assign_lhs (g);
+	      tree lhs2 = gimple_assign_lhs (stmt);
 	      gimple *use_stmt;
 	      single_imm_use (lhs2, &use_p, &use_stmt);
 	      lhs2 = gimple_assign_lhs (use_stmt);
@@ -6791,8 +6792,8 @@ bitint_large_huge::lower_stmt (gimple *stmt)
 	      && (m_names == NULL
 		  || !bitmap_bit_p (m_names, SSA_NAME_VERSION (rhs1))))
 	    {
-	      gimple *g = SSA_NAME_DEF_STMT (rhs1);
-	      if (is_gimple_assign (g)
+	      gassign *g = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (rhs1));
+	      if (g
 		  && gimple_assign_rhs_code (g) == IMAGPART_EXPR)
 		{
 		  tree rhs2 = TREE_OPERAND (gimple_assign_rhs1 (g), 0);
@@ -6800,8 +6801,8 @@ bitint_large_huge::lower_stmt (gimple *stmt)
 		      && (m_names == NULL
 			  || !bitmap_bit_p (m_names, SSA_NAME_VERSION (rhs2))))
 		    {
-		      g = SSA_NAME_DEF_STMT (rhs2);
-		      int ovf = optimizable_arith_overflow (g);
+		      gimple *g2 = SSA_NAME_DEF_STMT (rhs2);
+		      int ovf = optimizable_arith_overflow (g2);
 		      if (ovf == 2)
 			/* If .{ADD,SUB,MUL}_OVERFLOW has both REALPART_EXPR
 			   and IMAGPART_EXPR uses, where the latter is cast to
@@ -6810,7 +6811,7 @@ bitint_large_huge::lower_stmt (gimple *stmt)
 			return;
 		      if (ovf == 1)
 			{
-			  lower_call (NULL_TREE, g);
+			  lower_call (NULL_TREE, g2);
 			  return;
 			}
 		    }
@@ -7246,9 +7247,9 @@ build_bitint_stmt_ssa_conflicts (gimple *stmt, live_track *live,
 {
   bool muldiv_p = false;
   tree lhs = NULL_TREE;
-  if (is_gimple_assign (stmt))
+  if (gassign *stmt_a = dyn_cast<gassign *> (stmt))
     {
-      lhs = gimple_assign_lhs (stmt);
+      lhs = gimple_assign_lhs (stmt_a);
       if (TREE_CODE (lhs) == SSA_NAME)
 	{
 	  tree type = TREE_TYPE (lhs);
@@ -7271,9 +7272,9 @@ build_bitint_stmt_ssa_conflicts (gimple *stmt, live_track *live,
 		 Don't do this if lhs is not in names though, in such cases
 		 it is actually used at some point later in the basic
 		 block.  */
-	      if (gimple_assign_copy_p (stmt))
+	      if (gimple_assign_copy_p (stmt_a))
 		{
-		  tree rhs1 = gimple_assign_rhs1 (stmt);
+		  tree rhs1 = gimple_assign_rhs1 (stmt_a);
 		  if (TREE_CODE (rhs1) == SSA_NAME)
 		    clear (live, rhs1);
 		}
@@ -7836,8 +7837,8 @@ gimple_lower_bitint (void)
 	 into memory.  Such functions could have no large/huge SSA_NAMEs.  */
       if (SSA_NAME_IS_VIRTUAL_OPERAND (s))
 	{
-	  gimple *g = SSA_NAME_DEF_STMT (s);
-	  if (is_gimple_assign (g) && gimple_store_p (g))
+	  auto *g = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (s));
+	  if (g && gimple_store_p (g))
 	    {
 	      tree t = gimple_assign_rhs1 (g);
 	      if (BITINT_TYPE_P (TREE_TYPE (t))
@@ -7850,8 +7851,8 @@ gimple_lower_bitint (void)
 	 to floating point types need to be rewritten.  */
       else if (SCALAR_FLOAT_TYPE_P (type))
 	{
-	  gimple *g = SSA_NAME_DEF_STMT (s);
-	  if (is_gimple_assign (g) && gimple_assign_rhs_code (g) == FLOAT_EXPR)
+	  auto *g = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (s));
+	  if (g && gimple_assign_rhs_code (g) == FLOAT_EXPR)
 	    {
 	      tree t = gimple_assign_rhs1 (g);
 	      if (TREE_CODE (t) == INTEGER_CST
@@ -8288,8 +8289,8 @@ gimple_lower_bitint (void)
 	 into memory.  Such functions could have no large/huge SSA_NAMEs.  */
       else if (SSA_NAME_IS_VIRTUAL_OPERAND (s))
 	{
-	  gimple *g = SSA_NAME_DEF_STMT (s);
-	  if (is_gimple_assign (g) && gimple_store_p (g))
+	  auto *g = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (s));
+	  if (g && gimple_store_p (g))
 	    {
 	      tree t = gimple_assign_rhs1 (g);
 	      if (BITINT_TYPE_P (TREE_TYPE (t))
@@ -8302,8 +8303,8 @@ gimple_lower_bitint (void)
 	 to floating point types need to be rewritten.  */
       else if (SCALAR_FLOAT_TYPE_P (type))
 	{
-	  gimple *g = SSA_NAME_DEF_STMT (s);
-	  if (is_gimple_assign (g) && gimple_assign_rhs_code (g) == FLOAT_EXPR)
+	  auto *g = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (s));
+	  if (g && gimple_assign_rhs_code (g) == FLOAT_EXPR)
 	    {
 	      tree t = gimple_assign_rhs1 (g);
 	      if (TREE_CODE (t) == INTEGER_CST
@@ -8395,7 +8396,7 @@ gimple_lower_bitint (void)
 		      && (TREE_CODE (rhs1) != SSA_NAME
 			  || !SSA_NAME_OCCURS_IN_ABNORMAL_PHI (rhs1)))
 		    {
-		      if (is_gimple_assign (use_stmt))
+		      if (gassign *use_stmt_a = dyn_cast<gassign *> (use_stmt))
 			switch (gimple_assign_rhs_code (use_stmt))
 			  {
 			  case TRUNC_DIV_EXPR:
@@ -8429,7 +8430,7 @@ gimple_lower_bitint (void)
 			    break;
 			  case VIEW_CONVERT_EXPR:
 			    {
-			      tree lhs = gimple_assign_lhs (use_stmt);
+			      tree lhs = gimple_assign_lhs (use_stmt_a);
 			      /* Don't merge with VIEW_CONVERT_EXPRs to
 				 non-integral types.  */
 			      if (!INTEGRAL_TYPE_P (TREE_TYPE (lhs)))
@@ -8536,8 +8537,9 @@ gimple_lower_bitint (void)
 				      tree rhs2 = gimple_assign_rhs1 (g2);
 				      if (TREE_CODE (rhs2) != SSA_NAME)
 					continue;
-				      gimple *g3 = SSA_NAME_DEF_STMT (rhs2);
-				      if (!is_gimple_assign (g3))
+				      auto *g3 = dyn_cast<gassign *>
+					(SSA_NAME_DEF_STMT (rhs2));
+				      if (!g3)
 					continue;
 				      if (gimple_assign_rhs_code (g3)
 					  != IMAGPART_EXPR)
@@ -8754,8 +8756,8 @@ gimple_lower_bitint (void)
 	 into memory.  Such functions could have no large/huge SSA_NAMEs.  */
       else if (SSA_NAME_IS_VIRTUAL_OPERAND (s))
 	{
-	  gimple *g = SSA_NAME_DEF_STMT (s);
-	  if (is_gimple_assign (g) && gimple_store_p (g))
+	  gassign *g = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (s));
+	  if (g && gimple_store_p (g))
 	    {
 	      tree t = gimple_assign_rhs1 (g);
 	      if (BITINT_TYPE_P (TREE_TYPE (t))
@@ -8894,9 +8896,10 @@ gimple_lower_bitint (void)
 		  = bitint_precision_kind (TREE_TYPE (TREE_TYPE (t)));
 		kind = MAX (kind, this_kind);
 	      }
-	  if (is_gimple_assign (stmt) && gimple_store_p (stmt))
+	  gassign *assign = dyn_cast<gassign *> (stmt);
+	  if (assign && gimple_store_p (assign))
 	    {
-	      t = gimple_assign_rhs1 (stmt);
+	      t = gimple_assign_rhs1 (assign);
 	      if (BITINT_TYPE_P (TREE_TYPE (t)))
 		{
 		  bitint_prec_kind this_kind
@@ -8904,10 +8907,9 @@ gimple_lower_bitint (void)
 		  kind = MAX (kind, this_kind);
 		}
 	    }
-	  if (is_gimple_assign (stmt)
-	      && gimple_assign_rhs_code (stmt) == FLOAT_EXPR)
+	  if (assign && gimple_assign_rhs_code (assign) == FLOAT_EXPR)
 	    {
-	      t = gimple_assign_rhs1 (stmt);
+	      t = gimple_assign_rhs1 (assign);
 	      if (BITINT_TYPE_P (TREE_TYPE (t))
 		  && TREE_CODE (t) == INTEGER_CST)
 		{

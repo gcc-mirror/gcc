@@ -884,11 +884,11 @@ expand_complex_move (gimple_stmt_iterator *gsi, tree type)
   tree r, i, lhs, rhs;
   gimple *stmt = gsi_stmt (*gsi);
 
-  if (is_gimple_assign (stmt))
+  if (gassign *a_stmt = dyn_cast<gassign *> (stmt))
     {
-      lhs = gimple_assign_lhs (stmt);
-      if (gimple_num_ops (stmt) == 2)
-	rhs = gimple_assign_rhs1 (stmt);
+      lhs = gimple_assign_lhs (a_stmt);
+      if (gimple_num_ops (a_stmt) == 2)
+	rhs = gimple_assign_rhs1 (a_stmt);
       else
 	rhs = NULL_TREE;
     }
@@ -1891,16 +1891,17 @@ expand_complex_operations_1 (gimple_stmt_iterator *gsi)
 	if (gimple_code (stmt) == GIMPLE_COND)
 	  return;
 
+	auto assign = dyn_cast<gassign *> (stmt);
 	if (TREE_CODE (type) == COMPLEX_TYPE)
 	  expand_complex_move (gsi, type);
-	else if (is_gimple_assign (stmt)
-		 && (gimple_assign_rhs_code (stmt) == REALPART_EXPR
-		     || gimple_assign_rhs_code (stmt) == IMAGPART_EXPR)
+	else if (assign
+		 && (gimple_assign_rhs_code (assign) == REALPART_EXPR
+		     || gimple_assign_rhs_code (assign) == IMAGPART_EXPR)
 		 && TREE_CODE (lhs) == SSA_NAME)
 	  {
-	    rhs = gimple_assign_rhs1 (stmt);
+	    rhs = gimple_assign_rhs1 (assign);
 	    rhs = extract_component (gsi, TREE_OPERAND (rhs, 0),
-		                     gimple_assign_rhs_code (stmt)
+				     gimple_assign_rhs_code (assign)
 				       == IMAGPART_EXPR,
 				     false);
 	    gimple_assign_set_rhs_from_tree (gsi, rhs);
@@ -1913,10 +1914,10 @@ expand_complex_operations_1 (gimple_stmt_iterator *gsi)
 
   /* Extract the components of the two complex values.  Make sure and
      handle the common case of the same value used twice specially.  */
-  if (is_gimple_assign (stmt))
+  if (auto assign = dyn_cast<gassign *> (stmt))
     {
-      ac = gimple_assign_rhs1 (stmt);
-      bc = (gimple_num_ops (stmt) > 2) ? gimple_assign_rhs2 (stmt) : NULL;
+      ac = gimple_assign_rhs1 (assign);
+      bc = (gimple_num_ops (assign) > 2) ? gimple_assign_rhs2 (assign) : NULL;
     }
   /* GIMPLE_CALL cannot get here.  */
   else

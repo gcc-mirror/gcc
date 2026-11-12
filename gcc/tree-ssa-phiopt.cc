@@ -1342,8 +1342,8 @@ match_simplify_replacement (basic_block cond_bb, basic_block middle_bb,
 	check_it = true;
       else if (gimple_seq_singleton_p (seq))
         {
-	  gimple *stmt = gimple_seq_first_stmt (seq);
-	  if (is_gimple_assign (stmt)
+	  auto stmt = dyn_cast<gassign *> (gimple_seq_first_stmt (seq));
+	  if (stmt
 	      && result == gimple_assign_lhs (stmt)
 	      && TREE_CODE_CLASS (gimple_assign_rhs_code (stmt))
 		   == tcc_comparison)
@@ -1629,10 +1629,10 @@ rhs_is_fed_for_value_replacement (const_tree arg0, const_tree arg1,
      statement.  */
   if (TREE_CODE (rhs) == SSA_NAME)
     {
-      gimple *def1 = SSA_NAME_DEF_STMT (rhs);
+      auto *def1 = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (rhs));
 
       /* Verify the defining statement has an EQ_EXPR or NE_EXPR on the RHS.  */
-      if (is_gimple_assign (def1)
+      if (def1
 	  && ((bit_expression_code == BIT_AND_EXPR
 	       && gimple_assign_rhs_code (def1) == EQ_EXPR)
 	      || (bit_expression_code == BIT_IOR_EXPR
@@ -1668,7 +1668,6 @@ static bool
 operand_equal_for_value_replacement (const_tree arg0, const_tree arg1,
 				     enum tree_code *code, gimple *cond)
 {
-  gimple *def;
   tree lhs = gimple_cond_lhs (cond);
   tree rhs = gimple_cond_rhs (cond);
 
@@ -1688,8 +1687,8 @@ operand_equal_for_value_replacement (const_tree arg0, const_tree arg1,
     return false;
 
   /* Now ensure that SSA_NAME is set by a BIT_AND_EXPR or BIT_OR_EXPR.  */
-  def = SSA_NAME_DEF_STMT (lhs);
-  if (!is_gimple_assign (def)
+  auto def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (lhs));
+  if (!def
       || (gimple_assign_rhs_code (def) != BIT_AND_EXPR
 	  && gimple_assign_rhs_code (def) != BIT_IOR_EXPR))
     return false;
@@ -2095,8 +2094,8 @@ value_replacement (basic_block cond_bb, basic_block middle_bb,
   if (gsi_end_p (gsi))
     return 0;
 
-  gimple *assign = gsi_stmt (gsi);
-  if (!is_gimple_assign (assign)
+  auto assign = dyn_cast<gassign *> (gsi_stmt (gsi));
+  if (!assign
       || (!INTEGRAL_TYPE_P (TREE_TYPE (arg0))
 	  && !POINTER_TYPE_P (TREE_TYPE (arg0))))
     return 0;
@@ -2148,11 +2147,12 @@ value_replacement (basic_block cond_bb, basic_block middle_bb,
       if (gsi_end_p (gsi))
 	break;
 
-      gimple *g = gsi_stmt (gsi);
-      if (gimple_code (g) == GIMPLE_LABEL)
+      gimple *gs = gsi_stmt (gsi);
+      if (gimple_code (gs) == GIMPLE_LABEL)
 	break;
 
-      if (prep_cnt == 2 || !is_gimple_assign (g))
+      auto g = dyn_cast<gassign *> (gsi_stmt (gsi));
+      if (prep_cnt == 2 || !g)
 	return 0;
 
       tree lhs = gimple_assign_lhs (g);
@@ -2431,17 +2431,17 @@ spaceship_replacement (basic_block cond_bb, basic_block middle_bb,
       lhs = gimple_cond_lhs (use_stmt);
       rhs = gimple_cond_rhs (use_stmt);
     }
-  else if (is_gimple_assign (use_stmt))
+  else if (auto assign = dyn_cast<gassign *> (use_stmt))
     {
-      if (gimple_assign_rhs_class (use_stmt) == GIMPLE_BINARY_RHS)
+      if (gimple_assign_rhs_class (assign) == GIMPLE_BINARY_RHS)
 	{
-	  cmp = gimple_assign_rhs_code (use_stmt);
-	  lhs = gimple_assign_rhs1 (use_stmt);
-	  rhs = gimple_assign_rhs2 (use_stmt);
+	  cmp = gimple_assign_rhs_code (assign);
+	  lhs = gimple_assign_rhs1 (assign);
+	  rhs = gimple_assign_rhs2 (assign);
 	}
-      else if (gimple_assign_rhs_code (use_stmt) == COND_EXPR)
+      else if (gimple_assign_rhs_code (assign) == COND_EXPR)
 	{
-	  tree cond = gimple_assign_rhs1 (use_stmt);
+	  tree cond = gimple_assign_rhs1 (assign);
 	  if (!COMPARISON_CLASS_P (cond))
 	    return false;
 	  cmp = TREE_CODE (cond);

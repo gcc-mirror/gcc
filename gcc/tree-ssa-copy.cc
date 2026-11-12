@@ -285,12 +285,13 @@ copy_prop::visit_stmt (gimple *stmt, edge *taken_edge_p, tree *result_p)
       fprintf (dump_file, "\n");
     }
 
-  if (is_gimple_assign (stmt)
-      && TREE_CODE (gimple_assign_lhs (stmt)) == SSA_NAME)
+  gassign *assign = dyn_cast<gassign *> (stmt);
+  if (assign
+      && TREE_CODE (gimple_assign_lhs (assign)) == SSA_NAME)
     {
       /* If the statement is a copy assignment, evaluate its RHS to
 	 see if the lattice value of its output has changed.  */
-      retval = copy_prop_visit_assignment (stmt, result_p);
+      retval = copy_prop_visit_assignment (assign, result_p);
     }
   else if (gimple_code (stmt) == GIMPLE_COND)
     {

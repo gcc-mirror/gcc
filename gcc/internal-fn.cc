@@ -1024,9 +1024,8 @@ get_min_precision (tree arg, signop sign)
 	 || r.varying_p ()
 	 || r.undefined_p ())
     {
-      gimple *g = SSA_NAME_DEF_STMT (arg);
-      if (is_gimple_assign (g)
-	  && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (g)))
+      auto *g = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (arg));
+      if (g && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (g)))
 	{
 	  tree t = gimple_assign_rhs1 (g);
 	  if (INTEGRAL_TYPE_P (TREE_TYPE (t))
@@ -3306,8 +3305,8 @@ expand_vec_cond_mask_optab_fn (internal_fn, gcall *stmt, convert_optab optab)
     }
   else if (cmp_code == SSA_NAME)
     {
-      gimple *def_stmt = get_gimple_for_ssa_name (op0);
-      if (def_stmt && is_gimple_assign (def_stmt))
+      if (auto *def_stmt
+	  = safe_dyn_cast<gassign *> (get_gimple_for_ssa_name (op0)))
 	{
 	  cmp_code = gimple_assign_rhs_code (def_stmt);
 	  if (TREE_CODE_CLASS (cmp_code) == tcc_comparison)

@@ -175,11 +175,12 @@ warn_uninit (opt_code opt, tree t, tree var, gimple *context,
     without the following special handling, _1 = REALPART_EXPR <f> will
     be treated as the uninitialized use point, which is incorrect. (the
     real uninitialized use point is at line 11).  */
-  if (is_gimple_assign (context)
-      && (gimple_assign_rhs_code (context) == REALPART_EXPR
-	  || gimple_assign_rhs_code (context) == IMAGPART_EXPR))
+  auto assign = dyn_cast<gassign *> (context);
+  if (assign
+      && (gimple_assign_rhs_code (assign) == REALPART_EXPR
+	  || gimple_assign_rhs_code (assign) == IMAGPART_EXPR))
     {
-      tree v = gimple_assign_rhs1 (context);
+      tree v = gimple_assign_rhs1 (assign);
       if (TREE_CODE (TREE_OPERAND (v, 0)) == SSA_NAME
 	  && gimple_call_internal_p (SSA_NAME_DEF_STMT (TREE_OPERAND (v, 0)),
 				     IFN_DEFERRED_INIT))
@@ -247,12 +248,12 @@ warn_uninit (opt_code opt, tree t, tree var, gimple *context,
 	  var_name = TREE_OPERAND (TREE_OPERAND (var_name, 0), 0);
 	  var_name_str = TREE_STRING_POINTER (var_name);
 
-	  if (is_gimple_assign (context))
+	  if (auto a_context = dyn_cast<gassign *> (context))
 	    {
-	      if (VAR_P (gimple_assign_lhs (context)))
-		lhs_var = gimple_assign_lhs (context);
-	      else if (TREE_CODE (gimple_assign_lhs (context)) == SSA_NAME)
-		lhs_var = SSA_NAME_VAR (gimple_assign_lhs (context));
+	      if (VAR_P (gimple_assign_lhs (a_context)))
+		lhs_var = gimple_assign_lhs (a_context);
+	      else if (TREE_CODE (gimple_assign_lhs (a_context)) == SSA_NAME)
+		lhs_var = SSA_NAME_VAR (gimple_assign_lhs (a_context));
 	    }
 	  if (lhs_var)
 	    {
@@ -485,10 +486,11 @@ check_defs (ao_ref *ref, tree vdef, void *data_)
       _1 = .DEFERRED_INIT (4, 2, &"i1"[0]);
       i1 = _1;
      Ignore this vdef as well.  */
-  if (is_gimple_assign (def_stmt)
-      && gimple_assign_rhs_code (def_stmt) == SSA_NAME)
+  auto assign = dyn_cast<gassign *> (def_stmt);
+  if (assign
+      && gimple_assign_rhs_code (assign) == SSA_NAME)
     {
-      tree tmp_var = gimple_assign_rhs1 (def_stmt);
+      tree tmp_var = gimple_assign_rhs1 (assign);
       if (gimple_call_internal_p (SSA_NAME_DEF_STMT (tmp_var),
 				  IFN_DEFERRED_INIT))
 	return false;
@@ -688,14 +690,15 @@ maybe_warn_operand (ao_ref &ref, gimple *stmt, tree lhs, tree rhs,
 	      break;
 	    }
 
-	  if (!is_gimple_assign (def_stmt))
+	  auto assign = dyn_cast<gassign *> (def_stmt);
+	  if (!assign)
 	    break;
 
-	  tree_code code = gimple_assign_rhs_code (def_stmt);
+	  tree_code code = gimple_assign_rhs_code (assign);
 	  if (code != ADDR_EXPR && code != POINTER_PLUS_EXPR)
 	    break;
 
-	  base = gimple_assign_rhs1 (def_stmt);
+	  base = gimple_assign_rhs1 (assign);
 	  if (TREE_CODE (base) == ADDR_EXPR)
 	    base = TREE_OPERAND (base, 0);
 
@@ -764,7 +767,9 @@ maybe_warn_operand (ao_ref &ref, gimple *stmt, tree lhs, tree rhs,
      ???  Note that further reads will then appear (partly) initialized
      and will not be diagnosed.  */
   gimple *use_stmt;
-  if (gimple_assign_load_p (stmt)
+  auto assign = dyn_cast<gassign *> (stmt);
+  if (assign
+		  && gimple_assign_load_p (assign)
       && TREE_CODE (lhs) == SSA_NAME
       && single_imm_use (lhs, &luse_p, &use_stmt))
     {

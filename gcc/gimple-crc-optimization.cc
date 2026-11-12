@@ -963,11 +963,10 @@ crc_optimization::loop_may_calculate_crc (class loop *loop)
       for (gimple_stmt_iterator bsi = gsi_start_nondebug_bb (bb);
 	   !gsi_end_p (bsi); gsi_next_nondebug (&bsi))
 	{
-	  gimple *stmt = gsi_stmt (bsi);
+	  auto stmt = dyn_cast<gassign *> (gsi_stmt (bsi));
 	  /* If there is an xor instruction,
 	     check that it is calculating CRC.  */
-	  if (is_gimple_assign (stmt)
-	      && gimple_assign_rhs_code (stmt) == BIT_XOR_EXPR)
+	  if (stmt && gimple_assign_rhs_code (stmt) == BIT_XOR_EXPR)
 	    {
 	      if (dump_file && (dump_flags & TDF_DETAILS))
 		fprintf (dump_file,

@@ -35,8 +35,11 @@ static inline bool
 is_gimple_logical_p (const gimple *gs)
 {
   // Look for boolean and/or condition.
-  if (is_gimple_assign (gs))
-    switch (gimple_expr_code (gs))
+  auto stmt = dyn_cast<const gassign *> (gs);
+  if (!stmt)
+	  return false;
+
+    switch (gimple_expr_code (stmt))
       {
 	case TRUTH_AND_EXPR:
 	case TRUTH_OR_EXPR:
@@ -45,7 +48,7 @@ is_gimple_logical_p (const gimple *gs)
 	case BIT_AND_EXPR:
 	case BIT_IOR_EXPR:
 	  // Bitwise operations on single bits are logical too.
-	  if (types_compatible_p (TREE_TYPE (gimple_assign_rhs1 (gs)),
+	  if (types_compatible_p (TREE_TYPE (gimple_assign_rhs1 (stmt)),
 				  boolean_type_node))
 	    return true;
 	  break;

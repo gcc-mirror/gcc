@@ -1413,11 +1413,12 @@ maybe_optimize_arith_overflow (gimple_stmt_iterator *gsi,
   FOR_EACH_IMM_USE_FAST (use_p, imm_iter, lhs)
     {
       gimple *use_stmt = USE_STMT (use_p);
+      auto assign = dyn_cast<gassign *> (use_stmt);
       if (is_gimple_debug (use_stmt))
 	has_debug_uses = true;
-      else if (is_gimple_assign (use_stmt)
-	       && gimple_assign_rhs_code (use_stmt) == REALPART_EXPR
-	       && TREE_OPERAND (gimple_assign_rhs1 (use_stmt), 0) == lhs)
+      else if (assign
+	       && gimple_assign_rhs_code (assign) == REALPART_EXPR
+	       && TREE_OPERAND (gimple_assign_rhs1 (assign), 0) == lhs)
 	has_realpart_uses = true;
       else
 	{
@@ -1649,20 +1650,21 @@ eliminate_unnecessary_stmts (bool aggressive)
 	  /* Comparisons of the return value of an allocation against NULL
 	     can be turned to a constant if the allocation itself is
 	     unnecessary.  */
-	  if (gimple_plf (stmt, STMT_NECESSARY) && is_gimple_assign (stmt)
-	      && (gimple_assign_rhs_code (stmt) == EQ_EXPR
-		  || gimple_assign_rhs_code (stmt) == NE_EXPR)
-	      && TREE_CODE (gimple_assign_rhs1 (stmt)) == SSA_NAME)
+	  gassign *assign = dyn_cast<gassign *> (stmt);
+	  if (gimple_plf (stmt, STMT_NECESSARY) && assign
+	      && (gimple_assign_rhs_code (assign) == EQ_EXPR
+		  || gimple_assign_rhs_code (assign) == NE_EXPR)
+	      && TREE_CODE (gimple_assign_rhs1 (assign)) == SSA_NAME)
 	    {
-	      tree rhs1 = gimple_assign_rhs1 (stmt);
+	      tree rhs1 = gimple_assign_rhs1 (assign);
 	      gimple *def_stmt = SSA_NAME_DEF_STMT (rhs1);
 	      if (!gimple_nop_p (def_stmt)
 		  && !gimple_plf (def_stmt, STMT_NECESSARY))
 		{
 		  gcc_checking_assert
-		    (checks_return_value_of_removable_allocation_p (stmt));
-		  tree lhs = gimple_assign_lhs (stmt);
-		  bool is_ne = gimple_assign_rhs_code (stmt) == NE_EXPR;
+		    (checks_return_value_of_removable_allocation_p (assign));
+		  tree lhs = gimple_assign_lhs (assign);
+		  bool is_ne = gimple_assign_rhs_code (assign) == NE_EXPR;
 		  tree cst = constant_boolean_node (is_ne, TREE_TYPE (lhs));
 		  gimple_assign_set_rhs_with_ops (&gsi, TREE_CODE (cst), cst);
 		  update_stmt (gsi_stmt (gsi));

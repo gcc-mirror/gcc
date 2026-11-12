@@ -1870,12 +1870,13 @@ gimple_assign_ssa_name_copy_p (const gimple *gs)
 bool
 gimple_assign_unary_nop_p (const gimple *gs)
 {
-  return (is_gimple_assign (gs)
-          && (CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (gs))
-              || gimple_assign_rhs_code (gs) == NON_LVALUE_EXPR)
-          && gimple_assign_rhs1 (gs) != error_mark_node
-          && (TYPE_MODE (TREE_TYPE (gimple_assign_lhs (gs)))
-              == TYPE_MODE (TREE_TYPE (gimple_assign_rhs1 (gs)))));
+  auto as = dyn_cast<const gassign *> (gs);
+  return (as
+	  && (CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (as))
+	      || gimple_assign_rhs_code (as) == NON_LVALUE_EXPR)
+	  && gimple_assign_rhs1 (as) != error_mark_node
+	  && (TYPE_MODE (TREE_TYPE (gimple_assign_lhs (as)))
+	      == TYPE_MODE (TREE_TYPE (gimple_assign_rhs1 (as)))));
 }
 
 /* Return true if GS is an assignment that loads from its rhs1.  */

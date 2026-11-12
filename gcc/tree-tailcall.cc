@@ -735,9 +735,8 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	      must_see_bbs = new hash_set<basic_block>;
 	      delete_ignored_edges = true;
 	    }
-	  if (is_gimple_assign (SSA_NAME_DEF_STMT (lhs))
-	      && (gimple_assign_rhs_code (SSA_NAME_DEF_STMT (lhs))
-		  == INTEGER_CST))
+	  auto assign = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (lhs));
+	  if (assign && (gimple_assign_rhs_code (assign) == INTEGER_CST))
 	    {
 	      tree lhsv = gimple_assign_rhs1 (SSA_NAME_DEF_STMT (lhs));
 
@@ -754,11 +753,12 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	      FOR_EACH_EDGE (e, ei, pbb->preds)
 		{
 		  tree lhsv = gimple_phi_arg_def_from_edge (phi, e);
+		  gassign *assign;
 		  if (TREE_CODE (lhsv) == SSA_NAME
-		      && is_gimple_assign (SSA_NAME_DEF_STMT (lhsv))
-		      && (gimple_assign_rhs_code (SSA_NAME_DEF_STMT (lhsv))
-			  == INTEGER_CST))
-		    lhsv = gimple_assign_rhs1 (SSA_NAME_DEF_STMT (lhsv));
+		      && (assign = dyn_cast<gassign *>
+				   (SSA_NAME_DEF_STMT (lhsv)))
+		      && (gimple_assign_rhs_code (assign) == INTEGER_CST))
+		    lhsv = gimple_assign_rhs1 (assign);
 		  if (TREE_CODE (lhsv) != INTEGER_CST
 		      || const_binop (ccode, boolean_type_node,
 				      lhsv, rhsv) != boolean_true_node)
@@ -782,9 +782,8 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	      must_see_bbs = new hash_set<basic_block>;
 	      delete_ignored_edges = true;
 	    }
-	  if (is_gimple_assign (SSA_NAME_DEF_STMT (idx))
-	      && (gimple_assign_rhs_code (SSA_NAME_DEF_STMT (idx))
-		  == INTEGER_CST))
+	  auto assign = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (idx));
+	  if (assign && (gimple_assign_rhs_code (assign) == INTEGER_CST))
 	    {
 	      tree val = gimple_assign_rhs1 (SSA_NAME_DEF_STMT (idx));
 	      if (find_taken_edge_switch_expr (swtch, val) == esucc)
@@ -799,11 +798,12 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	      FOR_EACH_EDGE (e, ei, pbb->preds)
 		{
 		  tree val = gimple_phi_arg_def_from_edge (phi, e);
+		  gassign *assign;
 		  if (TREE_CODE (val) == SSA_NAME
-		      && is_gimple_assign (SSA_NAME_DEF_STMT (val))
-		      && (gimple_assign_rhs_code (SSA_NAME_DEF_STMT (val))
-			  == INTEGER_CST))
-		    val = gimple_assign_rhs1 (SSA_NAME_DEF_STMT (val));
+		      && (assign = dyn_cast<gassign *>
+				   (SSA_NAME_DEF_STMT (val)))
+		      && (gimple_assign_rhs_code (assign) == INTEGER_CST))
+		    val = gimple_assign_rhs1 (assign);
 		  if (TREE_CODE (val) != INTEGER_CST
 		      || find_taken_edge_switch_expr (swtch, val) != esucc)
 		    ignored_edges->add (e);
@@ -1225,15 +1225,16 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	 walked through determine which edge to follow.  */ 
       if (ignored_edges)
 	{
-	  if (is_gimple_assign (stmt)
-	      && gimple_assign_rhs_code (stmt) == INTEGER_CST
-	      && tree_int_cst_sgn (gimple_assign_rhs1 (stmt)) >= 0)
+	  auto assign = dyn_cast<gassign *> (stmt);
+	  if (assign
+	      && gimple_assign_rhs_code (assign) == INTEGER_CST
+	      && tree_int_cst_sgn (gimple_assign_rhs1 (assign)) >= 0)
 	    {
 	      use_operand_p use_p;
 	      imm_use_iterator imm_iter;
 	      bool bad_p = false;
 	      FOR_EACH_IMM_USE_FAST (use_p, imm_iter,
-				     gimple_assign_lhs (stmt))
+				     gimple_assign_lhs (assign))
 		{
 		  gimple *use_stmt = USE_STMT (use_p);
 		  if (is_gimple_debug (use_stmt)
@@ -1278,9 +1279,8 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	      tree lhs = gimple_cond_lhs (stmt);
 	      tree rhsv = gimple_cond_rhs (stmt);
 	      extract_true_false_edges_from_block (gimple_bb (stmt), &et, &ef);
-	      if (is_gimple_assign (SSA_NAME_DEF_STMT (lhs))
-		  && (gimple_assign_rhs_code (SSA_NAME_DEF_STMT (lhs))
-		      == INTEGER_CST))
+	      auto assign = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (lhs));
+	      if (assign && (gimple_assign_rhs_code (assign) == INTEGER_CST))
 		{
 		  tree lhsv = gimple_assign_rhs1 (SSA_NAME_DEF_STMT (lhs));
 		  tree r = const_binop (ccode, boolean_type_node, lhsv, rhsv);
@@ -1298,9 +1298,10 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 		      {
 			tree lhsv = gimple_phi_arg_def_from_edge (phi, e2);
 			if (TREE_CODE (lhsv) == SSA_NAME)
-			  if (gimple *g = SSA_NAME_DEF_STMT (lhsv))
-			    if (is_gimple_assign (g)
-				&& gimple_assign_rhs_code (g) == INTEGER_CST)
+			  if (auto *g
+			      = safe_dyn_cast<gassign *>
+				(SSA_NAME_DEF_STMT (lhsv)))
+			    if (gimple_assign_rhs_code (g) == INTEGER_CST)
 			      lhsv = gimple_assign_rhs1 (g);
 			tree r = const_binop (ccode, boolean_type_node,
 					      lhsv, rhsv);
@@ -1328,9 +1329,9 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	      edge e = NULL;
 	      gswitch *swtch = as_a <gswitch *> (stmt);
 	      tree idx = gimple_switch_index (swtch);
-	      if (is_gimple_assign (SSA_NAME_DEF_STMT (idx))
-		  && (gimple_assign_rhs_code (SSA_NAME_DEF_STMT (idx))
-		      == INTEGER_CST))
+	      auto assign = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (idx));
+	      if (assign
+		  && (gimple_assign_rhs_code (assign) == INTEGER_CST))
 		{
 		  tree val = gimple_assign_rhs1 (SSA_NAME_DEF_STMT (idx));
 		  e = find_taken_edge_switch_expr (swtch, val);
@@ -1344,9 +1345,10 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 		      {
 			tree val = gimple_phi_arg_def_from_edge (phi, e2);
 			if (TREE_CODE (val) == SSA_NAME)
-			  if (gimple *g = SSA_NAME_DEF_STMT (val))
-			    if (is_gimple_assign (g)
-				&& gimple_assign_rhs_code (g) == INTEGER_CST)
+			  if (auto *g
+			      = safe_dyn_cast<gassign *>
+				(SSA_NAME_DEF_STMT (val)))
+			    if (gimple_assign_rhs_code (g) == INTEGER_CST)
 			      val = gimple_assign_rhs1 (g);
 			if (TREE_CODE (val) == INTEGER_CST)
 			  e = find_taken_edge_switch_expr (swtch, val);

@@ -7352,7 +7352,6 @@ static bool
 same_bool_comparison_p (const_tree expr, enum tree_code code,
 			const_tree op1, const_tree op2)
 {
-  gimple *s;
 
   /* The obvious case.  */
   if (TREE_CODE (expr) == code
@@ -7368,8 +7367,8 @@ same_bool_comparison_p (const_tree expr, enum tree_code code,
       if (operand_equal_p (expr, op1, 0))
 	return ((code == NE_EXPR && integer_zerop (op2))
 		|| (code == EQ_EXPR && integer_nonzerop (op2)));
-      s = SSA_NAME_DEF_STMT (expr);
-      if (is_gimple_assign (s)
+      auto s = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (expr));
+      if (s
 	  && gimple_assign_rhs_code (s) == code
 	  && operand_equal_p (gimple_assign_rhs1 (s), op1, 0)
 	  && operand_equal_p (gimple_assign_rhs2 (s), op2, 0))
@@ -7381,8 +7380,8 @@ same_bool_comparison_p (const_tree expr, enum tree_code code,
   if (TREE_CODE (op1) == SSA_NAME
       && TREE_CODE (TREE_TYPE (op1)) == BOOLEAN_TYPE)
     {
-      s = SSA_NAME_DEF_STMT (op1);
-      if (is_gimple_assign (s)
+      auto s = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (op1));
+      if (s
 	  && TREE_CODE_CLASS (gimple_assign_rhs_code (s)) == tcc_comparison)
 	{
 	  enum tree_code c = gimple_assign_rhs_code (s);
@@ -7485,10 +7484,10 @@ and_var_with_comparison (tree type, enum tree_code code, tree var,
 			 tree op2b, basic_block outer_cond_bb)
 {
   tree t;
-  gimple *stmt = SSA_NAME_DEF_STMT (var);
+  gassign *stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (var));
 
   /* We can only deal with variables whose definitions are assignments.  */
-  if (!is_gimple_assign (stmt))
+  if (!stmt)
     return NULL_TREE;
 
   /* If we have an inverted comparison, apply DeMorgan's law and rewrite
@@ -7562,7 +7561,6 @@ and_var_with_comparison_1 (tree type, enum tree_code code, gimple *stmt,
     {
       tree inner1 = gimple_assign_rhs1 (stmt);
       tree inner2 = gimple_assign_rhs2 (stmt);
-      gimple *s;
       tree t;
       tree partial = NULL_TREE;
       bool is_and = (innercode == BIT_AND_EXPR);
@@ -7591,8 +7589,9 @@ and_var_with_comparison_1 (tree type, enum tree_code code, gimple *stmt,
 
       /* Next, redistribute/reassociate the AND across the inner tests.
 	 Compute the first partial result, (inner1 AND (op2a code op2b))  */
+      gassign *s;
       if (TREE_CODE (inner1) == SSA_NAME
-	  && is_gimple_assign (s = SSA_NAME_DEF_STMT (inner1))
+	  && (s = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (inner1)))
 	  && TREE_CODE_CLASS (gimple_assign_rhs_code (s)) == tcc_comparison
 	  && (t = maybe_fold_and_comparisons (type, code,
 					      gimple_assign_rhs_code (s),
@@ -7626,7 +7625,7 @@ and_var_with_comparison_1 (tree type, enum tree_code code, gimple *stmt,
 
       /* Compute the second partial result, (inner2 AND (op2a code op2b)) */
       if (TREE_CODE (inner2) == SSA_NAME
-	  && is_gimple_assign (s = SSA_NAME_DEF_STMT (inner2))
+	  && (s = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (inner2)))
 	  && TREE_CODE_CLASS (gimple_assign_rhs_code (s)) == tcc_comparison
 	  && (t = maybe_fold_and_comparisons (type, code,
 					      gimple_assign_rhs_code (s),
@@ -9490,10 +9489,10 @@ or_var_with_comparison (tree type, enum tree_code code, tree var,
 			tree op2b, basic_block outer_cond_bb)
 {
   tree t;
-  gimple *stmt = SSA_NAME_DEF_STMT (var);
+  gassign *stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (var));
 
   /* We can only deal with variables whose definitions are assignments.  */
-  if (!is_gimple_assign (stmt))
+  if (!stmt)
     return NULL_TREE;
 
   /* If we have an inverted comparison, apply DeMorgan's law and rewrite
@@ -9565,7 +9564,6 @@ or_var_with_comparison_1 (tree type, enum tree_code code, gimple *stmt,
     {
       tree inner1 = gimple_assign_rhs1 (stmt);
       tree inner2 = gimple_assign_rhs2 (stmt);
-      gimple *s;
       tree t;
       tree partial = NULL_TREE;
       bool is_or = (innercode == BIT_IOR_EXPR);
@@ -9594,8 +9592,9 @@ or_var_with_comparison_1 (tree type, enum tree_code code, gimple *stmt,
 
       /* Next, redistribute/reassociate the OR across the inner tests.
 	 Compute the first partial result, (inner1 OR (op2a code op2b))  */
+      gassign *s;
       if (TREE_CODE (inner1) == SSA_NAME
-	  && is_gimple_assign (s = SSA_NAME_DEF_STMT (inner1))
+	  && (s = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (inner1)))
 	  && TREE_CODE_CLASS (gimple_assign_rhs_code (s)) == tcc_comparison
 	  && (t = maybe_fold_or_comparisons (type, code,
 					     gimple_assign_rhs_code (s),
@@ -9629,7 +9628,7 @@ or_var_with_comparison_1 (tree type, enum tree_code code, gimple *stmt,
 
       /* Compute the second partial result, (inner2 OR (op2a code op2b)) */
       if (TREE_CODE (inner2) == SSA_NAME
-	  && is_gimple_assign (s = SSA_NAME_DEF_STMT (inner2))
+	  && (s = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (inner2)))
 	  && TREE_CODE_CLASS (gimple_assign_rhs_code (s)) == tcc_comparison
 	  && (t = maybe_fold_or_comparisons (type, code,
 					     gimple_assign_rhs_code (s),
@@ -11147,19 +11146,20 @@ gimple_needing_rewrite_undefined (gimple *stmt, bool shift_count)
       default:
 	return false;
       }
-  if (!is_gimple_assign (stmt))
+  gassign *as = dyn_cast<gassign *> (stmt);
+  if (!as)
     return false;
-  tree lhs = gimple_assign_lhs (stmt);
+  tree lhs = gimple_assign_lhs (as);
   if (!lhs)
     return false;
   tree lhs_type = TREE_TYPE (lhs);
   if (!INTEGRAL_TYPE_P (lhs_type)
       && !POINTER_TYPE_P (lhs_type))
     return false;
-  tree rhs = gimple_assign_rhs1 (stmt);
+  tree rhs = gimple_assign_rhs1 (as);
   /* Boolean loads need special handling as they are treated as a full MODE load
      and don't mask off the bits for the precision.  */
-  if (gimple_assign_load_p (stmt)
+  if (gimple_assign_load_p (as)
       /* Booleans are the integral type which has this non-masking issue. */
       && TREE_CODE (lhs_type) == BOOLEAN_TYPE
       /* Only non mode precision booleans are need the masking.  */
@@ -11174,7 +11174,7 @@ gimple_needing_rewrite_undefined (gimple *stmt, bool shift_count)
   /* VCE from integral types to a integral types but with
      a smaller precision need to be changed into casts
      to be well defined. */
-  if (gimple_assign_rhs_code (stmt) == VIEW_CONVERT_EXPR
+  if (gimple_assign_rhs_code (as) == VIEW_CONVERT_EXPR
       && INTEGRAL_TYPE_P (TREE_TYPE (TREE_OPERAND (rhs, 0)))
       && is_gimple_val (TREE_OPERAND (rhs, 0))
       && TYPE_PRECISION (lhs_type)

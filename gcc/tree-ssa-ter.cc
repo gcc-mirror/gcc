@@ -621,12 +621,15 @@ find_replaceable_in_bb (temp_expr_table *tab, basic_block bb)
 		 assignments which we cannot expand correctly.  */
 	      if (gimple_vdef (stmt))
 		{
-		  gimple *def_stmt = SSA_NAME_DEF_STMT (use);
-		  while (is_gimple_assign (def_stmt)
+		  auto *def_stmt
+		    = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (use));
+		  while (def_stmt
 			 && gimple_assign_rhs_code (def_stmt) == SSA_NAME)
 		    def_stmt
-		      = SSA_NAME_DEF_STMT (gimple_assign_rhs1 (def_stmt));
-		  if (gimple_vuse (def_stmt)
+		      = dyn_cast<gassign *>
+			  (SSA_NAME_DEF_STMT (gimple_assign_rhs1 (def_stmt)));
+		  if (def_stmt
+		      && gimple_vuse (def_stmt)
 		      && gimple_assign_single_p (def_stmt)
 		      && stmt_may_clobber_ref_p (stmt,
 						 gimple_assign_rhs1 (def_stmt)))

@@ -877,9 +877,9 @@ stmt_may_be_vtbl_ptr_store (gimple *stmt)
     return false;
   if (gimple_clobber_p (stmt))
     return false;
-  else if (is_gimple_assign (stmt))
+  else if (gassign *a_stmt = dyn_cast<gassign *> (stmt))
     {
-      tree lhs = gimple_assign_lhs (stmt);
+      tree lhs = gimple_assign_lhs (a_stmt);
 
       if (!AGGREGATE_TYPE_P (TREE_TYPE (lhs)))
 	{
@@ -1667,11 +1667,11 @@ unadjusted_ptr_and_unit_offset (tree op, tree *ret, poly_int64 *offset_ret)
       else if (TREE_CODE (op) == SSA_NAME
 	       && !SSA_NAME_IS_DEFAULT_DEF (op))
 	{
-	  gimple *pstmt = SSA_NAME_DEF_STMT (op);
+	  auto *pstmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (op));
 
-	  if (gimple_assign_single_p (pstmt))
+	  if (pstmt && gimple_assign_single_p (pstmt))
 	    op = gimple_assign_rhs1 (pstmt);
-	  else if (is_gimple_assign (pstmt)
+	  else if (pstmt
 		   && gimple_assign_rhs_code (pstmt) == POINTER_PLUS_EXPR)
 	    {
 	      poly_int64 extra_offset = 0;
@@ -2339,10 +2339,11 @@ extract_mem_content (struct ipa_func_body_info *fbi,
   HOST_WIDE_INT lhs_offset, lhs_size;
   bool reverse;
 
-  if (!is_gimple_assign (stmt))
+  gassign *a_stmt = dyn_cast<gassign *> (stmt);
+  if (!a_stmt)
     return false;
 
-  tree lhs = gimple_assign_lhs (stmt);
+  tree lhs = gimple_assign_lhs (a_stmt);
   tree lhs_base = get_ref_base_and_extent_hwi (lhs, &lhs_offset, &lhs_size,
 					       &reverse);
   if (!lhs_base)
@@ -2363,7 +2364,7 @@ extract_mem_content (struct ipa_func_body_info *fbi,
   content->type = TREE_TYPE (lhs);
   content->next = NULL;
 
-  analyze_agg_content_value (fbi, &content->value, stmt);
+  analyze_agg_content_value (fbi, &content->value, a_stmt);
   return true;
 }
 
@@ -2669,8 +2670,8 @@ skip_a_safe_conversion_op (tree t)
       || SSA_NAME_IS_DEFAULT_DEF (t))
     return t;
 
-  gimple *def = SSA_NAME_DEF_STMT (t);
-  if (!is_gimple_assign (def)
+  auto *def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (t));
+  if (!def
       || !CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (def))
       || !INTEGRAL_TYPE_P (TREE_TYPE (t))
       || !INTEGRAL_TYPE_P (TREE_TYPE (gimple_assign_rhs1 (def))))

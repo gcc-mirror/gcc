@@ -9332,16 +9332,16 @@ expand_omp_atomic_cas (basic_block load_bb, tree addr,
   gsi_prev_nondebug (&gsi);
   if (!gsi_end_p (gsi))
     {
-      cond_stmt = gsi_stmt (gsi);
-      if (!is_gimple_assign (cond_stmt))
+      cond_stmt = dyn_cast<gassign *> (gsi_stmt (gsi));
+      if (!cond_stmt)
 	return false;
       if (gimple_assign_rhs_code (cond_stmt) == EQ_EXPR)
 	{
 	  gsi_prev_nondebug (&gsi);
 	  if (!gsi_end_p (gsi))
 	    {
-	      vce_stmt = gsi_stmt (gsi);
-	      if (!is_gimple_assign (vce_stmt)
+	      vce_stmt = dyn_cast<gassign *> (gsi_stmt (gsi));
+	      if (!vce_stmt
 		  || gimple_assign_rhs_code (vce_stmt) != VIEW_CONVERT_EXPR)
 		return false;
 	    }

@@ -1462,12 +1462,11 @@ vn_reference_maybe_forwprop_address (vec<vn_reference_op_s> *ops,
       unsigned int i = *i_p;
       op = &(*ops)[i];
       vn_reference_op_t mem_op = &(*ops)[i - 1];
-      gimple *def_stmt;
       enum tree_code code;
       poly_offset_int off;
 
-      def_stmt = SSA_NAME_DEF_STMT (op->op0);
-      if (!is_gimple_assign (def_stmt))
+      auto def_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (op->op0));
+      if (!def_stmt)
 	return changed;
 
       code = gimple_assign_rhs_code (def_stmt);
@@ -2886,9 +2885,9 @@ vn_reference_lookup_3 (ao_ref *ref, tree vuse, void *data_,
     }
 
   /* First try to disambiguate after value-replacing in the definitions LHS.  */
-  if (is_gimple_assign (def_stmt))
+  if (auto a_stmt = dyn_cast<gassign *> (def_stmt))
     {
-      tree lhs = gimple_assign_lhs (def_stmt);
+      tree lhs = gimple_assign_lhs (a_stmt);
       bool valueized_anything = false;
       /* Avoid re-allocation overhead.  */
       lhs_ops.truncate (0);
@@ -5733,9 +5732,8 @@ valueized_wider_op (tree wide_type, tree op, bool allow_truncate)
   /* Or the op is truncated from some existing value.  */
   if (allow_truncate && TREE_CODE (op) == SSA_NAME)
     {
-      gimple *def = SSA_NAME_DEF_STMT (op);
-      if (is_gimple_assign (def)
-	  && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (def)))
+      auto *def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (op));
+      if (def && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (def)))
 	{
 	  tem = gimple_assign_rhs1 (def);
 	  if (useless_type_conversion_p (wide_type, TREE_TYPE (tem)))
@@ -8559,10 +8557,10 @@ insert_predicates_for_cond (tree_code code, tree lhs, tree rhs,
   if (integer_zerop (rhs)
       && (code == NE_EXPR || code == EQ_EXPR))
     {
-      gimple *def_stmt = SSA_NAME_DEF_STMT (lhs);
+      auto *def_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (lhs));
       /* (A CMP B) != 0 is the same as (A CMP B).
 	 (A CMP B) == 0 is just (A CMP B) with the edges swapped.  */
-      if (is_gimple_assign (def_stmt)
+      if (def_stmt
 	  && TREE_CODE_CLASS (gimple_assign_rhs_code (def_stmt)) == tcc_comparison)
 	  {
 	    tree_code nc = gimple_assign_rhs_code (def_stmt);
@@ -8586,8 +8584,7 @@ insert_predicates_for_cond (tree_code code, tree lhs, tree rhs,
 	    on true edge assert: a == 0 & b == 0. */
       /* (a | b) != 0 ->
 	    on false edge assert: a == 0 & b == 0. */
-      if (is_gimple_assign (def_stmt)
-	  && gimple_assign_rhs_code (def_stmt) == BIT_IOR_EXPR)
+      if (def_stmt && gimple_assign_rhs_code (def_stmt) == BIT_IOR_EXPR)
 	{
 	  edge e = code == EQ_EXPR ? true_e : false_e;
 	  tree nlhs;

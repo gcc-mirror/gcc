@@ -15147,9 +15147,8 @@ get_range_pos_neg (tree arg, gimple *stmt)
   while (!get_range_query (cfun)->range_of_expr (r, arg, stmt)
 	 || r.undefined_p () || r.varying_p ())
     {
-      gimple *g = SSA_NAME_DEF_STMT (arg);
-      if (is_gimple_assign (g)
-	  && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (g)))
+      auto *g = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (arg));
+      if (g && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (g)))
 	{
 	  tree t = gimple_assign_rhs1 (g);
 	  if (INTEGRAL_TYPE_P (TREE_TYPE (t))
@@ -15823,9 +15822,7 @@ get_attr_nonstring_decl (tree expr, tree *ref)
   tree var = NULL_TREE;
   if (TREE_CODE (decl) == SSA_NAME)
     {
-      gimple *def = SSA_NAME_DEF_STMT (decl);
-
-      if (is_gimple_assign (def))
+      if (auto *def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (decl)))
 	{
 	  tree_code code = gimple_assign_rhs_code (def);
 	  if (code == ADDR_EXPR

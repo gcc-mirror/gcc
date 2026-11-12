@@ -462,13 +462,14 @@ propagate_with_phi (basic_block bb, gphi *vphi, gphi *phi,
       bool delay = false;
 
       /* Check whether this is a load of *ptr.  */
-      if (!(is_gimple_assign (use_stmt)
-	    && gimple_assign_rhs_code (use_stmt) == MEM_REF
-	    && TREE_OPERAND (gimple_assign_rhs1 (use_stmt), 0) == ptr
-	    && integer_zerop (TREE_OPERAND (gimple_assign_rhs1 (use_stmt), 1))
+      auto assign = dyn_cast<gassign *> (use_stmt);
+      if (!(assign
+	    && gimple_assign_rhs_code (assign) == MEM_REF
+	    && TREE_OPERAND (gimple_assign_rhs1 (assign), 0) == ptr
+	    && integer_zerop (TREE_OPERAND (gimple_assign_rhs1 (assign), 1))
 	    && (!type
 		|| types_compatible_p
-		     (TREE_TYPE (gimple_assign_lhs (use_stmt)), type))
+		     (TREE_TYPE (gimple_assign_lhs (assign)), type))
 	    /* We cannot replace a load that may throw or is volatile.
 	       For volatiles the transform can change the number of
 	       executions if the load is inside a loop but the address
@@ -476,12 +477,12 @@ propagate_with_phi (basic_block bb, gphi *vphi, gphi *phi,
 	       if we guard against that appropriately.  For loads that can
 	       throw we could relax things if the moved loads all are
 	       known to not throw.  */
-	    && !stmt_can_throw_internal (cfun, use_stmt)
-	    && !gimple_has_volatile_ops (use_stmt)))
+	    && !stmt_can_throw_internal (cfun, assign)
+	    && !gimple_has_volatile_ops (assign)))
 	continue;
 
       bool aggregate = false;
-      if (!is_gimple_reg_type (TREE_TYPE (gimple_assign_lhs (use_stmt))))
+      if (!is_gimple_reg_type (TREE_TYPE (gimple_assign_lhs (assign))))
 	aggregate = true;
 
       tree other_vuse;

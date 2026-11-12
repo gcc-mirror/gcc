@@ -4040,20 +4040,20 @@ static void
 vect_simd_lane_linear (tree op, class loop *loop,
 		       struct simd_call_arg_info *arginfo)
 {
-  gimple *def_stmt = SSA_NAME_DEF_STMT (op);
+  gassign *assign = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (op));
 
-  if (!is_gimple_assign (def_stmt)
-      || gimple_assign_rhs_code (def_stmt) != POINTER_PLUS_EXPR
-      || !is_gimple_min_invariant (gimple_assign_rhs1 (def_stmt)))
+  if (!assign
+      || gimple_assign_rhs_code (assign) != POINTER_PLUS_EXPR
+      || !is_gimple_min_invariant (gimple_assign_rhs1 (assign)))
     return;
 
-  tree base = gimple_assign_rhs1 (def_stmt);
+  tree base = gimple_assign_rhs1 (assign);
   HOST_WIDE_INT linear_step = 0;
-  tree v = gimple_assign_rhs2 (def_stmt);
+  tree v = gimple_assign_rhs2 (assign);
   while (TREE_CODE (v) == SSA_NAME)
     {
       tree t;
-      def_stmt = SSA_NAME_DEF_STMT (v);
+      gimple *def_stmt = SSA_NAME_DEF_STMT (v);
       if (is_gimple_assign (def_stmt))
 	switch (gimple_assign_rhs_code (def_stmt))
 	  {
@@ -7395,8 +7395,10 @@ scan_operand_equal_p (tree ref1, tree ref2)
 	  && offset[i] == NULL_TREE
 	  && TREE_CODE (TREE_OPERAND (base[i], 0)) == SSA_NAME)
 	{
-	  gimple *def_stmt = SSA_NAME_DEF_STMT (TREE_OPERAND (base[i], 0));
-	  if (is_gimple_assign (def_stmt)
+	  auto *def_stmt
+	    = dyn_cast<gassign *> (SSA_NAME_DEF_STMT
+				   (TREE_OPERAND (base[i], 0)));
+	  if (def_stmt
 	      && gimple_assign_rhs_code (def_stmt) == POINTER_PLUS_EXPR
 	      && TREE_CODE (gimple_assign_rhs1 (def_stmt)) == ADDR_EXPR
 	      && TREE_CODE (gimple_assign_rhs2 (def_stmt)) == SSA_NAME)
@@ -7425,8 +7427,9 @@ scan_operand_equal_p (tree ref1, tree ref2)
 	      step[i] = integer_one_node;
 	      if (TREE_CODE (offset[i]) == SSA_NAME)
 		{
-		  gimple *def_stmt = SSA_NAME_DEF_STMT (offset[i]);
-		  if (is_gimple_assign (def_stmt)
+		  auto *def_stmt
+		    = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (offset[i]));
+		  if (def_stmt
 		      && gimple_assign_rhs_code (def_stmt) == MULT_EXPR
 		      && (TREE_CODE (gimple_assign_rhs2 (def_stmt))
 			  == INTEGER_CST))
@@ -7443,8 +7446,9 @@ scan_operand_equal_p (tree ref1, tree ref2)
 	      tree rhs1 = NULL_TREE;
 	      if (TREE_CODE (offset[i]) == SSA_NAME)
 		{
-		  gimple *def_stmt = SSA_NAME_DEF_STMT (offset[i]);
-		  if (gimple_assign_cast_p (def_stmt))
+		  auto *def_stmt
+		    = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (offset[i]));
+		  if (def_stmt && gimple_assign_cast_p (def_stmt))
 		    rhs1 = gimple_assign_rhs1 (def_stmt);
 		}
 	      else if (CONVERT_EXPR_P (offset[i]))
@@ -7744,9 +7748,9 @@ check_scan_store (vec_info *vinfo, stmt_vec_info stmt_info, tree vectype,
   else
     goto fail;
 
-  gimple *def_stmt = SSA_NAME_DEF_STMT (rhs);
-  if (gimple_bb (def_stmt) != gimple_bb (stmt)
-      || !is_gimple_assign (def_stmt)
+  auto *def_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (rhs));
+  if (!def_stmt
+		  || gimple_bb (def_stmt) != gimple_bb (stmt)
       || gimple_assign_rhs_class (def_stmt) != GIMPLE_BINARY_RHS)
     goto fail;
 

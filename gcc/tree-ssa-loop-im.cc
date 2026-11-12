@@ -399,8 +399,8 @@ movement_possibility_1 (gimple *stmt)
       ret = MOVE_PRESERVE_EXECUTION;
       lhs = gimple_call_lhs (stmt);
     }
-  else if (is_gimple_assign (stmt))
-    lhs = gimple_assign_lhs (stmt);
+  else if (auto assign = dyn_cast<gassign *> (stmt))
+    lhs = gimple_assign_lhs (assign);
   else
     return MOVE_IMPOSSIBLE;
 

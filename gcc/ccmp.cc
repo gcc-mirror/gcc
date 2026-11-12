@@ -112,16 +112,17 @@ ccmp_candidate_p (gimple *g, bool *has_comparison, bool outer = false)
 
   *has_comparison = false;
 
-  if (!g || !is_gimple_assign (g))
+  gassign *ga = safe_dyn_cast<gassign *> (g);
+  if (!ga)
     return false;
 
-  tcode = gimple_assign_rhs_code (g);
+  tcode = gimple_assign_rhs_code (ga);
   if (tcode != BIT_AND_EXPR && tcode != BIT_IOR_EXPR)
     return false;
 
-  lhs = gimple_assign_lhs (g);
-  op0 = gimple_assign_rhs1 (g);
-  op1 = gimple_assign_rhs2 (g);
+  lhs = gimple_assign_lhs (ga);
+  op0 = gimple_assign_rhs1 (ga);
+  op1 = gimple_assign_rhs2 (ga);
   if ((TREE_CODE (op0) != SSA_NAME) || (TREE_CODE (op1) != SSA_NAME))
     return false;
   if (!outer && !has_single_use (lhs))
@@ -175,8 +176,7 @@ get_compare_parts (tree t, rtx_code *rcode,
 		   tree *rhs1, tree *rhs2)
 {
   tree_code code;
-  gimple *g = get_gimple_for_ssa_name (t);
-  if (g && is_gimple_assign (g))
+  if (auto *g = safe_dyn_cast<gassign *> (get_gimple_for_ssa_name (t)))
     {
       int up = TYPE_UNSIGNED (TREE_TYPE (gimple_assign_rhs1 (g)));
       code = gimple_assign_rhs_code (g);
