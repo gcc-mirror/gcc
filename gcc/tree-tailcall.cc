@@ -1390,6 +1390,10 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	     the need to compute the accumulators with new stmts.  */
 	  if (abb != bb)
 	    return;
+	  /* Moving the statement before the call would execute it ahead of
+	     call side effects that may prevent it from being reached.  */
+	  if (gimple_could_trap_p (stmt))
+	    return;
 	  for (unsigned opno = 1; opno < gimple_num_ops (stmt); ++opno)
 	    {
 	      tree op = gimple_op (stmt, opno);
