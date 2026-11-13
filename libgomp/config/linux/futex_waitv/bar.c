@@ -600,7 +600,20 @@ gomp_team_barrier_wait_end (gomp_barrier_t *bar, gomp_barrier_state_t state,
     {
       do_wait ((int *) &bar->generation, generation);
       gen = __atomic_load_n (&bar->generation, MEMMODEL_ACQUIRE);
-      gomp_assert (!(gen & BAR_CANCELLED),
+      gomp_assert (!(gen & BAR_CANCELLED)
+		     /* GOMP_workshare_task_reduction_unregister is the only
+			place where a plain non-cancellable barrier is called
+			from within a cancellable region.
+			It's ok to do so there because it's called directly
+			after the GOMP_loop_end_cancel which performs a
+			cancellable barrier and there's no user-code between
+			that and the GOMP_workshare_task_reduction_unregister
+			call.  When run in a cancellable block, the *next*
+			region can have a cancellation pragma which would set
+			the BAR_CANCELLED flag on bar->generation.
+			Hence we have to account for that here and we end up
+			with one less invariant.  */
+		     || gomp_barrier_incremented (gen, generation, BAR_INCR),
 		   "BAR_CANCELLED set on generation in team barrier"
 		   " gen: %u  generation: %u  id: %u",
 		   gen, generation, id);
