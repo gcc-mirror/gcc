@@ -1036,7 +1036,7 @@ gimple_fold_builtin_memory_op (gimple_stmt_iterator *gsi,
 		    srcmem = NULL_TREE;
 		  if (srcmem)
 		    {
-		      gimple *new_stmt;
+		      gassign *new_stmt;
 		      if (is_gimple_reg_type (TREE_TYPE (srcmem)))
 			{
 			  new_stmt = gimple_build_assign (NULL_TREE, srcmem);
@@ -7440,7 +7440,7 @@ and_var_with_comparison (tree type, enum tree_code code, tree var,
 			 bool invert, enum tree_code code2, tree op2a,
 			 tree op2b, basic_block);
 static tree
-and_var_with_comparison_1 (tree type, enum tree_code code, gimple *stmt,
+and_var_with_comparison_1 (tree type, enum tree_code code, gassign *stmt,
 			   enum tree_code code2, tree op2a, tree op2b,
 			   basic_block);
 static tree
@@ -7453,7 +7453,7 @@ or_var_with_comparison (tree, enum tree_code code, tree var,
 			bool invert, enum tree_code code2, tree op2a,
 			tree op2b, basic_block);
 static tree
-or_var_with_comparison_1 (tree, enum tree_code code, gimple *stmt,
+or_var_with_comparison_1 (tree, enum tree_code code, gassign *stmt,
 			  enum tree_code code2, tree op2a, tree op2b,
 			  basic_block);
 
@@ -7512,7 +7512,7 @@ and_var_with_comparison (tree type, enum tree_code code, tree var,
    Return NULL_EXPR if we can't simplify this to a single expression.  */
 
 static tree
-and_var_with_comparison_1 (tree type, enum tree_code code, gimple *stmt,
+and_var_with_comparison_1 (tree type, enum tree_code code, gassign *stmt,
 			   enum tree_code code2, tree op2a, tree op2b,
 			   basic_block outer_cond_bb)
 {
@@ -9517,7 +9517,7 @@ or_var_with_comparison (tree type, enum tree_code code, tree var,
    Return NULL_EXPR if we can't simplify this to a single expression.  */
 
 static tree
-or_var_with_comparison_1 (tree type, enum tree_code code, gimple *stmt,
+or_var_with_comparison_1 (tree type, enum tree_code code, gassign *stmt,
 			  enum tree_code code2, tree op2a, tree op2b,
 			  basic_block outer_cond_bb)
 {

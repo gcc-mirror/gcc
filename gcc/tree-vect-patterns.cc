@@ -2368,7 +2368,7 @@ vect_recog_popcount_clz_ctz_ffs_pattern (vec_info *vinfo,
   /* .CLZ, .CTZ and .POPCOUNT take an unsigned argument.  */
   if (ifn != IFN_FFS && !TYPE_UNSIGNED (arg_type))
     arg_type = unsigned_type_for (arg_type);
-  gimple *cast_stmt = NULL;
+  gassign *cast_stmt = NULL;
   tree arg_vectype = vec_type;
   if (arg_type != TREE_TYPE (unprom_diff.op))
     {
@@ -2801,7 +2801,7 @@ static gimple *
 vect_recog_bitfield_ref_pattern (vec_info *vinfo, stmt_vec_info stmt_info,
 				 tree *type_out)
 {
-  gimple *bf_stmt = NULL;
+  gassign *bf_stmt = NULL;
   tree lhs = NULL_TREE;
   tree ret_type = NULL_TREE;
   gimple *stmt = STMT_VINFO_STMT (stmt_info);
@@ -5403,7 +5403,7 @@ vect_recog_divmod_pattern (vec_info *vinfo,
 {
   tree oprnd0, oprnd1, vectype, itype, cond;
   gimple *pattern_stmt = NULL;
-  gimple *def_stmt = NULL;
+  gassign *def_stmt = NULL;
   enum tree_code rhs_code;
   optab optab;
   tree q, cst;

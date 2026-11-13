@@ -1037,7 +1037,7 @@ restructure_reference (tree *pbase, tree *poffset, offset_int *pindex,
    the candidate table and attempt to find a basis.  */
 
 static void
-slsr_process_ref (gimple *gs)
+slsr_process_ref (gassign *gs)
 {
   tree ref_expr, base, offset, type;
   poly_int64 bitsize, bitpos;
@@ -1584,7 +1584,7 @@ legal_cast_p_1 (tree lhs_type, tree rhs_type)
    have different semantics.  */
 
 static bool
-legal_cast_p (gimple *gs, tree rhs)
+legal_cast_p (gassign *gs, tree rhs)
 {
   if (!is_gimple_assign (gs)
       || !CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (gs)))
@@ -1598,7 +1598,7 @@ legal_cast_p (gimple *gs, tree rhs)
    appropriate entry in the candidate table.  */
 
 static void
-slsr_process_cast (gimple *gs, tree rhs1, bool speed)
+slsr_process_cast (gassign *gs, tree rhs1, bool speed)
 {
   tree lhs, ctype;
   slsr_cand_t base_cand, c = NULL, c2;
@@ -1670,7 +1670,7 @@ slsr_process_cast (gimple *gs, tree rhs1, bool speed)
    propagation, such as DOM.  */
 
 static void
-slsr_process_copy (gimple *gs, tree rhs1, bool speed)
+slsr_process_copy (gassign *gs, tree rhs1, bool speed)
 {
   slsr_cand_t base_cand, c = NULL, c2;
   unsigned savings = 0;

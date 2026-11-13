@@ -896,7 +896,7 @@ public:
 
   /* The first load statement that loads a temporary from a new static array.
    */
-  gimple *m_arr_ref_first;
+  gassign *m_arr_ref_first;
 
   /* The last load statement that loads a temporary from a new static array.  */
   gimple *m_arr_ref_last;

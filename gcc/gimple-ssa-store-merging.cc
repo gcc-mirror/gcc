@@ -1205,7 +1205,7 @@ bswap_view_convert (gimple_stmt_iterator *gsi, tree type, tree val,
       HOST_WIDE_INT prec = TREE_INT_CST_LOW (TYPE_SIZE (type));
       if (POINTER_TYPE_P (TREE_TYPE (val)))
 	{
-	  gimple *g
+	  gassign *g
 	    = gimple_build_assign (make_ssa_name (pointer_sized_int_node),
 				   NOP_EXPR, val);
 	  if (before)
@@ -1215,7 +1215,7 @@ bswap_view_convert (gimple_stmt_iterator *gsi, tree type, tree val,
 	  val = gimple_assign_lhs (g);
 	}
       tree itype = build_nonstandard_integer_type (prec, 1);
-      gimple *g = gimple_build_assign (make_ssa_name (itype), NOP_EXPR, val);
+      gassign *g = gimple_build_assign (make_ssa_name (itype), NOP_EXPR, val);
       if (before)
 	gsi_insert_before (gsi, g, GSI_SAME_STMT);
       else
@@ -1311,7 +1311,7 @@ bswap_replace (gimple_stmt_iterator gsi, gimple *ins_stmt, tree fndecl,
 		= force_gimple_operand_gsi (&gsi, unshare_expr (n->offset),
 					    true, NULL_TREE, true,
 					    GSI_SAME_STMT);
-	      gimple *stmt
+	      gassign *stmt
 		= gimple_build_assign (make_ssa_name (TREE_TYPE (addr_tmp)),
 				       POINTER_PLUS_EXPR, addr_tmp, off);
 	      gsi_insert_before (&gsi, stmt, GSI_SAME_STMT);
@@ -1541,7 +1541,7 @@ bswap_replace (gimple_stmt_iterator gsi, gimple *ins_stmt, tree fndecl,
    TODO_update_ssa is needed.  */
 
 static bool
-maybe_optimize_vector_constructor (gimple *cur_stmt)
+maybe_optimize_vector_constructor (gassign *cur_stmt)
 {
   tree fndecl = NULL_TREE, bswap_type = NULL_TREE, load_type;
   struct symbolic_number n;
@@ -1840,7 +1840,7 @@ public:
   store_operand_info ops[2];
   store_immediate_info (unsigned HOST_WIDE_INT, unsigned HOST_WIDE_INT,
 			unsigned HOST_WIDE_INT, unsigned HOST_WIDE_INT,
-			gimple *, unsigned int, enum tree_code,
+			gassign *, unsigned int, enum tree_code,
 			struct symbolic_number &, gimple *, bool, int,
 			const store_operand_info &,
 			const store_operand_info &);
@@ -1850,7 +1850,7 @@ store_immediate_info::store_immediate_info (unsigned HOST_WIDE_INT bs,
 					    unsigned HOST_WIDE_INT bp,
 					    unsigned HOST_WIDE_INT brs,
 					    unsigned HOST_WIDE_INT bre,
-					    gimple *st,
+					    gassign *st,
 					    unsigned int ord,
 					    enum tree_code rhscode,
 					    struct symbolic_number &nr,
@@ -2635,7 +2635,7 @@ private:
   /* The number of stores currently tracked.  */
   unsigned m_n_stores;
 
-  bool process_store (gimple *);
+  bool process_store (gassign *);
   bool terminate_and_process_chain (imm_store_chain_info *);
   bool terminate_all_aliasing_chains (imm_store_chain_info **, gimple *);
   bool terminate_and_process_all_chains ();
@@ -5269,7 +5269,7 @@ lp_nr_for_store (gimple *stmt)
    optimized.  Return true if any changes were made.  */
 
 bool
-pass_store_merging::process_store (gimple *stmt)
+pass_store_merging::process_store (gassign *stmt)
 {
   tree lhs = gimple_assign_lhs (stmt);
   tree rhs = gimple_assign_rhs1 (stmt);

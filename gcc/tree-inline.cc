@@ -5345,8 +5345,8 @@ expand_call_inline (basic_block bb, gimple *stmt, copy_body_data *id,
 	{
 	  /* If both lhs and use_retvar aren't gimple regs, yet have
 	     gimple reg type, copy through a temporary SSA_NAME.  */
-	  gimple *g = gimple_build_assign (make_ssa_name (TREE_TYPE (lhs)),
-					   use_retvar);
+	  gassign *g = gimple_build_assign (make_ssa_name (TREE_TYPE (lhs)),
+					    use_retvar);
 	  gimple_set_location (g, gimple_location (old_stmt));
 	  gsi_insert_before (&stmt_gsi, g, GSI_SAME_STMT);
 	  use_retvar = gimple_assign_lhs (g);

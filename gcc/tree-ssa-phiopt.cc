@@ -2138,7 +2138,7 @@ value_replacement (basic_block cond_bb, basic_block middle_bb,
       _6 = x_5(D) r<< _1;
      <bb 4>:
       # _2 = PHI <x_5(D)(2), _6(3)>  */
-  gimple *prep_stmt[2] = { NULL, NULL };
+  gassign *prep_stmt[2] = { NULL, NULL };
   int prep_cnt;
   for (prep_cnt = 0; ; prep_cnt++)
     {
@@ -2205,7 +2205,7 @@ value_replacement (basic_block cond_bb, basic_block middle_bb,
      make sure UB isn't invoked while doing that.  */
   for (int i = prep_cnt - 1; i >= 0; --i)
     {
-      gimple *g = prep_stmt[i];
+      gassign *g = prep_stmt[i];
       tree grhs1 = gimple_assign_rhs1 (g);
       if (!operand_equal_for_phi_arg_p (cond_lhs, grhs1))
 	return 0;

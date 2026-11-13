@@ -537,7 +537,7 @@ sink_common_stores_to_bb (basic_block bb)
       /* Repeat until no more common stores are found.  */
       while (1)
 	{
-	  gimple *first_store = NULL;
+	  gassign *first_store = NULL;
 	  auto_vec <tree, 5> vdefs;
 	  gimple_stmt_iterator gsi;
 

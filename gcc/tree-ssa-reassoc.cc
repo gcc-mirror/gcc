@@ -1555,7 +1555,7 @@ insert_stmt_after (gimple *stmt, gimple *insert_point)
    the result.  Places the statement after the definition of either
    OP1 or OP2.  Returns the new statement.  */
 
-static gimple *
+static gassign *
 build_and_add_sum (tree type, tree op1, tree op2, enum tree_code opcode)
 {
   gimple *op1def = NULL, *op2def = NULL;
@@ -1804,7 +1804,7 @@ undistribute_ops_list (enum tree_code opcode,
       if (nr_candidates2 >= 2)
 	{
 	  operand_entry *oe1, *oe2;
-	  gimple *prod;
+	  gassign *prod;
 	  int first = bitmap_first_set_bit (candidates2);
 
 	  /* Build the new addition chain.  */
@@ -2188,7 +2188,7 @@ undistribute_bitref_for_vector (enum tree_code opcode,
 				  * tree_to_uhwi (TYPE_SIZE (elem_type)));
 	  tree bfr = build3 (BIT_FIELD_REF, elem_type, sum_vec,
 			     TYPE_SIZE (elem_type), pos);
-	  gimple *gs = gimple_build_assign (dst, BIT_FIELD_REF, bfr);
+	  gassign *gs = gimple_build_assign (dst, BIT_FIELD_REF, bfr);
 	  insert_stmt_after (gs, sum);
 	  gimple *def = SSA_NAME_DEF_STMT ((*ops)[idx]->op);
 	  /* Set this then op definition will get DCEd later.  */
@@ -2773,7 +2773,7 @@ force_into_ssa_name (gimple_stmt_iterator *gsi, tree expr, bool before)
   tree ret = force_gimple_operand_gsi (gsi, expr, true, NULL_TREE, before, m);
   if (TREE_CODE (ret) != SSA_NAME)
     {
-      gimple *g = gimple_build_assign (make_ssa_name (TREE_TYPE (ret)), ret);
+      gassign *g = gimple_build_assign (make_ssa_name (TREE_TYPE (ret)), ret);
       if (before)
 	gsi_insert_before (gsi, g, GSI_SAME_STMT);
       else
@@ -3471,8 +3471,8 @@ optimize_range_tests_to_bit_test (enum tree_code opcode, int first, int length,
 	  gimple_set_visited (SSA_NAME_DEF_STMT (exp), true);
 	  if (tem)
 	    {
-	      gimple *g = gimple_build_assign (make_ssa_name (optype),
-					       BIT_IOR_EXPR, tem, exp);
+	      gassign *g = gimple_build_assign (make_ssa_name (optype),
+						BIT_IOR_EXPR, tem, exp);
 	      gimple_set_location (g, loc);
 	      gimple_seq_add_stmt_without_update (&seq, g);
 	      exp = gimple_assign_lhs (g);
@@ -3683,7 +3683,7 @@ optimize_range_tests_cmp_bitwise (enum tree_code opcode, int first, int length,
 	candidates.safe_push (&ranges[k - 1]);
 	FOR_EACH_VEC_ELT (candidates, id, r)
 	  {
-	    gimple *g;
+	    gassign *g;
 	    enum tree_code code;
 	    if (id == 0)
 	      {
@@ -3731,7 +3731,7 @@ optimize_range_tests_cmp_bitwise (enum tree_code opcode, int first, int length,
 	type1 = TREE_TYPE (ranges[k - 1].exp);
 	if (POINTER_TYPE_P (type1) || TREE_CODE (type1) == OFFSET_TYPE)
 	  {
-	    gimple *g
+	    gassign *g
 	      = gimple_build_assign (make_ssa_name (type1), NOP_EXPR, op);
 	    gimple_seq_add_stmt_without_update (&seq, g);
 	    op = gimple_assign_lhs (g);
@@ -3981,7 +3981,7 @@ optimize_range_tests_var_bound (enum tree_code opcode, int first, int length,
 
       unsigned int uid = gimple_uid (stmt);
       gimple_stmt_iterator gsi = gsi_for_stmt (stmt);
-      gimple *g = gimple_build_assign (make_ssa_name (utype), NOP_EXPR, rhs1);
+      gassign *g = gimple_build_assign (make_ssa_name (utype), NOP_EXPR, rhs1);
       gimple_set_uid (g, uid);
       rhs1 = gimple_assign_lhs (g);
       gsi_insert_before (&gsi, g, GSI_SAME_STMT);

@@ -165,7 +165,7 @@ read_vector_array (vec_info *vinfo,
 		   bool need_zeroing, tree mask)
 {
   tree vect_type, vect, vect_name, tmp, tmp_name, array_ref;
-  gimple *new_stmt;
+  gassign *new_stmt;
 
   gcc_assert (TREE_CODE (TREE_TYPE (array)) == ARRAY_TYPE);
   vect_type = TREE_TYPE (TREE_TYPE (array));

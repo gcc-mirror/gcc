@@ -905,7 +905,7 @@ get_string_length (strinfo *si)
 	  if (DECL_FUNCTION_CODE (callee) == BUILT_IN_STRCAT_CHK)
 	    {
 	      tree objsz = gimple_call_lhs (lenstmt);
-	      gimple *g
+	      gassign *g
 		= gimple_build_assign (make_ssa_name (TREE_TYPE (objsz)),
 				       MINUS_EXPR, gimple_call_arg (stmt, 2),
 				       objsz);

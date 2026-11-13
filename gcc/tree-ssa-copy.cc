@@ -200,7 +200,7 @@ dump_copy_of (FILE *file, tree var)
    value and store the LHS into *RESULT_P.  */
 
 static enum ssa_prop_result
-copy_prop_visit_assignment (gimple *stmt, tree *result_p)
+copy_prop_visit_assignment (gassign *stmt, tree *result_p)
 {
   tree lhs = gimple_assign_lhs (stmt);
   tree rhs = gimple_fold_stmt_to_constant_1 (stmt, valueize_val);

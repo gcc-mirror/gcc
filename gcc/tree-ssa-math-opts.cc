@@ -2442,7 +2442,7 @@ make_pass_expand_pow (gcc::context *ctxt)
 /* Return true if stmt is a type conversion operation that can be stripped
    when used in a widening multiply operation.  */
 static bool
-widening_mult_conversion_strippable_p (tree result_type, gimple *stmt)
+widening_mult_conversion_strippable_p (tree result_type, gassign *stmt)
 {
   enum tree_code rhs_code = gimple_assign_rhs_code (stmt);
 
@@ -2676,7 +2676,7 @@ is_copysign_call_with_1 (gimple *call)
    pattern is not a xorsign pattern or if expansion fails FALSE is
    returned, otherwise TRUE is returned.  */
 static bool
-convert_expand_mult_copysign (gimple *stmt, gimple_stmt_iterator *gsi)
+convert_expand_mult_copysign (gassign *stmt, gimple_stmt_iterator *gsi)
 {
   tree treeop0, treeop1, lhs, type;
   location_t loc = gimple_location (stmt);
@@ -2722,7 +2722,7 @@ convert_expand_mult_copysign (gimple *stmt, gimple_stmt_iterator *gsi)
    value is true iff we converted the statement.  */
 
 static bool
-convert_mult_to_widen (gimple *stmt, gimple_stmt_iterator *gsi)
+convert_mult_to_widen (gassign *stmt, gimple_stmt_iterator *gsi)
 {
   tree lhs, rhs1, rhs2, type, type1, type2;
   enum insn_code handler;
@@ -5915,8 +5915,8 @@ match_single_bit_test (gimple_stmt_iterator *gsi, gimple *stmt)
       return;
     }
   tree argm1 = make_ssa_name (type);
-  gimple *g = gimple_build_assign (argm1, PLUS_EXPR, arg,
-				   build_int_cst (type, -1));
+  gassign *g = gimple_build_assign (argm1, PLUS_EXPR, arg,
+				    build_int_cst (type, -1));
   gsi_insert_before (gsi, g, GSI_SAME_STMT);
   g = gimple_build_assign (make_ssa_name (type),
 			   (nonzero_arg || was_le) ? BIT_AND_EXPR : BIT_XOR_EXPR,
@@ -6065,7 +6065,7 @@ convert_to_divmod (gassign *stmt)
   gimple *use_stmt;
   auto_vec<gimple *> stmts;
 
-  gimple *top_stmt = stmt;
+  gassign *top_stmt = stmt;
   basic_block top_bb = gimple_bb (stmt);
 
   /* Part 1: Try to set top_stmt to "topmost" stmt that dominates
@@ -6988,7 +6988,7 @@ long_mul_split_operand (gimple_seq *seq, location_t loc, tree op,
 
 static bool
 long_mul_high_half_uses (tree prod, unsigned int narrow_prec,
-			 vec<gimple *> *high_uses)
+			 vec<gassign *> *high_uses)
 {
   imm_use_iterator iui;
   gimple *use_stmt;
@@ -7029,7 +7029,7 @@ long_mul_high_half_uses (tree prod, unsigned int narrow_prec,
 static bool
 long_mul_only_low_half_used_p (tree prod, unsigned int narrow_prec)
 {
-  auto_vec<gimple *, 4> high_uses;
+  auto_vec<gassign *, 4> high_uses;
   return (long_mul_high_half_uses (prod, narrow_prec, &high_uses)
 	  && high_uses.is_empty ());
 }
@@ -7168,7 +7168,7 @@ narrow_long_mul_halves (gimple *stmt)
     return false;
 
   tree lhs = gimple_assign_lhs (stmt);
-  auto_vec<gimple *, 4> high_uses;
+  auto_vec<gassign *, 4> high_uses;
   if (!long_mul_high_half_uses (lhs, TYPE_PRECISION (narrow_type), &high_uses)
       || high_uses.is_empty ())
     return false;
@@ -7189,7 +7189,7 @@ narrow_long_mul_halves (gimple *stmt)
   gsi_insert_seq_before (&gsi, seq, GSI_SAME_STMT);
 
   unsigned int i;
-  gimple *shift_stmt;
+  gassign *shift_stmt;
   FOR_EACH_VEC_ELT (high_uses, i, shift_stmt)
     {
       gimple_stmt_iterator sgsi = gsi_for_stmt (shift_stmt);

@@ -110,7 +110,7 @@ class crc_optimization {
      If these conditions are met, the XOR operation may be part of a CRC
      calculation.  The function returns true if these conditions are fulfilled,
      otherwise, it returns false.  */
-  bool xor_calculates_crc (function *crc_fun, const gimple *xor_stmt);
+  bool xor_calculates_crc (function *crc_fun, const gassign *xor_stmt);
 
   /* Returns true if we can get definition of the VARIABLE, and the definition
      it's not outside the loop.  Otherwise, returns false.  */
@@ -779,7 +779,7 @@ crc_optimization::set_initial_values ()
 
 bool
 crc_optimization::xor_calculates_crc (function *crc_fun,
-				      const gimple *xor_stmt)
+				      const gassign *xor_stmt)
 {
   tree crc_var = gimple_assign_lhs (xor_stmt);
   set_initial_values ();

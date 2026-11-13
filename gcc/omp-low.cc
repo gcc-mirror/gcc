@@ -4855,7 +4855,7 @@ task_reduction_read (gimple_seq *ilist, tree tskred_temp, tree type,
 		   tskred_temp, build_int_cst (TREE_TYPE (tskred_temp),
 					       idx * sz));
   tree v = create_tmp_var (pointer_sized_int_node);
-  gimple *g = gimple_build_assign (v, r);
+  gassign *g = gimple_build_assign (v, r);
   gimple_seq_add_stmt (ilist, g);
   if (!useless_type_conversion_p (type, pointer_sized_int_node))
     {

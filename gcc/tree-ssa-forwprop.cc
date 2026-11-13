@@ -3825,7 +3825,7 @@ private:
    the caller surfaces this as a dump-file hint.  */
 
 static bool
-long_mul_linearize_chain (gimple *stmt, tree_code outer, vec<tree> &leaves,
+long_mul_linearize_chain (gassign *stmt, tree_code outer, vec<tree> &leaves,
 			  gimple **shared_def_out = NULL)
 {
   auto_vec<tree, 8> stack;
@@ -4651,7 +4651,7 @@ long_mul_classify_match (const vec<long_mul_summand> &summands,
    OUT_OP0/OUT_OP1, or NULL on a miss.  No IR mutation.  */
 
 static const long_mul_row *
-long_mul_classify_chain (gimple *stmt, tree_code outer, tree lhs_type,
+long_mul_classify_chain (gassign *stmt, tree_code outer, tree lhs_type,
 			 gimple *candidate, const long_mul_summand *extra,
 			 vec<tree> *extras_out,
 			 tree *out_op0, tree *out_op1)
@@ -5996,7 +5996,7 @@ optimize_vector_load (gimple_stmt_iterator *gsi)
   bool rewrite = true;
   bool scalar_use = false;
   bool unpack_use = false;
-  auto_vec<gimple *, 8> bf_stmts;
+  auto_vec<gassign *, 8> bf_stmts;
   auto_vec<tree, 8> worklist;
   worklist.quick_push (lhs);
   do
@@ -6078,7 +6078,7 @@ optimize_vector_load (gimple_stmt_iterator *gsi)
 
   /* Rewrite the BIT_FIELD_REFs to be actual loads, re-emitting them at
      the place of the original load.  */
-  for (gimple *use_stmt : bf_stmts)
+  for (gassign *use_stmt : bf_stmts)
     {
       tree bfr = gimple_assign_rhs1 (use_stmt);
       tree new_rhs = unshare_expr (load_rhs);

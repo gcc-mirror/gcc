@@ -695,7 +695,7 @@ bitint_large_huge::limb_access (tree type, tree var, tree idx, bool write_p,
     }
   if (!write_p && !useless_type_conversion_p (atype, ltype))
     {
-      gimple *g = gimple_build_assign (make_ssa_name (m_limb_type), ret);
+      gassign *g = gimple_build_assign (make_ssa_name (m_limb_type), ret);
       insert_before (g);
       ret = gimple_assign_lhs (g);
       ret = build1 (NOP_EXPR, atype, ret);
@@ -2686,7 +2686,7 @@ do_ret:
       gcc_assert (c1 <= c2);
       if (c1 != c2)
 	{
-	  gimple *g
+	  gassign *g
 	    = gimple_build_assign (make_ssa_name (TREE_TYPE (ret)),
 				   POINTER_PLUS_EXPR, ret,
 				   size_int ((c2 - c1) * m_limb_size));
@@ -6964,7 +6964,7 @@ bitint_large_huge::lower_stmt (gimple *stmt)
 	 than half of largest supported normal integral type, this will not
 	 be needed.  */
       gcc_assert (TYPE_PRECISION (lhs_type) <= 2 * limb_prec);
-      gimple *g;
+      gassign *g;
       if ((BITINT_TYPE_P (lhs_type)
 	   && bitint_precision_kind (lhs_type) == bitint_prec_middle)
 	  || POINTER_TYPE_P (lhs_type))

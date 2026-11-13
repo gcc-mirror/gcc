@@ -668,7 +668,7 @@ private:
   void fold_cond (gimple *);
   void record_equivalences_from_incoming_edge (basic_block);
   void eliminate_redundant_computations (gimple_stmt_iterator *);
-  void record_equivalences_from_stmt (gimple *, int);
+  void record_equivalences_from_stmt (gassign *, int);
   tree const_or_copy_of_stmt (gimple *);
 
   jump_threader *m_threader;
@@ -1807,7 +1807,7 @@ dom_opt_dom_walker::eliminate_redundant_computations (gimple_stmt_iterator *gsi)
    lifing is done by eliminate_redundant_computations.  */
 
 void
-dom_opt_dom_walker::record_equivalences_from_stmt (gimple *stmt,
+dom_opt_dom_walker::record_equivalences_from_stmt (gassign *stmt,
 						   int may_optimize_p)
 {
   tree lhs;

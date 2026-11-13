@@ -1891,11 +1891,11 @@ oacc_rewrite_var_decl (tree *tp, int *walk_subtrees, void *data)
 	    {
 	      gimple_stmt_iterator gsi = gsi_for_stmt (info->stmt);
 	      tree repl = build_fold_addr_expr (*new_arg);
-	      gimple *stmt1
+	      gassign *stmt1
 		= gimple_build_assign (make_ssa_name (TREE_TYPE (repl)), repl);
 	      tree conv = convert_to_pointer (TREE_TYPE (*tp),
 					      gimple_assign_lhs (stmt1));
-	      gimple *stmt2
+	      gassign *stmt2
 		= gimple_build_assign (make_ssa_name (TREE_TYPE (*tp)), conv);
 	      gsi_insert_before (&gsi, stmt1, GSI_SAME_STMT);
 	      gsi_insert_before (&gsi, stmt2, GSI_SAME_STMT);

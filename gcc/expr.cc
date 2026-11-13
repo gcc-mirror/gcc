@@ -3846,7 +3846,7 @@ use_group_regs (rtx *call_fusage, rtx regs)
    assignment and the code of the expression on the RHS is CODE.  Return
    NULL otherwise.  */
 
-static gimple *
+static gassign *
 get_def_for_expr (tree name, enum tree_code code)
 {
 
@@ -3865,7 +3865,7 @@ get_def_for_expr (tree name, enum tree_code code)
    assignment and the class of the expression on the RHS is CLASS.  Return
    NULL otherwise.  */
 
-static gimple *
+static gassign *
 get_def_for_expr_class (tree name, enum tree_code_class tclass)
 {
 
@@ -8367,7 +8367,7 @@ store_field (rtx target, poly_int64 bitsize, poly_int64 bitpos,
 	  && DECL_MODE (TREE_OPERAND (TREE_OPERAND (exp, 0), 0)) != BLKmode))
     {
       rtx temp;
-      gimple *nop_def;
+      gassign *nop_def;
 
       /* If EXP is a NOP_EXPR of precision less than its mode, then that
 	 implies a mask operation.  If the precision is the same size as
@@ -10344,7 +10344,7 @@ expand_expr_real_2 (const_sepops ops, rtx target, machine_mode tmode,
 	  && TYPE_MODE (TREE_TYPE (treeop0))
 	     == TYPE_MODE (TREE_TYPE (treeop1)))
 	{
-	  gimple *def = get_def_for_expr (treeop1, NEGATE_EXPR);
+	  gassign *def = get_def_for_expr (treeop1, NEGATE_EXPR);
 	  if (def)
 	    {
 	      treeop1 = gimple_assign_rhs1 (def);
@@ -10557,8 +10557,8 @@ expand_expr_real_2 (const_sepops ops, rtx target, machine_mode tmode,
 
       if (SCALAR_INT_MODE_P (mode) && optimize >= 2)
 	{
-	  gimple *def_stmt0 = get_def_for_expr (treeop0, TRUNC_DIV_EXPR);
-	  gimple *def_stmt1 = get_def_for_expr (treeop1, TRUNC_DIV_EXPR);
+	  gassign *def_stmt0 = get_def_for_expr (treeop0, TRUNC_DIV_EXPR);
+	  gassign *def_stmt1 = get_def_for_expr (treeop1, TRUNC_DIV_EXPR);
 	  if (def_stmt0
 	      && !operand_equal_p (treeop1, gimple_assign_rhs2 (def_stmt0), 0))
 	    def_stmt0 = NULL;
@@ -13586,7 +13586,7 @@ byte_representation (tree arg, tree *ptr_offset, tree *mem_size, tree *decl)
 enum tree_code
 maybe_optimize_pow2p_mod_cmp (enum tree_code code, tree *arg0, tree *arg1)
 {
-  gimple *stmt = get_def_for_expr (*arg0, TRUNC_MOD_EXPR);
+  gassign *stmt = get_def_for_expr (*arg0, TRUNC_MOD_EXPR);
   tree treeop0 = gimple_assign_rhs1 (stmt);
   tree treeop1 = gimple_assign_rhs2 (stmt);
   tree type = TREE_TYPE (*arg0);
@@ -13699,7 +13699,7 @@ maybe_optimize_mod_cmp (enum tree_code code, tree *arg0, tree *arg1)
   if (optimize < 2)
     return code;
 
-  gimple *stmt = get_def_for_expr (*arg0, TRUNC_MOD_EXPR);
+  gassign *stmt = get_def_for_expr (*arg0, TRUNC_MOD_EXPR);
   if (stmt == NULL)
     return code;
 
@@ -13889,7 +13889,7 @@ maybe_optimize_sub_cmp_0 (enum tree_code code, tree *arg0, tree *arg1)
   if (!optimize)
     return;
 
-  gimple *stmt = get_def_for_expr (*arg0, MINUS_EXPR);
+  gassign *stmt = get_def_for_expr (*arg0, MINUS_EXPR);
   if (stmt == NULL)
     return;
 
@@ -14176,7 +14176,7 @@ do_store_flag (const_sepops ops, rtx target, machine_mode mode)
     {
       tree narg0 = arg0;
       wide_int nz = tree_nonzero_bits (narg0);
-      gimple *srcstmt = get_def_for_expr (narg0, BIT_AND_EXPR);
+      gassign *srcstmt = get_def_for_expr (narg0, BIT_AND_EXPR);
       /* If the defining statement was (x & POW2), then use that instead of
 	 the non-zero bits.  */
       if (srcstmt && integer_pow2p (gimple_assign_rhs2 (srcstmt)))

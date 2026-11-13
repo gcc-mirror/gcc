@@ -2061,7 +2061,7 @@ build_popcount_expr (tree src)
 static bool
 ssa_defined_by_minus_one_stmt_p (tree op, tree val)
 {
-  gimple *stmt;
+  gassign *stmt;
   return (TREE_CODE (op) == SSA_NAME
 	  && (stmt = safe_dyn_cast<gassign *> (SSA_NAME_DEF_STMT (op)))
 	  && (gimple_assign_rhs_code (stmt) == PLUS_EXPR)

@@ -518,7 +518,7 @@ simplify_using_ranges::legacy_fold_cond (gcond *stmt, edge *taken_edge_p)
 bool
 simplify_using_ranges::simplify_truth_ops_using_ranges
 					(gimple_stmt_iterator *gsi,
-					 gimple *stmt)
+					 gassign *stmt)
 {
   enum tree_code rhs_code = gimple_assign_rhs_code (stmt);
   tree lhs, op0, op1;
@@ -599,7 +599,7 @@ simplify_using_ranges::simplify_truth_ops_using_ranges
 bool
 simplify_using_ranges::simplify_div_or_mod_using_ranges
 					(gimple_stmt_iterator *gsi,
-					 gimple *stmt)
+					 gassign *stmt)
 {
   enum tree_code rhs_code = gimple_assign_rhs_code (stmt);
   tree val = NULL;
@@ -712,7 +712,7 @@ simplify_using_ranges::simplify_div_or_mod_using_ranges
 bool
 simplify_using_ranges::simplify_min_or_max_using_ranges
 				(gimple_stmt_iterator *gsi,
-				 gimple *stmt)
+				 gassign *stmt)
 {
   tree op0 = gimple_assign_rhs1 (stmt);
   tree op1 = gimple_assign_rhs2 (stmt);
@@ -741,7 +741,7 @@ simplify_using_ranges::simplify_min_or_max_using_ranges
 
 bool
 simplify_using_ranges::simplify_abs_using_ranges (gimple_stmt_iterator *gsi,
-						  gimple *stmt)
+						  gassign *stmt)
 {
   tree op = gimple_assign_rhs1 (stmt);
   tree zero = build_zero_cst (TREE_TYPE (op));
@@ -798,7 +798,7 @@ vr_set_zero_nonzero_bits (const tree expr_type,
 bool
 simplify_using_ranges::simplify_bit_ops_using_ranges
 				(gimple_stmt_iterator *gsi,
-				 gimple *stmt)
+				 gassign *stmt)
 {
   tree op0 = gimple_assign_rhs1 (stmt);
   tree op1 = gimple_assign_rhs2 (stmt);
@@ -1122,7 +1122,7 @@ simplify_using_ranges::simplify_cond_using_ranges_1 (gcond *stmt)
 bool
 simplify_using_ranges::simplify_compare_assign_using_ranges_1
 					(gimple_stmt_iterator *gsi,
-					 gimple *stmt)
+					 gassign *stmt)
 {
   enum tree_code code = gimple_assign_rhs_code (stmt);
   tree op0 = gimple_assign_rhs1 (stmt);
@@ -1467,7 +1467,7 @@ simplify_using_ranges::cleanup_edges_and_switches (void)
 /* Simplify an integral conversion from an SSA name in STMT.  */
 
 static bool
-simplify_conversion_using_ranges (gimple_stmt_iterator *gsi, gimple *stmt)
+simplify_conversion_using_ranges (gimple_stmt_iterator *gsi, gassign *stmt)
 {
   tree innerop, middleop, finaltype;
   signop inner_sgn, middle_sgn, final_sgn;
@@ -1547,7 +1547,7 @@ simplify_conversion_using_ranges (gimple_stmt_iterator *gsi, gimple *stmt)
 bool
 simplify_using_ranges::simplify_float_conversion_using_ranges
 					(gimple_stmt_iterator *gsi,
-					 gimple *stmt)
+					 gassign *stmt)
 {
   tree rhs1 = gimple_assign_rhs1 (stmt);
   int_range_max vr;
@@ -1666,7 +1666,7 @@ simplify_using_ranges::simplify_internal_call_using_ranges
       || (is_ubsan && ovf))
     return false;
 
-  gimple *g;
+  gassign *g;
   location_t loc = gimple_location (stmt);
   if (is_ubsan)
     g = gimple_build_assign (gimple_call_lhs (stmt), subcode, op0, op1);

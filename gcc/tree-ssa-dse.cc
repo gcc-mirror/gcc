@@ -526,7 +526,7 @@ compute_trims (ao_ref *ref, sbitmap live, int *trim_head, int *trim_tail,
    object is actually stored.  */
 
 static void
-maybe_trim_complex_store (ao_ref *ref, sbitmap live, gimple *stmt)
+maybe_trim_complex_store (ao_ref *ref, sbitmap live, gassign *stmt)
 {
   int trim_head, trim_tail;
   compute_trims (ref, live, &trim_head, &trim_tail, stmt);
@@ -571,7 +571,8 @@ maybe_trim_complex_store (ao_ref *ref, sbitmap live, gimple *stmt)
    Also handles integer stores of 0 which can happen with memset/memcpy optimizations.  */
 
 static void
-maybe_trim_constructor_store (ao_ref *ref, sbitmap live, gimple *stmt, bool was_integer_cst)
+maybe_trim_constructor_store (ao_ref *ref, sbitmap live, gassign *stmt,
+			      bool was_integer_cst)
 {
   tree ctor = gimple_assign_rhs1 (stmt);
 

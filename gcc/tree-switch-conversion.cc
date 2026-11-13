@@ -1069,7 +1069,7 @@ switch_conversion::build_arrays ()
 {
   tree arr_index_type;
   tree tidx, uidx, sub, utype, tidxtype;
-  gimple *stmt;
+  gassign *stmt;
   gimple_stmt_iterator gsi;
   gphi_iterator gpi;
   int i;

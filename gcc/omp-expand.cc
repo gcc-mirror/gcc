@@ -9327,8 +9327,8 @@ expand_omp_atomic_cas (basic_block load_bb, tree addr,
     return false;
   if (!operand_equal_p (gimple_assign_lhs (condexpr_stmt), stored_val, 0))
     return false;
-  gimple *cond_stmt = NULL;
-  gimple *vce_stmt = NULL;
+  gassign *cond_stmt = NULL;
+  gassign *vce_stmt = NULL;
   gsi_prev_nondebug (&gsi);
   if (!gsi_end_p (gsi))
     {
