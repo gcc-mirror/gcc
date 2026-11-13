@@ -12,6 +12,13 @@ indent_size = 2
 tab_width = 8
 trim_trailing_whitespace = true
 
+[include/pstl/**.h]
+charset = utf-8
+indent_style = space
+indent_size = 4
+tab_width = 8
+trim_trailing_whitespace = true
+
 [{Makefile,ChangeLog}*]
 indent_style = tab
 indent_size = 8
