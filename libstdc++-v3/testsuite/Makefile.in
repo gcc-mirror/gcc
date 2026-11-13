@@ -397,6 +397,11 @@ lists_of_files = \
 
 extract_symvers = $(glibcxx_builddir)/scripts/extract_symvers
 baseline_subdir := $(shell $(CXX) $(baseline_subdir_switch))
+libgomp_dir = ${glibcxx_builddir}/../libgomp
+libgomp_flags = -B${glibcxx_builddir}/../libgomp \
+	      -I${glibcxx_builddir}/../libgomp \
+	      -L${glibcxx_builddir}/../libgomp/.libs -lgomp
+
 check_p_numbers0 := 1 2 3 4 5 6 7 8 9
 check_p_numbers1 := 0 $(check_p_numbers0)
 check_p_numbers2 := $(foreach i,$(check_p_numbers0),$(addprefix $(i),$(check_p_numbers1)))
@@ -425,11 +430,6 @@ check_performance_script = ${glibcxx_srcdir}/scripts/check_performance
 debug_flags = "unix/-D_GLIBCXX_DEBUG"
 
 # Runs the testsuite in parallel mode.
-libgomp_dir = ${glibcxx_builddir}/../libgomp
-libgomp_flags = -B${glibcxx_builddir}/../libgomp \
-              -I${glibcxx_builddir}/../libgomp \
-	      -L${glibcxx_builddir}/../libgomp/.libs -lgomp
-
 atomic_flags = $(ATOMIC_FLAGS)
 parallel_flags = "unix/-D_GLIBCXX_PARALLEL/-fopenmp"
 
@@ -682,6 +682,7 @@ check-DEJAGNU $(check_DEJAGNU_normal_targets): check-DEJAGNU%: site.exp
 	  exit 0; \
 	fi; \
 	srcdir=`$(am__cd) $(srcdir) && pwd`; export srcdir; \
+	libgomp_flags="$(libgomp_flags)"; export libgomp_flags; \
 	EXPECT=$(EXPECT); export EXPECT; \
 	runtest=$(RUNTEST); \
 	if [ -z "$$runtest" ]; then runtest=runtest; fi; \

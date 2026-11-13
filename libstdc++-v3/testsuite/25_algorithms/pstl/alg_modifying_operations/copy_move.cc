@@ -1,8 +1,8 @@
 // -*- C++ -*-
-// { dg-options "-ltbb" }
 // { dg-do run { target c++17 } }
 // { dg-timeout-factor 3 }
-// { dg-require-effective-target tbb_backend }
+// { dg-require-effective-target pstl_backend }
+// { dg-add-options pstl }
 
 //===-- copy_move.pass.cpp ------------------------------------------------===//
 //

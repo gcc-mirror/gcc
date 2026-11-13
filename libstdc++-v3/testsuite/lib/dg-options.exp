@@ -380,6 +380,16 @@ proc add_options_for_using-deprecated { flags } {
     return "$flags -U_GLIBCXX_USE_DEPRECATED -D_GLIBCXX_USE_DEPRECATED=1"
 }
 
+# Add options to enable use of either TBB or OpenMP for parallel algos.
+proc add_options_for_pstl { flags } {
+    if [check_effective_target_tbb_backend] {
+	return "$flags -D_GLIBCXX_USE_TBB_PAR_BACKEND -ltbb"
+    } elseif [check_effective_target_openmp_backend] {
+	global env
+	return "$flags -D_GLIBCXX_USE_OPENMP_PAR_BACKEND -fopenmp $env(libgomp_flags)"
+    }
+}
+
 # Add options for strict -std=c++NN dialects.
 # This is a dummy option that does nothing, but it causes v3-dg-runtest
 # to alter its behaviour.

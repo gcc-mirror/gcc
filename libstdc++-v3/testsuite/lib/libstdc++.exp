@@ -1625,6 +1625,12 @@ proc check_effective_target_tbb_backend { } {
 
         set f [open $src "w"]
         puts $f "#include <tbb/tbb.h>"
+        puts $f "#if _GLIBCXX_USE_OPENMP_PAR_BACKEND"
+        puts $f "#  error OpenMP backend explicitly requested"
+        puts $f "#endif"
+        puts $f "#if defined _GLIBCXX_USE_TBB_PAR_BACKEND && !_GLIBCXX_USE_TBB_PAR_BACKEND"
+        puts $f "#  error TBB backend explicitly disabled"
+        puts $f "#endif"
         puts $f "#if TBB_INTERFACE_VERSION < 10000"
         puts $f "#  error Intel(R) Threading Building Blocks 2018 is required; older versions are not supported."
         puts $f "#endif"
@@ -1646,6 +1652,54 @@ proc check_effective_target_tbb_backend { } {
         verbose "check_et_tbb_backend: `0'" 2
         return 0
     }]
+}
+
+# Return 1 if openmp parallel backend is available, 0 otherwise.
+proc check_effective_target_openmp_backend { } {
+    return [check_v3_target_prop_cached et_openmp {
+        global env
+        if {![info exists env(libgomp_flags)]} { return 0 }
+
+        # Set up and compile a C++ test program that depends on OpenMP
+        set src openmp_backend[pid].cc
+        set exe openmp_backend[pid].x
+
+        set f [open $src "w"]
+        puts $f "#if _GLIBCXX_USE_TBB_PAR_BACKEND"
+        puts $f "#  error TBB backend explicitly requested"
+        puts $f "#endif"
+        puts $f "#if defined _GLIBCXX_USE_OPENMP_PAR_BACKEND && !_GLIBCXX_USE_OPENMP_PAR_BACKEND"
+        puts $f "#  error OpenMP backend explicitly disabled"
+        puts $f "#endif"
+        puts $f "#include <omp.h>"
+        puts $f "int main ()"
+        puts $f "{"
+        puts $f "  return 0;"
+        puts $f "}"
+        close $f
+
+        set libgomp_flags ""
+        foreach flag $env(libgomp_flags) {
+            append libgomp_flags "additional_flags=$flag"
+        }
+
+        set lines [v3_target_compile $src $exe executable "additional_flags=-std=c++17 additional_flags=-fopenmp $libgomp_flags"]
+        file delete $src
+
+        if [string match "" $lines] {
+            # No error message, compilation succeeded.
+            verbose "check_et_openmp_backend: `1'" 2
+            return 1
+        }
+        verbose "check_et_openmp_backend: `0'" 2
+        return 0
+    }]
+}
+
+# Return 1 if either tbb or openmp parallel backend is available, 0 otherwise.
+proc check_effective_target_pstl_backend { } {
+    return [expr { [check_effective_target_tbb_backend]
+		  || [check_effective_target_openmp_backend] }]
 }
 
 # Return 1 if futex syscall is available

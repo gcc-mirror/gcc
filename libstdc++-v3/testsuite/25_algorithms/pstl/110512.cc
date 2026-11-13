@@ -1,3 +1,4 @@
+// { dg-options "-U_GLIBCXX_USE_TBB_PAR_BACKEND -D_GLIBCXX_USE_TBB_PAR_BACKEND=0 -U_GLIBCXX_USE_OPENMP_PAR_BACKEND -D_GLIBCXX_USE_OPENMP_PAR_BACKEND=0" }
 // { dg-do compile { target c++17 } }
 
 // Bug 110512 - C++20 random access iterators run sequentially with PSTL
