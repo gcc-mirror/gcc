@@ -504,9 +504,9 @@ class __root_task
     tbb::task* _M_task;
 
   public:
-    template <typename... Args>
-    __root_task(Args&&... args)
-        : _M_task{new (tbb::task::allocate_root()) __func_task<_Func>{_Func(::std::forward<Args>(args)...)}}
+    template <typename... _Args>
+    __root_task(_Args&&... __args)
+        : _M_task{new (tbb::task::allocate_root()) __func_task<_Func>{_Func(::std::forward<_Args>(__args)...)}}
     {
     }
 
@@ -701,11 +701,11 @@ class __root_task : public __task
     tbb::task_group_context _M_context{};
 
   public:
-    template <typename... Args>
-    __root_task(Args&&... args) : _M_wait_object{1}
+    template <typename... _Args>
+    __root_task(_Args&&... __args) : _M_wait_object{1}
     {
         tbb::detail::d1::small_object_allocator __alloc{};
-        _M_func_task = __alloc.new_object<__func_task<_Func>>(_Func(::std::forward<Args>(args)...));
+        _M_func_task = __alloc.new_object<__func_task<_Func>>(_Func(::std::forward<_Args>(__args)...));
         _M_func_task->_M_allocator = __alloc;
         _M_func_task->_M_parent = this;
         _M_refcount.store(1, ::std::memory_order_relaxed);
@@ -736,16 +736,16 @@ class __merge_func
     _LeafMerge _M_leaf_merge;
     _SizeType _M_nsort; //number of elements to be sorted for partial_sort algorithm
 
-    bool _root;   //means a task is merging root task
-    bool _x_orig; //"true" means X(or left ) subrange is in the original container; false - in the buffer
-    bool _y_orig; //"true" means Y(or right) subrange is in the original container; false - in the buffer
-    bool _split;  //"true" means a merge task is a split task for parallel merging, the execution logic differs
+    bool _M_root;   //means a task is merging root task
+    bool _M_x_orig; //"true" means X(or left ) subrange is in the original container; false - in the buffer
+    bool _M_y_orig; //"true" means Y(or right) subrange is in the original container; false - in the buffer
+    bool _M_split;  //"true" means a merge task is a split task for parallel merging, the execution logic differs
 
     struct __move_value
     {
-        template <typename Iterator1, typename Iterator2>
+        template <typename _Iterator1, typename _Iterator2>
         void
-        operator()(Iterator1 __x, Iterator2 __z)
+        operator()(_Iterator1 __x, _Iterator2 __z)
         {
             *__z = ::std::move(*__x);
         }
@@ -753,9 +753,9 @@ class __merge_func
 
     struct __move_value_construct
     {
-        template <typename Iterator1, typename Iterator2>
+        template <typename _Iterator1, typename _Iterator2>
         void
-        operator()(Iterator1 __x, Iterator2 __z)
+        operator()(_Iterator1 __x, _Iterator2 __z)
         {
             ::new (::std::addressof(*__z)) _ValueType(::std::move(*__x));
         }
@@ -763,9 +763,9 @@ class __merge_func
 
     struct __move_range
     {
-        template <typename Iterator1, typename Iterator2>
-        Iterator2
-        operator()(Iterator1 __first1, Iterator1 __last1, Iterator2 __first2)
+        template <typename _Iterator1, typename _Iterator2>
+        _Iterator2
+        operator()(_Iterator1 __first1, _Iterator1 __last1, _Iterator2 __first2)
         {
             if (__last1 - __first1 < __merge_cut_off)
                 return ::std::move(__first1, __last1, __first2);
@@ -782,9 +782,9 @@ class __merge_func
 
     struct __move_range_construct
     {
-        template <typename Iterator1, typename Iterator2>
-        Iterator2
-        operator()(Iterator1 __first1, Iterator1 __last1, Iterator2 __first2)
+        template <typename _Iterator1, typename _Iterator2>
+        _Iterator2
+        operator()(_Iterator1 __first1, _Iterator1 __last1, _Iterator2 __first2)
         {
             if (__last1 - __first1 < __merge_cut_off)
             {
@@ -805,9 +805,9 @@ class __merge_func
 
     struct __cleanup_range
     {
-        template <typename Iterator>
+        template <typename _Iterator>
         void
-        operator()(Iterator __first, Iterator __last)
+        operator()(_Iterator __first, _Iterator __last)
         {
             if (__last - __first < __merge_cut_off)
                 _Cleanup()(__first, __last);
@@ -827,8 +827,8 @@ class __merge_func
                  _Cleanup, _LeafMerge __leaf_merge, _SizeType __nsort, _RandomAccessIterator1 __x_beg,
                  _RandomAccessIterator2 __z_beg, bool __x_orig, bool __y_orig, bool __root)
         : _M_x_beg(__x_beg), _M_z_beg(__z_beg), _M_xs(__xs), _M_xe(__xe), _M_ys(__ys), _M_ye(__ye), _M_zs(__zs),
-          _M_comp(__comp), _M_leaf_merge(__leaf_merge), _M_nsort(__nsort), _root(__root), _x_orig(__x_orig),
-          _y_orig(__y_orig), _split(false)
+          _M_comp(__comp), _M_leaf_merge(__leaf_merge), _M_nsort(__nsort), _M_root(__root), _M_x_orig(__x_orig),
+          _M_y_orig(__y_orig), _M_split(false)
     {
     }
 
@@ -843,9 +843,9 @@ class __merge_func
     set_odd(IndexType __idx, bool __on_off)
     {
         if (is_left(__idx))
-            _x_orig = __on_off;
+            _M_x_orig = __on_off;
         else
-            _y_orig = __on_off;
+            _M_y_orig = __on_off;
     }
 
     __task*
@@ -855,7 +855,7 @@ class __merge_func
     __merge_func*
     parent_merge(__task* __self) const
     {
-        return _root ? nullptr : &static_cast<__func_task<__merge_func>*>(__self->parent())->body();
+        return _M_root ? nullptr : &static_cast<__func_task<__merge_func>*>(__self->parent())->body();
     }
     bool
     x_less_y()
@@ -869,9 +869,9 @@ class __merge_func
         auto __kx = std::min(_M_nsort, __nx);
         [[maybe_unused]] auto __ky = std::min(_M_nsort, __ny);
 
-        assert(_x_orig == _y_orig);
+        assert(_M_x_orig == _M_y_orig);
 
-        if (_x_orig)
+        if (_M_x_orig)
         {
             assert(::std::is_sorted(_M_x_beg + _M_xs, _M_x_beg + _M_xs + __kx, _M_comp));
             assert(::std::is_sorted(_M_x_beg + _M_ys, _M_x_beg + _M_ys + __ky, _M_comp));
@@ -889,7 +889,7 @@ class __merge_func
         [[maybe_unused]] const auto __ny = (_M_ye - _M_ys);
         assert(__nx > 0 && __ny > 0);
 
-        if (_x_orig)
+        if (_M_x_orig)
             __move_range_construct()(_M_x_beg + _M_xs, _M_x_beg + _M_xe, _M_z_beg + _M_zs);
         else
         {
@@ -898,7 +898,7 @@ class __merge_func
                 __cleanup_range()(_M_z_beg + _M_zs, _M_z_beg + _M_zs + __nx);
         }
 
-        _x_orig = !_x_orig;
+        _M_x_orig = !_M_x_orig;
     }
     void
     move_y_range()
@@ -906,7 +906,7 @@ class __merge_func
         const auto __nx = (_M_xe - _M_xs);
         [[maybe_unused]] const auto __ny = (_M_ye - _M_ys);
 
-        if (_y_orig)
+        if (_M_y_orig)
             __move_range_construct()(_M_x_beg + _M_ys, _M_x_beg + _M_ye, _M_z_beg + _M_zs + __nx);
         else
         {
@@ -915,13 +915,13 @@ class __merge_func
                 __cleanup_range()(_M_z_beg + _M_zs + __nx, _M_z_beg + _M_zs + __nx + __ny);
         }
 
-        _y_orig = !_y_orig;
+        _M_y_orig = !_M_y_orig;
     }
     __task*
     merge_ranges(__task* __self)
     {
         assert(_M_nsort > 0);
-        assert(_x_orig == _y_orig); //two merged subrange must be lie into the same buffer
+        assert(_M_x_orig == _M_y_orig); //two merged subrange must be lie into the same buffer
 
         const auto __nx = (_M_xe - _M_xs);
         const auto __ny = (_M_ye - _M_ys);
@@ -932,7 +932,7 @@ class __merge_func
             return split_merging(__self);
 
         //merge to buffer
-        if (_x_orig)
+        if (_M_x_orig)
         {
             _M_leaf_merge(_M_x_beg + _M_xs, _M_x_beg + _M_xe, _M_x_beg + _M_ys, _M_x_beg + _M_ye, _M_z_beg + _M_zs,
                           _M_comp, __move_value_construct(), __move_value_construct(), __move_range_construct(),
@@ -942,7 +942,7 @@ class __merge_func
         //merge to "origin"
         else
         {
-            assert(_x_orig == _y_orig);
+            assert(_M_x_orig == _M_y_orig);
 
             _M_leaf_merge(_M_z_beg + _M_xs, _M_z_beg + _M_xe, _M_z_beg + _M_ys, _M_z_beg + _M_ye, _M_x_beg + _M_zs,
                           _M_comp, __move_value(), __move_value(), __move_range(), __move_range());
@@ -959,8 +959,8 @@ class __merge_func
     __task*
     process_ranges(__task* __self)
     {
-        assert(_x_orig == _y_orig);
-        assert(!_split);
+        assert(_M_x_orig == _M_y_orig);
+        assert(!_M_split);
 
         auto p = parent_merge(__self);
 
@@ -970,7 +970,7 @@ class __merge_func
             //optimization, just for sort algorithm, //{x} <= {y}
             if (x_less_y()) //we have a solution
             {
-                if (!_x_orig)
+                if (!_M_x_orig)
                 {                   //we have to move the solution to the origin
                     move_x_range(); //parallel moving
                     move_y_range(); //parallel moving
@@ -979,7 +979,7 @@ class __merge_func
             }
             //else: if we have data in the origin,
             //we have to move data to the buffer for final merging into the origin.
-            if (_x_orig)
+            if (_M_x_orig)
             {
                 move_x_range(); //parallel moving
                 move_y_range(); //parallel moving
@@ -992,12 +992,12 @@ class __merge_func
         if (x_less_y())
         {
             const auto id_range = _M_zs;
-            p->set_odd(id_range, _x_orig);
+            p->set_odd(id_range, _M_x_orig);
             return nullptr;
         }
         //else: we have to revert "_x(y)_orig" flag of the parent merging task
         const auto id_range = _M_zs;
-        p->set_odd(id_range, !_x_orig);
+        p->set_odd(id_range, !_M_x_orig);
 
         return merge_ranges(__self);
     }
@@ -1006,7 +1006,7 @@ class __merge_func
     __task*
     split_merging(__task* __self)
     {
-        assert(_x_orig == _y_orig);
+        assert(_M_x_orig == _M_y_orig);
 
         const auto __nx = (_M_xe - _M_xs);
         const auto __ny = (_M_ye - _M_ys);
@@ -1017,7 +1017,7 @@ class __merge_func
         {
             __ym = _M_ys + __ny / 2;
 
-            if (_x_orig)
+            if (_M_x_orig)
                 __xm = ::std::upper_bound(_M_x_beg + _M_xs, _M_x_beg + _M_xs + __nx, *(_M_x_beg + __ym), _M_comp) -
                        _M_x_beg;
             else
@@ -1028,7 +1028,7 @@ class __merge_func
         {
             __xm = _M_xs + __nx / 2;
 
-            if (_y_orig)
+            if (_M_y_orig)
                 __ym = ::std::lower_bound(_M_x_beg + _M_ys, _M_x_beg + _M_ys + __ny, *(_M_x_beg + __xm), _M_comp) -
                        _M_x_beg;
             else
@@ -1038,15 +1038,15 @@ class __merge_func
 
         auto __zm = _M_zs + ((__xm - _M_xs) + (__ym - _M_ys));
         __merge_func __right_func(__xm, _M_xe, __ym, _M_ye, __zm, _M_comp, _Cleanup(), _M_leaf_merge, _M_nsort,
-                                  _M_x_beg, _M_z_beg, _x_orig, _y_orig, _root);
-        __right_func._split = true;
+                                  _M_x_beg, _M_z_beg, _M_x_orig, _M_y_orig, _M_root);
+        __right_func._M_split = true;
         auto __merge_task = __self->make_additional_child_of(__self->parent(), ::std::move(__right_func));
         __self->spawn(__merge_task);
         __self->recycle_as_continuation();
 
         _M_xe = __xm;
         _M_ye = __ym;
-        _split = true;
+        _M_split = true;
 
         return __self;
     }
@@ -1060,21 +1060,21 @@ operator()(__task* __self)
 {
     //a. split merge task into 2 of the same level; the special logic,
     //without processing(process_ranges) adjacent sub-ranges x and y
-    if (_split)
+    if (_M_split)
         return merge_ranges(__self);
 
     //b. General merging of adjacent sub-ranges x and y (with optimization in case of {x} <= {y} )
 
     //1. x and y are in the even buffer
     //2. x and y are in the odd buffer
-    if (_x_orig == _y_orig)
+    if (_M_x_orig == _M_y_orig)
         return process_ranges(__self);
 
     //3. x is in even buffer, y is in the odd buffer
     //4. x is in odd buffer, y is in the even buffer
     if (!parent_merge(__self))
     { //root merge task
-        if (_x_orig)
+        if (_M_x_orig)
             move_x_range();
         else
             move_y_range();

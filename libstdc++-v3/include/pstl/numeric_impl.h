@@ -200,7 +200,7 @@ __brick_transform_scan(_RandomAccessIterator __first, _RandomAccessIterator __la
 
 // type is arithmetic and binary operation is a user defined operation.
 template <typename _Tp, typename _BinaryOperation>
-using is_arithmetic_udop = ::std::integral_constant<bool, ::std::is_arithmetic_v<_Tp> &&
+using __is_arithmetic_udop = ::std::integral_constant<bool, ::std::is_arithmetic_v<_Tp> &&
                                                               !::std::is_same_v<_BinaryOperation, ::std::plus<_Tp>> &&
                                                               !::std::is_same_v<_BinaryOperation, ::std::plus<void>>>;
 
@@ -208,7 +208,7 @@ using is_arithmetic_udop = ::std::integral_constant<bool, ::std::is_arithmetic_v
 // [violation] - default ctor of T shall set the identity value for binary_op.
 template <class _RandomAccessIterator, class _OutputIterator, class _UnaryOperation, class _Tp, class _BinaryOperation,
           class _Inclusive>
-::std::enable_if_t<!is_arithmetic_udop<_Tp, _BinaryOperation>::value, ::std::pair<_OutputIterator, _Tp>>
+::std::enable_if_t<!__is_arithmetic_udop<_Tp, _BinaryOperation>::value, ::std::pair<_OutputIterator, _Tp>>
 __brick_transform_scan(_RandomAccessIterator __first, _RandomAccessIterator __last, _OutputIterator __result,
                        _UnaryOperation __unary_op, _Tp __init, _BinaryOperation __binary_op, _Inclusive,
                        /*is_vector=*/::std::true_type) noexcept
@@ -227,7 +227,7 @@ __brick_transform_scan(_RandomAccessIterator __first, _RandomAccessIterator __la
 
 template <class _RandomAccessIterator, class _OutputIterator, class _UnaryOperation, class _Tp, class _BinaryOperation,
           class _Inclusive>
-::std::enable_if_t<is_arithmetic_udop<_Tp, _BinaryOperation>::value, ::std::pair<_OutputIterator, _Tp>>
+::std::enable_if_t<__is_arithmetic_udop<_Tp, _BinaryOperation>::value, ::std::pair<_OutputIterator, _Tp>>
 __brick_transform_scan(_RandomAccessIterator __first, _RandomAccessIterator __last, _OutputIterator __result,
                        _UnaryOperation __unary_op, _Tp __init, _BinaryOperation __binary_op, _Inclusive,
                        /*is_vector=*/::std::true_type) noexcept
@@ -356,10 +356,10 @@ __brick_adjacent_difference(_ForwardIterator __first, _ForwardIterator __last, _
     return ::std::adjacent_difference(__first, __last, __d_first, __op);
 }
 
-template <class _RandomAccessIterator1, class _RandomAccessIterator2, class BinaryOperation>
+template <class _RandomAccessIterator1, class _RandomAccessIterator2, class _BinaryOperation>
 _RandomAccessIterator2
 __brick_adjacent_difference(_RandomAccessIterator1 __first, _RandomAccessIterator1 __last,
-                            _RandomAccessIterator2 __d_first, BinaryOperation __op,
+                            _RandomAccessIterator2 __d_first, _BinaryOperation __op,
                             /*is_vector=*/::std::true_type) noexcept
 {
     assert(__first != __last);

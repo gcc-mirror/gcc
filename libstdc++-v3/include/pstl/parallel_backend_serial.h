@@ -50,15 +50,15 @@ struct __enumerable_thread_local_storage
     }
 
     _ValueType&
-    get_for_current_thread()
+    __get_for_current_thread()
     {
         return __storage;
     }
 
     _ValueType&
-    get_with_id(std::size_t /*__i*/)
+    __get_with_id(std::size_t /*__i*/)
     {
-        return get_for_current_thread();
+        return __get_for_current_thread();
     }
 
     _ValueType __storage;
@@ -67,11 +67,11 @@ struct __enumerable_thread_local_storage
 } //namespace __detail
 
 // enumerable thread local storage should only be created from make function
-template <typename _ValueType, typename... Args>
+template <typename _ValueType, typename... _Args>
 __detail::__enumerable_thread_local_storage<_ValueType>
-__make_enumerable_tls(Args&&... __args)
+__make_enumerable_tls(_Args&&... __args)
 {
-    return __detail::__enumerable_thread_local_storage<_ValueType>(std::forward<Args>(__args)...);
+    return __detail::__enumerable_thread_local_storage<_ValueType>(std::forward<_Args>(__args)...);
 }
 
 template <typename _Tp>

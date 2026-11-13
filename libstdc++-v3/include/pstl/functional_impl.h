@@ -28,31 +28,31 @@ struct identity
 {
     using is_transparent = void;
 
-    template <typename _T>
-    constexpr _T&&
-    operator()(_T&& t) const noexcept
+    template <typename _Tp>
+    constexpr _Tp&&
+    operator()(_Tp&& __t) const noexcept
     {
-        return std::forward<_T>(t);
+        return std::forward<_Tp>(__t);
     }
 };
 
-template <typename _T>
+template <typename _Tp>
 struct maximum
 {
-    constexpr const _T&
-    operator()(const _T& a, const _T& b) const
+    constexpr const _Tp&
+    operator()(const _Tp& __a, const _Tp& __b) const
     {
-        return std::greater<_T>()(a, b) ? a : b;
+        return std::greater<_Tp>()(__a, __b) ? __a : __b;
     }
 };
 
-template <typename _T>
+template <typename _Tp>
 struct minimum
 {
-    constexpr const _T&
-    operator()(const _T& a, const _T& b) const
+    constexpr const _Tp&
+    operator()(const _Tp& __a, const _Tp& __b) const
     {
-        return std::less<_T>()(a, b) ? a : b;
+        return std::less<_Tp>()(__a, __b) ? __a : __b;
     }
 };
 

@@ -309,9 +309,9 @@ __pattern_walk2(__parallel_forward_tag, _ExecutionPolicy&& __exec, _ForwardItera
     using __backend_tag = typename __parallel_forward_tag::__backend_tag;
 
     return __internal::__except_handler([&]() {
-        using _iterator_tuple = zip_forward_iterator<_ForwardIterator1, _ForwardIterator2>;
-        auto __begin = _iterator_tuple(__first1, __first2);
-        auto __end = _iterator_tuple(__last1, /*dummy parameter*/ _ForwardIterator2());
+        using _Iterator_tuple = _Zip_forward_iterator<_ForwardIterator1, _ForwardIterator2>;
+        auto __begin = _Iterator_tuple(__first1, __first2);
+        auto __end = _Iterator_tuple(__last1, /*dummy parameter*/ _ForwardIterator2());
 
         using _ReferenceType1 = typename std::iterator_traits<_ForwardIterator1>::reference;
         using _ReferenceType2 = typename std::iterator_traits<_ForwardIterator2>::reference;
@@ -386,9 +386,9 @@ __pattern_walk2_brick(__parallel_forward_tag, _ExecutionPolicy&& __exec, _Forwar
 {
     using __backend_tag = typename __parallel_forward_tag::__backend_tag;
 
-    using _iterator_tuple = zip_forward_iterator<_ForwardIterator1, _ForwardIterator2>;
-    auto __begin = _iterator_tuple(__first1, __first2);
-    auto __end = _iterator_tuple(__last1, /*dummy parameter*/ _ForwardIterator2());
+    using _Iterator_tuple = _Zip_forward_iterator<_ForwardIterator1, _ForwardIterator2>;
+    auto __begin = _Iterator_tuple(__first1, __first2);
+    auto __end = _Iterator_tuple(__last1, /*dummy parameter*/ _ForwardIterator2());
 
     using _ReferenceType1 = typename std::iterator_traits<_ForwardIterator1>::reference;
     using _ReferenceType2 = typename std::iterator_traits<_ForwardIterator2>::reference;
@@ -500,9 +500,9 @@ __pattern_walk3(__parallel_forward_tag, _ExecutionPolicy&& __exec, _ForwardItera
     using __backend_tag = typename __parallel_forward_tag::__backend_tag;
 
     return __internal::__except_handler([&]() {
-        using _iterator_tuple = zip_forward_iterator<_ForwardIterator1, _ForwardIterator2, _ForwardIterator3>;
-        auto __begin = _iterator_tuple(__first1, __first2, __first3);
-        auto __end = _iterator_tuple(__last1, /*dummy parameter*/ _ForwardIterator2(),
+        using _Iterator_tuple = _Zip_forward_iterator<_ForwardIterator1, _ForwardIterator2, _ForwardIterator3>;
+        auto __begin = _Iterator_tuple(__first1, __first2, __first3);
+        auto __end = _Iterator_tuple(__last1, /*dummy parameter*/ _ForwardIterator2(),
                                      /*dummy parameter*/ _ForwardIterator3());
 
         using _ReferenceType1 = typename std::iterator_traits<_ForwardIterator1>::reference;
@@ -2572,7 +2572,7 @@ __pattern_sort_by_key(_Tag, _ExecutionPolicy&&, _RandomAccessIterator1 __keys_fi
 {
     static_assert(__is_serial_tag_v<_Tag> || __is_parallel_forward_tag_v<_Tag>);
 
-    auto __beg = __onedpl::make_zip_iterator(__keys_first, __values_first);
+    auto __beg = __onedpl::__make_zip_iterator(__keys_first, __values_first);
     auto __end = __beg + (__keys_last - __keys_first);
     auto __cmp_f = [__comp](const auto& __a, const auto& __b) {
         return std::invoke(__comp, std::get<0>(__a), std::get<0>(__b));
@@ -2588,7 +2588,7 @@ __pattern_sort_by_key(__parallel_tag<_IsVector>, _ExecutionPolicy&& __exec, _Ran
                       _RandomAccessIterator1 __keys_last, _RandomAccessIterator2 __values_first, _Compare __comp,
                       _LeafSort __leaf_sort)
 {
-    auto __beg = __onedpl::make_zip_iterator(__keys_first, __values_first);
+    auto __beg = __onedpl::__make_zip_iterator(__keys_first, __values_first);
     auto __end = __beg + (__keys_last - __keys_first);
     auto __cmp_f = [__comp](const auto& __a, const auto& __b) {
         return std::invoke(__comp, std::get<0>(__a), std::get<0>(__b));
@@ -2996,17 +2996,17 @@ __pattern_generate(__parallel_tag<_IsVector>, _ExecutionPolicy&& __exec, _Random
     });
 }
 
-template <class _RandomAccessIterator, class Size, class _Generator>
+template <class _RandomAccessIterator, class _Size, class _Generator>
 _RandomAccessIterator
-__brick_generate_n(_RandomAccessIterator __first, Size __count, _Generator __g,
+__brick_generate_n(_RandomAccessIterator __first, _Size __count, _Generator __g,
                    /* is_vector = */ ::std::true_type) noexcept
 {
     return __unseq_backend::__simd_generate_n(__first, __count, __g);
 }
 
-template <class OutputIterator, class Size, class _Generator>
-OutputIterator
-__brick_generate_n(OutputIterator __first, Size __count, _Generator __g, /* is_vector = */ ::std::false_type) noexcept
+template <class _OutputIterator, class _Size, class _Generator>
+  _OutputIterator
+__brick_generate_n(_OutputIterator __first, _Size __count, _Generator __g, /* is_vector = */ ::std::false_type) noexcept
 {
     return ::std::generate_n(__first, __count, __g);
 }
@@ -3153,11 +3153,11 @@ __pattern_merge(_Tag, _ExecutionPolicy&&, _ForwardIterator1 __first1, _ForwardIt
 }
 
 template <typename _ForwardIterator1, typename _ForwardIterator2, typename _OutputIterator>
-using _merge_path_out_lim_return_t = std::tuple<_ForwardIterator1, _ForwardIterator2, _OutputIterator>;
+using __merge_path_out_lim_return_t = std::tuple<_ForwardIterator1, _ForwardIterator2, _OutputIterator>;
 
 template <typename _Tag, typename _ExecutionPolicy, typename _ForwardIterator1, typename _ForwardIterator2,
           typename _ForwardIterator3, typename _Comp, typename _Proj1, typename _Proj2>
-_merge_path_out_lim_return_t<_ForwardIterator1, _ForwardIterator2, _ForwardIterator3>
+  __merge_path_out_lim_return_t<_ForwardIterator1, _ForwardIterator2, _ForwardIterator3>
 __merge_path_out_lim(_Tag, _ExecutionPolicy&&, _ForwardIterator1 __first1, _ForwardIterator1 __last1,
                      _ForwardIterator2 __first2, _ForwardIterator2 __last2, _ForwardIterator3 __first3,
                      _ForwardIterator3 __last3, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
@@ -3175,7 +3175,7 @@ template <typename _IsVector, typename _ExecutionPolicy, typename _RandomAccessI
 std::enable_if_t<__is_random_access_iterator_v<_RandomAccessIterator1> &&
                      __is_random_access_iterator_v<_RandomAccessIterator2> &&
                      __is_random_access_iterator_v<_RandomAccessIterator3>,
-                 _merge_path_out_lim_return_t<_RandomAccessIterator1, _RandomAccessIterator2, _RandomAccessIterator3>>
+                 __merge_path_out_lim_return_t<_RandomAccessIterator1, _RandomAccessIterator2, _RandomAccessIterator3>>
 __merge_path_out_lim(__parallel_tag<_IsVector>, _ExecutionPolicy&& __exec, _RandomAccessIterator1 __first1,
                      _RandomAccessIterator1 __last1, _RandomAccessIterator2 __first2, _RandomAccessIterator2 __last2,
                      _RandomAccessIterator3 __first3, _RandomAccessIterator3 __last3, _Comp __comp, _Proj1 __proj1,
@@ -3189,7 +3189,7 @@ __merge_path_out_lim(__parallel_tag<_IsVector>, _ExecutionPolicy&& __exec, _Rand
     using _IndexCommon = std::common_type_t<_Index1, _Index2, _Index3>;
     static_assert(std::is_signed_v<_IndexCommon>);
 
-    using _counting_iterator_t = __onedpl::counting_iterator<_IndexCommon>;
+    using __counting_iterator_t = __onedpl::_Counting_iterator<_IndexCommon>;
 
     const _IndexCommon __n_1 = __last1 - __first1;
     const _IndexCommon __n_2 = __last2 - __first2;
@@ -3199,7 +3199,7 @@ __merge_path_out_lim(__parallel_tag<_IsVector>, _ExecutionPolicy&& __exec, _Rand
     assert(__n_2 > 0);
     assert(__n_out > 0);
 
-    _merge_path_out_lim_return_t<_RandomAccessIterator1, _RandomAccessIterator2, _RandomAccessIterator3> __result{
+    __merge_path_out_lim_return_t<_RandomAccessIterator1, _RandomAccessIterator2, _RandomAccessIterator3> __result{
         __first1, __first2, __first3};
 
     __internal::__except_handler([&]() {
@@ -3223,9 +3223,9 @@ __merge_path_out_lim(__parallel_tag<_IsVector>, _ExecutionPolicy&& __exec, _Rand
                         return std::max(_IndexCommon{0}, __i - __n_1) + __d;
                     };
 
-                    const _counting_iterator_t __it_d(0);
+                    const __counting_iterator_t __it_d(0);
 
-                    _counting_iterator_t __found =
+                    __counting_iterator_t __found =
                         std::lower_bound(__it_d, __it_d + __d_size, 1, [&](_IndexCommon __d, auto __val) {
                             const _IndexCommon __r_tmp = __get_row(__d);
                             const _IndexCommon __c_tmp = __get_column(__d);
@@ -3671,8 +3671,8 @@ struct _SetOpReachedPosEvaluator
                        __onedpl::__utils::__parallel_set_op_mask __dest_data_mask_state, _DifferenceTypeOut __pos_no,
                        _DifferenceTypeArg __reached_pos) const
     {
-        assert(__dest_data_mask_state == __onedpl::__utils::__parallel_set_op_mask::data1 ||
-               __dest_data_mask_state == __onedpl::__utils::__parallel_set_op_mask::data2);
+        assert(__dest_data_mask_state == __onedpl::__utils::__parallel_set_op_mask::__data1 ||
+               __dest_data_mask_state == __onedpl::__utils::__parallel_set_op_mask::__data2);
 
         auto __mask_buffer_it = __mask_buffer_begin;
 
@@ -3680,7 +3680,7 @@ struct _SetOpReachedPosEvaluator
         {
             auto __state = *__mask_buffer_it;
 
-            __pos_no += __test_mask(__onedpl::__utils::__parallel_set_op_mask::data_out, __state) ? 1 : 0;
+            __pos_no += __test_mask(__onedpl::__utils::__parallel_set_op_mask::__data_out, __state) ? 1 : 0;
             __reached_pos += __test_mask(__dest_data_mask_state, __state) ? 1 : 0;
         }
 
@@ -3690,7 +3690,7 @@ struct _SetOpReachedPosEvaluator
             auto __state = *__mask_buffer_it;
 
             // Break if we detect a mask that describes output data generation from the specified data set
-            if (__test_mask(__onedpl::__utils::__parallel_set_op_mask::data_out, __state))
+            if (__test_mask(__onedpl::__utils::__parallel_set_op_mask::__data_out, __state))
                 break;
 
             __reached_pos += __test_mask(__dest_data_mask_state, __state) ? 1 : 0;
@@ -3792,7 +3792,7 @@ struct _SetOpReachedPosEvaluator
             const auto __set_op_res =
                 __set_op(__first1 + __offset1, __first1 + __offset1 + __size1, // First input range bounds
                          __first2 + __offset2, __first2 + __offset2 + __size2, // Second input range bounds
-                         __onedpl::discard_iterator{}, // No real output buffer, so using discard iterator
+                         __onedpl::_Discard_iterator{}, // No real output buffer, so using discard iterator
                          __comp, __proj1, __proj2, __mask_bufs.data());
 
             auto __mask_buffer_reached = std::get<3>(__set_op_res);
@@ -3810,13 +3810,13 @@ struct _SetOpReachedPosEvaluator
             // Calculate reached positions based on mask buffer
             const auto __eval_res_reached_pos1 = [&]() {
                 return __eval_reached_pos(__mask_bufs.data(), __mask_buffer_reached,
-                                          __onedpl::__utils::__parallel_set_op_mask::data1,
+                                          __onedpl::__utils::__parallel_set_op_mask::__data1,
                                           __ri_n0.__data_part.__pos, __ri_n0.__src_offsets_part.__in1.__offset);
             };
 
             const auto __eval_res_reached_pos2 = [&]() {
                 return __eval_reached_pos(__mask_bufs.data(), __mask_buffer_reached,
-                                          __onedpl::__utils::__parallel_set_op_mask::data2,
+                                          __onedpl::__utils::__parallel_set_op_mask::__data2,
                                           __ri_n0.__data_part.__pos, __ri_n0.__src_offsets_part.__in2.__offset);
             };
 
@@ -3861,7 +3861,7 @@ struct _SetOpReachedPosEvaluator
 
         // Check correct memory state
         [[maybe_unused]] constexpr _UT __valid_bits =
-            static_cast<_UT>(__onedpl::__utils::__parallel_set_op_mask::both_out);
+            static_cast<_UT>(__onedpl::__utils::__parallel_set_op_mask::__both_out);
         assert((__state_value & (~__valid_bits)) == 0);
 
         return (__state_value & static_cast<_UT>(__checking_mask_state)) == static_cast<_UT>(__checking_mask_state);
@@ -4001,19 +4001,19 @@ struct _ParallelSetOpScanPred
 
     // Move it1 forward by n, but not beyond it2
     template <typename _RandomAccessIterator,
-              typename Size = typename std::iterator_traits<_RandomAccessIterator>::difference_type>
+              typename _Size = typename std::iterator_traits<_RandomAccessIterator>::difference_type>
     _RandomAccessIterator
-    __advance_clamped(_RandomAccessIterator __begin, Size __n, _RandomAccessIterator __end) const
+    __advance_clamped(_RandomAccessIterator __begin, _Size __n, _RandomAccessIterator __end) const
     {
         assert(__begin <= __end);
-        using _CommonSize = std::common_type_t<decltype(__end - __begin), Size>;
+        using _CommonSize = std::common_type_t<decltype(__end - __begin), _Size>;
         return __begin + std::min<_CommonSize>(__end - __begin, __n);
     }
 };
 
 template <bool _Bounded, typename _SetRange, typename _RandomAccessIterator1, typename _RandomAccessIterator2,
           typename _OutputIterator, typename _SizeFunction, typename _SetOp, typename _Compare, typename _Proj1,
-          typename _Proj2, typename _T>
+          typename _Proj2, typename _Tp>
 struct _ParallelSetOpStrictReducePred
 {
     _RandomAccessIterator1 __first1, __last1;
@@ -4025,7 +4025,7 @@ struct _ParallelSetOpStrictReducePred
     _Proj1 __proj1;
     _Proj2 __proj2;
 
-    _T* __buf_raw_data_begin = nullptr;
+    _Tp* __buf_raw_data_begin = nullptr;
 
     using _DifferenceType1 = typename std::iterator_traits<_RandomAccessIterator1>::difference_type;
     using _DifferenceType2 = typename std::iterator_traits<_RandomAccessIterator2>::difference_type;
@@ -4062,9 +4062,9 @@ struct _ParallelSetOpStrictReducePred
                 _SrcDataProcessingOffsets<_DifferenceType1, _DifferenceType2> __new_offsets_to_processing_data{
                     {__b - __first1, 0}, {__bb - __first2, 0}};
                 _SrcProcessedDataAmount<_DifferenceType1, _DifferenceType2> __new_processed_data_amount{0, 0};
-                typename _SetRange::_DataStorage _ds{__new_processing_data, __new_offsets_to_processing_data,
-                                                     __new_processed_data_amount};
-                return _SetRange{_ds};
+                typename _SetRange::_DataStorage __ds{__new_processing_data, __new_offsets_to_processing_data,
+                                                      __new_processed_data_amount};
+                return _SetRange{__ds};
             }
             else
             {
@@ -4082,7 +4082,7 @@ struct _ParallelSetOpStrictReducePred
             __ee = __bb + __internal::__pstl_lower_bound(__bb, _DifferenceType2{0}, __last2 - __bb, __e, __comp,
                                                          __proj2, __proj1);
         const _DifferenceType __buf_pos = __size_func(__b - __first1, __bb - __first2);
-        _T* __buffer_b = __buf_raw_data_begin + __buf_pos;
+        _Tp* __buffer_b = __buf_raw_data_begin + __buf_pos;
         auto [__it1_reached, __it2_reached, __output_reached, __mask_reached] =
             __set_op(__b, __e, __bb, __ee, __buffer_b, __comp, __proj1, __proj2, nullptr);
 
@@ -4096,9 +4096,9 @@ struct _ParallelSetOpStrictReducePred
             const bool __something_reached = __it1_reached != __b || __it2_reached != __bb;
             _SrcProcessedDataAmount<_DifferenceType1, _DifferenceType2> __new_processed_data_amount{
                 __something_reached ? __it1_reached - __first1 : 0, __it2_reached - __first2};
-            typename _SetRange::_DataStorage _ds{__new_processing_data, __new_offsets_to_processing_data,
-                                                 __new_processed_data_amount};
-            return _SetRange{_ds};
+            typename _SetRange::_DataStorage __ds{__new_processing_data, __new_offsets_to_processing_data,
+                                                  __new_processed_data_amount};
+            return _SetRange{__ds};
         }
         else
         {
@@ -4139,13 +4139,13 @@ __parallel_set_op(__parallel_tag<_IsVector> __tag, _ExecutionPolicy&& __exec, _R
     using _DifferenceType2 = typename std::iterator_traits<_RandomAccessIterator2>::difference_type;
     using _DifferenceTypeOutput = typename std::iterator_traits<_OutputIterator>::difference_type;
     using _DifferenceType = std::common_type_t<_DifferenceType1, _DifferenceType2, _DifferenceTypeOutput>;
-    using _T = typename std::iterator_traits<_OutputIterator>::value_type;
+    using _Tp = typename std::iterator_traits<_OutputIterator>::value_type;
 
     const _DifferenceType1 __n1 = __last1 - __first1;
     const _DifferenceType2 __n2 = __last2 - __first2;
 
     const _DifferenceType __buf_size = __size_func(__n1, __n2);
-    __par_backend::__buffer<_T> __buf(__buf_size); // Temporary (windowed) buffer for result preparation
+    __par_backend::__buffer<_Tp> __buf(__buf_size); // Temporary (windowed) buffer for result preparation
 
     using __mask_difference_type_t =
         typename std::iterator_traits<__onedpl::__utils::__parallel_set_op_mask*>::difference_type;
@@ -4157,8 +4157,8 @@ __parallel_set_op(__parallel_tag<_IsVector> __tag, _ExecutionPolicy&& __exec, _R
                                          __result2, __comp, __proj1, __proj2, __size_func, __set_op, &__buf,
                                          __buf_size]() {
         // Buffer raw data begin/end pointers
-        _T* __buf_raw_data_begin = __buf.get();
-        _T* __buf_raw_data_end = __buf_raw_data_begin + __buf_size;
+        _Tp* __buf_raw_data_begin = __buf.get();
+        _Tp* __buf_raw_data_end = __buf_raw_data_begin + __buf_size;
 
         using _SetOpReachedPosEvaluatorT =
             _SetOpReachedPosEvaluator<_IsVector, _ExecutionPolicy, _RandomAccessIterator1, _RandomAccessIterator2,
@@ -4169,17 +4169,17 @@ __parallel_set_op(__parallel_tag<_IsVector> __tag, _ExecutionPolicy&& __exec, _R
                                                                 __set_op, __size_func);
 
         // Scan predicate
-        _ParallelSetOpScanPred<_Bounded, _IsVector, _T*, _SetRange, _OutputIterator, _SetOpReachedPosEvaluatorT>
+        _ParallelSetOpScanPred<_Bounded, _IsVector, _Tp*, _SetRange, _OutputIterator, _SetOpReachedPosEvaluatorT>
             __scan_pred{__tag, __buf_raw_data_begin, __buf_raw_data_end, __result1, __result2, __source_final_pos_evaluator};
 
         _ParallelSetOpStrictReducePred<_Bounded, _SetRange, _RandomAccessIterator1, _RandomAccessIterator2,
-                                       _OutputIterator, _SizeFunction, _SetOp, _Compare, _Proj1, _Proj2, _T>
+                                       _OutputIterator, _SizeFunction, _SetOp, _Compare, _Proj1, _Proj2, _Tp>
             __reduce_pred{__first1, __last1, __first2, __last2, __size_func,
                           __set_op, __comp,  __proj1,  __proj2, __buf_raw_data_begin};
 
         _ParallelSetOpCombinePred __combine_pred;
 
-        _ParallelSetOpApexPred<_Bounded, _IsVector, _T*, _SetRange, _OutputIterator, _DifferenceType1, _SetOpReachedPosEvaluatorT>
+        _ParallelSetOpApexPred<_Bounded, _IsVector, _Tp*, _SetRange, _OutputIterator, _DifferenceType1, _SetOpReachedPosEvaluatorT>
             __apex_pred{__scan_pred};
 
         __par_backend::__parallel_strict_scan(__backend_tag{}, __exec, __n1, _SetRange(), __reduce_pred, __combine_pred,
@@ -4397,7 +4397,7 @@ struct __BrickCopyConstruct
     _OutputIterator
     operator()(_ForwardIterator __first, _ForwardIterator __last, _OutputIterator __result)
     {
-        if constexpr (!std::is_same_v<std::remove_cv_t<_OutputIterator>, __onedpl::discard_iterator>)
+        if constexpr (!std::is_same_v<std::remove_cv_t<_OutputIterator>, __onedpl::_Discard_iterator>)
             return __brick_uninitialized_copy(__first, __last, __result, _IsVector());
         else
             return __result;
@@ -5091,13 +5091,13 @@ __brick_lexicographical_compare(_RandomAccessIterator1 __first1, _RandomAccessIt
     }
     else
     {
-        using ref_type1 = typename std::iterator_traits<_RandomAccessIterator1>::reference;
-        using ref_type2 = typename std::iterator_traits<_RandomAccessIterator2>::reference;
+        using __ref_type1 = typename std::iterator_traits<_RandomAccessIterator1>::reference;
+        using __ref_type2 = typename std::iterator_traits<_RandomAccessIterator2>::reference;
         --__last1;
         --__last2;
         auto __n = ::std::min(__last1 - __first1, __last2 - __first2);
         ::std::pair<_RandomAccessIterator1, _RandomAccessIterator2> __result = __unseq_backend::__simd_first(
-            __first1, __n, __first2, [__comp](const ref_type1 __x, const ref_type2 __y) mutable {
+            __first1, __n, __first2, [__comp](const __ref_type1 __x, const __ref_type2 __y) mutable {
                 return std::invoke(__comp, __x, __y) || std::invoke(__comp, __y, __x);
             });
 

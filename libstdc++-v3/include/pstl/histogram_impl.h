@@ -90,7 +90,7 @@ __pattern_histogram(__onedpl::__internal::__parallel_tag<_IsVector>, _ExecutionP
             __backend_tag{}, __exec, __first, __last,
             [__func, &__tls](_RandomAccessIterator1 __first_local, _RandomAccessIterator1 __last_local) {
                 __internal::__brick_histogram(__first_local, __last_local, __func,
-                                              __tls.get_for_current_thread().begin(), _IsVector{});
+                                              __tls.__get_for_current_thread().begin(), _IsVector{});
             });
         // now accumulate temporary storage into output histogram
         const std::size_t __num_temporary_copies = __tls.size();
@@ -99,14 +99,14 @@ __pattern_histogram(__onedpl::__internal::__parallel_tag<_IsVector>, _ExecutionP
             [__num_temporary_copies, __histogram_first, &__tls](auto __hist_start_id, auto __hist_end_id) {
                 const _DiffType __local_n = __hist_end_id - __hist_start_id;
                 //initialize output histogram with first local histogram via assign
-                __internal::__brick_walk2_n(__tls.get_with_id(0).begin() + __hist_start_id, __local_n,
+                __internal::__brick_walk2_n(__tls.__get_with_id(0).begin() + __hist_start_id, __local_n,
                                             __histogram_first + __hist_start_id,
                                             __onedpl::__internal::__pstl_assign(), _IsVector{});
                 for (std::size_t __i = 1; __i < __num_temporary_copies; ++__i)
                 {
                     //accumulate into output histogram with other local histogram via += operator
                     __internal::__brick_walk2_n(
-                        __tls.get_with_id(__i).begin() + __hist_start_id, __local_n,
+                        __tls.__get_with_id(__i).begin() + __hist_start_id, __local_n,
                         __histogram_first + __hist_start_id,
                         [](_HistogramValueT __x, _HistogramValueT& __y) { __y += __x; }, _IsVector{});
                 }

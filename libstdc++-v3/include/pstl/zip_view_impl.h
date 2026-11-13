@@ -178,10 +178,10 @@ class zip_view : public std::ranges::view_interface<zip_view<_Views...>>
 
       public:
         template <typename... _Iterators>
-        operator __onedpl::zip_iterator<_Iterators...>() const
+        operator __onedpl::_Zip_iterator<_Iterators...>() const
         {
             auto __adaptor = [](auto&&... __iterators) -> decltype(auto) {
-                return __onedpl::make_zip_iterator(std::forward<decltype(__iterators)>(__iterators)...);
+                return __onedpl::__make_zip_iterator(std::forward<decltype(__iterators)>(__iterators)...);
             };
             return __internal::__apply_to_tuple([](auto __it) -> decltype(auto) { return __it; }, __current, __adaptor);
         }

@@ -306,58 +306,58 @@ struct __min_size_calc
 // helpers to check implement "has_base"
 template <typename U>
 auto
-test_pipeline_object(int) -> decltype(::std::declval<U>().base(), ::std::true_type{});
+__test_pipeline_object(int) -> decltype(::std::declval<U>().base(), ::std::true_type{});
 
 template <typename U>
 auto
-test_pipeline_object(...) -> ::std::false_type;
+__test_pipeline_object(...) -> ::std::false_type;
 
 // has_base check definition
-template <typename Range>
-struct is_pipeline_object : decltype(test_pipeline_object<Range>(0))
+template <typename _Range>
+struct __is_pipeline_object : decltype(__test_pipeline_object<_Range>(0))
 {
 };
 
 // Recursive helper
-template <typename Range, typename = void>
-struct pipeline_base
+template <typename _Range, typename = void>
+struct __pipeline_base
 {
-    using type = Range;
+    using type = _Range;
 };
 
-template <typename Range>
-struct pipeline_base<Range, ::std::enable_if_t<is_pipeline_object<Range>::value>>
+template <typename _Range>
+struct __pipeline_base<_Range, ::std::enable_if_t<__is_pipeline_object<_Range>::value>>
 {
-    using type = typename pipeline_base<::std::decay_t<decltype(::std::declval<Range>().base())>>::type;
+    using type = typename __pipeline_base<::std::decay_t<decltype(::std::declval<_Range>().base())>>::type;
 };
 
-//pipeline_base_range
-template <typename Range, typename = void>
-struct pipeline_base_range
+//__pipeline_base_range
+template <typename _Range, typename = void>
+struct __pipeline_base_range
 {
-    Range rng;
-    using next_layer_view_t = Range;
+    _Range _M_rng;
+    using next_layer_view_t = _Range;
 
-    pipeline_base_range(Range r) : rng(r) {}
-    constexpr Range
+    __pipeline_base_range(_Range r) : _M_rng(r) {}
+    constexpr _Range
     base_range()
     {
-        return rng;
+        return _M_rng;
     }
 };
 
 // use ::std::conditional to understand what class to inherit from
-template <typename Range>
-struct pipeline_base_range<Range, ::std::enable_if_t<is_pipeline_object<Range>::value>>
+template <typename _Range>
+struct __pipeline_base_range<_Range, ::std::enable_if_t<__is_pipeline_object<_Range>::value>>
 {
-    Range rng;
-    using next_layer_view_t = decltype(std::declval<Range>().base());
+    _Range _M_rng;
+    using next_layer_view_t = decltype(std::declval<_Range>().base());
 
-    pipeline_base_range(Range r) : rng(r) {}
+    __pipeline_base_range(_Range r) : _M_rng(r) {}
     constexpr auto
-    base_range() -> decltype(pipeline_base_range<decltype(rng.base())>(rng.base()).base_range())
+    base_range() -> decltype(__pipeline_base_range<decltype(_M_rng.base())>(_M_rng.base()).base_range())
     {
-        return pipeline_base_range<decltype(rng.base())>(rng.base()).base_range();
+        return __pipeline_base_range<decltype(_M_rng.base())>(_M_rng.base()).base_range();
     }
 };
 
@@ -369,15 +369,15 @@ invoke(const _TupleType& __t, _F __f, ::std::index_sequence<_Ip...>)
 }
 
 template <typename... _Ranges>
-class zip_view
+class __zip_view
 {
-    static_assert(sizeof...(_Ranges) > 0, "Cannot instantiate zip_view with empty template parameter pack");
+    static_assert(sizeof...(_Ranges) > 0, "Cannot instantiate __zip_view with empty template parameter pack");
 
-    using _tuple_ranges_t = __onedpl::__internal::tuple<_Ranges...>;
+    using __tuple_ranges_t = __onedpl::__internal::tuple<_Ranges...>;
 
-    template <typename Idx, ::std::size_t... _Ip>
+    template <typename _Idx, ::std::size_t... _Ip>
     auto
-    make_reference(_tuple_ranges_t __t, Idx __i, ::std::index_sequence<_Ip...>) const
+    make_reference(__tuple_ranges_t __t, _Idx __i, ::std::index_sequence<_Ip...>) const
         -> decltype(__onedpl::__internal::tuple<decltype(::std::declval<_Ranges&>().operator[](__i))...>(
             ::std::get<_Ip>(__t).operator[](__i)...))
     {
@@ -389,7 +389,7 @@ class zip_view
     using value_type = __onedpl::__internal::tuple<__onedpl::__internal::__value_t<_Ranges>...>;
     static constexpr ::std::size_t __num_ranges = sizeof...(_Ranges);
 
-    explicit zip_view(_Ranges... __args) : __m_ranges(__args...) {}
+    explicit __zip_view(_Ranges... __args) : __m_ranges(__args...) {}
 
     auto
     size() const
@@ -397,10 +397,10 @@ class zip_view
         return __onedpl::__ranges::__size(std::get<0>(__m_ranges));
     }
 
-    //TODO: C++ Standard states that the operator[] index should be the diff_type of the underlying range.
-    template <typename Idx>
-    constexpr auto operator[](Idx __i) const
-        -> decltype(make_reference(::std::declval<_tuple_ranges_t>(), __i, ::std::make_index_sequence<__num_ranges>()))
+    //TODO: C++ Standard states that the operator[] index should be the __diff_type of the underlying range.
+    template <typename _Idx>
+    constexpr auto operator[](_Idx __i) const
+        -> decltype(make_reference(::std::declval<__tuple_ranges_t>(), __i, ::std::make_index_sequence<__num_ranges>()))
     {
         return make_reference(__m_ranges, __i, ::std::make_index_sequence<__num_ranges>());
     }
@@ -411,39 +411,39 @@ class zip_view
         return size() == 0;
     }
 
-    _tuple_ranges_t
+    __tuple_ranges_t
     base() const
     {
         return __m_ranges;
     }
 
   private:
-    _tuple_ranges_t __m_ranges;
+    __tuple_ranges_t __m_ranges;
 };
 
 template <typename... _Views>
 auto
-make_zip_view(_Views... args)
+__make_zip_view(_Views... args)
 {
-    return zip_view<_Views...>(args...);
+    return __zip_view<_Views...>(args...);
 }
 
 // a custom view, over a pair of "passed directly" iterators
 template <typename _Iterator>
-class guard_view
+class __guard_view
 {
-    using diff_type = typename ::std::iterator_traits<_Iterator>::difference_type;
+    using __diff_type = typename ::std::iterator_traits<_Iterator>::difference_type;
 
   public:
     using value_type = typename ::std::iterator_traits<_Iterator>::value_type;
 
-    guard_view(_Iterator __first = _Iterator(), diff_type __n = 0) : m_p(__first), m_count(__n) {}
-    guard_view(_Iterator __first, _Iterator __last) : m_p(__first), m_count(__last - __first) {}
+    __guard_view(_Iterator __first = _Iterator(), __diff_type __n = 0) : _M_p(__first), _M_count(__n) {}
+    __guard_view(_Iterator __first, _Iterator __last) : _M_p(__first), _M_count(__last - __first) {}
 
     _Iterator
     begin() const
     {
-        return m_p;
+        return _M_p;
     }
 
     _Iterator
@@ -452,17 +452,17 @@ class guard_view
         return begin() + size();
     }
 
-    //TODO: to be consistent with C++ standard, this Idx should be changed to diff_type of underlying iterator
-    template <typename Idx>
-    auto operator[](Idx i) const -> decltype(begin()[i])
+    //TODO: to be consistent with C++ standard, this _Idx should be changed to __diff_type of underlying iterator
+    template <typename _Idx>
+    auto operator[](_Idx __i) const -> decltype(begin()[__i])
     {
-        return begin()[i];
+        return begin()[__i];
     }
 
-    diff_type
+    __diff_type
     size() const
     {
-        return m_count;
+        return _M_count;
     }
     bool
     empty() const
@@ -471,23 +471,23 @@ class guard_view
     }
 
   private:
-    _Iterator m_p;     // a iterator (pointer)  to data in memory
-    diff_type m_count; // size of the data
+    _Iterator _M_p;     // a iterator (pointer)  to data in memory
+    __diff_type _M_count; // size of the data
 };
 
 //It is kind of pseudo-view for reverse_view support.
 template <typename _R>
-struct reverse_view_simple
+struct __reverse_view_simple
 {
     using value_type = __onedpl::__internal::__value_t<_R>;
 
     _R __r;
 
-    reverse_view_simple(_R __rng) : __r(__rng) {}
+    __reverse_view_simple(_R __rng) : __r(__rng) {}
 
-    //TODO: to be consistent with C++ standard, this Idx should be changed to diff_type of underlying range
-    template <typename Idx>
-    auto operator[](Idx __i) const -> decltype(__r[__i])
+    //TODO: to be consistent with C++ standard, this _Idx should be changed to __diff_type of underlying range
+    template <typename _Idx>
+    auto operator[](_Idx __i) const -> decltype(__r[__i])
     {
         return __r[size() - __i - 1];
     }
@@ -514,21 +514,21 @@ struct reverse_view_simple
 //It is kind of pseudo-view for take_view support. We assume that the underlying range will not shrink
 //after creation of the view to favor performance.
 template <typename _R, typename _Size>
-struct take_view_simple
+struct __take_view_simple
 {
     using value_type = __onedpl::__internal::__value_t<_R>;
 
     _R __r;
     _Size __n;
 
-    take_view_simple(_R __rng, _Size __size) : __r(__rng), __n(__size)
+    __take_view_simple(_R __rng, _Size __size) : __r(__rng), __n(__size)
     {
         assert(__n >= 0 && __n <= __onedpl::__ranges::__size(__r));
     }
 
-    //TODO: to be consistent with C++ standard, this Idx should be changed to diff_type of underlying range
-    template <typename Idx>
-    auto operator[](Idx __i) const -> decltype(__r[__i])
+    //TODO: to be consistent with C++ standard, this _Idx should be changed to __diff_type of underlying range
+    template <typename _Idx>
+    auto operator[](_Idx __i) const -> decltype(__r[__i])
     {
         return __r[__i];
     }
@@ -556,14 +556,14 @@ struct take_view_simple
 //It is kind of pseudo-view for drop_view support. We assume that the underlying range will not shrink
 //after creation of the view to favor performance.
 template <typename _R, typename _Size>
-struct drop_view_simple
+struct __drop_view_simple
 {
     using value_type = __onedpl::__internal::__value_t<_R>;
 
     _R __r;
     _Size __n;
 
-    drop_view_simple(_R __rng, _Size __size) : __r(__rng), __n(__size)
+    __drop_view_simple(_R __rng, _Size __size) : __r(__rng), __n(__size)
     {
         assert(__n >= 0 && __n <= __onedpl::__ranges::__size(__r));
     }
@@ -582,9 +582,9 @@ struct drop_view_simple
         return __end(__r);
     }
 
-    //TODO: to be consistent with C++ standard, this Idx should be changed to diff_type of underlying range
-    template <typename Idx>
-    auto operator[](Idx __i) const -> decltype(__r[__i])
+    //TODO: to be consistent with C++ standard, this _Idx should be changed to __diff_type of underlying range
+    template <typename _Idx>
+    auto operator[](_Idx __i) const -> decltype(__r[__i])
     {
         return __r[__n + __i];
     }
@@ -609,24 +609,24 @@ struct drop_view_simple
     }
 };
 
-//replicate_start_view_simple inserts replicates of the first element m times, then continues with the range as normal.
+//__replicate_start_view_simple inserts replicates of the first element m times, then continues with the range as normal.
 // For counting iterator range {0,1,2,3,4,5,...}, and __replicate_count = 3, the result is {0,0,0,0,1,2,3,4,5,...}
 template <typename _R, typename _Size>
-struct replicate_start_view_simple
+struct __replicate_start_view_simple
 {
     using value_type = __onedpl::__internal::__value_t<_R>;
 
     _R __r;
     _Size __repl_count;
 
-    replicate_start_view_simple(_R __rng, _Size __replicate_count) : __r(__rng), __repl_count(__replicate_count)
+    __replicate_start_view_simple(_R __rng, _Size __replicate_count) : __r(__rng), __repl_count(__replicate_count)
     {
         assert(__repl_count >= 0);
     }
 
-    //TODO: to be consistent with C++ standard, this Idx should be changed to diff_type of underlying range
-    template <typename Idx>
-    auto operator[](Idx __i) const -> decltype(__r[__i])
+    //TODO: to be consistent with C++ standard, this _Idx should be changed to __diff_type of underlying range
+    template <typename _Idx>
+    auto operator[](_Idx __i) const -> decltype(__r[__i])
     {
         return (__i < __repl_count) ? __r[0] : __r[__i - __repl_count];
     }
@@ -653,16 +653,16 @@ struct replicate_start_view_simple
 
 //It is kind of pseudo-view for transfom_iterator support.
 template <typename _R, typename _F>
-struct transform_view_simple
+struct __transform_view_simple
 {
     using value_type = ::std::decay_t<::std::invoke_result_t<_F&, decltype(::std::declval<_R&>()[0])>>;
 
     _R __r;
     _F __f;
 
-    //TODO: to be consistent with C++ standard, this Idx should be changed to diff_type of underlying range
-    template <typename Idx>
-    auto operator[](Idx __i) const -> decltype(__f(__r[__i]))
+    //TODO: to be consistent with C++ standard, this _Idx should be changed to __diff_type of underlying range
+    template <typename _Idx>
+    auto operator[](_Idx __i) const -> decltype(__f(__r[__i]))
     {
         return __f(__r[__i]);
     }
@@ -688,26 +688,26 @@ struct transform_view_simple
 
 template <typename _Map>
 auto
-test_map_view(int) -> decltype(::std::declval<_Map>()[0], ::std::true_type{});
+__test_map_view(int) -> decltype(::std::declval<_Map>()[0], ::std::true_type{});
 
 template <typename _Map>
 auto
-test_map_view(...) -> ::std::false_type;
+__test_map_view(...) -> ::std::false_type;
 
 //pseudo-checking on viewable range concept
 template <typename _Map>
-struct is_map_view : decltype(test_map_view<_Map>(0))
+struct __is_map_view : decltype(__test_map_view<_Map>(0))
 {
 };
 
 //It is kind of pseudo-view for permutation_iterator support.
 template <typename _Source, typename _M, typename = void>
-struct permutation_view_simple;
+struct _Permutation_view_simple;
 
 //permutation view: specialization for an index map functor
 //size of such view  is specified by a caller
 template <typename _Source, typename _M>
-struct permutation_view_simple<_Source, _M, ::std::enable_if_t<__onedpl::__internal::__is_functor<_M>>>
+struct _Permutation_view_simple<_Source, _M, ::std::enable_if_t<__onedpl::__internal::__is_functor<_M>>>
 {
     using value_type = __onedpl::__internal::__value_t<_Source>;
     using _Size = __onedpl::__internal::__difference_t<_Source>;
@@ -716,12 +716,12 @@ struct permutation_view_simple<_Source, _M, ::std::enable_if_t<__onedpl::__inter
     _M __map_fn;
     _Size __size;
 
-    permutation_view_simple(_Source __data, _M __m, _Size __s) : __src(__data), __map_fn(__m), __size(__s) {}
+    _Permutation_view_simple(_Source __data, _M __m, _Size __s) : __src(__data), __map_fn(__m), __size(__s) {}
 
-    //TODO: to be consistent with C++ standard, this Idx should be changed to diff_type of underlying range
-    template <typename Idx>
+    //TODO: to be consistent with C++ standard, this _Idx should be changed to __diff_type of underlying range
+    template <typename _Idx>
     decltype(auto)
-    operator[](Idx __i) const
+    operator[](_Idx __i) const
     {
         return __src[__map_fn(__i)];
     }
@@ -748,19 +748,19 @@ struct permutation_view_simple<_Source, _M, ::std::enable_if_t<__onedpl::__inter
 //permutation view: specialization for a map view (a viewable range concept)
 //size of such view  is specified by size of the map view (permutation range)
 template <typename _Source, typename _M>
-struct permutation_view_simple<_Source, _M, ::std::enable_if_t<is_map_view<_M>::value>>
+struct _Permutation_view_simple<_Source, _M, ::std::enable_if_t<__is_map_view<_M>::value>>
 {
     using value_type = __onedpl::__internal::__value_t<_Source>;
 
     _Source __src; //Iterator (pointer) or unreachable range
     _M __map;      //permutation range
 
-    permutation_view_simple(_Source __data, _M __m) : __src(__data), __map(__m) {}
+    _Permutation_view_simple(_Source __data, _M __m) : __src(__data), __map(__m) {}
 
-    //TODO: to be consistent with C++ standard, this Idx should be changed to diff_type of underlying range
-    template <typename Idx>
+    //TODO: to be consistent with C++ standard, this _Idx should be changed to __diff_type of underlying range
+    template <typename _Idx>
     decltype(auto)
-    operator[](Idx __i) const
+    operator[](_Idx __i) const
     {
         return __src[__map[__i]];
     }
@@ -785,20 +785,20 @@ struct permutation_view_simple<_Source, _M, ::std::enable_if_t<is_map_view<_M>::
 };
 
 //permutation discard view:
-struct permutation_discard_view
+struct _Permutation_discard_view
 {
-    using value_type = __onedpl::internal::ignore_copyable;
+    using value_type = __onedpl::__internal::_Ignore_copyable;
     using difference_type = ::std::ptrdiff_t;
-    difference_type m_count;
+    difference_type _M_count;
 
-    permutation_discard_view(difference_type __n) : m_count(__n) {}
+    _Permutation_discard_view(difference_type __n) : _M_count(__n) {}
 
-    __onedpl::internal::ignore_copyable operator[](difference_type) const { return __onedpl::internal::ignore; }
+    __onedpl::__internal::_Ignore_copyable operator[](difference_type) const { return __onedpl::__internal::ignore; }
 
     difference_type
     size() const
     {
-        return m_count;
+        return _M_count;
     }
 
     bool
@@ -884,7 +884,7 @@ __get_subscription_view(_View&& __view)
 
 #if _ONEDPL_CPP20_RANGES_PRESENT
 template <typename _Rng, typename _Size>
-constexpr bool std::ranges::enable_view<std::__onedpl::__ranges::drop_view_simple<_Rng, _Size>> = true;
+constexpr bool std::ranges::enable_view<std::__onedpl::__ranges::__drop_view_simple<_Rng, _Size>> = true;
 #endif
 
 #endif // _ONEDPL_UTILS_RANGES_H

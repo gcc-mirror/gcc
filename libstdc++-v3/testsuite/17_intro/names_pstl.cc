@@ -1,5 +1,6 @@
 // { dg-do compile { target c++17 } }
-// { dg-require-effective-target tbb_backend }
+// { dg-require-effective-target pstl_backend }
+// { dg-add-options pstl }
 // { dg-add-options no_pch }
 
 // The TBB headers use non-reserved names (because they're not part of the
@@ -11,6 +12,13 @@
 #endif
 // Now we can define the macros to poison uses of non-reserved names:
 #include "names.cc"
+// names.cc and badnames.cc both define __used
+#undef __used
+#include "badnames.cc"
+// The PSTL headers are not currently clean for these names:
+#undef identity
+#undef maximum
+#undef minimum
 // And finally, include all the headers that have PSTL content:
 #include <execution>
 #include <algorithm>

@@ -52,7 +52,7 @@ inline constexpr parallel_unsequenced_policy par_unseq{};
 inline constexpr unsequenced_policy unseq{};
 
 // 2.3, Execution policy type trait
-template <class T>
+template <class _Tp>
 struct is_execution_policy : ::std::false_type
 {
 };
@@ -74,8 +74,8 @@ struct is_execution_policy<__onedpl::execution::unsequenced_policy> : ::std::tru
 {
 };
 
-template <class T>
-inline constexpr bool is_execution_policy_v = __onedpl::execution::is_execution_policy<T>::value;
+template <class _Tp>
+inline constexpr bool is_execution_policy_v = __onedpl::execution::is_execution_policy<_Tp>::value;
 
 } // namespace _V1
 } // namespace execution
@@ -87,7 +87,7 @@ namespace __internal
 {
 
 // Extension: host execution policy type trait
-template <class _T>
+template <class _Tp>
 struct __is_host_execution_policy : ::std::false_type
 {
 };
@@ -109,18 +109,18 @@ struct __is_host_execution_policy<__onedpl::execution::unsequenced_policy> : ::s
 {
 };
 
-template <class _ExecPolicy, class _T = void>
+template <class _ExecPolicy, class _Tp = void>
 using __enable_if_execution_policy =
-    std::enable_if_t<__onedpl::is_execution_policy_v<std::decay_t<_ExecPolicy>>, _T>;
+    std::enable_if_t<__onedpl::is_execution_policy_v<std::decay_t<_ExecPolicy>>, _Tp>;
 
-template <typename _ExecPolicy, typename _T>
+template <typename _ExecPolicy, typename _Tp>
 struct __ref_or_copy_impl
 {
-    using type = _T&;
+    using type = _Tp&;
 };
 
-template <typename _ExecPolicy, typename _T>
-using __ref_or_copy = typename __ref_or_copy_impl<::std::decay_t<_ExecPolicy>, _T>::type;
+template <typename _ExecPolicy, typename _Tp>
+using __ref_or_copy = typename __ref_or_copy_impl<::std::decay_t<_ExecPolicy>, _Tp>::type;
 
 //------------------------------------------------------------------------
 // backend tags

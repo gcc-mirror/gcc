@@ -59,9 +59,9 @@ namespace std::__onedpl
 namespace __internal
 {
 
-template <typename Iterator>
-using is_const_iterator =
-    typename ::std::is_const<::std::remove_pointer_t<typename ::std::iterator_traits<Iterator>::pointer>>;
+template <typename _Iterator>
+using __is_const_iterator =
+    typename ::std::is_const<::std::remove_pointer_t<typename ::std::iterator_traits<_Iterator>::pointer>>;
 
 template <typename _Fp>
 auto
@@ -397,10 +397,10 @@ class __transform_if_unary_functor
 
     template <typename _Input1Type, typename _OutputType>
     void
-    operator()(const _Input1Type& x, _OutputType& y) const
+    operator()(const _Input1Type& __x, _OutputType& __y) const
     {
-        if (_M_pred(x))
-            y = _M_oper(x);
+        if (_M_pred(__x))
+            __y = _M_oper(__x);
     }
 };
 
@@ -418,10 +418,10 @@ class __transform_if_binary_functor
 
     template <typename _Input1Type, typename _Input2Type, typename _OutputType>
     void
-    operator()(const _Input1Type& x, const _Input2Type& y, _OutputType& z) const
+    operator()(const _Input1Type& __x, const _Input2Type& __y, _OutputType& __z) const
     {
-        if (_M_pred(x, y))
-            z = _M_oper(x, y);
+        if (_M_pred(__x, __y))
+            __z = _M_oper(__x, __y);
     }
 };
 
@@ -517,13 +517,13 @@ struct __is_pointer_to_const_member_impl : ::std::false_type
 {
 };
 
-template <typename _R, typename _U, typename... _Args>
-struct __is_pointer_to_const_member_impl<_R (_U::*)(_Args...) const> : ::std::true_type
+template <typename _Ret, typename _Up, typename... _Args>
+struct __is_pointer_to_const_member_impl<_Ret (_Up::*)(_Args...) const> : ::std::true_type
 {
 };
 
-template <typename _R, typename _U, typename... _Args>
-struct __is_pointer_to_const_member_impl<_R (_U::*)(_Args...) const noexcept> : ::std::true_type
+template <typename _Ret, typename _Up, typename... _Args>
+struct __is_pointer_to_const_member_impl<_Ret (_Up::*)(_Args...) const noexcept> : ::std::true_type
 {
 };
 
@@ -568,7 +568,7 @@ struct __next_to_last
     }
 };
 
-template <typename _T, class _Enable = void>
+template <typename _Tp, class _Enable = void>
 class __future;
 
 // empty base class for type erasure
@@ -578,11 +578,11 @@ struct __lifetime_keeper_base
 };
 
 // derived class to keep temporaries (e.g. buffer) alive
-template <typename... Ts>
+template <typename... _Ts>
 struct __lifetime_keeper : public __lifetime_keeper_base
 {
-    ::std::tuple<Ts...> __my_tmps;
-    __lifetime_keeper(Ts... __t) : __my_tmps(::std::make_tuple(__t...)) {}
+    ::std::tuple<_Ts...> __my_tmps;
+    __lifetime_keeper(_Ts... __t) : __my_tmps(::std::make_tuple(__t...)) {}
 };
 
 //-----------------------------------------------------------------------
@@ -609,9 +609,9 @@ __dpl_bit_cast(const _Src& __src) noexcept
 }
 
 // The max power of 2 not exceeding the given value, same as C++20 std::bit_floor
-template <typename _T>
-::std::enable_if_t<::std::is_integral_v<_T> && ::std::is_unsigned_v<_T>, _T>
-__dpl_bit_floor(_T __x) noexcept
+template <typename _Tp>
+::std::enable_if_t<::std::is_integral_v<_Tp> && ::std::is_unsigned_v<_Tp>, _Tp>
+__dpl_bit_floor(_Tp __x) noexcept
 {
     if (__x == 0)
         return 0;
@@ -619,24 +619,24 @@ __dpl_bit_floor(_T __x) noexcept
     return ::std::bit_floor(__x);
 #elif _ONEDPL_BACKEND_SYCL
     // Use the count-leading-zeros function
-    return _T{1} << (sizeof(_T) * CHAR_BIT - sycl::clz(__x) - 1);
+    return _Tp{1} << (sizeof(_Tp) * CHAR_BIT - sycl::clz(__x) - 1);
 #else
     // Fill all the lower bits with 1s
     __x |= (__x >> 1);
     __x |= (__x >> 2);
     __x |= (__x >> 4);
-    if constexpr (sizeof(_T) > 1) __x |= (__x >> 8);
-    if constexpr (sizeof(_T) > 2) __x |= (__x >> 16);
-    if constexpr (sizeof(_T) > 4) __x |= (__x >> 32);
+    if constexpr (sizeof(_Tp) > 1) __x |= (__x >> 8);
+    if constexpr (sizeof(_Tp) > 2) __x |= (__x >> 16);
+    if constexpr (sizeof(_Tp) > 4) __x |= (__x >> 32);
     __x += 1; // Now it equals to the next greater power of 2, or 0 in case of wraparound
-    return (__x == 0) ? _T{1} << (sizeof(_T) * CHAR_BIT - 1) : __x >> 1;
+    return (__x == 0) ? _Tp{1} << (sizeof(_Tp) * CHAR_BIT - 1) : __x >> 1;
 #endif
 }
 
 // The max power of 2 not smaller than the given value, same as C++20 std::bit_ceil
-template <typename _T>
-::std::enable_if_t<::std::is_integral_v<_T> && ::std::is_unsigned_v<_T>, _T>
-__dpl_bit_ceil(_T __x) noexcept
+template <typename _Tp>
+::std::enable_if_t<::std::is_integral_v<_Tp> && ::std::is_unsigned_v<_Tp>, _Tp>
+__dpl_bit_ceil(_Tp __x) noexcept
 {
     return ((__x & (__x - 1)) != 0) ? __dpl_bit_floor(__x) << 1 : __x;
 }
@@ -649,21 +649,21 @@ __dpl_ceiling_div(_T1 __number, _T2 __divisor)
     return (__number + __divisor - 1) / __divisor;
 }
 
-template <typename _T>
-std::enable_if_t<std::is_floating_point_v<_T>, bool>
-__dpl_signbit(const _T& __x)
+template <typename _Tp>
+std::enable_if_t<std::is_floating_point_v<_Tp>, bool>
+__dpl_signbit(const _Tp& __x)
 {
     return std::signbit(__x);
 }
 
 // This prevents ambiguity with std::signbit for integral types on MSVC without requiring double support
-template <typename _T>
-std::enable_if_t<!std::is_floating_point_v<_T>, bool>
-__dpl_signbit(const _T& __x)
+template <typename _Tp>
+std::enable_if_t<!std::is_floating_point_v<_Tp>, bool>
+__dpl_signbit(const _Tp& __x)
 {
-    using __unsigned_type = std::make_unsigned_t<_T>;
-    static_assert(std::is_signed_v<_T>, "Only signed types have a signbit.");
-    constexpr __unsigned_type __mask = (__unsigned_type{1} << (sizeof(_T) * 8 - 1));
+    using __unsigned_type = std::make_unsigned_t<_Tp>;
+    static_assert(std::is_signed_v<_Tp>, "Only signed types have a signbit.");
+    constexpr __unsigned_type __mask = (__unsigned_type{1} << (sizeof(_Tp) * 8 - 1));
     return (__x & __mask) != 0;
 }
 
@@ -693,15 +693,15 @@ using __uint_for_size_t = typename __uint_for_size<__size>::type;
 
 // The floating-point types __order_preserving_cast is defined for: the ones with an unsigned integer of the same
 // size to map onto. A wider type, e.g. a 128-bit long double, is not supported.
-template <typename _T>
+template <typename _Tp>
 inline constexpr bool __is_radix_sort_float_v =
 #if _ONEDPL_BACKEND_SYCL
-    std::is_same_v<_T, sycl::half> ||
+    std::is_same_v<_Tp, sycl::half> ||
 #    if defined(SYCL_EXT_ONEAPI_BFLOAT16)
-    std::is_same_v<_T, sycl::ext::oneapi::bfloat16> ||
+    std::is_same_v<_Tp, sycl::ext::oneapi::bfloat16> ||
 #    endif // defined(SYCL_EXT_ONEAPI_BFLOAT16)
 #endif     // _ONEDPL_BACKEND_SYCL
-    (std::is_floating_point_v<_T> && (sizeof(_T) == sizeof(std::uint32_t) || sizeof(_T) == sizeof(std::uint64_t)));
+    (std::is_floating_point_v<_Tp> && (sizeof(_Tp) == sizeof(std::uint32_t) || sizeof(_Tp) == sizeof(std::uint64_t)));
 
 // Do not use bool directly - other unsupported types may be implicitly converted to bool
 template <bool __is_ascending, typename _BoolT, std::enable_if_t<std::is_same_v<_BoolT, bool>, int> = 0>
@@ -1088,19 +1088,19 @@ struct __spirv_target_conditional :
 // to determine SPIR-V targets.
 inline constexpr bool __is_spirv_target_v = __spirv_target_conditional<::std::true_type, ::std::false_type>::value;
 
-template <typename _T, typename = void>
+template <typename _Tp, typename = void>
 struct __is_type_with_iterator_traits : std::false_type
 {
 };
 
-template <typename _T>
+template <typename _Tp>
 struct __is_type_with_iterator_traits<
-    _T, std::void_t<typename std::iterator_traits<std::remove_reference_t<_T>>::difference_type>> : std::true_type
+    _Tp, std::void_t<typename std::iterator_traits<std::remove_reference_t<_Tp>>::difference_type>> : std::true_type
 {
 };
 
-template <typename _T>
-static constexpr bool __is_type_with_iterator_traits_v = __is_type_with_iterator_traits<_T>::value;
+template <typename _Tp>
+static constexpr bool __is_type_with_iterator_traits_v = __is_type_with_iterator_traits<_Tp>::value;
 
 // Storage helper since _Tp may not have a default constructor.
 template <typename _Tp>
@@ -1115,11 +1115,11 @@ union __lazy_ctor_storage
     // support non-trivial destructors for _Tp. This allows us to support non-trivial destructors for _Tp.
     ~__lazy_ctor_storage() {}
 
-    template <typename _U>
+    template <typename _Up>
     void
-    __setup(_U&& init)
+    __setup(_Up&& init)
     {
-        new (&__v) _Tp(std::forward<_U>(init));
+        new (&__v) _Tp(std::forward<_Up>(init));
     }
     void
     __destroy()
@@ -1146,7 +1146,7 @@ struct __scoped_destroyer
 
 // Optional-like wrapper around __lazy_ctor_storage which manages the construction state of the storage and provides
 // automatic destruction of the contained value when the wrapper goes out of scope.
-template <typename _T>
+template <typename _Tp>
 struct __opt_lazy_ctor_storage
 {
   public:
@@ -1196,14 +1196,14 @@ struct __opt_lazy_ctor_storage
         __constructed = true;
     }
 
-    const _T&
+    const _Tp&
     __get_cref() const
     {
         return __storage.__v;
     }
 
   private:
-    __onedpl::__internal::__lazy_ctor_storage<_T> __storage;
+    __onedpl::__internal::__lazy_ctor_storage<_Tp> __storage;
     bool __constructed = false;
 };
 
@@ -1219,7 +1219,7 @@ struct __ignore_call_op
 // To implement __min_nested_type_size, a general utility with an internal tuple
 // specialization, we need to forward declare our internal tuple first as tuple_impl.h
 // already includes this header.
-template <typename... T>
+template <typename... _Tp>
 struct tuple;
 
 // Returns the smallest type within a set of potentially nested template types. This function
@@ -1227,10 +1227,10 @@ struct tuple;
 // For all other types, its size is used directly.
 // E.g. If we consider the type: T = tuple<float, tuple<short, long>, int, double>,
 // then __min_nested_type_size<T>::value returns sizeof(short).
-template <typename _T>
+template <typename _Tp>
 struct __min_nested_type_size
 {
-    constexpr static std::size_t value = sizeof(_T);
+    constexpr static std::size_t value = sizeof(_Tp);
 };
 
 template <typename... _Ts>
@@ -1256,25 +1256,25 @@ struct __swap_fn
     }
 };
 
-template <typename _T>
+template <typename _Tp>
 auto
-__get_last_arg(_T __t)
+__get_last_arg(_Tp __t)
 {
     return __t;
 }
 
-template <typename _T, typename... _Rest>
+template <typename _Tp, typename... _Rest>
 auto
-__get_last_arg(_T, _Rest... __args)
+__get_last_arg(_Tp, _Rest... __args)
 {
     return __get_last_arg(__args...);
 }
 
 #if _ONEDPL_CPP20_RANGES_PRESENT
-template <typename _T, typename _Proj>
+template <typename _Tp, typename _Proj>
 struct __ranges_equal_value
 {
-    _T __value;
+    _Tp __value;
     _Proj __proj;
 
     template <typename _TValue>
@@ -1303,20 +1303,20 @@ struct __segmented_scan_fun
     _BinaryOp __binary_op;
 };
 
-template <typename _T, typename _Predicate>
+template <typename _Tp, typename _Predicate>
 struct __replace_if_fun
 {
-    using __result_of = _T;
+    using __result_of = _Tp;
 
     template <typename _T1, typename _T2>
-    _T
+    _Tp
     operator()(_T1&& __a, _T2&& __s) const
     {
         return __pred(std::forward<_T2>(__s)) ? __new_value : __a;
     }
 
     _Predicate __pred;
-    const _T __new_value;
+    const _Tp __new_value;
 };
 
 template <typename _OutValueType, typename _OutRefType, typename _InRefType>
@@ -1336,9 +1336,9 @@ inline constexpr bool __trivial_uninitialized_move =
     std::is_trivially_default_constructible_v<_OutValueType> &&                                // actual operations
     std::is_trivially_assignable_v<_OutRefType, _InRefType>;
 
-template <typename _ValueType, typename _T>
+template <typename _ValueType, typename _Tp>
 inline constexpr bool __trivial_uninitialized_fill =
-    std::is_trivially_constructible_v<_ValueType, _T> &&     // required operation
+    std::is_trivially_constructible_v<_ValueType, _Tp> &&     // required operation
     std::is_trivially_default_constructible_v<_ValueType> && // actual operations
     // the value is expected to be converted to the element type by the caller in the actual operation
     std::is_trivially_copy_assignable_v<_ValueType>;

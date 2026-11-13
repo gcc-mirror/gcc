@@ -342,8 +342,8 @@ transform(_ExecutionPolicy&& __exec, _ForwardIterator1 __first1, _ForwardIterato
 template <class _ExecutionPolicy, class _ForwardIterator1, class _ForwardIterator2, class _UnaryOperation,
           class _UnaryPredicate>
 __onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator2>
-transform_if(_ExecutionPolicy&& __exec, _ForwardIterator1 __first, _ForwardIterator1 __last, _ForwardIterator2 __result,
-             _UnaryOperation __op, _UnaryPredicate __pred)
+__transform_if(_ExecutionPolicy&& __exec, _ForwardIterator1 __first, _ForwardIterator1 __last, _ForwardIterator2 __result,
+               _UnaryOperation __op, _UnaryPredicate __pred)
 {
     const auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first, __result);
 
@@ -356,8 +356,8 @@ transform_if(_ExecutionPolicy&& __exec, _ForwardIterator1 __first, _ForwardItera
 template <class _ExecutionPolicy, class _ForwardIterator1, class _ForwardIterator2, class _ForwardIterator3,
           class _BinaryOperation, class _BinaryPredicate>
 __onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator3>
-transform_if(_ExecutionPolicy&& __exec, _ForwardIterator1 __first1, _ForwardIterator1 __last1,
-             _ForwardIterator2 __first2, _ForwardIterator3 __result, _BinaryOperation __op, _BinaryPredicate __pred)
+__transform_if(_ExecutionPolicy&& __exec, _ForwardIterator1 __first1, _ForwardIterator1 __last1,
+               _ForwardIterator2 __first2, _ForwardIterator3 __result, _BinaryOperation __op, _BinaryPredicate __pred)
 {
     const auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first1, __first2, __result);
 
@@ -715,13 +715,13 @@ stable_sort(_ExecutionPolicy&& __exec, _RandomAccessIterator __first, _RandomAcc
                              __onedpl::__internal::__pstl_less());
 }
 
-// __onedpl::sort_by_key
+// __onedpl::__sort_by_key
 
 template <typename _ExecutionPolicy, typename _RandomAccessIterator1, typename _RandomAccessIterator2,
           typename _Compare>
 __onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy>
-sort_by_key(_ExecutionPolicy&& __exec, _RandomAccessIterator1 __keys_first, _RandomAccessIterator1 __keys_last,
-            _RandomAccessIterator2 __values_first, _Compare __comp)
+__sort_by_key(_ExecutionPolicy&& __exec, _RandomAccessIterator1 __keys_first, _RandomAccessIterator1 __keys_last,
+              _RandomAccessIterator2 __values_first, _Compare __comp)
 {
     const auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __keys_first, __values_first);
 
@@ -732,20 +732,20 @@ sort_by_key(_ExecutionPolicy&& __exec, _RandomAccessIterator1 __keys_first, _Ran
 
 template <typename _ExecutionPolicy, typename _RandomAccessIterator1, typename _RandomAccessIterator2>
 __onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy>
-sort_by_key(_ExecutionPolicy&& __exec, _RandomAccessIterator1 __keys_first, _RandomAccessIterator1 __keys_last,
-            _RandomAccessIterator2 __values_first)
+__sort_by_key(_ExecutionPolicy&& __exec, _RandomAccessIterator1 __keys_first, _RandomAccessIterator1 __keys_last,
+              _RandomAccessIterator2 __values_first)
 {
-    __onedpl::sort_by_key(::std::forward<_ExecutionPolicy>(__exec), __keys_first, __keys_last, __values_first,
+    __onedpl::__sort_by_key(::std::forward<_ExecutionPolicy>(__exec), __keys_first, __keys_last, __values_first,
                              __onedpl::__internal::__pstl_less());
 }
 
-// __onedpl::stable_sort_by_key
+// __onedpl::__stable_sort_by_key
 
 template <typename _ExecutionPolicy, typename _RandomAccessIterator1, typename _RandomAccessIterator2,
           typename _Compare>
 __onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy>
-stable_sort_by_key(_ExecutionPolicy&& __exec, _RandomAccessIterator1 __keys_first, _RandomAccessIterator1 __keys_last,
-                   _RandomAccessIterator2 __values_first, _Compare __comp)
+__stable_sort_by_key(_ExecutionPolicy&& __exec, _RandomAccessIterator1 __keys_first, _RandomAccessIterator1 __keys_last,
+                     _RandomAccessIterator2 __values_first, _Compare __comp)
 {
     const auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __keys_first, __values_first);
 
@@ -756,10 +756,10 @@ stable_sort_by_key(_ExecutionPolicy&& __exec, _RandomAccessIterator1 __keys_firs
 
 template <typename _ExecutionPolicy, typename _RandomAccessIterator1, typename _RandomAccessIterator2>
 __onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy>
-stable_sort_by_key(_ExecutionPolicy&& __exec, _RandomAccessIterator1 __keys_first, _RandomAccessIterator1 __keys_last,
-                   _RandomAccessIterator2 __values_first)
+__stable_sort_by_key(_ExecutionPolicy&& __exec, _RandomAccessIterator1 __keys_first, _RandomAccessIterator1 __keys_last,
+                     _RandomAccessIterator2 __values_first)
 {
-    __onedpl::stable_sort_by_key(::std::forward<_ExecutionPolicy>(__exec), __keys_first, __keys_last, __values_first,
+    __onedpl::__stable_sort_by_key(::std::forward<_ExecutionPolicy>(__exec), __keys_first, __keys_last, __values_first,
                                     __onedpl::__internal::__pstl_less());
 }
 

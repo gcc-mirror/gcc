@@ -27,7 +27,7 @@
 #endif
 
 #include "functional_impl.h"
-#include "iterator_impl.h" // for __onedpl::discard_iterator
+#include "iterator_impl.h" // for __onedpl::_Discard_iterator
 
 namespace std::__onedpl
 {
@@ -36,14 +36,14 @@ namespace __utils
 enum class __parallel_set_op_mask : std::uint8_t
 {
     none = 0x00,     // initial state
-    data1 = 0x01,    // mask for first input data item usage
-    data2 = 0x02,    // mask for second input data item usage
-    data_out = 0x04, // mask for output data item usage
+    __data1 = 0x01,    // mask for first input data item usage
+    __data2 = 0x02,    // mask for second input data item usage
+    __data_out = 0x04, // mask for output data item usage
 
-    both = 0x03,      // data1 | data2: mask for both input data items usage
-    data1_out = 0x05, // data1 | data_out: mask for copy data item from the first data set into output
-    data2_out = 0x06, // data2 | data_out: mask for copy data item from the second data set into output
-    both_out = 0x07   // both  | data_out: mask for copy data item from the first and the second data set into output
+    __both = 0x03,      // __data1 | __data2: mask for __both input data items usage
+    __data1_out = 0x05, // __data1 | __data_out: mask for copy data item from the first data set into output
+    __data2_out = 0x06, // __data2 | __data_out: mask for copy data item from the second data set into output
+    __both_out = 0x07   // __both  | __data_out: mask for copy data item from the first and the second data set into output
 };
 
 namespace __internal
@@ -83,7 +83,7 @@ void
 __uninitialized_copy_or_discard(_InputIterator __it_in, _OutputIterator __it_out)
 {
     using _OutValueType = typename std::iterator_traits<_OutputIterator>::value_type;
-    if constexpr (!std::is_same_v<_OutputIterator, __onedpl::discard_iterator>)
+    if constexpr (!std::is_same_v<_OutputIterator, __onedpl::_Discard_iterator>)
     {
         // We should use placement new here because this method really works with raw uninitialized memory
         new (std::addressof(*__it_out)) _OutValueType(*__it_in);
@@ -96,7 +96,7 @@ using __set_construct_return_t = std::tuple<_ForwardIterator1, _ForwardIterator2
 
 // ATTENTION.
 // Real data generation and mask generation in this function depend on _OutputIterator and _MaskIterator.
-// If _OutputIterator is __onedpl::discard_iterator, no data will be generated.
+// If _OutputIterator is __onedpl::_Discard_iterator, no data will be generated.
 // If _MaskIterator is std::nullptr_t, no mask will be generated.
 // It is expected that in this case the caller doesn't need a mask at all and simply ignores it.
 // The same behavior applies to all four set-op functions: __set_union_construct, __set_intersection_construct,
@@ -114,7 +114,7 @@ __set_union_construct(_ForwardIterator1 __first1, _ForwardIterator1 __last1, _Fo
     {
         if (__first2 == __last2)
         {
-            __mask = __internal::__set_iterator_mask_n(__mask, __parallel_set_op_mask::data1_out, __last1 - __first1);
+            __mask = __internal::__set_iterator_mask_n(__mask, __parallel_set_op_mask::__data1_out, __last1 - __first1);
             __result = __cc_range(__first1, __last1, __result);
 
             return {__last1, __first2, __result, __mask};
@@ -124,25 +124,25 @@ __set_union_construct(_ForwardIterator1 __first1, _ForwardIterator1 __last1, _Fo
         {
             __internal::__uninitialized_copy_or_discard(__first2, __result);
             ++__first2;
-            __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::data2_out);
+            __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::__data2_out);
         }
         else
         {
             __internal::__uninitialized_copy_or_discard(__first1, __result);
             if (std::invoke(__comp, std::invoke(__proj1, *__first1), std::invoke(__proj2, *__first2)))
             {
-                __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::data1_out);
+                __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::__data1_out);
             }
             else
             {
                 ++__first2;
-                __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::both_out);
+                __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::__both_out);
             }
             ++__first1;
         }
     }
 
-    __mask = __internal::__set_iterator_mask_n(__mask, __parallel_set_op_mask::data2_out, __last2 - __first2);
+    __mask = __internal::__set_iterator_mask_n(__mask, __parallel_set_op_mask::__data2_out, __last2 - __first2);
     __result = __cc_range(__first2, __last2, __result);
 
     return {__first1, __last2, __result, __mask};
@@ -160,12 +160,12 @@ __set_intersection_construct(_ForwardIterator1 __first1, _ForwardIterator1 __las
         if (std::invoke(__comp, std::invoke(__proj1, *__first1), std::invoke(__proj2, *__first2)))
         {
             ++__first1;
-            __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::data1);
+            __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::__data1);
         }
         else if (std::invoke(__comp, std::invoke(__proj2, *__first2), std::invoke(__proj1, *__first1)))
         {
             ++__first2;
-            __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::data2);
+            __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::__data2);
         }
         else
         {
@@ -173,7 +173,7 @@ __set_intersection_construct(_ForwardIterator1 __first1, _ForwardIterator1 __las
             ++__first1;
             ++__first2;
             ++__result;
-            __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::both_out);
+            __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::__both_out);
         }
     }
 
@@ -193,7 +193,7 @@ __set_difference_construct(_ForwardIterator1 __first1, _ForwardIterator1 __last1
     {
         if (__first2 == __last2)
         {
-            __mask = __internal::__set_iterator_mask_n(__mask, __parallel_set_op_mask::data1_out, __last1 - __first1);
+            __mask = __internal::__set_iterator_mask_n(__mask, __parallel_set_op_mask::__data1_out, __last1 - __first1);
             __result = __cc_range(__first1, __last1, __result);
 
             return {__last1, __first2, __result, __mask};
@@ -204,18 +204,18 @@ __set_difference_construct(_ForwardIterator1 __first1, _ForwardIterator1 __last1
             __internal::__uninitialized_copy_or_discard(__first1, __result);
             ++__result;
             ++__first1;
-            __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::data1_out);
+            __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::__data1_out);
         }
         else
         {
             if (std::invoke(__comp, std::invoke(__proj2, *__first2), std::invoke(__proj1, *__first1)))
             {
-                __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::data2);
+                __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::__data2);
             }
             else
             {
                 ++__first1;
-                __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::both);
+                __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::__both);
             }
             ++__first2;
         }
@@ -237,7 +237,7 @@ __set_symmetric_difference_construct(_ForwardIterator1 __first1, _ForwardIterato
     {
         if (__first2 == __last2)
         {
-            __mask = __internal::__set_iterator_mask_n(__mask, __parallel_set_op_mask::data1_out, __last1 - __first1);
+            __mask = __internal::__set_iterator_mask_n(__mask, __parallel_set_op_mask::__data1_out, __last1 - __first1);
             __result = __cc_range(__first1, __last1, __result);
 
             return {__last1, __first2, __result, __mask};
@@ -248,7 +248,7 @@ __set_symmetric_difference_construct(_ForwardIterator1 __first1, _ForwardIterato
             __internal::__uninitialized_copy_or_discard(__first1, __result);
             ++__result;
             ++__first1;
-            __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::data1_out);
+            __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::__data1_out);
         }
         else
         {
@@ -256,18 +256,18 @@ __set_symmetric_difference_construct(_ForwardIterator1 __first1, _ForwardIterato
             {
                 __internal::__uninitialized_copy_or_discard(__first2, __result);
                 ++__result;
-                __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::data2_out);
+                __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::__data2_out);
             }
             else
             {
                 ++__first1;
-                __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::both);
+                __mask = __internal::__set_iterator_mask(__mask, __parallel_set_op_mask::__both);
             }
             ++__first2;
         }
     }
 
-    __mask = __internal::__set_iterator_mask_n(__mask, __parallel_set_op_mask::data2_out, __last2 - __first2);
+    __mask = __internal::__set_iterator_mask_n(__mask, __parallel_set_op_mask::__data2_out, __last2 - __first2);
     __result = __cc_range(__first2, __last2, __result);
 
     return {__first1, __last2, __result, __mask};

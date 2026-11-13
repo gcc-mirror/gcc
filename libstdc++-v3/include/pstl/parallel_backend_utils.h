@@ -37,7 +37,7 @@ namespace __utils
 // raw buffer (with specified _TAllocator)
 //------------------------------------------------------------------------
 
-template <typename _Tp, template <typename _T> typename _TAllocator>
+template <typename _Tp, template <typename> typename _TAllocator>
 class __buffer_impl
 {
     _TAllocator<_Tp> _M_allocator;
@@ -235,12 +235,12 @@ struct __enumerable_thread_local_storage_base
         return __num_elements.load(std::memory_order_relaxed);
     }
 
-    // Note: get_with_id should not be used concurrently with parallel loops which may instantiate storage objects,
+    // Note: __get_with_id should not be used concurrently with parallel loops which may instantiate storage objects,
     // as its operation may provide an out of date view of the stored objects based on the timing new object creation
     // and incrementing of the size.
     // TODO: Consider replacing this access with a visitor pattern.
     _ValueType&
-    get_with_id(std::size_t __i)
+    __get_with_id(std::size_t __i)
     {
         assert(__i < size());
 
@@ -263,7 +263,7 @@ struct __enumerable_thread_local_storage_base
     }
 
     _ValueType&
-    get_for_current_thread()
+    __get_for_current_thread()
     {
         const std::size_t __i = _Derived::get_thread_num();
         std::optional<_ValueType>& __local_value = __thread_specific_storage[__i];
