@@ -6800,28 +6800,33 @@ expand_omp_simd (struct omp_region *region, struct omp_for_data *fd)
       is_simt = safelen_int > 1;
     }
   tree simt_lane = NULL_TREE, simt_maxlane = NULL_TREE;
+  tree vf = NULL_TREE;
   if (is_simt)
     {
       simt_lane = create_tmp_var (unsigned_type_node);
       gimple *g = gimple_build_call_internal (IFN_GOMP_SIMT_LANE, 0);
       gimple_call_set_lhs (g, simt_lane);
       gsi_insert_before (&gsi, g, GSI_SAME_STMT);
-      tree offset = fold_build2 (MULT_EXPR, TREE_TYPE (step), step,
-				 fold_convert (TREE_TYPE (step), simt_lane));
-      n1 = fold_convert (type, n1);
-      if (POINTER_TYPE_P (type))
-	n1 = fold_build_pointer_plus (n1, offset);
-      else
-	n1 = fold_build2 (PLUS_EXPR, type, n1, fold_convert (type, offset));
+      if (fd->collapse == 1)
+	{
+	  /* For non-collapsed SIMT loops, add the lane offset to the low
+	     bound.  */
+	  tree offset
+	    = fold_build2 (MULT_EXPR, TREE_TYPE (step), step,
+			   fold_convert (TREE_TYPE (step), simt_lane));
+	  n1 = fold_convert (type, n1);
+	  if (POINTER_TYPE_P (type))
+	    n1 = fold_build_pointer_plus (n1, offset);
+	  else
+	    n1 = fold_build2 (PLUS_EXPR, type, n1, fold_convert (type, offset));
+	}
 
-      /* Collapsed loops not handled for SIMT yet: limit to one lane only.  */
-      if (fd->collapse > 1)
+      if (fd->collapse > 1 && broken_loop)
 	simt_maxlane = build_one_cst (unsigned_type_node);
       else if (safelen_int < omp_max_simt_vf ())
 	simt_maxlane = build_int_cst (unsigned_type_node, safelen_int);
-      tree vf
-	= build_call_expr_internal_loc (UNKNOWN_LOCATION, IFN_GOMP_SIMT_VF,
-					unsigned_type_node, 0);
+      vf = build_call_expr_internal_loc (UNKNOWN_LOCATION, IFN_GOMP_SIMT_VF,
+					 unsigned_type_node, 0);
       if (simt_maxlane)
 	vf = fold_build2 (MIN_EXPR, unsigned_type_node, vf, simt_maxlane);
       vf = fold_convert (TREE_TYPE (step), vf);
@@ -6985,7 +6990,13 @@ expand_omp_simd (struct omp_region *region, struct omp_for_data *fd)
 	   && !gimple_omp_for_combined_into_p (fd->for_stmt)
 	   && TREE_CODE (fd->loops[fd->collapse - 1].step) != INTEGER_CST)
     {
-      altv = create_tmp_var (unsigned_type_for (TREE_TYPE (fd->loops[0].v)));
+      tree utype
+	= unsigned_type_for (TREE_TYPE (fd->loops[fd->collapse - 1].v));
+      /* For SIMT, altv counts each lane's remaining iterations in steps of the
+	 vectorization factor, so it can pass altn2 by up to VF - 1.  64-bit
+	 leaves room for that with narrower loop variables.  */
+      altv = create_tmp_var (
+	is_simt && TYPE_PRECISION (utype) < 64 ? uint64_type_node : utype);
       altn2 = create_tmp_var (TREE_TYPE (altv));
     }
   if (cond_var)
@@ -7015,29 +7026,40 @@ expand_omp_simd (struct omp_region *region, struct omp_for_data *fd)
 	  || gimple_omp_for_combined_into_p (fd->for_stmt))
 	{
 	  if (POINTER_TYPE_P (type))
-	    t = fold_build_pointer_plus (fd->loop.v, step);
+	    t = fold_build_pointer_plus (fd->loop.v, unshare_expr (step));
 	  else
-	    t = fold_build2 (PLUS_EXPR, type, fd->loop.v, step);
+	    t = fold_build2 (PLUS_EXPR, type, fd->loop.v, unshare_expr (step));
 	  expand_omp_build_assign (&gsi, fd->loop.v, t);
 	}
       else if (TREE_CODE (n2) != INTEGER_CST)
 	expand_omp_build_assign (&gsi, fd->loop.v, build_one_cst (type));
       if (altv)
 	{
-	  t = fold_build2 (PLUS_EXPR, TREE_TYPE (altv), altv,
-			   build_one_cst (TREE_TYPE (altv)));
+	  tree step;
+	  if (is_simt && fd->collapse > 1)
+	    step = fold_convert (TREE_TYPE (altv), unshare_expr (vf));
+	  else
+	    step = build_one_cst (TREE_TYPE (altv));
+	  t = fold_build2 (PLUS_EXPR, TREE_TYPE (altv), altv, step);
 	  expand_omp_build_assign (&gsi, altv, t);
 	}
 
       if (fd->collapse > 1)
 	{
 	  i = fd->collapse - 1;
+	  tree step = fd->loops[i].step;
+	  if (is_simt)
+	    /* For collapsed SIMT loops, scale the step by the vectorisation
+	       factor.  */
+	    step = fold_build2 (MULT_EXPR, TREE_TYPE (fd->loops[i].v),
+				fold_convert (TREE_TYPE (fd->loops[i].v), step),
+				fold_convert (TREE_TYPE (fd->loops[i].v),
+					      unshare_expr (vf)));
 	  if (POINTER_TYPE_P (TREE_TYPE (fd->loops[i].v)))
-	    t = fold_build_pointer_plus (fd->loops[i].v, fd->loops[i].step);
+	    t = fold_build_pointer_plus (fd->loops[i].v, step);
 	  else
 	    {
-	      t = fold_convert (TREE_TYPE (fd->loops[i].v),
-				fd->loops[i].step);
+	      t = fold_convert (TREE_TYPE (fd->loops[i].v), step);
 	      t = fold_build2 (PLUS_EXPR, TREE_TYPE (fd->loops[i].v),
 			       fd->loops[i].v, t);
 	    }
@@ -7110,15 +7132,55 @@ expand_omp_simd (struct omp_region *region, struct omp_for_data *fd)
     }
 
   /* Add 'V -= STEP * (SIMT_VF - 1)' after the loop.  */
-  if (is_simt)
+  if (is_simt
+      && (fd->collapse == 1 || gimple_omp_for_combined_into_p (fd->for_stmt)))
     {
       gsi = gsi_start_bb (l2_bb);
-      step = fold_build2 (MINUS_EXPR, TREE_TYPE (step), orig_step, step);
+      step = fold_build2 (MINUS_EXPR, TREE_TYPE (step), orig_step,
+			  unshare_expr (step));
       if (POINTER_TYPE_P (type))
 	t = fold_build_pointer_plus (fd->loop.v, step);
       else
 	t = fold_build2 (PLUS_EXPR, type, fd->loop.v, step);
       expand_omp_build_assign (&gsi, fd->loop.v, t);
+    }
+
+  if (is_simt && fd->collapse > 1 && !broken_loop
+      && omp_find_clause (gimple_omp_for_clauses (fd->for_stmt),
+			  OMP_CLAUSE_LASTPRIVATE))
+    {
+      /* After the last iteration, ensure all lanes get the same final IV
+	 value.  The gimplifier makes simd loop variables lastprivate, unless
+	 they are private.  */
+      gsi = gsi_start_bb (l2_bb);
+      for (int k = 0; k < fd->collapse; k++)
+	{
+	  struct omp_for_data_loop *l = &fd->loops[k];
+	  tree itype = TREE_TYPE (l->v);
+	  gcc_assert (!POINTER_TYPE_P (itype) && !l->m1 && !l->m2);
+
+	  tree t = build_int_cst (itype, (l->cond_code == LT_EXPR ? -1 : 1));
+	  t = fold_build2 (PLUS_EXPR, itype, fold_convert (itype, l->step), t);
+	  t = fold_build2 (PLUS_EXPR, itype, t, fold_convert (itype, l->n2));
+	  t = fold_build2 (MINUS_EXPR, itype, t, fold_convert (itype, l->n1));
+	  if (TYPE_UNSIGNED (itype) && l->cond_code == GT_EXPR)
+	    t = fold_build2 (TRUNC_DIV_EXPR, itype,
+			     fold_build1 (NEGATE_EXPR, itype, t),
+			     fold_build1 (NEGATE_EXPR, itype,
+					  fold_convert (itype, l->step)));
+	  else
+	    t = fold_build2 (TRUNC_DIV_EXPR, itype, t,
+			     fold_convert (itype, l->step));
+
+	  tree niter = t;
+
+	  t = fold_build2 (MULT_EXPR, itype, niter,
+			   fold_convert (itype, l->step));
+	  t = fold_build2 (PLUS_EXPR, itype, fold_convert (itype, l->n1), t);
+
+	  tree final_iv = t;
+	  expand_omp_build_assign (&gsi, l->v, final_iv);
+	}
     }
 
   /* Remove GIMPLE_OMP_RETURN.  */
@@ -7164,7 +7226,8 @@ expand_omp_simd (struct omp_region *region, struct omp_for_data *fd)
 	 = profile_probability::guessed_always ().apply_scale (7, 8);
       BRANCH_EDGE (entry_bb)->probability
 	 = FALLTHRU_EDGE (entry_bb)->probability.invert ();
-      l2_dom_bb = entry_bb;
+      if (l2_dom_bb == l1_bb)
+	l2_dom_bb = entry_bb;
     }
   set_immediate_dominator (CDI_DOMINATORS, l2_bb, l2_dom_bb);
 
@@ -7192,7 +7255,34 @@ expand_omp_simd (struct omp_region *region, struct omp_for_data *fd)
 	  gsi = gsi_after_labels (bb);
 	  expand_omp_build_assign (&gsi, fd->loops[i].v, t);
 
+	  basic_block early_exit = NULL;
+	  if (is_simt && i + 2 == fd->collapse && n2var)
+	    early_exit = bb;
+
 	  bb = split_block (bb, last_nondebug_stmt (bb))->dest;
+
+	  /* Composite case: leave when the share ends in this row.  Test N2VAR
+	     rather than V so that each lane leaves with its own V, which the
+	     lastprivate copy-out needs.  */
+	  if (early_exit)
+	    {
+	      gsi = gsi_last_bb (early_exit);
+	      gcond *c = gimple_build_cond (LT_EXPR, n2var, n2, NULL_TREE,
+					    NULL_TREE);
+	      gsi_insert_after (&gsi, c, GSI_NEW_STMT);
+	      edge et = single_succ_edge (early_exit);
+	      et->flags = EDGE_TRUE_VALUE;
+	      et->probability
+		= profile_probability::guessed_always ().apply_scale (7, 8);
+	      edge ef = make_edge (early_exit, l2_bb, EDGE_FALSE_VALUE);
+	      ef->probability = et->probability.invert ();
+	      set_immediate_dominator (
+		CDI_DOMINATORS, l2_bb,
+		nearest_common_dominator (
+		  CDI_DOMINATORS,
+		  get_immediate_dominator (CDI_DOMINATORS, l2_bb), early_exit));
+	    }
+
 	  gsi = gsi_start_bb (bb);
 	  tree itype = TREE_TYPE (fd->loops[i].v);
 	  if (fd->loops[i].m2)
@@ -7228,6 +7318,9 @@ expand_omp_simd (struct omp_region *region, struct omp_for_data *fd)
 	  ne->probability = e->probability.invert ();
 
 	  gsi = gsi_after_labels (init_bb);
+	  if (is_simt && i + 2 == fd->collapse && n2var)
+	    /* Composite case: restart V from the end of the previous row.  */
+	    expand_omp_build_assign (&gsi, fd->loop.v, n2var);
 	  if (fd->loops[i + 1].m1)
 	    {
 	      tree t2 = fold_convert (TREE_TYPE (fd->loops[i + 1].v),
@@ -7248,6 +7341,24 @@ expand_omp_simd (struct omp_region *region, struct omp_for_data *fd)
 	    t = fold_convert (TREE_TYPE (fd->loops[i + 1].v),
 			      fd->loops[i + 1].n1);
 	  expand_omp_build_assign (&gsi, fd->loops[i + 1].v, t);
+
+	  if (is_simt && i + 2 == fd->collapse && !n2var)
+	    {
+	      /* Non-composite case: add the step scaled by the SIMT lane to the
+		 inner IVs.  */
+	      itype = TREE_TYPE (fd->loops[i + 1].v);
+	      if (POINTER_TYPE_P (itype))
+		itype = signed_type_for (itype);
+	      tree ilane = fold_convert (itype, simt_lane);
+	      t = fold_build2 (MULT_EXPR, itype, ilane,
+			       fold_convert (itype, fd->loops[i + 1].step));
+	      if (POINTER_TYPE_P (TREE_TYPE (fd->loops[i + 1].v)))
+		t = fold_build_pointer_plus (fd->loops[i + 1].v, t);
+	      else
+		t = fold_build2 (PLUS_EXPR, itype, fd->loops[i + 1].v, t);
+	      expand_omp_build_assign (&gsi, fd->loops[i + 1].v, t);
+	    }
+
 	  if (fd->loops[i + 1].m2)
 	    {
 	      if (i + 2 == fd->collapse && (n2var || altv))
@@ -7321,13 +7432,33 @@ expand_omp_simd (struct omp_region *region, struct omp_for_data *fd)
 	      e = split_block (init_bb, last_nondebug_stmt (init_bb));
 	      gsi = gsi_after_labels (e->dest);
 	      init_bb = e->dest;
-	      remove_edge (FALLTHRU_EDGE (entry_bb));
-	      make_edge (entry_bb, init_bb, EDGE_FALLTHRU);
+	      redirect_edge_succ (find_edge (entry_bb, l1_bb), init_bb);
 	      set_immediate_dominator (CDI_DOMINATORS, init_bb, entry_bb);
 	      set_immediate_dominator (CDI_DOMINATORS, l1_bb, init_bb);
 	      t = fold_build2 (MIN_EXPR, type, min_arg1, min_arg2);
 	      t = fold_build2 (PLUS_EXPR, type, fd->loop.v, t);
 	      expand_omp_build_assign (&gsi, n2var, t);
+	      if (is_simt)
+		{
+		  /* Join block: add lane offset to both the linear and the
+		     inner IVs.  */
+		  tree itype = TREE_TYPE (fd->loops[i + 1].v);
+		  if (POINTER_TYPE_P (itype))
+		    itype = signed_type_for (itype);
+		  tree ilane = fold_convert (itype, simt_lane);
+		  t = fold_build2 (MULT_EXPR, itype, ilane,
+				   fold_convert (itype, fd->loops[i + 1].step));
+		  if (POINTER_TYPE_P (TREE_TYPE (fd->loops[i + 1].v)))
+		    t = fold_build_pointer_plus (fd->loops[i + 1].v, t);
+		  else
+		    t = fold_build2 (PLUS_EXPR, itype, fd->loops[i + 1].v, t);
+		  expand_omp_build_assign (&gsi, fd->loops[i + 1].v, t);
+		  tree lane = fold_convert (type, simt_lane);
+		  t = fold_build2 (MULT_EXPR, type, lane,
+				   fold_convert (type, orig_step));
+		  t = fold_build2 (PLUS_EXPR, type, fd->loop.v, t);
+		  expand_omp_build_assign (&gsi, fd->loop.v, t);
+		}
 	    }
 	  if (i + 2 == fd->collapse && altv)
 	    {

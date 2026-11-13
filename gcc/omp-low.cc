@@ -127,6 +127,10 @@ struct omp_context
      corresponding tracking loop iteration variables.  */
   hash_map<tree, tree> *lastprivate_conditional_map;
 
+  /* And a hash map from the lastprivate iteration variables to their
+     corresponding loop index, only used for SIMD loops with SIMT.  */
+  hash_map<tree, int> *lastprivate_iv_map;
+
   /* And a hash map from the allocate variables to their corresponding
      allocators.  */
   hash_map<tree, tree> *allocate_map;
@@ -1104,6 +1108,7 @@ delete_omp_context (splay_tree_value value)
     }
 
   delete ctx->lastprivate_conditional_map;
+  delete ctx->lastprivate_iv_map;
   delete ctx->allocate_map;
 
   XDELETE (ctx);
@@ -2857,6 +2862,28 @@ check_oacc_kernel_gwv (gomp_for *stmt, omp_context *ctx)
   return outer_mask | this_mask;
 }
 
+/* If DECL is the iteration variable of loop K in the collapsed loop nest
+   STMT, meaning that the gimplifier put "DECL = V" at the start of the body,
+   return K.  Otherwise return -1.  */
+
+static int
+omp_find_iv_index (const gomp_for *stmt, tree decl)
+{
+  gimple_seq body = gimple_omp_body (stmt);
+  for (gimple_stmt_iterator gsi = gsi_start (body); !gsi_end_p (gsi);
+       gsi_next (&gsi))
+    {
+      gimple *s = gsi_stmt (gsi);
+      if (!gimple_assign_single_p (s))
+	break;
+      if (gimple_assign_lhs (s) == decl)
+	for (size_t k = 0; k < gimple_omp_for_collapse (stmt); k++)
+	  if (gimple_assign_rhs1 (s) == gimple_omp_for_index (stmt, k))
+	    return k;
+    }
+  return -1;
+}
+
 /* Scan a GIMPLE_OMP_FOR.  */
 
 static omp_context *
@@ -3020,6 +3047,24 @@ scan_omp_for (gomp_for *stmt, omp_context *outer_ctx)
     }
 
   scan_sharing_clauses (clauses, ctx);
+
+  /* For SIMT, record which lastprivate clauses reference iteration
+     variables.  */
+  if (gimple_omp_for_collapse (stmt) > 1
+      && gimple_omp_for_kind (stmt) == GF_OMP_FOR_KIND_SIMD
+      && omp_find_clause (clauses, OMP_CLAUSE__SIMT_))
+    for (tree clause = clauses; clause; clause = OMP_CLAUSE_CHAIN (clause))
+      if (OMP_CLAUSE_CODE (clause) == OMP_CLAUSE_LASTPRIVATE)
+	{
+	  tree decl = OMP_CLAUSE_DECL (clause);
+	  int k = omp_find_iv_index (stmt, decl);
+	  if (k != -1)
+	    {
+	      if (ctx->lastprivate_iv_map == NULL)
+		ctx->lastprivate_iv_map = new hash_map<tree, int>;
+	      ctx->lastprivate_iv_map->put (decl, k);
+	    }
+	}
 
   scan_omp (gimple_omp_for_pre_body_ptr (stmt), ctx);
   for (i = 0; i < gimple_omp_for_collapse (stmt); i++)
@@ -4147,6 +4192,211 @@ setjmp_or_longjmp_p (const_tree fndecl)
   return !strcmp (name, "setjmp") || !strcmp (name, "longjmp");
 }
 
+/* Helper function for simt_collapse_p.  */
+
+static bool
+simt_collapse_reject (const gimple *stmt, const char *reason)
+{
+  if (dump_enabled_p ())
+    dump_printf_loc (MSG_MISSED_OPTIMIZATION, stmt,
+		     "collapsed loop cannot take the SIMT path: %s\n", reason);
+  return false;
+}
+
+/* Callback for walk_gimple_seq.  Return integer_zero_node if the loop body
+   prevents the SIMT path, NULL_TREE otherwise.  */
+
+static tree
+simt_collapse_body (gimple_stmt_iterator *gsi_p, bool *handled_ops_p,
+		    struct walk_stmt_info *)
+{
+  gimple *stmt = gsi_stmt (*gsi_p);
+  *handled_ops_p = false;
+
+  switch (gimple_code (stmt))
+    {
+    case GIMPLE_ASSIGN:
+      switch (gimple_assign_rhs_code (stmt))
+	{
+	case CEIL_DIV_EXPR:
+	case CEIL_MOD_EXPR:
+	case EXACT_DIV_EXPR:
+	case FLOOR_DIV_EXPR:
+	case FLOOR_MOD_EXPR:
+	case ROUND_DIV_EXPR:
+	case ROUND_MOD_EXPR:
+	case TRUNC_DIV_EXPR:
+	case TRUNC_MOD_EXPR:
+	  *handled_ops_p = true;
+	  simt_collapse_reject (stmt, "integer division or modulo");
+	  return integer_zero_node;
+	default:
+	  break;
+	}
+      break;
+    case GIMPLE_BIND:
+      for (tree var = gimple_bind_vars (as_a <gbind *> (stmt)); var;
+	   var = DECL_CHAIN (var))
+	if (TREE_ADDRESSABLE (var))
+	  {
+	    *handled_ops_p = true;
+	    simt_collapse_reject (stmt, "address-taken local variable");
+	    return integer_zero_node;
+	  }
+      break;
+    case GIMPLE_CALL:
+      if (!gimple_call_internal_p (stmt))
+	{
+	  *handled_ops_p = true;
+	  simt_collapse_reject (stmt, "external function call");
+	  return integer_zero_node;
+	}
+      break;
+    default:
+      break;
+    }
+
+  return NULL_TREE;
+}
+
+enum simt_collapse_bind_res
+{
+  SCBR_DONE,
+  SCBR_STOP,
+  SCBR_REJECT
+};
+
+static enum simt_collapse_bind_res
+simt_collapse_bind (gimple_seq *body, bitmap iv_derived)
+{
+  for (gimple_stmt_iterator gsi = gsi_start (*body); !gsi_end_p (gsi);
+       gsi_next (&gsi))
+    {
+      gimple *s = gsi_stmt (gsi);
+      if (gimple_code (s) == GIMPLE_BIND)
+	{
+	  enum simt_collapse_bind_res res
+	    = simt_collapse_bind (gimple_bind_body_ptr (as_a <gbind *> (s)),
+				  iv_derived);
+	  if (res != SCBR_DONE)
+	    return res;
+	  continue;
+	}
+      if (is_gimple_debug (s))
+	continue;
+      if (!is_gimple_assign (s))
+	return SCBR_STOP;
+      tree lhs = gimple_assign_lhs (s);
+      tree rhs1 = gimple_assign_rhs1 (s);
+      if (TREE_CODE (lhs) == MEM_REF && DECL_P (rhs1)
+	  && bitmap_bit_p (iv_derived, DECL_UID (rhs1))
+	  && !(DECL_P (TREE_OPERAND (lhs, 0))
+	       && bitmap_bit_p (iv_derived, DECL_UID (TREE_OPERAND (lhs, 0)))))
+	return SCBR_REJECT;
+      if (DECL_P (lhs))
+	for (unsigned i = 1; i < gimple_num_ops (s); i++)
+	  if (DECL_P (gimple_op (s, i))
+	      && bitmap_bit_p (iv_derived, DECL_UID (gimple_op (s, i))))
+	    {
+	      bitmap_set_bit (iv_derived, DECL_UID (lhs));
+	      break;
+	    }
+    }
+  return SCBR_DONE;
+}
+
+/* Return TRUE if the collapsed loop in STMT can take the SIMT path.  */
+
+static bool
+simt_collapse_p (gimple *stmt)
+{
+  size_t collapse = gimple_omp_for_collapse (stmt);
+  gcc_assert (collapse > 1);
+
+  /* Non-rectangular loops cannot use the SIMT path.  */
+  for (size_t i = 1; i < collapse; i++)
+    {
+      tree n1 = gimple_omp_for_initial (stmt, i);
+      tree n2 = gimple_omp_for_final (stmt, i);
+      if (TREE_CODE (n1) == TREE_VEC || TREE_CODE (n2) == TREE_VEC)
+	return simt_collapse_reject (stmt, "non-rectangular loop");
+    }
+
+  /* Pointer iterators cannot use the SIMT path.  */
+  for (size_t i = 0; i < collapse; i++)
+    if (POINTER_TYPE_P (TREE_TYPE (gimple_omp_for_index (stmt, i))))
+      return simt_collapse_reject (stmt, "pointer iterator");
+
+  /* Non-composite loops cannot take the SIMT path if their innermost variable
+     is unsigned and counts down.  Loops (whether composite or not) whose
+     innermost variable is narrower than int cannot either.  */
+  tree innermost_iv = gimple_omp_for_index (stmt, collapse - 1);
+  if (!gimple_omp_for_combined_into_p (stmt))
+    {
+      enum tree_code cond = gimple_omp_for_cond (stmt, collapse - 1);
+      if (cond == NE_EXPR)
+	{
+	  tree step = omp_get_for_step_from_incr (
+	    gimple_location (stmt), gimple_omp_for_incr (stmt, collapse - 1));
+	  gcc_checking_assert (integer_onep (step)
+			       || integer_minus_onep (step));
+	  cond = integer_onep (step) ? LT_EXPR : GT_EXPR;
+	}
+      if (TYPE_UNSIGNED (TREE_TYPE (innermost_iv))
+	  && (cond == GT_EXPR || cond == GE_EXPR))
+	return simt_collapse_reject (
+	  stmt, "non-composite loop with unsigned innermost IV counting down");
+    }
+  if (TYPE_PRECISION (TREE_TYPE (innermost_iv))
+      < TYPE_PRECISION (integer_type_node))
+    return simt_collapse_reject (stmt,
+				 "loop with innermost IV narrower than int");
+
+  /* Reject a MEM_REF store whose address is loop-invariant and whose value
+     depends on an iteration variable.  */
+  auto_bitmap iv_derived;
+  for (size_t k = 0; k < collapse; k++)
+    bitmap_set_bit (iv_derived, DECL_UID (gimple_omp_for_index (stmt, k)));
+  enum simt_collapse_bind_res res
+    = simt_collapse_bind (gimple_omp_body_ptr (stmt), iv_derived);
+  if (res == SCBR_REJECT)
+    return simt_collapse_reject (stmt,
+				 "iteration variable value stored to memory");
+
+  /* Check for OMP clauses that prevent the SIMT path.  */
+  tree clauses = gimple_omp_for_clauses (stmt);
+  for (; clauses; clauses = OMP_CLAUSE_CHAIN (clauses))
+    {
+      switch (OMP_CLAUSE_CODE (clauses))
+	{
+	case OMP_CLAUSE_LASTPRIVATE:
+	  if (omp_find_iv_index (as_a <const gomp_for *> (stmt),
+				 OMP_CLAUSE_DECL (clauses))
+	      == -1)
+	    return simt_collapse_reject (
+	      stmt, "lastprivate clause on a non-iteration variable");
+	  break;
+	case OMP_CLAUSE_LINEAR:
+	  return simt_collapse_reject (stmt, "linear clause");
+	case OMP_CLAUSE_REDUCTION:
+	  if (OMP_CLAUSE_REDUCTION_INSCAN (clauses))
+	    return simt_collapse_reject (stmt, "inscan reduction clause");
+	  if (!gimple_omp_for_combined_into_p (stmt))
+	    return simt_collapse_reject (
+	      stmt, "reduction clause on non-composite loop");
+	  break;
+	default:
+	  break;
+	}
+    }
+
+  /* Walk loop body.  */
+  struct walk_stmt_info wi;
+  memset (&wi, 0, sizeof (wi));
+  walk_gimple_seq (gimple_omp_body (stmt), simt_collapse_body, NULL, &wi);
+  return wi.callback_result == NULL_TREE;
+}
+
 /* Helper function for scan_omp.
 
    Callback for walk_gimple_stmt used to scan for OMP directives in
@@ -4287,7 +4537,7 @@ scan_omp_1_stmt (gimple_stmt_iterator *gsi, bool *handled_ops_p,
 	   == GF_OMP_FOR_KIND_SIMD)
 	  && omp_maybe_offloaded_ctx (ctx)
 	  && omp_max_simt_vf ()
-	  && gimple_omp_for_collapse (stmt) == 1)
+	  && (gimple_omp_for_collapse (stmt) == 1 || simt_collapse_p (stmt)))
 	scan_omp_simd (gsi, as_a <gomp_for *> (stmt), ctx);
       else
 	scan_omp_for (as_a <gomp_for *> (stmt), ctx);
@@ -7434,23 +7684,39 @@ lower_lastprivate_clauses (tree clauses, tree predicate, gimple_seq *body_p,
 	    }
 	  else if (maybe_simt)
 	    {
-	      tree val = (DECL_HAS_VALUE_EXPR_P (new_var)
-			  ? DECL_VALUE_EXPR (new_var)
-			  : new_var);
-	      if (simtlast == NULL)
+	      int *k = ctx->lastprivate_iv_map
+			 ? ctx->lastprivate_iv_map->get (var)
+			 : NULL;
+	      if (k == NULL)
 		{
-		  simtlast = create_tmp_var (unsigned_type_node);
-		  gcall *g = gimple_build_call_internal
-		    (IFN_GOMP_SIMT_LAST_LANE, 1, simtcond);
-		  gimple_call_set_lhs (g, simtlast);
-		  gimple_seq_add_stmt (this_stmt_list, g);
+		  tree val = (DECL_HAS_VALUE_EXPR_P (new_var)
+				? DECL_VALUE_EXPR (new_var)
+				: new_var);
+		  bool is_addr = TREE_CODE (val) == ADDR_EXPR;
+		  if (is_addr)
+		    val = TREE_OPERAND (val, 0);
+		  if (simtlast == NULL)
+		    {
+		      simtlast = create_tmp_var (unsigned_type_node);
+		      gcall *g
+			= gimple_build_call_internal (IFN_GOMP_SIMT_LAST_LANE,
+						      1, simtcond);
+		      gimple_call_set_lhs (g, simtlast);
+		      gimple_seq_add_stmt (this_stmt_list, g);
+		    }
+		  x = build_call_expr_internal_loc (UNKNOWN_LOCATION,
+						    IFN_GOMP_SIMT_XCHG_IDX,
+						    TREE_TYPE (val), 2, val,
+						    simtlast);
+		  gimplify_assign (is_addr ? val : new_var, x, this_stmt_list);
 		}
-	      x = build_call_expr_internal_loc
-		(UNKNOWN_LOCATION, IFN_GOMP_SIMT_XCHG_IDX,
-		 TREE_TYPE (val), 2, val, simtlast);
-	      new_var = unshare_expr (new_var);
-	      gimplify_assign (new_var, x, this_stmt_list);
-	      new_var = unshare_expr (new_var);
+	      else if (OMP_CLAUSE_CODE (c) == OMP_CLAUSE_LASTPRIVATE)
+		{
+		  OMP_CLAUSE_LASTPRIVATE_GIMPLE_SEQ (c) = NULL;
+		  gimplify_assign (new_var,
+				   gimple_omp_for_index (ctx->stmt, *k),
+				   &OMP_CLAUSE_LASTPRIVATE_GIMPLE_SEQ (c));
+		}
 	    }
 
 	  if (OMP_CLAUSE_CODE (c) == OMP_CLAUSE_LASTPRIVATE
