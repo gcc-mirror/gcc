@@ -278,24 +278,26 @@ gomp_barrier_wait (gomp_barrier_t *bar, unsigned id)
   gomp_barrier_wait_end (bar, state, id);
 }
 
-static inline void
-gomp_team_barrier_wait (gomp_barrier_t *bar, unsigned id)
+static inline gomp_barrier_state_t
+gomp_team_barrier_wait_start (gomp_barrier_t *bar, unsigned id)
 {
-  gomp_barrier_state_t state;
   switch (gomp_barrier_kind_to_use (bar->spin_count, false))
     {
     case GOMP_FLAT_BARRIER:
-      state = gomp_team_flat_barrier_wait_start (bar, id);
-      break;
+      return gomp_team_flat_barrier_wait_start (bar, id);
     case GOMP_TREE_BARRIER:
-      state = gomp_team_tree_barrier_wait_start (bar, id);
-      break;
+      return gomp_team_tree_barrier_wait_start (bar, id);
     case GOMP_CENTRALIZED_BARRIER:
-      state = gomp_team_central_tg_barrier_wait_start (bar, id);
-      break;
+      return gomp_team_central_tg_barrier_wait_start (bar, id);
     default:
       __builtin_unreachable ();
     }
+}
+
+static inline void
+gomp_team_barrier_wait (gomp_barrier_t *bar, unsigned id)
+{
+  gomp_barrier_state_t state = gomp_team_barrier_wait_start (bar, id);
   gomp_team_barrier_wait_end (bar, state, id);
 }
 

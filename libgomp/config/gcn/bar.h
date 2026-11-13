@@ -133,6 +133,12 @@ gomp_barrier_wait_final_start (gomp_barrier_t *bar,
   return ret;
 }
 
+static inline gomp_barrier_state_t
+gomp_team_barrier_wait_start (gomp_barrier_t *bar, unsigned id)
+{
+  return gomp_barrier_wait_start (bar, id);
+}
+
 static inline bool
 gomp_barrier_last_thread (gomp_barrier_state_t state)
 {
