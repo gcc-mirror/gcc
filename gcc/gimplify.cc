@@ -5427,7 +5427,7 @@ generic_expr_could_trap_p (tree expr)
    the same UID; 'if (a && b && c) { if (d || e) ... } ...' should yield the
    { a: 1, b: 1, c: 1, d: 2, e: 2 } when gimplification is done.  This is used
    for condition coverage.  */
-static void
+void
 gimple_associate_condition_with_expr (struct function *fn, gcond *stmt,
 				      unsigned uid)
 {

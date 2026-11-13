@@ -90,5 +90,7 @@ extern enum gimplify_status gimplify_va_arg_expr (tree *, gimple_seq *,
 						  gimple_seq *);
 extern bool generic_expr_could_trap_p (tree expr);
 gimple *gimplify_assign (tree, tree, gimple_seq *);
+extern void gimple_associate_condition_with_expr (struct function*, gcond*,
+						  unsigned);
 
 #endif /* GCC_GIMPLIFY_H */
