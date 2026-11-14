@@ -1383,12 +1383,12 @@ match_simplify_replacement (basic_block cond_bb, basic_block middle_bb,
      allow it and move it once the transformation is done. */
   bbfeeding_info middle_bb_info = feeding_bb_info (middle_bb,
 						   phi, stmt_to_move);
-  if (middle_bb_info == invalid_bb || middle_bb_info == feeding_bb)
+  if (middle_bb_info == invalid_bb)
     return false;
 
   bbfeeding_info middle_bb_alt_info = feeding_bb_info (middle_bb_alt, phi,
 						       stmt_to_move_alt);
-  if (middle_bb_alt_info == invalid_bb || middle_bb_alt_info == feeding_bb)
+  if (middle_bb_alt_info == invalid_bb)
     return false;
 
   /* Do not make conditional undefs unconditional.  */
@@ -1482,7 +1482,7 @@ match_simplify_replacement (basic_block cond_bb, basic_block middle_bb,
 	 semantics (that's not IEEE max semantics).  */
       if (!HONOR_NANS (type) && !HONOR_SIGNED_ZEROS (type))
         return false;
-      if (stmt_to_move || stmt_to_move_alt)
+      if (middle_bb_info != empty_bb || middle_bb_alt_info != empty_bb)
 	return false;
       tree_code cmp = gimple_cond_code (stmt);
       if (cmp != LT_EXPR && cmp != LE_EXPR
@@ -1509,13 +1509,19 @@ match_simplify_replacement (basic_block cond_bb, basic_block middle_bb,
   ref_info = check_uses (result, seq,
 			 middle_bb, stmt_to_move,
 			 middle_bb_alt, stmt_to_move_alt);
-			  
-  // Make sure the sequence does not reference both basic blocks.
-  if (ref_info == ref_both || ref_info == ref_both_first_stmt)
+
+  // Make sure the sequence does not reference either basic blocks.
+  // The sequence can't also reference both first statements if either blocks
+  // didn't have more than one statement in it (empty or one stmt).
+  if (ref_info == ref_both
+      || ref_info == ref_bb0
+      || ref_info == ref_bb1
+      || ((middle_bb_info != feeding_bb || middle_bb_alt_info != feeding_bb)
+	  && ref_info == ref_both_first_stmt))
     {
       if (dump_file && (dump_flags & TDF_FOLDING))
 	fprintf (dump_file, "rejected the phiopt match-simplify as it uses"
-		 "both conditional statements.\n");
+		 " both conditional statements.\n");
       gimple_seq_discard (seq);
       return false;
     }
@@ -1552,7 +1558,9 @@ match_simplify_replacement (basic_block cond_bb, basic_block middle_bb,
 
   /* If there was a statement to move, move it to right before
      the original conditional.  */
-  move_stmt (stmt_to_move, &gsi, exprs_maybe_dce);
+  if (ref_info == ref_both_first_stmt || ref_info == ref_bb0_first_stmt)
+    move_stmt (stmt_to_move, &gsi, exprs_maybe_dce);
+  if (ref_info == ref_both_first_stmt || ref_info == ref_bb1_first_stmt)
   move_stmt (stmt_to_move_alt, &gsi, exprs_maybe_dce);
 
   replace_phi_edge_with_variable (cond_bb, e1, phi, result, exprs_maybe_dce);
