@@ -2076,7 +2076,7 @@
   [(set_attr "type" "simd_shift")
    (set_attr "mode" "<MODE>")])
 
-(define_insn "lasx_xvssub_s_<lasxfmt>"
+(define_insn "sssub<mode>3"
   [(set (match_operand:ILASX 0 "register_operand" "=f")
 	(ss_minus:ILASX (match_operand:ILASX 1 "register_operand" "f")
 		       (match_operand:ILASX 2 "register_operand" "f")))]
@@ -2085,7 +2085,7 @@
   [(set_attr "type" "simd_int_arith")
    (set_attr "mode" "<MODE>")])
 
-(define_insn "lasx_xvssub_u_<lasxfmt_u>"
+(define_insn "ussub<mode>3"
   [(set (match_operand:ILASX 0 "register_operand" "=f")
 	(us_minus:ILASX (match_operand:ILASX 1 "register_operand" "f")
 		       (match_operand:ILASX 2 "register_operand" "f")))]

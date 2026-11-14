@@ -1694,7 +1694,7 @@
   [(set_attr "type" "simd_shift")
    (set_attr "mode" "<MODE>")])
 
-(define_insn "lsx_vssub_s_<lsxfmt>"
+(define_insn "sssub<mode>3"
   [(set (match_operand:ILSX 0 "register_operand" "=f")
 	(ss_minus:ILSX (match_operand:ILSX 1 "register_operand" "f")
 		      (match_operand:ILSX 2 "register_operand" "f")))]
@@ -1703,7 +1703,7 @@
   [(set_attr "type" "simd_int_arith")
    (set_attr "mode" "<MODE>")])
 
-(define_insn "lsx_vssub_u_<lsxfmt_u>"
+(define_insn "ussub<mode>3"
   [(set (match_operand:ILSX 0 "register_operand" "=f")
 	(us_minus:ILSX (match_operand:ILSX 1 "register_operand" "f")
 		      (match_operand:ILSX 2 "register_operand" "f")))]
