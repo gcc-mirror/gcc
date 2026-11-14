@@ -1235,14 +1235,17 @@ move_stmt (gimple *stmt, gimple_stmt_iterator *gsi, auto_bitmap &inserted_exprs)
 }
 
 /* RAII style class to temporarily remove flow sensitive
-   from ssa names defined by a gimple statement.  */
+   from ssa names defined by a gimple statement or
+   a whole Basic block.  */
 class auto_flow_sensitive
 {
 public:
   auto_flow_sensitive (gimple *s);
+  auto_flow_sensitive (basic_block bb);
   ~auto_flow_sensitive ();
 private:
-  auto_vec<std::pair<tree, flow_sensitive_info_storage>, 2> stack;
+  auto_vec<std::pair<tree, flow_sensitive_info_storage>, 4> stack;
+  void save_stmt (gimple *s);
 };
 
 /* Constructor for auto_flow_sensitive. Saves
@@ -1254,6 +1257,15 @@ auto_flow_sensitive::auto_flow_sensitive (gimple *s)
 {
   if (!s)
     return;
+  save_stmt (s);
+}
+
+/* Saves off the ssa names' flow sensitive information
+   that was defined by gimple statement S and
+   resets it to be non-flow based ones. */
+void
+auto_flow_sensitive::save_stmt (gimple *s)
+{
   ssa_op_iter it;
   tree def;
   FOR_EACH_SSA_TREE_OPERAND (def, s, it, SSA_OP_DEF)
@@ -1262,6 +1274,21 @@ auto_flow_sensitive::auto_flow_sensitive (gimple *s)
       storage.save_and_clear (def);
       stack.safe_push (std::make_pair (def, storage));
     }
+}
+
+/* Constructor for auto_flow_sensitive. Saves
+   off the ssa names' flow sensitive information
+   that was defined in the BB and
+   resets it to be non-flow based ones. */
+
+auto_flow_sensitive::auto_flow_sensitive (basic_block bb)
+{
+  if (!bb)
+    return;
+  gimple_stmt_iterator gsi;
+  gsi = gsi_start_nondebug_after_labels_bb (bb);
+  for (; !gsi_end_p (gsi); gsi_next_nondebug (&gsi))
+    save_stmt (*gsi);
 }
 
 /* Deconstructor, restores the flow sensitive information
@@ -1381,8 +1408,8 @@ match_simplify_replacement (basic_block cond_bb, basic_block middle_bb,
 
   tree type = TREE_TYPE (gimple_phi_result (phi));
   {
-    auto_flow_sensitive s1(stmt_to_move);
-    auto_flow_sensitive s_alt(stmt_to_move_alt);
+    auto_flow_sensitive s1(middle_bb);
+    auto_flow_sensitive s_alt(middle_bb_alt);
 
     result = gimple_simplify_phiopt (early_p, type, stmt,
 				     arg_true, arg_false,
