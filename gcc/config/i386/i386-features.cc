@@ -28,6 +28,9 @@ along with GCC; see the file COPYING3.  If not see
 #include "gimple.h"
 #include "cfghooks.h"
 #include "cfgloop.h"
+#include "cfgcleanup.h"
+#include "cfganal.h"
+#include "lcm.h"
 #include "df.h"
 #include "tm_p.h"
 #include "stringpool.h"
@@ -3475,6 +3478,10 @@ struct redundant_pattern
 {
   /* Bitmap of basic blocks with broadcast instructions.  */
   auto_bitmap bbs;
+  /* Bitmap of basic blocks with more than one broadcast instruction.  */
+  auto_bitmap multi_bbs;
+  /* Bitmap of basic blocks where LCM places the broadcast.  */
+  auto_bitmap lcm_bbs;
   /* Bitmap of broadcast instructions.  */
   auto_bitmap insns;
   /* The broadcast inner scalar.  */
@@ -3510,11 +3517,14 @@ struct redundant_pattern
 /* Generate a vector set, DEST = SRC, at entry of the nearest dominator
    for basic block map BBS, which is in the fake loop that contains the
    whole function, so that there is only a single vector set in the
-   whole function.  If not nullptr, LOAD is a pointer to the load.  */
+   whole function.  If not nullptr, LOAD is a pointer to the load.  If
+   not nullptr, BEFORE is an instruction in the basic block in BBS and
+   the vector set is generated before BEFORE.  */
 
 static void
 ix86_place_single_vector_set (rtx dest, rtx src, bitmap bbs,
-			      redundant_pattern *load = nullptr)
+			      redundant_pattern *load = nullptr,
+			      rtx_insn *before = nullptr)
 {
   basic_block bb = nearest_common_dominator_for_set (CDI_DOMINATORS, bbs);
   /* For X86_CSE_VEC_DUP and X86_CSE_CONST_VECTOR, don't place the vector
@@ -3559,15 +3569,19 @@ ix86_place_single_vector_set (rtx dest, rtx src, bitmap bbs,
     }
   rtx set = gen_rtx_SET (dest, src);
 
-  rtx_insn *insn = BB_HEAD (bb);
-  while (insn && !NONDEBUG_INSN_P (insn))
+  rtx_insn *insn = before;
+  if (!insn)
     {
-      if (insn == BB_END (bb))
+      insn = BB_HEAD (bb);
+      while (insn && !NONDEBUG_INSN_P (insn))
 	{
-	  insn = NULL;
-	  break;
+	  if (insn == BB_END (bb))
+	    {
+	      insn = NULL;
+	      break;
+	    }
+	  insn = NEXT_INSN (insn);
 	}
-      insn = NEXT_INSN (insn);
     }
 
   rtx_insn *set_insn;
@@ -3604,7 +3618,7 @@ ix86_place_single_vector_set (rtx dest, rtx src, bitmap bbs,
 	 (vec_duplicate:V4SI (reg:SI 99))
 
        */
-      rtx inner_scalar = load->val;
+      rtx inner_scalar = copy_rtx (load->val);
       /* Set the source in (vec_duplicate:V4SI (reg:SI 99)).  */
       rtx reg = XEXP (src, 0);
       machine_mode reg_mode = GET_MODE (reg);
@@ -3637,6 +3651,167 @@ ix86_place_single_vector_set (rtx dest, rtx src, bitmap bbs,
 	  fprintf (dump_file, "\n");
 	}
     }
+}
+
+/* Run LCM on broadcasts of nonzero constants in LOADS and record in
+   LCM_BBS of each broadcast the basic blocks where it is placed: each
+   basic block whose broadcast isn't redundant, if a redundant broadcast
+   uses it or the basic block has more than one broadcast, and a basic
+   block on each edge which needs a new broadcast.  Other broadcasts
+   which aren't redundant are left unchanged.  A loop header and a basic
+   block with an abnormal predecessor kill all broadcasts so that a
+   broadcast is neither placed outside of its loop, to avoid extra
+   spills, nor kept live across loop iterations, nor inserted on an
+   abnormal edge.  */
+
+static void
+ix86_lcm_vector_sets (vec<redundant_pattern *> &loads)
+{
+  auto_vec<redundant_pattern *> lcm_loads;
+  redundant_pattern *load;
+  unsigned int i, id;
+  bitmap_iterator bi;
+
+  FOR_EACH_VEC_ELT (loads, i, load)
+    if (load->kind == X86_CSE_VEC_DUP
+	&& !load->def_insn
+	&& load->val != const0_rtx
+	&& load->count >= load->threshold)
+      lcm_loads.safe_push (load);
+
+  if (lcm_loads.is_empty ())
+    return;
+
+  unsigned int n_bbs = last_basic_block_for_fn (cfun);
+  unsigned int n_exprs = lcm_loads.length ();
+  sbitmap *transp = sbitmap_vector_alloc (n_bbs, n_exprs);
+  sbitmap *comp = sbitmap_vector_alloc (n_bbs, n_exprs);
+  sbitmap *antloc = sbitmap_vector_alloc (n_bbs, n_exprs);
+  sbitmap *kill = sbitmap_vector_alloc (n_bbs, n_exprs);
+  bitmap_vector_ones (transp, n_bbs);
+  bitmap_vector_clear (comp, n_bbs);
+
+  FOR_EACH_VEC_ELT (lcm_loads, i, load)
+    EXECUTE_IF_SET_IN_BITMAP (load->bbs, 0, id, bi)
+      bitmap_set_bit (comp[id], i);
+
+  mark_dfs_back_edges ();
+  basic_block bb;
+  edge e;
+  edge_iterator ei;
+  FOR_EACH_BB_FN (bb, cfun)
+    FOR_EACH_EDGE (e, ei, bb->preds)
+      if (e->flags & (EDGE_DFS_BACK | EDGE_ABNORMAL))
+	{
+	  bitmap_clear (transp[bb->index]);
+	  break;
+	}
+
+  for (id = 0; id < n_bbs; id++)
+    {
+      bitmap_and (antloc[id], comp[id], transp[id]);
+      bitmap_not (kill[id], transp[id]);
+    }
+
+  /* Without an edge to the exit block, a basic block without successors
+     anticipates every broadcast.  */
+  add_noreturn_fake_exit_edges ();
+  sbitmap *insert, *del;
+  edge_list *edges = pre_edge_lcm (n_exprs, transp, comp, antloc, kill,
+				   &insert, &del);
+  sbitmap_vector_free (transp);
+  sbitmap_vector_free (comp);
+  sbitmap_vector_free (antloc);
+  sbitmap_vector_free (kill);
+
+  FOR_EACH_VEC_ELT (lcm_loads, i, load)
+    {
+      hash_set<edge> insert_edges;
+      for (int j = 0; j < NUM_EDGES (edges); j++)
+	if (bitmap_bit_p (insert[j], i))
+	  insert_edges.add (INDEX_EDGE (edges, j));
+
+      /* Walk backward from each redundant broadcast, stopping at edges
+	 which need a new broadcast and at basic blocks with a broadcast.
+	 A basic block reached this way whose broadcast isn't redundant
+	 provides the redundant broadcast.  */
+      auto_vec<basic_block> worklist;
+      auto_bitmap visited;
+      EXECUTE_IF_SET_IN_BITMAP (load->bbs, 0, id, bi)
+	if (bitmap_bit_p (del[id], i))
+	  worklist.safe_push (BASIC_BLOCK_FOR_FN (cfun, id));
+      while (!worklist.is_empty ())
+	{
+	  bb = worklist.pop ();
+	  FOR_EACH_EDGE (e, ei, bb->preds)
+	    {
+	      if (insert_edges.contains (e))
+		continue;
+	      if (!bitmap_bit_p (load->bbs, e->src->index))
+		{
+		  if (bitmap_set_bit (visited, e->src->index))
+		    worklist.safe_push (e->src);
+		}
+	      else if (!bitmap_bit_p (del[e->src->index], i))
+		bitmap_set_bit (load->lcm_bbs, e->src->index);
+	    }
+	}
+
+      /* Leave a broadcast which isn't redundant unchanged if it doesn't
+	 provide a redundant broadcast and it is the only broadcast in
+	 its basic block.  */
+      auto_bitmap unchanged;
+      EXECUTE_IF_SET_IN_BITMAP (load->bbs, 0, id, bi)
+	if (!bitmap_bit_p (del[id], i) && !bitmap_bit_p (load->lcm_bbs, id))
+	  {
+	    if (bitmap_bit_p (load->multi_bbs, id))
+	      bitmap_set_bit (load->lcm_bbs, id);
+	    else
+	      bitmap_set_bit (unchanged, id);
+	  }
+      rtx_insn *insn;
+      EXECUTE_IF_SET_IN_BITMAP (unchanged, 0, id, bi)
+	FOR_BB_INSNS (BASIC_BLOCK_FOR_FN (cfun, id), insn)
+	  bitmap_clear_bit (load->insns, INSN_UID (insn));
+      bitmap_and_compl_into (load->bbs, unchanged);
+
+      /* Recompute the number and the widest size of the remaining
+	 broadcasts.  */
+      load->count = 0;
+      load->size = 0;
+      EXECUTE_IF_SET_IN_BITMAP (load->insns, 0, id, bi)
+	{
+	  rtx dest = SET_DEST (single_set (DF_INSN_UID_GET (id)->insn));
+	  load->count++;
+	  if (load->size < GET_MODE_SIZE (GET_MODE (dest)))
+	    load->size = GET_MODE_SIZE (GET_MODE (dest));
+	}
+
+      /* The remaining broadcasts aren't replaced if there are too few of
+	 them.  Don't place any broadcast then.  */
+      if (load->count < load->threshold)
+	{
+	  bitmap_clear (load->lcm_bbs);
+	  continue;
+	}
+
+      for (int j = 0; j < NUM_EDGES (edges); j++)
+	if (bitmap_bit_p (insert[j], i))
+	  {
+	    e = INDEX_EDGE (edges, j);
+	    if (dump_file)
+	      fprintf (dump_file,
+		       "\nLCM insert: broadcast on edge %d -> %d\n",
+		       e->src->index, e->dest->index);
+	    bb = single_pred_p (e->dest) ? e->dest : split_edge (e);
+	    bitmap_set_bit (load->lcm_bbs, bb->index);
+	  }
+    }
+
+  remove_fake_exit_edges ();
+  free_edge_list (edges);
+  sbitmap_vector_free (insert);
+  sbitmap_vector_free (del);
 }
 
 /* At entry of the nearest common dominator for basic blocks with
@@ -5136,7 +5311,9 @@ pass_x86_cse::candidate_vector_p (rtx set, rtx_insn *insn)
 
    NB: We want to generate a pattern, which is executed only once, to
    cover the whole function.  The LCM algorithm isn't appropriate here
-   since it may place a pattern inside the loop.  */
+   since it may place a pattern inside the loop.  The exception is
+   broadcasts of nonzero constants, which are placed by LCM so that
+   they aren't executed on paths without them.  */
 
 unsigned int
 pass_x86_cse::x86_cse (void)
@@ -5151,6 +5328,9 @@ pass_x86_cse::x86_cse (void)
   auto_bitmap updated_gnu_tls_insns;
   auto_bitmap updated_gnu2_tls_insns;
   auto_bitmap call_bbs;
+
+  /* pre_edge_lcm requires all blocks to be reachable.  */
+  delete_unreachable_blocks ();
 
   df_set_flags (DF_DEFER_INSN_RESCAN);
 
@@ -5232,8 +5412,10 @@ pass_x86_cse::x86_cse (void)
 		    && load->size < GET_MODE_SIZE (mode))
 		  load->size = GET_MODE_SIZE (mode);
 
-		/* Record the basic block.  */
-		bitmap_set_bit (load->bbs, bb->index);
+		/* Record the basic block and if it has more than one
+		   instruction.  */
+		if (!bitmap_set_bit (load->bbs, bb->index))
+		  bitmap_set_bit (load->multi_bbs, bb->index);
 
 		/* Increment the count.  */
 		load->count++;
@@ -5277,6 +5459,8 @@ pass_x86_cse::x86_cse (void)
 	  loads.safe_push (load);
 	}
     }
+
+  ix86_lcm_vector_sets (loads);
 
   /* Placing the TLS calls needs up-to-date REG notes and live
      registers.  late_combine drops notes, and rpad can split blocks
@@ -5582,8 +5766,9 @@ pass_x86_cse::x86_cse (void)
 		  break;
 		case X86_CSE_CONST_VECTOR:
 		case X86_CSE_VEC_DUP:
-		  /* Keep redundant constant integer load.  */
-		  if (!load->broadcast_reg)
+		  /* Keep redundant constant integer load.  Skip broadcast
+		     placed by LCM.  */
+		  if (!load->broadcast_reg || !bitmap_empty_p (load->lcm_bbs))
 		    break;
 		  /* FALLTHRU */
 		case X86_CSE_CONST0_VECTOR:
@@ -5594,6 +5779,42 @@ pass_x86_cse::x86_cse (void)
 						load);
 		  break;
 		}
+	  }
+
+      /* Place broadcasts selected by LCM at entry of each basic block
+	 in LCM_BBS or, if there is a call before the first instruction
+	 which uses the broadcast in the basic block, before that
+	 instruction so that the broadcast isn't live across the call.
+	 Each placement sets its own inner scalar register so that the
+	 scalar has a single definition and IRA can record its REG_EQUIV
+	 constant.  */
+      bitmap_iterator bi;
+      unsigned int id;
+      FOR_EACH_VEC_ELT (loads, i, load)
+	EXECUTE_IF_SET_IN_BITMAP (load->lcm_bbs, 0, id, bi)
+	  {
+	    auto_bitmap bbs;
+	    bitmap_set_bit (bbs, id);
+	    rtx src = copy_rtx (load->broadcast_source);
+	    gcc_checking_assert (GET_CODE (src) == VEC_DUPLICATE
+				 && REG_P (XEXP (src, 0)));
+	    XEXP (src, 0) = gen_reg_rtx (GET_MODE (XEXP (src, 0)));
+	    rtx_insn *before = nullptr;
+	    bool call_p = false;
+	    FOR_BB_INSNS (BASIC_BLOCK_FOR_FN (cfun, id), insn)
+	      if (NONDEBUG_INSN_P (insn))
+		{
+		  if (reg_mentioned_p (load->broadcast_reg, PATTERN (insn)))
+		    {
+		      if (call_p)
+			before = insn;
+		      break;
+		    }
+		  if (CALL_P (insn))
+		    call_p = true;
+		}
+	    ix86_place_single_vector_set (load->broadcast_reg, src, bbs,
+					  load, before);
 	  }
 
       loop_optimizer_finalize ();

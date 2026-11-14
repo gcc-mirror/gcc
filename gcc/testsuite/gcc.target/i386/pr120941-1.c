@@ -7,10 +7,12 @@
 **bar:
 **.LFB[0-9]+:
 **...
-**	vbroadcastsd	.LC4\(%rip\), %ymm2
 **	leal	2\(%rbx\), %eax
-**	vbroadcastsd	.LC2\(%rip\), %ymm4
 **	negl	%eax
+**...
+**	vbroadcastsd	.LC2\(%rip\), %ymm[0-9]+
+**...
+**	vbroadcastsd	.LC4\(%rip\), %ymm[0-9]+
 **...
 */
 
