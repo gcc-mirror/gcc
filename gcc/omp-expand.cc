@@ -1403,15 +1403,13 @@ expand_omp_taskreg (struct omp_region *region)
 	    = single_succ_p (entry_bb) ? single_succ (entry_bb)
 				       : FALLTHRU_EDGE (entry_bb)->dest;
 	  tree arg;
-	  gimple *parcopy_stmt = NULL;
+	  gassign *parcopy_stmt = NULL;
 
 	  for (gsi = gsi_start_bb (entry_succ_bb); ; gsi_next (&gsi))
 	    {
-	      gimple *stmt;
-
 	      gcc_assert (!gsi_end_p (gsi));
-	      stmt = gsi_stmt (gsi);
-	      if (gimple_code (stmt) != GIMPLE_ASSIGN)
+	      gassign *stmt = dyn_cast<gassign *> (gsi_stmt (gsi));
+	      if (!stmt)
 		continue;
 
 	      if (gimple_num_ops (stmt) == 2)
@@ -10216,14 +10214,14 @@ expand_omp_target (struct omp_region *region)
 	  basic_block entry_succ_bb = single_succ (entry_bb);
 	  gimple_stmt_iterator gsi;
 	  tree arg;
-	  gimple *tgtcopy_stmt = NULL;
+	  gassign *tgtcopy_stmt = NULL;
 	  tree sender = TREE_VEC_ELT (data_arg, 0);
 
 	  for (gsi = gsi_start_bb (entry_succ_bb); ; gsi_next (&gsi))
 	    {
 	      gcc_assert (!gsi_end_p (gsi));
-	      stmt = gsi_stmt (gsi);
-	      if (gimple_code (stmt) != GIMPLE_ASSIGN)
+	      gassign *stmt = dyn_cast<gassign *> (gsi_stmt (gsi));
+	      if (!stmt)
 		continue;
 
 	      if (gimple_num_ops (stmt) == 2)

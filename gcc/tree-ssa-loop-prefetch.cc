@@ -630,7 +630,8 @@ gather_memory_references (class loop *loop, bool *no_other_refs, unsigned *ref_c
 	{
 	  stmt = gsi_stmt (bsi);
 
-	  if (gimple_code (stmt) != GIMPLE_ASSIGN)
+	  auto assign = dyn_cast<gassign *> (stmt);
+	  if (!assign)
 	    {
 	      if (gimple_vuse (stmt)
 		  || (is_gimple_call (stmt)
@@ -642,8 +643,8 @@ gather_memory_references (class loop *loop, bool *no_other_refs, unsigned *ref_c
 	  if (! gimple_vuse (stmt))
 	    continue;
 
-	  lhs = gimple_assign_lhs (stmt);
-	  rhs = gimple_assign_rhs1 (stmt);
+	  lhs = gimple_assign_lhs (assign);
+	  rhs = gimple_assign_rhs1 (assign);
 
 	  if (REFERENCE_CLASS_P (rhs))
 	    {

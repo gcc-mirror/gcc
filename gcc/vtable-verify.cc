@@ -473,13 +473,13 @@ find_or_create_vtbl_map_node (tree base_class_type)
 static bool
 is_vtable_assignment_stmt (gimple *stmt)
 {
-
-  if (gimple_code (stmt) != GIMPLE_ASSIGN)
+  auto assign = dyn_cast<gassign *> (stmt);
+  if (!assign)
     return false;
   else
     {
-      tree lhs = gimple_assign_lhs (stmt);
-      tree rhs = gimple_assign_rhs1 (stmt);
+      tree lhs = gimple_assign_lhs (assign);
+      tree rhs = gimple_assign_rhs1 (assign);
 
       if (TREE_CODE (lhs) != SSA_NAME)
         return false;

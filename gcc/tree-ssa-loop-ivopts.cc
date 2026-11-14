@@ -1396,10 +1396,11 @@ find_givs_in_stmt_scev (struct ivopts_data *data, gimple *stmt, affine_iv *iv)
   iv->base = NULL_TREE;
   iv->step = NULL_TREE;
 
-  if (gimple_code (stmt) != GIMPLE_ASSIGN)
+  auto assign = dyn_cast<gassign *> (stmt);
+  if (!assign)
     return false;
 
-  lhs = gimple_assign_lhs (stmt);
+  lhs = gimple_assign_lhs (assign);
   if (TREE_CODE (lhs) != SSA_NAME)
     return false;
 
@@ -1928,11 +1929,12 @@ find_deriving_biv_for_expr (struct ivopts_data *data, tree expr)
 	}
       return NULL;
     }
-  if (gimple_code (stmt) != GIMPLE_ASSIGN)
+  auto assign = dyn_cast<gassign *> (stmt);
+  if (!assign)
     return NULL;
 
-  e1 = gimple_assign_rhs1 (stmt);
-  code = gimple_assign_rhs_code (stmt);
+  e1 = gimple_assign_rhs1 (assign);
+  code = gimple_assign_rhs_code (assign);
   if (get_gimple_rhs_class (code) == GIMPLE_SINGLE_RHS)
     return find_deriving_biv_for_expr (data, e1);
 
@@ -5204,9 +5206,8 @@ difference_cannot_overflow_p (struct ivopts_data *data, tree base, tree offset)
 
   if (TREE_CODE (base) == SSA_NAME)
     {
-      gimple *stmt = SSA_NAME_DEF_STMT (base);
-
-      if (gimple_code (stmt) != GIMPLE_ASSIGN)
+      auto *stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (base));
+      if (!stmt)
 	return false;
 
       code = gimple_assign_rhs_code (stmt);
@@ -7702,14 +7703,14 @@ adjust_iv_update_pos (struct iv_cand *cand, struct iv_use *use)
   if (gsi_end_p (gsi))
     return;
 
-  stmt = gsi_stmt (gsi);
-  if (gimple_code (stmt) != GIMPLE_ASSIGN)
+  auto a_stmt = dyn_cast<gassign *> (gsi_stmt (gsi));
+  if (!a_stmt)
     return;
 
-  if (stmt != use->stmt)
+  if (a_stmt != use->stmt)
     return;
 
-  if (TREE_CODE (gimple_assign_lhs (stmt)) != SSA_NAME)
+  if (TREE_CODE (gimple_assign_lhs (a_stmt)) != SSA_NAME)
     return;
 
   if (dump_file && (dump_flags & TDF_DETAILS))

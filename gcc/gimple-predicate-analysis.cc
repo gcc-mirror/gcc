@@ -960,8 +960,8 @@ is_degenerate_phi (gimple *phi, pred_info *pred)
   if (TREE_CODE (op0) != SSA_NAME)
     return false;
 
-  gimple *def0 = SSA_NAME_DEF_STMT (op0);
-  if (gimple_code (def0) != GIMPLE_ASSIGN)
+  auto *def0 = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (op0));
+  if (!def0)
     return false;
 
   if (TREE_CODE_CLASS (gimple_assign_rhs_code (def0)) != tcc_comparison)
@@ -976,8 +976,8 @@ is_degenerate_phi (gimple *phi, pred_info *pred)
       if (TREE_CODE (op) != SSA_NAME)
 	return false;
 
-      gimple *def = SSA_NAME_DEF_STMT (op);
-      if (gimple_code (def) != GIMPLE_ASSIGN)
+      auto *def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (op));
+      if (!def)
 	return false;
 
       if (TREE_CODE_CLASS (gimple_assign_rhs_code (def)) != tcc_comparison)
@@ -1287,8 +1287,9 @@ simplify_1a (pred_chain &chain)
 	  || !is_neq_zero_form_p (a_pred))
 	continue;
 
-      gimple *def_stmt = SSA_NAME_DEF_STMT (a_pred.pred_lhs);
-      if (gimple_code (def_stmt) != GIMPLE_ASSIGN)
+      auto *def_stmt
+	= dyn_cast<gassign *> (SSA_NAME_DEF_STMT (a_pred.pred_lhs));
+      if (!def_stmt)
 	continue;
 
       if (gimple_assign_rhs_code (def_stmt) != BIT_IOR_EXPR)
@@ -1550,8 +1551,8 @@ predicate::simplify_4 ()
       if (!is_neq_zero_form_p (z))
 	continue;
 
-      gimple *def_stmt = SSA_NAME_DEF_STMT (z.pred_lhs);
-      if (gimple_code (def_stmt) != GIMPLE_ASSIGN)
+      auto *def_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (z.pred_lhs));
+      if (!def_stmt)
 	continue;
 
       if (gimple_assign_rhs_code (def_stmt) != BIT_AND_EXPR)

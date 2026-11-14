@@ -365,11 +365,11 @@ is_division_by (gimple *use_stmt, tree def)
 static inline bool
 is_mult_by (gimple *use_stmt, tree def, tree a)
 {
-  if (gimple_code (use_stmt) == GIMPLE_ASSIGN
-      && gimple_assign_rhs_code (use_stmt) == MULT_EXPR)
+  auto assign = dyn_cast<gassign *> (use_stmt);
+  if (assign && gimple_assign_rhs_code (assign) == MULT_EXPR)
     {
-      tree op0 = gimple_assign_rhs1 (use_stmt);
-      tree op1 = gimple_assign_rhs2 (use_stmt);
+      tree op0 = gimple_assign_rhs1 (assign);
+      tree op1 = gimple_assign_rhs2 (assign);
 
       return (op0 == def && op1 == a)
 	      || (op0 == a && op1 == def);
@@ -389,12 +389,13 @@ is_square_of (gimple *use_stmt, tree def)
 static inline bool
 is_division_by_square (gimple *use_stmt, tree def)
 {
-  if (gimple_code (use_stmt) == GIMPLE_ASSIGN
-      && gimple_assign_rhs_code (use_stmt) == RDIV_EXPR
-      && gimple_assign_rhs1 (use_stmt) != gimple_assign_rhs2 (use_stmt)
-      && !stmt_can_throw_internal (cfun, use_stmt))
+  auto assign = dyn_cast<gassign *> (use_stmt);
+  if (assign
+      && gimple_assign_rhs_code (assign) == RDIV_EXPR
+      && gimple_assign_rhs1 (assign) != gimple_assign_rhs2 (assign)
+      && !stmt_can_throw_internal (cfun, assign))
     {
-      tree denominator = gimple_assign_rhs2 (use_stmt);
+      tree denominator = gimple_assign_rhs2 (assign);
       if (TREE_CODE (denominator) == SSA_NAME)
 	return is_square_of (SSA_NAME_DEF_STMT (denominator), def);
     }

@@ -1424,7 +1424,6 @@ gphi *
 pcom_worker::find_looparound_phi (dref ref, dref root)
 {
   tree name, init, init_ref;
-  gimple *init_stmt;
   edge latch = loop_latch_edge (m_loop);
   struct data_reference init_dr;
   gphi_iterator psi;
@@ -1459,8 +1458,8 @@ pcom_worker::find_looparound_phi (dref ref, dref root)
   init = PHI_ARG_DEF_FROM_EDGE (phi, loop_preheader_edge (m_loop));
   if (TREE_CODE (init) != SSA_NAME)
     return NULL;
-  init_stmt = SSA_NAME_DEF_STMT (init);
-  if (gimple_code (init_stmt) != GIMPLE_ASSIGN)
+  gassign *init_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (init));
+  if (!init_stmt)
     return NULL;
   gcc_assert (gimple_assign_lhs (init_stmt) == init);
 
@@ -2654,11 +2653,8 @@ pcom_worker::find_use_stmt (tree *name)
   /* Skip over assignments.  */
   while (1)
     {
-      stmt = single_nonlooparound_use (*name);
+      stmt = safe_dyn_cast<gassign *> (single_nonlooparound_use (*name));
       if (!stmt)
-	return NULL;
-
-      if (gimple_code (stmt) != GIMPLE_ASSIGN)
 	return NULL;
 
       lhs = gimple_assign_lhs (stmt);

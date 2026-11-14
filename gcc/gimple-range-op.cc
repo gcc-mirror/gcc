@@ -1413,12 +1413,12 @@ gimple_range_op_handler::maybe_non_standard ()
   gcc_checking_assert (signed_unsigned_op);
   bool signed1, signed2;
 
-  if (gimple_code (m_stmt) == GIMPLE_ASSIGN)
-    switch (gimple_assign_rhs_code (m_stmt))
+  if (auto stmt = dyn_cast<gassign *> (m_stmt))
+    switch (gimple_assign_rhs_code (stmt))
       {
 	case WIDEN_MULT_EXPR:
-	  m_op1 = gimple_assign_rhs1 (m_stmt);
-	  m_op2 = gimple_assign_rhs2 (m_stmt);
+	  m_op1 = gimple_assign_rhs1 (stmt);
+	  m_op2 = gimple_assign_rhs2 (stmt);
 	  signed1 = TYPE_SIGN (TREE_TYPE (m_op1)) == SIGNED;
 	  signed2 = TYPE_SIGN (TREE_TYPE (m_op2)) == SIGNED;
 

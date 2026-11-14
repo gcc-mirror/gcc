@@ -868,13 +868,11 @@ split_constant_offset_1 (tree type, tree op0, enum tree_code code, tree op1,
 
     case SSA_NAME:
       {
-	gimple *def_stmt = SSA_NAME_DEF_STMT (op0);
-	enum tree_code subcode;
-
-	if (gimple_code (def_stmt) != GIMPLE_ASSIGN)
+	auto *def_stmt = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (op0));
+	if (!def_stmt)
 	  return false;
 
-	subcode = gimple_assign_rhs_code (def_stmt);
+	tree_code subcode = gimple_assign_rhs_code (def_stmt);
 
 	/* We are using a cache to avoid un-CSEing large amounts of code.  */
 	bool use_cache = false;

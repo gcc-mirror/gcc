@@ -245,13 +245,12 @@ check_pow (gcall *pow_call)
   else if (bc == SSA_NAME)
     {
       tree base_val0, type;
-      gimple *base_def;
       int bit_sz;
 
       /* Only handles cases where base value is converted
          from integer values.  */
-      base_def = SSA_NAME_DEF_STMT (base);
-      if (gimple_code (base_def) != GIMPLE_ASSIGN)
+      auto base_def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (base));
+      if (!base_def)
         return false;
 
       if (gimple_assign_rhs_code (base_def) != FLOAT_EXPR)

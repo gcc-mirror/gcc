@@ -2909,18 +2909,19 @@ expand_simple_operations (tree expr, tree stop, hash_map<tree, tree> &cache)
 
       return expand_simple_operations (e, stop, cache);
     }
-  if (gimple_code (stmt) != GIMPLE_ASSIGN)
+  auto assign = dyn_cast<gassign *> (stmt);
+  if (!assign)
     return expr;
 
   /* Avoid expanding to expressions that contain SSA names that need
      to take part in abnormal coalescing.  */
   ssa_op_iter iter;
-  FOR_EACH_SSA_TREE_OPERAND (e, stmt, iter, SSA_OP_USE)
+  FOR_EACH_SSA_TREE_OPERAND (e, assign, iter, SSA_OP_USE)
     if (SSA_NAME_OCCURS_IN_ABNORMAL_PHI (e))
       return expr;
 
-  e = gimple_assign_rhs1 (stmt);
-  code = gimple_assign_rhs_code (stmt);
+  e = gimple_assign_rhs1 (assign);
+  code = gimple_assign_rhs_code (assign);
   if (get_gimple_rhs_class (code) == GIMPLE_SINGLE_RHS)
     {
       if (is_gimple_min_invariant (e))
@@ -3566,18 +3567,18 @@ chain_of_csts_start (class loop *loop, tree x)
       return NULL;
     }
 
-  if (gimple_code (stmt) != GIMPLE_ASSIGN
-      || gimple_assign_rhs_class (stmt) == GIMPLE_TERNARY_RHS)
+  auto assign = dyn_cast<gassign *> (stmt);
+  if (!assign || gimple_assign_rhs_class (assign) == GIMPLE_TERNARY_RHS)
     return NULL;
 
-  code = gimple_assign_rhs_code (stmt);
-  if (gimple_references_memory_p (stmt)
+  code = gimple_assign_rhs_code (assign);
+  if (gimple_references_memory_p (assign)
       || TREE_CODE_CLASS (code) == tcc_reference
       || (code == ADDR_EXPR
-	  && !is_gimple_min_invariant (gimple_assign_rhs1 (stmt))))
+	  && !is_gimple_min_invariant (gimple_assign_rhs1 (assign))))
     return NULL;
 
-  use = SINGLE_SSA_TREE_OPERAND (stmt, SSA_OP_USE);
+  use = SINGLE_SSA_TREE_OPERAND (assign, SSA_OP_USE);
   if (use == NULL_TREE)
     return NULL;
 
@@ -4520,10 +4521,11 @@ infer_loop_bounds_from_signedness (class loop *loop, gimple *stmt)
 {
   tree def, base, step, scev, type, low, high;
 
-  if (gimple_code (stmt) != GIMPLE_ASSIGN)
+  auto assign = dyn_cast<gassign *> (stmt);
+  if (!assign)
     return;
 
-  def = gimple_assign_lhs (stmt);
+  def = gimple_assign_lhs (assign);
 
   if (TREE_CODE (def) != SSA_NAME)
     return;

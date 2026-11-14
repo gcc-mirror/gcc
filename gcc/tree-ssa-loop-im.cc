@@ -646,10 +646,11 @@ stmt_cost (gimple *stmt)
   if (gimple_references_memory_p (stmt))
     return LIM_EXPENSIVE;
 
-  if (gimple_code (stmt) != GIMPLE_ASSIGN)
+  auto assign = dyn_cast<gassign *> (stmt);
+  if (!assign)
     return 1;
 
-  enum tree_code code = gimple_assign_rhs_code (stmt);
+  enum tree_code code = gimple_assign_rhs_code (assign);
   switch (code)
     {
     case MULT_EXPR:
@@ -686,7 +687,7 @@ stmt_cost (gimple *stmt)
     case CONSTRUCTOR:
       /* Make vector construction cost proportional to the number
          of elements.  */
-      return CONSTRUCTOR_NELTS (gimple_assign_rhs1 (stmt));
+      return CONSTRUCTOR_NELTS (gimple_assign_rhs1 (assign));
 
     case SSA_NAME:
     case PAREN_EXPR:
@@ -1075,8 +1076,8 @@ rewrite_bittest (gimple_stmt_iterator *bsi)
     return stmt;
 
   /* Get at the operands of the shift.  The rhs is TMP1 & 1.  */
-  stmt1 = SSA_NAME_DEF_STMT (gimple_assign_rhs1 (stmt));
-  if (gimple_code (stmt1) != GIMPLE_ASSIGN)
+  stmt1 = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (gimple_assign_rhs1 (stmt)));
+  if (!stmt1)
     return stmt;
 
   /* There is a conversion in between possibly inserted by fold.  */
@@ -1086,8 +1087,8 @@ rewrite_bittest (gimple_stmt_iterator *bsi)
       if (TREE_CODE (t) != SSA_NAME
 	  || !has_single_use (t))
 	return stmt;
-      stmt1 = SSA_NAME_DEF_STMT (t);
-      if (gimple_code (stmt1) != GIMPLE_ASSIGN)
+      stmt1 = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (t));
+      if (!stmt1)
 	return stmt;
     }
 

@@ -2242,10 +2242,11 @@ predict_loops (void)
 	      && integer_zerop (gimple_cond_rhs (stmt)))
 	     {
 	       gimple *call_stmt = SSA_NAME_DEF_STMT (gimple_cond_lhs (stmt));
-	       if (gimple_code (call_stmt) == GIMPLE_ASSIGN
-		   && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (call_stmt))
-		   && TREE_CODE (gimple_assign_rhs1 (call_stmt)) == SSA_NAME)
-		 call_stmt = SSA_NAME_DEF_STMT (gimple_assign_rhs1 (call_stmt));
+	       gassign *assign = dyn_cast<gassign *> (call_stmt);
+	       if (assign
+		   && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (assign))
+		   && TREE_CODE (gimple_assign_rhs1 (assign)) == SSA_NAME)
+		 call_stmt = SSA_NAME_DEF_STMT (gimple_assign_rhs1 (assign));
 	       if (gimple_call_internal_p (call_stmt, IFN_BUILTIN_EXPECT)
 		   && TREE_CODE (gimple_call_arg (call_stmt, 2)) == INTEGER_CST
 		   && tree_fits_uhwi_p (gimple_call_arg (call_stmt, 2))

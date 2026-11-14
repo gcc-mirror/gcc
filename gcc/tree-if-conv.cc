@@ -1864,18 +1864,18 @@ is_cond_scalar_reduction (gimple *phi, gimple **reduc, tree arg_0, tree arg_1,
   tree latch_value = PHI_ARG_DEF_FROM_EDGE (header_phi, latch_e);
   *intermediate = latch_value != PHI_RESULT (phi);
 
-  if (gimple_code (stmt) != GIMPLE_ASSIGN
-      || gimple_has_volatile_ops (stmt))
+  gassign *assign = dyn_cast<gassign *> (stmt);
+  if (!assign || gimple_has_volatile_ops (assign))
     return false;
 
   if (!flow_bb_inside_loop_p (loop, gimple_bb (stmt)))
     return false;
 
-  if (!is_predicated (gimple_bb (stmt)))
+  if (!is_predicated (gimple_bb (assign)))
     return false;
 
-  /* Check that stmt-block is predecessor of phi-block.  */
-  FOR_EACH_EDGE (e, ei, gimple_bb (stmt)->succs)
+  /* Check that assign-block is predecessor of phi-block.  */
+  FOR_EACH_EDGE (e, ei, gimple_bb (assign)->succs)
     if (e->dest == bb)
       {
 	result = true;

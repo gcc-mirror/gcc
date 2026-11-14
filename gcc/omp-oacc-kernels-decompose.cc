@@ -1359,11 +1359,13 @@ decompose_kernels_region_body (gimple *kernels_region, tree kernels_clauses)
 	  /* Is this a simple assignment? We call it simple if it is an
 	     assignment to an artificial local variable.  This captures
 	     Fortran loop setup code computing loop bounds and offsets.  */
-	  bool is_simple_assignment
-	    = (gimple_code (stmt) == GIMPLE_ASSIGN
-	       && TREE_CODE (gimple_assign_lhs (stmt)) == VAR_DECL
-	       && DECL_ARTIFICIAL (gimple_assign_lhs (stmt)));
-	  if (!is_simple_assignment)
+	  if (auto a_stmt = dyn_cast<gassign *> (stmt))
+	    {
+	      tree decl = gimple_assign_lhs (a_stmt);
+	      if (TREE_CODE (decl) != VAR_DECL || !DECL_ARTIFICIAL (decl))
+		only_simple_assignments = false;
+	    }
+	  else
 	    only_simple_assignments = false;
 	}
     }

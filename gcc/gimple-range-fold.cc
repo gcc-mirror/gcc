@@ -686,8 +686,9 @@ fold_using_range::fold_stmt (vrange &r, gimple *s, fur_source &src, tree name)
     name = gimple_get_lhs (s);
 
   // Process addresses and loads from static constructors.
-  if (gimple_code (s) == GIMPLE_ASSIGN && range_from_readonly_var (r, s, src))
-    return true;
+  if (auto a = dyn_cast<gassign *> (s))
+    if (range_from_readonly_var (r, a, src))
+      return true;
 
   // Save the current range query and restore it before returning.
   // If the specified query is different, make it the current one.
@@ -698,9 +699,9 @@ fold_using_range::fold_stmt (vrange &r, gimple *s, fur_source &src, tree name)
   range_query *saved_query = set_range_query (cfun, src.query ());
 
   gimple_range_op_handler handler (s);
-  if (gimple_code (s) == GIMPLE_ASSIGN
-      && gimple_assign_rhs_code (s) == ADDR_EXPR)
-    res = range_of_address (as_a <prange> (r), s, src);
+  gassign *assign = dyn_cast<gassign *> (s);
+  if (assign && gimple_assign_rhs_code (assign) == ADDR_EXPR)
+    res = range_of_address (as_a <prange> (r), assign, src);
   else if (handler)
     res = range_of_range_op (r, handler, src);
   else if (is_a<gphi *>(s))
@@ -760,10 +761,11 @@ fold_using_range::fold_stmt (vrange &r, gimple *s, fur_source &src, tree name)
     {
       prange &p = as_a <prange> (r);
       // Check to see if points_to should be set.
-      if (p.addr_unknown_p () && name && gimple_code (s) == GIMPLE_ASSIGN)
+      auto assign = dyn_cast<gassign *> (s);
+      if (p.addr_unknown_p () && name && assign)
 	{
-	  tree rhs = gimple_assign_rhs1 (s);
-	  tree_code code = gimple_assign_rhs_code (s);
+	  tree rhs = gimple_assign_rhs1 (assign);
+	  tree_code code = gimple_assign_rhs_code (assign);
 	  // If code is SSA_NAME, any points to would already be copied.
 	  if (code != SSA_NAME
 	      && get_gimple_rhs_class (code) == GIMPLE_SINGLE_RHS

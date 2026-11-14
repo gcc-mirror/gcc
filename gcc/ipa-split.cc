@@ -764,17 +764,18 @@ find_return_bb (void)
   for (bsi = gsi_last_bb (e->src); !gsi_end_p (bsi); gsi_prev (&bsi))
     {
       gimple *stmt = gsi_stmt (bsi);
+      gassign *assign;
       if (gimple_code (stmt) == GIMPLE_LABEL
 	  || is_gimple_debug (stmt)
 	  || gimple_clobber_p (stmt))
 	;
-      else if (gimple_code (stmt) == GIMPLE_ASSIGN
+      else if ((assign = dyn_cast<gassign *> (stmt))
 	       && found_return
-	       && gimple_assign_single_p (stmt)
-	       && (auto_var_in_fn_p (gimple_assign_rhs1 (stmt),
+	       && gimple_assign_single_p (assign)
+	       && (auto_var_in_fn_p (gimple_assign_rhs1 (assign),
 				     current_function_decl)
-		   || is_gimple_min_invariant (gimple_assign_rhs1 (stmt)))
-	       && retval == gimple_assign_lhs (stmt))
+		   || is_gimple_min_invariant (gimple_assign_rhs1 (assign)))
+	       && retval == gimple_assign_lhs (assign))
 	;
       else if (greturn *return_stmt = dyn_cast <greturn *> (stmt))
 	{
@@ -801,12 +802,13 @@ static tree
 find_retval (basic_block return_bb)
 {
   gimple_stmt_iterator bsi;
+  gassign *assign;
   for (bsi = gsi_start_bb (return_bb); !gsi_end_p (bsi); gsi_next (&bsi))
     if (greturn *return_stmt = dyn_cast <greturn *> (gsi_stmt (bsi)))
       return gimple_return_retval (return_stmt);
-    else if (gimple_code (gsi_stmt (bsi)) == GIMPLE_ASSIGN
-	     && !gimple_clobber_p (gsi_stmt (bsi)))
-      return gimple_assign_rhs1 (gsi_stmt (bsi));
+    else if ((assign = dyn_cast<gassign *> (gsi_stmt (bsi)))
+	     && !gimple_clobber_p (assign))
+      return gimple_assign_rhs1 (assign);
   return NULL;
 }
 
@@ -1615,6 +1617,7 @@ split_function (basic_block return_bb, class split_point *split_point,
 		  else
 		    {
 		      gimple_stmt_iterator bsi;
+		      gassign *assign;
 		      for (bsi = gsi_start_bb (return_bb); !gsi_end_p (bsi);
 			   gsi_next (&bsi))
 			if (greturn *return_stmt
@@ -1623,10 +1626,10 @@ split_function (basic_block return_bb, class split_point *split_point,
 			    gimple_return_set_retval (return_stmt, retval);
 			    break;
 			  }
-			else if (gimple_code (gsi_stmt (bsi)) == GIMPLE_ASSIGN
-				 && !gimple_clobber_p (gsi_stmt (bsi)))
+			else if ((assign = dyn_cast<gassign *> (gsi_stmt (bsi)))
+				 && !gimple_clobber_p (assign))
 			  {
-			    gimple_assign_set_rhs1 (gsi_stmt (bsi), retval);
+			    gimple_assign_set_rhs1 (assign, retval);
 			    break;
 			  }
 		      update_stmt (gsi_stmt (bsi));

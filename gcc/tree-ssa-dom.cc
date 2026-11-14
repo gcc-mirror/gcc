@@ -1438,20 +1438,21 @@ simple_iv_increment_p (gimple *stmt)
   gimple *phi;
   size_t i;
 
-  if (gimple_code (stmt) != GIMPLE_ASSIGN)
+  gassign *assign = dyn_cast<gassign *> (stmt);
+  if (!assign)
     return false;
 
-  lhs = gimple_assign_lhs (stmt);
+  lhs = gimple_assign_lhs (assign);
   if (TREE_CODE (lhs) != SSA_NAME)
     return false;
 
-  code = gimple_assign_rhs_code (stmt);
+  code = gimple_assign_rhs_code (assign);
   if (code != PLUS_EXPR
       && code != MINUS_EXPR
       && code != POINTER_PLUS_EXPR)
     return false;
 
-  preinc = gimple_assign_rhs1 (stmt);
+  preinc = gimple_assign_rhs1 (assign);
   if (TREE_CODE (preinc) != SSA_NAME)
     return false;
 

@@ -1242,11 +1242,11 @@ loop_iter_phi_semi_invariant_p (struct loop *loop, gphi *loop_phi,
 		return false;
 	    }
 	}
-      else if (gimple_code (stmt) == GIMPLE_ASSIGN)
+      else if (auto assign = dyn_cast<gassign *> (stmt))
 	{
 	  /* For simple value copy, check its rhs instead.  */
-	  if (gimple_assign_ssa_name_copy_p (stmt))
-	    from = gimple_assign_rhs1 (stmt);
+	  if (gimple_assign_ssa_name_copy_p (assign))
+	    from = gimple_assign_rhs1 (assign);
 	}
 
       /* Any other kind of definition is deemed to introduce a new value

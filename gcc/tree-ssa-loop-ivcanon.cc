@@ -334,8 +334,10 @@ tree_estimate_loop_size (class loop *loop, edge exit, edge edge_to_cancel,
 		  likely_eliminated_last = true;
 		}
 	      /* Sets of IV variables  */
-	      if (gimple_code (stmt) == GIMPLE_ASSIGN
-		  && constant_after_peeling (gimple_assign_lhs (stmt), stmt, loop))
+	      auto assign = dyn_cast<gassign *> (stmt);
+	      if (assign
+		  && constant_after_peeling (gimple_assign_lhs (assign),
+					     stmt, loop))
 		{
 		  if (dump_file && (dump_flags & TDF_DETAILS))
 		    fprintf (dump_file, "   Induction variable computation will"
@@ -343,9 +345,9 @@ tree_estimate_loop_size (class loop *loop, edge exit, edge edge_to_cancel,
 		  likely_eliminated = true;
 		}
 	      /* Assignments of IV variables.  */
-	      else if (gimple_code (stmt) == GIMPLE_ASSIGN
-		       && TREE_CODE (gimple_assign_lhs (stmt)) == SSA_NAME
-		       && constant_after_peeling (gimple_assign_rhs1 (stmt),
+	      else if (assign
+		       && TREE_CODE (gimple_assign_lhs (assign)) == SSA_NAME
+		       && constant_after_peeling (gimple_assign_rhs1 (assign),
 						  stmt, loop)
 		       && (gimple_assign_rhs_class (stmt) != GIMPLE_BINARY_RHS
 			   || constant_after_peeling (gimple_assign_rhs2 (stmt),

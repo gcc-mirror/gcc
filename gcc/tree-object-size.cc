@@ -1302,8 +1302,8 @@ compute_builtin_object_size (tree ptr, int object_size_type,
       /* When not optimizing, rather than failing, make a small effort
 	 to determine the object size without the full benefit of
 	 the (costly) computation below.  */
-      gimple *def = SSA_NAME_DEF_STMT (ptr);
-      if (gimple_code (def) == GIMPLE_ASSIGN)
+      auto *def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (ptr));
+      if (def)
 	{
 	  tree_code code = gimple_assign_rhs_code (def);
 	  if (code == POINTER_PLUS_EXPR)

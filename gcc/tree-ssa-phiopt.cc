@@ -3106,13 +3106,13 @@ cond_removal_in_builtin_zero_pattern (basic_block cond_bb,
     {
       /* We have a cast stmt feeding popcount/clz/ctz builtin.  */
       /* Check that we have a cast prior to that.  */
-      if (gimple_code (cast) != GIMPLE_ASSIGN
-	  || !CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (cast)))
+      auto assign = dyn_cast<gassign *> (cast);
+      if (!assign || !CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (cast)))
 	return false;
       /* Result of the cast stmt is the argument to the builtin.  */
-      if (arg != gimple_assign_lhs (cast))
+      if (arg != gimple_assign_lhs (assign))
 	return false;
-      arg = gimple_assign_rhs1 (cast);
+      arg = gimple_assign_rhs1 (assign);
     }
 
   gcond *cond = dyn_cast <gcond *> (*gsi_last_bb (cond_bb));
