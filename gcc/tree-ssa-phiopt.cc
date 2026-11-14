@@ -925,24 +925,52 @@ gimple_simplify_phiopt (bool early_p, tree type, gimple *comp_stmt,
   return NULL;
 }
 
-
-/* Returns true if the uses of the sequence SEQ contains only references to
-   BB0 or BB1 (but not both) or the references are outside of either BB0/BB1. */
-
-static bool
-check_uses (gimple_seq seq, basic_block bb0, basic_block bb1)
+namespace {
+/* The return values for check_uses. */
+enum references_info
 {
-  if (!seq)
-    return true;
-  gcc_checking_assert (bb0);
-  gcc_checking_assert (bb1);
+  /* Does not use any of the statements from either bb. */
+  ref_none,
+  /* References just the first statement from bb0. */
+  ref_bb0_first_stmt,
+  /* References a few statements from bb0. */
+  ref_bb0,
+  /* References just the first statement from bb0. */
+  ref_bb1_first_stmt,
+  /* References a few statements from bb1. */
+  ref_bb1,
+  /* References just the first statement from both bb0 and bb1. */
+  ref_both_first_stmt,
+  /* References a few statements from both bb1 and bb0
+     (and not just the first ones). */
+  ref_both,
+};
+}
+
+
+/* Returns usage information of the result R and the sequence SEQ.
+   STMT0 is the first statement of BB0 that could be referenced.
+   STMT1 is similar for BB1.
+   If R and SEQ does not reference any of the statements in BB0/BB1,
+   then ref_none is returned.
+   See references_info for other situtations.  */
+
+static references_info
+check_uses (tree r, gimple_seq seq,
+	    basic_block bb0, gimple *stmt0,
+	    basic_block bb1, gimple *stmt1)
+{
   struct bb_info {
     basic_block bb0;
     basic_block bb1;
-    bool bb0_referenced;
-    bool bb1_referenced;
+    gimple *stmt0;
+    gimple *stmt1;
+    bool stmt0_referenced;
+    bool stmt1_referenced;
+    bool other_bb0_referenced;
+    bool other_bb1_referenced;
   };
-  bb_info info = { bb0, bb1, false, false };
+  bb_info info = { bb0, bb1, stmt0, stmt1, false, false, false, false };
 
   walk_stmt_info wi = {};
   wi.info = &info;
@@ -961,30 +989,51 @@ check_uses (gimple_seq seq, basic_block bb0, basic_block bb1)
 	      // or is outside default defined one.
 	      if (sbb == nullptr)
 		return NULL_TREE;
+	      else if (stmt == uses->stmt0)
+		uses->stmt0_referenced = true;
+	      else if (stmt == uses->stmt1)
+		uses->stmt1_referenced = true;
 	      else if (sbb == uses->bb0)
 		{
-		  if (uses->bb1_referenced)
+		  // If the other bb has been referenced this can be short
+		  // cutted.
+		  if (uses->other_bb1_referenced || uses->stmt1_referenced)
 		    return use;
-		  uses->bb0_referenced = true;
+		  uses->other_bb0_referenced = true;
 		}
 	      else if (sbb == uses->bb1)
 		{
-		  if (uses->bb0_referenced)
+		  // If the other bb has been referenced this can be short
+		  // cutted.
+		  if (uses->other_bb0_referenced || uses->stmt0_referenced)
 		    return use;
-		  uses->bb1_referenced = true;
+		  uses->other_bb1_referenced = true;
 		}
 	      return NULL_TREE;
 	    };
 
+  fn(&r, nullptr, &wi);
 
   gimple_stmt_iterator gsi = gsi_last (seq);
   for( ; !gsi_end_p (gsi); gsi_prev (&gsi))
     {
       gimple *s = *gsi;
       if (walk_gimple_op (s, fn, &wi))
-	return false;
+	return ref_both;
     }
-  return true;
+  if (info.other_bb0_referenced && info.other_bb1_referenced)
+    return ref_both;
+  if (info.other_bb0_referenced)
+    return info.stmt1_referenced ? ref_both : ref_bb0;
+  if (info.other_bb1_referenced)
+    return info.stmt0_referenced ? ref_both : ref_bb1;
+  if (info.stmt0_referenced && info.stmt1_referenced)
+    return ref_both_first_stmt;
+  if (info.stmt0_referenced)
+    return ref_bb0_first_stmt;
+  if (info.stmt1_referenced)
+    return ref_bb1_first_stmt;
+  return ref_none;
 }
 
 /* one_feeding_comparison_into_p returns true if BB has one comparison
@@ -1398,9 +1447,18 @@ match_simplify_replacement (basic_block cond_bb, basic_block middle_bb,
 				1);
     }
 
+  references_info ref_info = ref_none;
+  if (threeway_p && middle_bb != middle_bb_alt)
+    ref_info = check_uses (result, seq,
+			   middle_bb, stmt_to_move,
+			   middle_bb_alt, stmt_to_move_alt);
+  else
+    ref_info = check_uses (result, seq,
+			   middle_bb, stmt_to_move,
+			   nullptr, nullptr);
+			  
   // Make sure the sequence does not reference both basic blocks.
-  if (threeway_p && middle_bb != middle_bb_alt
-      && !check_uses (seq, middle_bb, middle_bb_alt))
+  if (ref_info == ref_both || ref_info == ref_both_first_stmt)
     {
       if (dump_file && (dump_flags & TDF_FOLDING))
 	fprintf (dump_file, "rejected the phiopt match-simplify as it uses"
