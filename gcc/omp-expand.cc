@@ -9490,14 +9490,17 @@ expand_omp_atomic_cas (basic_block load_bb, tree addr,
 
       if (need_new)
 	{
-	  g = gimple_build_assign (create_tmp_reg (itype), COND_EXPR,
-				   cond_stmt
-				   ? cond : build2 (NE_EXPR, boolean_type_node,
-						    im, build_zero_cst (itype)),
-				   d, re);
-	  gimple_set_location (g, loc);
-	  gsi_insert_before (&gsi, g, GSI_SAME_STMT);
-	  re = gimple_assign_lhs (g);
+	  gassign *a = gimple_build_assign (create_tmp_reg (itype), COND_EXPR,
+					    cond_stmt
+					    ? cond
+					    : build2 (NE_EXPR,
+						      boolean_type_node,
+						      im,
+						      build_zero_cst (itype)),
+					    d, re);
+	  gimple_set_location (a, loc);
+	  gsi_insert_before (&gsi, a, GSI_SAME_STMT);
+	  re = gimple_assign_lhs (a);
 	}
 
       if (need_old || need_new)
@@ -10634,7 +10637,7 @@ expand_omp_target (struct omp_region *region)
       if (need_device_adjustment)
 	{
 	  tree tmp_var = create_tmp_var (TREE_TYPE (device));
-	  stmt = gimple_build_assign (tmp_var, device);
+	  gassign *stmt = gimple_build_assign (tmp_var, device);
 	  gsi_insert_before (&gsi, stmt, GSI_SAME_STMT);
 	  adj_gsi = gsi_for_stmt (stmt);
 	  device = tmp_var;

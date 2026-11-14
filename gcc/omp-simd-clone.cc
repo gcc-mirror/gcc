@@ -1319,38 +1319,38 @@ simd_clone_linear_addend (struct cgraph_node *node, unsigned int i,
   tree arg = node->simdclone->args[idx].orig_arg;
   gcc_assert (is_gimple_reg_type (TREE_TYPE (arg)));
   gimple_stmt_iterator gsi = gsi_after_labels (entry_bb);
-  gimple *g;
   tree ret;
   if (is_gimple_reg (arg))
     ret = get_or_create_ssa_default_def (cfun, arg);
   else
     {
-      g = gimple_build_assign (make_ssa_name (TREE_TYPE (arg)), arg);
-      gsi_insert_before (&gsi, g, GSI_SAME_STMT);
-      ret = gimple_assign_lhs (g);
+      gassign *a = gimple_build_assign (make_ssa_name (TREE_TYPE (arg)), arg);
+      gsi_insert_before (&gsi, a, GSI_SAME_STMT);
+      ret = gimple_assign_lhs (a);
     }
   if (TREE_CODE (TREE_TYPE (arg)) == REFERENCE_TYPE)
     {
-      g = gimple_build_assign (make_ssa_name (TREE_TYPE (TREE_TYPE (arg))),
+      gassign *a
+	= gimple_build_assign (make_ssa_name (TREE_TYPE (TREE_TYPE (arg))),
 			       build_simple_mem_ref (ret));
-      gsi_insert_before (&gsi, g, GSI_SAME_STMT);
-      ret = gimple_assign_lhs (g);
+      gsi_insert_before (&gsi, a, GSI_SAME_STMT);
+      ret = gimple_assign_lhs (a);
     }
   if (!useless_type_conversion_p (addtype, TREE_TYPE (ret)))
     {
-      g = gimple_build_assign (make_ssa_name (addtype), NOP_EXPR, ret);
-      gsi_insert_before (&gsi, g, GSI_SAME_STMT);
-      ret = gimple_assign_lhs (g);
+      gassign *a = gimple_build_assign (make_ssa_name (addtype), NOP_EXPR, ret);
+      gsi_insert_before (&gsi, a, GSI_SAME_STMT);
+      ret = gimple_assign_lhs (a);
     }
   if (POINTER_TYPE_P (ptype))
     {
       tree size = TYPE_SIZE_UNIT (TREE_TYPE (ptype));
       if (size && TREE_CODE (size) == INTEGER_CST)
 	{
-	  g = gimple_build_assign (make_ssa_name (addtype), MULT_EXPR,
-				   ret, fold_convert (addtype, size));
-	  gsi_insert_before (&gsi, g, GSI_SAME_STMT);
-	  ret = gimple_assign_lhs (g);
+	  gassign *a = gimple_build_assign (make_ssa_name (addtype), MULT_EXPR,
+					    ret, fold_convert (addtype, size));
+	  gsi_insert_before (&gsi, a, GSI_SAME_STMT);
+	  ret = gimple_assign_lhs (a);
 	}
     }
   return ret;

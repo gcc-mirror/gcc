@@ -4652,8 +4652,9 @@ imm_store_chain_info::output_merged_store (merged_store_group *group)
 		    = invert_op (split_store, j, dest_type, xor_mask);
 		  if (inv_op != NOP_EXPR)
 		    {
-		      stmt = gimple_build_assign (make_ssa_name (dest_type),
-						  inv_op, ops[j], xor_mask);
+		      gassign *stmt
+			= gimple_build_assign (make_ssa_name (dest_type),
+					       inv_op, ops[j], xor_mask);
 		      gimple_set_location (stmt, load_loc);
 		      ops[j] = gimple_assign_lhs (stmt);
 
@@ -4684,6 +4685,7 @@ imm_store_chain_info::output_merged_store (merged_store_group *group)
 	      bit_loc = get_location_for_stmts (orig_stmts);
 	      orig_stmts.truncate (0);
 
+	      gassign *stmt;
 	      stmt
 		= gimple_build_assign (make_ssa_name (dest_type),
 				       split_store->orig_stores[0]->rhs_code,
@@ -4722,23 +4724,26 @@ imm_store_chain_info::output_merged_store (merged_store_group *group)
 	      src = ops[0];
 	      if (!is_gimple_val (src))
 		{
-		  stmt = gimple_build_assign (make_ssa_name (TREE_TYPE (src)),
-					      src);
+		  gassign *stmt
+		    = gimple_build_assign (make_ssa_name (TREE_TYPE (src)),
+					   src);
 		  gimple_seq_add_stmt_without_update (&seq, stmt);
 		  src = gimple_assign_lhs (stmt);
 		}
 	      if (!useless_type_conversion_p (dest_type, TREE_TYPE (src)))
 		{
-		  stmt = gimple_build_assign (make_ssa_name (dest_type),
-					      NOP_EXPR, src);
+		  gassign *stmt
+		    = gimple_build_assign (make_ssa_name (dest_type),
+					   NOP_EXPR, src);
 		  gimple_seq_add_stmt_without_update (&seq, stmt);
 		  src = gimple_assign_lhs (stmt);
 		}
 	      inv_op = invert_op (split_store, 2, dest_type, xor_mask);
 	      if (inv_op != NOP_EXPR)
 		{
-		  stmt = gimple_build_assign (make_ssa_name (dest_type),
-					      inv_op, src, xor_mask);
+		  gassign *stmt
+		    = gimple_build_assign (make_ssa_name (dest_type),
+					   inv_op, src, xor_mask);
 		  gimple_set_location (stmt, loc);
 		  gimple_seq_add_stmt_without_update (&seq, stmt);
 		  src = gimple_assign_lhs (stmt);
@@ -4816,7 +4821,7 @@ imm_store_chain_info::output_merged_store (merged_store_group *group)
 		 store a CLOBBER) we'd optimize away the load and replace
 		 it e.g. with 0.  */
 	      suppress_warning (load_src, OPT_Wuninitialized);
-	      stmt = gimple_build_assign (tem, load_src);
+	      gassign *stmt = gimple_build_assign (tem, load_src);
 	      gimple_set_location (stmt, loc);
 	      gimple_set_vuse (stmt, new_vuse);
 	      gimple_seq_add_stmt_without_update (&seq, stmt);
