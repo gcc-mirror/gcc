@@ -28,7 +28,7 @@ namespace __unseq_backend
 {
 
 // Expect vector width up to 64 (or 512 bit)
-const ::std::size_t __lane_size = 64;
+inline constexpr ::std::size_t __lane_size = 64;
 
 template <typename _DifferenceType, typename _Function, typename... _Iterators>
 auto
