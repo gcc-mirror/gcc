@@ -12816,12 +12816,22 @@ riscv_override_options_internal (struct gcc_options *opts)
 	opts->x_str_align_functions = tune_param->function_align;
     }
 
+  /* If -m[no-]strict-align is left unspecified, heed -mtune's advice.
+     Clear the flag too, since OPTS may come from a target attribute or
+     pragma that started from options where it was set.  */
+  if ((target_flags_explicit & MASK_STRICT_ALIGN) == 0)
+    {
+      if (cpu->tune_param->slow_unaligned_access)
+	opts->x_target_flags |= MASK_STRICT_ALIGN;
+      else
+	opts->x_target_flags &= ~MASK_STRICT_ALIGN;
+    }
+
   /* Use -mtune's setting for slow_unaligned_access, even when optimizing
      for size.  For architectures that trap and emulate unaligned accesses,
-     the performance cost is too great, even for -Os.  Similarly, if
-     -m[no-]strict-align is left unspecified, heed -mtune's advice.  */
+     the performance cost is too great, even for -Os.  */
   riscv_slow_unaligned_access_p = (cpu->tune_param->slow_unaligned_access
-				   || TARGET_STRICT_ALIGN);
+				   || TARGET_STRICT_ALIGN_OPTS_P (opts));
 
   /* By default, when -mno-vector-strict-align is not specified, do not allow
      unaligned vector memory accesses except if -mtune's setting explicitly
@@ -12830,13 +12840,10 @@ riscv_override_options_internal (struct gcc_options *opts)
     || cpu->tune_param->vector_unaligned_access;
 
   /* Make a note if user explicitly passed -mstrict-align for later
-     builtin macro generation.  Can't use target_flags_explicitly since
-     it is set even for -mno-strict-align.  */
-  riscv_user_wants_strict_align = TARGET_STRICT_ALIGN_OPTS_P (opts);
-
-  if ((target_flags_explicit & MASK_STRICT_ALIGN) == 0
-      && cpu->tune_param->slow_unaligned_access)
-    opts->x_target_flags |= MASK_STRICT_ALIGN;
+     builtin macro generation.  */
+  riscv_user_wants_strict_align
+    = ((target_flags_explicit & MASK_STRICT_ALIGN) != 0
+       && TARGET_STRICT_ALIGN_OPTS_P (opts));
 
   riscv_errata = riscv_resolve_errata (opts);
 
