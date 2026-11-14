@@ -1325,8 +1325,10 @@ match_simplify_replacement (basic_block cond_bb, basic_block middle_bb,
   if (!empty_bb_or_one_feeding_into_p (middle_bb, phi, stmt_to_move))
     return false;
 
-  if (threeway_p
-      && middle_bb != middle_bb_alt
+  if (!threeway_p || middle_bb == middle_bb_alt)
+    middle_bb_alt = nullptr;
+
+  if (middle_bb_alt
       && !empty_bb_or_one_feeding_into_p (middle_bb_alt, phi,
 					  stmt_to_move_alt))
     return false;
@@ -1411,9 +1413,7 @@ match_simplify_replacement (basic_block cond_bb, basic_block middle_bb,
 	;
       else if (contains_hot_cold_predict (middle_bb))
 	return false;
-      else if (threeway_p
-	       && middle_bb != middle_bb_alt
-	       && contains_hot_cold_predict (middle_bb_alt))
+      else if (middle_bb_alt && contains_hot_cold_predict (middle_bb_alt))
 	return false;
     }
 
@@ -1448,14 +1448,9 @@ match_simplify_replacement (basic_block cond_bb, basic_block middle_bb,
     }
 
   references_info ref_info = ref_none;
-  if (threeway_p && middle_bb != middle_bb_alt)
-    ref_info = check_uses (result, seq,
-			   middle_bb, stmt_to_move,
-			   middle_bb_alt, stmt_to_move_alt);
-  else
-    ref_info = check_uses (result, seq,
-			   middle_bb, stmt_to_move,
-			   nullptr, nullptr);
+  ref_info = check_uses (result, seq,
+			 middle_bb, stmt_to_move,
+			 middle_bb_alt, stmt_to_move_alt);
 			  
   // Make sure the sequence does not reference both basic blocks.
   if (ref_info == ref_both || ref_info == ref_both_first_stmt)
