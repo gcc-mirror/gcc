@@ -26,6 +26,7 @@
 
 #    include "execution_impl.h"
 #    include "algorithm_impl.h"
+#    include "set_algorithms_utils.h" // for __set_difference_return_t, __create_set_difference_result()
 
 namespace std::__onedpl
 {
@@ -344,7 +345,7 @@ __pattern_count(_Tag __tag, _ExecutionPolicy&& __exec, _R&& __r, const _T& __val
     return __onedpl::__internal::__pattern_count(
         __tag, std::forward<_ExecutionPolicy>(__exec), std::ranges::begin(__r),
         std::ranges::begin(__r) + std::ranges::size(__r),
-        __onedpl::__internal::__count_fn_pred<_T, _Proj>{__value, __proj});
+        __onedpl::__internal::__ranges_equal_value<const _T&, _Proj>{__value, __proj});
 }
 
 template <typename _ExecutionPolicy, typename _R, typename _T, typename _Proj>
@@ -379,6 +380,33 @@ bool
 __pattern_equal(__serial_tag</*IsVector*/std::false_type>, _ExecutionPolicy&&, _R1&& __r1, _R2&& __r2, _Pred __pred, _Proj1 __proj1, _Proj2 __proj2)
 {
     return std::ranges::equal(std::forward<_R1>(__r1), std::forward<_R2>(__r2), __pred, __proj1, __proj2);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+// pattern_lexicographical_compare
+//---------------------------------------------------------------------------------------------------------------------
+template <typename _Tag, typename _ExecutionPolicy, typename _R1, typename _R2, typename _Comp, typename _Proj1,
+          typename _Proj2>
+bool
+__pattern_lexicographical_compare(_Tag __tag, _ExecutionPolicy&& __exec, _R1&& __r1, _R2&& __r2, _Comp __comp,
+                                  _Proj1 __proj1, _Proj2 __proj2)
+{
+    static_assert(__is_parallel_tag_v<_Tag> || typename _Tag::__is_vector{});
+
+    return __onedpl::__internal::__pattern_lexicographical_compare(
+        __tag, std::forward<_ExecutionPolicy>(__exec),
+        std::ranges::begin(__r1), std::ranges::begin(__r1) + std::ranges::size(__r1),
+        std::ranges::begin(__r2), std::ranges::begin(__r2) + std::ranges::size(__r2),
+        __onedpl::__internal::__binary_op<_Comp, _Proj1, _Proj2>{__comp, __proj1, __proj2});
+}
+
+template <typename _ExecutionPolicy, typename _R1, typename _R2, typename _Comp, typename _Proj1, typename _Proj2>
+bool
+__pattern_lexicographical_compare(__serial_tag</*IsVector*/std::false_type>, _ExecutionPolicy&&, _R1&& __r1, _R2&& __r2,
+                                  _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
+{
+    return std::ranges::lexicographical_compare(std::forward<_R1>(__r1), std::forward<_R2>(__r2),
+                                                __comp, __proj1, __proj2);
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -433,6 +461,114 @@ __pattern_sort_ranges(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPoli
                       _Proj __proj, _LeafSort __leaf_sort)
 {
     return __leaf_sort(std::forward<_R>(__r), __comp, __proj);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+// pattern_partial_sort_ranges
+//---------------------------------------------------------------------------------------------------------------------
+
+template <typename _Tag, typename _ExecutionPolicy, typename _R, typename _Comp, typename _Proj>
+std::ranges::borrowed_iterator_t<_R>
+__pattern_partial_sort_ranges(_Tag __tag, _ExecutionPolicy&& __exec, _R&& __r, std::ranges::iterator_t<_R> __middle,
+                              _Comp __comp, _Proj __proj)
+{
+    static_assert(__is_parallel_tag_v<_Tag> || typename _Tag::__is_vector{});
+
+    auto [__first, __last] = __onedpl::__ranges::__bounds(__r);
+
+    __onedpl::__internal::__pattern_partial_sort(
+        __tag, std::forward<_ExecutionPolicy>(__exec), __first, __middle, __last,
+        __onedpl::__internal::__binary_op<_Comp, _Proj, _Proj>{__comp, __proj, __proj});
+
+    return __last;
+}
+
+template <typename _ExecutionPolicy, typename _R, typename _Comp, typename _Proj>
+std::ranges::borrowed_iterator_t<_R>
+__pattern_partial_sort_ranges(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPolicy&& __exec, _R&& __r,
+                              std::ranges::iterator_t<_R> __middle, _Comp __comp, _Proj __proj)
+{
+    return std::ranges::partial_sort(std::forward<_R>(__r), __middle, __comp, __proj);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+// pattern_partial_sort_copy_ranges
+//---------------------------------------------------------------------------------------------------------------------
+template <typename _Tag, typename _ExecutionPolicy, typename _R, typename _OutR, typename _Comp, typename _Proj1,
+          typename _Proj2>
+std::ranges::partial_sort_copy_result<std::ranges::borrowed_iterator_t<_R>, std::ranges::borrowed_iterator_t<_OutR>>
+__pattern_partial_sort_copy_ranges(_Tag __tag, _ExecutionPolicy&& __exec, _R&& __r, _OutR&& __out_r, _Comp __comp,
+                                   _Proj1, _Proj2 __proj2)
+{
+    static_assert(__is_parallel_tag_v<_Tag> || typename _Tag::__is_vector{});
+
+    auto [__first, __last] = __onedpl::__ranges::__bounds(__r);
+    auto [__out_first, __out_last] = __onedpl::__ranges::__bounds(__out_r);
+
+    // __pattern_partial_sort_copy sorts after copying, so _Proj1 is not used
+    auto __out_finish = __onedpl::__internal::__pattern_partial_sort_copy(
+        __tag, std::forward<_ExecutionPolicy>(__exec), __first, __last, __out_first, __out_last,
+        __onedpl::__internal::__binary_op<_Comp, _Proj2, _Proj2>{__comp, __proj2, __proj2});
+
+    return {__last, __out_finish};
+}
+
+template <typename _IsVector, typename _ExecutionPolicy, typename _R, typename _OutR, typename _Comp, typename _Proj1,
+          typename _Proj2>
+std::ranges::partial_sort_copy_result<std::ranges::borrowed_iterator_t<_R>, std::ranges::borrowed_iterator_t<_OutR>>
+__pattern_partial_sort_copy_ranges(__serial_tag<_IsVector>, _ExecutionPolicy&& __exec, _R&& __r, _OutR&& __out_r,
+                                   _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
+{
+    // Use the standard implementation for both seq and unseq policies
+    return std::ranges::partial_sort_copy(std::forward<_R>(__r), std::forward<_OutR>(__out_r), __comp, __proj1,
+                                          __proj2);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+// pattern_is_heap
+//---------------------------------------------------------------------------------------------------------------------
+
+template <typename _Tag, typename _ExecutionPolicy, typename _R, typename _Comp, typename _Proj>
+bool
+__pattern_is_heap(_Tag __tag, _ExecutionPolicy&& __exec, _R&& __r, _Comp __comp, _Proj __proj)
+{
+    static_assert(__is_parallel_tag_v<_Tag> || typename _Tag::__is_vector{});
+
+    return __onedpl::__internal::__pattern_is_heap(
+        __tag, std::forward<_ExecutionPolicy>(__exec), std::ranges::begin(__r),
+        std::ranges::begin(__r) + std::ranges::size(__r),
+        __onedpl::__internal::__binary_op<_Comp, _Proj, _Proj>{__comp, __proj, __proj});
+}
+
+template <typename _ExecutionPolicy, typename _R, typename _Comp, typename _Proj>
+bool
+__pattern_is_heap(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPolicy&&, _R&& __r, _Comp __comp, _Proj __proj)
+{
+    return std::ranges::is_heap(std::forward<_R>(__r), __comp, __proj);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+// pattern_is_heap_until
+//---------------------------------------------------------------------------------------------------------------------
+
+template <typename _Tag, typename _ExecutionPolicy, typename _R, typename _Comp, typename _Proj>
+std::ranges::borrowed_iterator_t<_R>
+__pattern_is_heap_until(_Tag __tag, _ExecutionPolicy&& __exec, _R&& __r, _Comp __comp, _Proj __proj)
+{
+    static_assert(__is_parallel_tag_v<_Tag> || typename _Tag::__is_vector{});
+
+    return __onedpl::__internal::__pattern_is_heap_until(
+        __tag, std::forward<_ExecutionPolicy>(__exec), std::ranges::begin(__r),
+        std::ranges::begin(__r) + std::ranges::size(__r),
+        __onedpl::__internal::__binary_op<_Comp, _Proj, _Proj>{__comp, __proj, __proj});
+}
+
+template <typename _ExecutionPolicy, typename _R, typename _Comp, typename _Proj>
+std::ranges::borrowed_iterator_t<_R>
+__pattern_is_heap_until(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPolicy&&, _R&& __r, _Comp __comp,
+                        _Proj __proj)
+{
+    return std::ranges::is_heap_until(std::forward<_R>(__r), __comp, __proj);
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -682,6 +818,35 @@ __pattern_merge_ranges(_Tag __tag, _ExecutionPolicy&& __exec, _R1&& __r1, _R2&& 
 }
 
 //---------------------------------------------------------------------------------------------------------------------
+// pattern_inplace_merge_ranges
+//---------------------------------------------------------------------------------------------------------------------
+
+template <typename _Tag, typename _ExecutionPolicy, typename _R, typename _Comp, typename _Proj>
+std::ranges::borrowed_iterator_t<_R>
+__pattern_inplace_merge_ranges(_Tag __tag, _ExecutionPolicy&& __exec, _R&& __r, std::ranges::iterator_t<_R> __middle,
+                               _Comp __comp, _Proj __proj)
+{
+    static_assert(__is_parallel_tag_v<_Tag> || typename _Tag::__is_vector{});
+
+    auto [__first, __last] = __onedpl::__ranges::__bounds(__r);
+
+    __onedpl::__internal::__pattern_inplace_merge(
+        __tag, std::forward<_ExecutionPolicy>(__exec), __first, __middle, __last,
+        __onedpl::__internal::__binary_op<_Comp, _Proj, _Proj>{__comp, __proj, __proj});
+
+    return __last;
+}
+
+template <typename _ExecutionPolicy, typename _R, typename _Comp, typename _Proj>
+std::ranges::borrowed_iterator_t<_R>
+__pattern_inplace_merge_ranges(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPolicy&& __exec, _R&& __r,
+                               std::ranges::iterator_t<_R> __middle, _Comp __comp, _Proj __proj)
+{
+    std::ranges::inplace_merge(__r, __middle, __comp, __proj);
+    return __onedpl::__ranges::__end(__r);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
 // includes
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -705,8 +870,7 @@ __brick_includes(_R1&& __r1, _R2&& __r2, _Comp __comp, _Proj1 __proj1, _Proj2 __
 template <typename _Tag, typename _ExecutionPolicy, typename _R1, typename _R2, typename _Comp, typename _Proj1,
           typename _Proj2>
 bool
-__pattern_includes(_Tag __tag, _ExecutionPolicy&& __exec, _R1&& __r1, _R2&& __r2, _Comp __comp, _Proj1 __proj1,
-                   _Proj2 __proj2)
+__pattern_includes(_Tag, _ExecutionPolicy&&, _R1&& __r1, _R2&& __r2, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
 {
     static_assert(__is_serial_tag_v<_Tag>);
 
@@ -799,18 +963,96 @@ __pattern_includes(__parallel_tag<_IsVector> __tag, _ExecutionPolicy&& __exec, _
 // set_union
 //---------------------------------------------------------------------------------------------------------------------
 
+template <typename Iterator1, typename Iterator2>
+std::common_type_t<typename std::iterator_traits<Iterator1>::difference_type,
+                   typename std::iterator_traits<Iterator2>::difference_type>
+__min_iterator_distance(Iterator1 __first1, Iterator1 __last1, Iterator2 __first2, Iterator2 __last2)
+{
+    using _DifferenceType1 = typename std::iterator_traits<Iterator1>::difference_type;
+    using _DifferenceType2 = typename std::iterator_traits<Iterator2>::difference_type;
+    using _DifferenceTypeCommon = std::common_type_t<_DifferenceType1, _DifferenceType2>;
+
+    return std::min<_DifferenceTypeCommon>(__last1 - __first1, __last2 - __first2);
+}
+
+template <bool _Bounded, typename _IteratorOut>
+bool
+__is_oob_reached(_IteratorOut __out_it, _IteratorOut __out_end)
+{
+    if constexpr (_Bounded)
+        return __out_it == __out_end;
+    else
+        return false;
+}
+
 template <typename _R1, typename _R2, typename _OutRange>
 using __set_union_return_t =
     std::ranges::set_union_result<std::ranges::borrowed_iterator_t<_R1>, std::ranges::borrowed_iterator_t<_R2>,
                                   std::ranges::borrowed_iterator_t<_OutRange>>;
+
+template <bool _Bounded, typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1,
+          typename _Proj2>
+__set_union_return_t<_R1, _R2, _OutRange>
+__serial_set_union_impl(_R1&& __r1, _R2&& __r2, _OutRange&& __r_out, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
+{
+    auto [__it1, __end1] = __onedpl::__ranges::__bounds(__r1);
+    auto [__it2, __end2] = __onedpl::__ranges::__bounds(__r2);
+    auto [__out_it, __out_end] = __onedpl::__ranges::__bounds(__r_out);
+
+    // 1. Main set_union operation
+    while (__it1 != __end1 && __it2 != __end2 && !__is_oob_reached<_Bounded>(__out_it, __out_end))
+    {
+        if (std::invoke(__comp, std::invoke(__proj1, *__it1), std::invoke(__proj2, *__it2)))
+        {
+            *__out_it = *__it1;
+            ++__it1;
+        }
+        else if (std::invoke(__comp, std::invoke(__proj2, *__it2), std::invoke(__proj1, *__it1)))
+        {
+            *__out_it = *__it2;
+            ++__it2;
+        }
+        else
+        {
+            *__out_it = *__it1;
+            ++__it1;
+            ++__it2;
+        }
+        ++__out_it;
+    }
+
+    // 2. Copying the residual elements if one of the input sequences is exhausted
+    auto __copy1 = std::ranges::copy_n(__it1, __min_iterator_distance(__it1, __end1, __out_it, __out_end), __out_it);
+    auto __copy2 = std::ranges::copy_n(__it2, __min_iterator_distance(__it2, __end2, __copy1.out, __out_end), __copy1.out);
+
+    return {__copy1.in, __copy2.in, __copy2.out};
+}
+
+// Bounded set union: performs set_union with output range capacity checking.
+// Truncates result if output range is too small.
+template <typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1, typename _Proj2>
+__set_union_return_t<_R1, _R2, _OutRange>
+__serial_set_union(_R1&& __r1, _R2&& __r2, _OutRange&& __r_out, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
+{
+    const auto __n1 = __onedpl::__ranges::__size(__r1);
+    const auto __n2 = __onedpl::__ranges::__size(__r2);
+    const auto __n_out = __onedpl::__ranges::__size(__r_out);
+
+    if (__n_out >= __n1 + __n2)
+        return __serial_set_union_impl</*_Bounded*/ false>(std::forward<_R1>(__r1), std::forward<_R2>(__r2),
+                                                           std::forward<_OutRange>(__r_out), __comp, __proj1, __proj2);
+    else
+        return __serial_set_union_impl</*_Bounded*/ true>(std::forward<_R1>(__r1), std::forward<_R2>(__r2),
+                                                          std::forward<_OutRange>(__r_out), __comp, __proj1, __proj2);
+}
 
 template <typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1, typename _Proj2>
 __set_union_return_t<_R1, _R2, _OutRange>
 __brick_set_union(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2,
                   /*__is_vector=*/std::false_type) noexcept
 {
-    return std::ranges::set_union(std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::ranges::begin(__out_r), __comp,
-                                  __proj1, __proj2);
+    return __serial_set_union(std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::forward<_OutRange>(__out_r),
+                              __comp, __proj1, __proj2);
 }
 
 template <typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1, typename _Proj2>
@@ -819,15 +1061,15 @@ __brick_set_union(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp, _Pr
                   /*__is_vector=*/std::true_type) noexcept
 {
     _PSTL_PRAGMA_MESSAGE("Vectorized algorithm unimplemented, redirected to serial");
-    return std::ranges::set_union(std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::ranges::begin(__out_r), __comp,
-                                  __proj1, __proj2);
+    return __serial_set_union(std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::forward<_OutRange>(__out_r),
+                              __comp, __proj1, __proj2);
 }
 
 template <typename _Tag, typename _ExecutionPolicy, typename _R1, typename _R2, typename _OutRange, typename _Comp,
           typename _Proj1, typename _Proj2>
 __set_union_return_t<_R1, _R2, _OutRange>
-__pattern_set_union(_Tag __tag, _ExecutionPolicy&& __exec, _R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp,
-                    _Proj1 __proj1, _Proj2 __proj2)
+__pattern_set_union(_Tag, _ExecutionPolicy&&, _R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1,
+                    _Proj2 __proj2)
 {
     static_assert(__is_serial_tag_v<_Tag>);
 
@@ -841,34 +1083,21 @@ __set_union_return_t<_R1, _R2, _OutRange>
 __pattern_set_union(__parallel_tag<_IsVector> __tag, _ExecutionPolicy&& __exec, _R1&& __r1, _R2&& __r2,
                     _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
 {
-    using _RandomAccessIterator1 = std::ranges::iterator_t<_R1>;
-    using _RandomAccessIterator2 = std::ranges::iterator_t<_R2>;
-    using _Tp = std::ranges::range_value_t<_OutRange>;
-
-    const auto __n1 = std::ranges::size(__r1);
-    const auto __n2 = std::ranges::size(__r2);
+    auto [__first1, __last1, __n1] = __onedpl::__ranges::__bounds_and_size(__r1);
+    auto [__first2, __last2, __n2] = __onedpl::__ranges::__bounds_and_size(__r2);
+    auto [__result1, __result2] = __onedpl::__ranges::__bounds(__out_r);
 
     // use serial algorithm
     if (__n1 + __n2 <= __onedpl::__internal::__set_algo_cut_off)
-        return std::ranges::set_union(__r1, __r2, std::begin(__out_r), __comp, __proj1, __proj2);
+        return __serial_set_union(std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::forward<_OutRange>(__out_r),
+                                  __comp, __proj1, __proj2);
 
-    auto __first1 = std::ranges::begin(__r1);
-    auto __last1 = __first1 + __n1;
-    auto __first2 = std::ranges::begin(__r2);
-    auto __last2 = __first2 + __n2;
-    auto __result = std::ranges::begin(__out_r);
-
-    auto __out_last = __onedpl::__internal::__parallel_set_union_op(
-        __tag, std::forward<_ExecutionPolicy>(__exec), __first1, __last1, __first2, __last2, __result,
-        [](_RandomAccessIterator1 __first1, _RandomAccessIterator1 __last1, _RandomAccessIterator2 __first2,
-           _RandomAccessIterator2 __last2, _Tp* __result, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2) {
-            return __onedpl::__utils::__set_union_construct(
-                __first1, __last1, __first2, __last2, __result,
-                __onedpl::__internal::__BrickCopyConstruct<_IsVector>(), __comp, __proj1, __proj2);
-        },
-        __comp, __proj1, __proj2);
-
-    return {__first1 + __n1, __first2 + __n2, __result + (__out_last - __result)};
+    return __onedpl::__internal::__parallel_set_union_op</*_Bounded*/ true>(
+        __tag, std::forward<_ExecutionPolicy>(__exec), __first1, __last1, __first2, __last2, __result1, __result2,
+        __comp, __proj1, __proj2, [](auto&&... __args) {
+            return __onedpl::__utils::__set_union_construct<__BrickCopyConstruct<_IsVector>>(
+                std::forward<decltype(__args)>(__args)...);
+        });
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -880,13 +1109,67 @@ using __set_intersection_return_t =
     std::ranges::set_intersection_result<std::ranges::borrowed_iterator_t<_R1>, std::ranges::borrowed_iterator_t<_R2>,
                                          std::ranges::borrowed_iterator_t<_OutRange>>;
 
+template <bool _Bounded, typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1,
+          typename _Proj2>
+__set_intersection_return_t<_R1, _R2, _OutRange>
+__serial_set_intersection_impl(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1,
+                               _Proj2 __proj2)
+{
+    auto [__it1, __end1] = __onedpl::__ranges::__bounds(__r1);
+    auto [__it2, __end2] = __onedpl::__ranges::__bounds(__r2);
+    auto [__out_it, __out_end] = __onedpl::__ranges::__bounds(__out_r);
+
+    while (__it1 != __end1 && __it2 != __end2)
+    {
+        if (std::invoke(__comp, std::invoke(__proj1, *__it1), std::invoke(__proj2, *__it2)))
+        {
+            ++__it1;
+        }
+        else if (std::invoke(__comp, std::invoke(__proj2, *__it2), std::invoke(__proj1, *__it1)))
+        {
+            ++__it2;
+        }
+        else
+        {
+            if (__is_oob_reached<_Bounded>(__out_it, __out_end))
+                break;
+            *__out_it = *__it1;
+            ++__out_it;
+            ++__it1;
+            ++__it2;
+        }
+    }
+
+    return {__it1, __it2, __out_it};
+}
+
+// Bounded set intersection: performs set_intersection with output range capacity checking.
+// Truncates result if output range is too small.
+template <typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1, typename _Proj2>
+__set_intersection_return_t<_R1, _R2, _OutRange>
+__serial_set_intersection(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
+{
+    const auto __n1 = __onedpl::__ranges::__size(__r1);
+    const auto __n2 = __onedpl::__ranges::__size(__r2);
+    const auto __n_out = __onedpl::__ranges::__size(__out_r);
+
+    if (__n_out >= std::min(__n1, __n2))
+        return __serial_set_intersection_impl</*_Bounded*/ false>(std::forward<_R1>(__r1), std::forward<_R2>(__r2),
+                                                                  std::forward<_OutRange>(__out_r), __comp, __proj1,
+                                                                  __proj2);
+    else
+        return __serial_set_intersection_impl</*_Bounded*/ true>(std::forward<_R1>(__r1), std::forward<_R2>(__r2),
+                                                                 std::forward<_OutRange>(__out_r), __comp, __proj1,
+                                                                 __proj2);
+}
+
 template <typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1, typename _Proj2>
 __set_intersection_return_t<_R1, _R2, _OutRange>
 __brick_set_intersection(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2,
                          /*__is_vector=*/std::false_type) noexcept
 {
-    return std::ranges::set_intersection(std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::ranges::begin(__out_r),
-                                         __comp, __proj1, __proj2);
+    return __serial_set_intersection(std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::forward<_OutRange>(__out_r),
+                                     __comp, __proj1, __proj2);
 }
 
 template <typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1, typename _Proj2>
@@ -895,15 +1178,15 @@ __brick_set_intersection(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __co
                          /*__is_vector=*/std::true_type) noexcept
 {
     _PSTL_PRAGMA_MESSAGE("Vectorized algorithm unimplemented, redirected to serial");
-    return std::ranges::set_intersection(std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::ranges::begin(__out_r),
-                                         __comp, __proj1, __proj2);
+    return __serial_set_intersection(std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::forward<_OutRange>(__out_r),
+                                     __comp, __proj1, __proj2);
 }
 
 template <typename _Tag, typename _ExecutionPolicy, typename _R1, typename _R2, typename _OutRange, typename _Comp,
           typename _Proj1, typename _Proj2>
 __set_intersection_return_t<_R1, _R2, _OutRange>
-__pattern_set_intersection(_Tag __tag, _ExecutionPolicy&& __exec, _R1&& __r1, _R2&& __r2, _OutRange&& __out_r,
-                           _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
+__pattern_set_intersection(_Tag, _ExecutionPolicy&&, _R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp,
+                           _Proj1 __proj1, _Proj2 __proj2)
 {
     static_assert(__is_serial_tag_v<_Tag>);
 
@@ -919,24 +1202,25 @@ __pattern_set_intersection(__parallel_tag<_IsVector> __tag, _ExecutionPolicy&& _
 {
     using _RandomAccessIterator1 = std::ranges::iterator_t<_R1>;
     using _RandomAccessIterator2 = std::ranges::iterator_t<_R2>;
-    using _T = std::ranges::range_value_t<_OutRange>;
 
     using _DifferenceType1 = typename std::iterator_traits<_RandomAccessIterator1>::difference_type;
     using _DifferenceType2 = typename std::iterator_traits<_RandomAccessIterator2>::difference_type;
     using _DifferenceType = std::common_type_t<_DifferenceType1, _DifferenceType2>;
 
-    const auto __n1 = std::ranges::size(__r1);
-    const auto __n2 = std::ranges::size(__r2);
-
-    auto __first1 = std::ranges::begin(__r1);
+    auto __first1 = __onedpl::__ranges::__begin(__r1);
+    auto __n1 = __onedpl::__ranges::__size(__r1);
     auto __last1 = __first1 + __n1;
-    auto __first2 = std::ranges::begin(__r2);
+
+    auto __first2 = __onedpl::__ranges::__begin(__r2);
+    auto __n2 = __onedpl::__ranges::__size(__r2);
     auto __last2 = __first2 + __n2;
-    auto __result = std::ranges::begin(__out_r);
+
+    auto __result1 = __onedpl::__ranges::__begin(__out_r);
+    auto __result2 = __result1 + __onedpl::__ranges::__size(__out_r);
 
     // intersection is empty
     if (__n1 == 0 || __n2 == 0)
-        return {__last1, __last2, __result};
+        return {__first1, __first2, __result1};
 
     // testing  whether the sequences are intersected
     auto __left_bound_seq_1 =
@@ -944,7 +1228,7 @@ __pattern_set_intersection(__parallel_tag<_IsVector> __tag, _ExecutionPolicy&& _
                                                                __first2, __comp, __proj1, __proj2);
     //{1} < {2}: seq 2 is wholly greater than seq 1, so, the intersection is empty
     if (__left_bound_seq_1 == __last1)
-        return {__last1, __last2, __result};
+        return {__last1, __first2, __result1};
 
     // testing  whether the sequences are intersected
     auto __left_bound_seq_2 =
@@ -952,24 +1236,21 @@ __pattern_set_intersection(__parallel_tag<_IsVector> __tag, _ExecutionPolicy&& _
                                                                __first1, __comp, __proj2, __proj1);
     //{2} < {1}: seq 1 is wholly greater than seq 2, so, the intersection is empty
     if (__left_bound_seq_2 == __last2)
-        return {__last1, __last2, __result};
+        return {__first1, __last2, __result1};
+
+    auto __size_func = [](_DifferenceType __n, _DifferenceType __m) { return std::min(__n, __m); };
 
     const auto __m1 = __last1 - __left_bound_seq_1 + __n2;
     if (__m1 > __onedpl::__internal::__set_algo_cut_off)
     {
         //we know proper offset due to [first1; left_bound_seq_1) < [first2; last2)
         return __internal::__except_handler([&]() {
-            auto __out_last = __internal::__parallel_set_op(
-                __tag, std::forward<_ExecutionPolicy>(__exec), __left_bound_seq_1, __last1, __first2, __last2, __result,
-                [](_DifferenceType __n, _DifferenceType __m) { return std::min(__n, __m); },
-                [](_RandomAccessIterator1 __first1, _RandomAccessIterator1 __last1, _RandomAccessIterator2 __first2,
-                   _RandomAccessIterator2 __last2, _T* __result, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2) {
+            return __internal::__parallel_set_op</*_Bounded*/ true>(
+                __tag, std::forward<_ExecutionPolicy>(__exec), __left_bound_seq_1, __last1, __first2, __last2,
+                __result1, __result2, __comp, __proj1, __proj2, __size_func, [](auto&&... __args) {
                     return __onedpl::__utils::__set_intersection_construct(
-                        __first1, __last1, __first2, __last2, __result,
-                        __onedpl::__internal::__op_uninitialized_copy<_ExecutionPolicy>{}, __comp, __proj1, __proj2);
-                },
-                __comp, __proj1, __proj2);
-            return __set_intersection_return_t<_R1, _R2, _OutRange>{__last1, __last2, __out_last};
+                        std::forward<decltype(__args)>(__args)...);
+                });
         });
     }
 
@@ -978,57 +1259,105 @@ __pattern_set_intersection(__parallel_tag<_IsVector> __tag, _ExecutionPolicy&& _
     {
         //we know proper offset due to [first2; left_bound_seq_2) < [first1; last1)
         return __internal::__except_handler([&]() {
-            auto __out_last = __internal::__parallel_set_op(
-                __tag, std::forward<_ExecutionPolicy>(__exec), __first1, __last1, __left_bound_seq_2, __last2, __result,
-                [](_DifferenceType __n, _DifferenceType __m) { return std::min(__n, __m); },
-                [](_RandomAccessIterator1 __first1, _RandomAccessIterator1 __last1, _RandomAccessIterator2 __first2,
-                   _RandomAccessIterator2 __last2, _T* __result, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2) {
+            return __internal::__parallel_set_op</*_Bounded*/ true>(
+                __tag, std::forward<_ExecutionPolicy>(__exec), __first1, __last1, __left_bound_seq_2, __last2,
+                __result1, __result2, __comp, __proj1, __proj2, __size_func, [](auto&&... __args) {
                     return __onedpl::__utils::__set_intersection_construct(
-                        __first1, __last1, __first2, __last2, __result,
-                        __onedpl::__internal::__op_uninitialized_copy<_ExecutionPolicy>{}, __comp, __proj1, __proj2);
-                },
-                __comp, __proj1, __proj2);
-            return __set_intersection_return_t<_R1, _R2, _OutRange>{__last1, __last2, __out_last};
+                        std::forward<decltype(__args)>(__args)...);
+                });
         });
     }
 
     // [left_bound_seq_1; last1) and [left_bound_seq_2; last2) - use serial algorithm
-    return std::ranges::set_intersection(__left_bound_seq_1, __last1, __left_bound_seq_2, __last2,
-                                         std::ranges::begin(__out_r), __comp, __proj1, __proj2);
+    return __serial_set_intersection(std::ranges::subrange(__left_bound_seq_1, __last1),
+                                     std::ranges::subrange(__left_bound_seq_2, __last2), __out_r, __comp, __proj1,
+                                     __proj2);
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 // set_difference
 //---------------------------------------------------------------------------------------------------------------------
 
-template <typename _R1, typename _OutRange>
-using __set_difference_return_t = std::ranges::set_difference_result<std::ranges::borrowed_iterator_t<_R1>,
-                                                                     std::ranges::borrowed_iterator_t<_OutRange>>;
-
-template <typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1, typename _Proj2>
-__set_difference_return_t<_R1, _OutRange>
-__brick_set_difference(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2,
-                       /*__is_vector=*/std::false_type) noexcept
+template <bool _Bounded, typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1,
+          typename _Proj2>
+__onedpl::__utils::__set_difference_return_t<_R1, _R2, _OutRange>
+__serial_set_difference_impl(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
 {
-    return std::ranges::set_difference(std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::ranges::begin(__out_r),
-                                       __comp, __proj1, __proj2);
+    auto [__it1, __end1] = __onedpl::__ranges::__bounds(__r1);
+    auto [__it2, __end2] = __onedpl::__ranges::__bounds(__r2);
+    auto [__out_it, __out_end] = __onedpl::__ranges::__bounds(__out_r);
+
+    // 1. Main set_difference operation
+    while (__it1 != __end1 && __it2 != __end2)
+    {
+        if (std::invoke(__comp, std::invoke(__proj1, *__it1), std::invoke(__proj2, *__it2)))
+        {
+            if (__is_oob_reached<_Bounded>(__out_it, __out_end))
+                break;
+            *__out_it = *__it1;
+            ++__it1;
+            ++__out_it;
+        }
+        else if (std::invoke(__comp, std::invoke(__proj2, *__it2), std::invoke(__proj1, *__it1)))
+        {
+            ++__it2;
+        }
+        else
+        {
+            ++__it1;
+            ++__it2;
+        }
+    }
+
+    // 2. Copying the rest of the first sequence
+    auto __copy = std::ranges::copy_n(__it1, __min_iterator_distance(__it1, __end1, __out_it, __out_end), __out_it);
+
+    return __onedpl::__utils::__create_set_difference_result(__copy.in, __it2, __copy.out);
+}
+
+// Bounded set difference: performs set_difference with output range capacity checking.
+// Truncates result if output range is too small.
+template <typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1, typename _Proj2>
+__onedpl::__utils::__set_difference_return_t<_R1, _R2, _OutRange>
+__serial_set_difference(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
+{
+    const auto __n1 = __onedpl::__ranges::__size(__r1);
+    const auto __n_out = __onedpl::__ranges::__size(__out_r);
+
+    if (__n_out >= __n1)
+        return __serial_set_difference_impl</*_Bounded*/ false>(std::forward<_R1>(__r1), std::forward<_R2>(__r2),
+                                                                std::forward<_OutRange>(__out_r), __comp, __proj1,
+                                                                __proj2);
+    else
+        return __serial_set_difference_impl</*_Bounded*/ true>(std::forward<_R1>(__r1), std::forward<_R2>(__r2),
+                                                               std::forward<_OutRange>(__out_r), __comp, __proj1,
+                                                               __proj2);
 }
 
 template <typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1, typename _Proj2>
-__set_difference_return_t<_R1, _OutRange>
+__onedpl::__utils::__set_difference_return_t<_R1, _R2, _OutRange>
+__brick_set_difference(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2,
+                       /*__is_vector=*/std::false_type) noexcept
+{
+    return __serial_set_difference(std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::forward<_OutRange>(__out_r),
+                                   __comp, __proj1, __proj2);
+}
+
+template <typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1, typename _Proj2>
+__onedpl::__utils::__set_difference_return_t<_R1, _R2, _OutRange>
 __brick_set_difference(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2,
                        /*__is_vector=*/std::true_type) noexcept
 {
     _PSTL_PRAGMA_MESSAGE("Vectorized algorithm unimplemented, redirected to serial");
-    return std::ranges::set_difference(std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::ranges::begin(__out_r),
-                                       __comp, __proj1, __proj2);
+    return __serial_set_difference(std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::forward<_OutRange>(__out_r),
+                                   __comp, __proj1, __proj2);
 }
 
 template <typename _Tag, typename _ExecutionPolicy, typename _R1, typename _R2, typename _OutRange, typename _Comp,
           typename _Proj1, typename _Proj2>
-__set_difference_return_t<_R1, _OutRange>
-__pattern_set_difference(_Tag __tag, _ExecutionPolicy&& __exec, _R1&& __r1, _R2&& __r2, _OutRange&& __out_r,
-                         _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
+__onedpl::__utils::__set_difference_return_t<_R1, _R2, _OutRange>
+__pattern_set_difference(_Tag, _ExecutionPolicy&&, _R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp,
+                         _Proj1 __proj1, _Proj2 __proj2)
 {
     static_assert(__is_serial_tag_v<_Tag>);
 
@@ -1038,37 +1367,33 @@ __pattern_set_difference(_Tag __tag, _ExecutionPolicy&& __exec, _R1&& __r1, _R2&
 
 template <class _IsVector, typename _ExecutionPolicy, typename _R1, typename _R2, typename _OutRange, typename _Comp,
           typename _Proj1, typename _Proj2>
-__set_difference_return_t<_R1, _OutRange>
+__onedpl::__utils::__set_difference_return_t<_R1, _R2, _OutRange>
 __pattern_set_difference(__parallel_tag<_IsVector> __tag, _ExecutionPolicy&& __exec, _R1&& __r1, _R2&& __r2,
                          _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
 {
     using _RandomAccessIterator1 = std::ranges::iterator_t<_R1>;
     using _RandomAccessIterator2 = std::ranges::iterator_t<_R2>;
-    using _T = std::ranges::range_value_t<_OutRange>;
 
     using _DifferenceType1 = typename std::iterator_traits<_RandomAccessIterator1>::difference_type;
     using _DifferenceType2 = typename std::iterator_traits<_RandomAccessIterator2>::difference_type;
     using _DifferenceType = std::common_type_t<_DifferenceType1, _DifferenceType2>;
 
-    const auto __n1 = std::ranges::size(__r1);
-    const auto __n2 = std::ranges::size(__r2);
-
-    auto __first1 = std::ranges::begin(__r1);
-    auto __last1 = __first1 + __n1;
-    auto __first2 = std::ranges::begin(__r2);
-    auto __last2 = __first2 + __n2;
-    auto __result = std::ranges::begin(__out_r);
+    auto [__first1, __last1, __n1] = __onedpl::__ranges::__bounds_and_size(__r1);
+    auto [__first2, __last2, __n2] = __onedpl::__ranges::__bounds_and_size(__r2);
+    auto [__result1, __result2] = __onedpl::__ranges::__bounds(__out_r);
 
     // {} \ {2}: the difference is empty
     if (__n1 == 0)
-        return {__first1, __result};
+        return __onedpl::__utils::__create_set_difference_result(__first1, __first2, __result1);
 
     // {1} \ {}: parallel copying just first sequence
     if (__n2 == 0)
     {
-        auto __out_last = __pattern_walk2_brick(__tag, std::forward<_ExecutionPolicy>(__exec), __first1, __last1,
-                                                __result, __internal::__brick_copy<__parallel_tag<_IsVector>>{});
-        return {__last1, __out_last};
+        const _DifferenceType __n = __min_iterator_distance(__first1, __last1, __result1, __result2);
+        auto __out_last =
+            __internal::__pattern_walk2_brick(__tag, std::forward<_ExecutionPolicy>(__exec), __first1, __first1 + __n,
+                                              __result1, __internal::__brick_copy<__parallel_tag<_IsVector>>{});
+        return __onedpl::__utils::__create_set_difference_result(__first1 + __n, __first2, __out_last);
     }
 
     // testing  whether the sequences are intersected
@@ -1078,9 +1403,11 @@ __pattern_set_difference(__parallel_tag<_IsVector> __tag, _ExecutionPolicy&& __e
     //{1} < {2}: seq 2 is wholly greater than seq 1, so, parallel copying just first sequence
     if (__left_bound_seq_1 == __last1)
     {
-        auto __out_last = __pattern_walk2_brick(__tag, std::forward<_ExecutionPolicy>(__exec), __first1, __last1,
-                                                __result, __internal::__brick_copy<__parallel_tag<_IsVector>>{});
-        return {__last1, __out_last};
+        const _DifferenceType __n = __min_iterator_distance(__first1, __last1, __result1, __result2);
+        auto __out_last =
+            __internal::__pattern_walk2_brick(__tag, std::forward<_ExecutionPolicy>(__exec), __first1, __first1 + __n,
+                                              __result1, __internal::__brick_copy<__parallel_tag<_IsVector>>{});
+        return __onedpl::__utils::__create_set_difference_result(__first1 + __n, __first2, __out_last);
     }
 
     // testing  whether the sequences are intersected
@@ -1090,30 +1417,31 @@ __pattern_set_difference(__parallel_tag<_IsVector> __tag, _ExecutionPolicy&& __e
     //{2} < {1}: seq 1 is wholly greater than seq 2, so, parallel copying just first sequence
     if (__left_bound_seq_2 == __last2)
     {
+        const _DifferenceType __n = __min_iterator_distance(__first1, __last1, __result1, __result2);
         auto __out_last =
-            __internal::__pattern_walk2_brick(__tag, std::forward<_ExecutionPolicy>(__exec), __first1, __last1,
-                                              __result, __brick_copy<__parallel_tag<_IsVector>>{});
-        return {__last1, __out_last};
+            __internal::__pattern_walk2_brick(__tag, std::forward<_ExecutionPolicy>(__exec), __first1, __first1 + __n,
+                                              __result1, __internal::__brick_copy<__parallel_tag<_IsVector>>{});
+        return __onedpl::__utils::__create_set_difference_result(__first1 + __n, __last2, __out_last);
     }
 
     if (__n1 + __n2 > __set_algo_cut_off)
     {
-        auto __out_last = __parallel_set_op(
-            __tag, std::forward<_ExecutionPolicy>(__exec), __first1, __last1, __first2, __last2, __result,
-            [](_DifferenceType __n, _DifferenceType) { return __n; },
-            [](_RandomAccessIterator1 __first1, _RandomAccessIterator1 __last1, _RandomAccessIterator2 __first2,
-               _RandomAccessIterator2 __last2, _T* __result, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2) {
-                return __onedpl::__utils::__set_difference_construct(__first1, __last1, __first2, __last2, __result,
-                                                                        __BrickCopyConstruct<_IsVector>(), __comp,
-                                                                        __proj1, __proj2);
-            },
-            __comp, __proj1, __proj2);
-        return {__last1, __result + (__out_last - __result)};
+        auto __size_func = [](_DifferenceType __n, _DifferenceType) { return __n; };
+
+        //we know proper offset due to [first2; left_bound_seq_2) < [first1; last1)
+        auto [__it1, __it2, __it_out] = __internal::__parallel_set_op</*_Bounded*/ true>(
+            __tag, std::forward<_ExecutionPolicy>(__exec), __first1, __last1, __left_bound_seq_2, __last2, __result1,
+            __result2, __comp, __proj1, __proj2, __size_func, [](auto&&... __args) {
+                return __onedpl::__utils::__set_difference_construct<__BrickCopyConstruct<_IsVector>>(
+                    std::forward<decltype(__args)>(__args)...);
+            });
+
+        return __onedpl::__utils::__create_set_difference_result(__it1, __it2, __it_out);
     }
 
     // use serial algorithm
-    return std::ranges::set_difference(std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::ranges::begin(__out_r),
-                                       __comp, __proj1, __proj2);
+    return __serial_set_difference(std::forward<_R1>(__r1), std::ranges::subrange(__left_bound_seq_2, __last2),
+                                   std::forward<_OutRange>(__out_r), __comp, __proj1, __proj2);
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -1126,14 +1454,78 @@ using __set_symmetric_difference_return_t =
                                                  std::ranges::borrowed_iterator_t<_R2>,
                                                  std::ranges::borrowed_iterator_t<_OutRange>>;
 
+template <bool _Bounded, typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1,
+          typename _Proj2>
+__set_symmetric_difference_return_t<_R1, _R2, _OutRange>
+__serial_set_symmetric_difference_impl(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1,
+                                       _Proj2 __proj2)
+{
+    auto [__it1, __end1] = __onedpl::__ranges::__bounds(__r1);
+    auto [__it2, __end2] = __onedpl::__ranges::__bounds(__r2);
+    auto [__out_it, __out_end] = __onedpl::__ranges::__bounds(__out_r);
+
+    // 1. Main set_symmetric_difference operation
+    while (__it1 != __end1 && __it2 != __end2)
+    {
+        if (std::invoke(__comp, std::invoke(__proj1, *__it1), std::invoke(__proj2, *__it2)))
+        {
+            if (__is_oob_reached<_Bounded>(__out_it, __out_end))
+                break;
+            *__out_it = *__it1;
+            ++__it1;
+            ++__out_it;
+        }
+        else if (std::invoke(__comp, std::invoke(__proj2, *__it2), std::invoke(__proj1, *__it1)))
+        {
+            if (__is_oob_reached<_Bounded>(__out_it, __out_end))
+                break;
+            *__out_it = *__it2;
+            ++__it2;
+            ++__out_it;
+        }
+        else
+        {
+            ++__it1;
+            ++__it2;
+        }
+    }
+
+    // 2. Copying the residual elements if one of the input sequences is exhausted
+    auto __copy1 = std::ranges::copy_n(__it1, __min_iterator_distance(__it1, __end1, __out_it, __out_end), __out_it);
+    auto __copy2 = std::ranges::copy_n(__it2, __min_iterator_distance(__it2, __end2, __copy1.out, __out_end), __copy1.out);
+
+    return {__copy1.in, __copy2.in, __copy2.out};
+}
+
+// Bounded set symmetric difference: performs set_symmetric_difference with output range capacity checking.
+// Truncates result if output range is too small.
+template <typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1, typename _Proj2>
+__set_symmetric_difference_return_t<_R1, _R2, _OutRange>
+__serial_set_symmetric_difference(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1,
+                                  _Proj2 __proj2)
+{
+    const auto __n1 = __onedpl::__ranges::__size(__r1);
+    const auto __n2 = __onedpl::__ranges::__size(__r2);
+    const auto __n_out = __onedpl::__ranges::__size(__out_r);
+
+    if (__n_out >= __n1 + __n2)
+        return __serial_set_symmetric_difference_impl</*_Bounded*/ false>(
+            std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::forward<_OutRange>(__out_r), __comp, __proj1,
+            __proj2);
+    else
+        return __serial_set_symmetric_difference_impl</*_Bounded*/ true>(
+            std::forward<_R1>(__r1), std::forward<_R2>(__r2), std::forward<_OutRange>(__out_r), __comp, __proj1,
+            __proj2);
+}
+
 template <typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1, typename _Proj2>
 __set_symmetric_difference_return_t<_R1, _R2, _OutRange>
 __brick_set_symmetric_difference(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1,
                                  _Proj2 __proj2,
                                  /*__is_vector=*/std::false_type) noexcept
 {
-    return std::ranges::set_symmetric_difference(std::forward<_R1>(__r1), std::forward<_R2>(__r2),
-                                                 std::ranges::begin(__out_r), __comp, __proj1, __proj2);
+    return __serial_set_symmetric_difference(std::forward<_R1>(__r1), std::forward<_R2>(__r2),
+                                             std::forward<_OutRange>(__out_r), __comp, __proj1, __proj2);
 }
 
 template <typename _R1, typename _R2, typename _OutRange, typename _Comp, typename _Proj1, typename _Proj2>
@@ -1143,15 +1535,15 @@ __brick_set_symmetric_difference(_R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _C
                                  /*__is_vector=*/std::true_type) noexcept
 {
     _PSTL_PRAGMA_MESSAGE("Vectorized algorithm unimplemented, redirected to serial");
-    return std::ranges::set_symmetric_difference(std::forward<_R1>(__r1), std::forward<_R2>(__r2),
-                                                 std::ranges::begin(__out_r), __comp, __proj1, __proj2);
+    return __serial_set_symmetric_difference(std::forward<_R1>(__r1), std::forward<_R2>(__r2),
+                                             std::forward<_OutRange>(__out_r), __comp, __proj1, __proj2);
 }
 
 template <typename _Tag, typename _ExecutionPolicy, typename _R1, typename _R2, typename _OutRange, typename _Comp,
           typename _Proj1, typename _Proj2>
 __set_symmetric_difference_return_t<_R1, _R2, _OutRange>
-__pattern_set_symmetric_difference(_Tag __tag, _ExecutionPolicy&& __exec, _R1&& __r1, _R2&& __r2, _OutRange&& __out_r,
-                                   _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
+__pattern_set_symmetric_difference(_Tag, _ExecutionPolicy&&, _R1&& __r1, _R2&& __r2, _OutRange&& __out_r, _Comp __comp,
+                                   _Proj1 __proj1, _Proj2 __proj2)
 {
     static_assert(__is_serial_tag_v<_Tag>);
 
@@ -1166,35 +1558,21 @@ __set_symmetric_difference_return_t<_R1, _R2, _OutRange>
 __pattern_set_symmetric_difference(__parallel_tag<_IsVector> __tag, _ExecutionPolicy&& __exec, _R1&& __r1, _R2&& __r2,
                                    _OutRange&& __out_r, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2)
 {
-    using _RandomAccessIterator1 = std::ranges::iterator_t<_R1>;
-    using _RandomAccessIterator2 = std::ranges::iterator_t<_R2>;
-    using _Tp = std::ranges::range_value_t<_OutRange>;
-
-    const auto __n1 = std::ranges::size(__r1);
-    const auto __n2 = std::ranges::size(__r2);
+    auto [__first1, __last1, __n1] = __onedpl::__ranges::__bounds_and_size(__r1);
+    auto [__first2, __last2, __n2] = __onedpl::__ranges::__bounds_and_size(__r2);
+    auto [__result1, __result2] = __onedpl::__ranges::__bounds(__out_r);
 
     // use serial algorithm
     if (__n1 + __n2 <= __onedpl::__internal::__set_algo_cut_off)
-        return std::ranges::set_symmetric_difference(std::forward<_R1>(__r1), std::forward<_R2>(__r2),
-                                                     std::ranges::begin(__out_r), __comp, __proj1, __proj2);
+        return __serial_set_symmetric_difference(std::forward<_R1>(__r1), std::forward<_R2>(__r2),
+                                                 std::forward<_OutRange>(__out_r), __comp, __proj1, __proj2);
 
-    auto __first1 = std::ranges::begin(__r1);
-    auto __last1 = __first1 + __n1;
-    auto __first2 = std::ranges::begin(__r2);
-    auto __last2 = __first2 + __n2;
-    auto __result = std::ranges::begin(__out_r);
-
-    auto __out_last = __onedpl::__internal::__parallel_set_union_op(
-        __tag, std::forward<_ExecutionPolicy>(__exec), __first1, __last1, __first2, __last2, __result,
-        [](_RandomAccessIterator1 __first1, _RandomAccessIterator1 __last1, _RandomAccessIterator2 __first2,
-           _RandomAccessIterator2 __last2, _Tp* __result, _Comp __comp, _Proj1 __proj1, _Proj2 __proj2) {
-            return __onedpl::__utils::__set_symmetric_difference_construct(
-                __first1, __last1, __first2, __last2, __result,
-                __onedpl::__internal::__BrickCopyConstruct<_IsVector>(), __comp, __proj1, __proj2);
-        },
-        __comp, __proj1, __proj2);
-
-    return {__last1, __last2, __out_last};
+    return __onedpl::__internal::__parallel_set_union_op</*_Bounded*/ true>(
+        __tag, std::forward<_ExecutionPolicy>(__exec), __first1, __last1, __first2, __last2, __result1, __result2,
+        __comp, __proj1, __proj2, [](auto&&... __args) {
+            return __onedpl::__utils::__set_symmetric_difference_construct<__BrickCopyConstruct<_IsVector>>(
+                std::forward<decltype(__args)>(__args)...);
+        });
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -1229,6 +1607,58 @@ __pattern_mismatch(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPolicy&
                    _Proj1 __proj1, _Proj2 __proj2)
 {
     return std::ranges::mismatch(std::forward<_R1>(__r1), std::forward<_R2>(__r2), __pred, __proj1, __proj2);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+// __pattern_nth_element
+//---------------------------------------------------------------------------------------------------------------------
+
+template <typename _Tag, typename _ExecutionPolicy, typename _R, typename _Comp, typename _Proj>
+std::ranges::borrowed_iterator_t<_R>
+__pattern_nth_element(_Tag __tag, _ExecutionPolicy&& __exec, _R&& __r, std::ranges::iterator_t<_R> __nth, _Comp __comp,
+                      _Proj __proj)
+{
+    static_assert(__is_parallel_tag_v<_Tag> || typename _Tag::__is_vector{});
+
+    auto [__beg, __end] = __onedpl::__ranges::__bounds(__r);
+    __onedpl::__internal::__pattern_nth_element(
+        __tag, std::forward<_ExecutionPolicy>(__exec), __beg, __nth, __end,
+        __onedpl::__internal::__binary_op<_Comp, _Proj, _Proj>{__comp, __proj, __proj});
+
+    return __end;
+}
+
+template <typename _ExecutionPolicy, typename _R, typename _Comp, typename _Proj>
+std::ranges::borrowed_iterator_t<_R>
+__pattern_nth_element(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPolicy&&, _R&& __r,
+                      std::ranges::iterator_t<_R> __nth, _Comp __comp, _Proj __proj)
+{
+    return std::ranges::nth_element(std::forward<_R>(__r), __nth, __comp, __proj);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+// __pattern_is_partitioned
+//---------------------------------------------------------------------------------------------------------------------
+
+template <typename _Tag, typename _ExecutionPolicy, typename _R, typename _Pred, typename _Proj>
+bool
+__pattern_is_partitioned(_Tag __tag, _ExecutionPolicy&& __exec, _R&& __r, _Pred __pred, _Proj __proj)
+{
+    static_assert(__is_parallel_tag_v<_Tag> || typename _Tag::__is_vector{});
+
+    auto [__first, __last] = __onedpl::__ranges::__bounds(__r);
+
+    return __onedpl::__internal::__pattern_is_partitioned(
+        __tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
+        __onedpl::__internal::__unary_op<_Pred, _Proj>{__pred, __proj});
+}
+
+template <typename _ExecutionPolicy, typename _R, typename _Pred, typename _Proj>
+bool
+__pattern_is_partitioned(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPolicy&&, _R&& __r, _Pred __pred,
+                         _Proj __proj)
+{
+    return std::ranges::is_partitioned(std::forward<_R>(__r), __pred, __proj);
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -1306,6 +1736,35 @@ __pattern_reverse_copy(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPol
 }
 
 //---------------------------------------------------------------------------------------------------------------------
+// __pattern_replace_copy_if
+//---------------------------------------------------------------------------------------------------------------------
+
+template <typename _Tag, typename _ExecutionPolicy, typename _InRange, typename _OutRange, typename _Pred, typename _T,
+          typename _Proj>
+void
+__pattern_replace_copy_if(_Tag __tag, _ExecutionPolicy&& __exec, _InRange&& __r, _OutRange&& __out_r, _Pred __pred,
+                          const _T& __new_value, _Proj __proj)
+{
+    static_assert(__is_parallel_tag_v<_Tag> || typename _Tag::__is_vector{});
+    assert(std::ranges::size(__r) <= std::ranges::size(__out_r));
+
+    __onedpl::__internal::__replace_copy_functor<_T, __onedpl::__internal::__unary_op<_Pred, _Proj>>
+        __f{__new_value, {__pred, __proj}};
+
+    __onedpl::__internal::__pattern_walk2(__tag, std::forward<_ExecutionPolicy>(__exec), std::ranges::begin(__r),
+                                             std::ranges::begin(__r) + std::ranges::size(__r),
+                                             std::ranges::begin(__out_r), __f);
+}
+
+template <typename _ExecutionPolicy, typename _InRange, typename _OutRange, typename _Pred, typename _T, typename _Proj>
+void
+__pattern_replace_copy_if(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPolicy&&, _InRange&& __r,
+                          _OutRange&& __out_r, _Pred __pred, const _T& __new_value, _Proj __proj)
+{
+    std::ranges::replace_copy_if(std::forward<_InRange>(__r), std::ranges::begin(__out_r), __pred, __new_value, __proj);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
 // __pattern_move
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -1326,6 +1785,10 @@ __pattern_move(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPolicy&&, _
     std::ranges::move(std::forward<_InRange>(__r), std::ranges::begin(__out_r));
 }
 
+//---------------------------------------------------------------------------------------------------------------------
+// __pattern_swap_ranges
+//---------------------------------------------------------------------------------------------------------------------
+
 template <typename _Tag, typename _ExecutionPolicy, typename _R1, typename _R2>
 void
 __pattern_swap_ranges(_Tag __tag, _ExecutionPolicy&& __exec, _R1&& __r1, _R2&& __r2)
@@ -1344,6 +1807,10 @@ __pattern_swap_ranges(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPoli
 {
     std::ranges::swap_ranges(std::forward<_R1>(__r1), std::forward<_R2>(__r2));
 }
+
+//---------------------------------------------------------------------------------------------------------------------
+// __pattern_unique
+//---------------------------------------------------------------------------------------------------------------------
 
 template <typename _Tag, typename _ExecutionPolicy, typename _R, typename _Comp, typename _Proj>
 std::ranges::borrowed_subrange_t<_R>
@@ -1366,6 +1833,10 @@ __pattern_unique(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPolicy&&,
 {
     return std::ranges::unique(std::forward<_R>(__r), __comp, __proj);
 }
+
+//---------------------------------------------------------------------------------------------------------------------
+// __pattern_unique_copy
+//---------------------------------------------------------------------------------------------------------------------
 
 template <typename _R, typename _OutR>
 using __unique_copy_return_t =
@@ -1420,6 +1891,182 @@ __pattern_unique_copy(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPoli
     }
     return {__it_in, __it_out};
 }
+
+//---------------------------------------------------------------------------------------------------------------------
+// __pattern_partition
+//---------------------------------------------------------------------------------------------------------------------
+
+template <class _Tag, typename _ExecutionPolicy, typename _R, typename _Pred, typename _Proj>
+std::ranges::borrowed_subrange_t<_R>
+__pattern_partition(_Tag __tag, _ExecutionPolicy&& __exec, _R&& __r, _Pred __pred, _Proj __proj)
+{
+    static_assert(__is_parallel_tag_v<_Tag> || typename _Tag::__is_vector{});
+
+    auto [__first, __last] = __onedpl::__ranges::__bounds(__r);
+
+    auto __middle =
+        __onedpl::__internal::__pattern_partition(__tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
+                                                     __onedpl::__internal::__unary_op<_Pred, _Proj>{__pred, __proj});
+
+    return {__middle, __last};
+}
+
+template <typename _ExecutionPolicy, typename _R, typename _Pred, typename _Proj>
+std::ranges::borrowed_subrange_t<_R>
+__pattern_partition(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPolicy&&, _R&& __r, _Pred __pred,
+                    _Proj __proj)
+{
+    return std::ranges::partition(std::forward<_R>(__r), __pred, __proj);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+// __pattern_stable_partition
+//---------------------------------------------------------------------------------------------------------------------
+
+template <class _Tag, typename _ExecutionPolicy, typename _R, typename _Pred, typename _Proj>
+std::ranges::borrowed_subrange_t<_R>
+__pattern_stable_partition(_Tag __tag, _ExecutionPolicy&& __exec, _R&& __r, _Pred __pred, _Proj __proj)
+{
+    static_assert(__is_parallel_tag_v<_Tag> || typename _Tag::__is_vector{});
+
+    auto [__first, __last] = __onedpl::__ranges::__bounds(__r);
+
+    auto __middle = __onedpl::__internal::__pattern_stable_partition(
+        __tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
+        __onedpl::__internal::__unary_op<_Pred, _Proj>{__pred, __proj});
+
+    return {__middle, __last};
+}
+
+template <typename _ExecutionPolicy, typename _R, typename _Pred, typename _Proj>
+std::ranges::borrowed_subrange_t<_R>
+__pattern_stable_partition(__serial_tag</*IsVector*/ std::false_type>, _ExecutionPolicy&&, _R&& __r, _Pred __pred,
+                           _Proj __proj)
+{
+    return std::ranges::stable_partition(std::forward<_R>(__r), __pred, __proj);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+// __pattern_partition_copy
+//---------------------------------------------------------------------------------------------------------------------
+
+template <typename _IsVector, typename _ForwardIterator, typename _FwdSentinel, typename _OutIterator1,
+          typename _OutSentinel1, class _OutIterator2, class _OutSentinel2, typename _Condition>
+std::tuple<_ForwardIterator, _OutIterator1, _OutIterator2>
+__brick_bounded_partition_copy(_ForwardIterator __it_in, _FwdSentinel __end_in, _OutIterator1 __it_out1,
+                               _OutSentinel1 __end_out1, _OutIterator2 __it_out2, _OutSentinel2 __end_out2,
+                               _Condition __cond, _IsVector /*TODO: dispatch*/)
+{
+    std::size_t __i = 0;
+    for (; __it_in != __end_in; ++__it_in, ++__i)
+    {
+        if (__cond(__it_in, __i))
+        {
+            if (__it_out1 == __end_out1)
+                break;
+            *__it_out1 = *__it_in;
+            ++__it_out1;
+        }
+        else
+        {
+            if (__it_out2 == __end_out2)
+                break;
+            *__it_out2 = *__it_in;
+            ++__it_out2;
+        }
+    }
+    return {__it_in, __it_out1, __it_out2};
+}
+
+template <typename _IsVector, typename _ExecutionPolicy, typename _InRange, typename _OutRange1, typename _OutRange2,
+          typename _Pred, typename _Proj>
+std::ranges::partition_copy_result<std::ranges::borrowed_iterator_t<_InRange>,
+                                   std::ranges::borrowed_iterator_t<_OutRange1>,
+                                   std::ranges::borrowed_iterator_t<_OutRange2>>
+__pattern_partition_copy_ranges(__serial_tag<_IsVector>, _ExecutionPolicy&&, _InRange&& __in_r,
+                                _OutRange1&& __out_true_r, _OutRange2&& __out_false_r, _Pred __pred, _Proj __proj)
+{
+    auto [__it_in, __it_out1, __it_out2] = __brick_bounded_partition_copy(
+        std::ranges::begin(__in_r), std::ranges::end(__in_r), std::ranges::begin(__out_true_r),
+        std::ranges::end(__out_true_r), std::ranges::begin(__out_false_r), std::ranges::end(__out_false_r),
+        [=](auto __it, std::size_t /*__i*/) -> bool { return std::invoke(__pred, std::invoke(__proj, *__it)); },
+        _IsVector{});
+    return {__it_in, __it_out1, __it_out2};
+}
+
+template <typename _IsVector, typename _ExecutionPolicy, typename _InRange, typename _OutRange1, typename _OutRange2,
+          typename _Pred, typename _Proj>
+std::ranges::partition_copy_result<std::ranges::borrowed_iterator_t<_InRange>,
+                                   std::ranges::borrowed_iterator_t<_OutRange1>,
+                                   std::ranges::borrowed_iterator_t<_OutRange2>>
+__pattern_partition_copy_ranges(__parallel_tag<_IsVector> __tag, _ExecutionPolicy&& __exec, _InRange&& __in_r,
+                                _OutRange1&& __out_true_r, _OutRange2&& __out_false_r, _Pred __pred, _Proj __proj)
+{
+    using __backend_tag = typename __parallel_tag<_IsVector>::__backend_tag;
+    __internal::__pred_at_index __idx_pred{__internal::__unary_op<_Pred, _Proj>{__pred, __proj}};
+
+    const std::intptr_t __n = std::ranges::size(__in_r);
+    using _OutputPos = std::pair<std::intptr_t, std::intptr_t>;
+    __par_backend::__buffer<bool> __mask_buf(__n);
+    bool* __mask = __mask_buf.get();
+    const std::intptr_t __n_out1 = std::ranges::size(__out_true_r);
+    const std::intptr_t __n_out2 = std::ranges::size(__out_false_r);
+    auto __begin = std::ranges::begin(__in_r);
+    auto __out1_begin = std::ranges::begin(__out_true_r);
+    auto __out2_begin = std::ranges::begin(__out_false_r);
+    auto __stop_in = __begin + __n;
+    auto __stop_out1 = __out1_begin + __n_out1;
+    auto __stop_out2 = __out2_begin + __n_out2;
+
+    __internal::__except_handler([=, &__exec, &__idx_pred, &__stop_in, &__stop_out1, &__stop_out2]() {
+        __par_backend::__parallel_strict_scan(
+            __backend_tag{}, std::forward<_ExecutionPolicy>(__exec), __n,
+            _OutputPos{std::intptr_t(0), std::intptr_t(0)},
+            [=, &__idx_pred](std::intptr_t __i, std::intptr_t __len) { // Reduce
+                return __internal::__brick_compute_mask(__begin + __i, __len, __idx_pred, __mask + __i, _IsVector{});
+            },
+            [](const _OutputPos& __x, const _OutputPos& __y) -> _OutputPos { // Combine
+                return std::make_pair(__x.first + __y.first, __x.second + __y.second);
+            },
+            [=, &__stop_in, &__stop_out1, &__stop_out2](std::intptr_t __i, std::intptr_t __len,
+                                                        _OutputPos __initial) { // Scan
+                // __initial carries the numbers of true/false mask elements produced by preceding chunks,
+                // which are also the starting output positions of this chunk. If any of these is greater
+                // than the corresponding output size, the stop position is located in a preceding chunk.
+                if (__initial.first > __n_out1 || __initial.second > __n_out2)
+                    return;
+                const std::intptr_t __safe_len = std::min(__n_out1 - __initial.first, __n_out2 - __initial.second);
+                if (__safe_len >= __len)
+                {
+                    __internal::__brick_partition_by_mask(
+                        __begin + __i, __begin + (__i + __len), __out1_begin + __initial.first,
+                        __out2_begin + __initial.second, __mask + __i, _IsVector{});
+                }
+                else
+                {
+                    auto [__next_in, __next_out1, __next_out2] = __brick_bounded_partition_copy(
+                        __begin + __i, __begin + (__i + __len), __out1_begin + __initial.first, __out1_begin + __n_out1,
+                        __out2_begin + __initial.second, __out2_begin + __n_out2,
+                        [=](auto /*__it*/, std::intptr_t __j) { return __mask[__i + __j]; }, _IsVector{});
+                    // If the end of the chunk is not reached, then the stop positions are found.
+                    if (__next_in - __begin < __i + __len)
+                    {
+                        __stop_in = __next_in;
+                        __stop_out1 = __next_out1;
+                        __stop_out2 = __next_out2;
+                    }
+                }
+            },
+            [=, &__stop_out1, &__stop_out2](_OutputPos __total) { // Apex
+                if (__total.first < __n_out1) // Output size is bigger than needed
+                    __stop_out1 = __out1_begin + __total.first;
+                if (__total.second < __n_out2)
+                    __stop_out2 = __out2_begin + __total.second;
+            });
+    });
+    return {__stop_in, __stop_out1, __stop_out2};
+}
+
 } // namespace __ranges
 } // namespace __internal
 } // namespace std::__onedpl

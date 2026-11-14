@@ -378,6 +378,7 @@ pstl_headers = \
 	${pstl_srcdir}/parallel_impl.h \
 	${pstl_srcdir}/pstl_config.h \
 	${pstl_srcdir}/ranges_defs.h \
+	${pstl_srcdir}/set_algorithms_utils.h \
 	${pstl_srcdir}/tuple_impl.h \
 	${pstl_srcdir}/unseq_backend_simd.h \
 	${pstl_srcdir}/utils.h \

@@ -22,7 +22,8 @@
 #include <new>
 #include <tuple>
 #include <utility>
-#include <climits>
+#include <limits>
+#include <climits> // for CHAR_BIT
 #include <iterator>
 #include <functional>
 #include <type_traits>
@@ -202,6 +203,16 @@ struct __binary_op
     }
 };
 
+//! Specialization of __reorder_pred over __binary_op should change the order of calls
+template <typename _Pred, typename _Proj1, typename _Proj2>
+class __reorder_pred<__binary_op<_Pred, _Proj1, _Proj2>> : public __binary_op<__reorder_pred<_Pred>, _Proj1, _Proj2>
+{
+  public:
+    using __base = __binary_op<__reorder_pred<_Pred>, _Proj1, _Proj2>;
+    explicit __reorder_pred(__binary_op<_Pred, _Proj1, _Proj2> __op)
+        : __base(__reorder_pred<_Pred>{__op.__f}, __op.__proj1, __op.__proj2) {}
+};
+
 //! "==" comparison.
 /** Not called "equal" to avoid (possibly unfounded) concerns about accidental invocation via
     argument-dependent name lookup by code expecting to find the usual ::std::equal. */
@@ -333,7 +344,7 @@ class __set_value
 };
 
 //TODO: to do the same fix  for output type (by re-using __transform_functor if applicable) for the other functor below:
-// __transform_if_unary_functor, __transform_if_binary_functor, __replace_functor, __replace_copy_functor
+// __transform_if_unary_functor, __transform_if_binary_functor, __replace_functor
 template <typename _F, typename _RevTag = std::false_type>
 class __transform_functor
 {
@@ -443,9 +454,12 @@ class __replace_copy_functor
 
     template <typename _InputType, typename _OutputType>
     void
-    operator()(const _InputType& __x, _OutputType& __y) const
+    operator()(_InputType&& __x, _OutputType&& __y) const
     {
-        __y = _M_pred(__x) ? _M_value : __x;
+        if (_M_pred(__x))
+            std::forward<_OutputType>(__y) = _M_value;
+        else
+            std::forward<_OutputType>(__y) = std::forward<_InputType>(__x);
     }
 };
 
@@ -632,7 +646,7 @@ template <typename _T1, typename _T2>
 constexpr auto
 __dpl_ceiling_div(_T1 __number, _T2 __divisor)
 {
-    return (__number - 1) / __divisor + 1;
+    return (__number + __divisor - 1) / __divisor;
 }
 
 template <typename _T>
@@ -651,6 +665,98 @@ __dpl_signbit(const _T& __x)
     static_assert(std::is_signed_v<_T>, "Only signed types have a signbit.");
     constexpr __unsigned_type __mask = (__unsigned_type{1} << (sizeof(_T) * 8 - 1));
     return (__x & __mask) != 0;
+}
+
+//-----------------------------------------------------------------------
+// Order-preserving bitwise casts to unsigned integrals, used by radix sort
+//-----------------------------------------------------------------------
+
+template <std::size_t __size>
+struct __uint_for_size;
+template <>
+struct __uint_for_size<2>
+{
+    using type = std::uint16_t;
+};
+template <>
+struct __uint_for_size<4>
+{
+    using type = std::uint32_t;
+};
+template <>
+struct __uint_for_size<8>
+{
+    using type = std::uint64_t;
+};
+template <std::size_t __size>
+using __uint_for_size_t = typename __uint_for_size<__size>::type;
+
+// The floating-point types __order_preserving_cast is defined for: the ones with an unsigned integer of the same
+// size to map onto. A wider type, e.g. a 128-bit long double, is not supported.
+template <typename _T>
+inline constexpr bool __is_radix_sort_float_v =
+#if _ONEDPL_BACKEND_SYCL
+    std::is_same_v<_T, sycl::half> ||
+#    if defined(SYCL_EXT_ONEAPI_BFLOAT16)
+    std::is_same_v<_T, sycl::ext::oneapi::bfloat16> ||
+#    endif // defined(SYCL_EXT_ONEAPI_BFLOAT16)
+#endif     // _ONEDPL_BACKEND_SYCL
+    (std::is_floating_point_v<_T> && (sizeof(_T) == sizeof(std::uint32_t) || sizeof(_T) == sizeof(std::uint64_t)));
+
+// Do not use bool directly - other unsupported types may be implicitly converted to bool
+template <bool __is_ascending, typename _BoolT, std::enable_if_t<std::is_same_v<_BoolT, bool>, int> = 0>
+bool
+__order_preserving_cast(_BoolT __val)
+{
+    if constexpr (__is_ascending)
+        return __val;
+    else
+        return !__val;
+}
+
+template <bool __is_ascending, typename _UInt,
+          std::enable_if_t<std::is_unsigned_v<_UInt> && !std::is_same_v<_UInt, bool>, int> = 0>
+_UInt
+__order_preserving_cast(_UInt __val)
+{
+    if constexpr (__is_ascending)
+        return __val;
+    else
+        return ~__val; //bitwise inversion
+}
+
+template <bool __is_ascending, typename _Int,
+          std::enable_if_t<std::is_integral_v<_Int> && std::is_signed_v<_Int>, int> = 0>
+std::make_unsigned_t<_Int>
+__order_preserving_cast(_Int __val)
+{
+    using _UInt = std::make_unsigned_t<_Int>;
+    // mask: 100..0 for ascending, 011..1 for descending
+    constexpr _UInt __mask =
+        (__is_ascending) ? _UInt(1) << std::numeric_limits<_Int>::digits : std::numeric_limits<_UInt>::max() >> 1;
+    return __val ^ __mask;
+}
+
+template <bool __is_ascending, typename _Float, std::enable_if_t<__is_radix_sort_float_v<_Float>, int> = 0>
+__uint_for_size_t<sizeof(_Float)>
+__order_preserving_cast(_Float __val)
+{
+    using _UInt = __uint_for_size_t<sizeof(_Float)>;
+    constexpr int __bits = std::numeric_limits<_UInt>::digits;
+    constexpr _UInt __sign_mask = _UInt(1) << (__bits - 1);
+    constexpr _UInt __magnitude_mask = _UInt(__sign_mask - 1);
+
+    // Map +0/-0 to the uppermost bit to place zero at the negative/positive boundary in its unsigned representation.
+    if (__val == _Float{0})
+        return __sign_mask;
+
+    _UInt __uint_val = __dpl_bit_cast<_UInt>(__val);
+    _UInt __mask;
+    if constexpr (__is_ascending)
+        __mask = ((__uint_val & __sign_mask) == 0) ? __sign_mask : std::numeric_limits<_UInt>::max();
+    else
+        __mask = ((__uint_val & __sign_mask) == 0) ? __magnitude_mask : _UInt(0);
+    return __uint_val ^ __mask;
 }
 
 template <typename _Size, typename _Comparator>
@@ -1038,6 +1144,78 @@ struct __scoped_destroyer
     }
 };
 
+// Optional-like wrapper around __lazy_ctor_storage which manages the construction state of the storage and provides
+// automatic destruction of the contained value when the wrapper goes out of scope.
+template <typename _T>
+struct __opt_lazy_ctor_storage
+{
+  public:
+    __opt_lazy_ctor_storage() = default;
+    // Delete copy and move operations to prevent accidental copying or moving, which would
+    // duplicate the __constructed flag and may lead to double destruction because copying of the underlying union
+    // is a bitwise copy and does not call copy constructors of the members.
+    __opt_lazy_ctor_storage(const __opt_lazy_ctor_storage&) = delete;
+    __opt_lazy_ctor_storage&
+    operator=(const __opt_lazy_ctor_storage&) = delete;
+    __opt_lazy_ctor_storage(__opt_lazy_ctor_storage&&) = delete;
+    __opt_lazy_ctor_storage&
+    operator=(__opt_lazy_ctor_storage&&) = delete;
+
+    ~__opt_lazy_ctor_storage()
+    {
+        if (__constructed)
+        {
+            __constructed = false;
+            __storage.__destroy();
+        }
+    }
+
+    bool
+    __has_value() const
+    {
+        return __constructed;
+    }
+
+    // assigns to the storage, constructing if not yet constructed
+    template <typename _TArg>
+    void
+    __assign(_TArg&& __new_value)
+    {
+        if (__constructed)
+            __storage.__v = std::forward<_TArg>(__new_value);
+        else
+            __setup(std::forward<_TArg>(__new_value));
+    }
+
+    // explicitly construct without checks
+    template <typename _TArg>
+    void
+    __setup(_TArg&& __arg)
+    {
+        __storage.__setup(std::forward<_TArg>(__arg));
+        __constructed = true;
+    }
+
+    const _T&
+    __get_cref() const
+    {
+        return __storage.__v;
+    }
+
+  private:
+    __onedpl::__internal::__lazy_ctor_storage<_T> __storage;
+    bool __constructed = false;
+};
+
+struct __ignore_call_op
+{
+    template <typename... _Params>
+    void
+    operator()(_Params&&...) const
+    {
+    }
+};
+
 // To implement __min_nested_type_size, a general utility with an internal tuple
 // specialization, we need to forward declare our internal tuple first as tuple_impl.h
 // already includes this header.
@@ -1094,7 +1272,7 @@ __get_last_arg(_T, _Rest... __args)
 
 #if _ONEDPL_CPP20_RANGES_PRESENT
 template <typename _T, typename _Proj>
-struct __count_fn_pred
+struct __ranges_equal_value
 {
     _T __value;
     _Proj __proj;

@@ -58,9 +58,9 @@ namespace __internal
 struct __uninitialized_default_construct_fn
 {
     template <typename _ExecutionPolicy, __nothrow_random_access_range _R>
-        requires std::default_initializable<std::ranges::range_value_t<_R>> &&
-                 __onedpl::is_execution_policy_v<std::remove_cvref_t<_ExecutionPolicy>> &&
-                 std::ranges::sized_range<_R>
+        requires __onedpl::is_execution_policy_v<std::remove_cvref_t<_ExecutionPolicy>> &&
+                 std::ranges::sized_range<_R> &&
+                 std::default_initializable<std::ranges::range_value_t<_R>>
 
     std::ranges::borrowed_iterator_t<_R>
     operator()(_ExecutionPolicy&& __exec, _R&& __r) const
@@ -80,9 +80,9 @@ namespace __internal
 struct __uninitialized_value_construct_fn
 {
     template <typename _ExecutionPolicy, __nothrow_random_access_range _R>
-        requires std::default_initializable<std::ranges::range_value_t<_R>> &&
-                 __onedpl::is_execution_policy_v<std::remove_cvref_t<_ExecutionPolicy>> &&
-                 std::ranges::sized_range<_R>
+        requires __onedpl::is_execution_policy_v<std::remove_cvref_t<_ExecutionPolicy>> &&
+                 std::ranges::sized_range<_R> &&
+                 std::default_initializable<std::ranges::range_value_t<_R>>
 
     std::ranges::borrowed_iterator_t<_R>
     operator()(_ExecutionPolicy&& __exec, _R&& __r) const
@@ -103,10 +103,10 @@ struct __uninitialized_copy_fn
 {
     template <typename _ExecutionPolicy, std::ranges::random_access_range _InRange,
               __nothrow_random_access_range _OutRange>
-        requires std::constructible_from<std::ranges::range_value_t<_OutRange>,
-                                         std::ranges::range_reference_t<_InRange>> &&
-                 __onedpl::is_execution_policy_v<std::remove_cvref_t<_ExecutionPolicy>> &&
-                 std::ranges::sized_range<_InRange> && std::ranges::sized_range<_OutRange>
+        requires __onedpl::is_execution_policy_v<std::remove_cvref_t<_ExecutionPolicy>> &&
+                 std::ranges::sized_range<_InRange> && std::ranges::sized_range<_OutRange> &&
+                 std::constructible_from<std::ranges::range_value_t<_OutRange>,
+                                         std::ranges::range_reference_t<_InRange>>
 
     std::ranges::uninitialized_copy_result<std::ranges::borrowed_iterator_t<_InRange>,
                                            std::ranges::borrowed_iterator_t<_OutRange>>
@@ -129,10 +129,10 @@ struct __uninitialized_move_fn
 {
     template <typename _ExecutionPolicy, std::ranges::random_access_range _InRange,
               __nothrow_random_access_range _OutRange>
-        requires std::constructible_from<std::ranges::range_value_t<_OutRange>,
-                                         std::ranges::range_rvalue_reference_t<_InRange>> &&
-                 __onedpl::is_execution_policy_v<std::remove_cvref_t<_ExecutionPolicy>> &&
-                 std::ranges::sized_range<_InRange> && std::ranges::sized_range<_OutRange>
+        requires __onedpl::is_execution_policy_v<std::remove_cvref_t<_ExecutionPolicy>> &&
+                 std::ranges::sized_range<_InRange> && std::ranges::sized_range<_OutRange> &&
+                 std::constructible_from<std::ranges::range_value_t<_OutRange>,
+                                         std::ranges::range_rvalue_reference_t<_InRange>>
 
     std::ranges::uninitialized_move_result<std::ranges::borrowed_iterator_t<_InRange>,
                                            std::ranges::borrowed_iterator_t<_OutRange>>
@@ -154,9 +154,9 @@ namespace __internal
 struct __uninitialized_fill_fn
 {
     template <typename _ExecutionPolicy, __nothrow_random_access_range _R, typename _T = std::ranges::range_value_t<_R>>
-        requires std::constructible_from<std::ranges::range_value_t<_R>, const _T&> &&
-                 __onedpl::is_execution_policy_v<std::remove_cvref_t<_ExecutionPolicy>> &&
-                 std::ranges::sized_range<_R>
+        requires __onedpl::is_execution_policy_v<std::remove_cvref_t<_ExecutionPolicy>> &&
+                 std::ranges::sized_range<_R> &&
+                 std::constructible_from<std::ranges::range_value_t<_R>, const _T&>
 
     std::ranges::borrowed_iterator_t<_R>
     operator()(_ExecutionPolicy&& __exec, _R&& __r, const _T& __value) const
@@ -176,9 +176,9 @@ namespace __internal
 struct __destroy_fn
 {
     template <typename _ExecutionPolicy, __nothrow_random_access_range _R>
-        requires std::destructible<std::ranges::range_value_t<_R>> &&
-                 __onedpl::is_execution_policy_v<std::remove_cvref_t<_ExecutionPolicy>> &&
-                 std::ranges::sized_range<_R>
+        requires __onedpl::is_execution_policy_v<std::remove_cvref_t<_ExecutionPolicy>> &&
+                 std::ranges::sized_range<_R> &&
+                 std::destructible<std::ranges::range_value_t<_R>>
 
     std::ranges::borrowed_iterator_t<_R>
     operator()(_ExecutionPolicy&& __exec, _R&& __r) const

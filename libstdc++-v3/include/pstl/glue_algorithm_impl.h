@@ -18,6 +18,7 @@
 
 #include <functional>
 #include <algorithm> // std::sort, std::stable_sort
+#include <limits>
 
 #include "execution_defs.h"
 
@@ -76,8 +77,8 @@ for_each(_ExecutionPolicy&& __exec, _ForwardIterator __first, _ForwardIterator _
 {
     const auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first);
 
-    __onedpl::__internal::__pattern_walk1(__dispatch_tag, ::std::forward<_ExecutionPolicy>(__exec), __first, __last,
-                                             __f);
+    __onedpl::__internal::__pattern_for_each(__dispatch_tag, std::forward<_ExecutionPolicy>(__exec), __first, __last,
+                                                __f);
 }
 
 template <class _ExecutionPolicy, class _ForwardIterator, class _Size, class _Function>
@@ -86,8 +87,8 @@ for_each_n(_ExecutionPolicy&& __exec, _ForwardIterator __first, _Size __n, _Func
 {
     const auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first);
 
-    return __onedpl::__internal::__pattern_walk1_n(__dispatch_tag, ::std::forward<_ExecutionPolicy>(__exec), __first,
-                                                      __n, __f);
+    return __onedpl::__internal::__pattern_for_each_n(__dispatch_tag, std::forward<_ExecutionPolicy>(__exec),
+                                                         __first, __n, __f);
 }
 
 // [alg.find]
@@ -143,7 +144,7 @@ find_end(_ExecutionPolicy&& __exec, _ForwardIterator1 __first, _ForwardIterator1
                                  __onedpl::__internal::__pstl_equal());
 }
 
-// [alg.find_first_of]
+// [alg.find.first.of]
 template <class _ExecutionPolicy, class _ForwardIterator1, class _ForwardIterator2, class _BinaryPredicate>
 __onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIterator1>
 find_first_of(_ExecutionPolicy&& __exec, _ForwardIterator1 __first, _ForwardIterator1 __last,
@@ -597,8 +598,9 @@ rotate_copy(_ExecutionPolicy&& __exec, _ForwardIterator1 __first, _ForwardIterat
 {
     const auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first, __result);
 
-    return __onedpl::__internal::__pattern_rotate_copy(__dispatch_tag, ::std::forward<_ExecutionPolicy>(__exec),
-                                                          __first, __middle, __last, __result);
+    return __onedpl::__internal::__pattern_rotate_copy(__dispatch_tag, std::forward<_ExecutionPolicy>(__exec),
+                                                          __first, __middle, __last, __result,
+                                                          std::numeric_limits<std::size_t>::max());
 }
 
 // [alg.partitions]
