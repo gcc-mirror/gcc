@@ -910,9 +910,8 @@ fold_using_range::range_of_range_op (vrange &r,
 // If a range cannot be calculated, set it to VARYING and return true.
 
 bool
-fold_using_range::range_of_address (prange &r, gimple *stmt, fur_source &src)
+fold_using_range::range_of_address (prange &r, gassign *stmt, fur_source &src)
 {
-  gcc_checking_assert (gimple_code (stmt) == GIMPLE_ASSIGN);
   gcc_checking_assert (gimple_assign_rhs_code (stmt) == ADDR_EXPR);
 
   tree expr = gimple_assign_rhs1 (stmt);
@@ -1367,10 +1366,9 @@ ctor_ref_range::accumulate_range_from_missing_constructor_elt ()
 // false and leave R untouched.
 
 bool
-fold_using_range::range_from_readonly_var (vrange &r, gimple *stmt,
+fold_using_range::range_from_readonly_var (vrange &r, gassign *stmt,
 					   fur_source &src)
 {
-  gcc_checking_assert (gimple_code (stmt) == GIMPLE_ASSIGN);
   tree type = TREE_TYPE (gimple_assign_lhs (stmt));
   if (!irange::supports_p (type)
       && !prange::supports_p (type)

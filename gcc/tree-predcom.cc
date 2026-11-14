@@ -507,14 +507,14 @@ private:
   void execute_pred_commoning_chain (chain_p chain, bitmap tmp_vars);
 
   /* Returns the modify statement that uses NAME.  */
-  gimple *find_use_stmt (tree *name);
+  gassign *find_use_stmt (tree *name);
 
   /* If the operation used in STMT is associative and commutative, go
      through the tree of the same operations and returns its root.  */
-  gimple *find_associative_operation_root (gimple *stmt, unsigned *distance);
+  gassign *find_associative_operation_root (gassign *stmt, unsigned *distance);
 
   /* Returns the common statement in that NAME1 and NAME2 have a use.  */
-  gimple *find_common_use_stmt (tree *name1, tree *name2);
+  gassign *find_common_use_stmt (tree *name1, tree *name2);
 
   /* Checks whether R1 and R2 are combined together using CODE, with the
      result in RSLT_TYPE, in order R1 CODE R2 if SWAP is false and in order
@@ -2644,16 +2644,15 @@ chain_can_be_combined_p (chain_p chain)
    statements, NAME is replaced with the actual name used in the returned
    statement.  */
 
-gimple *
+gassign *
 pcom_worker::find_use_stmt (tree *name)
 {
-  gimple *stmt;
   tree rhs, lhs;
 
   /* Skip over assignments.  */
   while (1)
     {
-      stmt = safe_dyn_cast<gassign *> (single_nonlooparound_use (*name));
+      auto stmt = safe_dyn_cast<gassign *> (single_nonlooparound_use (*name));
       if (!stmt)
 	return NULL;
 
@@ -2694,11 +2693,10 @@ may_reassociate_p (tree type, enum tree_code code)
    tree of the same operations and returns its root.  Distance to the root
    is stored in DISTANCE.  */
 
-gimple *
-pcom_worker::find_associative_operation_root (gimple *stmt, unsigned *distance)
+gassign *
+pcom_worker::find_associative_operation_root (gassign *stmt, unsigned *distance)
 {
   tree lhs;
-  gimple *next;
   enum tree_code code = gimple_assign_rhs_code (stmt);
   tree type = TREE_TYPE (gimple_assign_lhs (stmt));
   unsigned dist = 0;
@@ -2711,7 +2709,7 @@ pcom_worker::find_associative_operation_root (gimple *stmt, unsigned *distance)
       lhs = gimple_assign_lhs (stmt);
       gcc_assert (TREE_CODE (lhs) == SSA_NAME);
 
-      next = find_use_stmt (&lhs);
+      gassign *next = find_use_stmt (&lhs);
       if (!next
 	  || gimple_assign_rhs_code (next) != code)
 	break;
@@ -2731,10 +2729,10 @@ pcom_worker::find_associative_operation_root (gimple *stmt, unsigned *distance)
    tree formed by this operation instead of the statement that uses NAME1 or
    NAME2.  */
 
-gimple *
+gassign *
 pcom_worker::find_common_use_stmt (tree *name1, tree *name2)
 {
-  gimple *stmt1, *stmt2;
+  gassign *stmt1, *stmt2;
 
   stmt1 = find_use_stmt (name1);
   if (!stmt1)
@@ -2769,13 +2767,12 @@ pcom_worker::combinable_refs_p (dref r1, dref r2,
   bool aswap;
   tree atype;
   tree name1, name2;
-  gimple *stmt;
 
   name1 = name_for_ref (r1);
   name2 = name_for_ref (r2);
   gcc_assert (name1 != NULL_TREE && name2 != NULL_TREE);
 
-  stmt = find_common_use_stmt (&name1, &name2);
+  gassign *stmt = find_common_use_stmt (&name1, &name2);
 
   if (!stmt
       /* A simple post-dominance check - make sure the combination
@@ -2806,12 +2803,10 @@ pcom_worker::combinable_refs_p (dref r1, dref r2,
    an assignment of the remaining operand.  */
 
 static void
-remove_name_from_operation (gimple *stmt, tree op)
+remove_name_from_operation (gassign *stmt, tree op)
 {
   tree other_op;
   gimple_stmt_iterator si;
-
-  gcc_assert (is_gimple_assign (stmt));
 
   if (gimple_assign_rhs1 (stmt) == op)
     other_op = gimple_assign_rhs2 (stmt);
@@ -2833,7 +2828,8 @@ remove_name_from_operation (gimple *stmt, tree op)
 gimple *
 pcom_worker::reassociate_to_the_same_stmt (tree name1, tree name2)
 {
-  gimple *stmt1, *stmt2, *root1, *root2, *s1, *s2;
+  gimple *root1, *root2;
+  gassign *s1, *s2, *stmt1, *stmt2;
   gassign *new_stmt, *tmp_stmt;
   tree new_name, tmp_name, var, r1, r2;
   unsigned dist1, dist2;
@@ -2901,8 +2897,8 @@ pcom_worker::reassociate_to_the_same_stmt (tree name1, tree name2)
 
   bsi = gsi_for_stmt (s1);
   gimple_assign_set_rhs_with_ops (&bsi, code, new_name, tmp_name);
-  s1 = gsi_stmt (bsi);
-  update_stmt (s1);
+  gimple *g1 = gsi_stmt (bsi);
+  update_stmt (g1);
 
   gsi_insert_before (&bsi, new_stmt, GSI_SAME_STMT);
   gsi_insert_before (&bsi, tmp_stmt, GSI_SAME_STMT);

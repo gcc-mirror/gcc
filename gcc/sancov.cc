@@ -111,16 +111,18 @@ instrument_comparison (gimple_stmt_iterator *gsi, tree lhs, tree rhs)
 	    lhs = fold_convert (to_type, lhs);
 	  else
 	    {
-	      gimple_seq_add_stmt (&seq, build_type_cast (to_type, lhs));
-	      lhs = gimple_assign_lhs (gimple_seq_last_stmt (seq));
+	      gassign *cast = build_type_cast (to_type, lhs);
+	      gimple_seq_add_stmt (&seq, cast);
+	      lhs = gimple_assign_lhs (cast);
 	    }
 
 	  if (TREE_CODE (rhs) == INTEGER_CST)
 	    rhs = fold_convert (to_type, rhs);
 	  else
 	    {
-	      gimple_seq_add_stmt (&seq, build_type_cast (to_type, rhs));
-	      rhs = gimple_assign_lhs (gimple_seq_last_stmt (seq));
+	      gassign *cast = build_type_cast (to_type, rhs);
+	      gimple_seq_add_stmt (&seq, cast);
+	      rhs = gimple_assign_lhs (cast);
 	    }
 	}
 
@@ -219,8 +221,9 @@ instrument_switch (gimple_stmt_iterator *gsi, gimple *stmt, function *fun)
 	index = fold_convert (uint64_type_node, index);
       else
 	{
-	  gimple_seq_add_stmt (&seq, build_type_cast (uint64_type_node, index));
-	  index = gimple_assign_lhs (gimple_seq_last_stmt (seq));
+	  gassign *cast = build_type_cast (uint64_type_node, index);
+	  gimple_seq_add_stmt (&seq, cast);
+	  index = gimple_assign_lhs (cast);
 	}
     }
 

@@ -498,10 +498,8 @@ lower_emutls_1 (tree *ptr, int *walk_subtrees, void *cb_data)
 	     new assignment statement, and substitute yet another SSA_NAME.  */
 	  if (wi->changed)
 	    {
-	      gimple *x;
-
 	      addr = create_tmp_var (TREE_TYPE (t));
-	      x = gimple_build_assign (addr, t);
+	      gassign *x = gimple_build_assign (addr, t);
 	      gimple_set_location (x, d->loc);
 
 	      addr = make_ssa_name (addr, x);

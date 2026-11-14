@@ -1052,7 +1052,7 @@ static gimple *
 rewrite_bittest (gimple_stmt_iterator *bsi)
 {
   gassign *stmt;
-  gimple *stmt1;
+  gassign *stmt1;
   gassign *stmt2;
   gimple *use_stmt;
   gcond *cond_stmt;

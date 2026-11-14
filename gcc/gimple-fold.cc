@@ -1301,7 +1301,7 @@ gimple_fold_builtin_memory_op (gimple_stmt_iterator *gsi,
 	if (warning != OPT_Wrestrict)
 	  return false;
 
-      gimple *new_stmt;
+      gassign *new_stmt;
       if (is_gimple_reg_type (TREE_TYPE (srcvar)))
 	{
 	  tree tem = fold_const_aggregate_ref (srcvar);
@@ -5926,8 +5926,8 @@ fold_builtin_atomic_compare_exchange (gimple_stmt_iterator *gsi)
   tree expected = TREE_OPERAND (gimple_call_arg (stmt, 1), 0);
   bool throws = false;
   edge e = NULL;
-  gimple *g = gimple_build_assign (make_ssa_name (TREE_TYPE (expected)),
-				   expected);
+  gassign *g = gimple_build_assign (make_ssa_name (TREE_TYPE (expected)),
+				    expected);
   gsi_insert_before (gsi, g, GSI_SAME_STMT);
   gimple_stmt_iterator gsiret = gsi_for_stmt (g);
   if (!useless_type_conversion_p (itype, TREE_TYPE (expected)))
@@ -5939,26 +5939,27 @@ fold_builtin_atomic_compare_exchange (gimple_stmt_iterator *gsi)
     }
   int flag = (integer_onep (gimple_call_arg (stmt, 3)) ? 256 : 0)
 	     + int_size_in_bytes (itype);
-  g = gimple_build_call_internal (IFN_ATOMIC_COMPARE_EXCHANGE, 6,
-				  gimple_call_arg (stmt, 0),
-				  gimple_assign_lhs (g),
-				  gimple_call_arg (stmt, 2),
-				  build_int_cst (integer_type_node, flag),
-				  gimple_call_arg (stmt, 4),
-				  gimple_call_arg (stmt, 5));
+  gcall *c = gimple_build_call_internal (IFN_ATOMIC_COMPARE_EXCHANGE, 6,
+					 gimple_call_arg (stmt, 0),
+					 gimple_assign_lhs (g),
+					 gimple_call_arg (stmt, 2),
+					 build_int_cst (integer_type_node,
+							flag),
+					 gimple_call_arg (stmt, 4),
+					 gimple_call_arg (stmt, 5));
   tree lhs = make_ssa_name (ctype);
-  gimple_call_set_lhs (g, lhs);
-  gimple_move_vops (g, stmt);
+  gimple_call_set_lhs (c, lhs);
+  gimple_move_vops (c, stmt);
   tree oldlhs = gimple_call_lhs (stmt);
   if (stmt_can_throw_internal (cfun, stmt))
     {
       throws = true;
       e = find_fallthru_edge (gsi_bb (*gsi)->succs);
     }
-  gimple_call_set_nothrow (as_a <gcall *> (g),
+  gimple_call_set_nothrow (c,
 			   gimple_call_nothrow_p (as_a <gcall *> (stmt)));
   gimple_call_set_lhs (stmt, NULL_TREE);
-  gsi_replace (gsi, g, true);
+  gsi_replace (gsi, c, true);
   if (oldlhs)
     {
       g = gimple_build_assign (make_ssa_name (itype), IMAGPART_EXPR,
