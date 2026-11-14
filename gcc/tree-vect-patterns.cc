@@ -483,7 +483,7 @@ vect_look_through_possible_promotion (vec_info *vinfo, tree op,
 	break;
 
       /* Continue with the input to the cast.  */
-      op = gimple_assign_rhs1 (def_stmt);
+      op = gimple_assign_rhs1 (assign);
       op_type = TREE_TYPE (op);
     }
   return res;
