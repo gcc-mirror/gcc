@@ -2452,7 +2452,7 @@ emit_block_move_via_loop (rtx x, rtx y, rtx size,
 
   iter_mode = GET_MODE (size);
   if (iter_mode == VOIDmode)
-    iter_mode = word_mode;
+    iter_mode = TYPE_MODE (sizetype);
 
   top_label = gen_label_rtx ();
   cmp_label = gen_label_rtx ();
@@ -2706,7 +2706,7 @@ emit_block_cmp_via_loop (rtx x, rtx y, rtx len, tree len_type, rtx target,
 
   iter_mode = GET_MODE (len);
   if (iter_mode == VOIDmode)
-    iter_mode = word_mode;
+    iter_mode = TYPE_MODE (sizetype);
 
   rtx iter_init = const0_rtx;
   rtx_code iter_cond = LTU;
