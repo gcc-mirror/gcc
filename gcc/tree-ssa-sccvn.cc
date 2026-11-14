@@ -452,7 +452,7 @@ static hash_table<vn_ssa_aux_hasher> *vn_ssa_aux_hash;
 typedef hash_table<vn_ssa_aux_hasher>::iterator vn_ssa_aux_iterator_type;
 static struct obstack vn_ssa_aux_obstack;
 
-static vn_nary_op_t vn_nary_op_insert_stmt (gimple *, tree);
+static vn_nary_op_t vn_nary_op_insert_stmt (gassign *, tree);
 static vn_nary_op_t vn_nary_op_insert_into (vn_nary_op_t,
 					    vn_nary_op_table_type *);
 static void init_vn_nary_op_from_pieces (vn_nary_op_t, unsigned int,
@@ -2711,7 +2711,7 @@ vn_nary_build_or_lookup_1 (gimple_match_op *res_op, bool insert,
 	     on the current, possibly optimistic, value numbers of the
 	     operands, so unlike the inserted_exprs entry it has to be
 	     unwound on iteration like any other entry.  */
-	  vn_nary_op_insert_stmt (new_stmt, result);
+	  vn_nary_op_insert_stmt (as_a<gassign *> (new_stmt), result);
 	}
       if (dump_file && (dump_flags & TDF_DETAILS))
 	{
@@ -5108,12 +5108,12 @@ vn_nary_op_get_predicated_value (vn_nary_op_t vno, edge e)
    RESULT.  */
 
 static vn_nary_op_t
-vn_nary_op_insert_stmt (gimple *stmt, tree result)
+vn_nary_op_insert_stmt (gassign *stmt, tree result)
 {
   vn_nary_op_t vno1
     = alloc_vn_nary_op (vn_nary_length_from_stmt (stmt),
 			result, VN_INFO (result)->value_id);
-  init_vn_nary_op_from_stmt (vno1, as_a <gassign *> (stmt));
+  init_vn_nary_op_from_stmt (vno1, stmt);
   return vn_nary_op_insert_into (vno1, valid_info->nary);
 }
 

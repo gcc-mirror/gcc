@@ -6047,7 +6047,7 @@ negate_value (tree tonegate, gimple_stmt_iterator *gsip)
    exposes the adds to reassociation.  */
 
 static bool
-should_break_up_subtract (gimple *stmt)
+should_break_up_subtract (gassign *stmt)
 {
   tree lhs = gimple_assign_lhs (stmt);
   tree binlhs = gimple_assign_rhs1 (stmt);
@@ -6077,7 +6077,7 @@ should_break_up_subtract (gimple *stmt)
 /* Transform STMT from A - B into A + -B.  */
 
 static void
-break_up_subtract (gimple *stmt, gimple_stmt_iterator *gsip)
+break_up_subtract (gassign *stmt, gimple_stmt_iterator *gsip)
 {
   tree rhs1 = gimple_assign_rhs1 (stmt);
   tree rhs2 = gimple_assign_rhs2 (stmt);

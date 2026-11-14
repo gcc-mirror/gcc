@@ -1815,7 +1815,7 @@ public:
   unsigned HOST_WIDE_INT bitregion_start;
   /* This is one past the last bit of the bit region.  */
   unsigned HOST_WIDE_INT bitregion_end;
-  gimple *stmt;
+  gassign *stmt;
   unsigned int order;
   /* INTEGER_CST for constant store, STRING_CST for string store,
      MEM_REF for memory copy, BIT_*_EXPR for logical bitwise operation,
@@ -4526,7 +4526,7 @@ imm_store_chain_info::output_merged_store (merged_store_group *group)
 	{
 	  /* If there is just a single non-clobber constituent store
 	     which covers the whole area, just reuse the lhs and rhs.  */
-	  gimple *orig_stmt = NULL;
+	  gassign *orig_stmt = NULL;
 	  store_immediate_info *store;
 	  unsigned int j;
 	  FOR_EACH_VEC_ELT (split_store->orig_stores, j, store)
