@@ -58,6 +58,9 @@
 #    define _ONEDPL_HETERO_BACKEND 1
 #endif
 
+#else
+#    undef _ONEDPL_HETERO_BACKEND
+#    define _ONEDPL_HETERO_BACKEND 0
 #endif
 
 // -- Configure host backends and common parts --
