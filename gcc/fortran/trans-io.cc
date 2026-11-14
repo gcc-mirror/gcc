@@ -136,6 +136,8 @@ enum iocall
   IOCALL_X_COMPLEX128_WRITE,
   IOCALL_X_ARRAY,
   IOCALL_X_ARRAY_WRITE,
+  IOCALL_X_ARRAY_SPAN,
+  IOCALL_X_ARRAY_SPAN_WRITE,
   IOCALL_X_DERIVED,
   IOCALL_OPEN,
   IOCALL_CLOSE,
@@ -164,6 +166,10 @@ static enum { READ, WRITE, IOLENGTH } last_dt;
    data transfer calls belonging to the same read/write/iolength.  */
 static GTY(()) tree dt_parm;
 static stmtblock_t *dt_post_end_block;
+
+/* Whether the data transfer statement being translated has
+   ASYNCHRONOUS='YES'.  Set by build_dt.  */
+static bool dt_async;
 
 static void
 gfc_build_st_parameter (enum ioparam_type ptype, tree *types)
@@ -413,6 +419,17 @@ gfc_build_io_library_fndecls (void)
 
   iocall[IOCALL_X_ARRAY_WRITE] = gfc_build_library_function_decl_with_spec (
 	get_identifier (PREFIX("transfer_array_write")), ". w r . . ",
+	void_type_node, 4, dt_parm_type, pvoid_type_node,
+	integer_type_node, gfc_charlen_type_node);
+
+  iocall[IOCALL_X_ARRAY_SPAN] = gfc_build_library_function_decl_with_spec (
+	get_identifier (PREFIX("transfer_array_span")), ". w w . . ",
+	void_type_node, 4, dt_parm_type, pvoid_type_node,
+	integer_type_node, gfc_charlen_type_node);
+
+  iocall[IOCALL_X_ARRAY_SPAN_WRITE]
+    = gfc_build_library_function_decl_with_spec (
+	get_identifier (PREFIX("transfer_array_span_write")), ". w r . . ",
 	void_type_node, 4, dt_parm_type, pvoid_type_node,
 	integer_type_node, gfc_charlen_type_node);
 
@@ -1883,6 +1900,7 @@ build_dt (tree function, gfc_code * code)
 
   set_error_locus (&block, var, &code->loc);
 
+  dt_async = false;
   if (last_dt == IOLENGTH)
     {
       gfc_inquire *inq;
@@ -1945,8 +1963,15 @@ build_dt (tree function, gfc_code * code)
 	mask |= set_parameter_value (&block, var, IOPARM_dt_pos, dt->pos);
 
       if (dt->asynchronous)
-	mask |= set_string (&block, &post_block, var,
-			    IOPARM_dt_asynchronous, dt->asynchronous);
+	{
+	  mask |= set_string (&block, &post_block, var,
+			      IOPARM_dt_asynchronous, dt->asynchronous);
+	  /* Resolution allows only constant "YES" or "NO".  */
+	  dt_async = (dt->asynchronous->expr_type == EXPR_CONSTANT
+		      && gfc_wide_strncasecmp
+			   (dt->asynchronous->value.character.string,
+			    "yes", 3) == 0);
+	}
 
       if (dt->blank)
 	mask |= set_string (&block, &post_block, var, IOPARM_dt_blank,
@@ -2579,7 +2604,8 @@ transfer_expr (gfc_se * se, gfc_typespec * ts, tree addr_expr,
    array should be of one of the intrinsic types.  */
 
 static void
-transfer_array_desc (gfc_se * se, gfc_typespec * ts, tree addr_expr)
+transfer_array_desc (gfc_se * se, gfc_typespec * ts, tree addr_expr,
+		     bool span)
 {
   tree tmp, charlen_arg, kind_arg, io_call;
 
@@ -2592,9 +2618,9 @@ transfer_array_desc (gfc_se * se, gfc_typespec * ts, tree addr_expr)
 
   tmp = gfc_build_addr_expr (NULL_TREE, dt_parm);
   if (last_dt == READ)
-    io_call = iocall[IOCALL_X_ARRAY];
+    io_call = iocall[span ? IOCALL_X_ARRAY_SPAN : IOCALL_X_ARRAY];
   else
-    io_call = iocall[IOCALL_X_ARRAY_WRITE];
+    io_call = iocall[span ? IOCALL_X_ARRAY_SPAN_WRITE : IOCALL_X_ARRAY_WRITE];
 
   tmp = build_call_expr_loc (UNKNOWN_LOCATION,
 			 io_call, 4,
@@ -2618,6 +2644,9 @@ gfc_trans_transfer (gfc_code * code)
   tree tmp;
   tree vptr;
   int n;
+  bool span_array = false;
+  gfc_component *comp = NULL;
+  int abi_kind;
 
   gfc_start_block (&block);
   gfc_init_block (&body);
@@ -2669,7 +2698,9 @@ gfc_trans_transfer (gfc_code * code)
 	     and do not prevent passing the descriptor.  */
 	  bool elem = false;
 	  for (ref = expr->ref; ref; ref = ref->next)
-	    if (ref->type == REF_ARRAY)
+	    if (ref->type == REF_COMPONENT)
+	      comp = ref->u.c.component;
+	    else if (ref->type == REF_ARRAY)
 	      {
 		if (ref->u.ar.type != AR_ELEMENT)
 		  break;
@@ -2682,16 +2713,33 @@ gfc_trans_transfer (gfc_code * code)
 	    goto scalarize;
 	}
 
+      /* A pointer array, or a section of a pointer component, may have a
+	 span other than its element size.  Numeric and logical ones go to
+	 the transfer functions that use the span.  The others are
+	 scalarized, and so are the REAL and COMPLEX kinds whose scalar
+	 transfer functions link libquadmath in.  */
+      span_array = (expr->ts.type != BT_CLASS
+		    && expr->expr_type == EXPR_VARIABLE
+		    && (gfc_expr_attr (expr).pointer
+			|| (comp
+			    ? comp->attr.pointer
+			    : (expr->symtree->n.sym->attr.pointer
+			       && gfc_expr_attr (expr).target))));
+      abi_kind = gfc_type_abi_kind (&expr->ts);
+      if (span_array
+	  && ((!gfc_numeric_ts (&expr->ts) && expr->ts.type != BT_LOGICAL)
+	      || ((expr->ts.type == BT_REAL || expr->ts.type == BT_COMPLEX)
+		  && ((gfc_real16_is_float128 && abi_kind == 16)
+		      || abi_kind == 17))))
+	goto scalarize;
+
       /* These expressions don't always have the dtype element length set
 	 correctly, rendering them useless for array transfer.  */
       if (expr->ts.type != BT_CLASS
 	 && expr->expr_type == EXPR_VARIABLE
 	 && ((expr->symtree->n.sym->ts.type == BT_DERIVED && expr->ts.deferred)
 	     || (expr->symtree->n.sym->assoc
-		 && expr->symtree->n.sym->assoc->variable)
-	     || gfc_expr_attr (expr).pointer
-	     || (expr->symtree->n.sym->attr.pointer
-		 && gfc_expr_attr (expr).target)))
+		 && expr->symtree->n.sym->assoc->variable)))
 	goto scalarize;
 
       if (gfc_expr_attr (expr).pdt_string)
@@ -2736,6 +2784,11 @@ gfc_trans_transfer (gfc_code * code)
 		  }
 	    }
 
+	  /* The temporary would be copied back and freed while the
+	     asynchronous transfer still uses it.  */
+	  if (seen_vector && dt_async)
+	    goto scalarize;
+
 	  if (seen_vector && last_dt == READ)
 	    {
 	      /* Create a temp, read to that and copy it back.  */
@@ -2749,7 +2802,7 @@ gfc_trans_transfer (gfc_code * code)
 	      tmp = gfc_build_addr_expr (NULL_TREE, se.expr);
 	    }
 
-	  transfer_array_desc (&se, &expr->ts, tmp);
+	  transfer_array_desc (&se, &expr->ts, tmp, span_array);
 	  goto finish_block_label;
 	}
 

@@ -876,7 +876,7 @@ extern void hit_eof (st_parameter_dt *);
 internal_proto(hit_eof);
 
 extern void transfer_array_inner (st_parameter_dt *, gfc_array_char *, int,
-				  gfc_charlen_type);
+				  gfc_charlen_type, index_type);
 internal_proto (transfer_array_inner);
 
 /* read.c */

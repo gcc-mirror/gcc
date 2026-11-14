@@ -129,6 +129,14 @@ extern void transfer_array_write (st_parameter_dt *, gfc_array_char *, int,
 			    gfc_charlen_type);
 export_proto(transfer_array_write);
 
+extern void transfer_array_span (st_parameter_dt *, gfc_array_char *, int,
+				 gfc_charlen_type);
+export_proto(transfer_array_span);
+
+extern void transfer_array_span_write (st_parameter_dt *, gfc_array_char *,
+				       int, gfc_charlen_type);
+export_proto(transfer_array_span_write);
+
 /* User defined derived type input/output.  */
 extern void
 transfer_derived (st_parameter_dt *dtp, void *dtio_source, void *dtio_proc);
@@ -2822,9 +2830,12 @@ transfer_complex_write (st_parameter_dt *dtp, void *p, int kind)
   transfer_complex (dtp, p, kind);
 }
 
+/* Transfer the array DESC.  SPAN is the distance in bytes between elements
+   that are one stride apart.  */
+
 void
 transfer_array_inner (st_parameter_dt *dtp, gfc_array_char *desc, int kind,
-		      gfc_charlen_type charlen)
+		      gfc_charlen_type charlen, index_type span)
 {
   index_type count[GFC_MAX_DIMENSIONS];
   index_type extent[GFC_MAX_DIMENSIONS];
@@ -2847,7 +2858,7 @@ transfer_array_inner (st_parameter_dt *dtp, gfc_array_char *desc, int kind,
   for (n = 0; n < rank; n++)
     {
       count[n] = 0;
-      stride[n] = GFC_DESCRIPTOR_STRIDE_BYTES(desc,n);
+      stride[n] = GFC_DESCRIPTOR_STRIDE (desc, n) * span;
       extent[n] = GFC_DESCRIPTOR_EXTENT(desc,n);
 
       /* If the extent of even one dimension is zero, then the entire
@@ -2934,12 +2945,20 @@ transfer_array_inner (st_parameter_dt *dtp, gfc_array_char *desc, int kind,
     }
 }
 
-void
-transfer_array (st_parameter_dt *dtp, gfc_array_char *desc, int kind,
-	        gfc_charlen_type charlen)
+/* Take the elements to be one element size apart unless USE_SPAN, because
+   the span of a descriptor from an older compiler, or of one that is not a
+   pointer, is not always set.  */
+
+static void
+transfer_array_1 (st_parameter_dt *dtp, gfc_array_char *desc, int kind,
+		  gfc_charlen_type charlen, bool use_span)
 {
+  index_type span;
+
   if ((dtp->common.flags & IOPARM_LIBRETURN_MASK) != IOPARM_LIBRETURN_OK)
     return;
+
+  span = use_span ? desc->span : (index_type) GFC_DESCRIPTOR_SIZE (desc);
 
   if (dtp->u.p.current_unit && dtp->u.p.current_unit->au)
     {
@@ -2954,13 +2973,21 @@ transfer_array (st_parameter_dt *dtp, gfc_array_char *desc, int kind,
 	  memcpy (args.array.desc, desc, sz);
 	  args.array.kind = kind;
 	  args.array.charlen = charlen;
+	  args.array.span = span;
 	  enqueue_transfer (dtp->u.p.current_unit->au, &args,
 			    AIO_TRANSFER_ARRAY);
 	  return;
 	}
     }
   /* Come here if there was no asynchronous I/O to be scheduled.  */
-  transfer_array_inner (dtp, desc, kind, charlen);
+  transfer_array_inner (dtp, desc, kind, charlen, span);
+}
+
+void
+transfer_array (st_parameter_dt *dtp, gfc_array_char *desc, int kind,
+		gfc_charlen_type charlen)
+{
+  transfer_array_1 (dtp, desc, kind, charlen, false);
 }
 
 
@@ -2969,6 +2996,23 @@ transfer_array_write (st_parameter_dt *dtp, gfc_array_char *desc, int kind,
 		      gfc_charlen_type charlen)
 {
   transfer_array (dtp, desc, kind, charlen);
+}
+
+/* Entry points for pointer arrays, whose span may differ from the element
+   size.  */
+
+void
+transfer_array_span (st_parameter_dt *dtp, gfc_array_char *desc, int kind,
+		     gfc_charlen_type charlen)
+{
+  transfer_array_1 (dtp, desc, kind, charlen, true);
+}
+
+void
+transfer_array_span_write (st_parameter_dt *dtp, gfc_array_char *desc,
+			   int kind, gfc_charlen_type charlen)
+{
+  transfer_array_span (dtp, desc, kind, charlen);
 }
 
 

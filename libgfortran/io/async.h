@@ -586,6 +586,7 @@ typedef union transfer_args
     gfc_array_char *desc;
     int kind;
     gfc_charlen_type charlen;
+    index_type span;
   } array;
 } transfer_args;
 

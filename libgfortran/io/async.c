@@ -151,7 +151,8 @@ async_io (void *arg)
 			(void *) (ctq->arg.array.desc));
 		  transfer_array_inner (au->pdt, ctq->arg.array.desc,
 					ctq->arg.array.kind,
-					ctq->arg.array.charlen);
+					ctq->arg.array.charlen,
+					ctq->arg.array.span);
 		  free (ctq->arg.array.desc);
 		  break;
 
