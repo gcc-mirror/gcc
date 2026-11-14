@@ -1100,110 +1100,139 @@ one_feeding_comparison_into_p (basic_block bb,
   return true;
 }
 
-/* empty_bb_or_one_feeding_into_p returns true if bb was empty basic block
-   or it has one cheap preparation statement that feeds into the PHI
-   statement and it sets STMT to that statement. */
-static bool
-empty_bb_or_one_feeding_into_p (basic_block bb,
-				gimple *phi,
-				gimple *&stmt)
+
+/* Like gsi_next_nondebug but also skips over NOPs and predicats.  */
+static void
+gsi_next_nondebug_nonnop_nonpredict (gimple_stmt_iterator *i)
+{
+  do
+    {
+      gsi_next_nondebug (i);
+    }
+  while (!gsi_end_p (*i)
+	 && (gimple_code (**i) == GIMPLE_PREDICT
+	     || gimple_code (**i) == GIMPLE_NOP));
+}
+
+namespace {
+enum bbfeeding_info
+{
+  invalid_bb,
+  empty_bb,
+  one_stmt_bb,
+  feeding_bb
+};
+}
+
+/* This returns empty_bb if bb was empty basic block.
+   or returns one_stmt_bb if it has one cheap preparation statement that feeds into the PHI
+   statement and it sets STMT to that statement.
+   Returns feeding_bb if the basic block is not empty but has a sequence of statements
+   feeding into the phi that has no side effects.   */
+static bbfeeding_info
+feeding_bb_info (basic_block bb,
+		 gimple *phi,
+		 gimple *&stmt)
 {
   stmt = nullptr;
   gimple *stmt_to_move = nullptr;
   tree lhs;
 
-  if (empty_block_p (bb))
-    return true;
+  if (!bb || empty_block_p (bb))
+    return empty_bb;
 
   if (!single_pred_p (bb))
-    return false;
+    return invalid_bb;
 
   /* The middle bb cannot have phi nodes as we don't
      move those assignments yet. */
   if (!gimple_seq_empty_p (phi_nodes (bb)))
-    return false;
+    return invalid_bb;
 
   gimple_stmt_iterator gsi;
 
   gsi = gsi_start_nondebug_after_labels_bb (bb);
+  bool more_than_one = false;
+  /* Skip over Predict and nop statements. */
+  if (!gsi_end_p (gsi)
+      && (gimple_code (*gsi) == GIMPLE_PREDICT
+	  || gimple_code (*gsi) == GIMPLE_NOP))
+    gsi_next_nondebug_nonnop_nonpredict (&gsi);
   while (!gsi_end_p (gsi))
     {
-      gimple *s = gsi_stmt (gsi);
-      gsi_next_nondebug (&gsi);
-      /* Skip over Predict and nop statements. */
-      if (gimple_code (s) == GIMPLE_PREDICT
-	  || gimple_code (s) == GIMPLE_NOP)
-	continue;
+      gimple *s = *gsi;
+      gsi_next_nondebug_nonnop_nonpredict (&gsi);
       /* If there is more one statement return false. */
       if (stmt_to_move)
-	return false;
-      stmt_to_move = s;
+	more_than_one = true;
+      if (gimple_vuse (s))
+	return invalid_bb;
+      if (gimple_could_trap_p (s)
+	  || gimple_has_side_effects (s))
+	return invalid_bb;
+      ssa_op_iter it;
+      tree use;
+      FOR_EACH_SSA_TREE_OPERAND (use, s, it, SSA_OP_USE)
+	if (ssa_name_maybe_undef_p (use))
+	  return invalid_bb;
+
+      /* Allow assignments but allow some builtin/internal calls.
+	 As const calls don't match any of the above, yet they could
+	 still have some side-effects - they could contain
+	 gimple_could_trap_p statements, like floating point
+	 exceptions or integer division by zero.  See PR70586.
+	 FIXME: perhaps gimple_has_side_effects or gimple_could_trap_p
+	 should handle this.
+	 Allow some known builtin/internal calls that are known not to
+	 trap: logical functions (e.g. bswap and bit counting). */
+      if (!is_gimple_assign (s))
+	{
+	  if (!is_gimple_call (s))
+	    return invalid_bb;
+	  combined_fn cfn = gimple_call_combined_fn (s);
+	  switch (cfn)
+	    {
+	    default:
+	      return invalid_bb;
+	    CASE_CFN_BSWAP:
+	    CASE_CFN_BITREVERSE:
+	    CASE_CFN_FFS:
+	    CASE_CFN_PARITY:
+	    CASE_CFN_POPCOUNT:
+	    CASE_CFN_CLZ:
+	    CASE_CFN_CTZ:
+	    case CFN_BUILT_IN_CLRSB:
+	    case CFN_BUILT_IN_CLRSBL:
+	    case CFN_BUILT_IN_CLRSBLL:
+	      lhs = gimple_call_lhs (s);
+	      break;
+	    }
+	}
+      else
+	lhs = gimple_assign_lhs (s);
+
+      gimple *use_stmt;
+      use_operand_p use_p;
+
+      /* Allow only a statement which feeds into the next stmt
+	 or the phi (when last statement).  */
+      if (!lhs || TREE_CODE (lhs) != SSA_NAME
+	  || !single_imm_use (lhs, &use_p, &use_stmt)
+	  || use_stmt != (gsi_end_p (gsi) ? phi : *gsi ))
+	return invalid_bb;
+      if (!stmt_to_move)
+	stmt_to_move = s;
     }
 
   /* The only statement here was a Predict or a nop statement
-     so return true. */
+     so return 1. */
   if (!stmt_to_move)
-    return true;
-
-  if (gimple_vuse (stmt_to_move))
-    return false;
-
-  if (gimple_could_trap_p (stmt_to_move)
-      || gimple_has_side_effects (stmt_to_move))
-    return false;
-
-  ssa_op_iter it;
-  tree use;
-  FOR_EACH_SSA_TREE_OPERAND (use, stmt_to_move, it, SSA_OP_USE)
-    if (ssa_name_maybe_undef_p (use))
-      return false;
-
-  /* Allow assignments but allow some builtin/internal calls.
-     As const calls don't match any of the above, yet they could
-     still have some side-effects - they could contain
-     gimple_could_trap_p statements, like floating point
-     exceptions or integer division by zero.  See PR70586.
-     FIXME: perhaps gimple_has_side_effects or gimple_could_trap_p
-     should handle this.
-     Allow some known builtin/internal calls that are known not to
-     trap: logical functions (e.g. bswap and bit counting). */
-  if (!is_gimple_assign (stmt_to_move))
-    {
-      if (!is_gimple_call (stmt_to_move))
-	return false;
-      combined_fn cfn = gimple_call_combined_fn (stmt_to_move);
-      switch (cfn)
-	{
-	default:
-	  return false;
-	CASE_CFN_BSWAP:
-	CASE_CFN_BITREVERSE:
-	CASE_CFN_FFS:
-	CASE_CFN_PARITY:
-	CASE_CFN_POPCOUNT:
-	CASE_CFN_CLZ:
-	CASE_CFN_CTZ:
-	case CFN_BUILT_IN_CLRSB:
-	case CFN_BUILT_IN_CLRSBL:
-	case CFN_BUILT_IN_CLRSBLL:
-	  lhs = gimple_call_lhs (stmt_to_move);
-	  break;
-	}
-    }
-  else
-    lhs = gimple_assign_lhs (stmt_to_move);
-
-  gimple *use_stmt;
-  use_operand_p use_p;
-
-  /* Allow only a statement which feeds into the other stmt.  */
-  if (!lhs || TREE_CODE (lhs) != SSA_NAME
-      || !single_imm_use (lhs, &use_p, &use_stmt)
-      || use_stmt != phi)
-    return false;
-
-  stmt = stmt_to_move;
-  return true;
+    return empty_bb;
+  /* For more than one, only allow matching up with a cast.  */
+  if (!more_than_one
+      || gimple_assign_cast_p (stmt_to_move))
+    stmt = stmt_to_move;
+  return more_than_one ? feeding_bb : one_stmt_bb;
 }
 
 /* Move STMT to before GSI and insert its defining
@@ -1347,17 +1376,19 @@ match_simplify_replacement (basic_block cond_bb, basic_block middle_bb,
   if (operand_equal_for_phi_arg_p (arg0, arg1))
     return false;
 
-  /* If the basic block only has a cheap preparation statement,
-     allow it and move it once the transformation is done. */
-  if (!empty_bb_or_one_feeding_into_p (middle_bb, phi, stmt_to_move))
-    return false;
-
   if (!threeway_p || middle_bb == middle_bb_alt)
     middle_bb_alt = nullptr;
 
-  if (middle_bb_alt
-      && !empty_bb_or_one_feeding_into_p (middle_bb_alt, phi,
-					  stmt_to_move_alt))
+  /* If the basic block only has a cheap preparation statement,
+     allow it and move it once the transformation is done. */
+  bbfeeding_info middle_bb_info = feeding_bb_info (middle_bb,
+						   phi, stmt_to_move);
+  if (middle_bb_info == invalid_bb || middle_bb_info == feeding_bb)
+    return false;
+
+  bbfeeding_info middle_bb_alt_info = feeding_bb_info (middle_bb_alt, phi,
+						       stmt_to_move_alt);
+  if (middle_bb_alt_info == invalid_bb || middle_bb_alt_info == feeding_bb)
     return false;
 
   /* Do not make conditional undefs unconditional.  */
