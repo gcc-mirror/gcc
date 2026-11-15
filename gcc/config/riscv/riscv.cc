@@ -291,6 +291,8 @@ struct riscv_tune_param
   bool slow_unaligned_access;
   bool vector_unaligned_access;
   bool use_divmod_expansion;
+  /* Whether this tune assumes return-address-stack prediction.  */
+  bool has_ras;
   bool overlap_op_by_pieces;
   bool use_zero_stride_load;
   bool speculative_sched_vsetvl;
@@ -346,6 +348,9 @@ static poly_int64 epilogue_cfa_sp_offset;
 
 /* Which tuning parameters to use.  */
 static const struct riscv_tune_param *tune_param;
+
+/* Preserve the CPU's RAS setting when optimizing for size.  */
+static bool riscv_has_ras;
 
 /* Which automaton to use for tuning.  */
 enum riscv_microarchitecture_type riscv_microarchitecture;
@@ -497,6 +502,7 @@ static const struct riscv_tune_param generic_tune_info = {
   true,						/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   false,					/* use_divmod_expansion */
+  false,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -522,6 +528,7 @@ static const struct riscv_tune_param rocket_tune_info = {
   true,						/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   false,					/* use_divmod_expansion */
+  true,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -547,6 +554,7 @@ static const struct riscv_tune_param sifive_7_tune_info = {
   true,						/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   false,					/* use_divmod_expansion */
+  true,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -572,6 +580,7 @@ static const struct riscv_tune_param sifive_p400_tune_info = {
   true,						/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   false,					/* use_divmod_expansion */
+  true,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -597,6 +606,7 @@ static const struct riscv_tune_param sifive_p600_tune_info = {
   true,						/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   false,					/* use_divmod_expansion */
+  true,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -622,6 +632,7 @@ static const struct riscv_tune_param sifive_p550_tune_info = {
   true,						/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   false,					/* use_divmod_expansion */
+  true,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -647,6 +658,7 @@ static const struct riscv_tune_param sifive_p870_tune_info = {
   false,					/* slow_unaligned_access */
   true,						/* vector_unaligned_access */
   false,					/* use_divmod_expansion */
+  false,					/* has_ras */
   true,						/* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -672,6 +684,7 @@ static const struct riscv_tune_param thead_c906_tune_info = {
   false,            /* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   false,	/* use_divmod_expansion */
+  true,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -697,6 +710,7 @@ static const struct riscv_tune_param xiangshan_nanhu_tune_info = {
   true,						/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   false,					/* use_divmod_expansion */
+  true,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -722,6 +736,7 @@ static const struct riscv_tune_param generic_ooo_tune_info = {
   false,					/* slow_unaligned_access */
   true,						/* vector_unaligned_access */
   false,					/* use_divmod_expansion */
+  true,					/* has_ras */
   true,						/* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -802,6 +817,7 @@ static const struct riscv_tune_param xt_c9501_tune_info = {
   false,					/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   true,						/* use_divmod_expansion */
+  true,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -843,6 +859,7 @@ static const struct riscv_tune_param tt_ascalon_d8_tune_info = {
   false,					/* slow_unaligned_access */
   true,						/* vector_unaligned_access */
   true,						/* use_divmod_expansion */
+  false,					/* has_ras */
   true,						/* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -868,6 +885,7 @@ static const struct riscv_tune_param optimize_size_tune_info = {
   false,					/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   false,					/* use_divmod_expansion */
+  false,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -893,6 +911,7 @@ static const struct riscv_tune_param mips_p8700_tune_info = {
   true,         /* slow_unaligned_access */
   false,        /* vector_unaligned_access */
   true,         /* use_divmod_expansion */
+  true,					/* has_ras */
   false,        /* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -918,6 +937,7 @@ static const struct riscv_tune_param mips_i8500_tune_info = {
   true,     /* slow_unaligned_access.  */
   false,    /* vector_unaligned_access.  */
   false,    /* use_divmod_expansion.  */
+  true,					/* has_ras */
   false,    /* overlap_op_by_pieces.  */
   true,     /* use_zero_stride_load.  */
   false,    /* speculative_sched_vsetvl.  */
@@ -943,6 +963,7 @@ static const struct riscv_tune_param andes_25_tune_info = {
   false,					/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   true,						/* use_divmod_expansion */
+  true,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   false,					/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -967,6 +988,7 @@ static const struct riscv_tune_param xt_c908_tune_info= {
   false,					/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   false,					/* use_divmod_expansion */
+  true,					/* has_ras */
   true,					/* overlap_op_by_pieces */
   false,					/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -991,6 +1013,7 @@ static const struct riscv_tune_param spacemit_x60_tune_info= {
   false,					/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   false,					/* use_divmod_expansion */
+  false,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   false,					/* use_zero_stride_load */
   true,						/* speculative_sched_vsetvl */
@@ -1016,6 +1039,7 @@ static const struct riscv_tune_param spacemit_x100_tune_info = {
   false,					/* slow_unaligned_access */
   true,						/* vector_unaligned_access */
   false,					/* use_divmod_expansion */
+  true,					/* has_ras */
   true,						/* overlap_op_by_pieces */
   false,					/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -1042,6 +1066,7 @@ static const struct riscv_tune_param andes_23_tune_info = {
   false,					/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   true,						/* use_divmod_expansion */
+  false,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   false,					/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -1067,6 +1092,7 @@ static const struct riscv_tune_param andes_45_tune_info = {
   false,					/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   true,						/* use_divmod_expansion */
+  true,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   false,					/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -1092,6 +1118,7 @@ static const struct riscv_tune_param arcv_rhx100_tune_info = {
   false,				       /* slow_unaligned_access */
   false,				       /* vector_unaligned_access */
   true,					       /* use_divmod_expansion */
+  false,					/* has_ras */
   false,				       /* overlap_op_by_pieces */
   true,					       /* use_zero_stride_load */
   false,				       /* speculative_sched_vsetvl */
@@ -1118,6 +1145,7 @@ static const struct riscv_tune_param arcv_rmx100_tune_info = {
   false,					/* slow_unaligned_access */
   false,					/* vector_unaligned_access */
   true,						/* use_divmod_expansion */
+  false,					/* has_ras */
   false,					/* overlap_op_by_pieces */
   true,						/* use_zero_stride_load */
   false,					/* speculative_sched_vsetvl */
@@ -11683,6 +11711,21 @@ riscv_can_use_return_insn (void)
 	  && ! need_shadow_stack_push_pop_p ());
 }
 
+/* A correctly predicted return can fetch from the caller before the
+   instruction setting RA completes.  EH returns can use the same RTL
+   pattern to jump to a handler whose address the RAS cannot predict.  */
+bool
+riscv_ras_return_bypass_p (rtx_insn *producer, rtx_insn *consumer)
+{
+  if (!riscv_has_ras || crtl->calls_eh_return
+      || INSN_CODE (consumer) != CODE_FOR_simple_return_internal)
+    return false;
+
+  rtx target = XEXP (XVECEXP (PATTERN (consumer), 0, 1), 0);
+  return (REG_P (target) && REGNO (target) == RETURN_ADDR_REGNUM
+	  && reg_set_p (target, producer));
+}
+
 /* Given that there exists at least one variable that is set (produced)
    by OUT_INSN and read (consumed) by IN_INSN, return true iff
    IN_INSN represents one or more memory store operations and none of
@@ -12754,6 +12797,7 @@ riscv_override_options_internal (struct gcc_options *opts)
   const char *tune_string = get_tune_str (opts);
   cpu = riscv_parse_tune (tune_string, false);
   riscv_microarchitecture = cpu->microarchitecture;
+  riscv_has_ras = cpu->tune_param->has_ras;
   if (riscv_microarchitecture == spacemit_x60)
     opts->x_TARGET_ADJUST_LMUL_COST = 1;
   tune_param = opts->x_optimize_size

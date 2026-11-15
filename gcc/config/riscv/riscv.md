@@ -5625,3 +5625,8 @@
 (include "xt-c908.md")
 (include "arcv-rmx100.md")
 (include "arcv-rhx100.md")
+
+;; An ordinary return through RA can use a RAS prediction regardless
+;; of which instruction produced the return address.
+(define_bypass 0 "*" "*_branch,*_jump,*_int_call,*_jmp_insn"
+  "riscv_ras_return_bypass_p")
