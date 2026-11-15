@@ -47,8 +47,18 @@ typedef vec<expr_eval_op, va_gc> *expr_eval_ops;
 
 struct GTY(()) condition
 {
-  /* If agg_contents is set, this is the offset from which the used data was
-     loaded, or -1 if unknown_offset is set.  */
+  /* If agg_contents is set:
+     - When unknown_offset is false, this is the exact bit offset within the
+       aggregate (or pointee if by_ref is set) from which the used data was
+       loaded.
+     - When unknown_offset is true and offset == -1 (which requires
+       agg_contents && by_ref), the condition describes a direct unknown-offset
+       dereference of the pointer parameter itself (*(parm + ?)).
+     - When unknown_offset is true and offset >= 0 (which requires
+       agg_contents), the condition describes a load of a pointer field at
+       known bit offset OFFSET within the parameter (by-ref or by-value per
+       by_ref) followed by an unknown-offset dereference of that loaded pointer
+       (*(field_ptr + ?)).  */
   HOST_WIDE_INT offset;
   /* Type of the access reading the data (or the PARM_DECL SSA_NAME).  */
   tree type;
@@ -64,7 +74,10 @@ struct GTY(()) condition
   /* If by_ref is set, this is set when we cannot prove that the value
      pointed to is unmodified from the beginning of the function to use.  */
   unsigned maybe_modified : 1;
-  /* If agg_contents is set, this is set when the offset is unknown.  */
+  /* If agg_contents is set, this is set when the dereferenced byte offset is
+     unknown: either offset == -1 for a direct pointer parameter dereference,
+     or offset >= 0 for dereferencing a pointer stored at known bit offset
+     OFFSET in an aggregate parameter.  */
   unsigned unknown_offset : 1;
   /* A set of sequential operations on the parameter, which can be seen as
      a mathematical function on the parameter.  */
@@ -258,7 +271,8 @@ public:
 				      const vec<int> &,
 				      const vec<HOST_WIDE_INT> &,
 				      const vec<bool> &,
-				      clause_t, const ipa_predicate &);
+				      clause_t, const ipa_predicate &,
+				      class ipa_edge_args * = NULL);
 
   void stream_in (lto_input_block *);
   void stream_out (output_block *);

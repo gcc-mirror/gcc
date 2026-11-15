@@ -151,7 +151,7 @@ ipa_predicate::add_clause (conditions conditions, clause_t new_clause)
 		  && cc2->by_ref == cc1->by_ref
 		  && (!cc1->agg_contents
 		      || (cc1->unknown_offset == cc2->unknown_offset
-			  && (cc1->unknown_offset || cc2->offset == cc1->offset)
+			  && cc2->offset == cc1->offset
 			  && cc2->maybe_modified == cc1->maybe_modified))
 		  && types_compatible_p (cc2->type, cc1->type)
 		  && cc1->code == invert_tree_comparison (cc2->code,
@@ -338,9 +338,21 @@ dump_condition (FILE *f, conditions conditions, int cond)
       if (c->agg_contents)
 	{
 	  if (c->unknown_offset)
-	    fprintf (f, "[%s%sunknown_offset]",
-		     c->by_ref ? "ref " : "",
-		     c->maybe_modified ? "maybe_modified " : "");
+	    {
+	      if (c->offset >= 0)
+		fprintf (f, "[%s%soffset: " HOST_WIDE_INT_PRINT_DEC
+			 " unknown_offset]",
+			 c->by_ref ? "ref " : "",
+			 c->maybe_modified ? "maybe_modified " : "",
+			 c->offset);
+	      else
+		{
+		  gcc_checking_assert (c->offset == -1);
+		  fprintf (f, "[%s%sunknown_offset]",
+			   c->by_ref ? "ref " : "",
+			   c->maybe_modified ? "maybe_modified " : "");
+		}
+	    }
 	  else
 	    fprintf (f, "[%s%soffset: " HOST_WIDE_INT_PRINT_DEC "]",
 		     c->by_ref ? "ref " : "",
@@ -534,7 +546,8 @@ ipa_predicate::remap_after_inlining (class ipa_fn_summary *info,
 				 const vec<HOST_WIDE_INT> &offset_map,
 				 const vec<bool> &agg_preserved_map,
 				 clause_t possible_truths,
-				 const ipa_predicate &toplev_predicate)
+				 const ipa_predicate &toplev_predicate,
+				 class ipa_edge_args *args)
 {
   int i;
   ipa_predicate out = true;
@@ -563,9 +576,147 @@ ipa_predicate::remap_after_inlining (class ipa_fn_summary *info,
 
 		int index = cond - ipa_predicate::first_dynamic_condition;
 		c = &(*callee_info->conds)[index];
+		gcc_checking_assert (!c->agg_contents || c->offset >= -1);
+		bool remapped = false;
+		if (c->agg_contents
+		    && args
+		    && c->operand_num >= 0
+		    && c->operand_num < ipa_get_cs_argument_count (args))
+		  {
+		    ipa_jump_func *jf
+		      = ipa_get_ith_jump_func (args, c->operand_num);
+		    /* Direct unknown-offset pointer dereferences (offset == -1)
+		       and exact 1-byte by-ref character reads on a pointer
+		       parameter remap to a direct unknown-offset condition when
+		       the argument is a POINTER_PLUS_EXPR pass-through.  */
+		    if (((c->unknown_offset && c->offset == -1)
+			 || (!c->unknown_offset
+			     && c->offset >= 0
+			     && c->type
+			     && TREE_CODE (c->type) == INTEGER_TYPE
+			     && TYPE_PRECISION (c->type) == BITS_PER_UNIT))
+			&& c->by_ref
+			&& (!operand_map.exists ()
+			    || (int) operand_map.length () <= c->operand_num
+			    || operand_map[c->operand_num] == -1)
+			&& jf->type == IPA_JF_PASS_THROUGH
+			&& (ipa_get_jf_pass_through_operation (jf)
+			    == POINTER_PLUS_EXPR))
+		      {
+			int fid = ipa_get_jf_pass_through_formal_id (jf);
+			if (fid >= 0
+			    && (!params_summary
+				|| fid < ipa_get_param_count (params_summary)))
+			  {
+			    struct agg_position_info ap;
+			    ap.offset = -1;
+			    ap.agg_contents = true;
+			    ap.by_ref = true;
+			    ap.maybe_modified = true;
+			    ap.unknown_offset = true;
+			    cond_predicate
+			      = add_condition (info, params_summary, fid,
+					       c->type, &ap, c->code, c->val,
+					       c->param_ops);
+			    remapped = true;
+			  }
+		      }
+		    /* When c->unknown_offset is set with c->offset >= 0, the
+		       condition dereferences a pointer stored at bit offset
+		       c->offset in the callee's aggregate parameter.  Look up
+		       that pointer slot in jf->agg.items and remap either to a
+		       direct pointer condition (ap.offset = -1 for scalar
+		       IPA_JF_PASS_THROUGH) or to the caller's pointer field
+		       offset (ap.offset = item.value.load_agg.offset for
+		       IPA_JF_LOAD_AGG).  */
+		    else if (c->unknown_offset
+			     && c->offset >= 0
+			     && !c->maybe_modified
+			     && (!operand_map.exists ()
+				 || ((int) operand_map.length ()
+				     <= c->operand_num)
+				 || operand_map[c->operand_num] == -1
+				 || (c->by_ref
+				     && !agg_preserved_map[c->operand_num]))
+			     && jf->agg.items
+			     && jf->agg.by_ref == c->by_ref)
+		      {
+			for (const ipa_agg_jf_item &item : *jf->agg.items)
+			  {
+			    if (item.offset != c->offset
+				|| !item.type
+				|| !POINTER_TYPE_P (item.type))
+			      continue;
+			    if (item.jftype == IPA_JF_PASS_THROUGH
+				&& (item.value.pass_through.operation
+				      == NOP_EXPR
+				    || (item.value.pass_through.operation
+					== POINTER_PLUS_EXPR)))
+			      {
+				int fid = item.value.pass_through.formal_id;
+				if (fid >= 0
+				    && (!params_summary
+					|| fid < ipa_get_param_count
+						   (params_summary)))
+				  {
+				    struct agg_position_info ap;
+				    ap.offset = -1;
+				    ap.agg_contents = true;
+				    ap.by_ref = true;
+				    bool mod
+				      = (item.value.pass_through.operation
+					   != NOP_EXPR
+					 || !item.value.pass_through
+					       .agg_preserved);
+				    ap.maybe_modified = mod;
+				    ap.unknown_offset = true;
+				    cond_predicate
+				      = add_condition (info, params_summary,
+						       fid, c->type, &ap,
+						       c->code, c->val,
+						       c->param_ops);
+				    remapped = true;
+				  }
+				break;
+			      }
+			    if (item.jftype == IPA_JF_LOAD_AGG
+				&& (item.value.load_agg.pass_through.operation
+				      == NOP_EXPR
+				    || (item.value.load_agg.pass_through
+					  .operation
+					== POINTER_PLUS_EXPR))
+				&& item.value.load_agg.offset >= 0)
+			      {
+				int fid
+				  = item.value.load_agg.pass_through.formal_id;
+				if (fid >= 0
+				    && (!params_summary
+					|| fid < ipa_get_param_count
+						   (params_summary)))
+				  {
+				    struct agg_position_info ap;
+				    ap.offset = item.value.load_agg.offset;
+				    ap.agg_contents = true;
+				    ap.by_ref = item.value.load_agg.by_ref;
+				    ap.maybe_modified = false;
+				    ap.unknown_offset = true;
+				    cond_predicate
+				      = add_condition (info, params_summary,
+						       fid, c->type, &ap,
+						       c->code, c->val,
+						       c->param_ops);
+				    remapped = true;
+				  }
+				break;
+			      }
+			  }
+		      }
+		  }
+		if (remapped)
+		  ;
 		/* See if we can remap condition operand to caller's operand.
 		   Otherwise give up.  */
-		if (!operand_map.exists ()
+		else if (!operand_map.exists ()
 		    || (int) operand_map.length () <= c->operand_num
 		    || operand_map[c->operand_num] == -1
 		    /* TODO: For non-aggregate conditions, adding an offset is
@@ -574,7 +725,7 @@ ipa_predicate::remap_after_inlining (class ipa_fn_summary *info,
 		    || ((!c->agg_contents || !c->by_ref)
 			&& offset_map[c->operand_num] > 0)
 		    || (c->agg_contents
-			&& !c->unknown_offset
+			&& c->offset >= 0
 			&& !wi::fits_shwi_p (offset_int (c->offset)
 					     + offset_map[c->operand_num])))
 		  cond_predicate = true;
@@ -585,9 +736,17 @@ ipa_predicate::remap_after_inlining (class ipa_fn_summary *info,
 		    gcc_checking_assert (offset_delta >= 0);
 		    gcc_assert (!c->agg_contents
 				|| c->by_ref || offset_delta == 0);
-		    if (c->unknown_offset)
-		      ap.offset = -1;
+		    if (c->offset == -1)
+		      {
+			gcc_checking_assert (c->agg_contents
+					     && c->unknown_offset
+					     && c->by_ref);
+			ap.offset = -1;
+		      }
 		    else
+		      /* For non-negative c->offset (including pointer fields
+			 with c->unknown_offset), shift the field slot offset by
+			 offset_delta inside the caller's aggregate.  */
 		      ap.offset = c->agg_contents ? c->offset + offset_delta : 0;
 		    ap.agg_contents = c->agg_contents;
 		    ap.by_ref = c->by_ref;
@@ -694,7 +853,8 @@ add_condition (class ipa_fn_summary *summary,
 
   gcc_checking_assert (operand_num >= 0);
   gcc_checking_assert (!maybe_modified || (agg_contents && by_ref));
-  gcc_checking_assert (!unknown_offset || (agg_contents && offset == -1));
+  gcc_checking_assert (!unknown_offset || (agg_contents && offset >= -1));
+  gcc_checking_assert (offset != -1 || (agg_contents && by_ref && unknown_offset));
   gcc_checking_assert (!agg_contents || unknown_offset || offset >= 0);
   for (i = 0; vec_safe_iterate (summary->conds, i, &c); i++)
     {

@@ -665,20 +665,82 @@ fold_string_char_compare (tree str, enum tree_code code, tree val,
    the offset, or NULL_TREE otherwise.  */
 
 static tree
-evaluate_unknown_offset_condition (struct condition *c,
+evaluate_unknown_offset_condition (struct cgraph_node *node,
+				   struct condition *c,
 				   ipa_auto_call_arg_values *avals)
 {
-  gcc_checking_assert (c->agg_contents && c->unknown_offset);
+  gcc_checking_assert (c->agg_contents);
+  gcc_checking_assert (c->offset >= -1);
+
+  if (!opt_for_fn (node->decl, flag_delete_null_pointer_checks)
+      || targetm.addr_space.zero_address_valid (ADDR_SPACE_GENERIC))
+    return NULL_TREE;
 
   /* TODO: Support conversions in c->param_ops.  */
   if (!vec_safe_is_empty (c->param_ops))
     return NULL_TREE;
 
-  if (!c->by_ref || !c->val || TREE_CODE (c->val) != INTEGER_CST)
+  if (!c->val || TREE_CODE (c->val) != INTEGER_CST)
     return NULL_TREE;
 
-  tree sval = avals->safe_sval_at (c->operand_num);
-  if (!sval || TREE_CODE (sval) != ADDR_EXPR)
+  if (!c->type
+      || TREE_CODE (c->type) != INTEGER_TYPE
+      || TYPE_PRECISION (c->type) != BITS_PER_UNIT)
+    return NULL_TREE;
+
+  switch (c->code)
+    {
+    case EQ_EXPR:
+    case NE_EXPR:
+    case LT_EXPR:
+    case LE_EXPR:
+    case GT_EXPR:
+    case GE_EXPR:
+      break;
+    default:
+      return NULL_TREE;
+    }
+
+  /* Three cases reach here:
+     1) c->unknown_offset && c->offset == -1: direct unknown-offset pointer
+        dereference (*(parm + ?)); check known sval or unknown-offset base sval.
+     2) c->unknown_offset && c->offset >= 0: dereference at unknown offset of
+        a pointer loaded from aggregate bit offset c->offset; look up base sval
+        from m_known_aggs at c->offset.
+     3) !c->unknown_offset && c->by_ref: exact-offset 1-byte read from a pointer
+        whose caller value is only known as an unknown-offset base pointer.  */
+  tree sval = NULL_TREE;
+  if (c->unknown_offset)
+    {
+      if (c->offset == -1)
+	{
+	  if (!c->by_ref)
+	    return NULL_TREE;
+	  sval = avals->safe_sval_at (c->operand_num);
+	  if (!sval || sval == error_mark_node)
+	    sval = avals->safe_base_sval_at (c->operand_num);
+	}
+      else
+	{
+	  if ((c->offset % BITS_PER_UNIT) != 0)
+	    return NULL_TREE;
+	  ipa_argagg_value_list avs (avals);
+	  sval = avs.get_base_value (c->operand_num, c->offset / BITS_PER_UNIT,
+				     c->by_ref, c->maybe_modified);
+	}
+    }
+  else
+    {
+      if (!c->by_ref || c->offset < 0)
+	return NULL_TREE;
+      sval = avals->safe_base_sval_at (c->operand_num);
+    }
+
+  if (!sval || sval == error_mark_node)
+    return NULL_TREE;
+
+  STRIP_NOPS (sval);
+  if (TREE_CODE (sval) != ADDR_EXPR)
     return NULL_TREE;
 
   poly_int64 byte_off;
@@ -731,20 +793,7 @@ evaluate_conditions_for_known_args (struct cgraph_node *node,
 	      && (avals->safe_sval_at(c->operand_num) == error_mark_node))
 	    continue;
 
-	  if (c->unknown_offset)
-	    {
-	      res = evaluate_unknown_offset_condition (c, avals);
-	      if (res && integer_zerop (res))
-		continue;
-	      if (res && integer_onep (res))
-		{
-		  clause |= 1 << (i + ipa_predicate::first_dynamic_condition);
-		  nonspec_clause
-		    |= 1 << (i + ipa_predicate::first_dynamic_condition);
-		  continue;
-		}
-	    }
-	  else
+	  if (!c->unknown_offset)
 	    {
 	      if (tree sval = avals->safe_sval_at (c->operand_num))
 		val = ipa_find_agg_cst_from_init (sval, c->offset, c->by_ref,
@@ -758,6 +807,19 @@ evaluate_conditions_for_known_args (struct cgraph_node *node,
 		  ipa_argagg_value_list avs (avals);
 		  val = avs.get_value (c->operand_num, c->offset / BITS_PER_UNIT,
 				       c->by_ref, c->maybe_modified);
+		}
+	    }
+	  if (c->unknown_offset || (!val && c->by_ref))
+	    {
+	      res = evaluate_unknown_offset_condition (node, c, avals);
+	      if (res && integer_zerop (res))
+		continue;
+	      if (res && integer_onep (res))
+		{
+		  clause |= 1 << (i + ipa_predicate::first_dynamic_condition);
+		  nonspec_clause
+		    |= 1 << (i + ipa_predicate::first_dynamic_condition);
+		  continue;
 		}
 	    }
 	}
@@ -1017,11 +1079,25 @@ evaluate_properties_for_edge (struct cgraph_edge *e, bool inline_p,
 		      avals->m_known_vals.safe_grow_cleared (count, true);
 		    avals->m_known_vals[i] = cst;
 		  }
-		else if (inline_p && !es->param[i].change_prob)
+		else
 		  {
-		    if (!avals->m_known_vals.length ())
-		      avals->m_known_vals.safe_grow_cleared (count, true);
-		    avals->m_known_vals[i] = error_mark_node;
+		    if (inline_p && !es->param[i].change_prob)
+		      {
+			if (!avals->m_known_vals.length ())
+			  avals->m_known_vals.safe_grow_cleared (count, true);
+			avals->m_known_vals[i] = error_mark_node;
+		      }
+		    if (tree base_cst
+			  = ipa_base_value_from_jfunc (caller_parms_info, jf,
+						       type))
+		      {
+			gcc_checking_assert (TREE_CODE (base_cst)
+					     != TREE_BINFO);
+			if (!avals->m_known_base_vals.length ())
+			  avals->m_known_base_vals.safe_grow_cleared (count,
+								      true);
+			avals->m_known_base_vals[i] = base_cst;
+		      }
 		  }
 
 		/* If we failed to get simple constant, try value range.  */
@@ -1050,7 +1126,7 @@ evaluate_properties_for_edge (struct cgraph_edge *e, bool inline_p,
 		if (fre_will_run_p (caller))
 		  ipa_push_agg_values_from_jfunc (caller_parms_info,
 						  caller, &jf->agg, i,
-						  &avals->m_known_aggs);
+						  &avals->m_known_aggs, true);
 	      }
 
 	    /* For calls used in polymorphic calls we further determine
@@ -1675,7 +1751,9 @@ unmodified_parm_or_parm_agg_item (struct ipa_func_body_info *fbi,
     {
       aggpos->maybe_modified = !guaranteed_unmodified;
       gcc_checking_assert (!aggpos->maybe_modified || aggpos->by_ref);
-      gcc_checking_assert (!aggpos->unknown_offset || aggpos->offset == -1);
+      gcc_checking_assert (!aggpos->unknown_offset || aggpos->offset >= -1);
+      gcc_checking_assert (aggpos->offset != -1
+			   || (aggpos->unknown_offset && aggpos->by_ref));
       return true;
     }
   return false;
@@ -4461,6 +4539,7 @@ ipa_cached_call_context::duplicate_from (const ipa_call_context &ctx)
 	  }
     }
 
+  m_avals.m_known_base_vals = vNULL;
   m_avals.m_known_value_ranges = vNULL;
 }
 
@@ -4475,6 +4554,7 @@ ipa_cached_call_context::release ()
     return;
   m_avals.m_known_aggs.release ();
   m_avals.m_known_vals.release ();
+  m_avals.m_known_base_vals.release ();
   m_avals.m_known_contexts.release ();
   m_inline_param_summary.release ();
 }
@@ -4622,6 +4702,8 @@ ipa_call_context::equal_to (const ipa_call_context &ctx)
 	       != ctx.m_avals.m_known_aggs[j].unit_offset)
 	      || (m_avals.m_known_aggs[i].by_ref
 	       != ctx.m_avals.m_known_aggs[j].by_ref)
+	      || (m_avals.m_known_aggs[i].unknown_offset
+	       != ctx.m_avals.m_known_aggs[j].unknown_offset)
 	      || !operand_equal_p (m_avals.m_known_aggs[i].value,
 				   ctx.m_avals.m_known_aggs[j].value))
 	    return false;
@@ -4907,9 +4989,12 @@ remap_edge_params (struct cgraph_edge *inlined_edge,
 		    es->param[i].points_to_possible_sra_candidate = true;
 		}
 	      if (!es->param[i].points_to_local_or_readonly_memory
-		  && jfunc->type == IPA_JF_CONST
-		  && points_to_local_or_readonly_memory_p
-			 (ipa_get_jf_constant (jfunc)))
+		  && ((jfunc->type == IPA_JF_CONST
+		       && points_to_local_or_readonly_memory_p
+			    (ipa_get_jf_constant (jfunc)))
+		      || (jfunc->type == IPA_JF_CONST_UNKNOWN_OFFSET
+			  && points_to_local_or_readonly_memory_p
+			       (ipa_get_jf_constant_unknown_offset (jfunc)))))
 		es->param[i].points_to_local_or_readonly_memory = true;
 	    }
 	}
@@ -4933,7 +5018,8 @@ remap_edge_summaries (struct cgraph_edge *inlined_edge,
 		      const vec<HOST_WIDE_INT> &offset_map,
 		      const vec<bool> &agg_preserved_map,
 		      clause_t possible_truths,
-		      ipa_predicate *toplev_predicate)
+		      ipa_predicate *toplev_predicate,
+		      class ipa_edge_args *args)
 {
   struct cgraph_edge *e, *next;
   for (e = node->callees; e; e = next)
@@ -4953,7 +5039,7 @@ remap_edge_summaries (struct cgraph_edge *inlined_edge,
 				      callee_info, operand_map,
 				      offset_map, agg_preserved_map,
 				      possible_truths,
-				      *toplev_predicate);
+				      *toplev_predicate, args);
 	      edge_set_predicate (e, &p);
 	    }
 	  else
@@ -4963,7 +5049,7 @@ remap_edge_summaries (struct cgraph_edge *inlined_edge,
 	remap_edge_summaries (inlined_edge, e->callee, info,
 		              params_summary, callee_info,
 			      operand_map, offset_map, agg_preserved_map,
-			      possible_truths, toplev_predicate);
+			      possible_truths, toplev_predicate, args);
     }
   for (e = node->indirect_calls; e; e = next)
     {
@@ -4978,7 +5064,7 @@ remap_edge_summaries (struct cgraph_edge *inlined_edge,
 				 (info, params_summary,
 				  callee_info, operand_map, offset_map,
 				  agg_preserved_map,
-			          possible_truths, *toplev_predicate);
+				  possible_truths, *toplev_predicate, args);
 	  edge_set_predicate (e, &p);
 	}
       else
@@ -4997,7 +5083,8 @@ remap_freqcounting_predicate (class ipa_fn_summary *info,
 			      const vec<HOST_WIDE_INT> &offset_map,
 			      const vec<bool> &agg_preserved_map,
 			      clause_t possible_truths,
-			      ipa_predicate *toplev_predicate)
+			      ipa_predicate *toplev_predicate,
+			      class ipa_edge_args *args)
 
 {
   ipa_freqcounting_predicate *fcp;
@@ -5008,7 +5095,7 @@ remap_freqcounting_predicate (class ipa_fn_summary *info,
 						callee_info, operand_map,
 						offset_map, agg_preserved_map,
 						possible_truths,
-						*toplev_predicate);
+						*toplev_predicate, args);
       if (p != false && p != true)
 	*fcp->predicate &= p;
     }
@@ -5048,9 +5135,10 @@ ipa_merge_fn_summary_after_inlining (struct cgraph_edge *edge)
       ipa_auto_call_arg_values avals;
       evaluate_properties_for_edge (edge, true, &clause, NULL, &avals, false);
     }
+  ipa_edge_args *args
+    = ipa_edge_args_sum ? ipa_edge_args_sum->get (edge) : NULL;
   if (ipa_node_params_sum && callee_info->conds)
     {
-      ipa_edge_args *args = ipa_edge_args_sum->get (edge);
       int count = args ? ipa_get_cs_argument_count (args) : 0;
       int i;
 
@@ -5103,13 +5191,13 @@ ipa_merge_fn_summary_after_inlining (struct cgraph_edge *edge)
 			     (info, params_summary,
 			      callee_info, operand_map,
 			      offset_map, agg_preserved_map, clause,
-			      toplev_predicate);
+			      toplev_predicate, args);
       ipa_predicate nonconstp;
       nonconstp = e->nonconst_predicate.remap_after_inlining
 				     (info, params_summary,
 				      callee_info, operand_map,
 				      offset_map, agg_preserved_map, clause,
-				      toplev_predicate);
+				      toplev_predicate, args);
       if (p != false && nonconstp != false)
 	{
 	  sreal add_time = ((sreal)e->time * freq);
@@ -5129,15 +5217,15 @@ ipa_merge_fn_summary_after_inlining (struct cgraph_edge *edge)
   remap_edge_summaries (edge, edge->callee, info, params_summary,
 		 	callee_info, operand_map,
 			offset_map, agg_preserved_map, clause,
-			&toplev_predicate);
+			&toplev_predicate, args);
   remap_freqcounting_predicate (info, params_summary, callee_info,
 				info->loop_iterations, operand_map,
 				offset_map, agg_preserved_map, clause,
-				&toplev_predicate);
+				&toplev_predicate, args);
   remap_freqcounting_predicate (info, params_summary, callee_info,
 				info->loop_strides, operand_map,
 				offset_map, agg_preserved_map, clause,
-				&toplev_predicate);
+				&toplev_predicate, args);
 
   HOST_WIDE_INT stack_frame_offset = ipa_get_stack_frame_offset (edge->callee);
   HOST_WIDE_INT peak = stack_frame_offset + callee_info->estimated_stack_size;
@@ -5423,10 +5511,8 @@ inline_read_section (struct lto_file_decl_data *file_data, const char *data,
 	  c.by_ref = bp_unpack_value (&bp, 1);
 	  c.maybe_modified = bp_unpack_value (&bp, 1);
 	  c.unknown_offset = bp_unpack_value (&bp, 1);
-	  if (c.unknown_offset)
-	    c.offset = -1;
-	  else if (c.agg_contents)
-	    c.offset = streamer_read_uhwi (&ib);
+	  if (c.agg_contents)
+	    c.offset = streamer_read_hwi (&ib);
 	  else
 	    c.offset = 0;
 	  count3 = streamer_read_uhwi (&ib);
@@ -5667,8 +5753,8 @@ ipa_fn_summary_write (void)
 	      bp_pack_value (&bp, c->maybe_modified, 1);
 	      bp_pack_value (&bp, c->unknown_offset, 1);
 	      streamer_write_bitpack (&bp);
-	      if (c->agg_contents && !c->unknown_offset)
-		streamer_write_uhwi (ob, c->offset);
+	      if (c->agg_contents)
+		streamer_write_hwi (ob, c->offset);
 	      streamer_write_uhwi (ob, vec_safe_length (c->param_ops));
 	      for (j = 0; vec_safe_iterate (c->param_ops, j, &op); j++)
 		{
