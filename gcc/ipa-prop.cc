@@ -3980,6 +3980,33 @@ update_jump_functions_after_inlining (struct cgraph_edge *cs,
 			  continue;
 			}
 		    }
+		  else if (item->jftype == IPA_JF_LOAD_AGG)
+		    {
+		      tree val = ipa_find_agg_cst_from_init
+				   (src->value.constant.value,
+				    item->value.load_agg.offset,
+				    item->value.load_agg.by_ref,
+				    item->value.load_agg.type);
+		      if (val
+			  && useless_type_conversion_p
+			       (item->value.load_agg.type, TREE_TYPE (val)))
+			{
+			  tree cst
+			    = ipa_get_jf_arith_result
+				(item->value.load_agg.pass_through.operation,
+				 val,
+				 item->value.load_agg.pass_through.operand,
+				 item->value.load_agg.pass_through.op_type);
+			  cst = ipacp_value_safe_for_type (item->type, cst);
+			  if (cst)
+			    {
+			      item->jftype = IPA_JF_CONST;
+			      item->value.constant
+				= unshare_expr_without_location (cst);
+			      continue;
+			    }
+			}
+		    }
 		}
 	      else if (src->type == IPA_JF_PASS_THROUGH
 		       && src->value.pass_through.operation == NOP_EXPR)
