@@ -49,6 +49,8 @@ along with GCC; see the file COPYING3.  If not see
 #include "tree-dfa.h"
 #include "tree-inline.h"
 #include "ipa-fnsummary.h"
+#include "ipa-modref-tree.h"
+#include "ipa-modref.h"
 #include "gimple-pretty-print.h"
 #include "ipa-utils.h"
 #include "dbgcnt.h"
@@ -1463,13 +1465,331 @@ struct ipa_unknown_off_parm_data
   bool *guaranteed_unmodified_p;
   bool agg_guaranteed_unmodified;
   bool allow_invariant_cst;
+  bool allow_null;
+  bool crossed_mem_adjust;
   tree found_cst;
+  auto_vec<tree, 4> visited_vars;
+
+  void init (struct ipa_func_body_info *fbi_,
+	     vec<ipa_param_descriptor, va_gc> *descriptors_,
+	     bool *guaranteed_unmodified_p_,
+	     bool allow_invariant_cst_,
+	     bool allow_null_)
+  {
+    fbi = fbi_;
+    descriptors = descriptors_;
+    found_index = -1;
+    parm_ptr = NULL_TREE;
+    is_agg = false;
+    agg_offset = -1;
+    by_ref = false;
+    guaranteed_unmodified_p = guaranteed_unmodified_p_;
+    agg_guaranteed_unmodified = true;
+    allow_invariant_cst = allow_invariant_cst_;
+    allow_null = allow_null_;
+    crossed_mem_adjust = false;
+    found_cst = NULL_TREE;
+    visited_vars.truncate (0);
+  }
 };
 
+bool ipa_unknown_off_parm_leaf (gimple *, tree, vec<tree> &, void *);
+
+/* Record invariant constant base address EXPR in D, ensuring all reached
+   paths agree on a single invariant base.  */
+
+bool
+record_invariant_cst_origin (ipa_unknown_off_parm_data *d, tree expr)
+{
+  if (!d->allow_invariant_cst
+      || TREE_CODE (expr) != ADDR_EXPR
+      || !is_gimple_ip_invariant (expr))
+    return false;
+
+  poly_int64 off;
+  tree base = get_addr_base_and_unit_offset (TREE_OPERAND (expr, 0), &off);
+  if (!base || (!CONSTANT_CLASS_P (base) && !DECL_P (base)))
+    return false;
+
+  tree cst = build_fold_addr_expr (base);
+  if (!is_gimple_ip_invariant (cst))
+    return false;
+  if (d->found_index != -1)
+    return false;
+  if (d->found_cst && !values_equal_for_ipcp_p (d->found_cst, cst))
+    return false;
+  d->found_cst = cst;
+  return true;
+}
+
+/* Record parameter origin INDEX (optionally aggregate slot) in D, ensuring
+   all reached paths agree on the same origin.  */
+
+bool
+record_parm_origin (ipa_unknown_off_parm_data *d, int index, bool is_agg,
+		    HOST_WIDE_INT agg_off, bool by_ref, bool agg_unmod,
+		    tree ptr)
+{
+  if (d->found_cst || index < 0)
+    return false;
+
+  if (d->found_index != -1
+      && (d->found_index != index
+	  || d->is_agg != is_agg
+	  || (is_agg
+	      && (d->agg_offset != agg_off || d->by_ref != by_ref))))
+    return false;
+
+  if (d->found_index == -1)
+    d->parm_ptr = ptr;
+  else if (!ptr)
+    d->parm_ptr = NULL_TREE;
+
+  d->found_index = index;
+  d->is_agg = is_agg;
+  if (is_agg)
+    {
+      d->agg_offset = agg_off;
+      d->by_ref = by_ref;
+      if (d->guaranteed_unmodified_p)
+	d->agg_guaranteed_unmodified &= agg_unmod;
+    }
+  return true;
+}
+
+/* Callback for walk_tree / walk_gimple_op to check whether tree V appears
+   anywhere inside a GIMPLE expression or statement.  */
+
+tree
+find_var_wi_cb (tree *tp, int *walk_subtrees, void *data)
+{
+  struct walk_stmt_info *wi = (struct walk_stmt_info *) data;
+  if (*tp == (tree) wi->info)
+    return *tp;
+  if (TYPE_P (*tp))
+    *walk_subtrees = 0;
+  return NULL_TREE;
+}
+
+/* Return true if EXPR mentions variable V anywhere inside it.  */
+
+bool
+expr_mentions_var_p (tree expr, tree v)
+{
+  if (!expr)
+    return false;
+  struct walk_stmt_info wi;
+  memset (&wi, 0, sizeof (wi));
+  wi.info = v;
+  return walk_tree (&expr, find_var_wi_cb, &wi, NULL) != NULL_TREE;
+}
+
+/* Return true if statement S mentions variable V anywhere in its operands.  */
+
+bool
+stmt_mentions_var_p (gimple *s, tree v)
+{
+  struct walk_stmt_info wi;
+  memset (&wi, 0, sizeof (wi));
+  wi.info = v;
+  return walk_gimple_op (s, find_var_wi_cb, &wi) != NULL_TREE;
+}
+
+/* Scan the current function for all references to addressable scalar pointer
+   local variable or parameter V.  Accept only plain SSA loads, direct stores
+   (null if d->allow_null, SSA_NAMEs into SSA_STORES, or invariant ADDR_EXPRs
+   into CST_STORES), clobbers of V, and calls taking &V whose EAF flags show
+   that V does not escape and is at most adjusted (or nullified when
+   d->allow_null holds).  Return false if any unsafe access or escape is
+   found.  */
+
+bool
+collect_local_ptr_var_stores (ipa_unknown_off_parm_data *d, tree v,
+			      auto_vec<tree, 8> &ssa_stores,
+			      auto_vec<tree, 4> &cst_stores)
+{
+  if (!v || (!VAR_P (v) && TREE_CODE (v) != PARM_DECL))
+    return false;
+  if (!d->fbi || !d->fbi->node)
+    return false;
+
+  tree fn_decl = d->fbi->node->decl;
+  function *fn = DECL_STRUCT_FUNCTION (fn_decl);
+  if (!fn || !fn->cfg)
+    return false;
+
+  if (!auto_var_in_fn_p (v, fn_decl)
+      || DECL_NONLOCAL (v)
+      || DECL_HAS_VALUE_EXPR_P (v)
+      || (TREE_CODE (v) == PARM_DECL && DECL_BY_REFERENCE (v))
+      || (VAR_P (v) && is_global_var (v))
+      || !POINTER_TYPE_P (TREE_TYPE (v))
+      || TREE_THIS_VOLATILE (v))
+    return false;
+
+  basic_block bb;
+  FOR_EACH_BB_FN (bb, fn)
+    {
+      for (gphi_iterator gpi = gsi_start_phis (bb); !gsi_end_p (gpi);
+	   gsi_next (&gpi))
+	{
+	  gphi *phi = gpi.phi ();
+	  if (virtual_operand_p (gimple_phi_result (phi)))
+	    continue;
+	  for (unsigned i = 0; i < gimple_phi_num_args (phi); i++)
+	    if (expr_mentions_var_p (gimple_phi_arg_def (phi, i), v))
+	      return false;
+	}
+
+      for (gimple_stmt_iterator gsi = gsi_start_nondebug_bb (bb);
+	   !gsi_end_p (gsi); gsi_next (&gsi))
+	{
+	  gimple *s = gsi_stmt (gsi);
+	  if (!stmt_mentions_var_p (s, v))
+	    continue;
+
+	  if (gimple_clobber_p (s))
+	    {
+	      if (gimple_assign_lhs (s) == v
+		  && !expr_mentions_var_p (gimple_assign_rhs1 (s), v))
+		continue;
+	      return false;
+	    }
+
+	  if (is_gimple_assign (s))
+	    {
+	      if (gimple_has_volatile_ops (s) || !gimple_assign_single_p (s))
+		return false;
+	      tree lhs = gimple_assign_lhs (s);
+	      tree rhs = gimple_assign_rhs1 (s);
+	      if (TREE_CODE (lhs) == SSA_NAME && rhs == v)
+		continue;
+	      if (lhs == v && !expr_mentions_var_p (rhs, v))
+		{
+		  if (integer_zerop (rhs))
+		    {
+		      if (!d->allow_null)
+			return false;
+		      continue;
+		    }
+		  if (TREE_CODE (rhs) == SSA_NAME)
+		    {
+		      ssa_stores.safe_push (rhs);
+		      continue;
+		    }
+		  if (TREE_CODE (rhs) == ADDR_EXPR
+		      && is_gimple_ip_invariant (rhs))
+		    {
+		      cst_stores.safe_push (rhs);
+		      continue;
+		    }
+		}
+	      return false;
+	    }
+
+	  if (gcall *call = dyn_cast <gcall *> (s))
+	    {
+	      if (expr_mentions_var_p (gimple_call_fn (call), v)
+		  || expr_mentions_var_p (gimple_call_chain (call), v)
+		  || expr_mentions_var_p (gimple_call_lhs (call), v))
+		return false;
+
+	      for (unsigned i = 0; i < gimple_call_num_args (call); i++)
+		{
+		  tree arg = gimple_call_arg (call, i);
+		  if (!expr_mentions_var_p (arg, v))
+		    continue;
+		  if (TREE_CODE (arg) != ADDR_EXPR
+		      || TREE_OPERAND (arg, 0) != v)
+		    return false;
+
+		  int flags = gimple_call_arg_flags (call, i);
+		  int call_flags = gimple_call_flags (call);
+		  if (call_flags & (ECF_CONST | ECF_NOVOPS))
+		    flags |= implicit_const_eaf_flags;
+		  if (call_flags & ECF_PURE)
+		    flags |= implicit_pure_eaf_flags;
+
+		  if (!(flags & EAF_UNUSED)
+		      && (!((flags & EAF_NO_DIRECT_ESCAPE)
+			    && (!gimple_call_lhs (call)
+				|| (flags & EAF_NOT_RETURNED_DIRECTLY)))
+			  || !((flags & EAF_NO_DIRECT_CLOBBER)
+			       || ((flags & EAF_POINTER_ADJUST)
+				   && d->allow_null))))
+		    return false;
+		}
+	      continue;
+	    }
+
+	  return false;
+	}
+    }
+
+  return true;
+}
+
+/* Analyze addressable pointer variable V using collect_local_ptr_var_stores
+   and recursively walk every value stored into V via
+   ipa_walk_ptr_adjustments.  */
+
+bool
+process_local_ptr_var (ipa_unknown_off_parm_data *d, tree v)
+{
+  if (d->visited_vars.contains (v))
+    return true;
+  if (d->visited_vars.length () >= 8)
+    return false;
+
+  auto_vec<tree, 8> ssa_stores;
+  auto_vec<tree, 4> cst_stores;
+  if (!collect_local_ptr_var_stores (d, v, ssa_stores, cst_stores))
+    return false;
+
+  if (VAR_P (v) && ssa_stores.is_empty () && cst_stores.is_empty ())
+    return false;
+
+  d->crossed_mem_adjust = true;
+  d->visited_vars.safe_push (v);
+
+  if (TREE_CODE (v) == PARM_DECL)
+    {
+      int p_idx = ipa_get_param_decl_index_1 (d->descriptors, v);
+      if (!record_parm_origin (d, p_idx, false, -1, false, true, NULL_TREE))
+	{
+	  d->visited_vars.pop ();
+	  return false;
+	}
+    }
+
+  for (tree cst : cst_stores)
+    if (!record_invariant_cst_origin (d, cst))
+      {
+	d->visited_vars.pop ();
+	return false;
+      }
+
+  for (tree ssa : ssa_stores)
+    {
+      bool inner_saw_phi = false;
+      if (!ipa_walk_ptr_adjustments (ssa, d->allow_null,
+				     ipa_unknown_off_parm_leaf, d,
+				     &inner_saw_phi))
+	{
+	  d->visited_vars.pop ();
+	  return false;
+	}
+    }
+
+  d->visited_vars.pop ();
+  return true;
+}
+
 /* Leaf callback for ipa_walk_ptr_adjustments.  Accepts default definitions of
-   PARM_DECLs, unmodified parameter or parameter-aggregate slot loads, and
-   optionally interprocedural invariant base addresses when all reached paths
-   agree.  */
+   PARM_DECLs, unmodified parameter or parameter-aggregate slot loads,
+   non-escaping local pointer variables modified only by assignments or
+   EAF_POINTER_ADJUST calls, and optionally interprocedural invariant base
+   addresses when all reached paths agree.  */
 
 bool
 ipa_unknown_off_parm_leaf (gimple *stmt, tree expr, vec<tree> &, void *data)
@@ -1490,30 +1810,16 @@ ipa_unknown_off_parm_leaf (gimple *stmt, tree expr, vec<tree> &, void *data)
       index = ipa_get_param_decl_index_1 (d->descriptors, parm);
       ptr = expr;
     }
-  else if (d->allow_invariant_cst
-	   && TREE_CODE (expr) == ADDR_EXPR
-	   && is_gimple_ip_invariant (expr))
-    {
-      poly_int64 off;
-      tree base = get_addr_base_and_unit_offset (TREE_OPERAND (expr, 0), &off);
-      if (!base || (!CONSTANT_CLASS_P (base) && !DECL_P (base)))
-	return false;
-      tree cst = build_fold_addr_expr (base);
-      if (!is_gimple_ip_invariant (cst))
-	return false;
-      if (d->found_index != -1)
-	return false;
-      if (d->found_cst && !values_equal_for_ipcp_p (d->found_cst, cst))
-	return false;
-      d->found_cst = cst;
-      return true;
-    }
+  else if (TREE_CODE (expr) == ADDR_EXPR)
+    return record_invariant_cst_origin (d, expr);
   else if (stmt && is_gimple_assign (stmt) && TREE_CODE (expr) == SSA_NAME)
     {
       index = load_from_unmodified_param (d->fbi, d->descriptors, stmt);
       if (index < 0 && d->fbi && gimple_assign_load_p (stmt))
 	{
 	  tree rhs = gimple_assign_rhs1 (stmt);
+	  if (VAR_P (rhs) || TREE_CODE (rhs) == PARM_DECL)
+	    return process_local_ptr_var (d, rhs);
 	  for (tree t = rhs; handled_component_p (t); t = TREE_OPERAND (t, 0))
 	    if (TREE_CODE (t) == VIEW_CONVERT_EXPR)
 	      return false;
@@ -1530,27 +1836,8 @@ ipa_unknown_off_parm_leaf (gimple *stmt, tree expr, vec<tree> &, void *data)
   else
     return false;
 
-  if (d->found_cst || index < 0)
-    return false;
-
-  if (d->found_index != -1
-      && (d->found_index != index
-	  || d->is_agg != is_agg
-	  || (is_agg
-	      && (d->agg_offset != agg_off || d->by_ref != by_ref))))
-    return false;
-
-  d->found_index = index;
-  d->is_agg = is_agg;
-  if (is_agg)
-    {
-      d->agg_offset = agg_off;
-      d->by_ref = by_ref;
-      if (d->guaranteed_unmodified_p)
-	d->agg_guaranteed_unmodified &= agg_unmod;
-    }
-  d->parm_ptr = ptr;
-  return true;
+  return record_parm_origin (d, index, is_agg, agg_off, by_ref, agg_unmod,
+			     ptr);
 }
 
 } // anonymous namespace
@@ -1579,11 +1866,41 @@ analyze_unknown_offset_ptr_origin (struct ipa_func_body_info *fbi,
        && !targetm.addr_space.zero_address_valid
 	     (TYPE_ADDR_SPACE (pointee_type)));
 
-  *out = {fbi, info->descriptors, -1, NULL_TREE, false, -1, false, NULL, true,
-	  true, NULL_TREE};
+  out->init (fbi, info->descriptors, NULL, true, null_invalid_p);
   bool saw_phi = false;
   if (!ipa_walk_ptr_adjustments (start_ptr, null_invalid_p,
 				 ipa_unknown_off_parm_leaf, out, &saw_phi))
+    return false;
+
+  return out->found_index >= 0 || out->found_cst != NULL_TREE;
+}
+
+/* Analyze addressable scalar pointer variable VAR using
+   process_local_ptr_var to determine if all paths through it originate from a
+   single parameter (or unmodified parameter aggregate slot) or a single
+   interprocedural invariant base address.  */
+
+static bool
+analyze_local_ptr_var_origin (struct ipa_func_body_info *fbi,
+			      class ipa_node_params *info,
+			      tree var,
+			      ipa_unknown_off_parm_data *out)
+{
+  if (!var
+      || (!VAR_P (var) && TREE_CODE (var) != PARM_DECL)
+      || !POINTER_TYPE_P (TREE_TYPE (var)))
+    return false;
+
+  tree pointee_type = TREE_TYPE (TREE_TYPE (var));
+  bool null_invalid_p
+    = ((fbi && fbi->node
+	? opt_for_fn (fbi->node->decl, flag_delete_null_pointer_checks)
+	: flag_delete_null_pointer_checks)
+       && !targetm.addr_space.zero_address_valid
+	     (TYPE_ADDR_SPACE (pointee_type)));
+
+  out->init (fbi, info->descriptors, NULL, true, null_invalid_p);
+  if (!process_local_ptr_var (out, var))
     return false;
 
   return out->found_index >= 0 || out->found_cst != NULL_TREE;
@@ -1638,9 +1955,8 @@ ipa_load_from_parm_agg_unknown_offset (struct ipa_func_body_info *fbi,
      integer_zerop operands cannot reach a valid dereference when
      NULL_INVALID_P holds and can be skipped (FOUND_INDEX < 0 still ensures
      at least one parameter path exists).  */
-  ipa_unknown_off_parm_data d
-    = {fbi, descriptors, -1, NULL_TREE, false, -1, false,
-       guaranteed_unmodified, true, false, NULL_TREE};
+  ipa_unknown_off_parm_data d;
+  d.init (fbi, descriptors, guaranteed_unmodified, false, null_invalid_p);
   bool saw_phi = false;
   if (!ipa_walk_ptr_adjustments (start_ptr, null_invalid_p,
 				 ipa_unknown_off_parm_leaf, &d, &saw_phi))
@@ -1672,8 +1988,10 @@ ipa_load_from_parm_agg_unknown_offset (struct ipa_func_body_info *fbi,
      parm_ref_data_pass_through_p.  */
   bool data_preserved
     = (gimple_vuse (stmt)
-       ? (saw_phi
-	  ? parm_ref_data_pass_through_p (fbi, d.found_index, stmt, d.parm_ptr)
+       ? ((saw_phi || d.crossed_mem_adjust)
+	  ? (d.parm_ptr
+	     && parm_ref_data_pass_through_p (fbi, d.found_index, stmt,
+					      d.parm_ptr))
 	  : parm_ref_data_preserved_p (fbi, d.found_index, stmt, op))
        : false);
   if (!data_preserved && !guaranteed_unmodified)
@@ -2815,6 +3133,54 @@ determine_known_aggregate_parts (struct ipa_func_body_info *fbi,
 
   if (visited)
     BITMAP_FREE (visited);
+
+  /* If no concrete aggregate slot content was found when passing the address
+     of an addressable scalar pointer local variable or parameter, check
+     whether all stores and EAF_POINTER_ADJUST calls on it preserve a single
+     base pointer with an unknown offset.  */
+  if (!value_count
+      && by_ref
+      && !check_ref
+      && arg_offset == 0
+      && POINTER_TYPE_P (TREE_TYPE (arg_base))
+      && !lto_variably_modified_type_p (TREE_TYPE (arg_base))
+      && tree_fits_shwi_p (TYPE_SIZE (TREE_TYPE (arg_base)))
+      && tree_to_shwi (TYPE_SIZE (TREE_TYPE (arg_base))) == arg_size)
+    {
+      ipa_unknown_off_parm_data d;
+      if (analyze_local_ptr_var_origin (fbi, fbi->info, arg_base, &d))
+	{
+	  struct ipa_known_agg_contents_list *content
+	    = XALLOCA (struct ipa_known_agg_contents_list);
+	  memset (content, 0, sizeof (*content));
+	  content->offset = 0;
+	  content->size = arg_size;
+	  content->type = TREE_TYPE (arg_base);
+	  content->value.offset = -1;
+	  content->value.pass_through.formal_id = -1;
+	  content->value.pass_through.operation = NOP_EXPR;
+	  if (d.found_index >= 0)
+	    {
+	      content->value.pass_through.formal_id = d.found_index;
+	      content->value.pass_through.operation = POINTER_PLUS_EXPR;
+	      content->value.pass_through.operand = NULL_TREE;
+	      content->value.pass_through.op_type = TREE_TYPE (arg_base);
+	      if (d.is_agg)
+		{
+		  content->value.offset = d.agg_offset;
+		  content->value.by_ref = d.by_ref;
+		  content->value.type = TREE_TYPE (d.parm_ptr);
+		}
+	    }
+	  else if (d.found_cst)
+	    {
+	      content->value.pass_through.operand = d.found_cst;
+	      content->constant_unknown_offset = true;
+	    }
+	  list = content;
+	  value_count = 1;
+	}
+    }
 
   /* Third stage just goes over the list and creates an appropriate vector of
      ipa_agg_jf_item structures out of it, of course only if there are
