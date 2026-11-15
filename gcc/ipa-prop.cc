@@ -3937,7 +3937,7 @@ is_func_ptr_from_record (tree ref, tree *rec_type, unsigned *fld_offset,
       HOST_WIDE_INT unit_offset = bit_offset / BITS_PER_UNIT;
       if (unit_offset > UINT_MAX)
 	return false;
-      *rec_type = TREE_TYPE (TREE_OPERAND (ref, 0));
+      *rec_type = TYPE_MAIN_VARIANT (TREE_TYPE (TREE_OPERAND (ref, 0)));
       *fld_offset = unit_offset;
       return true;
     }
@@ -3950,7 +3950,8 @@ is_func_ptr_from_record (tree ref, tree *rec_type, unsigned *fld_offset,
       HOST_WIDE_INT unit_offset = tree_to_shwi (TREE_OPERAND (ref, 1));
       if (unit_offset > UINT_MAX)
 	return false;
-      *rec_type = TREE_TYPE (TREE_TYPE (TREE_OPERAND (ref, 0)));
+      *rec_type
+	= TYPE_MAIN_VARIANT (TREE_TYPE (TREE_TYPE (TREE_OPERAND (ref, 0))));
       *fld_offset = unit_offset;
       return true;
     }
@@ -4417,6 +4418,7 @@ note_fnptr_in_record (tree rec_type, unsigned fld_offset, tree fn)
 {
   gcc_assert (TREE_CODE (fn) == FUNCTION_DECL);
   gcc_assert (TREE_CODE (rec_type) == RECORD_TYPE);
+  gcc_checking_assert (TYPE_MAIN_VARIANT (rec_type) == rec_type);
   if (!noted_fnptrs_in_records)
     noted_fnptrs_in_records = hash_table<noted_fnptr_hasher>::create_ggc (37);
 
@@ -4487,6 +4489,8 @@ ipa_single_noted_fnptr_in_record (tree rec_type, unsigned fld_offset)
 {
   if (!noted_fnptrs_in_records)
     return NULL_TREE;
+
+  gcc_checking_assert (TYPE_MAIN_VARIANT (rec_type) == rec_type);
 
   noted_fnptr_store repr;
   repr.rec_type = rec_type;
@@ -4829,6 +4833,7 @@ ipa_analyze_var_static_initializer (varpool_node *node)
   if (TREE_CODE (rec_type) != RECORD_TYPE
       || TREE_CODE (DECL_INITIAL (decl)) != CONSTRUCTOR)
     return;
+  rec_type = TYPE_MAIN_VARIANT (rec_type);
 
   unsigned ix;
   tree index, val;
