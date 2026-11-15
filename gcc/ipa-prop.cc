@@ -1278,14 +1278,194 @@ parm_ref_data_pass_through_p (struct ipa_func_body_info *fbi, int index,
   return !modified;
 }
 
+/* Walk backwards from pointer SSA_NAME START_PTR through POINTER_PLUS_EXPR,
+   SSA copies, pointer-to-pointer conversions, ADDR_EXPR (MEM_REF) address
+   arithmetic and PHIs, invoking LEAF_CB on each non-interior leaf reached.
+   If ALLOW_NULL is true, null pointer operands are skipped (the caller is
+   responsible for ensuring at least one valid origin is found when
+   required).  If SAW_PHI_P is non-NULL, *SAW_PHI_P is set to true whenever
+   a PHI node is traversed.  Return true if every reachable leaf is accepted
+   by LEAF_CB within param_ipa_jump_function_lookups steps.  */
+
+bool
+ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
+			  ipa_ptr_leaf_fn leaf_cb, void *data,
+			  bool *saw_phi_p)
+{
+  if (!start_ptr || TREE_CODE (start_ptr) != SSA_NAME)
+    return false;
+
+  auto_vec<tree, 8> worklist;
+  auto_vec<tree, 4> more_ptrs;
+  hash_set<int_hash<unsigned, 0>> visited;
+  visited.add (SSA_NAME_VERSION (start_ptr));
+  worklist.quick_push (start_ptr);
+  int steps = 0;
+
+  auto push_more = [&] (gimple *stmt, tree expr)
+    {
+      more_ptrs.truncate (0);
+      if (!leaf_cb (stmt, expr, more_ptrs, data))
+	return false;
+      for (tree p : more_ptrs)
+	if (TREE_CODE (p) == SSA_NAME
+	    && !visited.add (SSA_NAME_VERSION (p)))
+	  worklist.safe_push (p);
+      return true;
+    };
+
+  while (!worklist.is_empty ())
+    {
+      tree ptr = worklist.pop ();
+      if (SSA_NAME_IS_DEFAULT_DEF (ptr))
+	{
+	  if (!push_more (NULL, ptr))
+	    return false;
+	  continue;
+	}
+
+      if (++steps > param_ipa_jump_function_lookups)
+	return false;
+
+      gimple *def = SSA_NAME_DEF_STMT (ptr);
+      tree push_expr = NULL_TREE;
+      gimple *leaf_stmt = NULL;
+
+      if (gphi *phi = dyn_cast <gphi *> (def))
+	{
+	  if (saw_phi_p)
+	    *saw_phi_p = true;
+	  unsigned int n = gimple_phi_num_args (phi);
+	  for (unsigned int i = 0; i < n; i++)
+	    {
+	      tree arg = gimple_phi_arg_def (phi, i);
+	      if (allow_null && integer_zerop (arg))
+		continue;
+	      if (TREE_CODE (arg) == SSA_NAME)
+		{
+		  if (!visited.add (SSA_NAME_VERSION (arg)))
+		    worklist.safe_push (arg);
+		}
+	      else if (!push_more (phi, arg))
+		return false;
+	    }
+	  continue;
+	}
+      else if (is_gimple_assign (def))
+	{
+	  enum tree_code rhs_code = gimple_assign_rhs_code (def);
+	  tree rhs1 = gimple_assign_rhs1 (def);
+	  if (rhs_code == POINTER_PLUS_EXPR
+	      || rhs_code == SSA_NAME
+	      || (CONVERT_EXPR_CODE_P (rhs_code)
+		  && POINTER_TYPE_P (TREE_TYPE (ptr))
+		  && POINTER_TYPE_P (TREE_TYPE (rhs1))))
+	    {
+	      if (allow_null && integer_zerop (rhs1))
+		continue;
+	      push_expr = rhs1;
+	      leaf_stmt = def;
+	    }
+	  else if (rhs_code == ADDR_EXPR)
+	    {
+	      tree inner = get_base_address (TREE_OPERAND (rhs1, 0));
+	      if (inner && TREE_CODE (inner) == MEM_REF)
+		{
+		  tree next = TREE_OPERAND (inner, 0);
+		  if (allow_null && integer_zerop (next))
+		    continue;
+		  if (TREE_CODE (next) == SSA_NAME)
+		    {
+		      if (!visited.add (SSA_NAME_VERSION (next)))
+			worklist.safe_push (next);
+		      continue;
+		    }
+		}
+	      push_expr = rhs1;
+	      leaf_stmt = def;
+	    }
+	  else
+	    {
+	      push_expr = ptr;
+	      leaf_stmt = def;
+	    }
+	}
+      else
+	{
+	  push_expr = ptr;
+	  leaf_stmt = def;
+	}
+
+      if (push_expr)
+	{
+	  if (TREE_CODE (push_expr) == SSA_NAME && push_expr != ptr)
+	    {
+	      if (!visited.add (SSA_NAME_VERSION (push_expr)))
+		worklist.safe_push (push_expr);
+	    }
+	  else if (!push_more (leaf_stmt, push_expr))
+	    return false;
+	}
+    }
+
+  return true;
+}
+
+namespace {
+
+struct ipa_unknown_off_parm_data
+{
+  struct ipa_func_body_info *fbi;
+  vec<ipa_param_descriptor, va_gc> *descriptors;
+  int found_index;
+  tree parm_ptr;
+};
+
+/* Leaf callback for ipa_load_from_parm_agg_unknown_offset.  Accepts default
+   definitions of PARM_DECLs and unmodified parameter loads when all reached
+   paths belong to the same parameter index.  */
+
+bool
+ipa_unknown_off_parm_leaf (gimple *stmt, tree expr, vec<tree> &, void *data)
+{
+  ipa_unknown_off_parm_data *d = (ipa_unknown_off_parm_data *) data;
+  int index = -1;
+  tree ptr = NULL_TREE;
+
+  if (!stmt && TREE_CODE (expr) == SSA_NAME && SSA_NAME_IS_DEFAULT_DEF (expr))
+    {
+      tree parm = SSA_NAME_VAR (expr);
+      if (!parm || TREE_CODE (parm) != PARM_DECL)
+	return false;
+      index = ipa_get_param_decl_index_1 (d->descriptors, parm);
+      ptr = expr;
+    }
+  else if (stmt && is_gimple_assign (stmt) && TREE_CODE (expr) == SSA_NAME)
+    {
+      index = load_from_unmodified_param (d->fbi, d->descriptors, stmt);
+      ptr = expr;
+    }
+  else
+    return false;
+
+  if (index < 0 || (d->found_index != -1 && d->found_index != index))
+    return false;
+
+  d->found_index = index;
+  d->parm_ptr = ptr;
+  return true;
+}
+
+} // anonymous namespace
+
 /* Fallback for ipa_load_from_parm_agg when OP is a 1-byte integral (char)
    load whose byte offset is unknown (for example due to a variable ARRAY_REF
    index or pointer arithmetic from a parameter).  Use get_base_address to
    strip component references down to a MEM_REF and walk backwards through
-   pointer adjustments, copies, conversions and PHI nodes using a worklist and
-   a visited set of SSA_NAME versions, verifying that every reachable path
-   originates from the same function parameter.  If so, record *OFFSET_P as
-   -1 and set *UNKNOWN_OFFSET_P to true.  */
+   pointer adjustments, copies, conversions and PHI nodes via
+   ipa_walk_ptr_adjustments, verifying that every reachable path originates from
+   the same function parameter.  If so, record *OFFSET_P as -1 and set
+   *UNKNOWN_OFFSET_P to true.  */
 
 static bool
 ipa_load_from_parm_agg_unknown_offset (struct ipa_func_body_info *fbi,
@@ -1321,104 +1501,18 @@ ipa_load_from_parm_agg_unknown_offset (struct ipa_func_body_info *fbi,
        && !targetm.addr_space.zero_address_valid
 	     (TYPE_ADDR_SPACE (TREE_TYPE (base))));
 
-  /* Walk backwards through pointer adjustments, copies, conversions and PHIs,
-     verifying that all reachable definitions originate from the same function
-     parameter.  Since BASE is dereferenced at STMT and POINTER_PLUS_EXPR,
+  /* Since BASE is dereferenced at STMT and POINTER_PLUS_EXPR,
      same-address-space conversions and PHIs preserve null provenance,
      integer_zerop operands cannot reach a valid dereference when
      NULL_INVALID_P holds and can be skipped (FOUND_INDEX < 0 still ensures
      at least one parameter path exists).  */
-  auto_vec<tree, 8> worklist;
-  hash_set<int_hash<unsigned, 0>> visited;
-  visited.add (SSA_NAME_VERSION (start_ptr));
-  worklist.quick_push (start_ptr);
-
-  int found_index = -1;
-  tree parm_ptr = NULL_TREE;
+  ipa_unknown_off_parm_data d = {fbi, descriptors, -1, NULL_TREE};
   bool saw_phi = false;
-  int steps = 0;
+  if (!ipa_walk_ptr_adjustments (start_ptr, null_invalid_p,
+				 ipa_unknown_off_parm_leaf, &d, &saw_phi))
+    return false;
 
-  while (!worklist.is_empty ())
-    {
-      tree ptr = worklist.pop ();
-      if (SSA_NAME_IS_DEFAULT_DEF (ptr))
-	{
-	  tree parm = SSA_NAME_VAR (ptr);
-	  if (!parm || TREE_CODE (parm) != PARM_DECL)
-	    return false;
-	  int index = ipa_get_param_decl_index_1 (descriptors, parm);
-	  if (index < 0
-	      || (found_index != -1 && found_index != index))
-	    return false;
-	  found_index = index;
-	  parm_ptr = ptr;
-	  continue;
-	}
-
-      if (++steps > param_ipa_jump_function_lookups)
-	return false;
-
-      gimple *def = SSA_NAME_DEF_STMT (ptr);
-      if (gphi *phi = dyn_cast <gphi *> (def))
-	{
-	  saw_phi = true;
-	  unsigned int n = gimple_phi_num_args (phi);
-	  for (unsigned int i = 0; i < n; i++)
-	    {
-	      tree arg = gimple_phi_arg_def (phi, i);
-	      if (null_invalid_p && integer_zerop (arg))
-		continue;
-	      if (TREE_CODE (arg) != SSA_NAME)
-		return false;
-	      if (!visited.add (SSA_NAME_VERSION (arg)))
-		worklist.safe_push (arg);
-	    }
-	}
-      else if (is_gimple_assign (def))
-	{
-	  enum tree_code rhs_code = gimple_assign_rhs_code (def);
-	  tree rhs1 = gimple_assign_rhs1 (def);
-	  if (rhs_code == POINTER_PLUS_EXPR
-	      || rhs_code == SSA_NAME
-	      || (CONVERT_EXPR_CODE_P (rhs_code)
-		  && POINTER_TYPE_P (TREE_TYPE (ptr))
-		  && POINTER_TYPE_P (TREE_TYPE (rhs1))))
-	    {
-	      if (null_invalid_p && integer_zerop (rhs1))
-		continue;
-	      if (TREE_CODE (rhs1) != SSA_NAME)
-		return false;
-	      if (!visited.add (SSA_NAME_VERSION (rhs1)))
-		worklist.safe_push (rhs1);
-	    }
-	  else if (rhs_code == ADDR_EXPR)
-	    {
-	      tree inner = get_base_address (TREE_OPERAND (rhs1, 0));
-	      if (!inner || TREE_CODE (inner) != MEM_REF)
-		return false;
-	      tree next = TREE_OPERAND (inner, 0);
-	      if (null_invalid_p && integer_zerop (next))
-		continue;
-	      if (TREE_CODE (next) != SSA_NAME)
-		return false;
-	      if (!visited.add (SSA_NAME_VERSION (next)))
-		worklist.safe_push (next);
-	    }
-	  else
-	    {
-	      int index = load_from_unmodified_param (fbi, descriptors, def);
-	      if (index < 0
-		  || (found_index != -1 && found_index != index))
-		return false;
-	      found_index = index;
-	      parm_ptr = ptr;
-	    }
-	}
-      else
-	return false;
-    }
-
-  if (found_index < 0)
+  if (d.found_index < 0)
     return false;
 
   /* When a PHI was crossed (for instance a pointer induction variable in a
@@ -1429,13 +1523,13 @@ ipa_load_from_parm_agg_unknown_offset (struct ipa_func_body_info *fbi,
   bool data_preserved
     = (gimple_vuse (stmt)
        ? (saw_phi
-	  ? parm_ref_data_pass_through_p (fbi, found_index, stmt, parm_ptr)
-	  : parm_ref_data_preserved_p (fbi, found_index, stmt, op))
+	  ? parm_ref_data_pass_through_p (fbi, d.found_index, stmt, d.parm_ptr)
+	  : parm_ref_data_preserved_p (fbi, d.found_index, stmt, op))
        : false);
   if (!data_preserved && !guaranteed_unmodified)
     return false;
 
-  *index_p = found_index;
+  *index_p = d.found_index;
   *offset_p = -1;
   *by_ref_p = true;
   if (size_p)

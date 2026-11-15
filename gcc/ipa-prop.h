@@ -1226,6 +1226,18 @@ bool ipa_load_from_parm_agg (struct ipa_func_body_info *fbi,
 			     bool *by_ref, bool *guaranteed_unmodified = NULL,
 			     bool *unknown_offset_p = NULL);
 
+/* Callback used by ipa_walk_ptr_adjustments when reaching a pointer leaf.
+   STMT is NULL when EXPR is a default-definition SSA_NAME, or the defining
+   statement otherwise (for non-SSA PHI/copy/ADDR_EXPR operands, STMT is the
+   using PHI or assign statement).  Implementations may push additional
+   SSA_NAMEs to traverse onto MORE_PTRS.  */
+typedef bool (*ipa_ptr_leaf_fn) (gimple *stmt, tree expr,
+				 vec<tree> &more_ptrs, void *data);
+
+bool ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
+			       ipa_ptr_leaf_fn leaf_cb, void *data,
+			       bool *saw_phi_p = NULL);
+
 /* Debugging interface.  */
 void ipa_print_node_params (FILE *, struct cgraph_node *node);
 void ipa_print_all_params (FILE *);
