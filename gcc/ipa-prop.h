@@ -1367,6 +1367,9 @@ tree ipa_base_value_from_jfunc (class ipa_node_params *info,
 				struct ipa_jump_func *jfunc, tree type);
 tree ipa_agg_value_from_jfunc (ipa_node_params *info, cgraph_node *node,
 			       const ipa_agg_jf_item *item);
+tree ipa_agg_value_for_param (ipa_node_params *info, cgraph_node *node,
+			      int param_index, HOST_WIDE_INT offset,
+			      bool by_ref, bool maybe_modified = false);
 unsigned int ipcp_transform_function (struct cgraph_node *node);
 ipa_polymorphic_call_context ipa_context_from_jfunc (ipa_node_params *,
 						     cgraph_edge *,

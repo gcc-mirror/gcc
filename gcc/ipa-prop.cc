@@ -5855,6 +5855,44 @@ try_make_edge_direct_simple_call (struct cgraph_edge *ie,
 	target = ipa_find_agg_cst_from_jfunc_items (&jfunc->agg, new_root_info,
 						    new_root, sii->offset,
 						    sii->by_ref);
+      if (!target && !jfunc->agg.items && new_root_info)
+	{
+	  if (jfunc->type == IPA_JF_PASS_THROUGH
+	      && ipa_get_jf_pass_through_operation (jfunc) == NOP_EXPR)
+	    {
+	      int src_idx = ipa_get_jf_pass_through_formal_id (jfunc);
+	      bool maybe_modified
+		= (!sii->guaranteed_unmodified
+		   || (sii->by_ref
+		       && !ipa_get_jf_pass_through_agg_preserved (jfunc)));
+	      target = ipa_agg_value_for_param (new_root_info, new_root,
+						src_idx, sii->offset,
+						sii->by_ref, maybe_modified);
+	    }
+	  else if (jfunc->type == IPA_JF_ANCESTOR && sii->by_ref)
+	    {
+	      offset_int src_off
+		= offset_int (sii->offset) + ipa_get_jf_ancestor_offset (jfunc);
+	      if (wi::fits_shwi_p (src_off))
+		{
+		  int src_idx = ipa_get_jf_ancestor_formal_id (jfunc);
+		  bool maybe_modified
+		    = (!sii->guaranteed_unmodified
+		       || !ipa_get_jf_ancestor_agg_preserved (jfunc));
+		  target = ipa_agg_value_for_param (new_root_info, new_root,
+						    src_idx,
+						    src_off.to_shwi (),
+						    true, maybe_modified);
+		}
+	    }
+	  /* Do not pass undersized or non-function aggregate constants to
+	     ipa_make_edge_direct_to_target, which would redirect the call
+	     to __builtin_unreachable.  */
+	  if (target
+	      && !(TREE_CODE (target) == ADDR_EXPR
+		   && TREE_CODE (TREE_OPERAND (target, 0)) == FUNCTION_DECL))
+	    target = NULL_TREE;
+	}
     }
   else
     target = scalar;

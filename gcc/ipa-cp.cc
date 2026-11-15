@@ -2055,8 +2055,9 @@ ipa_value_range_from_jfunc (vrange &vr,
 }
 
 /* Search PLATS for an aggregate lattice matching OFFSET, SIZE, and BY_REF.
-   Return the matching lattice or NULL if PLATS->aggs_bottom is set,
-   BY_REF does not match, or no exact match exists.  */
+   If SIZE is non-negative, require an exact size match.  Return the matching
+   lattice or NULL if PLATS->aggs_bottom is set, BY_REF does not match, or no
+   match exists.  */
 
 static struct ipcp_agg_lattice *
 find_agg_lattice (const ipcp_param_lattices *plats, HOST_WIDE_INT offset,
@@ -2071,7 +2072,7 @@ find_agg_lattice (const ipcp_param_lattices *plats, HOST_WIDE_INT offset,
       if (aglat->offset > offset)
 	break;
       if (aglat->offset == offset)
-	return aglat->size == size ? aglat : NULL;
+	return size < 0 || aglat->size == size ? aglat : NULL;
     }
   return NULL;
 }
@@ -2264,6 +2265,86 @@ ipa_agg_value_from_jfunc (ipa_node_params *info, cgraph_node *node,
 					 item->value.pass_through.operand,
 					 item->value.pass_through.op_type);
   return ipacp_value_safe_for_type (item->type, cstval);
+}
+
+/* Helper for ipa_agg_value_for_param to query the lattices of parameter
+   PARAM_INDEX in LAT_INFO at bit OFFSET.  Consult aggregate lattices first
+   and fall back to the scalar lattice initializer only when no matching
+   aggregate lattice exists and aggregate lattices were not truncated by
+   param_ipa_max_agg_items.  */
+
+static tree
+ipa_agg_value_for_param_from_lattices (ipa_node_params *lat_info,
+				       int param_index, HOST_WIDE_INT offset,
+				       bool by_ref, bool maybe_modified)
+{
+  if (!lat_info || lat_info->lattices.is_empty ()
+      || param_index < 0 || param_index >= ipa_get_param_count (lat_info))
+    return NULL_TREE;
+
+  ipcp_param_lattices *plats = ipa_get_parm_lattices (lat_info, param_index);
+  bool agg_allowed = (!maybe_modified
+		      || (by_ref
+			  && plats->itself.is_single_const ()
+			  && ipa_points_to_readonly_memory_p
+			       (plats->itself.values->value)));
+  if (agg_allowed)
+    if (struct ipcp_agg_lattice *aglat
+	= find_agg_lattice (plats, offset, -1, by_ref))
+      return (!plats->aggs_contain_variable && aglat->is_single_const ()
+	      ? aglat->values->value : NULL_TREE);
+
+  if (!plats->aggs_truncated
+      && (!maybe_modified || by_ref)
+      && plats->itself.is_single_const ())
+    return ipa_find_agg_cst_from_init (plats->itself.values->value,
+				       offset, by_ref);
+
+  return NULL_TREE;
+}
+
+/* Determine whether the aggregate part of parameter PARAM_INDEX of NODE
+   (described by INFO) at bit OFFSET (passed by reference or by value according
+   to BY_REF) evaluates to a single known constant value and if so, return it.
+   If MAYBE_MODIFIED is true, only return a constant if the memory is passed by
+   reference and known to be read-only.  Otherwise return NULL_TREE.  */
+
+tree
+ipa_agg_value_for_param (ipa_node_params *info, cgraph_node *node,
+			 int param_index, HOST_WIDE_INT offset, bool by_ref,
+			 bool maybe_modified)
+{
+  if (!info
+      || param_index < 0
+      || offset < 0
+      || (offset % BITS_PER_UNIT) != 0
+      || (offset / BITS_PER_UNIT) > UINT_MAX)
+    return NULL_TREE;
+
+  if (info->ipcp_orig_node)
+    {
+      if (ipcp_transformation *ts = ipcp_get_transformation_summary (node))
+	{
+	  ipa_argagg_value_list avl (ts->m_agg_values, info->known_csts);
+	  if (tree v = avl.get_value (param_index, offset / BITS_PER_UNIT,
+				      by_ref, maybe_modified))
+	    return v;
+	}
+      if ((!maybe_modified || by_ref)
+	  && (unsigned) param_index < info->known_csts.length ()
+	  && info->known_csts[param_index])
+	if (tree v = ipa_find_agg_cst_from_init (info->known_csts[param_index],
+						 offset, by_ref))
+	  return v;
+      if (info->is_all_contexts_clone)
+	return ipa_agg_value_for_param_from_lattices
+		 (ipa_node_params_sum->get (info->ipcp_orig_node),
+		  param_index, offset, by_ref, maybe_modified);
+      return NULL_TREE;
+    }
+
+  return ipa_agg_value_for_param_from_lattices (info, param_index, offset,
+						by_ref, maybe_modified);
 }
 
 /* If ITEM, a jump function for an aggregate part, evaluates to an address
