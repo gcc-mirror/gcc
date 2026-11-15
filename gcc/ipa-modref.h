@@ -82,18 +82,20 @@ static const int implicit_const_eaf_flags
    = EAF_NO_DIRECT_CLOBBER | EAF_NO_INDIRECT_CLOBBER
     | EAF_NO_DIRECT_ESCAPE | EAF_NO_INDIRECT_ESCAPE
     | EAF_NO_DIRECT_READ | EAF_NO_INDIRECT_READ
-    | EAF_NOT_RETURNED_INDIRECTLY;
+    | EAF_NOT_RETURNED_INDIRECTLY | EAF_POINTER_ADJUST;
 
 /* All flags that are implied by the ECF_PURE function.  */
 static const int implicit_pure_eaf_flags
    = EAF_NO_DIRECT_CLOBBER | EAF_NO_INDIRECT_CLOBBER
-    | EAF_NO_DIRECT_ESCAPE | EAF_NO_INDIRECT_ESCAPE;
+    | EAF_NO_DIRECT_ESCAPE | EAF_NO_INDIRECT_ESCAPE
+    | EAF_POINTER_ADJUST;
 
 /* All flags implied when we know we can ignore stores (i.e. when handling
    call to noreturn).  */
 static const int ignore_stores_eaf_flags
    = EAF_NO_DIRECT_CLOBBER | EAF_NO_INDIRECT_CLOBBER
-    | EAF_NO_DIRECT_ESCAPE | EAF_NO_INDIRECT_ESCAPE;
+    | EAF_NO_DIRECT_ESCAPE | EAF_NO_INDIRECT_ESCAPE
+    | EAF_POINTER_ADJUST;
 
 /* Return slot is write-only.  */
 static const int implicit_retslot_eaf_flags
@@ -119,7 +121,8 @@ interposable_eaf_flags (int modref_flags, int flags)
       modref_flags &= ~EAF_UNUSED;
       modref_flags |= EAF_NO_DIRECT_ESCAPE | EAF_NO_INDIRECT_ESCAPE
 		      | EAF_NOT_RETURNED_DIRECTLY | EAF_NOT_RETURNED_INDIRECTLY
-		      | EAF_NO_DIRECT_CLOBBER | EAF_NO_INDIRECT_CLOBBER;
+		      | EAF_NO_DIRECT_CLOBBER | EAF_NO_INDIRECT_CLOBBER
+		      | EAF_POINTER_ADJUST;
     }
   /* We can not determine that value is not read at all.  */
   if ((modref_flags & EAF_NO_DIRECT_READ) && !(flags & EAF_NO_DIRECT_READ))

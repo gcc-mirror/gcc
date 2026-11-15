@@ -169,6 +169,8 @@ dump_eaf_flags (FILE *out, int flags, bool newline = true)
     fprintf (out, " no_direct_read");
   if (flags & EAF_NO_INDIRECT_READ)
     fprintf (out, " no_indirect_read");
+  if (flags & EAF_POINTER_ADJUST)
+    fprintf (out, " pointer_adjust");
   if (newline)
   fprintf (out, "\n");
 }
@@ -1956,6 +1958,100 @@ memory_access_to (tree op, tree ssa_name)
   return TREE_OPERAND (base, 0) == ssa_name;
 }
 
+/* If OP is a zero-offset pointer dereference of a base pointer SSA name,
+   return that base pointer; otherwise return NULL_TREE.  */
+
+static tree
+get_zero_offset_ptr_deref_base (tree op)
+{
+  if (!op || !POINTER_TYPE_P (TREE_TYPE (op)) || TREE_THIS_VOLATILE (op))
+    return NULL_TREE;
+  for (tree t = op; handled_component_p (t); t = TREE_OPERAND (t, 0))
+    if (TREE_THIS_VOLATILE (t))
+      return NULL_TREE;
+  HOST_WIDE_INT offset, size;
+  bool reverse;
+  tree base = get_ref_base_and_extent_hwi (op, &offset, &size, &reverse);
+  if (!base || offset != 0 || reverse)
+    return NULL_TREE;
+  if (TREE_CODE (base) == MEM_REF
+      && !TREE_THIS_VOLATILE (base)
+      && integer_zerop (TREE_OPERAND (base, 1)))
+    return TREE_OPERAND (base, 0);
+  return NULL_TREE;
+}
+
+/* Strip simple SSA pointer copies and pointer conversions from P.  */
+
+static tree
+strip_ptr_copies (tree p)
+{
+  for (int depth = 0; depth < 8 && p && TREE_CODE (p) == SSA_NAME; depth++)
+    {
+      gimple *def = SSA_NAME_DEF_STMT (p);
+      if (!def || !is_gimple_assign (def))
+	break;
+      enum tree_code code = gimple_assign_rhs_code (def);
+      tree rhs1 = gimple_assign_rhs1 (def);
+      if (code == SSA_NAME
+	  || (CONVERT_EXPR_CODE_P (code)
+	      && POINTER_TYPE_P (TREE_TYPE (p))
+	      && POINTER_TYPE_P (TREE_TYPE (rhs1))))
+	p = rhs1;
+      else
+	break;
+    }
+  return p;
+}
+
+struct modref_ptr_adjust_data
+{
+  tree store_ptr;
+};
+
+/* Callback for ipa_walk_ptr_adjustments verifying that EXPR comes from NULL
+   or a load directly from *DATA->store_ptr.  */
+
+static bool
+modref_ptr_adjust_leaf_cb (gimple *stmt, tree expr, vec<tree> &,
+			   void *data)
+{
+  modref_ptr_adjust_data *d = (modref_ptr_adjust_data *) data;
+  if (expr && integer_zerop (expr))
+    return (stmt
+	    && (gimple_code (stmt) == GIMPLE_PHI
+		|| (is_gimple_assign (stmt)
+		    && (gimple_assign_rhs_code (stmt) == INTEGER_CST
+			|| CONVERT_EXPR_CODE_P
+			     (gimple_assign_rhs_code (stmt))))));
+  if (!stmt || !gimple_assign_load_p (stmt))
+    return false;
+  tree load_ptr = get_zero_offset_ptr_deref_base (gimple_assign_rhs1 (stmt));
+  return (load_ptr
+	  && strip_ptr_copies (load_ptr) == strip_ptr_copies (d->store_ptr));
+}
+
+/* Return true if ASSIGN only stores NULL or an adjustment of *store_ptr back
+   into *store_ptr at zero offset.  */
+
+static bool
+pointer_adjust_store_p (gassign *assign)
+{
+  if (gimple_clobber_p (assign))
+    return false;
+  tree store_ptr = get_zero_offset_ptr_deref_base (gimple_assign_lhs (assign));
+  if (!store_ptr)
+    return false;
+  tree rhs = gimple_assign_rhs1 (assign);
+  if (integer_zerop (rhs))
+    return true;
+  if (TREE_CODE (rhs) != SSA_NAME)
+    return false;
+  modref_ptr_adjust_data data = { store_ptr };
+  return ipa_walk_ptr_adjustments (rhs, false, modref_ptr_adjust_leaf_cb,
+				   &data);
+}
+
 /* Consider statement val = *arg.
    return EAF flags of ARG that can be determined from EAF flags of VAL
    (which are known to be FLAGS).  If IGNORE_STORES is true we can ignore
@@ -1967,7 +2063,7 @@ deref_flags (int flags, bool ignore_stores)
   /* Dereference is also a direct read but dereferenced value does not
      yield any other direct use.  */
   int ret = EAF_NO_DIRECT_CLOBBER | EAF_NO_DIRECT_ESCAPE
-	    | EAF_NOT_RETURNED_DIRECTLY;
+	    | EAF_NOT_RETURNED_DIRECTLY | EAF_POINTER_ADJUST;
   /* If argument is unused just account for
      the read involved in dereference.  */
   if (flags & EAF_UNUSED)
@@ -2067,7 +2163,7 @@ modref_lattice::init ()
 	  | EAF_NO_DIRECT_ESCAPE | EAF_NO_INDIRECT_ESCAPE
 	  | EAF_NO_DIRECT_READ | EAF_NO_INDIRECT_READ
 	  | EAF_NOT_RETURNED_DIRECTLY | EAF_NOT_RETURNED_INDIRECTLY
-	  | EAF_UNUSED;
+	  | EAF_UNUSED | EAF_POINTER_ADJUST;
   flags = f;
   /* Check that eaf_flags_t is wide enough to hold all flags.  */
   gcc_checking_assert (f == flags);
@@ -2230,7 +2326,7 @@ modref_lattice::merge_direct_load ()
 bool
 modref_lattice::merge_direct_store ()
 {
-  return merge (~(EAF_UNUSED | EAF_NO_DIRECT_CLOBBER));
+  return merge (~(EAF_UNUSED | EAF_NO_DIRECT_CLOBBER | EAF_POINTER_ADJUST));
 }
 
 /* Analyzer of EAF flags.
@@ -2379,6 +2475,8 @@ callee_to_caller_flags (int call_flags, bool ignore_stores,
     }
   else
     call_flags |= ignore_stores_eaf_flags;
+  if (call_flags & (EAF_UNUSED | EAF_NO_DIRECT_CLOBBER))
+    call_flags |= EAF_POINTER_ADJUST;
   return call_flags;
 }
 
@@ -2473,7 +2571,8 @@ modref_eaf_analysis::analyze_ssa_name (tree name, bool deferred)
 	     is on since that would allow propagation of this from -fno-ipa-pta
 	     to -fipa-pta functions.  */
 	  if (gimple_call_fn (use_stmt) == name)
-	    m_lattice[index].merge (~(EAF_NO_DIRECT_CLOBBER | EAF_UNUSED));
+	    m_lattice[index].merge (~(EAF_NO_DIRECT_CLOBBER | EAF_UNUSED
+				      | EAF_POINTER_ADJUST));
 
 	  /* Recursion would require bit of propagation; give up for now.  */
 	  if (callee && !m_ipa && recursive_call_p (current_function_decl,
@@ -2651,7 +2750,14 @@ modref_eaf_analysis::analyze_ssa_name (tree name, bool deferred)
 		 from other functions.
 		 Similar logic is in ipa-pure-const.cc.  */
 	      if (!cfun->after_inlining || !gimple_clobber_p (assign))
-		m_lattice[index].merge_direct_store ();
+		{
+		  if ((m_lattice[index].flags & EAF_POINTER_ADJUST)
+		      && pointer_adjust_store_p (assign))
+		    m_lattice[index].merge (~(EAF_UNUSED
+					      | EAF_NO_DIRECT_CLOBBER));
+		  else
+		    m_lattice[index].merge_direct_store ();
+		}
 	    }
 	  /* ASM statements etc.  */
 	  else if (!assign)
@@ -2673,6 +2779,11 @@ modref_eaf_analysis::analyze_ssa_name (tree name, bool deferred)
 		  || gimple_assign_rhs1 (assign) == name))
 	    {
 	      tree lhs = gimple_assign_lhs (assign);
+	      if (code != SSA_NAME
+		  && !(CONVERT_EXPR_CODE_P (code)
+		       && POINTER_TYPE_P (TREE_TYPE (lhs))
+		       && POINTER_TYPE_P (TREE_TYPE (name))))
+		m_lattice[index].merge (~(EAF_UNUSED | EAF_POINTER_ADJUST));
 	      merge_with_ssa_name (name, lhs, false);
 	    }
 	}
@@ -2993,6 +3104,8 @@ analyze_parms (modref_summary *summary, modref_summary_lto *summary_lto,
 	}
       int flags = eaf_analysis.get_ssa_name_flags (name);
       int attr_flags = fnspec.arg_eaf_flags (parm_index);
+      if (attr_flags & (EAF_UNUSED | EAF_NO_DIRECT_CLOBBER))
+	attr_flags |= EAF_POINTER_ADJUST;
 
       if (dump_file && (flags | attr_flags) != flags && !(flags & EAF_UNUSED))
 	{
@@ -5148,6 +5261,10 @@ modref_merge_call_site_flags (escape_summary *sum,
 	implicit_flags = deref_flags (implicit_flags, ignore_stores);
       flags |= implicit_flags;
       flags_lto |= implicit_flags;
+      if (flags & (EAF_UNUSED | EAF_NO_DIRECT_CLOBBER))
+	flags |= EAF_POINTER_ADJUST;
+      if (flags_lto & (EAF_UNUSED | EAF_NO_DIRECT_CLOBBER))
+	flags_lto |= EAF_POINTER_ADJUST;
       if (!binds_to_current_def && (flags || flags_lto))
 	{
 	  flags = interposable_eaf_flags (flags, implicit_flags);
@@ -5486,6 +5603,8 @@ ipa_merge_modref_summary_after_inlining (cgraph_edge *edge)
 	    if (!ee->direct)
 	      flags = deref_flags (flags, ignore_stores);
 	    flags |= ee->min_flags | implicit_flags;
+	    if (flags & (EAF_UNUSED | EAF_NO_DIRECT_CLOBBER))
+	      flags |= EAF_POINTER_ADJUST;
 	    eaf_flags_t &f = ee->parm_index == MODREF_RETSLOT_PARM
 			     ? to_info->retslot_flags
 			     : ee->parm_index == MODREF_STATIC_CHAIN_PARM
@@ -5504,6 +5623,8 @@ ipa_merge_modref_summary_after_inlining (cgraph_edge *edge)
 	    if (!ee->direct)
 	      flags = deref_flags (flags, ignore_stores);
 	    flags |= ee->min_flags | implicit_flags;
+	    if (flags & (EAF_UNUSED | EAF_NO_DIRECT_CLOBBER))
+	      flags |= EAF_POINTER_ADJUST;
 	    eaf_flags_t &f = ee->parm_index == MODREF_RETSLOT_PARM
 			     ? to_info_lto->retslot_flags
 			     : ee->parm_index == MODREF_STATIC_CHAIN_PARM

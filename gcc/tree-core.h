@@ -131,6 +131,10 @@ class irange;
 #define EAF_NO_DIRECT_READ	(1 << 8)
 #define EAF_NO_INDIRECT_READ	(1 << 9)
 
+/* Nonzero if direct stores through the argument only store NULL or pointers
+   derived from *arg via pointer adjustments.  */
+#define EAF_POINTER_ADJUST	(1 << 10)
+
 /* Call return flags.  */
 /* Mask for the argument number that is returned.  Lower two bits of
    the return flags, encodes argument slots zero to three.  */
