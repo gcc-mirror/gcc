@@ -569,7 +569,7 @@ ipa_dump_jump_function (FILE *f, ipa_jump_func *jump_func,
 		  if (item->value.pass_through.operand)
 		    print_generic_expr (f, item->value.pass_through.operand);
 		  fprintf (f, " (in type ");
-		  print_generic_expr (f, jump_func->value.pass_through.op_type);
+		  print_generic_expr (f, item->value.pass_through.op_type);
 		  fprintf (f, ")");
 		}
 	    }
