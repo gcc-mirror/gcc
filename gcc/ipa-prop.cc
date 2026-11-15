@@ -3908,6 +3908,20 @@ ipa_analyze_var_static_initializer (varpool_node *node)
     }
 }
 
+/* Return true if jump function SRC (for formal parameter DST_FID of
+   OLD_ROOT_INFO) is known in NEW_ROOT_INFO to evaluate to an address of
+   readonly memory.  */
+
+static bool
+jfunc_points_to_readonly_memory_p (ipa_node_params *new_root_info,
+				   ipa_node_params *old_root_info,
+				   ipa_jump_func *src, int dst_fid)
+{
+  tree type = ipa_get_type (old_root_info, dst_fid);
+  tree val = ipa_value_from_jfunc (new_root_info, src, type);
+  return val && ipa_points_to_readonly_memory_p (val);
+}
+
 /* Update the jump functions associated with call graph edge E when the call
    graph edge CS is being inlined, assuming that E->caller is already (possibly
    indirectly) inlined into CS->callee and that E has not been inlined.  */
@@ -4013,7 +4027,10 @@ update_jump_functions_after_inlining (struct cgraph_edge *cs,
 		{
 		  if (item->jftype == IPA_JF_PASS_THROUGH
 		      || !item->value.load_agg.by_ref
-		      || src->value.pass_through.agg_preserved)
+		      || src->value.pass_through.agg_preserved
+		      || jfunc_points_to_readonly_memory_p
+			   (new_inline_root_info, old_inline_root_info,
+			    src, dst_fid))
 		    item->value.pass_through.formal_id
 				= src->value.pass_through.formal_id;
 		}
@@ -4025,7 +4042,10 @@ update_jump_functions_after_inlining (struct cgraph_edge *cs,
 			item->value.pass_through.formal_id
 				= src->value.ancestor.formal_id;
 		    }
-		  else if (src->value.ancestor.agg_preserved)
+		  else if (src->value.ancestor.agg_preserved
+			   || jfunc_points_to_readonly_memory_p
+				(new_inline_root_info, old_inline_root_info,
+				 src, dst_fid))
 		    {
 		      gcc_checking_assert (item->value.load_agg.by_ref);
 
@@ -4991,6 +5011,7 @@ update_indirect_edges_after_inlining (struct cgraph_edge *cs,
 	{
 	  if (!pii
 	      && sii->agg_contents
+	      && !sii->by_ref
 	      && !ipa_get_jf_pass_through_agg_preserved (jfunc))
 	    ie->indirect_info->param_index = -1;
 	  else
@@ -5006,12 +5027,16 @@ update_indirect_edges_after_inlining (struct cgraph_edge *cs,
 		  ipa_set_param_used_by_polymorphic_call (new_root_info,
 							  param_index, true);
 		}
+	      else if (sii->agg_contents
+		       && !ipa_get_jf_pass_through_agg_preserved (jfunc))
+		sii->guaranteed_unmodified = false;
 	    }
 	}
       else if (jfunc->type == IPA_JF_ANCESTOR)
 	{
 	  if (!pii
 	      && sii->agg_contents
+	      && !sii->by_ref
 	      && !ipa_get_jf_ancestor_agg_preserved (jfunc))
 	    ie->indirect_info->param_index = -1;
 	  else
@@ -5029,7 +5054,12 @@ update_indirect_edges_after_inlining (struct cgraph_edge *cs,
 							  param_index, true);
 		}
 	      else
-		sii->offset += ipa_get_jf_ancestor_offset (jfunc);
+		{
+		  sii->offset += ipa_get_jf_ancestor_offset (jfunc);
+		  if (sii->agg_contents
+		      && !ipa_get_jf_ancestor_agg_preserved (jfunc))
+		    sii->guaranteed_unmodified = false;
+		}
 	    }
 	}
       else
