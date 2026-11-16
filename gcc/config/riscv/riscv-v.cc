@@ -2169,6 +2169,34 @@ get_vector_mode (scalar_mode inner_mode, poly_uint64 nunits)
   return opt_machine_mode ();
 }
 
+/* Return an integer mode formed by coalescing FACTOR elements of the
+   valid RVV data mode VEC_MODE.  FACTOR is positive.
+   Return an empty mode if no such mode exists.  */
+
+static opt_machine_mode
+get_coalesced_mode (machine_mode vec_mode, unsigned int factor)
+{
+  gcc_assert (factor > 0);
+
+  unsigned int elen = GET_MODE_BITSIZE (GET_MODE_INNER (vec_mode));
+  poly_uint64 nunits;
+  scalar_int_mode inner;
+  machine_mode mode;
+
+  /* TODO: Sometimes the coalesced mode has a different LMUL than the original
+     one.  For example, assuming Zvl256b, the 2x coalesced mode of V4SI (mf2) is
+     V2DI (m1).  On a non-Ovlt uarch with a datapath width of 128 bits, this can
+     affect the throughput.  We will have to take this into consideration when
+     we are able to generate different permutation sequences based on not only
+     extension availability but also performance.  */
+  if (!multiple_p (GET_MODE_NUNITS (vec_mode), factor, &nunits)
+      || !int_mode_for_size (poly_uint64 (elen) * factor, 0).exists (&inner)
+      || !get_vector_mode (inner, nunits).exists (&mode))
+    return {};
+
+  return mode;
+}
+
 /* Return the RVV tuple mode if we can find the legal tuple mode for the
    corresponding subpart mode and NF.  */
 opt_machine_mode
@@ -4506,6 +4534,88 @@ shuffle_generic_patterns (struct expand_vec_perm_d *d)
   return true;
 }
 
+/* Initialize COALESCED for querying a permutation using FACTOR times wider
+   elements.  Return false if the permutation or mode cannot be coalesced.  */
+
+static bool
+prepare_coalesced_vec_perm (expand_vec_perm_d *coalesced,
+			   const expand_vec_perm_d *d, unsigned int factor)
+{
+  machine_mode mode;
+  if (!coalesced->perm.new_shrunk_vector (d->perm, factor)
+      || !get_coalesced_mode (d->vmode, factor).exists (&mode))
+    return false;
+
+  gcc_assert (known_eq (coalesced->perm.length (), GET_MODE_NUNITS (mode)));
+  coalesced->vmode = mode;
+  coalesced->op_mode = mode;
+  coalesced->one_vector_p = d->one_vector_p;
+  coalesced->testing_p = true;
+  coalesced->target = NULL_RTX;
+  coalesced->op0 = NULL_RTX;
+  coalesced->op1 = NULL_RTX;
+  return true;
+}
+
+/* Cache coalesced permutations for one permutation expansion.  */
+
+class coalesced_vec_perm_cache
+{
+public:
+  expand_vec_perm_d *get (const expand_vec_perm_d *d, unsigned int factor)
+  {
+    unsigned int i = exact_log2 (factor) - 1;
+    gcc_assert (i < ARRAY_SIZE (m_perms));
+
+    if (m_state[i] == UNTRIED)
+      m_state[i] = prepare_coalesced_vec_perm (&m_perms[i], d, factor)
+		     ? READY : UNAVAILABLE;
+
+    return m_state[i] == READY ? &m_perms[i] : nullptr;
+  }
+
+private:
+  enum state { UNTRIED, UNAVAILABLE, READY };
+  expand_vec_perm_d m_perms[3];
+  state m_state[3] = {};
+};
+
+/* Try RECOGNIZE at the original and coalesced element widths.
+   Try the original width first unless COALESCED_FIRST is true.  */
+
+static bool
+try_shuffle (expand_vec_perm_d *d, coalesced_vec_perm_cache &cache,
+	     bool (*recognize) (expand_vec_perm_d *),
+	     bool coalesced_first = false)
+{
+  if (!coalesced_first && recognize (d))
+    return true;
+
+  unsigned int elen = GET_MODE_BITSIZE (GET_MODE_INNER (d->vmode));
+  unsigned int max_elen = TARGET_VECTOR_ELEN_64 ? 64 : 32;
+  for (unsigned int factor = 2; factor <= max_elen / elen; factor *= 2)
+    {
+      expand_vec_perm_d *c = cache.get (d, factor);
+      if (!c || !recognize (c))
+	continue;
+
+      if (d->testing_p)
+	return true;
+
+      machine_mode mode = c->vmode;
+      rtx op0 = force_reg (d->op_mode, d->op0);
+      rtx op1 = d->one_vector_p ? op0 : force_reg (d->op_mode, d->op1);
+      c->target = gen_lowpart (mode, d->target);
+      c->op0 = gen_lowpart (mode, op0);
+      c->op1 = gen_lowpart (mode, op1);
+      c->testing_p = false;
+      bool success = recognize (c);
+      gcc_assert (success);
+      return success;
+    }
+  return coalesced_first && recognize (d);
+}
+
 /* This function recognizes and supports different permutation patterns
    and enable VLA SLP auto-vectorization.  */
 static bool
@@ -4531,27 +4641,36 @@ expand_vec_perm_const_1 (struct expand_vec_perm_d *d)
 	    return true;
 	  if (shuffle_consecutive_patterns (d))
 	    return true;
-	  if (shuffle_interleave_even_odd_patterns (d))
+
+	  coalesced_vec_perm_cache cache;
+	  if (try_shuffle (d, cache, shuffle_interleave_even_odd_patterns))
 	    return true;
+
 	  if (shuffle_slide_patterns (d))
 	    return true;
-	  if (shuffle_interleave_patterns (d))
+
+	  if (try_shuffle (d, cache, shuffle_interleave_patterns))
 	    return true;
-	  if (shuffle_even_odd_patterns (d))
+
+	  if (try_shuffle (d, cache, shuffle_even_odd_patterns))
 	    return true;
+
 	  if (shuffle_compress_patterns (d))
 	    return true;
-	  if (shuffle_decompress_patterns (d))
+
+	  if (try_shuffle (d, cache, shuffle_decompress_patterns))
 	    return true;
+
 	  if (shuffle_bswap_pattern (d))
 	    return true;
-	  if (shuffle_off_by_one_patterns (d))
+
+	  if (try_shuffle (d, cache, shuffle_off_by_one_patterns))
 	    return true;
-	  if (shuffle_series_patterns (d))
+
+	  if (try_shuffle (d, cache, shuffle_series_patterns))
 	    return true;
-	  if (shuffle_generic_patterns (d))
-	    return true;
-	  return false;
+
+	  return try_shuffle (d, cache, shuffle_generic_patterns, true);
 	}
       else
 	{

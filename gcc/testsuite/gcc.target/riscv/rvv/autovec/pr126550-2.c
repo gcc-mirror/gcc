@@ -12,4 +12,5 @@ foo (v16 x)
 }
 
 /* { dg-final { scan-assembler-not "vmv.v.i\\sv\[0-9\]+,0" } } */
-/* { dg-final { scan-assembler-times "vle16" 2 } } */
+/* { dg-final { scan-assembler-times "vle16" 1 } } */
+/* { dg-final { scan-assembler-times "vle32" 1 } } */
