@@ -6656,7 +6656,7 @@ eval_reflect_constant_string (location_t loc, const constexpr_ctx *ctx,
   tree decl = get_template_parm_object (str,
 					mangle_template_parm_object (str));
   DECL_MERGEABLE (decl) = 1;
-  return get_reflection_raw (loc, decl);
+  return get_reflection_raw (loc, decl, REFLECT_OBJECT);
 }
 
 /* Implement std::meta::reflect_constant_array.
@@ -6685,7 +6685,7 @@ eval_reflect_constant_array (location_t loc, const constexpr_ctx *ctx,
   tree decl = get_template_parm_object (str,
 					mangle_template_parm_object (str));
   DECL_MERGEABLE (decl) = 1;
-  return get_reflection_raw (loc, decl);
+  return get_reflection_raw (loc, decl, REFLECT_OBJECT);
 }
 
 /* Return CURRENT-SCOPE(P).  */
