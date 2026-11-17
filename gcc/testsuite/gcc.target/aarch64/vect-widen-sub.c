@@ -8,9 +8,10 @@
 #define ARR_SIZE 1024
 
 /* Should produce an usubl */
-void usub_opt (uint32_t *foo, uint16_t *a, uint16_t *b)
+void
+usub_opt (uint32_t *restrict foo, const uint16_t *a, const uint16_t *b)
 {
-    for( int i = 0; i < ARR_SIZE - 3;i=i+4)
+  for (int i = 0; i < ARR_SIZE - 3; i = i + 4)
     {
         foo[i]   = a[i]   - b[i];
         foo[i+1] = a[i+1] - b[i+1];
@@ -19,10 +20,11 @@ void usub_opt (uint32_t *foo, uint16_t *a, uint16_t *b)
     }
 }
 
-__attribute__((optimize (0)))
-void usub_nonopt (uint32_t *foo, uint16_t *a, uint16_t *b)
+__attribute__ ((optimize (0)))
+void
+usub_nonopt (uint32_t *restrict foo, const uint16_t *a, const uint16_t *b)
 {
-    for( int i = 0; i < ARR_SIZE - 3;i=i+4)
+  for (int i = 0; i < ARR_SIZE - 3; i = i + 4)
     {
         foo[i]   = a[i]   - b[i];
         foo[i+1] = a[i+1] - b[i+1];
@@ -32,9 +34,10 @@ void usub_nonopt (uint32_t *foo, uint16_t *a, uint16_t *b)
 }
 
 /* Should produce an ssubl */
-void ssub_opt (int32_t *foo, int16_t *a, int16_t *b)
+void
+ssub_opt (int32_t *restrict foo, const int16_t *a, const int16_t *b)
 {
-    for( int i = 0; i < ARR_SIZE - 3;i=i+4)
+  for (int i = 0; i < ARR_SIZE - 3; i = i + 4)
     {
         foo[i]   = a[i]   - b[i];
         foo[i+1] = a[i+1] - b[i+1];
@@ -43,10 +46,11 @@ void ssub_opt (int32_t *foo, int16_t *a, int16_t *b)
     }
 }
 
-__attribute__((optimize (0)))
-void ssub_nonopt (int32_t *foo, int16_t *a, int16_t *b)
+__attribute__ ((optimize (0)))
+void
+ssub_nonopt (int32_t *restrict foo, const int16_t *a, const int16_t *b)
 {
-    for( int i = 0; i < ARR_SIZE - 3;i=i+4)
+  for (int i = 0; i < ARR_SIZE - 3; i = i + 4)
     {
         foo[i]   = a[i]   - b[i];
         foo[i+1] = a[i+1] - b[i+1];
@@ -55,11 +59,11 @@ void ssub_nonopt (int32_t *foo, int16_t *a, int16_t *b)
     }
 }
 
-
-void __attribute__((optimize (0)))
-init(uint16_t *a, uint16_t *b)
+__attribute__ ((optimize (0)))
+void
+init (uint16_t *a, uint16_t *b)
 {
-    for( int i = 0; i < ARR_SIZE;i++)
+  for (int i = 0; i < ARR_SIZE; i++)
     {
       a[i] = i;
       b[i] = 2*i;

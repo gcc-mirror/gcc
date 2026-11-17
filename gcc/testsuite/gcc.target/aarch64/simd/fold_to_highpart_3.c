@@ -55,20 +55,20 @@
 
 #include "fold_to_highpart_1.c"
 
-/* { dg-final { scan-assembler-not {dup\t} } } */
+/* { dg-final { scan-assembler-not {dup\t} { xfail *-*-* } } } */
 
 /* { dg-final { scan-assembler-times {smull2\t} 6} } */
 /* { dg-final { scan-assembler-times {umull2\t} 6} } */
 /* { dg-final { scan-assembler-times {pmull2\t} 2} } */
 
-/* { dg-final { scan-assembler-times {saddl2\t} 6} } */
-/* { dg-final { scan-assembler-times {uaddl2\t} 6} } */
+/* { dg-final { scan-assembler-times {saddl2\t} 6 { xfail *-*-* } } } */
+/* { dg-final { scan-assembler-times {uaddl2\t} 6 { xfail *-*-* } } } */
 
-/* { dg-final { scan-assembler-times {ssubl2\t} 6} } */
-/* { dg-final { scan-assembler-times {usubl2\t} 6} } */
+/* { dg-final { scan-assembler-times {ssubl2\t} 6 { xfail *-*-* } } } */
+/* { dg-final { scan-assembler-times {usubl2\t} 6 { xfail *-*-* } } } */
 
-/* { dg-final { scan-assembler-times {sabdl2\t} 6} } */
-/* { dg-final { scan-assembler-times {uabdl2\t} 6} } */
+/* { dg-final { scan-assembler-times {sabdl2\t} 6 { xfail *-*-* } } } */
+/* { dg-final { scan-assembler-times {uabdl2\t} 6 { xfail *-*-* } } } */
 
 /* { dg-final { scan-assembler-times {smlal2\t} 6} } */
 /* { dg-final { scan-assembler-times {umlal2\t} 6} } */

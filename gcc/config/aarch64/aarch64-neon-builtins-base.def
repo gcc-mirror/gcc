@@ -92,6 +92,18 @@ DEF_NEON_FUNCTION (vaddd, d_integer,	     ("s0,s0,s0"))
 DEF_NEON_FUNCTION (vadd,  all_arith_no_fp16, ("D0,D0,D0"))
 DEF_NEON_FUNCTION (vaddq, all_arith_no_fp16, ("Q0,Q0,Q0"))
 
+DEF_NEON_FUNCTION (vaddl,      bhs_integer, ("Qd0,D0,D0"))
+DEF_NEON_FUNCTION (vaddl_high, bhs_integer, ("Qd0,Q0,Q0"))
+
+DEF_NEON_FUNCTION (vaddw,      bhs_integer, ("Qd0,Qd0,D0"))
+DEF_NEON_FUNCTION (vaddw_high, bhs_integer, ("Qd0,Qd0,Q0"))
+
+DEF_NEON_FUNCTION (vsubl,      bhs_integer, ("Qd0,D0,D0"))
+DEF_NEON_FUNCTION (vsubl_high, bhs_integer, ("Qd0,Q0,Q0"))
+
+DEF_NEON_FUNCTION (vsubw,      bhs_integer, ("Qd0,Qd0,D0"))
+DEF_NEON_FUNCTION (vsubw_high, bhs_integer, ("Qd0,Qd0,Q0"))
+
 // Polynomial "addition" (really xor)
 DEF_NEON_FUNCTION (vadd,  bhd_poly,	     ("D0,D0,D0"))
 DEF_NEON_FUNCTION (vaddq, bhdq_poly,	     ("Q0,Q0,Q0"))

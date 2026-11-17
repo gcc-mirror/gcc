@@ -66,12 +66,21 @@ build_optimization_barrier (tree value)
   return stmt;
 }
 
-/* Build a cast expression, `(TYPE)EXPR`, if necessary to make an expression
-   with type TYPE.  */
+/* Build a reinterpret expression, `VIEW_CONVERT_EXPR<TYPE>(EXPR)`, if necessary
+ * to make an expression with type TYPE.  */
 tree
 build_cast (tree type, tree expr)
 {
   return TREE_TYPE (expr) != type ? fold_build1 (VIEW_CONVERT_EXPR, type, expr)
+				  : expr;
+}
+
+/* Build a cast expression, `(TYPE)EXPR`, if necessary to make an expression
+   with type TYPE.  */
+tree
+build_convert (tree type, tree expr)
+{
+  return TREE_TYPE (expr) != type ? fold_build1 (CONVERT_EXPR, type, expr)
 				  : expr;
 }
 
@@ -716,8 +725,7 @@ struct gimple_widen : public gimple_function_base
     if (high_p)
       arg = f.force_val (build_vec_extract_half (arg, true));
 
-    return gimple_build_assign (f.lhs (),
-				fold_build1 (CONVERT_EXPR, ret_type, arg));
+    return gimple_build_assign (f.lhs (), build_convert (ret_type, arg));
   }
 };
 
@@ -738,7 +746,7 @@ struct gimple_narrow: public gimple_function_base
       arg = f.force_val (
 	fold_build2 (MAX_EXPR, arg_type, arg, build_zero_cst (arg_type)));
 
-    auto truncated = f.force_val (fold_build1 (CONVERT_EXPR, trunc_type, arg));
+    auto truncated = f.force_val (build_convert (trunc_type, arg));
     auto ret = high_p ? build_combine (f, src, truncated) : truncated;
     return gimple_build_assign (f.lhs (), ret);
   }
@@ -764,6 +772,34 @@ struct gimple_narrow_saturate : public gimple_function_base
     auto truncated
       = f.force_val (build_ifn_call (f, IFN_SAT_TRUNC, trunc_type, {arg}));
     auto ret = high_p ? build_combine (f, src, truncated) : truncated;
+    return gimple_build_assign (f.lhs (), ret);
+  }
+};
+
+template <bool high_p>
+struct gimple_widening_arith : public gimple_function_base
+{
+  tree_code m_code ;
+
+  constexpr gimple_widening_arith (tree_code code) : m_code (code) {}
+
+  gimple *fold (gimple_folder &f) const override
+  {
+    auto lhs = gimple_call_arg (f.call, 0);
+    auto rhs = gimple_call_arg (f.call, 1);
+    auto ret_type = TREE_TYPE (f.lhs ());
+
+    if (high_p)
+      rhs = f.force_val (build_vec_extract_half (rhs, true));
+    rhs = f.force_val (build_convert (ret_type, rhs));
+
+    /* Cast to unsigned to avoid UB on signed overflow.  */
+    auto utype = unsigned_type_for (TREE_TYPE (lhs));
+    lhs = f.force_val (build_cast (utype, lhs));
+    rhs = f.force_val (build_cast (utype, rhs));
+    auto ret = f.force_val (fold_build2 (this->m_code, utype, lhs, rhs));
+    ret = f.force_val (build_cast (ret_type, ret));
+
     return gimple_build_assign (f.lhs (), ret);
   }
 };
@@ -2764,8 +2800,8 @@ public:
 	a = f.force_val (build_vec_extract_half (a, true));
 	b = f.force_val (build_vec_extract_half (b, true));
       }
-    a = f.force_val (fold_build1 (CONVERT_EXPR, wide_type, a));
-    b = f.force_val (fold_build1 (CONVERT_EXPR, wide_type, b));
+    a = f.force_val (build_convert (wide_type, a));
+    b = f.force_val (build_convert (wide_type, b));
     tree product = fold_build2 (MULT_EXPR, wide_type, a, b);
 
     /* Non-accumulating intrinsic.  */
@@ -3094,6 +3130,16 @@ NEON_FUNCTION (vsqaddb, vsqaddh, vsqadds, vsqaddd, vsqadd, vsqaddq,
 NEON_FUNCTION (vqsubb, vqsubh, vqsubs, vqsubd, vqsub, vqsubq, gimple_ifn, (IFN_SAT_SUB))
 NEON_FUNCTION (vqabs, vqabsq, vqabsb, vqabsh, vqabss, vqabsd, gimple_saturating_abs,)
 NEON_FUNCTION (vqneg, vqnegq, vqnegb, vqnegh, vqnegs, vqnegd, gimple_saturating_neg,)
+
+// Widening arithmetic
+NEON_FUNCTION (vaddl,	   gimple_ifn, (IFN_VEC_WIDEN_PLUS))
+NEON_FUNCTION (vaddl_high, gimple_ifn, (IFN_VEC_WIDEN_PLUS_HI))
+NEON_FUNCTION (vsubl,	   gimple_ifn, (IFN_VEC_WIDEN_MINUS))
+NEON_FUNCTION (vsubl_high, gimple_ifn, (IFN_VEC_WIDEN_MINUS_HI))
+NEON_FUNCTION (vaddw,	   gimple_widening_arith<false>, (PLUS_EXPR))
+NEON_FUNCTION (vaddw_high, gimple_widening_arith<true>,  (PLUS_EXPR))
+NEON_FUNCTION (vsubw,	   gimple_widening_arith<false>, (MINUS_EXPR))
+NEON_FUNCTION (vsubw_high, gimple_widening_arith<true>,  (MINUS_EXPR))
 
 // Max/min
 NEON_FUNCTION (vmax,   vmaxq,   gimple_minmax<false>,)

@@ -4737,6 +4737,11 @@ commutative_binary_fn_p (internal_fn fn)
     case IFN_VEC_WIDEN_PLUS_HI:
     case IFN_VEC_WIDEN_PLUS_EVEN:
     case IFN_VEC_WIDEN_PLUS_ODD:
+    case IFN_VEC_WIDEN_ABD:
+    case IFN_VEC_WIDEN_ABD_LO:
+    case IFN_VEC_WIDEN_ABD_HI:
+    case IFN_VEC_WIDEN_ABD_EVEN:
+    case IFN_VEC_WIDEN_ABD_ODD:
       return true;
 
     default:
