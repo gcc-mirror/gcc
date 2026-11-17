@@ -804,6 +804,34 @@ struct gimple_widening_arith : public gimple_function_base
   }
 };
 
+template <bool high_p, bool accum_p>
+struct gimple_widening_abd_base : public gimple_function_base
+{
+  gimple *fold (gimple_folder &f) const override
+  {
+    auto lhs = gimple_call_arg (f.call, accum_p ? 1 : 0);
+    auto rhs = gimple_call_arg (f.call, accum_p ? 2 : 1);
+    auto ret_type = f.ret_type;
+    auto utype = unsigned_type_for (ret_type);
+
+    auto ifn = high_p ? IFN_VEC_WIDEN_ABD_HI : IFN_VEC_WIDEN_ABD;
+    auto call = build_ifn_call (f, ifn, ret_type, {lhs, rhs});
+
+    if (!accum_p)
+      return gimple_build_assign (f.lhs (), call);
+
+    auto acc = gimple_call_arg (f.call, 0);
+    acc = f.force_val (build_cast (utype, acc));
+    call = f.force_val (build_cast (utype, call));
+
+    auto sum = f.force_val (fold_build2 (PLUS_EXPR, utype, call, acc));
+    auto ret = f.force_val (build_cast (ret_type, sum));
+    return gimple_build_assign (f.lhs (), ret);
+  }
+};
+template <bool high_p> using gimple_widening_abd = gimple_widening_abd_base<high_p, false>;
+template <bool high_p> using gimple_widening_aba = gimple_widening_abd_base<high_p, true>;
+
 struct gimple_dup_lane : public gimple_function_base
 {
   gimple *fold (gimple_folder &f) const override
@@ -3140,6 +3168,10 @@ NEON_FUNCTION (vaddw,	   gimple_widening_arith<false>, (PLUS_EXPR))
 NEON_FUNCTION (vaddw_high, gimple_widening_arith<true>,  (PLUS_EXPR))
 NEON_FUNCTION (vsubw,	   gimple_widening_arith<false>, (MINUS_EXPR))
 NEON_FUNCTION (vsubw_high, gimple_widening_arith<true>,  (MINUS_EXPR))
+NEON_FUNCTION (vabdl,	   gimple_widening_abd<false>,)
+NEON_FUNCTION (vabdl_high, gimple_widening_abd<true>,)
+NEON_FUNCTION (vabal,	   gimple_widening_aba<false>,)
+NEON_FUNCTION (vabal_high, gimple_widening_aba<true>,)
 
 // Max/min
 NEON_FUNCTION (vmax,   vmaxq,   gimple_minmax<false>,)

@@ -1016,15 +1016,21 @@
 
 (define_insn "aarch64_<su>abdl<mode>_hi_internal"
   [(set (match_operand:<VWIDE> 0 "register_operand" "=w")
-	(abs:<VWIDE>
-	  (minus:<VWIDE>
-	    (ANY_EXTEND:<VWIDE>
+	(zero_extend:<VWIDE>
+	  (minus:<VHALF>
+	    (USMAX:<VHALF>
 	      (vec_select:<VHALF>
 		(match_operand:VQW 1 "register_operand" "w")
-		(match_operand:VQW 3 "vect_par_cnst_hi_half" "")))
-	    (ANY_EXTEND:<VWIDE>
+		(match_operand:VQW 3 "vect_par_cnst_hi_half" ""))
 	      (vec_select:<VHALF>
 		(match_operand:VQW 2 "register_operand" "w")
+		(match_dup 3)))
+	    (<max_opp>:<VHALF>
+	      (vec_select:<VHALF>
+		(match_dup 1)
+		(match_dup 3))
+	      (vec_select:<VHALF>
+		(match_dup 2)
 		(match_dup 3))))))]
   "TARGET_SIMD"
   "<su>abdl2\t%0.<Vwtype>, %1.<Vtype>, %2.<Vtype>"
@@ -1033,19 +1039,36 @@
 
 (define_insn "aarch64_<su>abdl<mode>_lo_internal"
   [(set (match_operand:<VWIDE> 0 "register_operand" "=w")
-	(abs:<VWIDE>
-	  (minus:<VWIDE>
-	    (ANY_EXTEND:<VWIDE>
+	(zero_extend:<VWIDE>
+	  (minus:<VHALF>
+	    (USMAX:<VHALF>
 	      (vec_select:<VHALF>
 		(match_operand:VQW 1 "register_operand" "w")
-		(match_operand:VQW 3 "vect_par_cnst_lo_half" "")))
-	    (ANY_EXTEND:<VWIDE>
+		(match_operand:VQW 3 "vect_par_cnst_lo_half" ""))
 	      (vec_select:<VHALF>
 		(match_operand:VQW 2 "register_operand" "w")
+		(match_dup 3)))
+	    (<max_opp>:<VHALF>
+	      (vec_select:<VHALF>
+		(match_dup 1)
+		(match_dup 3))
+	      (vec_select:<VHALF>
+		(match_dup 2)
 		(match_dup 3))))))]
   "TARGET_SIMD"
   "<su>abdl\t%0.<Vwtype>, %1.<Vhalftype>, %2.<Vhalftype>"
   [(set_attr "type" "neon_abd_long")]
+)
+
+(define_expand "vec_widen_<su>abd_<mode>"
+  [(match_operand:<VWIDE> 0 "register_operand")
+   (ANY_EXTEND:<VWIDE> (match_operand:VD_BHSI 1 "register_operand"))
+   (ANY_EXTEND:<VWIDE> (match_operand:VD_BHSI 2 "register_operand"))]
+  "TARGET_SIMD"
+  {
+    emit_insn (gen_aarch64_<su>abdl<mode> (operands[0], operands[1], operands[2]));
+    DONE;
+  }
 )
 
 (define_expand "vec_widen_<su>abd_hi_<mode>"
@@ -1125,21 +1148,6 @@
   "TARGET_SIMD"
   "<su>abal2\t%0.<Vwtype>, %2.<Vtype>, %3.<Vtype>"
   [(set_attr "type" "neon_arith_acc<q>")]
-)
-
-(define_expand "aarch64_<su>abal2<mode>"
-  [(match_operand:<VDBLW> 0 "register_operand")
-   (match_operand:<VDBLW> 1 "register_operand")
-   (USMAX:VQW
-     (match_operand:VQW 2 "register_operand")
-     (match_operand:VQW 3 "register_operand"))]
-  "TARGET_SIMD"
-  {
-    rtx hi = aarch64_simd_vect_par_cnst_half (<MODE>mode, <nunits>, true);
-    emit_insn (gen_aarch64_<su>abal2<mode>_insn (operands[0], operands[1],
-						 operands[2], operands[3], hi));
-    DONE;
-  }
 )
 
 (define_expand "@aarch64_<su>adalp<mode>"

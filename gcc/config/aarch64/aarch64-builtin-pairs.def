@@ -17,27 +17,5 @@
    along with GCC; see the file COPYING3.  If not see
    <http://www.gnu.org/licenses/>.  */
 
-/* Pairs of single and half integer modes.  */
-#define LO_HI_PAIR_V_HSI(T, LO, HI) \
-  LO_HI_PAIR (T##_##LO##v2si, T##_##HI##v4si) \
-  LO_HI_PAIR (T##_##LO##v4hi, T##_##HI##v8hi)
-
-#define LO_HI_PAIR_V_US_HSI(T, LO, HI) \
-  LO_HI_PAIR_V_HSI (T, s##LO, s##HI) \
-  LO_HI_PAIR_V_HSI (T##U, u##LO, u##HI)
-
-/* Pairs of widenable integer modes.  */
-#define LO_HI_PAIR_V_WI(T, LO, HI) \
-  LO_HI_PAIR_V_HSI (T, LO, HI) \
-  LO_HI_PAIR (T##_##LO##v8qi, T##_##HI##v16qi)
-
-#define LO_HI_PAIR_V_US_WI(T, LO, HI) \
-  LO_HI_PAIR_V_WI (T, s##LO, s##HI) \
-  LO_HI_PAIR_V_WI (T##U, u##LO, u##HI)
-
 #define BINOP_LONG_LH_PAIRS \
-  LO_HI_PAIR_V_US_WI (BINOP,  abdl, abdl2) \
   LO_HI_PAIR (BINOPP_pmullv8qi, BINOPP_pmull_hiv16qi)
-
-#define TERNOP_LONG_LH_PAIRS \
-  LO_HI_PAIR_V_US_WI (TERNOP,  abal, abal2)
