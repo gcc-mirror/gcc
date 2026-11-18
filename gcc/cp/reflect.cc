@@ -3923,6 +3923,7 @@ eval_template_arguments_of (location_t loc, const constexpr_ctx *ctx, tree r,
 
   vec<constructor_elt, va_gc> *elts = nullptr;
   tree args = NULL_TREE;
+  r = MAYBE_BASELINK_FUNCTIONS (r);
   if (TYPE_P (r) && typedef_variant_p (r))
     {
       if (tree tinfo = TYPE_ALIAS_TEMPLATE_INFO (r))
