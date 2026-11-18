@@ -1233,6 +1233,11 @@ pure_scalable_type_info::analyze_array (const_tree type)
 pure_scalable_type_info::analysis_result
 pure_scalable_type_info::analyze_record (const_tree type)
 {
+  /* A record that has not been laid out cannot be passed or returned by
+     value.  Its fields have no offsets yet.  */
+  if (!COMPLETE_TYPE_P (type))
+    return ISNT_PST;
+
   for (tree field = TYPE_FIELDS (type); field; field = TREE_CHAIN (field))
     {
       if (TREE_CODE (field) != FIELD_DECL)
@@ -2809,6 +2814,39 @@ aarch64_ms_variadic_abi (void)
   return ms_variadic_abi;
 }
 
+/* Return true if a function with type FNTYPE has a return type or an
+   argument type that is a Pure Scalable Type.  If it is false, FNTYPE
+   cannot use the SVE PCS: a value is only passed or returned in SVE
+   registers when its whole type is a PST, and an argument that is passed
+   by reference becomes a pointer.  The test depends only on the types
+   and not on the current target options.  It stops at the first field
+   of an aggregate that is not a PST, so it runs in time linear in the
+   nesting depth of the types.  */
+
+static bool
+aarch64_fntype_may_use_pst_p (const_tree fntype)
+{
+  pure_scalable_type_info return_info;
+  if (return_info.analyze (TREE_TYPE (fntype))
+      == pure_scalable_type_info::IS_PST)
+    return true;
+
+  for (tree chain = TYPE_ARG_TYPES (fntype);
+       chain && chain != void_list_node;
+       chain = TREE_CHAIN (chain))
+    {
+      tree type = TREE_VALUE (chain);
+      /* pass_by_reference passes this argument as a pointer.  */
+      if (TREE_ADDRESSABLE (type))
+	continue;
+
+      pure_scalable_type_info arg_info;
+      if (arg_info.analyze (type) == pure_scalable_type_info::IS_PST)
+	return true;
+    }
+  return false;
+}
+
 /* Implement TARGET_FNTYPE_ABI.  */
 
 static const predefined_function_abi &
@@ -2825,8 +2863,13 @@ aarch64_fntype_abi (const_tree fntype)
       && !stdarg_p (fntype))
     return aarch64_preserve_none_abi ();
 
-  if (aarch64_returns_value_in_sve_regs_p (fntype)
-      || aarch64_takes_arguments_in_sve_regs_p (fntype))
+  bool may_use_pst = aarch64_fntype_may_use_pst_p (fntype);
+  gcc_checking_assert (may_use_pst
+		       || (!aarch64_returns_value_in_sve_regs_p (fntype)
+			   && !aarch64_takes_arguments_in_sve_regs_p (fntype)));
+  if (may_use_pst
+      && (aarch64_returns_value_in_sve_regs_p (fntype)
+	  || aarch64_takes_arguments_in_sve_regs_p (fntype)))
     return aarch64_sve_abi ();
 
   return default_function_abi;
