@@ -2454,20 +2454,23 @@ using gimple_compare_abs = gimple_compare_base<compare_kind::abs>;
 using gimple_compare_zero = gimple_compare_base<compare_kind::zero>;
 using gimple_tst = gimple_compare_base<compare_kind::tst>;
 
-/* Widening multiply with optional accumulator.  HIGH_P selects the high forms,
-   usually spelled as `<name>_high`, eg. vmlsl_high.  */
-template <bool high_p> class gimple_widen_mult : public gimple_function_base
+/* How a widening multiply combines the product with an accumulator.  */
+enum accumulation
 {
-public:
-  /* How an intrinsic combines the widened product with an accumulator.  */
-  enum accumulation
-  {
-    NO_ACCUM,
-    PLUS_ACCUM,
-    MINUS_ACCUM
-  };
+  NO_ACCUM,
+  PLUS_ACCUM,
+  MINUS_ACCUM
+};
 
-private:
+/* Widening multiply with optional accumulator.
+   HIGH_P: selects the high forms, usually spelled as `<name>_high`, eg.
+	   vmlsl_high.
+   KIND: selects how the second multiplicand is given: as a vector, as a scalar
+	 to duplicate (the _n forms) or as a lane of a vector (the _lane and
+	 _laneq forms).  */
+template <bool high_p, arith_kind kind = arith_kind::normal>
+class gimple_widen_mult : public gimple_function_base
+{
   struct high_form
   {
     const char *name;
@@ -2541,6 +2544,26 @@ private:
       return NULL;
 
     tree orig1 = gimple_call_arg (f.call, first);
+
+    /* The by-element and by-scalar forms take their second operand from a
+       register that the instruction reads directly, so only the first
+       multiplicand has to be the upper half of a vector.  */
+    if (kind != arith_kind::normal)
+      {
+	if (!aarch64_v128_highpart_src_reg (orig1))
+	  return NULL;
+
+	function_instance instance (high.name, *high.base, *high.shape,
+				    f.mode_suffix_id, f.type_suffix_ids,
+				    GROUP_none, PRED_none, FPM_unused);
+	gcall *call = f.redirect_call (instance);
+	if (!call)
+	  return NULL;
+
+	gimple_call_set_arg (call, first, build_high_form_operand (f, orig1));
+	return call;
+      }
+
     tree orig2 = gimple_call_arg (f.call, first + 1);
 
     if (!widenable_for_high_form_p (orig1) || !widenable_for_high_form_p (orig2)
@@ -2579,6 +2602,13 @@ public:
        upper halves of vectors.  */
     if (gimple *high_call = redirect_to_high_form (f, first, m_high))
       return high_call;
+
+    /* The by-element and by-scalar forms stop here.  Rewriting them as a
+       multiplication by a duplicated value would lose the lane encoding (so
+       that the instruction needs a separate DUP) and for the high forms it
+       would lose the widening multiply completely.  */
+    if (kind != arith_kind::normal)
+      return NULL;
 
     /* Folding is not profitable if only one operand is widenable or if the
        resulting element size is >= 64 bits (which leads to scalarization). Punt
@@ -2627,35 +2657,93 @@ public:
 						       accumulator, product))));
   }
 
-  rtx expand (function_expander &e) const override
+  insn_code vector_form_icode (function_expander &e, machine_mode mode,
+			       rtx_code ext) const
   {
-    auto mode = GET_MODE (e.args[first_mult_arg ()]);
-    auto ext = e.type_suffix (0).unsigned_p ? ZERO_EXTEND : SIGN_EXTEND;
-
-    insn_code icode;
     switch (m_accum)
       {
       case NO_ACCUM:
-	icode = high_p
-		  ? e.direct_optab_handler_for_sign (vec_widen_smult_hi_optab,
-						     vec_widen_umult_hi_optab,
-						     0, mode)
-		  : code_for_aarch64_intrinsic_vec_mult_lo (ext, mode);
-	break;
+	return high_p
+		 ? e.direct_optab_handler_for_sign (vec_widen_smult_hi_optab,
+						    vec_widen_umult_hi_optab,
+						    0, mode)
+		 : code_for_aarch64_intrinsic_vec_mult_lo (ext, mode);
       case PLUS_ACCUM:
-	icode = high_p ? code_for_aarch64_mlal_hi (ext, mode)
-		       : code_for_aarch64_mlal (ext, mode);
-	break;
+	return high_p ? code_for_aarch64_mlal_hi (ext, mode)
+		      : code_for_aarch64_mlal (ext, mode);
       case MINUS_ACCUM:
-	icode = high_p ? code_for_aarch64_mlsl_hi (ext, mode)
-		       : code_for_aarch64_mlsl (ext, mode);
-	break;
-      default:
-	gcc_unreachable ();
+	return high_p ? code_for_aarch64_mlsl_hi (ext, mode)
+		      : code_for_aarch64_mlsl (ext, mode);
       }
-    return e.use_exact_insn (icode);
+    gcc_unreachable ();
+  }
+
+  insn_code scalar_form_icode (machine_mode mode, rtx_code ext) const
+  {
+    switch (m_accum)
+      {
+      case NO_ACCUM:
+	return high_p ? code_for_aarch64_mull_hi_n (ext, mode)
+		      : code_for_aarch64_mull_n (ext, mode);
+      case PLUS_ACCUM:
+	return high_p ? code_for_aarch64_mlal_hi_n (ext, mode)
+		      : code_for_aarch64_mlal_n (ext, mode);
+      case MINUS_ACCUM:
+	return high_p ? code_for_aarch64_mlsl_hi_n (ext, mode)
+		      : code_for_aarch64_mlsl_n (ext, mode);
+      }
+    gcc_unreachable ();
+  }
+
+  insn_code lane_form_icode (machine_mode mode, machine_mode lane_mode,
+			     rtx_code ext) const
+  {
+    bool laneq_p = known_eq (GET_MODE_BITSIZE (lane_mode), 128);
+    switch (m_accum)
+      {
+      case NO_ACCUM:
+	if (!high_p)
+	  return code_for_aarch64_vec_mult_lane (ext, lane_mode);
+	return laneq_p ? code_for_aarch64_mull_hi_laneq (ext, mode)
+		       : code_for_aarch64_mull_hi_lane (ext, mode);
+      case PLUS_ACCUM:
+	if (!high_p)
+	  return code_for_aarch64_vec_mlal_lane (ext, lane_mode);
+	return laneq_p ? code_for_aarch64_mlal_hi_laneq (ext, mode)
+		       : code_for_aarch64_mlal_hi_lane (ext, mode);
+      case MINUS_ACCUM:
+	if (!high_p)
+	  return code_for_aarch64_vec_mlsl_lane (ext, lane_mode);
+	return laneq_p ? code_for_aarch64_mlsl_hi_laneq (ext, mode)
+		       : code_for_aarch64_mlsl_hi_lane (ext, mode);
+      }
+    gcc_unreachable ();
+  }
+
+  rtx expand (function_expander &e) const override
+  {
+    auto first = first_mult_arg ();
+    auto mode = GET_MODE (e.args[first]);
+    auto ext = e.type_suffix (0).unsigned_p ? ZERO_EXTEND : SIGN_EXTEND;
+
+    switch (kind)
+      {
+      case arith_kind::normal:
+	return e.use_exact_insn (vector_form_icode (e, mode, ext));
+      case arith_kind::dup:
+	return e.use_exact_insn (scalar_form_icode (mode, ext));
+      case arith_kind::lane:
+	return e.use_exact_insn (
+	  lane_form_icode (mode, GET_MODE (e.args[first + 1]), ext));
+      }
+    gcc_unreachable ();
   }
 };
+
+using gimple_widen_mult_n = gimple_widen_mult<false, arith_kind::dup>;
+using gimple_widen_mult_high_n = gimple_widen_mult<true, arith_kind::dup>;
+using gimple_widen_mult_lane = gimple_widen_mult<false, arith_kind::lane>;
+using gimple_widen_mult_high_lane = gimple_widen_mult<true, arith_kind::lane>;
 
 // Reinterpret
 NEON_FUNCTION (vreinterpret, vreinterpretq, gimple_reinterpret,)
@@ -2819,23 +2907,34 @@ NEON_FUNCTION (vshll_n,      gimple_unspec_based_function, (code_for_aarch64_shl
 NEON_FUNCTION (vshll_high_n, gimple_unspec_based_function, (code_for_aarch64_shll2_n, UNSPEC_SSHLL, UNSPEC_USHLL))
 
 // Widening multiply and multiply-accumulate
-NEON_FUNCTION (vmull,      gimple_widen_mult<false>,
-	       (gimple_widen_mult<false>::NO_ACCUM,
-		{ "vmull_high", &functions::vmull_high,
-		  &shapes::vmull_high_bhs_integer_shape }))
-NEON_FUNCTION (vmull_high, gimple_widen_mult<true>,)
-NEON_FUNCTION (vmlal,      gimple_widen_mult<false>,
-	       (gimple_widen_mult<false>::PLUS_ACCUM,
-		{ "vmlal_high", &functions::vmlal_high,
-		  &shapes::vmlal_high_bhs_integer_shape }))
-NEON_FUNCTION (vmlal_high, gimple_widen_mult<true>,
-	       (gimple_widen_mult<true>::PLUS_ACCUM))
-NEON_FUNCTION (vmlsl,      gimple_widen_mult<false>,
-	       (gimple_widen_mult<false>::MINUS_ACCUM,
-		{ "vmlsl_high", &functions::vmlsl_high,
-		  &shapes::vmlsl_high_bhs_integer_shape }))
-NEON_FUNCTION (vmlsl_high, gimple_widen_mult<true>,
-	       (gimple_widen_mult<true>::MINUS_ACCUM))
+#define NEON_HIGH_FORM(NAME, SHAPE_PREFIX)                                     \
+  { #NAME, &functions::NAME, &shapes::NAME##_##SHAPE_PREFIX##_shape }
+
+NEON_FUNCTION (vmull,            gimple_widen_mult<false>, (NO_ACCUM, NEON_HIGH_FORM (vmull_high, bhs_integer)))
+NEON_FUNCTION (vmull_n,          gimple_widen_mult_n, (NO_ACCUM, NEON_HIGH_FORM (vmull_high_n, hs_integer)))
+NEON_FUNCTION (vmull_lane,       gimple_widen_mult_lane, (NO_ACCUM, NEON_HIGH_FORM (vmull_high_lane, hs_integer)))
+NEON_FUNCTION (vmull_laneq,      gimple_widen_mult_lane, (NO_ACCUM, NEON_HIGH_FORM (vmull_high_laneq, hs_integer)))
+NEON_FUNCTION (vmull_high,       gimple_widen_mult<true>,)
+NEON_FUNCTION (vmull_high_n,     gimple_widen_mult_high_n, (NO_ACCUM))
+NEON_FUNCTION (vmull_high_lane, vmull_high_laneq, gimple_widen_mult_high_lane, (NO_ACCUM))
+
+NEON_FUNCTION (vmlal,            gimple_widen_mult<false>, (PLUS_ACCUM, NEON_HIGH_FORM (vmlal_high, bhs_integer)))
+NEON_FUNCTION (vmlal_n,          gimple_widen_mult_n, (PLUS_ACCUM, NEON_HIGH_FORM (vmlal_high_n, hs_integer)))
+NEON_FUNCTION (vmlal_lane,       gimple_widen_mult_lane, (PLUS_ACCUM, NEON_HIGH_FORM (vmlal_high_lane, hs_integer)))
+NEON_FUNCTION (vmlal_laneq,      gimple_widen_mult_lane, (PLUS_ACCUM, NEON_HIGH_FORM (vmlal_high_laneq, hs_integer)))
+NEON_FUNCTION (vmlal_high,       gimple_widen_mult<true>, (PLUS_ACCUM))
+NEON_FUNCTION (vmlal_high_n,     gimple_widen_mult_high_n, (PLUS_ACCUM))
+NEON_FUNCTION (vmlal_high_lane, vmlal_high_laneq, gimple_widen_mult_high_lane, (PLUS_ACCUM))
+
+NEON_FUNCTION (vmlsl,            gimple_widen_mult<false>, (MINUS_ACCUM, NEON_HIGH_FORM (vmlsl_high, bhs_integer)))
+NEON_FUNCTION (vmlsl_n,          gimple_widen_mult_n, (MINUS_ACCUM, NEON_HIGH_FORM (vmlsl_high_n, hs_integer)))
+NEON_FUNCTION (vmlsl_lane,       gimple_widen_mult_lane, (MINUS_ACCUM, NEON_HIGH_FORM (vmlsl_high_lane, hs_integer)))
+NEON_FUNCTION (vmlsl_laneq,      gimple_widen_mult_lane, (MINUS_ACCUM, NEON_HIGH_FORM (vmlsl_high_laneq, hs_integer)))
+NEON_FUNCTION (vmlsl_high,       gimple_widen_mult<true>, (MINUS_ACCUM))
+NEON_FUNCTION (vmlsl_high_n,     gimple_widen_mult_high_n, (MINUS_ACCUM))
+NEON_FUNCTION (vmlsl_high_lane, vmlsl_high_laneq, gimple_widen_mult_high_lane, (MINUS_ACCUM))
+
+#undef NEON_HIGH_FORM
 
 // Bitwise operations
 NEON_FUNCTION (vand,  vandq,  gimple_expr,    (BIT_AND_EXPR))

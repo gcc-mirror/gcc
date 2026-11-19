@@ -545,12 +545,32 @@ DEF_NEON_FUNCTION (vcltzq, h_float, ("Qu0,Q0"))
 
 // Widening multiply and multiply-accumulate
 #define REQUIRED_EXTENSIONS nonstreaming_only (AARCH64_FL_SIMD)
-DEF_NEON_FUNCTION (vmull,       bhs_integer, ("Qd0,D0,D0"))
-DEF_NEON_FUNCTION (vmull_high,  bhs_integer, ("Qd0,Q0,Q0"))
-DEF_NEON_FUNCTION (vmlal,       bhs_integer, ("Qd0,Qd0,D0,D0"))
-DEF_NEON_FUNCTION (vmlal_high,  bhs_integer, ("Qd0,Qd0,Q0,Q0"))
-DEF_NEON_FUNCTION (vmlsl,       bhs_integer, ("Qd0,Qd0,D0,D0"))
-DEF_NEON_FUNCTION (vmlsl_high,  bhs_integer, ("Qd0,Qd0,Q0,Q0"))
+DEF_NEON_FUNCTION (vmull,            bhs_integer, ("Qd0,D0,D0"))
+DEF_NEON_FUNCTION (vmull_n,          hs_integer,  ("Qd0,D0,s0"))
+DEF_NEON_FUNCTION (vmull_lane,       hs_integer,  ("Qd0,D0,D0,ss32", lane<2>))
+DEF_NEON_FUNCTION (vmull_laneq,      hs_integer,  ("Qd0,D0,Q0,ss32", lane<2>))
+DEF_NEON_FUNCTION (vmull_high,       bhs_integer, ("Qd0,Q0,Q0"))
+DEF_NEON_FUNCTION (vmull_high_n,     hs_integer,  ("Qd0,Q0,s0"))
+DEF_NEON_FUNCTION (vmull_high_lane,  hs_integer,  ("Qd0,Q0,D0,ss32", lane<2>))
+DEF_NEON_FUNCTION (vmull_high_laneq, hs_integer,  ("Qd0,Q0,Q0,ss32", lane<2>))
+
+DEF_NEON_FUNCTION (vmlal,            bhs_integer, ("Qd0,Qd0,D0,D0"))
+DEF_NEON_FUNCTION (vmlal_n,          hs_integer,  ("Qd0,Qd0,D0,s0"))
+DEF_NEON_FUNCTION (vmlal_lane,       hs_integer,  ("Qd0,Qd0,D0,D0,ss32", lane<3>))
+DEF_NEON_FUNCTION (vmlal_laneq,      hs_integer,  ("Qd0,Qd0,D0,Q0,ss32", lane<3>))
+DEF_NEON_FUNCTION (vmlal_high,       bhs_integer, ("Qd0,Qd0,Q0,Q0"))
+DEF_NEON_FUNCTION (vmlal_high_n,     hs_integer,  ("Qd0,Qd0,Q0,s0"))
+DEF_NEON_FUNCTION (vmlal_high_lane,  hs_integer,  ("Qd0,Qd0,Q0,D0,ss32", lane<3>))
+DEF_NEON_FUNCTION (vmlal_high_laneq, hs_integer,  ("Qd0,Qd0,Q0,Q0,ss32", lane<3>))
+
+DEF_NEON_FUNCTION (vmlsl,            bhs_integer, ("Qd0,Qd0,D0,D0"))
+DEF_NEON_FUNCTION (vmlsl_n,          hs_integer,  ("Qd0,Qd0,D0,s0"))
+DEF_NEON_FUNCTION (vmlsl_lane,       hs_integer,  ("Qd0,Qd0,D0,D0,ss32", lane<3>))
+DEF_NEON_FUNCTION (vmlsl_laneq,      hs_integer,  ("Qd0,Qd0,D0,Q0,ss32", lane<3>))
+DEF_NEON_FUNCTION (vmlsl_high,       bhs_integer, ("Qd0,Qd0,Q0,Q0"))
+DEF_NEON_FUNCTION (vmlsl_high_n,     hs_integer,  ("Qd0,Qd0,Q0,s0"))
+DEF_NEON_FUNCTION (vmlsl_high_lane,  hs_integer,  ("Qd0,Qd0,Q0,D0,ss32", lane<3>))
+DEF_NEON_FUNCTION (vmlsl_high_laneq, hs_integer,  ("Qd0,Qd0,Q0,Q0,ss32", lane<3>))
 #undef REQUIRED_EXTENSIONS
 
 // Bitwise operations

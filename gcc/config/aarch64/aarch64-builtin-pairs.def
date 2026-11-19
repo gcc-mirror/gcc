@@ -43,7 +43,6 @@
   LO_HI_PAIR (BINOPP_pmullv8qi, BINOPP_pmull_hiv16qi)
 
 #define BINOP_LONG_N_LH_PAIRS \
-  LO_HI_PAIR_V_US_HSI (BINOP,  mull_n, mull_hi_n) \
   LO_HI_PAIR_V_HSI (BINOP,  sqdmull_n, sqdmull2_n)
 
 #define BINOP_WIDE_LH_PAIRS \
@@ -56,6 +55,4 @@
   LO_HI_PAIR_V_HSI (TERNOP, sqdmlsl, sqdmlsl2)
 
 #define TERNOP_LONG_N_LH_PAIRS \
-  LO_HI_PAIR_V_US_HSI (TERNOP,  mlal_n, mlal_hi_n) \
-  LO_HI_PAIR_V_US_HSI (TERNOP,  mlsl_n, mlsl_hi_n) \
   LO_HI_PAIR_V_HSI (TERNOP,  sqdmlal_n, sqdmlal2_n)
