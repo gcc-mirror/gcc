@@ -832,6 +832,100 @@ struct gimple_widening_abd_base : public gimple_function_base
 template <bool high_p> using gimple_widening_abd = gimple_widening_abd_base<high_p, false>;
 template <bool high_p> using gimple_widening_aba = gimple_widening_abd_base<high_p, true>;
 
+/* vaddhn_T      (     lhs, rhs)  =       trunc ((lhs + rhs) >> bitsize (T))
+   vaddhn_high_T (acc, lhs, rhs)  = {acc, trunc ((lhs + rhs) >> bitsize (T))}
+
+   vraddhn_T      (     lhs, rhs) =       trunc ((lhs + rhs + (1 << (bitsize (T) / 2 - 1))) >> bitsize (T))
+   vraddhn_high_T (acc, lhs, rhs) = {acc, trunc ((lhs + rhs + (1 << (bitsize (T) / 2 - 1))) >> bitsize (T))}  */
+template <bool rounding_p, bool high_p>
+struct gimple_narrowing_arith_base : public gimple_function_base
+{
+  tree_code m_code ;
+  constexpr gimple_narrowing_arith_base (tree_code code) : m_code (code) {}
+
+  gimple *fold (gimple_folder &f) const override
+  {
+    auto acc = gimple_call_arg (f.call, 0);
+    auto lhs = gimple_call_arg (f.call, high_p ? 1 : 0);
+    auto rhs = gimple_call_arg (f.call, high_p ? 2 : 1);
+
+    auto ret_type = f.ret_type;
+    auto acc_type = TREE_TYPE (acc);
+    auto lhs_type = TREE_TYPE (lhs);
+    auto trunc_type = high_p ? acc_type : ret_type;
+
+    auto utype = unsigned_type_for (lhs_type);
+    auto shift
+      = build_convert (TREE_TYPE (utype), TYPE_SIZE (TREE_TYPE (ret_type)));
+
+    lhs = f.force_val (build_cast (utype, lhs));
+    rhs = f.force_val (build_cast (utype, rhs));
+
+    auto sum = f.force_val (fold_build2 (this->m_code, utype, lhs, rhs));
+
+    // sum += (1 << (shift - 1))
+    if (rounding_p)
+      {
+	auto shift_type = TREE_TYPE (shift);
+	auto one = build_one_cst (shift_type);
+	auto shiftm1 = fold_build2 (MINUS_EXPR, shift_type, shift, one);
+	auto mask = fold_build2 (LSHIFT_EXPR, shift_type, one, shiftm1);
+	auto dup = build_vec_dup (utype, mask);
+	sum = f.force_val (fold_build2 (PLUS_EXPR, utype, sum, dup));
+      }
+
+    auto shifted = f.force_val (fold_build2 (RSHIFT_EXPR, utype, sum, shift));
+    auto narrowed = f.force_val (build_convert (trunc_type, shifted));
+
+    if (high_p)
+      return gimple_build_assign (f.lhs (), build_combine (f, acc, narrowed));
+    else
+      return gimple_build_assign (f.lhs (), narrowed);
+  }
+};
+template <bool high_p> using gimple_narrowing_arith = gimple_narrowing_arith_base<false, high_p>;
+template <bool high_p> using gimple_rounding_arith = gimple_narrowing_arith_base<true, high_p>;
+
+// vhsub (lhs, rhs) = narrow ((extend (lhs) - extend (rhs)) >> 1)
+struct gimple_halving_sub : public gimple_function_base
+{
+  rtx expand (function_expander &e) const override
+  {
+    auto mode = e.args[0]->mode;
+    auto icode = (e.type_suffix (0).tclass == TYPE_signed)
+		   ? code_for_aarch64_hsub (SIGN_EXTEND, mode)
+		   : code_for_aarch64_hsub (ZERO_EXTEND, mode);
+    return e.use_exact_insn (icode);
+  }
+
+  gimple *fold (gimple_folder &f) const override
+  {
+    auto lhs = gimple_call_arg (f.call, 0);
+    auto rhs = gimple_call_arg (f.call, 1);
+    auto ret_type = f.ret_type;
+
+    /* RTL cannot handle vector registers greater than 16 bytes.  */
+    if (tree_to_uhwi (TYPE_SIZE_UNIT (ret_type)) == 16)
+      return nullptr;
+
+    auto etype = TREE_TYPE (ret_type);
+    auto wetype = build_nonstandard_integer_type (TYPE_PRECISION (etype) * 2,
+						  TYPE_UNSIGNED (etype));
+    auto wtype = build_vector_type (wetype, TYPE_VECTOR_SUBPARTS (ret_type));
+
+    lhs = f.force_val (build_convert (wtype, lhs));
+    rhs = f.force_val (build_convert (wtype, rhs));
+
+    /* Don't need to do the subtraction in unsigned, because the subtraction on
+       the widened variables cannot overflow.  */
+    auto diff = f.force_val (fold_build2 (MINUS_EXPR, wtype, lhs, rhs));
+    auto shift = f.force_val (
+      fold_build2 (RSHIFT_EXPR, wtype, diff, build_one_cst (wtype)));
+    auto narrow = f.force_val (build_convert (ret_type, shift));
+    return gimple_build_assign (f.lhs (), narrow);
+  }
+};
+
 struct gimple_dup_lane : public gimple_function_base
 {
   gimple *fold (gimple_folder &f) const override
@@ -3173,6 +3267,16 @@ NEON_FUNCTION (vabdl_high, gimple_widening_abd<true>,)
 NEON_FUNCTION (vabal,	   gimple_widening_aba<false>,)
 NEON_FUNCTION (vabal_high, gimple_widening_aba<true>,)
 
+// Narrowing arithmetic
+NEON_FUNCTION (vaddhn,	     gimple_narrowing_arith<false>, (PLUS_EXPR))
+NEON_FUNCTION (vaddhn_high,  gimple_narrowing_arith<true>,  (PLUS_EXPR))
+NEON_FUNCTION (vsubhn,	     gimple_narrowing_arith<false>, (MINUS_EXPR))
+NEON_FUNCTION (vsubhn_high,  gimple_narrowing_arith<true>,  (MINUS_EXPR))
+NEON_FUNCTION (vraddhn,	     gimple_rounding_arith<false>,  (PLUS_EXPR))
+NEON_FUNCTION (vraddhn_high, gimple_rounding_arith<true>,   (PLUS_EXPR))
+NEON_FUNCTION (vrsubhn,	     gimple_rounding_arith<false>,  (MINUS_EXPR))
+NEON_FUNCTION (vrsubhn_high, gimple_rounding_arith<true>,   (MINUS_EXPR))
+
 // Max/min
 NEON_FUNCTION (vmax,   vmaxq,   gimple_minmax<false>,)
 NEON_FUNCTION (vmin,   vminq,   gimple_minmax<true>,)
@@ -3189,6 +3293,7 @@ NEON_FUNCTION (vminnmv, vminnmvq, gimple_ifn, (IFN_REDUC_FMIN))
 // Halving add
 NEON_FUNCTION (vhadd,  vhaddq,  gimple_ifn, (IFN_AVG_FLOOR))
 NEON_FUNCTION (vrhadd, vrhaddq, gimple_ifn, (IFN_AVG_CEIL))
+NEON_FUNCTION (vhsub,  vhsubq,  gimple_halving_sub,)
 
 // Square root
 NEON_FUNCTION (vsqrt, vsqrtq, gimple_ifn, (IFN_SQRT))

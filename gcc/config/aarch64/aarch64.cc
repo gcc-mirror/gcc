@@ -16074,6 +16074,47 @@ aarch64_abd_rtx_p (rtx x)
   return rtx_equal_p (maxop0, minop0) && rtx_equal_p (maxop1, minop1);
 }
 
+/* Recognise RADDHN/RSUBHN.  Assumes that the outer 'truncate' has already been
+   recognised.
+
+(ashiftrt/lshiftrt:V2DI
+  (plus:V2DI
+    (plus/minus:V2DI (reg:V2DI) (reg:V2DI))
+    (const_vector:V2DI [(const_int 2147483648)]))
+  (const_vector:V2DI [(const_int 32)])) */
+static bool
+aarch64_raddhn_p (rtx shift,machine_mode mode, rtx *addend0, rtx *addend1)
+{
+  if (!VECTOR_MODE_P (mode))
+    return false;
+
+  rtx plus, addsub, add_amount, shift_amount, reg0, reg1;
+  unsigned HOST_WIDE_INT shift_amount_cst = GET_MODE_BITSIZE (GET_MODE_INNER (mode)) / 2;
+  if (!IN_RANGE (shift_amount_cst, 1, 32))
+    return false;
+  unsigned HOST_WIDE_INT add_amount_cst = HOST_WIDE_INT_1U << (shift_amount_cst - 1);
+
+  if (VECTOR_MODE_P (GET_MODE (shift))
+      && (GET_CODE (shift) == ASHIFTRT || GET_CODE (shift) == LSHIFTRT)
+      && (plus = XEXP (shift, 0), shift_amount = XEXP (shift, 1))
+      && (aarch64_const_vec_all_same_int_p (shift_amount, shift_amount_cst))
+      && (GET_CODE (plus) == PLUS)
+      && (addsub = XEXP (plus, 0))
+      && (GET_CODE (addsub) == PLUS || GET_CODE (addsub) == MINUS)
+      && (reg0 = XEXP (addsub, 0), reg1 = XEXP (addsub, 1))
+      && (GET_CODE (reg0) == REG || GET_CODE (reg0) == SUBREG)
+      && (GET_CODE (reg1) == REG || GET_CODE (reg1) == SUBREG)
+      && (add_amount = XEXP (plus, 1))
+      && (aarch64_const_vec_all_same_int_p (add_amount, add_amount_cst)))
+    {
+      *addend0 = reg0;
+      *addend1 = reg1;
+      return true;
+    }
+
+  return false;
+}
+
 /* Calculate the cost of calculating X, storing it in *COST.  Result
    is true if the total cost of the operation has now been calculated.  */
 static bool
@@ -17009,6 +17050,15 @@ cost_plus:
     case LSHIFTRT:
     case ASHIFTRT:
     case ASHIFT:
+      if (outer == TRUNCATE && aarch64_raddhn_p (x, mode,&op0, &op1))
+	{
+	  /* RADDHN/RSUBHN.  */
+	  if (speed)
+	    *cost += extra_cost->vect.alu;
+	  *cost += rtx_cost (op0, mode, GET_CODE (op0), 0, speed);
+	  *cost += rtx_cost (op1, mode, GET_CODE (op1), 0, speed);
+	  return true;
+	}
       op0 = XEXP (x, 0);
       op1 = XEXP (x, 1);
 

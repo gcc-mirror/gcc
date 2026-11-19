@@ -402,22 +402,6 @@ constexpr insn_code CODE_FOR_sdot_prodv8hf
 #include "aarch64-builtin-iterators.h"
 
 /* The builtins below should be expanded through the standard optabs
-   CODE_FOR_[u]avg<mode>3_[floor,ceil].  However the mapping scheme in
-   aarch64-simd-builtins.def does not easily allow us to have a pre-mode
-   ("uavg") and post-mode string ("_ceil") in the CODE_FOR_* construction.
-   So the builtins use a name that is natural for AArch64 instructions
-   e.g. "aarch64_srhadd<mode>" and we re-map these to the optab-related
-   CODE_FOR_ here.  */
-#undef VAR1
-#define VAR1(F,T1,T2,I,M) \
-constexpr insn_code CODE_FOR_aarch64_##F##M = CODE_FOR_##T1##M##3##T2;
-
-BUILTIN_VDQ_BHSI (srhadd, avg, _ceil, 0)
-BUILTIN_VDQ_BHSI (urhadd, uavg, _ceil, 0)
-BUILTIN_VDQ_BHSI (shadd, avg, _floor, 0)
-BUILTIN_VDQ_BHSI (uhadd, uavg, _floor, 0)
-
-/* The builtins below should be expanded through the standard optabs
    CODE_FOR_extend<mode><Vwide>2. */
 #undef VAR1
 #define VAR1(F,T,N,M) \
@@ -464,18 +448,6 @@ typedef struct
   const enum insn_code icode;
   unsigned int fcode;
 } aarch64_crc_builtin_datum;
-
-/* Hold information about how to declare SIMD intrinsics.  */
-typedef struct
-{
-  const char *name;
-  unsigned int fcode;
-  unsigned int op_count;
-  machine_mode op_modes[SIMD_MAX_BUILTIN_ARGS];
-  enum aarch64_type_qualifiers qualifiers[SIMD_MAX_BUILTIN_ARGS];
-  unsigned int flags;
-  bool skip;
-} aarch64_simd_intrinsic_datum;
 
 #define CRC32_BUILTIN(N, M) \
   AARCH64_BUILTIN_##N,

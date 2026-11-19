@@ -98,6 +98,18 @@ DEF_NEON_FUNCTION (vaddl_high, bhs_integer, ("Qd0,Q0,Q0"))
 DEF_NEON_FUNCTION (vaddw,      bhs_integer, ("Qd0,Qd0,D0"))
 DEF_NEON_FUNCTION (vaddw_high, bhs_integer, ("Qd0,Qd0,Q0"))
 
+DEF_NEON_FUNCTION (vaddhn,      hsd_integer, ("Dh0,Q0,Q0"))
+DEF_NEON_FUNCTION (vaddhn_high, hsd_integer, ("Qh0,Dh0,Q0,Q0"))
+
+DEF_NEON_FUNCTION (vsubhn,      hsd_integer, ("Dh0,Q0,Q0"))
+DEF_NEON_FUNCTION (vsubhn_high, hsd_integer, ("Qh0,Dh0,Q0,Q0"))
+
+DEF_NEON_FUNCTION (vraddhn,      hsd_integer, ("Dh0,Q0,Q0"))
+DEF_NEON_FUNCTION (vraddhn_high, hsd_integer, ("Qh0,Dh0,Q0,Q0"))
+
+DEF_NEON_FUNCTION (vrsubhn,      hsd_integer, ("Dh0,Q0,Q0"))
+DEF_NEON_FUNCTION (vrsubhn_high, hsd_integer, ("Qh0,Dh0,Q0,Q0"))
+
 DEF_NEON_FUNCTION (vsubl,      bhs_integer, ("Qd0,D0,D0"))
 DEF_NEON_FUNCTION (vsubl_high, bhs_integer, ("Qd0,Q0,Q0"))
 
@@ -305,6 +317,8 @@ DEF_NEON_FUNCTION (vhadd,   bhs_integer, ("D0,D0,D0"))
 DEF_NEON_FUNCTION (vhaddq,  bhs_integer, ("Q0,Q0,Q0"))
 DEF_NEON_FUNCTION (vrhadd,  bhs_integer, ("D0,D0,D0"))
 DEF_NEON_FUNCTION (vrhaddq, bhs_integer, ("Q0,Q0,Q0"))
+DEF_NEON_FUNCTION (vhsub,   bhs_integer, ("D0,D0,D0"))
+DEF_NEON_FUNCTION (vhsubq,  bhs_integer, ("Q0,Q0,Q0"))
 #undef REQUIRED_EXTENSIONS
 
 // Square root

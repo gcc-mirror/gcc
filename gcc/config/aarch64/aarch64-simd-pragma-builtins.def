@@ -22,14 +22,6 @@
 #define ENTRY_BINARY(N, T0, T1, T2, U, F)	\
   ENTRY (N, binary, T0, T1, T2, none, U, F)
 
-#undef ENTRY_BINARY_LANE
-#define ENTRY_BINARY_LANE(N, T0, T1, T2, U, F)	\
-  ENTRY (N, binary_lane, T0, T1, T2, none, U, F)
-
-#undef ENTRY_BINARY_TWO_LANES
-#define ENTRY_BINARY_TWO_LANES(N, T0, T1, T2, U, F)	\
-  ENTRY (N, binary_two_lanes, T0, T1, T2, none, U, F)
-
 #undef ENTRY_TERNARY
 #define ENTRY_TERNARY(N, T0, T1, T2, T3, U, F)	\
   ENTRY (N, ternary, T0, T1, T2, T3, U, F)
@@ -41,10 +33,6 @@
 #undef ENTRY_UNARY
 #define ENTRY_UNARY(N, T0, T1, U, F)	\
   ENTRY (N, unary, T0, T1, none, none, U, F)
-
-#undef ENTRY_UNARY_LANE
-#define ENTRY_UNARY_LANE(N, T0, T1, U, F)	\
-  ENTRY (N, unary_lane, T0, T1, none, none, U, F)
 
 #undef ENTRY_BINARY_VHSDF
 #define ENTRY_BINARY_VHSDF(NAME, UNSPEC, FLAGS)			\
