@@ -427,7 +427,7 @@ void
 st_rewind (st_parameter_filepos *fpp)
 {
   gfc_unit *u;
-  bool needs_unlock = true;
+  bool needs_unlock = false;
 
   library_start (&fpp->common);
 
@@ -465,6 +465,9 @@ st_rewind (st_parameter_filepos *fpp)
 	  if (sseek (u->s, 0, SEEK_SET) < 0)
 	    {
 	      generate_error (&fpp->common, LIBERROR_OS, NULL);
+	      if (ASYNC_IO && u->au && needs_unlock)
+		UNLOCK (&u->au->io_lock);
+	      unlock_unit (u);
 	      library_end ();
 	      return;
 	    }
