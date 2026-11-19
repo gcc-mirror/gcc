@@ -101,42 +101,42 @@ _tile_ace_zero (const int __A)
 
 extern __inline __m512
 __attribute__((__gnu_inline__, __always_inline__, __artificial__))
-_tile_cvtrow_epi32_ps (const int __A, int __B)
+_tile_ace_cvtrow_epi32_ps (const int __A, int __B)
 {
   return (__m512) __builtin_ia32_tcvtrowd2ps (__A, __B);
 }
 
 extern __inline __m512bh
 __attribute__((__gnu_inline__, __always_inline__, __artificial__))
-_tile_cvtrowh_ps_pbh (const int __A, int __B)
+_tile_ace_cvtrowh_ps_pbh (const int __A, int __B)
 {
   return (__m512bh) __builtin_ia32_tcvtrowps2bf16h (__A, __B);
 }
 
 extern __inline __m512bh
 __attribute__((__gnu_inline__, __always_inline__, __artificial__))
-_tile_cvtrowl_ps_pbh (const int __A, int __B)
+_tile_ace_cvtrowl_ps_pbh (const int __A, int __B)
 {
   return (__m512bh) __builtin_ia32_tcvtrowps2bf16l (__A, __B);
 }
 
 extern __inline __m512h
 __attribute__((__gnu_inline__, __always_inline__, __artificial__))
-_tile_cvtrowh_ps_ph (const int __A, int __B)
+_tile_ace_cvtrowh_ps_ph (const int __A, int __B)
 {
   return (__m512h) __builtin_ia32_tcvtrowps2phh (__A, __B);
 }
 
 extern __inline __m512h
 __attribute__((__gnu_inline__, __always_inline__, __artificial__))
-_tile_cvtrowl_ps_ph (const int __A, int __B)
+_tile_ace_cvtrowl_ps_ph (const int __A, int __B)
 {
   return (__m512h) __builtin_ia32_tcvtrowps2phl (__A, __B);
 }
 
 extern __inline __m512i
 __attribute__((__gnu_inline__, __always_inline__, __artificial__))
-_tile_extractrow (const int __A, int __B)
+_tile_ace_extractrow (const int __A, int __B)
 {
   return (__m512i) __builtin_ia32_tilemovrowextract (__A, __B);
 }
@@ -229,22 +229,22 @@ _tile_op4mxbss_ps (const int __W, __m512i __A, __m512i __B, const int __C)
 #define _tile_ace_zero(A)			\
   __builtin_ia32_tilezero (A);
 
-#define _tile_cvtrow_epi32_ps(A, B)		\
+#define _tile_ace_cvtrow_epi32_ps(A, B)		\
   (__m512) __builtin_ia32_tcvtrowd2ps ((A), (B))
 
-#define _tile_cvtrowh_ps_pbh(A, B)		\
+#define _tile_ace_cvtrowh_ps_pbh(A, B)		\
   (__m512bh) __builtin_ia32_tcvtrowps2bf16h ((A), (B))
 
-#define _tile_cvtrowl_ps_pbh(A, B)		\
+#define _tile_ace_cvtrowl_ps_pbh(A, B)		\
   (__m512bh) __builtin_ia32_tcvtrowps2bf16l ((A), (B))
 
-#define _tile_cvtrowh_ps_ph(A, B)		\
+#define _tile_ace_cvtrowh_ps_ph(A, B)		\
   (__m512h) __builtin_ia32_tcvtrowps2phh ((A), (B))
 
-#define _tile_cvtrowl_ps_ph(A, B)		\
+#define _tile_ace_cvtrowl_ps_ph(A, B)		\
   (__m512h) __builtin_ia32_tcvtrowps2phl ((A), (B))
 
-#define _tile_extractrow(A, B)			\
+#define _tile_ace_extractrow(A, B)		\
   (__m512i) __builtin_ia32_tilemovrowextract ((A), (B))
 
 #define _tile_insertrow(A, B, C)		\

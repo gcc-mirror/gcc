@@ -38,7 +38,7 @@ void test_acev1_movcol ()
   for (i = 0; i < 16; i++)
     {
       calc_movrow (&src, res_ref, i);
-      res.x = _tile_extractrow (1, i);
+      res.x = _tile_ace_extractrow (1, i);
       if (UNION_CHECK (512, i_d) (res, res_ref))
 	abort ();
     }
