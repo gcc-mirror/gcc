@@ -139,18 +139,6 @@
   BUILTIN_VQW (BINOP, vec_widen_smult_hi_, 10, DEFAULT)
   BUILTIN_VQW (BINOPU, vec_widen_umult_hi_, 10, DEFAULT)
 
-  /* Implemented by aarch64_sq<r>dmulh<mode>.  */
-  BUILTIN_VSDQ_HSI (BINOP, sqdmulh, 0, DEFAULT)
-  BUILTIN_VSDQ_HSI (BINOP, sqrdmulh, 0, DEFAULT)
-  /* Implemented by aarch64_sq<r>dmulh_n<mode>.  */
-  BUILTIN_VDQHS (BINOP, sqdmulh_n, 0, DEFAULT)
-  BUILTIN_VDQHS (BINOP, sqrdmulh_n, 0, DEFAULT)
-  /* Implemented by aarch64_sq<r>dmulh_lane<q><mode>.  */
-  BUILTIN_VSDQ_HSI (TERNOP_LANE, sqdmulh_lane, 0, DEFAULT)
-  BUILTIN_VSDQ_HSI (TERNOP_LANE, sqdmulh_laneq, 0, DEFAULT)
-  BUILTIN_VSDQ_HSI (TERNOP_LANE, sqrdmulh_lane, 0, DEFAULT)
-  BUILTIN_VSDQ_HSI (TERNOP_LANE, sqrdmulh_laneq, 0, DEFAULT)
-
   /* Implemented by <sur><dotprod>_prod<dot_mode>.  */
   BUILTIN_VB (TERNOP, sdot_prod, 0, DEFAULT)
   BUILTIN_VB (TERNOPU, udot_prod, 0, DEFAULT)
@@ -411,20 +399,6 @@
   VAR2 (TERNOPU, qtbx4, 0, DEFAULT, v8qi, v16qi)
   VAR2 (TERNOP_PPPU, qtbx4, 0, DEFAULT, v8qi, v16qi)
   VAR2 (TERNOP_SSSU, qtbx4, 0, DEFAULT, v8qi, v16qi)
-
-  /* Builtins for ARMv8.1-A Adv.SIMD instructions.  */
-
-  /* Implemented by aarch64_sqrdml<SQRDMLH_AS:rdma_as>h<mode>.  */
-  BUILTIN_VSDQ_HSI (TERNOP, sqrdmlah, 0, DEFAULT)
-  BUILTIN_VSDQ_HSI (TERNOP, sqrdmlsh, 0, DEFAULT)
-
-  /* Implemented by aarch64_sqrdml<SQRDMLH_AS:rdma_as>h_lane<mode>.  */
-  BUILTIN_VSDQ_HSI (QUADOP_LANE, sqrdmlah_lane, 0, DEFAULT)
-  BUILTIN_VSDQ_HSI (QUADOP_LANE, sqrdmlsh_lane, 0, DEFAULT)
-
-  /* Implemented by aarch64_sqrdml<SQRDMLH_AS:rdma_as>h_laneq<mode>.  */
-  BUILTIN_VSDQ_HSI (QUADOP_LANE, sqrdmlah_laneq, 0, DEFAULT)
-  BUILTIN_VSDQ_HSI (QUADOP_LANE, sqrdmlsh_laneq, 0, DEFAULT)
 
   /* Implemented by <FCVT_F2FIXED/FIXED2F:fcvt_fixed_insn><*><*>3.  */
   BUILTIN_VSDQ_HSDI (SHIFTIMM, scvtf, 3, FP)

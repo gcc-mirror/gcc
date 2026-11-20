@@ -10,8 +10,8 @@ main (int argc, char **argv)
   int32x2_t int32x2_a = vreinterpret_s32_u64 (base_a);
   int32x2_t int32x2_b = vreinterpret_s32_u64 (base_b);
 
-  /* { dg-error "lane -1 out of range 0 - 1" "" {target *-*-*} 0 } */
+  /* { dg-error {passing -1 to argument 3 [^\n]*, which expects a value in the range \[0, 1\]} "" {target *-*-*} 0 } */
   vqdmulh_lane_s32 (int32x2_a, int32x2_b, -1);
-  /* { dg-error "lane 2 out of range 0 - 1" "" {target *-*-*} 0 } */
+  /* { dg-error {passing 2 to argument 3 [^\n]*, which expects a value in the range \[0, 1\]} "" {target *-*-*} 0 } */
   vqdmulh_lane_s32 (int32x2_a, int32x2_b, 2);
 }

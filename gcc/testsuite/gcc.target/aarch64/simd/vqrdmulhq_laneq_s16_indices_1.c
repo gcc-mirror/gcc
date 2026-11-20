@@ -13,8 +13,8 @@ main (int argc, char **argv)
   int16x8_t int16x8_a = vreinterpretq_s16_u64 (baseq_a);
   int16x8_t int16x8_b = vreinterpretq_s16_u64 (baseq_b);
 
-  /* { dg-error "lane -1 out of range 0 - 7" "" {target *-*-*} 0 } */
+  /* { dg-error {passing -1 to argument 3 [^\n]*, which expects a value in the range \[0, 7\]} "" {target *-*-*} 0 } */
   vqrdmulhq_laneq_s16 (int16x8_a, int16x8_b, -1);
-  /* { dg-error "lane 8 out of range 0 - 7" "" {target *-*-*} 0 } */
+  /* { dg-error {passing 8 to argument 3 [^\n]*, which expects a value in the range \[0, 7\]} "" {target *-*-*} 0 } */
   vqrdmulhq_laneq_s16 (int16x8_a, int16x8_b, 8);
 }

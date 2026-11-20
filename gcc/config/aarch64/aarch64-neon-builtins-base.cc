@@ -2823,6 +2823,59 @@ using gimple_sat_widen_mult_high = gimple_widen_mult<true, arith_kind::normal, t
 using gimple_sat_widen_mult_high_n = gimple_widen_mult<true, arith_kind::dup, true>;
 using gimple_sat_widen_mult_high_lane = gimple_widen_mult<true, arith_kind::lane, true>;
 
+/* Saturating doubling multiply returning the high half of the product.  Neither
+   the doubling, the rounding nor the saturation can be expressed in GIMPLE, so
+   these only expand.  */
+template <int unspec, arith_kind kind = arith_kind::normal>
+class gimple_sat_mulh : public gimple_insn_based_function
+{
+  /* The VQDMULH forms multiply their two arguments, while the SQRDMLH_AS
+     forms add the product to an accumulator passed as the first argument.  */
+  static const bool accum_p = (unspec == UNSPEC_SQRDMLAH
+			       || unspec == UNSPEC_SQRDMLSH);
+
+  /* The index of the first multiplicand.  */
+  static const int first = accum_p ? 1 : 0;
+
+  insn_code code_for (function_expander &e, machine_mode mode) const override
+  {
+    if (kind != arith_kind::lane)
+      {
+	if (accum_p)
+	  return code_for_aarch64_sqrdmlh (unspec, mode);
+	if (kind == arith_kind::dup)
+	  return code_for_aarch64_sqdmulh_n (unspec, mode);
+	return code_for_aarch64_sqdmulh (unspec, mode);
+      }
+
+    /* The _lane and _laneq forms differ only in the width of the vector that
+       holds the lane.  */
+    auto lane_type = TREE_TYPE (CALL_EXPR_ARG (e.call_expr, first + 1));
+    bool laneq_p = known_eq (GET_MODE_BITSIZE (TYPE_MODE (lane_type)), 128);
+    if (accum_p)
+      return laneq_p ? code_for_aarch64_sqrdmlh_laneq (unspec, mode)
+		     : code_for_aarch64_sqrdmlh_lane (unspec, mode);
+    return laneq_p ? code_for_aarch64_sqdmulh_laneq (unspec, mode)
+		   : code_for_aarch64_sqdmulh_lane (unspec, mode);
+  }
+
+public:
+  constexpr gimple_sat_mulh () : gimple_insn_based_function (first) {}
+};
+
+using gimple_sqdmulh = gimple_sat_mulh<UNSPEC_SQDMULH>;
+using gimple_sqrdmulh = gimple_sat_mulh<UNSPEC_SQRDMULH>;
+using gimple_sqrdmlah = gimple_sat_mulh<UNSPEC_SQRDMLAH>;
+using gimple_sqrdmlsh = gimple_sat_mulh<UNSPEC_SQRDMLSH>;
+
+using gimple_sqdmulh_n = gimple_sat_mulh<UNSPEC_SQDMULH, arith_kind::dup>;
+using gimple_sqrdmulh_n = gimple_sat_mulh<UNSPEC_SQRDMULH, arith_kind::dup>;
+
+using gimple_sqdmulh_lane = gimple_sat_mulh<UNSPEC_SQDMULH, arith_kind::lane>;
+using gimple_sqrdmulh_lane = gimple_sat_mulh<UNSPEC_SQRDMULH, arith_kind::lane>;
+using gimple_sqrdmlah_lane = gimple_sat_mulh<UNSPEC_SQRDMLAH, arith_kind::lane>;
+using gimple_sqrdmlsh_lane = gimple_sat_mulh<UNSPEC_SQRDMLSH, arith_kind::lane>;
+
 // Reinterpret
 NEON_FUNCTION (vreinterpret, vreinterpretq, gimple_reinterpret,)
 
@@ -3213,4 +3266,23 @@ NEON_FUNCTION (vqdmlslh_lane, vqdmlslh_laneq,
 	       vqdmlsls_lane, vqdmlsls_laneq, gimple_sat_widen_mult_lane, (MINUS_ACCUM))
 
 #undef NEON_HIGH_FORM
+
+// Saturating doubling multiply returning the high half
+NEON_FUNCTION (vqdmulh, vqdmulhq, vqdmulhh, vqdmulhs, gimple_sqdmulh,)
+NEON_FUNCTION (vqdmulh_n, vqdmulhq_n, gimple_sqdmulh_n,)
+NEON_FUNCTION (vqdmulh_lane, vqdmulhq_lane, vqdmulh_laneq, vqdmulhq_laneq,
+	       vqdmulhh_lane, vqdmulhh_laneq, vqdmulhs_lane, vqdmulhs_laneq, gimple_sqdmulh_lane,)
+
+NEON_FUNCTION (vqrdmulh, vqrdmulhq, vqrdmulhh, vqrdmulhs, gimple_sqrdmulh,)
+NEON_FUNCTION (vqrdmulh_n, vqrdmulhq_n, gimple_sqrdmulh_n,)
+NEON_FUNCTION (vqrdmulh_lane, vqrdmulhq_lane, vqrdmulh_laneq, vqrdmulhq_laneq,
+	       vqrdmulhh_lane, vqrdmulhh_laneq, vqrdmulhs_lane, vqrdmulhs_laneq, gimple_sqrdmulh_lane,)
+
+NEON_FUNCTION (vqrdmlah, vqrdmlahq, vqrdmlahh, vqrdmlahs, gimple_sqrdmlah,)
+NEON_FUNCTION (vqrdmlah_lane, vqrdmlahq_lane, vqrdmlah_laneq, vqrdmlahq_laneq,
+	       vqrdmlahh_lane, vqrdmlahh_laneq, vqrdmlahs_lane, vqrdmlahs_laneq, gimple_sqrdmlah_lane,)
+
+NEON_FUNCTION (vqrdmlsh, vqrdmlshq, vqrdmlshh, vqrdmlshs, gimple_sqrdmlsh,)
+NEON_FUNCTION (vqrdmlsh_lane, vqrdmlshq_lane, vqrdmlsh_laneq, vqrdmlshq_laneq,
+	       vqrdmlshh_lane, vqrdmlshh_laneq, vqrdmlshs_lane, vqrdmlshs_laneq, gimple_sqrdmlsh_lane,)
 }
