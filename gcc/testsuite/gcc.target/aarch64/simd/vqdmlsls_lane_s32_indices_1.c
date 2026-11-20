@@ -10,9 +10,9 @@ main (int argc, char **argv)
   int32_t int32_b = 0xcafebabe;
   int32x2_t int32x2_c = vreinterpret_s32_u64 (base_c);
 
-  /* { dg-error "lane -1 out of range 0 - 1" "" {target *-*-*} 0 } */
+  /* { dg-error {passing -1 to argument 4 [^\n]*, which expects a value in the range \[0, 1\]} "" {target *-*-*} 0 } */
   vqdmlsls_lane_s32 (int64_a, int32_b, int32x2_c, -1);
-  /* { dg-error "lane 2 out of range 0 - 1" "" {target *-*-*} 0 } */
+  /* { dg-error {passing 2 to argument 4 [^\n]*, which expects a value in the range \[0, 1\]} "" {target *-*-*} 0 } */
   vqdmlsls_lane_s32 (int64_a, int32_b, int32x2_c, 2);
 }
 

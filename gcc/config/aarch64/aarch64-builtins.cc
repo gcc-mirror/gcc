@@ -477,10 +477,8 @@ static aarch64_simd_builtin_datum aarch64_simd_builtin_data[] = {
 
 #define LO_HI_PAIRINGS \
   BINOP_LONG_LH_PAIRS \
-  BINOP_LONG_N_LH_PAIRS \
   BINOP_WIDE_LH_PAIRS \
-  TERNOP_LONG_LH_PAIRS \
-  TERNOP_LONG_N_LH_PAIRS
+  TERNOP_LONG_LH_PAIRS
 
 typedef struct
 {

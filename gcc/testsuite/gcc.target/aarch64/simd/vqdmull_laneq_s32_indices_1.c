@@ -12,8 +12,8 @@ main (int argc, char **argv)
   int32x2_t int32x2_a = vreinterpret_s32_u64 (base_a);
   int32x4_t int32x4_b = vreinterpretq_s32_u64 (baseq_b);
 
-  /* { dg-error "lane -1 out of range 0 - 3" "" {target *-*-*} 0 } */
+  /* { dg-error {passing -1 to argument 3 [^\n]*, which expects a value in the range \[0, 3\]} "" {target *-*-*} 0 } */
   vqdmull_laneq_s32 (int32x2_a, int32x4_b, -1);
-  /* { dg-error "lane 4 out of range 0 - 3" "" {target *-*-*} 0 } */
+  /* { dg-error {passing 4 to argument 3 [^\n]*, which expects a value in the range \[0, 3\]} "" {target *-*-*} 0 } */
   vqdmull_laneq_s32 (int32x2_a, int32x4_b, 4);
 }

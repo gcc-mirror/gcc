@@ -2467,8 +2467,10 @@ enum accumulation
 	   vmlsl_high.
    KIND: selects how the second multiplicand is given: as a vector, as a scalar
 	 to duplicate (the _n forms) or as a lane of a vector (the _lane and
-	 _laneq forms).  */
-template <bool high_p, arith_kind kind = arith_kind::normal>
+	 _laneq forms).
+   SAT_P: selects the saturating doubling variants (VQDMULL and friends), whose
+	  result cannot be expressed as a plain multiplication.  */
+template <bool high_p, arith_kind kind = arith_kind::normal, bool sat_p = false>
 class gimple_widen_mult : public gimple_function_base
 {
   struct high_form
@@ -2606,8 +2608,9 @@ public:
     /* The by-element and by-scalar forms stop here.  Rewriting them as a
        multiplication by a duplicated value would lose the lane encoding (so
        that the instruction needs a separate DUP) and for the high forms it
-       would lose the widening multiply completely.  */
-    if (kind != arith_kind::normal)
+       would lose the widening multiply completely.  Likewise for the saturating
+       forms.  */
+    if (kind != arith_kind::normal || sat_p)
       return NULL;
 
     /* Folding is not profitable if only one operand is widenable or if the
@@ -2720,11 +2723,79 @@ public:
     gcc_unreachable ();
   }
 
+  insn_code sat_icode (machine_mode mode, machine_mode lane_mode) const
+  {
+    bool laneq_p = known_eq (GET_MODE_BITSIZE (lane_mode), 128);
+    switch (m_accum)
+      {
+      case NO_ACCUM:
+	switch (kind)
+	  {
+	  case arith_kind::normal:
+	    return high_p ? code_for_aarch64_sqdmull2 (mode)
+			  : code_for_aarch64_sqdmull (mode);
+	  case arith_kind::dup:
+	    return high_p ? code_for_aarch64_sqdmull2_n (mode)
+			  : code_for_aarch64_sqdmull_n (mode);
+	  case arith_kind::lane:
+	    if (high_p)
+	      return laneq_p ? code_for_aarch64_sqdmull2_laneq (mode)
+			     : code_for_aarch64_sqdmull2_lane (mode);
+	    return laneq_p ? code_for_aarch64_sqdmull_laneq (mode)
+			   : code_for_aarch64_sqdmull_lane (mode);
+	  }
+	break;
+      case PLUS_ACCUM:
+	switch (kind)
+	  {
+	  case arith_kind::normal:
+	    return high_p ? code_for_aarch64_sqdmll2 (SS_PLUS, mode)
+			  : code_for_aarch64_sqdmlal (mode);
+	  case arith_kind::dup:
+	    return high_p ? code_for_aarch64_sqdmll2_n (SS_PLUS, mode)
+			  : code_for_aarch64_sqdmlal_n (mode);
+	  case arith_kind::lane:
+	    if (high_p)
+	      return laneq_p ? code_for_aarch64_sqdmll2_laneq (SS_PLUS, mode)
+			     : code_for_aarch64_sqdmll2_lane (SS_PLUS, mode);
+	    return laneq_p ? code_for_aarch64_sqdmlal_laneq (mode)
+			   : code_for_aarch64_sqdmlal_lane (mode);
+	  }
+	break;
+      case MINUS_ACCUM:
+	switch (kind)
+	  {
+	  case arith_kind::normal:
+	    return high_p ? code_for_aarch64_sqdmll2 (SS_MINUS, mode)
+			  : code_for_aarch64_sqdmlsl (mode);
+	  case arith_kind::dup:
+	    return high_p ? code_for_aarch64_sqdmll2_n (SS_MINUS, mode)
+			  : code_for_aarch64_sqdmlsl_n (mode);
+	  case arith_kind::lane:
+	    if (high_p)
+	      return laneq_p ? code_for_aarch64_sqdmll2_laneq (SS_MINUS, mode)
+			     : code_for_aarch64_sqdmll2_lane (SS_MINUS, mode);
+	    return laneq_p ? code_for_aarch64_sqdmlsl_laneq (mode)
+			   : code_for_aarch64_sqdmlsl_lane (mode);
+	  }
+	break;
+      }
+    gcc_unreachable ();
+  }
+
   rtx expand (function_expander &e) const override
   {
     auto first = first_mult_arg ();
     auto mode = GET_MODE (e.args[first]);
     auto ext = e.type_suffix (0).unsigned_p ? ZERO_EXTEND : SIGN_EXTEND;
+
+    if (sat_p)
+      {
+	auto lane_mode = kind == arith_kind::lane
+			   ? GET_MODE (e.args[first + 1])
+			   : mode;
+	return e.use_exact_insn (sat_icode (mode, lane_mode));
+      }
 
     switch (kind)
       {
@@ -2744,6 +2815,13 @@ using gimple_widen_mult_n = gimple_widen_mult<false, arith_kind::dup>;
 using gimple_widen_mult_high_n = gimple_widen_mult<true, arith_kind::dup>;
 using gimple_widen_mult_lane = gimple_widen_mult<false, arith_kind::lane>;
 using gimple_widen_mult_high_lane = gimple_widen_mult<true, arith_kind::lane>;
+
+using gimple_sat_widen_mult = gimple_widen_mult<false, arith_kind::normal, true>;
+using gimple_sat_widen_mult_n = gimple_widen_mult<false, arith_kind::dup, true>;
+using gimple_sat_widen_mult_lane = gimple_widen_mult<false, arith_kind::lane, true>;
+using gimple_sat_widen_mult_high = gimple_widen_mult<true, arith_kind::normal, true>;
+using gimple_sat_widen_mult_high_n = gimple_widen_mult<true, arith_kind::dup, true>;
+using gimple_sat_widen_mult_high_lane = gimple_widen_mult<true, arith_kind::lane, true>;
 
 // Reinterpret
 NEON_FUNCTION (vreinterpret, vreinterpretq, gimple_reinterpret,)
@@ -2934,8 +3012,6 @@ NEON_FUNCTION (vmlsl_high,       gimple_widen_mult<true>, (MINUS_ACCUM))
 NEON_FUNCTION (vmlsl_high_n,     gimple_widen_mult_high_n, (MINUS_ACCUM))
 NEON_FUNCTION (vmlsl_high_lane, vmlsl_high_laneq, gimple_widen_mult_high_lane, (MINUS_ACCUM))
 
-#undef NEON_HIGH_FORM
-
 // Bitwise operations
 NEON_FUNCTION (vand,  vandq,  gimple_expr,    (BIT_AND_EXPR))
 NEON_FUNCTION (vbic,  vbicq,  gimple_not_rhs, (BIT_AND_EXPR))
@@ -3098,4 +3174,43 @@ NEON_FUNCTION (vcvtx_high, gimple_cvt, (neon_cvt_kind::cvtx_high))
 NEON_FUNCTION (vcvtxd, gimple_cvt, (neon_cvt_kind::cvtx_scalar))
 NEON_FUNCTION (vcvtq_high, gimple_cvt, (neon_cvt_kind::cvtq_high))
 NEON_FUNCTION (vcvtq_low, gimple_cvt, (neon_cvt_kind::cvtq_low))
+
+// Saturating doubling multiply long and multiply-accumulate long
+NEON_FUNCTION (vqdmull,        gimple_sat_widen_mult,        (NO_ACCUM, NEON_HIGH_FORM (vqdmull_high, hs_signed)))
+NEON_FUNCTION (vqdmull_n,      gimple_sat_widen_mult_n,      (NO_ACCUM, NEON_HIGH_FORM (vqdmull_high_n, hs_signed)))
+NEON_FUNCTION (vqdmull_lane,   gimple_sat_widen_mult_lane,   (NO_ACCUM, NEON_HIGH_FORM (vqdmull_high_lane, hs_signed)))
+NEON_FUNCTION (vqdmull_laneq,  gimple_sat_widen_mult_lane,   (NO_ACCUM, NEON_HIGH_FORM (vqdmull_high_laneq, hs_signed)))
+NEON_FUNCTION (vqdmull_high,   gimple_sat_widen_mult_high,   (NO_ACCUM))
+NEON_FUNCTION (vqdmull_high_n, gimple_sat_widen_mult_high_n, (NO_ACCUM))
+NEON_FUNCTION (vqdmull_high_lane, vqdmull_high_laneq, gimple_sat_widen_mult_high_lane, (NO_ACCUM))
+
+NEON_FUNCTION (vqdmullh,      vqdmulls,       gimple_sat_widen_mult, (NO_ACCUM))
+NEON_FUNCTION (vqdmullh_lane, vqdmullh_laneq,
+	       vqdmulls_lane, vqdmulls_laneq, gimple_sat_widen_mult_lane, (NO_ACCUM))
+
+NEON_FUNCTION (vqdmlal,        gimple_sat_widen_mult,        (PLUS_ACCUM, NEON_HIGH_FORM (vqdmlal_high, hs_signed)))
+NEON_FUNCTION (vqdmlal_n,      gimple_sat_widen_mult_n,      (PLUS_ACCUM, NEON_HIGH_FORM (vqdmlal_high_n, hs_signed)))
+NEON_FUNCTION (vqdmlal_lane,   gimple_sat_widen_mult_lane,   (PLUS_ACCUM, NEON_HIGH_FORM (vqdmlal_high_lane, hs_signed)))
+NEON_FUNCTION (vqdmlal_laneq,  gimple_sat_widen_mult_lane,   (PLUS_ACCUM, NEON_HIGH_FORM (vqdmlal_high_laneq, hs_signed)))
+NEON_FUNCTION (vqdmlal_high,   gimple_sat_widen_mult_high,   (PLUS_ACCUM))
+NEON_FUNCTION (vqdmlal_high_n, gimple_sat_widen_mult_high_n, (PLUS_ACCUM))
+NEON_FUNCTION (vqdmlal_high_lane, vqdmlal_high_laneq, gimple_sat_widen_mult_high_lane, (PLUS_ACCUM))
+
+NEON_FUNCTION (vqdmlalh,      vqdmlals,       gimple_sat_widen_mult, (PLUS_ACCUM))
+NEON_FUNCTION (vqdmlalh_lane, vqdmlalh_laneq,
+	       vqdmlals_lane, vqdmlals_laneq, gimple_sat_widen_mult_lane, (PLUS_ACCUM))
+
+NEON_FUNCTION (vqdmlsl,        gimple_sat_widen_mult,        (MINUS_ACCUM, NEON_HIGH_FORM (vqdmlsl_high, hs_signed)))
+NEON_FUNCTION (vqdmlsl_n,      gimple_sat_widen_mult_n,      (MINUS_ACCUM, NEON_HIGH_FORM (vqdmlsl_high_n, hs_signed)))
+NEON_FUNCTION (vqdmlsl_lane,   gimple_sat_widen_mult_lane,   (MINUS_ACCUM, NEON_HIGH_FORM (vqdmlsl_high_lane, hs_signed)))
+NEON_FUNCTION (vqdmlsl_laneq,  gimple_sat_widen_mult_lane,   (MINUS_ACCUM, NEON_HIGH_FORM (vqdmlsl_high_laneq, hs_signed)))
+NEON_FUNCTION (vqdmlsl_high,   gimple_sat_widen_mult_high,   (MINUS_ACCUM))
+NEON_FUNCTION (vqdmlsl_high_n, gimple_sat_widen_mult_high_n, (MINUS_ACCUM))
+NEON_FUNCTION (vqdmlsl_high_lane, vqdmlsl_high_laneq, gimple_sat_widen_mult_high_lane, (MINUS_ACCUM))
+
+NEON_FUNCTION (vqdmlslh,      vqdmlsls,       gimple_sat_widen_mult, (MINUS_ACCUM))
+NEON_FUNCTION (vqdmlslh_lane, vqdmlslh_laneq,
+	       vqdmlsls_lane, vqdmlsls_laneq, gimple_sat_widen_mult_lane, (MINUS_ACCUM))
+
+#undef NEON_HIGH_FORM
 }

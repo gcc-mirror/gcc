@@ -39,20 +39,11 @@
   LO_HI_PAIR_V_US_WI (BINOP,  addl, addl2) \
   LO_HI_PAIR_V_US_WI (BINOP,  subl, subl2) \
   LO_HI_PAIR_V_US_WI (BINOP,  abdl, abdl2) \
-  LO_HI_PAIR_V_HSI (BINOP,  sqdmull, sqdmull2) \
   LO_HI_PAIR (BINOPP_pmullv8qi, BINOPP_pmull_hiv16qi)
-
-#define BINOP_LONG_N_LH_PAIRS \
-  LO_HI_PAIR_V_HSI (BINOP,  sqdmull_n, sqdmull2_n)
 
 #define BINOP_WIDE_LH_PAIRS \
   LO_HI_PAIR_V_US_WI (BINOP,  subw, subw2) \
   LO_HI_PAIR_V_US_WI (BINOP,  addw, addw2)
 
 #define TERNOP_LONG_LH_PAIRS \
-  LO_HI_PAIR_V_US_WI (TERNOP,  abal, abal2) \
-  LO_HI_PAIR_V_HSI (TERNOP, sqdmlal, sqdmlal2) \
-  LO_HI_PAIR_V_HSI (TERNOP, sqdmlsl, sqdmlsl2)
-
-#define TERNOP_LONG_N_LH_PAIRS \
-  LO_HI_PAIR_V_HSI (TERNOP,  sqdmlal_n, sqdmlal2_n)
+  LO_HI_PAIR_V_US_WI (TERNOP,  abal, abal2)

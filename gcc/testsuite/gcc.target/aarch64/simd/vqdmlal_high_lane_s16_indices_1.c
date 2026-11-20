@@ -14,8 +14,8 @@ main (int argc, char **argv)
   int16x8_t int16x8_b = vreinterpretq_s16_u64 (baseq_b);
   int32x4_t int32x4_a = vreinterpretq_s32_u64 (baseq_a);
 
-  /* { dg-error "lane -1 out of range 0 - 3" "" {target *-*-*} 0 } */
+  /* { dg-error {passing -1 to argument 4 [^\n]*, which expects a value in the range \[0, 3\]} "" {target *-*-*} 0 } */
   vqdmlal_high_lane_s16 (int32x4_a, int16x8_b, int16x4_c, -1);
-  /* { dg-error "lane 4 out of range 0 - 3" "" {target *-*-*} 0 } */
+  /* { dg-error {passing 4 to argument 4 [^\n]*, which expects a value in the range \[0, 3\]} "" {target *-*-*} 0 } */
   vqdmlal_high_lane_s16 (int32x4_a, int16x8_b, int16x4_c, 4);
 }

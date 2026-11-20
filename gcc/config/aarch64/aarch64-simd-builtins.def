@@ -136,39 +136,9 @@
   BUILTIN_VSDQ_I (UNOP, sqabs, 0, DEFAULT)
   BUILTIN_VSDQ_I (UNOP, sqneg, 0, DEFAULT)
 
-  /* Implemented by aarch64_sqdml<SBINQOPS:as>l<mode>.  */
-  BUILTIN_VSD_HSI (TERNOP, sqdmlal, 0, DEFAULT)
-  BUILTIN_VSD_HSI (TERNOP, sqdmlsl, 0, DEFAULT)
-  /* Implemented by aarch64_sqdml<SBINQOPS:as>l_lane<mode>.  */
-  BUILTIN_VSD_HSI (QUADOP_LANE, sqdmlal_lane, 0, DEFAULT)
-  BUILTIN_VSD_HSI (QUADOP_LANE, sqdmlsl_lane, 0, DEFAULT)
-  /* Implemented by aarch64_sqdml<SBINQOPS:as>l_laneq<mode>.  */
-  BUILTIN_VSD_HSI (QUADOP_LANE, sqdmlal_laneq, 0, DEFAULT)
-  BUILTIN_VSD_HSI (QUADOP_LANE, sqdmlsl_laneq, 0, DEFAULT)
-  /* Implemented by aarch64_sqdml<SBINQOPS:as>l_n<mode>.  */
-  BUILTIN_VD_HSI (TERNOP, sqdmlal_n, 0, DEFAULT)
-  BUILTIN_VD_HSI (TERNOP, sqdmlsl_n, 0, DEFAULT)
-
-  BUILTIN_VQ_HSI (TERNOP, sqdmlal2, 0, DEFAULT)
-  BUILTIN_VQ_HSI (TERNOP, sqdmlsl2, 0, DEFAULT)
-  BUILTIN_VQ_HSI (QUADOP_LANE, sqdmlal2_lane, 0, DEFAULT)
-  BUILTIN_VQ_HSI (QUADOP_LANE, sqdmlsl2_lane, 0, DEFAULT)
-  BUILTIN_VQ_HSI (QUADOP_LANE, sqdmlal2_laneq, 0, DEFAULT)
-  BUILTIN_VQ_HSI (QUADOP_LANE, sqdmlsl2_laneq, 0, DEFAULT)
-  BUILTIN_VQ_HSI (TERNOP, sqdmlal2_n, 0, DEFAULT)
-  BUILTIN_VQ_HSI (TERNOP, sqdmlsl2_n, 0, DEFAULT)
-
   BUILTIN_VQW (BINOP, vec_widen_smult_hi_, 10, DEFAULT)
   BUILTIN_VQW (BINOPU, vec_widen_umult_hi_, 10, DEFAULT)
 
-  BUILTIN_VSD_HSI (BINOP, sqdmull, 0, DEFAULT)
-  BUILTIN_VSD_HSI (TERNOP_LANE, sqdmull_lane, 0, DEFAULT)
-  BUILTIN_VSD_HSI (TERNOP_LANE, sqdmull_laneq, 0, DEFAULT)
-  BUILTIN_VD_HSI (BINOP, sqdmull_n, 0, DEFAULT)
-  BUILTIN_VQ_HSI (BINOP, sqdmull2, 0, DEFAULT)
-  BUILTIN_VQ_HSI (TERNOP_LANE, sqdmull2_lane, 0, DEFAULT)
-  BUILTIN_VQ_HSI (TERNOP_LANE, sqdmull2_laneq, 0, DEFAULT)
-  BUILTIN_VQ_HSI (BINOP, sqdmull2_n, 0, DEFAULT)
   /* Implemented by aarch64_sq<r>dmulh<mode>.  */
   BUILTIN_VSDQ_HSI (BINOP, sqdmulh, 0, DEFAULT)
   BUILTIN_VSDQ_HSI (BINOP, sqrdmulh, 0, DEFAULT)

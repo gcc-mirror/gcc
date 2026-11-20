@@ -13,8 +13,8 @@ main (int argc, char **argv)
   int32x2_t int32x2_c = vreinterpret_s32_u64 (base_c);
   int64x2_t int64x2_a = vreinterpretq_s64_u64 (baseq_a);
 
-  /* { dg-error "lane -1 out of range 0 - 1" "" {target *-*-*} 0 } */
+  /* { dg-error {passing -1 to argument 4 [^\n]*, which expects a value in the range \[0, 1\]} "" {target *-*-*} 0 } */
   vqdmlsl_lane_s32 (int64x2_a, int32x2_b, int32x2_c, -1);
-  /* { dg-error "lane 2 out of range 0 - 1" "" {target *-*-*} 0 } */
+  /* { dg-error {passing 2 to argument 4 [^\n]*, which expects a value in the range \[0, 1\]} "" {target *-*-*} 0 } */
   vqdmlsl_lane_s32 (int64x2_a, int32x2_b, int32x2_c, 2);
 }
