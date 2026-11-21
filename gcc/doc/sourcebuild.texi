@@ -4481,6 +4481,12 @@ include calls to these three procedures if:
 It is not necessary for a @file{.exp} file that calls @code{gcc-dg-runtest}
 to call the torture procedures if the tests should use the list in
 @var{DG_TORTURE_OPTIONS} defined in @file{gcc-dg.exp}.
+@code{gfortran-dg-runtest} uses @var{GFORTRAN_TORTURE_OPTIONS} defined
+in @file{gfortran-dg.exp}, which is @var{DG_TORTURE_OPTIONS} unless the
+@env{GFORTRAN_ABBREVIATED_TEST} environment variable is set to a
+non-empty string; then it is the shorter list @code{-O0}, @code{-O2}
+and @code{-O3} with loop options and @code{-g}, for quicker testing
+during front-end development.
 
 Most uses of torture options can override the default lists by defining
 @var{TORTURE_OPTIONS} or add to the default list by defining

@@ -98,9 +98,9 @@ foreach offload_target [concat [split $offload_targets ","] "disable"] {
     # Force usage of the corresponding OpenACC device type.
     setenv ACC_DEVICE_TYPE $openacc_device_type
 
-    # For Fortran we're doing torture testing, as Fortran has far more tests
-    # with arrays etc. that testing just -O0 or -O2 is insufficient, that is
-    # typically not the case for C/C++.
+    # For Fortran we're doing torture testing with GFORTRAN_TORTURE_OPTIONS,
+    # as Fortran has far more tests with arrays etc. that testing just -O0
+    # or -O2 is insufficient, that is typically not the case for C/C++.
     gfortran-dg-runtest $tests "$tagopt" ""
 }
 unset offload_target

@@ -17,6 +17,23 @@
 load_lib gcc-dg.exp
 load_lib torture-options.exp
 
+# Torture list for Fortran run tests: DG_TORTURE_OPTIONS, or with
+# GFORTRAN_ABBREVIATED_TEST set to a non-empty string, a shorter list
+# for quicker front-end development testing.
+if { ![info exists TORTURE_OPTIONS]
+     && [getenv GFORTRAN_ABBREVIATED_TEST] != "" } {
+    set GFORTRAN_TORTURE_OPTIONS [list \
+	{ -O0 } \
+	{ -O2 } \
+	{ -O3 -fomit-frame-pointer -funroll-loops -fpeel-loops -ftracer -finline-functions -g } ]
+    if [info exists ADDITIONAL_TORTURE_OPTIONS] {
+	set GFORTRAN_TORTURE_OPTIONS \
+	    [concat $GFORTRAN_TORTURE_OPTIONS $ADDITIONAL_TORTURE_OPTIONS]
+    }
+} else {
+    set GFORTRAN_TORTURE_OPTIONS $DG_TORTURE_OPTIONS
+}
+
 # Define gfortran callbacks for dg.exp.
 
 proc gfortran-dg-test { prog do_what extra_tool_flags } {
@@ -134,8 +151,8 @@ proc gfortran-dg-runtest { testcases flags default-extra-flags } {
     # Some callers set torture options themselves; don't override those.
     set existing_torture_options [torture-options-exist]
     if { $existing_torture_options == 0 } {
-	global DG_TORTURE_OPTIONS
-	set-torture-options $DG_TORTURE_OPTIONS
+	global GFORTRAN_TORTURE_OPTIONS
+	set-torture-options $GFORTRAN_TORTURE_OPTIONS
     }
     dump-torture-options
 
