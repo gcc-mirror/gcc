@@ -74,7 +74,8 @@ RISCV_PROFILE("rva23s64",     "rv64imafdcbv_zicsr_zicntr_zihpm_ziccif_ziccrse"
 				 "_zicbom_zicbop_zicboz_zfhmin_zkt_zvfhmin_zvbb_zvkt_zihintntl"
 				 "_zicond_zimop_zcmop_zcb_zfa_zawrs_svbare_svade_ssccptr"
 				 "_sstvecd_sstvala_sscounterenw_svpbmt_svinval_svnapot_sstc"
-				 "_sscofpmf_ssnpm_ssu64xl_sha_supm_zifencei")
+				 "_ss1p13_sscofpmf_ssnpm_ssu64xl_sha_supm"
+				 "_zifencei")
 
 /* RVB23 contains all mandatory RVA22U64 extensions except Zfhmin and has
    'zihintntl,zicond,zimop,zcmop,zfa,zawrs' as mandatory extensions.  */
@@ -90,6 +91,6 @@ RISCV_PROFILE("rvb23s64",     "rv64imafdcb_zicsr_zicntr_zihpm_ziccif_ziccrse"
 				 "_zicbom_zicbop_zicboz_zkt"
 				 "_zihintntl_zicond_zimop_zcmop_zcb_zfa_zawrs_svbare_svade"
 				 "_ssccptr_sstvecd_sstvala_sscounterenw_svpbmt_svinval_svnapot"
-				 "_sstc_sscofpmf_ssu64xl_zifencei")
+				 "_ss1p13_sstc_sscofpmf_ssu64xl_zifencei")
 
 #undef RISCV_PROFILE
