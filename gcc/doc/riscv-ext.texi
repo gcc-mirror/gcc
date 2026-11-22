@@ -606,6 +606,10 @@
 @tab 1.0
 @tab Double trap extensions
 
+@item @samp{ss}
+@tab 1.11 1.12 1.13
+@tab Supervisor-level privileged architecture, defaults to version 1.13
+
 @item @samp{ssaia}
 @tab 1.0
 @tab Advanced interrupt architecture extension for supervisor mode

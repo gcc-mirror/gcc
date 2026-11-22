@@ -779,9 +779,10 @@ riscv_subset_list::to_string (bool version_p) const
 
       oss << subset->name;
 
-      /* Let binutils decide the extension version if we don't know.  */
-      if ((version_p || subset->explicit_version_p) &&
-	  (subset->major_version != 0 || subset->minor_version != 0))
+      /* GCC defaults to Ss 1.13.  Pass the selected Ss version explicitly
+	 so the assembler uses the same version.  */
+      if ((version_p || subset->explicit_version_p || subset->name == "ss")
+	  && (subset->major_version != 0 || subset->minor_version != 0))
 	oss  << subset->major_version
 	     << 'p'
 	     << subset->minor_version;

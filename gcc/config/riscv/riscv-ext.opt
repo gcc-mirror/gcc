@@ -406,6 +406,8 @@ Mask(SMSTATEEN) Var(riscv_sm_subext)
 
 Mask(SMDBLTRP) Var(riscv_sm_subext)
 
+Mask(SS) Var(riscv_ss_subext)
+
 Mask(SSAIA) Var(riscv_ss_subext)
 
 Mask(SSCCFG) Var(riscv_ss_subext)
