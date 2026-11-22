@@ -514,6 +514,10 @@
 @tab 0.7
 @tab Vector absolute difference extension.
 
+@item @samp{sdext}
+@tab 1.0
+@tab External debug extension
+
 @item @samp{sdtrig}
 @tab 1.0
 @tab Debug triggers extension

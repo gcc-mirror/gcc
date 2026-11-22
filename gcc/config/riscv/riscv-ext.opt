@@ -360,6 +360,8 @@ Mask(ZHINXMIN) Var(riscv_zinx_subext)
 
 Mask(ZVABD) Var(riscv_zvabd_subext)
 
+Mask(SDEXT) Var(riscv_sd_subext)
+
 Mask(SDTRIG) Var(riscv_sd_subext)
 
 Mask(SHA) Var(riscv_sh_subext)
