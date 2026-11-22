@@ -31508,6 +31508,8 @@ Generate code for given RISC-V ISA or profile or a combination of them
 ISAs and profiles must be lower case.
 Examples include @samp{rv64i}, @samp{rv32g},
 @samp{rv32e}, @samp{rv32imaf}, @samp{rva22u64} and @samp{rva23u64}.
+Use @samp{rva20s64} or @samp{rva22s64} to target the supervisor-mode
+profile of RVA20 or RVA22, respectively.
 To combine a named profile with optional RISC-V ISA extensions,
 give the profile first and then append the extension name(s) using
 an underscore as a delimiter (e.g.@:

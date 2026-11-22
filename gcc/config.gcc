@@ -4877,6 +4877,7 @@ case "${target}" in
 			rv32e*) with_abi=ilp32e ;;
 			rv32*) with_abi=ilp32 ;;
 			rv64*d* | rv64g*) with_abi=lp64d ;;
+			rva20s64 | rva22s64) with_abi=lp64d ;;
 			rv64e*) with_abi=lp64e ;;
 			rv64*) with_abi=lp64 ;;
 			esac
@@ -4900,6 +4901,8 @@ case "${target}" in
 		| lp64d,rv64*d* | lp64d,rv64g* \
 		| lp64,rvi20u64* | lp64f,rvi20u64* \
 		| lp64d,rva20u64* | lp64d,rva22u64* \
+		| lp64,rva20s64 | lp64f,rva20s64 | lp64d,rva20s64 \
+		| lp64,rva22s64 | lp64f,rva22s64 | lp64d,rva22s64 \
 		| lp64d,rva23u64* | lp64d,rva23s64* \
 		| lp64d,rvb23u64* | lp64d,rvb23s64)
 			;;
