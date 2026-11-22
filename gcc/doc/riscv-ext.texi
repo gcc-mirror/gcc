@@ -586,6 +586,10 @@
 @tab 1.0
 @tab Supervisor-mode pointer masking extension
 
+@item @samp{smpmpmt}
+@tab 1.0
+@tab PMP-based memory types
+
 @item @samp{smrnmi}
 @tab 1.0
 @tab Resumable non-maskable interrupts
