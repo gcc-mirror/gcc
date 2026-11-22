@@ -398,6 +398,8 @@ Mask(SMNPM) Var(riscv_sm_subext)
 
 Mask(SMPMPMT) Var(riscv_sm_subext)
 
+Mask(SMPMPDELEG) Var(riscv_sm_subext)
+
 Mask(SMRNMI) Var(riscv_sm_subext)
 
 Mask(SMSTATEEN) Var(riscv_sm_subext)
@@ -421,6 +423,10 @@ Mask(SSCSRIND) Var(riscv_ss_subext)
 Mask(SSNPM) Var(riscv_ss_subext)
 
 Mask(SSPM) Var(riscv_ss_subext)
+
+Mask(SSPMP) Var(riscv_ss_subext)
+
+Mask(SSPMPEN) Var(riscv_ss_subext)
 
 Mask(SSQOSID) Var(riscv_ss_subext)
 
