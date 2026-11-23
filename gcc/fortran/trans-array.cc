@@ -8606,7 +8606,8 @@ gfc_conv_expr_descriptor (gfc_se *se, gfc_expr *expr)
       /* Set the string_length for a character array.  */
       if (expr->ts.type == BT_CHARACTER)
 	{
-	  if (deferred_array_component && !substr)
+	  if ((deferred_array_component && !substr)
+	      || expr->expr_type == EXPR_FUNCTION)
 	    se->string_length = ss_info->string_length;
 	  else
 	    se->string_length =  gfc_get_expr_charlen (expr);
@@ -8618,6 +8619,7 @@ gfc_conv_expr_descriptor (gfc_se *se, gfc_expr *expr)
 	    tmp = se->string_length;
 
 	  if (expr->ts.deferred && expr->ts.u.cl->backend_decl
+	      && expr->expr_type != EXPR_FUNCTION
 	      && VAR_P (expr->ts.u.cl->backend_decl))
 	    gfc_add_modify (&se->pre, expr->ts.u.cl->backend_decl, tmp);
 	  else
