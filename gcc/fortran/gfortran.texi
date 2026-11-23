@@ -1236,7 +1236,7 @@ additional compatibility extensions along with those enabled by
 * Form feed as whitespace::
 * TYPE as an alias for PRINT::
 * %LOC as an rvalue::
-* .XOR. operator::
+* XOR operator::
 * Bitwise logical operators::
 * Extended I/O specifiers::
 * Legacy PARAMETER statements::
@@ -2374,7 +2374,7 @@ integer :: i
 call sub(%loc(i))
 @end smallexample
 
-@node .XOR. operator
+@node XOR operator
 @subsection @code{.XOR.} operator
 @cindex operators, xor
 
@@ -2701,7 +2701,7 @@ code that uses them running with the GNU Fortran compiler.
 @c * Omitted arguments in procedure call::
 * Alternate complex function syntax::
 * Volatile COMMON blocks::
-* OPEN( ... NAME=)::
+* OPEN NAME= specifier::
 * Q edit descriptor::
 @end menu
 
@@ -2823,7 +2823,7 @@ invalid standard Fortran syntax and is not supported by
 @code{VOLATILE} variables in @code{COMMON} blocks since revision 4.3.
 
 
-@node OPEN( ... NAME=)
+@node OPEN NAME= specifier
 @subsection @code{OPEN( ... NAME=)}
 @cindex @code{NAME}
 
