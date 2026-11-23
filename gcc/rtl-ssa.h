@@ -71,5 +71,6 @@
 #include "rtl-ssa/movement.h"
 #include "rtl-ssa/change-utils.h"
 #include "rtl-ssa/member-fns.inl"
+#include "rtl-ssa/def-propagation.h"
 
 #endif

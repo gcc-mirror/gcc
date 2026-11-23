@@ -1110,7 +1110,8 @@ RTL_SSA_H = $(PRETTY_PRINT_H) insn-config.h splay-tree-utils.h \
 	    rtl-ssa/accesses.h rtl-ssa/insns.h rtl-ssa/blocks.h \
 	    rtl-ssa/changes.h rtl-ssa/functions.h rtl-ssa/is-a.inl \
 	    rtl-ssa/access-utils.h rtl-ssa/insn-utils.h rtl-ssa/movement.h \
-	    rtl-ssa/change-utils.h rtl-ssa/member-fns.inl
+	    rtl-ssa/change-utils.h rtl-ssa/member-fns.inl \
+	    rtl-ssa/def-propagation.h
 
 #
 # Now figure out from those variables how to compile and link.
