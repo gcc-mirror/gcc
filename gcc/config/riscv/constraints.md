@@ -158,18 +158,14 @@
 	    (match_test "!TARGET_ZALASR"))))
 
 (define_constraint "B3"
-  "Memory models that can match with A for store."
+  "Memory models that use a Zalasr store-release instruction."
   (and (match_code "const_int")
-       (and (ior (match_test "ival == MEMMODEL_RELEASE")
-		 (match_test "ival == MEMMODEL_SEQ_CST"))
-            (match_test "TARGET_ZALASR"))))
+       (match_test "riscv_zalasr_store_p (ival)")))
 
 (define_constraint "B4"
-  "Memory models that can match with m for store."
+  "Memory models that can use an ordinary store instruction."
   (and (match_code "const_int")
-       (ior (and (match_test "ival != MEMMODEL_RELEASE")
-                 (match_test "ival != MEMMODEL_SEQ_CST"))
-            (match_test "!TARGET_ZALASR"))))
+       (match_test "!riscv_zalasr_store_p (ival)")))
 
 (define_constraint "S"
   "A constraint that matches an absolute symbolic address."

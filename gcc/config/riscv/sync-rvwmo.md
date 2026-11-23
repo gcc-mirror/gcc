@@ -104,8 +104,8 @@
 		      : is_mm_acquire (memmodel_from_int (INTVAL (operands[2]))) ? 8
 		      : 4)"))])
 
-;; Implement atomic stores with conservative fences.
-;; This allows us to be compatible with the ISA manual Table A.6 and Table A.7.
+;; Both A6S and A7 can use an RCsc store-release for a seq_cst store.
+;; With an ordinary store, the trailing fence supplies the same ordering.
 (define_insn "atomic_store_rvwmo<mode>"
   [(set (match_operand:ANYI 0 "memory_operand" "=th_m_noi,A")
 	(unspec_volatile:ANYI
@@ -117,8 +117,7 @@
     enum memmodel model = (enum memmodel) INTVAL (operands[2]);
     model = memmodel_base (model);
 
-    if (TARGET_ZALASR
-	&& (model == MEMMODEL_RELEASE || model == MEMMODEL_SEQ_CST))
+    if (riscv_zalasr_store_p (model))
       return "<store>.rl\t%z1,%0";
     if (model == MEMMODEL_SEQ_CST)
       return "fence\trw,w\;"
@@ -132,6 +131,9 @@
   }
   [(set_attr "type" "multi")
    (set (attr "length")
-	(symbol_ref "(is_mm_seq_cst (memmodel_from_int (INTVAL (operands[2]))) ? 12
-		      : is_mm_release (memmodel_from_int (INTVAL (operands[2]))) ? 8
-		      : 4)"))])
+	(cond [(match_test "TARGET_ZALASR") (const_int 4)
+	       (match_test "memmodel_base (INTVAL (operands[2]))
+			    == MEMMODEL_SEQ_CST") (const_int 12)
+	       (match_test "memmodel_base (INTVAL (operands[2]))
+			    == MEMMODEL_RELEASE") (const_int 8)]
+	      (const_int 4)))])

@@ -99,7 +99,7 @@
     enum memmodel model = (enum memmodel) INTVAL (operands[2]);
     model = memmodel_base (model);
 
-    if (TARGET_ZALASR && (model == MEMMODEL_SEQ_CST))
+    if (riscv_zalasr_store_p (model))
       return "<store>.rl\t%z1,%0";
 
     if (model == MEMMODEL_SEQ_CST)
@@ -110,5 +110,8 @@
   }
   [(set_attr "type" "multi")
    (set (attr "length")
-	(symbol_ref "(is_mm_seq_cst (memmodel_from_int (INTVAL (operands[2]))) ? 8
-		      : 4)"))])
+	(if_then_else (match_test "!TARGET_ZALASR
+				   && (memmodel_base (INTVAL (operands[2]))
+				       == MEMMODEL_SEQ_CST)")
+		      (const_int 8)
+		      (const_int 4)))])

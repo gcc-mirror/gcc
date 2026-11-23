@@ -8881,6 +8881,16 @@ riscv_union_memmodels (enum memmodel model1, enum memmodel model2)
     }
 }
 
+/* Return true if a store with memory model MODEL uses a Zalasr instruction.  */
+
+bool
+riscv_zalasr_store_p (HOST_WIDE_INT model)
+{
+  return (TARGET_ZALASR
+	  && (memmodel_base (model) == MEMMODEL_SEQ_CST
+	      || (!TARGET_ZTSO && memmodel_base (model) == MEMMODEL_RELEASE)));
+}
+
 /* Return true if the .AQ suffix should be added to an AMO to implement the
    acquire portion of memory model MODEL.  */
 
