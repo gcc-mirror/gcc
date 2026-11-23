@@ -11998,7 +11998,10 @@ ia64_expand_vec_perm_even_odd (rtx target, rtx op0, rtx op1, int odd)
 
    In BR regs, we can't change the DImode at all.
    In FP regs, we can't change FP values to integer values and vice versa,
-   but we can change e.g. DImode to SImode, and V2SFmode into DImode.  */
+   but we can change e.g. DImode to SImode, and V2SFmode into DImode.
+   Nor can we change between RFmode and any other mode, because RFmode is
+   stored with stf.spill in the register format and the other FP modes in
+   the memory format.  */
 
 static bool
 ia64_can_change_mode_class (machine_mode from, machine_mode to,
@@ -12006,7 +12009,8 @@ ia64_can_change_mode_class (machine_mode from, machine_mode to,
 {
   if (reg_classes_intersect_p (rclass, BR_REGS))
     return from == to;
-  if (SCALAR_FLOAT_MODE_P (from) != SCALAR_FLOAT_MODE_P (to))
+  if (SCALAR_FLOAT_MODE_P (from) != SCALAR_FLOAT_MODE_P (to)
+      || (from == RFmode) != (to == RFmode))
     return !reg_classes_intersect_p (rclass, FR_REGS);
   return true;
 }
