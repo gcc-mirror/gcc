@@ -28,9 +28,14 @@ utf8rc-mingw32.o : $(srcdir)/config/i386/utf8-mingw32.rc \
   $(srcdir)/config/i386/winnt-utf8.manifest
 	$(WINDRES) $< $@
 
-# Force compilers to link against the utf8 resource by directly adding
-# the object file to LIBS, which is used by all drivers.
+# Force compilers and some other executables to link against the utf8
+# resource by directly adding the object file to LIBS, which is used by
+# all executables.
 # Cannot add it to some .a because it have no symbols, thus will not be
 # extracted.
-$(COMPILERS): utf8rc-mingw32.o
-LIBS += $(if $(filter $(COMPILERS),$@),utf8rc-mingw32.o)
+MINGW_MANIFEST_EXES = $(COMPILERS) $(addsuffix $(exeext), \
+  gcc-ar gcc-nm gcc-ranlib collect2 lto-wrapper lto-dump \
+  gcov gcov-dump gcov-tool)
+
+$(MINGW_MANIFEST_EXES): utf8rc-mingw32.o
+LIBS += $(if $(filter $(MINGW_MANIFEST_EXES),$@),utf8rc-mingw32.o)
