@@ -7321,24 +7321,28 @@ arc_expand_builtin (tree exp,
 	{
 	  if (!CONST_INT_P (op))
 	    error ("builtin requires an immediate for operand %d", j);
+	  int nbits = 0;
 	  switch (c)
 	    {
 	    case 'L':
 	      if (!satisfies_constraint_L (op))
-		error ("operand %d should be a 6 bit unsigned immediate", j);
+		nbits = 6;
 	      break;
 	    case 'P':
 	      if (!satisfies_constraint_P (op))
-		error ("operand %d should be a 8 bit unsigned immediate", j);
+		nbits = 8;
 	      break;
 	    case 'K':
 	      if (!satisfies_constraint_K (op))
-		error ("operand %d should be a 3 bit unsigned immediate", j);
+		nbits = 3;
 	      break;
 	    default:
 	      error ("unknown builtin immediate operand type for operand %d",
 		     j);
 	    }
+	  if (nbits)
+	    error ("operand %d should be a %d bit unsigned immediate", j,
+		   nbits);
 	}
 
       if (CONST_INT_P (op))
