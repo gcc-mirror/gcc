@@ -19114,6 +19114,10 @@ skip_interfaces:
       if (sym->attr.flavor == FL_VARIABLE || sym->attr.flavor == FL_PARAMETER)
 	{
 	  gfc_set_default_type (sym, 1, NULL);
+	  /* A class container built here is added to the namespace after
+	     gfc_traverse_ns took its snapshot, so resolve it now.  */
+	  if (sym->ts.type == BT_CLASS)
+	    resolve_symbol (sym->ts.u.derived);
 	}
 
       if (sym->attr.flavor == FL_PROCEDURE && sym->attr.external

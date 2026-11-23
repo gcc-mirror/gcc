@@ -5424,9 +5424,17 @@ gfc_match_allocate (void)
 	  goto cleanup;
 	}
 
+      /* An implicitly typed allocate-object is otherwise typed only during
+	 resolution, but the type-spec checks need its type.  Without an
+	 implicit type, resolution reports the error.  */
+      if (ts.type != BT_UNKNOWN
+	  && tail->expr->ts.type == BT_UNKNOWN && sym->ts.type == BT_UNKNOWN
+	  && gfc_set_default_type (sym, 0, sym->ns))
+	tail->expr->ts = sym->ts;
+
       /* The ALLOCATE statement had an optional typespec.  Check the
 	 constraints.  */
-      if (ts.type != BT_UNKNOWN)
+      if (ts.type != BT_UNKNOWN && tail->expr->ts.type != BT_UNKNOWN)
 	{
 	  /* Enforce F03:C624.  */
 	  if (!gfc_type_compatible (&tail->expr->ts, &ts))
