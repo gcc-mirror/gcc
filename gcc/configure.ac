@@ -1833,7 +1833,6 @@ AS_HELP_STRING([--enable-win32-utf8-manifest],
 if test "x$enable_win32_utf8_manifest" != xno; then
   host_xmake_mingw=i386/x-mingw32-utf8
   host_extra_gcc_objs_mingw=utf8rc-mingw32.o
-  host_extra_objs_mingw=utf8-mingw32.o
 fi
 
 # --------------------------------------------------------
