@@ -61,8 +61,7 @@
   }
   [(set_attr "type" "multi")
    (set (attr "length")
-	(symbol_ref "(is_mm_seq_cst (memmodel_from_int (INTVAL (operands[2]))) ? 8
-		      : 4)"))])
+	(symbol_ref "riscv_atomic_load_length (INTVAL (operands[2]))"))])
 
 (define_insn "atomic_load_ztso<X:mode><SUBX:mode><code>"
   [(set (match_operand:X 0 "register_operand" "=r")
@@ -84,8 +83,7 @@
   }
   [(set_attr "type" "multi")
    (set (attr "length")
-        (symbol_ref "(is_mm_seq_cst (memmodel_from_int (INTVAL (operands[2]))) ? 8
-                      : 4)"))])
+	(symbol_ref "riscv_atomic_load_length (INTVAL (operands[2]))"))])
 
 
 (define_insn "atomic_store_ztso<mode>"

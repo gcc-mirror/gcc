@@ -146,16 +146,14 @@
        (match_test "GET_CODE(XEXP(op,0)) == REG")))
 
 (define_constraint "B1"
-  "Memory models that can match with A for load."
+  "Memory models that use a Zalasr load-acquire instruction."
   (and (match_code "const_int")
-       (and (match_test "ival == MEMMODEL_ACQUIRE")
-	    (match_test "TARGET_ZALASR"))))
+       (match_test "riscv_zalasr_load_p (ival)")))
 
 (define_constraint "B2"
-  "Memory models that can match with m for load."
+  "Memory models that can use an ordinary load instruction."
   (and (match_code "const_int")
-       (ior (match_test "ival != MEMMODEL_ACQUIRE")
-	    (match_test "!TARGET_ZALASR"))))
+       (match_test "!riscv_zalasr_load_p (ival)")))
 
 (define_constraint "B3"
   "Memory models that use a Zalasr store-release instruction."

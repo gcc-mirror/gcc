@@ -8881,6 +8881,29 @@ riscv_union_memmodels (enum memmodel model1, enum memmodel model2)
     }
 }
 
+/* Return true if a load with memory model MODEL uses a Zalasr instruction.  */
+
+bool
+riscv_zalasr_load_p (HOST_WIDE_INT model)
+{
+  return (TARGET_ZALASR && !TARGET_ZTSO
+	  && memmodel_base (model) == MEMMODEL_ACQUIRE);
+}
+
+/* Return the length of an atomic load with memory model MODEL.  */
+
+int
+riscv_atomic_load_length (HOST_WIDE_INT model)
+{
+  if (riscv_zalasr_load_p (model))
+    return 4;
+  if (memmodel_base (model) == MEMMODEL_SEQ_CST)
+    return TARGET_ZTSO ? 8 : 12;
+  if (!TARGET_ZTSO && memmodel_base (model) == MEMMODEL_ACQUIRE)
+    return 8;
+  return 4;
+}
+
 /* Return true if a store with memory model MODEL uses a Zalasr instruction.  */
 
 bool
