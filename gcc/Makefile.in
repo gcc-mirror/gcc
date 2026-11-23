@@ -1567,6 +1567,7 @@ OBJS = \
 	gimple-range-trace.o \
 	gimple-ssa-backprop.o \
 	gimple-ssa-isolate-paths.o \
+	gimple-ssa-merge-diamonds.o \
 	gimple-ssa-nonnull-compare.o \
 	gimple-ssa-sccopy.o \
 	gimple-ssa-store-merging.o \

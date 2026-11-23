@@ -774,6 +774,14 @@ from a forwarder CFG block into another block with PHI nodes.  The
 pass is located in @file{tree-cfgcleanup.cc} and is described by
 @code{pass_merge_phi}.
 
+@item Merge same-condition diamonds
+
+This pass moves the PHI nodes of a diamond with empty arms to the join of
+a dominating diamond that tests the same condition, so that the following
+jump threader does not duplicate the blocks between the two diamonds.  It
+is located in @file{gimple-ssa-merge-diamonds.cc} and is described by
+@code{pass_merge_diamonds}.
+
 @item Return value optimization
 
 If a function always returns the same local variable, and that local
