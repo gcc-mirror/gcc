@@ -160,6 +160,18 @@ narrow_gp_writes::can_process_insn_p (insn_info *insn) const
 	 && !insn->has_pre_post_modify ();
 }
 
+/* If DEF_MODE is narrower than USE_MODE, RTL semantics say the
+   upper bits are undefined, so treat them conservatively as potentially
+   nonzero.  */
+static mask_t
+adjust_mask_for_use_mode (mask_t mask, machine_mode def_mode,
+			  machine_mode use_mode)
+{
+  if (maybe_lt (GET_MODE_SIZE (def_mode), GET_MODE_SIZE (use_mode)))
+    mask |= ~GET_MODE_MASK (def_mode);
+  return mask;
+}
+
 /* RTL hooks callback for computing nonzero bits of registers.
    Updates NONZERO with the tracked nonzero bits for register X.  */
 rtx
@@ -183,12 +195,8 @@ reg_nonzero_bits_for_narrow_gp_writes (const_rtx x, scalar_int_mode xmode,
     return NULL_RTX;
 
   mask_t def_mask = pass->lookup_nonzero_mask (reaching_def);
-  /* If the def is in a narrower mode than the use, RTL semantics say the upper
-     bits are undefined.  Treat them conservatively as potentially nonzero.  */
-  if (maybe_lt (GET_MODE_SIZE (reaching_def->mode ()),
-		GET_MODE_SIZE (use->mode ())))
-    def_mask |= ~GET_MODE_MASK (reaching_def->mode ());
-  *nonzero &= def_mask;
+  *nonzero &= adjust_mask_for_use_mode (def_mask, reaching_def->mode (),
+					use->mode ());
   return NULL_RTX;
 }
 
@@ -224,7 +232,9 @@ narrow_gp_writes::calculate_phi_mask (phi_info *phi, bool first_pass)
       if (!def
 	  || (!def->insn ()->is_phi () && !can_process_insn_p (def->insn ())))
 	return phi_mode_mask;
-      combined_mask |= lookup_nonzero_mask_at (def, phi->insn (), first_pass);
+      mask_t def_mask = lookup_nonzero_mask_at (def, phi->insn (), first_pass);
+      combined_mask |= adjust_mask_for_use_mode (def_mask, def->mode (),
+						 phi->mode ());
       if ((combined_mask & phi_mode_mask) == phi_mode_mask)
 	return phi_mode_mask;
     }
