@@ -19,6 +19,8 @@ You should have received a copy of the GNU General Public License
 along with GCC; see the file COPYING3.  If not see
 <http://www.gnu.org/licenses/>.  */
 
+/* Based on gcc/config/mingw/mingw32.h */
+
 /* Enable -municode feature and support optional pthread support.  */
 
 #undef CPP_SPEC
@@ -70,15 +72,6 @@ along with GCC; see the file COPYING3.  If not see
 #undef ASM_SPEC
 #define ASM_SPEC "%{m32:--32} %{m64:--64}"
 
-/* Note: Keep SPEC_PTHREAD2 referenced, otherwise it will be rejected by driver */
-#undef LIB_SPEC
-#define LIB_SPEC "%{pg:-lgmon} %{" SPEC_PTHREAD1 ":-lpthread} " \
-		 "%{" SPEC_PTHREAD2 ": } " \
-		 "%{mwindows:-lgdi32 -lcomdlg32} " \
-		 "%{fvtable-verify=preinit:-lvtv -lpsapi; " \
-		 "  fvtable-verify=std:-lvtv -lpsapi} " \
-		 "-ladvapi32 -lshell32 -luser32 -lkernel32"
-
 #undef SPEC_32
 #undef SPEC_64
 #if TARGET_64BIT_DEFAULT
@@ -87,15 +80,6 @@ along with GCC; see the file COPYING3.  If not see
 #else
 #define SPEC_32 "!m64"
 #define SPEC_64 "m64"
-#endif
-
-#undef SUB_LINK_ENTRY32
-#undef SUB_LINK_ENTRY64
-#define SUB_LINK_ENTRY32 "-e _DllMainCRTStartup@12"
-#if defined(USE_MINGW64_LEADING_UNDERSCORES)
-#define SUB_LINK_ENTRY64 "-e _DllMainCRTStartup"
-#else
-#define SUB_LINK_ENTRY64 "-e DllMainCRTStartup"
 #endif
 
 #undef SUB_LINK_SPEC
@@ -116,14 +100,6 @@ along with GCC; see the file COPYING3.  If not see
   "%{!shared:%{!mdll:%{" SPEC_32 ":--large-address-aware}}}"
 #else
 # define LINK_SPEC_LARGE_ADDR_AWARE ""
-#endif
-
-#undef LINK_SPEC_DISABLE_DYNAMICBASE
-#if HAVE_LD_PE_DISABLE_DYNAMICBASE
-# define LINK_SPEC_DISABLE_DYNAMICBASE \
-  "%{!shared:%{!mdll:%{no-pie:--disable-dynamicbase}}}"
-#else
-# define LINK_SPEC_DISABLE_DYNAMICBASE ""
 #endif
 
 #undef LINK_SPEC
