@@ -203,12 +203,9 @@ along with GCC; see the file COPYING3.  If not see
 
 #undef STARTFILE_SPEC
 #define STARTFILE_SPEC " \
-  %{shared|mdll:%{mcrtdll=crtdll*:dllcrt1%O%s}} \
-  %{shared|mdll:%{!mcrtdll=crtdll*:dllcrt2%O%s}} \
-  %{!shared:%{!mdll:%{mcrtdll=crtdll*:crt1%O%s}}} \
-  %{!shared:%{!mdll:%{!mcrtdll=crtdll*:crt2%O%s}}} \
-  %{pg:%{mcrtdll=crtdll*:gcrt1%O%s}} \
-  %{pg:%{!mcrtdll=crtdll*:gcrt2%O%s}} \
+  %{shared|mdll:dllcrt2%O%s} \
+  %{!shared:%{!mdll:crt2%O%s}} \
+  %{pg:gcrt2%O%s} \
   crtbegin.o%s \
   %{fvtable-verify=none:%s; \
     fvtable-verify=preinit:vtv_start.o%s; \
