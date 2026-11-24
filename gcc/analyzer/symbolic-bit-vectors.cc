@@ -666,6 +666,14 @@ bit_vector::derived_from_initial_value_p () const
 	auto &from_sval = static_cast <const bit_vector_from_svalue &> (*this);
 	return from_sval.get_svalue ().derived_from_initial_value_p ();
       }
+
+    case bit_vector::kind::from_ubc:
+      {
+	/* Baseline contents are the initial contents of a region.  */
+	auto &from_ubc = static_cast <const bit_vector_from_ubc &> (*this);
+	return (from_ubc.get_bit_contents ().dyn_cast_baseline_bit_contents ()
+		!= nullptr);
+      }
     }
 }
 
