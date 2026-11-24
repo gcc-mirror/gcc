@@ -6717,9 +6717,12 @@ emit_long_mul_highpart (gimple_seq *seq, location_t loc, tree a, tree b,
 {
   scalar_int_mode narrow_mode
     = as_a <scalar_int_mode> (TYPE_MODE (narrow_type));
-  unsigned int half_width = GET_MODE_PRECISION (narrow_mode) / 2;
-  /* Prefer (N/2)-by-(N/2)->N widening partials; fall back to plain MULT_EXPR
-     when the target lacks the widen optab.  See build_long_mul_partials.  */
+  /* NARROW_TYPE can be narrower than NARROW_MODE, so split at half the
+     precision of the type.  */
+  unsigned int half_width = TYPE_PRECISION (narrow_type) / 2;
+  /* Prefer (N/2)-by-(N/2)->N widening partials.  Fall back to plain
+     MULT_EXPR when the target lacks the widen optab or there is no
+     N/2-bit mode.  See build_long_mul_partials.  */
   scalar_int_mode half_mode;
   bool use_widen = can_widen_to_narrow_p (narrow_mode, half_width, &half_mode);
   tree half_type = build_nonstandard_integer_type (half_width, 1);
@@ -7244,11 +7247,27 @@ lower_long_mul_high_chain (gimple_stmt_iterator *gsi)
      half its precision.  */
   gimple *shift_stmt = SSA_NAME_DEF_STMT (gimple_assign_rhs1 (trunc_stmt));
   gimple *mult_stmt = SSA_NAME_DEF_STMT (gimple_assign_rhs1 (shift_stmt));
-  unsigned int narrow_prec
-    = TYPE_PRECISION (TREE_TYPE (gimple_assign_lhs (mult_stmt))) / 2;
+  tree wide_type = TREE_TYPE (gimple_assign_lhs (mult_stmt));
+  unsigned int wide_prec = TYPE_PRECISION (wide_type);
+
+  /* Do not lower a product that fits a word, or one with a multiply
+     pattern in its mode or a wider one.  expand handles both cases,
+     and can_mult_highpart_p below can miss them.  */
+  if (wide_prec <= BITS_PER_WORD)
+    return false;
+
+  opt_scalar_int_mode mode_iter;
+  FOR_EACH_MODE_FROM (mode_iter, SCALAR_INT_TYPE_MODE (wide_type))
+    if (optab_handler (smul_optab, mode_iter.require ()) != CODE_FOR_nothing)
+      return false;
+
+  unsigned int narrow_prec = wide_prec / 2;
   tree narrow_type = build_nonstandard_integer_type (narrow_prec, /*uns=*/1);
   scalar_int_mode narrow_mode;
-  if (!is_a <scalar_int_mode> (TYPE_MODE (narrow_type), &narrow_mode))
+  /* can_mult_highpart_p below only checks NARROW_MODE, so require the
+     narrow type to fill it.  */
+  if (!is_a <scalar_int_mode> (TYPE_MODE (narrow_type), &narrow_mode)
+      || !type_has_mode_precision_p (narrow_type))
     return false;
 
   /* Lower only when the target cannot form the N-bit high part itself.  */
