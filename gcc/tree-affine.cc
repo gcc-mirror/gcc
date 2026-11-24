@@ -1164,28 +1164,88 @@ get_inner_reference_aff (tree ref, aff_tree *addr, poly_widest_int *size)
 }
 
 /* Returns true if a region of size SIZE1 at position 0 and a region of
-   size SIZE2 at position DIFF cannot overlap.  */
+   size SIZE2 at position DIFF cannot overlap.  If DIFF is not constant,
+   bound it using value ranges of its elements obtained from QUERY,
+   or from the range query of the current function if QUERY is NULL.  */
 
 bool
 aff_comb_cannot_overlap_p (aff_tree *diff, const poly_widest_int &size1,
-			   const poly_widest_int &size2)
+			   const poly_widest_int &size2,
+			   range_query *query)
 {
-  /* Unless the difference is a constant, we fail.  */
-  if (diff->n != 0)
+  /* If the difference is a constant, check directly.  */
+  if (diff->n == 0)
+    {
+      if (!ordered_p (diff->offset, 0))
+	return false;
+
+      if (maybe_lt (diff->offset, 0))
+	{
+	  /* The second object is before the first one, we succeed if the last
+	     element of the second object is before the start of the first one.  */
+	  return known_le (diff->offset + size2, 0);
+	}
+      else
+	{
+	  /* We succeed if the second object starts after the first one ends.  */
+	  return known_le (size1, diff->offset);
+	}
+    }
+
+  if (diff->rest != NULL_TREE)
     return false;
 
-  if (!ordered_p (diff->offset, 0))
+  if (!query)
+    query = get_range_query (cfun);
+
+  poly_widest_int min_pos = diff->offset;
+  poly_widest_int max_pos = diff->offset;
+
+  for (unsigned i = 0; i < diff->n; i++)
+    {
+      tree val = diff->elts[i].val;
+      const widest_int &coef = diff->elts[i].coef;
+      if (coef == 0)
+	continue;
+
+      tree val_type = TREE_TYPE (val);
+      if (!INTEGRAL_TYPE_P (val_type))
+	return false;
+
+      int_range_max vr;
+      if (!query->range_of_expr (vr, val) || vr.undefined_p ())
+	return false;
+
+      widest_int min_val = widest_int::from (vr.lower_bound (),
+					     TYPE_SIGN (val_type));
+      widest_int max_val = widest_int::from (vr.upper_bound (),
+					     TYPE_SIGN (val_type));
+
+      if (coef > 0)
+	{
+	  min_pos += coef * min_val;
+	  max_pos += coef * max_val;
+	}
+      else
+	{
+	  min_pos += coef * max_val;
+	  max_pos += coef * min_val;
+	}
+    }
+
+  unsigned prec = TYPE_PRECISION (diff->type);
+  poly_widest_int min_limit = widest_int::from (wi::min_value (prec, SIGNED),
+						SIGNED);
+  poly_widest_int max_limit = widest_int::from (wi::max_value (prec, SIGNED),
+						SIGNED);
+  if (maybe_lt (min_pos, min_limit)
+      || maybe_gt (max_pos, max_limit))
     return false;
 
-  if (maybe_lt (diff->offset, 0))
-    {
-      /* The second object is before the first one, we succeed if the last
-	 element of the second object is before the start of the first one.  */
-      return known_le (diff->offset + size2, 0);
-    }
-  else
-    {
-      /* We succeed if the second object starts after the first one ends.  */
-      return known_le (size1, diff->offset);
-    }
+  if (known_ge (min_pos, 0))
+    return known_le (size1, min_pos);
+  else if (known_le (max_pos, 0))
+    return known_le (max_pos + size2, 0);
+
+  return false;
 }

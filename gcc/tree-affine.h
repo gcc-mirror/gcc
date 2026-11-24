@@ -84,8 +84,10 @@ void tree_to_aff_combination_expand (tree, tree, aff_tree *,
 				     hash_map<tree, name_expansion *> **);
 tree get_inner_reference_aff (tree, aff_tree *, poly_widest_int *);
 void free_affine_expand_cache (hash_map<tree, name_expansion *> **);
+class range_query;
 bool aff_comb_cannot_overlap_p (aff_tree *, const poly_widest_int &,
-				const poly_widest_int &);
+				const poly_widest_int &,
+				range_query * = nullptr);
 
 /* Debugging functions.  */
 void debug_aff (aff_tree *);
