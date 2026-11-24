@@ -728,10 +728,17 @@ chrec_apply (unsigned var,
 	      res = chrec_fold_multiply (utype,
 					 chrec_convert (utype, chrecr, NULL),
 					 res);
-	      /* When the resulting increment fits the original type
-		 do the increment in it.  */
+	      /* When the increment fits the original type do the increment
+		 in it.  If the original type wraps the product was computed
+		 in it.  Otherwise the unsigned product wraps, so test the
+		 exact product.  */
 	      if (TREE_CODE (res) == INTEGER_CST
-		  && int_fits_type_p (res, TREE_TYPE (chrecr)))
+		  && (utype == TREE_TYPE (chrecr)
+		      || (TREE_CODE (chrecr) == INTEGER_CST
+			  && TREE_CODE (x) == INTEGER_CST
+			  && wi::fits_to_tree_p (wi::to_widest (chrecr)
+						 * wi::to_widest (x),
+						 TREE_TYPE (chrecr)))))
 		{
 		  res = chrec_convert (TREE_TYPE (chrecr), res, NULL);
 		  res = chrec_fold_plus (type, chrecl, res);
