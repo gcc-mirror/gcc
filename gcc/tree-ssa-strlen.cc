@@ -1137,6 +1137,27 @@ get_range_strlen_phi (tree src, gphi *phi,
   return true;
 }
 
+/* Return true if PTR is the address of an object of the type of the
+   field FLD, either directly or via the SSA_NAME assigned that address.
+   The address of a member has the type of the member, while a pointer to
+   the whole struct or one computed with byte arithmetic does not identify
+   a member, since a string written through it may span several members.  */
+
+static bool
+member_address_p (tree ptr, tree fld)
+{
+  if (TREE_CODE (ptr) == SSA_NAME)
+    {
+      gassign *def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (ptr));
+      if (!def || gimple_assign_rhs_code (def) != ADDR_EXPR)
+	return false;
+      ptr = gimple_assign_rhs1 (def);
+    }
+  return TREE_CODE (ptr) == ADDR_EXPR
+	 && (TYPE_MAIN_VARIANT (TREE_TYPE (TREE_OPERAND (ptr, 0)))
+	     == TYPE_MAIN_VARIANT (TREE_TYPE (fld)));
+}
+
 /* Return the maximum possible length of the string PTR that's less
    than MAXLEN given the size of the object of subobject it points
    to at the given STMT.  MAXLEN is the maximum length of the string
@@ -1160,7 +1181,9 @@ get_maxbound (tree ptr, gimple *stmt, offset_int maxlen,
 
   /* Try to determine the maximum from the subobject at the offset.
      This handles MEM [&some-struct, member-offset] that's often
-     the result of folding COMPONENT_REF [some-struct, member].  */
+     the result of folding COMPONENT_REF [some-struct, member].  A pointer
+     to the whole struct is not narrowed, since a string written through
+     it may span several members.  */
   tree reftype = TREE_TYPE (aref.ref);
   if (!RECORD_OR_UNION_TYPE_P (reftype)
       || aref.offrng[0] != aref.offrng[1]
@@ -1169,7 +1192,7 @@ get_maxbound (tree ptr, gimple *stmt, offset_int maxlen,
 
   HOST_WIDE_INT off = aref.offrng[0].to_shwi ();
   tree fld = field_at_offset (reftype, NULL_TREE, off);
-  if (!fld || !DECL_SIZE_UNIT (fld))
+  if (!fld || !DECL_SIZE_UNIT (fld) || !member_address_p (ptr, fld))
     return wide_int_to_tree (size_type_node, maxlen);
 
   offset_int size = wi::to_offset (DECL_SIZE_UNIT (fld));
@@ -1294,7 +1317,7 @@ get_range_strlen_dynamic (tree src, gimple *stmt,
 	      pdata->minlen = wide_int_to_tree (type, vr.lower_bound ());
 	      pdata->maxlen = wide_int_to_tree (type, vr.upper_bound ());
 	      offset_int max = offset_int::from (vr.upper_bound (0), SIGNED);
-	      if (tree maxbound = get_maxbound (si->ptr, stmt, max, ptr_qry))
+	      if (tree maxbound = get_maxbound (src, stmt, max, ptr_qry))
 		pdata->maxbound = maxbound;
 	      else
 		pdata->maxbound = pdata->maxlen;
