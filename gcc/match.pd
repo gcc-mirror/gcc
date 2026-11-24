@@ -5975,12 +5975,20 @@ DEFINE_INT_AND_FLOAT_ROUND_FN (RINT)
 #endif
 
 /* Rewrite an LROTATE_EXPR by a constant into an
-   RROTATE_EXPR by a new constant.  */
+   RROTATE_EXPR by a new constant.  Keep the type of the count if it can
+   hold the new count.  Otherwise, e.g. for a narrow _BitInt count, use int
+   for scalars and do not fold vectors, whose operations depend on the type
+   of the count.  */
 (simplify
  (lrotate @0 INTEGER_CST@1)
- (rrotate @0 { const_binop (MINUS_EXPR, TREE_TYPE (@1),
-			    build_int_cst (TREE_TYPE (@1),
-					   element_precision (type)), @1); }))
+ (if (tree_fits_uhwi_p (@1)
+      && tree_to_uhwi (@1) < element_precision (type))
+  (with { unsigned int cnt = element_precision (type) - tree_to_uhwi (@1);
+	  tree cty = TREE_TYPE (@1);
+	  if (!wi::fits_to_tree_p (cnt, cty))
+	    cty = VECTOR_TYPE_P (type) ? NULL_TREE : integer_type_node; }
+   (if (cty)
+    (rrotate @0 { build_int_cst (cty, cnt); })))))
 
 /* a rrotate (bitsize-b) -> a lrotate b */
 /* a lrotate (bitsize-b) -> a rrotate b */
@@ -6020,16 +6028,22 @@ DEFINE_INT_AND_FLOAT_ROUND_FN (RINT)
         && wi::ge_p (wi::to_wide (@2), 0, TYPE_SIGN (TREE_TYPE (@2)))
 	&& wi::lt_p (wi::to_wide (@2), prec, TYPE_SIGN (TREE_TYPE (@2))))
     (with { unsigned int low = (tree_to_uhwi (@1)
-				+ tree_to_uhwi (@2)); }
+				+ tree_to_uhwi (@2));
+	    bool rot = (op == LROTATE_EXPR || op == RROTATE_EXPR);
+	    unsigned int cnt = low < prec ? low : (rot ? low % prec : prec - 1);
+	    /* Keep the type of the count if it can hold the new count.
+	       Otherwise, e.g. for a narrow _BitInt count, use int for scalars
+	       and do not fold vectors, whose operations depend on the type of
+	       the count.  */
+	    tree cty = TREE_TYPE (@1);
+	    if (!wi::fits_to_tree_p (cnt, cty))
+	      cty = VECTOR_TYPE_P (type) ? NULL_TREE : integer_type_node; }
      /* Deal with a OP (c1 + c2) being undefined but (a OP c1) OP c2
-        being well defined.  */
-     (if (low >= prec)
-      (if (op == LROTATE_EXPR || op == RROTATE_EXPR)
-       (op @0 { build_int_cst (TREE_TYPE (@1), low % prec); })
-       (if (TYPE_UNSIGNED (type) || op == LSHIFT_EXPR)
-        { build_zero_cst (type); }
-        (op @0 { build_int_cst (TREE_TYPE (@1), prec - 1); })))
-      (op @0 { build_int_cst (TREE_TYPE (@1), low); })))))))
+	being well defined.  */
+     (if (low >= prec && !rot && (TYPE_UNSIGNED (type) || op == LSHIFT_EXPR))
+      { build_zero_cst (type); }
+      (if (cty)
+       (op @0 { build_int_cst (cty, cnt); }))))))))
 
 /* Fold x | (x >> (TYPE_PRECISION (type) - 1)) to max (x, -1)
    Fold x | (~ (x >> (TYPE_PRECISION (type) - 1))) to min (x, -1)
