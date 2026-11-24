@@ -1297,7 +1297,7 @@
   [(set (match_operand:V_noHI 0 "register_operand"    "=v")
 	(unspec:V_noHI
 	  [(match_operand:V_noHI 1 "register_operand" " v")]
-	  UNSPEC_MOV_DPP_DISTRIBUTE_EVEN))]
+	  UNSPEC_MOV_DPP_DISTRIBUTE_ODD))]
   ""
   {
     return gcn_expand_dpp_distribute_odd_insn (<MODE>mode, "v_mov_b32",
@@ -2513,23 +2513,33 @@
 
 (define_code_iterator addsub [plus minus])
 (define_code_attr addsub_as [(plus "a") (minus "s")])
+(define_code_attr cml_negop2 [(plus "") (minus "_negop2")])
+(define_code_attr cml_even [(plus "sub") (minus "add")])
+(define_code_attr cml_odd [(plus "add") (minus "sub")])
 
+;; cmla: op0 = op3 + op1 * op2
+;; cmls: op0 = op3 - op1 * op2
 (define_expand "cml<addsub_as><mode>4"
   [(set (match_operand:V_FP 0 "register_operand"      "=&v")
 	(addsub:V_FP
+	  (match_operand:V_FP 3 "register_operand"    "v")
 	  (unspec:V_FP
 	    [(match_operand:V_FP 1 "register_operand" "v")
 	     (match_operand:V_FP 2 "register_operand" "v")]
-	    UNSPEC_CMUL)
-	  (match_operand:V_FP 3 "register_operand"    "v")))]
+	    UNSPEC_CMUL)))]
   ""
   {
+    // operands[1]                                                  a   b
+    // operands[2]                                                  c   d
+    // operands[3]                                                  e   f
     rtx a = gen_reg_rtx (<MODE>mode);
     emit_insn (gen_dpp_distribute_even<mode> (a, operands[1]));    // a   a
 
     rtx t1 = gen_reg_rtx (<MODE>mode);
-    emit_insn (gen_fm<addsub_as><mode>4 (t1, a, operands[2], operands[3]));
-                                                                   // a*c a*d
+    emit_insn (gen_fma<mode>4<cml_negop2> (t1, a, operands[2],
+					   operands[3]));
+					     // cmla: e+a*c f+a*d
+					     // cmls: e-a*c f-a*d
 
     rtx b = gen_reg_rtx (<MODE>mode);
     emit_insn (gen_dpp_distribute_odd<mode> (b, operands[1]));     // b   b
@@ -2543,12 +2553,16 @@
     rtx even = gen_rtx_REG (DImode, EXEC_REG);
     emit_move_insn (even, get_exec (0x5555555555555555UL));
     rtx dest = operands[0];
-    emit_insn (gen_sub<mode>3_exec (dest, t1, t2_perm,
-                                    gcn_gen_undef (<MODE>mode), even));
+    emit_insn (gen_<cml_even><mode>3_exec (dest, t1, t2_perm,
+					   gcn_gen_undef (<MODE>mode), even));
+					     // cmla: e+a*c-b*d
+					     // cmls: e-a*c+b*d
 
     rtx odd = gen_rtx_REG (DImode, EXEC_REG);
     emit_move_insn (odd, get_exec (0xaaaaaaaaaaaaaaaaUL));
-    emit_insn (gen_add<mode>3_exec (dest, t1, t2_perm, dest, odd));
+    emit_insn (gen_<cml_odd><mode>3_exec (dest, t1, t2_perm, dest, odd));
+					     // cmla: f+a*d+b*c
+					     // cmls: f-a*d-b*c
 
     DONE;
   })
