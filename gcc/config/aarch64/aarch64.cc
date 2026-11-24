@@ -25835,9 +25835,11 @@ aarch64_expand_maskloadstore (rtx *operands, machine_mode mode)
       machine_mode new_mode;
       if (known_eq (width, 128))
 	new_mode = V16QImode;
-      else if (known_eq (width, 64))
-	new_mode = V8QImode;
       else
+	/* Use a scalar mode for widths below 128 bits, so that loads are
+	   inserted into an explicitly zeroed register.  A vector mode such
+	   as V8QImode would reach the SVE register through a paradoxical
+	   subreg, leaving the upper bits undefined (PR target/128773).  */
 	new_mode = int_mode_for_size (width, 0).require ();
       aarch64_emit_load_store_through_mode (operands[0], operands[1],
 					    new_mode);
