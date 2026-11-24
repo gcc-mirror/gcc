@@ -4128,21 +4128,47 @@ extern bool gimple_signed_integer_sat_add (tree, tree*, tree (*)(tree));
 extern bool gimple_signed_integer_sat_sub (tree, tree*, tree (*)(tree));
 extern bool gimple_signed_integer_sat_trunc (tree, tree*, tree (*)(tree));
 
+/* Replace the statement at GSI with a call to the saturating internal
+   function FN on OP_0 and OP_1, which have the same type.  The result is
+   converted to the type of LHS if that differs from the type of the operands.
+   Return true if FN is supported for the type of OP_0.  */
+
 static bool
 build_saturation_binary_arith_call_and_replace (gimple_stmt_iterator *gsi,
 						internal_fn fn, tree lhs,
 						tree op_0, tree op_1)
 {
-  if (direct_internal_fn_supported_p (fn, TREE_TYPE (op_0), OPTIMIZE_FOR_BOTH))
+  tree itype = TREE_TYPE (op_0);
+  gcc_checking_assert (TREE_CODE (op_1) == INTEGER_CST
+		       || types_compatible_p (itype, TREE_TYPE (op_1)));
+  if (direct_internal_fn_supported_p (fn, itype, OPTIMIZE_FOR_BOTH))
     {
       gcall *call = gimple_build_call_internal (fn, 2, op_0, op_1);
-      gimple_call_set_lhs (call, lhs);
-      gsi_replace (gsi, call, /* update_eh_info */ true);
+      if (types_compatible_p (TREE_TYPE (lhs), itype))
+	{
+	  gimple_call_set_lhs (call, lhs);
+	  gsi_replace (gsi, call, /* update_eh_info */ true);
+	}
+      else
+	{
+	  /* The call computes its result in the operand type.  Convert it to
+	     the type of the original result.  */
+	  tree tmp = make_ssa_name (itype);
+	  gimple_call_set_lhs (call, tmp);
+	  gsi_insert_before (gsi, call, GSI_SAME_STMT);
+	  gimple *conv = gimple_build_assign (lhs, NOP_EXPR, tmp);
+	  gsi_replace (gsi, conv, /* update_eh_info */ true);
+	}
       return true;
     }
 
   return false;
 }
+
+/* Insert before GSI a call to the saturating internal function FN on OP_0
+   and OP_1, which have the same type, defining LHS.  The result is converted
+   to the type of LHS if that differs from the type of the operands.  Return
+   true if FN is supported for the type of OP_0.  */
 
 static bool
 build_saturation_binary_arith_call_and_insert (gimple_stmt_iterator *gsi,
@@ -4152,9 +4178,17 @@ build_saturation_binary_arith_call_and_insert (gimple_stmt_iterator *gsi,
   if (!direct_internal_fn_supported_p (fn, TREE_TYPE (op_0), OPTIMIZE_FOR_BOTH))
     return false;
 
+  tree itype = TREE_TYPE (op_0);
+  gcc_checking_assert (TREE_CODE (op_1) == INTEGER_CST
+		       || types_compatible_p (itype, TREE_TYPE (op_1)));
   gcall *call = gimple_build_call_internal (fn, 2, op_0, op_1);
-  gimple_call_set_lhs (call, lhs);
+  bool same_type_p = types_compatible_p (TREE_TYPE (lhs), itype);
+  tree call_lhs = same_type_p ? lhs : make_ssa_name (itype);
+  gimple_call_set_lhs (call, call_lhs);
   gsi_insert_before (gsi, call, GSI_SAME_STMT);
+  if (!same_type_p)
+    gsi_insert_before (gsi, gimple_build_assign (lhs, NOP_EXPR, call_lhs),
+		       GSI_SAME_STMT);
 
   return true;
 }
