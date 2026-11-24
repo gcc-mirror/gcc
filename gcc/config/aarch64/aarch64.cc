@@ -6900,12 +6900,20 @@ aarch64_expand_sve_const_pred_trn (rtx target, rtx_vector_builder &builder,
      A: { 0, 1, 2, 3, _, _, _, _, 8, 9, 10, 11, _, _, _, _ }
      B: { 4, 5, 6, 7, _, _, _, _, 12, 13, 14, 15, _, _, _, _ }
 
-     where _ indicates elements that will be discarded by the permute.
+     where _ indicates elements that will be discarded by the permute.  */
+  gcc_checking_assert (pow2p_hwi (builder.npatterns ())
+		       && pow2p_hwi (permute_size));
+  /* Each pattern of A and B must have a fixed value of (I & PERMUTE_SIZE),
+     so encode them with at least 2 * PERMUTE_SIZE patterns.  Both counts
+     are powers of 2, so the result is a multiple of BUILDER's pattern
+     count.  */
+  unsigned int npatterns = MAX (builder.npatterns (), 2 * permute_size);
+  unsigned int nelts = npatterns * builder.nelts_per_pattern ();
 
-     First calculate the ELT_SIZEs for A and B.  */
+  /* First calculate the ELT_SIZEs for A and B.  */
   unsigned int a_elt_size = GET_MODE_SIZE (DImode);
   unsigned int b_elt_size = GET_MODE_SIZE (DImode);
-  for (unsigned int i = 0; i < builder.encoded_nelts (); i += elt_size)
+  for (unsigned int i = 0; i < nelts; i += elt_size)
     if (INTVAL (builder.elt (i)) != 0)
       {
 	if (i & permute_size)
@@ -6917,11 +6925,10 @@ aarch64_expand_sve_const_pred_trn (rtx target, rtx_vector_builder &builder,
   b_elt_size &= -b_elt_size;
 
   /* Now construct the vectors themselves.  */
-  rtx_vector_builder a_builder (VNx16BImode, builder.npatterns (),
+  rtx_vector_builder a_builder (VNx16BImode, npatterns,
 				builder.nelts_per_pattern ());
-  rtx_vector_builder b_builder (VNx16BImode, builder.npatterns (),
+  rtx_vector_builder b_builder (VNx16BImode, npatterns,
 				builder.nelts_per_pattern ());
-  unsigned int nelts = builder.encoded_nelts ();
   for (unsigned int i = 0; i < nelts; ++i)
     if (i & (elt_size - 1))
       {
