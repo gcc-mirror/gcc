@@ -2733,6 +2733,7 @@ execute_omp_device_lower ()
 {
   int vf = targetm.simt.vf ? targetm.simt.vf () : 1;
   bool regimplify = false;
+  bool cleanup_cfg = false;
   basic_block bb;
   gimple_stmt_iterator gsi;
 #ifdef ACCEL_COMPILER
@@ -2741,15 +2742,20 @@ execute_omp_device_lower ()
     = builtin_decl_explicit (BUILT_IN_GOMP_TARGET_MAP_INDIRECT_PTR);
 #endif
 
-  /* Handle expansion of magic cookies for variant constructs first.  */
+  /* Handle expansion of magic cookies for variant constructs first.
+     Remove the code that they make unreachable also without
+     optimization, as it may refer to what this compiler lacks.  */
   if (cgraph_node::get (cfun->decl)->has_omp_variant_constructs)
-    FOR_EACH_BB_FN (bb, cfun)
-      {
-	for (gsi = gsi_start_bb (bb); !gsi_end_p (gsi); gsi_next (&gsi))
-	  walk_gimple_op (gsi_stmt (gsi), resolve_omp_variant_cookies, NULL);
-	for (gsi = gsi_start_phis (bb); !gsi_end_p (gsi); gsi_next (&gsi))
-	  walk_gimple_op (gsi_stmt (gsi), resolve_omp_variant_cookies, NULL);
-      }
+    {
+      FOR_EACH_BB_FN (bb, cfun)
+	{
+	  for (gsi = gsi_start_bb (bb); !gsi_end_p (gsi); gsi_next (&gsi))
+	    walk_gimple_op (gsi_stmt (gsi), resolve_omp_variant_cookies, NULL);
+	  for (gsi = gsi_start_phis (bb); !gsi_end_p (gsi); gsi_next (&gsi))
+	    walk_gimple_op (gsi_stmt (gsi), resolve_omp_variant_cookies, NULL);
+	}
+      cleanup_cfg = true;
+    }
 
   FOR_EACH_BB_FN (bb, cfun)
     for (gsi = gsi_start_bb (bb); !gsi_end_p (gsi); gsi_next (&gsi))
@@ -2897,7 +2903,7 @@ execute_omp_device_lower ()
 	  }
   if (vf != 1)
     cfun->has_force_vectorize_loops = false;
-  return 0;
+  return cleanup_cfg ? TODO_cleanup_cfg : 0;
 }
 
 namespace {
