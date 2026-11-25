@@ -4275,6 +4275,7 @@ cgraph_node::verify_node (void)
 		     identifier_to_locale (e->caller->name ()),
 		     identifier_to_locale (e->callee->name ()), ncallbacks,
 		     nfound_edges);
+	      error_found = true;
 	    }
 	}
       if (e->has_callback
@@ -4282,10 +4283,13 @@ cgraph_node::verify_node (void)
 	for (cgraph_edge *cbe = e->first_callback_edge (); cbe;
 	     cbe = cbe->next_callback_edge ())
 	  if (!fndecl_built_in_p (cbe->callee->decl, BUILT_IN_UNREACHABLE))
-	    error ("callback-carrying edge is pointing towards "
-		   "__builtin_unreachable, but its callback edge %s -> %s "
-		   "is not",
-		   cbe->caller->name (), cbe->callee->name ());
+	    {
+	      error ("callback-carrying edge is pointing towards "
+		     "__builtin_unreachable, but its callback edge %s -> %s "
+		     "is not",
+		     cbe->caller->name (), cbe->callee->name ());
+	      error_found = true;
+	    }
     }
   for (e = indirect_calls; e; e = e->next_callee)
     {
@@ -4294,7 +4298,6 @@ cgraph_node::verify_node (void)
       if (gimple_has_body_p (e->caller->decl)
 	  && !e->caller->inlined_to
 	  && !e->speculative
-	  && e->count.ipa_p ()
 	  && count
 	      == ENTRY_BLOCK_PTR_FOR_FN (DECL_STRUCT_FUNCTION (decl))->count
 	  && (!e->count.ipa_p ()
