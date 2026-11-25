@@ -134,7 +134,6 @@
 
   /* Implemented by aarch64_s<optab><mode>.  */
   BUILTIN_VSDQ_I (UNOP, sqabs, 0, DEFAULT)
-  BUILTIN_VSDQ_I (UNOP, sqneg, 0, DEFAULT)
 
   BUILTIN_VQW (BINOP, vec_widen_smult_hi_, 10, DEFAULT)
   BUILTIN_VQW (BINOPU, vec_widen_umult_hi_, 10, DEFAULT)

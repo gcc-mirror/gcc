@@ -1,6 +1,6 @@
 /* Test vqneg_s64 intrinsics work correctly.  */
 /* { dg-do run } */
-/* { dg-options "--save-temps" } */
+/* { dg-options "--save-temps -O1" } */
 
 #include <arm_neon.h>
 

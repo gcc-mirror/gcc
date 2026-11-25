@@ -6054,6 +6054,17 @@
 )
 
 ;; <su>q<absneg>
+(define_expand "ssneg<mode>2"
+  [(set (match_operand:VSDQ_I 0 "register_operand")
+	(ss_neg:VSDQ_I (match_operand:VSDQ_I 1 "register_operand")))]
+  "TARGET_SIMD"
+)
+
+(define_expand "ssabs<mode>2"
+  [(set (match_operand:VSDQ_I 0 "register_operand")
+	(ss_abs:VSDQ_I (match_operand:VSDQ_I 1 "register_operand")))]
+  "TARGET_SIMD"
+)
 
 (define_insn "aarch64_s<optab><mode><vczle><vczbe>"
   [(set (match_operand:VSDQ_I 0 "register_operand" "=w")
@@ -6062,6 +6073,17 @@
   "TARGET_SIMD"
   "s<optab>\\t%<v>0<Vmtype>, %<v>1<Vmtype>"
   [(set_attr "type" "neon_<optab><q>")]
+)
+
+;; ss_minus (0, x) -> ss_neg (x)
+(define_insn "*aarch64_ssub_zero<mode><vczle><vczbe>"
+  [(set (match_operand:VSDQ_I 0 "register_operand" "=w")
+	(ss_minus:VSDQ_I
+	  (match_operand:VSDQ_I 1 "aarch64_simd_or_scalar_imm_zero")
+	  (match_operand:VSDQ_I 2 "register_operand" "w")))]
+  "TARGET_SIMD"
+  "sqneg\\t%<v>0<Vmtype>, %<v>2<Vmtype>"
+  [(set_attr "type" "neon_qneg<q>")]
 )
 
 ;; sq<r>dmulh.
