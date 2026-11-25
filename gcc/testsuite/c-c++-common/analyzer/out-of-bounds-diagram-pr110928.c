@@ -1,5 +1,4 @@
-/* Originally a regression test that we don't ICE generating an out-of-bounds
-   diagram; now simply a test that we don't ICE.  */
+/* Verify we don't ICE generating out-of-bounds diagram.  */
 
 /* { dg-additional-options "-O0 -fdiagnostics-text-art-charset=unicode" } */
 
@@ -11,7 +10,7 @@ uint64_t d(int32_t h) {
   int32_t k;
   for (k = 1;;) {
     printf("FLAG\n");
-    if (h < 106 || j[k][h]) /* { dg-warning "use of uninitialized" } */
+    if (h < 106 || j[k][h]) /* { dg-warning "stack-based buffer over-read" } */
       return 0;
   }
 }
@@ -24,3 +23,7 @@ int16_t e() {
 
 int main() { e(); }
 
+/* We don't care about the exact diagram, just that we don't ICE.  */
+
+/* { dg-allow-blank-lines-in-output 1 } */
+/* { dg-prune-output ".*" } */

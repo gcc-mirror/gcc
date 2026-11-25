@@ -4699,11 +4699,12 @@ region_model::eval_condition (const svalue *lhs,
   tree rhs_type = rhs->get_type ();
   if (lhs_type && rhs_type)
   {
+    const bool types_match_p = types_compatible_p (lhs_type, rhs_type);
     const unaryop_svalue *lhs_un_op = dyn_cast <const unaryop_svalue *> (lhs);
     const unaryop_svalue *rhs_un_op = dyn_cast <const unaryop_svalue *> (rhs);
     if (lhs_un_op && CONVERT_EXPR_CODE_P (lhs_un_op->get_op ())
 	&& rhs_un_op && CONVERT_EXPR_CODE_P (rhs_un_op->get_op ())
-	&& lhs_type == rhs_type
+	&& types_match_p
 	&& (can_recurse_eval_condition_p (lhs_un_op)
 	    || can_recurse_eval_condition_p (rhs_un_op)))
       {
@@ -4714,7 +4715,7 @@ region_model::eval_condition (const svalue *lhs,
 	  return res;
       }
     else if (lhs_un_op && CONVERT_EXPR_CODE_P (lhs_un_op->get_op ())
-	     && lhs_type == rhs_type
+	     && types_match_p
 	     && can_recurse_eval_condition_p (lhs_un_op))
       {
 	tristate res = eval_condition (lhs_un_op->get_arg (), op, rhs);
@@ -4722,7 +4723,7 @@ region_model::eval_condition (const svalue *lhs,
 	  return res;
       }
     else if (rhs_un_op && CONVERT_EXPR_CODE_P (rhs_un_op->get_op ())
-	     && lhs_type == rhs_type
+	     && types_match_p
 	     && can_recurse_eval_condition_p (rhs_un_op))
       {
 	tristate res = eval_condition (lhs, op, rhs_un_op->get_arg ());
