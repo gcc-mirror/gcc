@@ -7464,10 +7464,9 @@ pass_expand::execute (function *fun)
 
   if (patch_area_entry > patch_area_size)
     {
-      if (patch_area_size > 0)
-	warning (OPT_Wattributes,
-		 "patchable function entry %wu exceeds size %wu",
-		 patch_area_entry, patch_area_size);
+      warning (OPT_Wattributes,
+	       "patchable function entry %wu exceeds size %wu",
+	       patch_area_entry, patch_area_size);
       patch_area_entry = 0;
     }
 
