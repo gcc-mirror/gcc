@@ -2514,6 +2514,21 @@ count_auto_inc (rtx, rtx, rtx, rtx, rtx, void *arg)
   return 0;
 }
 
+/* Return true if LOC is the constant term of a MEM address in X and MODE
+   is not the mode of that address.  */
+
+static bool
+address_constant_mode_mismatch_p (rtx x, rtx *loc, machine_mode mode)
+{
+  subrtx_var_iterator::array_type array;
+  FOR_EACH_SUBRTX_VAR (iter, array, x, NONCONST)
+    if (MEM_P (*iter)
+	&& GET_CODE (XEXP (*iter, 0)) == PLUS
+	&& &XEXP (XEXP (*iter, 0), 1) == loc)
+      return GET_MODE (XEXP (*iter, 0)) != mode;
+  return false;
+}
+
 /* Try to combine the insns I0, I1 and I2 into I3.
    Here I0, I1 and I2 appear earlier than I3.
    I0 and I1 can be zero; then we combine just I2 into I3, or I1 and I2 into
@@ -3744,6 +3759,8 @@ try_combine (rtx_insn *i3, rtx_insn *i2, rtx_insn *i1, rtx_insn *i0,
 	      || GET_MODE (*split) == VOIDmode
 	      || can_change_dest_mode (i2dest, added_sets_2,
 				       GET_MODE (*split)))
+	  && !address_constant_mode_mismatch_p (newpat, split,
+						GET_MODE (i2dest))
 	  && (next_nonnote_nondebug_insn (i2) == i3
 	      || !modified_between_p (*split, i2, i3))
 	  /* We can't overwrite I2DEST if its value is still used by
@@ -5036,11 +5053,21 @@ find_split_point (rtx *loc, rtx_insn *insn, bool set_src)
 	  /* If that didn't work, perhaps the first operand is complex and
 	     needs to be computed separately, so make a split point there.
 	     This will occur on machines that just support REG + CONST
-	     and have a constant moved through some previous computation.  */
+	     and have a constant moved through some previous computation.
+	     Otherwise split out the constant.  */
+	  machine_mode address_mode = GET_MODE (XEXP (x, 0));
 	  if (!OBJECT_P (XEXP (XEXP (x, 0), 0))
 	      && ! (GET_CODE (XEXP (XEXP (x, 0), 0)) == SUBREG
-		    && OBJECT_P (SUBREG_REG (XEXP (XEXP (x, 0), 0)))))
+		    && OBJECT_P (SUBREG_REG (XEXP (XEXP (x, 0), 0))))
+	      && memory_address_addr_space_p
+		   (GET_MODE (x),
+		    gen_rtx_PLUS (address_mode,
+				  gen_raw_REG (address_mode,
+					       LAST_VIRTUAL_REGISTER + 1),
+				  XEXP (XEXP (x, 0), 1)),
+		    MEM_ADDR_SPACE (x)))
 	    return &XEXP (XEXP (x, 0), 0);
+	  return &XEXP (XEXP (x, 0), 1);
 	}
 
       /* If we have a PLUS whose first operand is complex, try computing it
