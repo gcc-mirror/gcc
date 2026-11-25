@@ -694,9 +694,6 @@ handle_target_attribute (tree *node, tree name, tree args, int flags,
       warning (OPT_Wattributes, "%qE attribute ignored", name);
       *no_add_attrs = true;
     }
-  else if (! targetm.target_option.valid_attribute_p (*node, name, args,
-						      flags))
-    *no_add_attrs = true;
 
   /* Check that there's no empty string in values of the attribute.  */
   for (tree t = args; t != NULL_TREE; t = TREE_CHAIN (t))
@@ -710,6 +707,10 @@ handle_target_attribute (tree *node, tree name, tree args, int flags,
 	  *no_add_attrs = true;
 	}
     }
+
+  if (!*no_add_attrs
+      && !targetm.target_option.valid_attribute_p (*node, name, args, flags))
+    *no_add_attrs = true;
 
   return NULL_TREE;
 }

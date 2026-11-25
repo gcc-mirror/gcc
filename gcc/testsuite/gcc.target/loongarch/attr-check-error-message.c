@@ -5,10 +5,6 @@ __attribute__ ((target ("mno-lsx"))) void
 test1 (void)	/* { dg-error "attribute \\\'target\\\' argument \\\'mno-lsx\\\' is unknown" } */
 {}
 
-__attribute__ ((target (""))) void
-test2 (void)	/* { dg-error "malformed \\\'target\\\(\\\)\\\' pragma or attribute" } */
-{}
-
 __attribute__ ((target ("no-cmodel="))) void
 test3 (void)	/* { dg-error "pragma or attribute \\\'target\\\(\\\"cmodel\\\"\\\)\\\' does not allow a negated form" } */
 {}
