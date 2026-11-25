@@ -11396,13 +11396,12 @@ expand_expr_real_2 (const_sepops ops, rtx target, machine_mode tmode,
 	  return temp;
 
 	/* If we are not to produce a result, we have no target.  Otherwise,
-	   if a target was specified use it; it will not be used as an
-	   intermediate target unless it is safe.  If no target, use a
-	   temporary.  */
+	   if a target was specified use it.  The condition is evaluated
+	   before either arm is stored, so the target cannot disturb it.
+	   If no target, use a temporary.  */
 
 	if (modifier != EXPAND_STACK_PARM
 	    && original_target
-	    && safe_from_p (original_target, treeop0, 1)
 	    && GET_MODE (original_target) == mode
 	    && !MEM_P (original_target))
 	  temp = original_target;
