@@ -3414,7 +3414,7 @@ ipa_analyze_virtual_call_uses (struct ipa_func_body_info *fbi,
   pii->param_index = index;
   pii->offset = anc_offset;
   gcc_assert (pii->otr_token == tree_to_shwi (OBJ_TYPE_REF_TOKEN (target)));
-  gcc_assert (pii->otr_type = obj_type_ref_class (target));
+  gcc_assert (pii->otr_type == obj_type_ref_class (target));
   ipa_set_param_used_by_indirect_call (info, index, true);
   ipa_set_param_used_by_polymorphic_call (info, index, true);
 }
