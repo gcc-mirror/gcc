@@ -1187,6 +1187,7 @@ gori_compute::compute_operand1_range (vrange &r,
   tree op1 = handler.operand1 ();
   tree op2 = handler.operand2 ();
   tree lhs_name = gimple_get_lhs (stmt);
+  bool relation_change = false;
 
   relation_trio trio;
   if (rel)
@@ -1205,7 +1206,8 @@ gori_compute::compute_operand1_range (vrange &r,
 
       relation_kind op_op = trio.op1_op2 ();
       if (op_op != VREL_VARYING)
-	refine_using_relation (op1, op1_range, op2, op2_range, src, op_op);
+	relation_change = refine_using_relation (op1, op1_range, op2,
+						 op2_range, src, op_op);
 
       // If op1 == op2, create a new trio for just this call.
       if (op1 == op2 && gimple_range_ssa_p (op1))
@@ -1248,9 +1250,10 @@ gori_compute::compute_operand1_range (vrange &r,
     }
 
   r.intersect (op1_range);
+  bool changed = relation_change || r.undefined_p () || r != op1_range;
   if (idx)
-    tracer.trailer (idx, "produces ", true, op1, r);
-  return true;
+    tracer.trailer (idx, "produces ", changed, op1, r);
+  return changed;
 }
 
 
@@ -1268,6 +1271,7 @@ gori_compute::compute_operand2_range (vrange &r,
   tree op1 = handler.operand1 ();
   tree op2 = handler.operand2 ();
   tree lhs_name = gimple_get_lhs (stmt);
+  bool relation_change = false;
 
   value_range op1_range (TREE_TYPE (op1));
   value_range op2_range (TREE_TYPE (op2));
@@ -1281,7 +1285,8 @@ gori_compute::compute_operand2_range (vrange &r,
   relation_kind op_op = trio.op1_op2 ();
 
   if (op_op != VREL_VARYING)
-    refine_using_relation (op1, op1_range, op2, op2_range, src, op_op);
+    relation_change = refine_using_relation (op1, op1_range, op2,
+					     op2_range, src, op_op);
 
   // If op1 == op2, create a new trio for this stmt.
   if (op1 == op2 && gimple_range_ssa_p (op1))
@@ -1316,9 +1321,10 @@ gori_compute::compute_operand2_range (vrange &r,
     }
   // Intersect the calculated result with the known result and return if done.
   r.intersect (op2_range);
+  bool changed = relation_change || r.undefined_p () || r != op2_range;
   if (idx)
-    tracer.trailer (idx, " produces ", true, op2, r);
-  return true;
+    tracer.trailer (idx, " produces ", changed, op2, r);
+  return changed;
 }
 
 // Calculate a range for NAME from both operand positions of S
