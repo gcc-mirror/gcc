@@ -68,7 +68,7 @@ RISCV_PROFILE("rva23s64",     "rv64imafdcbv_zicsr_zicntr_zihpm_ziccif_ziccrse"
 RISCV_PROFILE("rvb23u64",     "rv64imafdcb_zicsr_zicntr_zihpm_ziccif_ziccrse"
 			     "_ziccamoa_zicclsm_zic64b_za64rs_zihintpause_zba_zbb_zbs"
 				 "_zicbom_zicbop_zicboz_zfhmin_zkt_zihintntl_zicond_zimop"
-				 "_zcmop_zcb")
+				 "_zcmop_zcb_zfa_zawrs")
 
 /* RVB23S contains all mandatory base ISA for RVB23U64 and the privileged
    extensions as mandatory extensions.  */
