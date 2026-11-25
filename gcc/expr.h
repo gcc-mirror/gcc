@@ -309,6 +309,7 @@ extern rtx expand_expr_real_1 (tree, rtx, machine_mode,
 			       enum expand_modifier, rtx *, bool);
 extern rtx expand_expr_real_2 (const_sepops, rtx, machine_mode,
 			       enum expand_modifier);
+extern gassign *get_def_for_expr_class (tree, enum tree_code_class);
 extern rtx expand_expr_real_gassign (gassign *, rtx, machine_mode,
 				     enum expand_modifier modifier,
 				     rtx * = nullptr, bool = false);
@@ -341,6 +342,7 @@ extern tree byte_representation (tree, tree *, tree *, tree *);
 extern enum rtx_code convert_tree_comp_to_rtx (enum tree_code, int);
 extern enum tree_code maybe_optimize_mod_cmp (enum tree_code, tree *, tree *);
 extern void maybe_optimize_sub_cmp_0 (enum tree_code, tree *, tree *);
+extern enum tree_code maybe_optimize_cmp (enum tree_code, tree *, tree *);
 
 /* Two different ways of generating switch statements.  */
 extern bool try_casesi (tree, tree, tree, tree, rtx_code_label *,

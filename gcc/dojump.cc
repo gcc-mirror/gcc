@@ -24,6 +24,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "target.h"
 #include "rtl.h"
 #include "tree.h"
+#include "gimple.h"
 #include "predict.h"
 #include "memmodel.h"
 #include "tm_p.h"
@@ -442,6 +443,21 @@ do_jump (tree exp, rtx_code_label *if_false_label,
       /* These cannot change zero->nonzero or vice versa.  */
       do_jump (TREE_OPERAND (exp, 0), if_false_label, if_true_label, prob);
       break;
+
+    case SSA_NAME:
+      /* Jump on a comparison that is forwarded here, not on its value.  The
+	 value would be computed into a register and tested again.  */
+      if (gassign *def = get_def_for_expr_class (exp, tcc_comparison))
+	if (!VECTOR_TYPE_P (TREE_TYPE (gimple_assign_rhs1 (def))))
+	  {
+	    tree_code code = gimple_assign_rhs_code (def);
+	    tree op0 = gimple_assign_rhs1 (def);
+	    tree op1 = gimple_assign_rhs2 (def);
+	    code = maybe_optimize_cmp (code, &op0, &op1);
+	    do_jump_1 (code, op0, op1, if_false_label, if_true_label, prob);
+	    break;
+	  }
+      goto normal;
 
     case TRUTH_NOT_EXPR:
       do_jump (TREE_OPERAND (exp, 0), if_true_label, if_false_label,

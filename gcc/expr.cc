@@ -3865,7 +3865,7 @@ get_def_for_expr (tree name, enum tree_code code)
    assignment and the class of the expression on the RHS is CLASS.  Return
    NULL otherwise.  */
 
-static gassign *
+gassign *
 get_def_for_expr_class (tree name, enum tree_code_class tclass)
 {
 
@@ -13963,6 +13963,30 @@ maybe_optimize_sub_cmp_0 (enum tree_code code, tree *arg0, tree *arg1)
   *arg1 = treeop1;
 }
 
+/* Apply the rewrites of maybe_optimize_mod_cmp and maybe_optimize_sub_cmp_0
+   to the comparison CODE of *ARG0 and *ARG1 when they apply.  Update *ARG0
+   and *ARG1 and return the code of the resulting comparison.  */
+
+enum tree_code
+maybe_optimize_cmp (enum tree_code code, tree *arg0, tree *arg1)
+{
+  /* Optimize (x % C1) == C2 or (x % C1) != C2 if it is beneficial
+     into (x - C2) * C3 < C4.  */
+  if ((code == EQ_EXPR || code == NE_EXPR)
+      && TREE_CODE (*arg0) == SSA_NAME
+      && TREE_CODE (*arg1) == INTEGER_CST)
+    code = maybe_optimize_mod_cmp (code, arg0, arg1);
+
+  /* Optimize (x - y) < 0 into x < y if x - y has undefined overflow.  */
+  if (!TYPE_UNSIGNED (TREE_TYPE (*arg0))
+      && (code == LT_EXPR || code == LE_EXPR
+	  || code == GT_EXPR || code == GE_EXPR)
+      && integer_zerop (*arg1)
+      && TREE_CODE (*arg0) == SSA_NAME)
+    maybe_optimize_sub_cmp_0 (code, arg0, arg1);
+
+  return code;
+}
 
 /* Expand CODE with arguments INNER & (1<<BITNUM) and 0 that represents
    a single bit equality/inequality test, returns where the result is located.  */
@@ -14118,32 +14142,16 @@ do_store_flag (const_sepops ops, rtx target, machine_mode mode)
 	gcc_unreachable ();
     }
 
-  /* Optimize (x % C1) == C2 or (x % C1) != C2 if it is beneficial
-     into (x - C2) * C3 < C4.  */
-  if ((ops->code == EQ_EXPR || ops->code == NE_EXPR)
-      && TREE_CODE (arg0) == SSA_NAME
-      && TREE_CODE (arg1) == INTEGER_CST)
+  enum tree_code new_code = maybe_optimize_cmp (ops->code, &arg0, &arg1);
+  if (new_code != ops->code)
     {
-      enum tree_code new_code = maybe_optimize_mod_cmp (ops->code,
-							&arg0, &arg1);
-      if (new_code != ops->code)
-	{
-	  struct separate_ops nops = *ops;
-	  nops.code = new_code;
-	  nops.op0 = arg0;
-	  nops.op1 = arg1;
-	  nops.type = TREE_TYPE (arg0);
-	  return do_store_flag (&nops, target, mode);
-	}
+      struct separate_ops nops = *ops;
+      nops.code = new_code;
+      nops.op0 = arg0;
+      nops.op1 = arg1;
+      nops.type = TREE_TYPE (arg0);
+      return do_store_flag (&nops, target, mode);
     }
-
-  /* Optimize (x - y) < 0 into x < y if x - y has undefined overflow.  */
-  if (!unsignedp
-      && (ops->code == LT_EXPR || ops->code == LE_EXPR
-	  || ops->code == GT_EXPR || ops->code == GE_EXPR)
-      && integer_zerop (arg1)
-      && TREE_CODE (arg0) == SSA_NAME)
-    maybe_optimize_sub_cmp_0 (ops->code, &arg0, &arg1);
 
   /* Get the rtx comparison code to use.  We know that EXP is a comparison
      operation of some type.  Some comparisons against 1 and -1 can be
