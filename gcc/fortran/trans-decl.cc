@@ -2908,6 +2908,8 @@ create_function_arglist (gfc_symbol * sym)
       DECL_ARG_TYPE (parm) = TREE_VALUE (typelist);
       TREE_READONLY (parm) = 1;
       DECL_ARTIFICIAL (parm) = 1;
+      /* OpenMP maps an artificial decl 'to' unless it is the result.  */
+      GFC_DECL_RESULT (parm) = 1;
       gfc_finish_decl (parm);
 
       arglist = chainon (arglist, parm);
