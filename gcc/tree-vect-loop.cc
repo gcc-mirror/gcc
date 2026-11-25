@@ -2899,6 +2899,8 @@ vect_analyze_loop_1 (class loop *loop, vec_info_shared *shared,
   loop_vec_info loop_vinfo
     = vect_create_loop_vinfo (loop, shared, loop_form_info, orig_loop_vinfo);
 
+  shared->used_vector_modes.empty ();
+
   machine_mode vector_mode = vector_modes[mode_i];
   loop_vinfo->vector_mode = vector_mode;
   unsigned int suggested_unroll_factor = 1;

@@ -10824,6 +10824,7 @@ vect_slp_region (vec<basic_block> bbs, vec<data_reference_p> datarefs,
 
       /* Try the next biggest vector size.  */
       next_vector_mode = vector_modes[mode_i++];
+      shared.used_vector_modes.empty ();
       if (dump_enabled_p ())
 	dump_printf_loc (MSG_NOTE, vect_location,
 			 "***** Re-trying analysis with vector mode %s\n",

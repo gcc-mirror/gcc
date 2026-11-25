@@ -13670,7 +13670,7 @@ get_vectype_for_scalar_type (vec_info *vinfo, tree scalar_type,
   /* Register the natural choice of vector type, before the group size
      has been applied.  */
   if (vectype)
-    vinfo->used_vector_modes.add (TYPE_MODE (vectype));
+    vinfo->shared->used_vector_modes.add (TYPE_MODE (vectype));
 
   /* If the natural choice of vector type doesn't satisfy GROUP_SIZE,
      try again with an explicit number of elements.  */
@@ -13775,14 +13775,17 @@ get_same_sized_vectype (tree scalar_type, tree vector_type)
 					      scalar_type, nunits);
 }
 
-/* Return true if replacing LOOP_VINFO->vector_mode with VECTOR_MODE
+/* Return true if replacing VINFO->vector_mode with VECTOR_MODE
    would not change the chosen vector modes.  */
 
 bool
 vect_chooses_same_modes_p (vec_info *vinfo, machine_mode vector_mode)
 {
-  for (vec_info::mode_set::iterator i = vinfo->used_vector_modes.begin ();
-       i != vinfo->used_vector_modes.end (); ++i)
+  const vec_info_shared::mode_set &used_vector_modes
+    = vinfo->shared->used_vector_modes;
+
+  for (vec_info_shared::mode_set::iterator i = used_vector_modes.begin ();
+       i != used_vector_modes.end (); ++i)
     if (!VECTOR_MODE_P (*i)
 	|| related_vector_mode (vector_mode, GET_MODE_INNER (*i), 0) != *i)
       return false;

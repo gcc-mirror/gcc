@@ -643,6 +643,8 @@ public:
    of the same CFG region.  */
 class vec_info_shared {
 public:
+  typedef hash_set<int_hash<machine_mode, E_VOIDmode, E_BLKmode>> mode_set;
+
   vec_info_shared();
   ~vec_info_shared();
 
@@ -659,6 +661,10 @@ public:
   /* All data dependences.  Freed by free_dependence_relations, so not
      an auto_vec.  */
   vec<ddr_p> ddrs;
+
+  /* The set of natural vector modes considered during analysis with the
+     prevailing vector mode, including any retries.  */
+  mode_set used_vector_modes;
 };
 
 /* In general, we can divide the vector statements in a vectorized loop
@@ -793,7 +799,6 @@ typedef auto_vec<rgroup_controls> vec_lens;
 /* Vectorizer state common between loop and basic-block vectorization.  */
 class vec_info {
 public:
-  typedef hash_set<int_hash<machine_mode, E_VOIDmode, E_BLKmode> > mode_set;
   enum vec_kind { bb, loop };
 
   vec_info (vec_kind, vec_info_shared *);
@@ -837,9 +842,6 @@ public:
   /* All interleaving chains of stores, represented by the first
      stmt in the chain.  */
   auto_vec<stmt_vec_info> grouped_stores;
-
-  /* The set of vector modes used in the vectorized region.  */
-  mode_set used_vector_modes;
 
   /* The argument we should pass to related_vector_mode when looking up
      the vector mode for a scalar mode, or VOIDmode if we haven't yet
