@@ -4367,9 +4367,10 @@ long_mul_check_two_carries (const vec<long_mul_summand> &summands,
   tree scratch[LONG_MUL_MAX_CAPTURES];
   if (!gimple_mul_cross_sum (inner, scratch, NULL))
     return false;
-  for (int i = 0; i < 2; i++)
-    if (!long_mul_is_cross_half (scratch[i], op0, op1))
-      return false;
+  int orient0 = long_mul_hilo_orientation (scratch[0], op0, op1);
+  int orient1 = long_mul_hilo_orientation (scratch[1], op0, op1);
+  if (orient0 < 0 || orient1 < 0 || (op0 != op1 && orient0 == orient1))
+    return false;
   if (!gimple_mul_lolo (lolo, scratch, NULL)
       || !long_mul_same_ops (scratch[0], scratch[1], op0, op1))
     return false;
