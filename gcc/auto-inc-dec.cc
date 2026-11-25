@@ -189,13 +189,14 @@ set_inc_state (HOST_WIDE_INT val, poly_int64 size)
    no second operand exists, 0 is used).  The third index is the form
    and location (relative to the mem reference) of inc insn.  */
 
-static bool initialized = false;
 static enum gen_form decision_table[INC_last][INC_last][FORM_last];
 
 static void
 init_decision_table (void)
 {
   enum gen_form value;
+
+  memset (decision_table, 0, sizeof (decision_table));
 
   if (HAVE_PRE_INCREMENT || HAVE_PRE_MODIFY_DISP)
     {
@@ -301,8 +302,6 @@ init_decision_table (void)
       decision_table[INC_REG][INC_ZERO][FORM_POST_ADD] = REG_POST;
       decision_table[INC_REG][INC_ZERO][FORM_POST_INC] = REG_POST;
     }
-
-  initialized = true;
 }
 
 /* Parsed fields of an inc insn of the form "reg_res = reg0+reg1" or
@@ -1713,8 +1712,7 @@ pass_inc_dec::execute (function *fun ATTRIBUTE_UNUSED)
   basic_block bb;
   int max_reg = max_reg_num ();
 
-  if (!initialized)
-    init_decision_table ();
+  init_decision_table ();
 
   mem_tmp = gen_rtx_MEM (Pmode, NULL_RTX);
 
