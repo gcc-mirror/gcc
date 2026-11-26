@@ -553,7 +553,7 @@
        and failure memory models.  */
     operands[4] = GEN_INT (riscv_union_memmodels (model_success, model_failure));
 
-    if (model_failure == MEMMODEL_SEQ_CST)
+    if (is_mm_seq_cst (model_failure))
       return "fence\trw,rw\;"
 	     "amocas.<amo>%A4\t%0,%z3,%1";
     else
@@ -666,7 +666,7 @@
        and failure memory models.  */
     operands[4] = GEN_INT (riscv_union_memmodels (model_success, model_failure));
 
-    if (model_failure == MEMMODEL_SEQ_CST)
+    if (is_mm_seq_cst (model_failure))
       return "fence\trw,rw\;"
 	     "amocas.<amobh>%A4\t%0,%z3,%1";
     else
