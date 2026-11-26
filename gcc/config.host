@@ -100,7 +100,7 @@ esac
 
 case ${host} in
   aarch64*-*-freebsd* | aarch64*-*-linux* | aarch64*-*-fuchsia* |\
-  aarch64*-*-darwin*)
+  aarch64*-*-darwin* | aarch64*-*-mingw32*)
     case ${target} in
       aarch64*-*-*)
 	host_extra_gcc_objs="driver-aarch64.o"
@@ -238,9 +238,9 @@ case ${host} in
     host_exeext=.exe
     host_lto_plugin_soname=cyglto_plugin.dll
     ;;
-  i[34567]86-*-mingw32* | x86_64-*-mingw*)
-    host_xm_file=i386/xm-mingw32.h
-    host_xmake_file="${host_xmake_file} ${host_xmake_mingw} i386/x-mingw32"
+  *-*-mingw*)
+    host_xm_file=mingw/xm-mingw32.h
+    host_xmake_file="${host_xmake_file} ${host_xmake_mingw} mingw/x-mingw32"
     host_extra_gcc_objs="${host_extra_gcc_objs} ${host_extra_gcc_objs_mingw} driver-mingw32.o"
     host_exeext=.exe
     out_host_hook_obj=host-mingw32.o

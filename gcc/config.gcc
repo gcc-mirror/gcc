@@ -2262,7 +2262,7 @@ x86_64-*-cygwin*)
 	;;
 i[34567]86-*-mingw* | x86_64-*-mingw*)
 	tm_file="${tm_file} i386/unix.h i386/bsd.h i386/gas.h i386/cygming.h"
-	xm_file=i386/xm-mingw32.h
+	xm_file=mingw/xm-mingw32.h
 	c_target_objs="${c_target_objs} winnt-c.o"
 	cxx_target_objs="${cxx_target_objs} winnt-c.o"
 	d_target_objs="${d_target_objs} winnt-d.o"
