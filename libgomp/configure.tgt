@@ -86,10 +86,6 @@ if test x$enable_linux_futex = xyes; then
 	config_path="linux/s390 $linux_path posix"
 	;;
 
-    tile*-*-linux*)
-	config_path="linux/tile $linux_path posix"
-	;;
-
     # Note that bare i386 is not included here.  We need cmpxchg.
     i[456]86-*-linux* | x86_64-*-linux*)
 	config_path="linux/x86 $linux_path posix"
