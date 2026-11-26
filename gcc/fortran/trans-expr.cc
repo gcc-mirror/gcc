@@ -10047,6 +10047,7 @@ is_zero_initializer_p (gfc_expr * expr)
   switch (expr->ts.type)
     {
     case BT_INTEGER:
+    case BT_UNSIGNED:
       return mpz_cmp_si (expr->value.integer, 0) == 0;
 
     case BT_REAL:
@@ -13420,6 +13421,102 @@ gfc_trans_array_constructor_copy (gfc_expr * expr1, gfc_expr * expr2)
 }
 
 
+/* Try to efficiently translate array(1:3) = (/ ... /).  */
+
+static tree
+gfc_trans_array_constructor_copy_slice (gfc_expr * expr1, gfc_expr * expr2)
+{
+  unsigned HOST_WIDE_INT nelem;
+  tree dst_decl, dtype, dst;
+  tree src, stype;
+  tree len, elem_size;
+  tree call;
+  gfc_se dst_se;
+  stmtblock_t block;
+
+  nelem = gfc_constant_array_constructor_p (expr2->value.constructor);
+  if (nelem == 0)
+    return NULL_TREE;
+
+  gfc_init_block (&block);
+  gfc_init_se (&dst_se, NULL);
+  gfc_conv_expr_descriptor (&dst_se, expr1);
+  gfc_add_block_to_block (&block, &dst_se.pre);
+
+  elem_size = TYPE_SIZE_UNIT (gfc_get_element_type (TREE_TYPE (dst_se.expr)));
+  elem_size = fold_convert (gfc_array_index_type, elem_size);
+
+  dst_decl = gfc_get_symbol_decl (expr1->symtree->n.sym);
+  dtype = TREE_TYPE (dst_decl);
+  if (POINTER_TYPE_P (dtype))
+    dtype = TREE_TYPE (dtype);
+
+  len = build_int_cst (gfc_array_index_type, 1);
+  for (int dim = 0; dim < expr1->rank; dim++)
+    {
+      tree lb_dst, ub_dst, ex_dst;
+
+      lb_dst = gfc_conv_array_lbound (dst_se.expr, dim);
+      ub_dst = gfc_conv_array_ubound (dst_se.expr, dim);
+      ex_dst = gfc_conv_array_extent_dim (lb_dst, ub_dst, NULL);
+
+      len = fold_build2_loc (input_location, MULT_EXPR,
+			     gfc_array_index_type, len,
+			     fold_convert (gfc_array_index_type, ex_dst));
+
+      if ((gfc_option.rtcheck & GFC_RTCHECK_BOUNDS) != 0 && expr2->shape != NULL)
+	{
+	  char msg[GFC_MAX_SYMBOL_LEN + 70];  /* Big enough. */
+	  tree cond;
+	  tree ex_src;
+	  ex_src = gfc_conv_mpz_to_tree (expr2->shape[dim], gfc_index_integer_kind);
+	  cond = fold_build2_loc (input_location, NE_EXPR, logical_type_node,
+				  ex_dst, ex_src);
+	  snprintf (msg, sizeof (msg), "Array bound mismatch for dimension %d "
+		    "of array '%s' (%%ld/%%ld)", dim + 1,
+		    expr1->symtree->name);
+	  gfc_trans_runtime_check (true, false, cond, &block, &expr1->where, msg,
+				   fold_convert (long_integer_type_node, ex_src),
+				   fold_convert (long_integer_type_node, ex_dst));
+	}
+      }
+
+  /* If there is no shape, let's try to translate a runtime check for the total
+     length.  */
+
+  if ((gfc_option.rtcheck & GFC_RTCHECK_BOUNDS) != 0 && expr2->shape == NULL)
+    {
+      char msg[GFC_MAX_SYMBOL_LEN + 70];  /* Big enough. */
+      tree srclen = build_int_cst (gfc_array_index_type, nelem);
+      tree cond;
+      cond = fold_build2_loc (input_location, NE_EXPR, logical_type_node,
+			      srclen, len);
+      snprintf (msg, sizeof (msg), "Array size mismatch of array '%s' "
+		"(%%ld/%%ld)", expr1->symtree->name);
+      gfc_trans_runtime_check (true, false, cond, &block, &expr1->where, msg,
+			       fold_convert (long_integer_type_node, srclen),
+			       fold_convert (long_integer_type_node, len));
+    }
+
+  len = fold_build2_loc (input_location, MULT_EXPR, gfc_array_index_type,
+			 len, elem_size);
+
+  if (gfc_full_array_ref_p (expr1->ref, NULL) && GFC_ARRAY_TYPE_P (dtype))
+    dst = dst_decl;
+  else
+    dst = gfc_conv_descriptor_data_get (dst_se.expr);
+
+  stype = gfc_typenode_for_spec (&expr2->ts);
+  src = gfc_build_constant_array_constructor (expr2, stype);
+
+  call = gfc_build_memcpy_call (dst, src, len);
+  gfc_add_expr_to_block (&block, call);
+  gfc_add_block_to_block (&block, &dst_se.post);
+
+  return gfc_finish_block (&block);
+}
+
+
 /* Tells whether the expression is to be treated as a variable reference.  */
 
 bool
@@ -14649,6 +14746,7 @@ copyable_array_p (gfc_expr * expr)
     case BT_REAL:
     case BT_COMPLEX:
     case BT_LOGICAL:
+    case BT_UNSIGNED:
       return true;
 
     case BT_CHARACTER:
@@ -14665,6 +14763,7 @@ copyable_array_p (gfc_expr * expr)
   return false;
 }
 
+
 /* Check whether EXPR is a copyable slice.  */
 
 static bool
@@ -14678,6 +14777,7 @@ copyable_slice_p (gfc_expr * expr)
     return false;
 
   /* Don't touch anything with coarrays.  */
+
   if (gfc_is_coindexed (expr) || expr->symtree->n.sym->attr.codimension
       || expr->corank > 0)
     return false;
@@ -14695,6 +14795,7 @@ copyable_slice_p (gfc_expr * expr)
     case BT_REAL:
     case BT_COMPLEX:
     case BT_LOGICAL:
+    case BT_UNSIGNED:
       return true;
 
     case BT_CHARACTER:
@@ -14718,6 +14819,7 @@ gfc_trans_assignment (gfc_expr * expr1, gfc_expr * expr2, bool init_flag,
 		      bool dealloc, bool use_vptr_copy, bool may_alias)
 {
   tree tmp;
+  bool copyable_slice_expr1;
 
   /* Special case a single function returning an array.  */
   if (expr2->expr_type == EXPR_FUNCTION && expr2->rank > 0)
@@ -14727,8 +14829,10 @@ gfc_trans_assignment (gfc_expr * expr1, gfc_expr * expr2, bool init_flag,
 	return tmp;
     }
 
+  copyable_slice_expr1 = copyable_slice_p (expr1);
+
   /* Special case assigning an array or array slice to zero.  */
-  if (copyable_slice_p (expr1) && is_zero_initializer_p (expr2))
+  if (copyable_slice_expr1 && is_zero_initializer_p (expr2))
     {
       tmp = gfc_trans_zero_assign (expr1);
       if (tmp)
@@ -14736,7 +14840,7 @@ gfc_trans_assignment (gfc_expr * expr1, gfc_expr * expr2, bool init_flag,
     }
 
   /* Special case copying or moving one array slice to another.  */
-  if (copyable_slice_p (expr1)
+  if (copyable_slice_expr1
       && !gfc_is_reallocatable_lhs (expr1)
       && copyable_slice_p (expr2)
       && gfc_compare_types (&expr1->ts, &expr2->ts))
@@ -14746,12 +14850,26 @@ gfc_trans_assignment (gfc_expr * expr1, gfc_expr * expr2, bool init_flag,
 	return tmp;
     }
 
-  /* Special case initializing an array from a constant array constructor.  */
+  /* Special case initializing an array from a constant array constructor.  We
+     keep this because otherwise coarray DATA will play up.  */
+
   if (copyable_array_p (expr1)
       && expr2->expr_type == EXPR_ARRAY
       && gfc_compare_types (&expr1->ts, &expr2->ts))
     {
       tmp = gfc_trans_array_constructor_copy (expr1, expr2);
+      if (tmp)
+	return tmp;
+    }
+
+  /* Let's try this again for a copyable slice.  */
+
+  if (copyable_slice_expr1
+      && !gfc_is_reallocatable_lhs (expr1)
+      && expr2->expr_type == EXPR_ARRAY
+      && gfc_compare_types (&expr1->ts, &expr2->ts))
+    {
+      tmp = gfc_trans_array_constructor_copy_slice (expr1, expr2);
       if (tmp)
 	return tmp;
     }

@@ -567,6 +567,21 @@ show_expr (gfc_expr *p)
       fputs (" /)", dumpfile);
 
       show_ref (p->ref);
+      fputs (" shape ([", dumpfile);
+      if (p->shape != NULL)
+	{
+	  int i;
+	  for (i=0; i<p->rank-1; i++)
+	    {
+	      mpz_out_str (dumpfile, 10, p->shape[i]);
+	      fputs (", ", dumpfile);
+	    }
+	  mpz_out_str (dumpfile, 10, p->shape[i]);
+	}
+      else
+	fputs ("NULL", dumpfile);
+
+      fputs ("])", dumpfile);
       break;
 
     case EXPR_NULL:

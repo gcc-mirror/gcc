@@ -11,4 +11,4 @@ subroutine bar(x)
   x = (/ 3, 1, 4, 1 /)
 end subroutine
 
-! { dg-final { scan-tree-dump-times "data" 0 "original" } }
+! { dg-final { scan-tree-dump-times "__builtin_memcpy" 2 "original" } }

@@ -19,5 +19,6 @@ program main
     eleven_ones = [ (1._dp, i=1,11) ]
   end function eleven_ones
 end program main
-! { dg-final { scan-tree-dump-times "while" 4 "original" } }
+! { dg-final { scan-tree-dump-times "while" 3 "original" } }
+! { dg-final { scan-tree-dump-times "__builtin_memcpy" 1 "original" } }
 
