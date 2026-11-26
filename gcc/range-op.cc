@@ -741,15 +741,24 @@ range_operator::fold_range (irange &r, tree type,
     }
 
   // If both ranges are single pairs, fold directly into the result range.
-  // If the number of subranges grows too high, produce a summary result as the
-  // loop becomes exponential with little benefit.  See PR 103821.
-  if ((num_lh == 1 && num_rh == 1) || num_lh * num_rh > 12)
+  if (num_lh == 1 && num_rh == 1)
     {
       wi_fold_in_parts (r, type, lh.lower_bound (), lh.upper_bound (),
 			rh.lower_bound (), rh.upper_bound ());
       op1_op2_relation_effect (r, type, lh, rh, rel);
       update_bitmask (r, lh, rh);
       return true;
+    }
+
+  // If the number of subranges grows too high, produce a summary result as the
+  // loop becomes exponential with little benefit.  See PR 103821.
+  // Rather than using [MIN, MAX] for both pairs, drop each to a maximum of
+  // 3 subranges and try that.  See PR 128983.
+  if (num_lh * num_rh > 12)
+    {
+      int_range<3> new_lh = lh;
+      int_range<3> new_rh = rh;
+      return range_operator::fold_range (r, type, new_lh, new_rh, trio);
     }
 
   int_range_max tmp;
