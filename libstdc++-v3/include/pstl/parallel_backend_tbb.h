@@ -209,7 +209,7 @@ class __trans_scan_body
     __trans_scan_body(_Up __u, _Tp __init, _Cp __combine, _Rp __reduce, _Sp __scan)
         : _M_brick_reduce(__reduce), _M_u(__u), _M_combine(__combine), _M_scan(__scan), _M_has_sum(true)
     {
-        new (_M_sum_storage) _Tp(__init);
+        new (_M_sum_storage) _Tp(std::move(__init));
     }
 
     __trans_scan_body(__trans_scan_body& __b, tbb::split)
@@ -401,10 +401,10 @@ _Tp
 __parallel_transform_scan(__onedpl::__internal::__tbb_backend_tag, _ExecutionPolicy&&, _Index __n, _Up __u,
                           _Tp __init, _Cp __combine, _Rp __brick_reduce, _Sp __scan)
 {
-    __trans_scan_body<_Index, _Up, _Tp, _Cp, _Rp, _Sp> __body(__u, __init, __combine, __brick_reduce, __scan);
+    __trans_scan_body<_Index, _Up, _Tp, _Cp, _Rp, _Sp> __body(__u, std::move(__init), __combine, __brick_reduce, __scan);
     auto __range = tbb::blocked_range<_Index>(0, __n);
     tbb::this_task_arena::isolate([__range, &__body]() { tbb::parallel_scan(__range, __body); });
-    return __body.sum();
+    return std::move(__body.sum());
 }
 
 //------------------------------------------------------------------------

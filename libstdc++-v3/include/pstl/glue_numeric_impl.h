@@ -108,7 +108,7 @@ __onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIte
 exclusive_scan(_ExecutionPolicy&& __exec, _ForwardIterator1 __first, _ForwardIterator1 __last,
                _ForwardIterator2 __result, _Tp __init)
 {
-    return transform_exclusive_scan(std::forward<_ExecutionPolicy>(__exec), __first, __last, __result, __init,
+    return transform_exclusive_scan(std::forward<_ExecutionPolicy>(__exec), __first, __last, __result, std::move(__init),
                                     std::plus<_Tp>(), __onedpl::identity{});
 }
 
@@ -118,7 +118,7 @@ __onedpl::__internal::__enable_if_execution_policy<_ExecutionPolicy, _ForwardIte
 exclusive_scan(_ExecutionPolicy&& __exec, _ForwardIterator1 __first, _ForwardIterator1 __last,
                _ForwardIterator2 __result, _Tp __init, _BinaryOperation __binary_op)
 {
-    return transform_exclusive_scan(std::forward<_ExecutionPolicy>(__exec), __first, __last, __result, __init,
+    return transform_exclusive_scan(std::forward<_ExecutionPolicy>(__exec), __first, __last, __result, std::move(__init),
                                     __binary_op, __onedpl::identity{});
 }
 #else
@@ -127,7 +127,7 @@ _ForwardIterator2
 exclusive_scan(__onedpl::execution::sequenced_policy __exec, _ForwardIterator1 __first, _ForwardIterator1 __last,
                _ForwardIterator2 __result, _Tp __init, _BinaryOperation __binary_op)
 {
-    return transform_exclusive_scan(__exec, __first, __last, __result, __init, __binary_op, __onedpl::identity{});
+    return transform_exclusive_scan(__exec, __first, __last, __result, std::move(__init), __binary_op, __onedpl::identity{});
 }
 
 template <class _ForwardIterator1, class _ForwardIterator2, class _Tp, class _BinaryOperation>
@@ -135,7 +135,7 @@ _ForwardIterator2
 exclusive_scan(__onedpl::execution::unsequenced_policy __exec, _ForwardIterator1 __first, _ForwardIterator1 __last,
                _ForwardIterator2 __result, _Tp __init, _BinaryOperation __binary_op)
 {
-    return transform_exclusive_scan(__exec, __first, __last, __result, __init, __binary_op, __onedpl::identity{});
+    return transform_exclusive_scan(__exec, __first, __last, __result, std::move(__init), __binary_op, __onedpl::identity{});
 }
 
 template <class _ForwardIterator1, class _ForwardIterator2, class _Tp, class _BinaryOperation>
@@ -143,7 +143,7 @@ _ForwardIterator2
 exclusive_scan(__onedpl::execution::parallel_policy __exec, _ForwardIterator1 __first, _ForwardIterator1 __last,
                _ForwardIterator2 __result, _Tp __init, _BinaryOperation __binary_op)
 {
-    return transform_exclusive_scan(__exec, __first, __last, __result, __init, __binary_op, __onedpl::identity{});
+    return transform_exclusive_scan(__exec, __first, __last, __result, std::move(__init), __binary_op, __onedpl::identity{});
 }
 
 template <class _ForwardIterator1, class _ForwardIterator2, class _Tp, class _BinaryOperation>
@@ -151,7 +151,7 @@ _ForwardIterator2
 exclusive_scan(__onedpl::execution::parallel_unsequenced_policy __exec, _ForwardIterator1 __first,
                _ForwardIterator1 __last, _ForwardIterator2 __result, _Tp __init, _BinaryOperation __binary_op)
 {
-    return transform_exclusive_scan(__exec, __first, __last, __result, __init, __binary_op, __onedpl::identity{});
+    return transform_exclusive_scan(__exec, __first, __last, __result, std::move(__init), __binary_op, __onedpl::identity{});
 }
 
 #    if _ONEDPL_BACKEND_SYCL
@@ -160,7 +160,7 @@ _ForwardIterator2
 exclusive_scan(const __onedpl::execution::device_policy<PolicyParams...>& __exec, _ForwardIterator1 __first,
                _ForwardIterator1 __last, _ForwardIterator2 __result, _Tp __init, _BinaryOperation __binary_op)
 {
-    return transform_exclusive_scan(__exec, __first, __last, __result, __init, __binary_op, __onedpl::identity{});
+    return transform_exclusive_scan(__exec, __first, __last, __result, std::move(__init), __binary_op, __onedpl::identity{});
 }
 
 #        if _ONEDPL_FPGA_DEVICE
@@ -172,7 +172,7 @@ _ForwardIterator2
 exclusive_scan(const __onedpl::execution::fpga_policy<factor, KernelName>& __exec, _ForwardIterator1 __first,
                _ForwardIterator1 __last, _ForwardIterator2 __result, _Tp __init, _BinaryOperation __binary_op)
 {
-    return transform_exclusive_scan(__exec, __first, __last, __result, __init, __binary_op, __onedpl::identity{});
+    return transform_exclusive_scan(__exec, __first, __last, __result, std::move(__init), __binary_op, __onedpl::identity{});
 }
 #pragma GCC diagnostic pop
 #        endif // _ONEDPL_FPGA_DEVICE
@@ -207,7 +207,7 @@ inclusive_scan(_ExecutionPolicy&& __exec, _ForwardIterator1 __first, _ForwardIte
                _ForwardIterator2 __result, _BinaryOperation __binary_op, _Tp __init)
 {
     return transform_inclusive_scan(std::forward<_ExecutionPolicy>(__exec), __first, __last, __result, __binary_op,
-                                    __onedpl::identity{}, __init);
+                                    __onedpl::identity{}, std::move(__init));
 }
 
 // [transform.exclusive.scan]
@@ -222,7 +222,7 @@ transform_exclusive_scan(_ExecutionPolicy&& __exec, _ForwardIterator1 __first, _
     const auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first, __result);
 
     return __onedpl::__internal::__pattern_transform_scan(__dispatch_tag, ::std::forward<_ExecutionPolicy>(__exec),
-                                                             __first, __last, __result, __unary_op, __init, __binary_op,
+                                                             __first, __last, __result, __unary_op, std::move(__init), __binary_op,
                                                              /*inclusive=*/::std::false_type());
 }
 
@@ -238,7 +238,7 @@ transform_inclusive_scan(_ExecutionPolicy&& __exec, _ForwardIterator1 __first, _
     const auto __dispatch_tag = __onedpl::__internal::__select_backend(__exec, __first, __result);
 
     return __onedpl::__internal::__pattern_transform_scan(__dispatch_tag, ::std::forward<_ExecutionPolicy>(__exec),
-                                                             __first, __last, __result, __unary_op, __init, __binary_op,
+                                                          __first, __last, __result, __unary_op, std::move(__init), __binary_op,
                                                              /*inclusive=*/::std::true_type());
 }
 

@@ -555,7 +555,7 @@ namespace __detail
 		   _Tp __init)
     {
       for (; __first != __last; ++__first)
-	*__result++ = __init = __binary_op(__init, *__first);
+	*__result++ = __init = __binary_op(std::move(__init), *__first);
       return __result;
     }
 
@@ -582,9 +582,10 @@ namespace __detail
     inclusive_scan(_InputIterator __first, _InputIterator __last,
 		   _OutputIterator __result, _BinaryOperation __binary_op)
     {
+      using value_type = typename iterator_traits<_InputIterator>::value_type;
       if (__first != __last)
 	{
-	  auto __init = _GLIBCXX_ITER_MOVE(__first);
+	  value_type __init = *__first;
 	  *__result++ = __init;
 	  ++__first;
 	  if (__first != __last)
@@ -686,7 +687,8 @@ namespace __detail
 			     _Tp __init)
     {
       for (; __first != __last; ++__first)
-	*__result++ = __init = __binary_op(__init, __unary_op(*__first));
+	*__result++
+	  = __init = __binary_op(std::move(__init), __unary_op(*__first));
       return __result;
     }
 
@@ -718,9 +720,10 @@ namespace __detail
 			     _BinaryOperation __binary_op,
 			     _UnaryOperation __unary_op)
     {
+      using value_type = typename iterator_traits<_InputIterator>::value_type;
       if (__first != __last)
 	{
-	  auto __init = __unary_op(*__first);
+	  value_type __init = __unary_op(*__first);
 	  *__result++ = __init;
 	  ++__first;
 	  if (__first != __last)
