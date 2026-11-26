@@ -2441,6 +2441,22 @@ proc check_effective_target_riscv_zbkc { } {
     }]
 }
 
+# Return 1 if the target enables Zicboz and Zic64b and can execute cbo.zero.
+
+proc check_effective_target_riscv_zicboz_64b_ok { } {
+    return [check_runtime riscv_zicboz_64b_ok {
+	#if !defined (__riscv_zicboz) || !defined (__riscv_zic64b)
+	#error Zicboz and Zic64b are required
+	#endif
+	static char block[64] __attribute__ ((aligned (64)));
+	int main (void)
+	{
+	  __asm__ volatile ("cbo.zero 0(%0)" : : "r" (block) : "memory");
+	  return 0;
+	}
+    }]
+}
+
 # Return 1 if the target arch supports the XXTVarith extension, 0 otherwise.
 # Cache the result.
 

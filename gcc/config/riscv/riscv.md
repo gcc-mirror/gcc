@@ -4797,9 +4797,11 @@
   [(set_attr "type" "store")]
 )
 
+;; The address can point anywhere in a cache block of unknown size.
 (define_insn "riscv_zero_<mode>"
   [(unspec_volatile:X [(match_operand:X 0 "register_operand" "r")]
-    UNSPECV_ZERO)]
+    UNSPECV_ZERO)
+   (clobber (mem:BLK (scratch)))]
   "TARGET_ZICBOZ"
   "cbo.zero\t%a0"
   [(set_attr "type" "store")]
