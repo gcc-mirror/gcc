@@ -19304,6 +19304,11 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   const char *ops;
   const char *tmp;
   const char *ssesuffix;
+  /* vpandn has no EVEX form, so an EGPR address needs vpandn[dq].  */
+  bool evex_p = (which_alternative == 2
+		 && (TARGET_AVX512VL
+		     || (MEM_P (operands[2])
+			 && x86_extended_rex2reg_mentioned_p (operands[2]))));
 
   switch (get_attr_mode (insn))
     {
@@ -19332,11 +19337,10 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
 	case E_V4DImode:
 	case E_V4SImode:
 	case E_V2DImode:
-	  ssesuffix = (TARGET_AVX512VL && which_alternative == 2
-		       ? "<ssemodesuffix>" : "");
+	  ssesuffix = evex_p ? "<ssemodesuffix>" : "";
 	  break;
 	default:
-	  ssesuffix = TARGET_AVX512VL && which_alternative == 2 ? "q" : "";
+	  ssesuffix = evex_p ? "q" : "";
 	}
       break;
 
