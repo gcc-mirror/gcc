@@ -721,7 +721,7 @@ ipa_param_adjustments::modify_call (cgraph_edge *cs,
     }
 
   unsigned len = vec_safe_length (m_adj_params);
-  auto_vec<tree, 16> vargs (len);
+  auto_vec<tree, 16> vargs (len + 1);
   /* Argument remapping has to be used in this function, because it builds the
      new call statement from the parameter descriptors, rather than the actual
      arguments, as in ipa_param_adjustments::modify_call_stmt.  */
@@ -732,7 +732,7 @@ ipa_param_adjustments::modify_call (cgraph_edge *cs,
   if (ci)
     gcc_assert (cs->callee->assume_function);
 
-  unsigned old_nargs = callback_call_num_args_summary (stmt, ci);
+  unsigned old_nargs = gimple_call_num_args (stmt);
   unsigned orig_nargs = mod_info ? mod_info->index_map.length () : old_nargs;
   auto_vec<bool, 16> kept (old_nargs);
   kept.quick_grow_cleared (old_nargs);
@@ -752,18 +752,18 @@ ipa_param_adjustments::modify_call (cgraph_edge *cs,
       ipa_adjusted_param *apm = &(*m_adj_params)[i];
       if (apm->op == IPA_PARAM_OP_COPY)
 	{
-	  int index = apm->base_index;
+	  int index = ci ? ci->arg_mapping[apm->base_index] : apm->base_index;
 	  if ((unsigned) index >= orig_nargs)
 	    /* Can happen if the original call has argument mismatch,
 	       ignore.  */
 	    continue;
 	  if (mod_info)
 	    {
-	      index = mod_info->index_map[apm->base_index];
+	      index = mod_info->index_map[index];
 	      gcc_assert (index >= 0);
 	    }
 
-	  tree arg = callback_call_arg_summary (stmt, index, ci);
+	  tree arg = gimple_call_arg (stmt, index);
 
 	  vargs.quick_push (arg);
 	  kept[index] = true;
@@ -779,12 +779,14 @@ ipa_param_adjustments::modify_call (cgraph_edge *cs,
 	 materialization.  */
       gcc_assert (apm->op == IPA_PARAM_OP_SPLIT);
 
+      int index = ci ? ci->arg_mapping[apm->base_index] : apm->base_index;
+
       /* We have to handle pass-through changes differently using the map
 	 clone materialziation might have left behind.  */
       tree repl = NULL_TREE;
       unsigned ptm_len = mod_info ? mod_info->pass_through_map.length () : 0;
       for (unsigned j = 0; j < ptm_len; j++)
-	if (mod_info->pass_through_map[j].base_index == apm->base_index
+	if (mod_info->pass_through_map[j].base_index == (unsigned) index
 	    && mod_info->pass_through_map[j].unit_offset == apm->unit_offset)
 	  {
 	    int repl_idx = mod_info->pass_through_map[j].new_index;
@@ -804,16 +806,15 @@ ipa_param_adjustments::modify_call (cgraph_edge *cs,
 	  continue;
 	}
 
-      int index = apm->base_index;
       if ((unsigned) index >= orig_nargs)
 	/* Can happen if the original call has argument mismatch, ignore.  */
 	continue;
       if (mod_info)
 	{
-	  index = mod_info->index_map[apm->base_index];
+	  index = mod_info->index_map[index];
 	  gcc_assert (index >= 0);
 	}
-      tree base = callback_call_arg_summary (stmt, index, ci);
+      tree base = gimple_call_arg (stmt, index);
 
       /* We create a new parameter out of the value of the old one, we can
 	 do the following kind of transformations:
@@ -927,7 +928,7 @@ ipa_param_adjustments::modify_call (cgraph_edge *cs,
       vargs.quick_push (expr);
     }
 
-  if (m_always_copy_start >= 0)
+  if (m_always_copy_start >= 0 && !ci)
     {
       int always_copy_start = m_always_copy_start;
       if (mod_info)
@@ -935,8 +936,6 @@ ipa_param_adjustments::modify_call (cgraph_edge *cs,
 	  always_copy_start += mod_info->always_copy_delta;
 	  gcc_assert (always_copy_start >= 0);
 	}
-
-      gcc_assert (!ci || always_copy_start >= (int) old_nargs);
       for (unsigned i = always_copy_start; i < old_nargs; i++)
 	vargs.safe_push (gimple_call_arg (stmt, i));
     }
@@ -2246,18 +2245,6 @@ ipa_param_body_adjustments::modify_call_stmt (gcall **stmt_p,
   bool recreate = false;
   gcc_assert (m_sorted_replacements_p);
 
-  callback_info *ci = NULL;
-  if (callback_ifn_assume_call_p (orig_stmt))
-    {
-      cgraph_edge *cbei = cgraph_node::get (m_fndecl)->get_edge (orig_stmt);
-      if (cbei)
-	{
-	  gcc_checking_assert (cbei->callback);
-	  ci = callback_info_sum->get (cbei);
-	  gcc_assert (ci);
-	}
-    }
-
   for (unsigned i = 0; i < gimple_call_num_args (stmt); i++)
     {
       tree t = gimple_call_arg (stmt, i);
@@ -2383,16 +2370,7 @@ ipa_param_body_adjustments::modify_call_stmt (gcall **stmt_p,
 	      if (m_replacements[j].unit_offset < agg_arg_offset)
 		continue;
 	      pass_through_split_map pt_map;
-	      /* The base index wouldn't match for callback calls, as the
-		 analysis is done on their remapped indices.  */
-	      if (ci)
-		{
-		  int remapped_idx = ci->inverted_mapping[i];
-		  gcc_checking_assert (remapped_idx != -1);
-		  pt_map.base_index = remapped_idx;
-		}
-	      else
-		pt_map.base_index = i;
+	      pt_map.base_index = i;
 	      pt_map.unit_offset
 		= m_replacements[j].unit_offset - agg_arg_offset;
 	      pt_map.new_index = new_arg_idx;
