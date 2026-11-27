@@ -331,16 +331,23 @@ vect_analyze_data_ref_dependence (struct data_dependence_relation *ddr,
       && !STMT_VINFO_STRIDED_P (stmtinfo_a))
     return opt_result::success ();
 
-  /* Even if we have an anti-dependence then, as the vectorized loop covers at
-     least two scalar iterations, there is always also a true dependence.
-     As the vectorizer does not re-order loads and stores we can ignore
-     the anti-dependence if TBAA can disambiguate both DRs similar to the
-     case with known negative distance anti-dependences (positive
-     distance anti-dependences would violate TBAA constraints).  */
-  if (((DR_IS_READ (dra) && DR_IS_WRITE (drb))
-       || (DR_IS_WRITE (dra) && DR_IS_READ (drb)))
+  /* A store can change the effective type of memory, so a cross-iteration
+     write-after-read between non-conflicting alias sets is valid while a
+     read-after-write would violate TBAA.  When the read precedes the write
+     (DRA precedes DRB unless DDR_REVERSED_P) and the vectorizer preserves
+     that order the anti-dependence is honored and we can ignore the DDR.
+     A write preceding the read cannot be ignored (PR128626).  This does
+     not apply when accesses are nested in an inner loop during outer-loop
+     vectorization because inner loop iterations can execute writes
+     before reads across vector lanes.  */
+  if (DR_IS_READ (dra)
+      && DR_IS_WRITE (drb)
+      && !DDR_REVERSED_P (ddr)
+      && !nested_in_vect_loop_p (loop, stmtinfo_a)
+      && !nested_in_vect_loop_p (loop, stmtinfo_b)
       && !alias_sets_conflict_p (get_alias_set (DR_REF (dra)),
-				 get_alias_set (DR_REF (drb))))
+				 get_alias_set (DR_REF (drb)))
+      && vect_preserves_scalar_order_p (dr_info_a, dr_info_b))
     return opt_result::success ();
 
   if (STMT_VINFO_GATHER_SCATTER_P (stmtinfo_a)
