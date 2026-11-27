@@ -2069,8 +2069,8 @@ static opt_result
 vect_build_assumptions (class loop *loop, vec_info_shared *shared,
 			vect_loop_form_info *info)
 {
-  tree niter = info->number_of_iterations;
-  bool niter_known = niter && !chrec_contains_undetermined (niter);
+  tree niterm1 = info->number_of_iterationsm1;
+  bool niter_known = niterm1 && !chrec_contains_undetermined (niterm1);
 
   tree nowrap_assum = NULL_TREE;
   tree bound_min = NULL_TREE;
@@ -2091,14 +2091,14 @@ vect_build_assumptions (class loop *loop, vec_info_shared *shared,
 
   gcc_assert (!bound_min || niter_known);
 
-  /* Build "NITER < BOUND_MIN".  */
+  /* Build "NITER - 1 <= BOUND_MIN".  */
   if (bound_min)
     {
-      unsigned prec = MAX (TYPE_PRECISION (TREE_TYPE (niter)),
+      unsigned prec = MAX (TYPE_PRECISION (TREE_TYPE (niterm1)),
 			   TYPE_PRECISION (TREE_TYPE (bound_min)));
       tree t = build_nonstandard_integer_type (prec, 1);
       nowrap_assum = fold_build2 (LE_EXPR, boolean_type_node,
-				  fold_convert (t, niter),
+				  fold_convert (t, niterm1),
 				  fold_convert (t, bound_min));
 
       /* Try to simplify the assumption with ranger.  */
