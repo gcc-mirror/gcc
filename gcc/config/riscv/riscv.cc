@@ -4112,7 +4112,6 @@ riscv_legitimize_poly_move (machine_mode mode, rtx dest, rtx tmp, rtx src)
   HOST_WIDE_INT offset = value.coeffs[0];
   HOST_WIDE_INT factor = value.coeffs[1];
   int vlenb = BYTES_PER_RISCV_VECTOR.coeffs[1];
-  int div_factor = 0;
   /* Calculate (const_poly_int:MODE [m, n]) using scalar instructions.
      For any (const_poly_int:MODE [m, n]), the calculation formula is as
      follows.
@@ -4140,28 +4139,19 @@ riscv_legitimize_poly_move (machine_mode mode, rtx dest, rtx tmp, rtx src)
       riscv_emit_move (dest, GEN_INT (value.to_constant ()));
       return;
     }
-  else
-    {
-      int max_power = exact_log2 (MAX_POLY_VARIANT);
-      for (int i = 0; i <= max_power; i++)
-	{
-	  int possible_div_factor = 1 << i;
-	  if (factor % (vlenb / possible_div_factor) == 0)
-	    {
-	      div_factor = possible_div_factor;
-	      break;
-	    }
-	}
-      gcc_assert (div_factor != 0);
-    }
 
-  if (div_factor != 1)
-    riscv_expand_op (LSHIFTRT, mode, tmp, tmp,
-		     gen_int_mode (exact_log2 (div_factor), QImode));
+  /* Determine how far we need to shift VLENB until FACTOR is an
+     integer multiple of it.  As VLENB is a power of two, this works.  */
+  int shift = ctz_hwi (vlenb) - ctz_hwi (factor);
+  if (shift <= 0)
+    shift = 0;
+
+  if (shift)
+    riscv_expand_op (LSHIFTRT, mode, tmp, tmp, gen_int_mode (shift, QImode));
 
   bool opt_seq
     = riscv_expand_mult_with_const_int (mode, dest, tmp,
-					factor / (vlenb / div_factor));
+					factor / (vlenb >> shift));
 
   /* Potentially try to optimize the sequence we've generated so far.
      Essentially when OPT_SEQ is true, we should have a simple reg->reg
