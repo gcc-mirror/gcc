@@ -12340,16 +12340,24 @@ simplify_comparison (enum rtx_code code, rtx *pop0, rtx *pop1)
 	  HOST_WIDE_INT c0 = INTVAL (XEXP (op0, 1));
 	  HOST_WIDE_INT c1 = INTVAL (XEXP (op1, 1));
 	  bool changed = false;
+	  scalar_int_mode sub_mode;
 
+	  /* The masks must clear all bits above SUB_MODE (since the upper
+	     bits of a paradoxical SUBREG may be nonzero or undefined), and
+	     keep all possibly nonzero bits within SUB_MODE.  Requiring C0
+	     and C1 to be nonnegative ensures upper bits are also cleared
+	     when the outer mode is wider than HOST_WIDE_INT.  */
 	  if (paradoxical_subreg_p (inner_op0)
 	      && GET_CODE (inner_op1) == SUBREG
-	      && HWI_COMPUTABLE_MODE_P (GET_MODE (SUBREG_REG (inner_op0)))
-	      && (GET_MODE (SUBREG_REG (inner_op0))
-		  == GET_MODE (SUBREG_REG (inner_op1)))
-	      && ((~c0) & nonzero_bits (SUBREG_REG (inner_op0),
-					GET_MODE (SUBREG_REG (inner_op0)))) == 0
-	      && ((~c1) & nonzero_bits (SUBREG_REG (inner_op1),
-					GET_MODE (SUBREG_REG (inner_op1)))) == 0)
+	      && is_a <scalar_int_mode> (GET_MODE (SUBREG_REG (inner_op0)),
+					 &sub_mode)
+	      && HWI_COMPUTABLE_MODE_P (sub_mode)
+	      && GET_MODE (SUBREG_REG (inner_op1)) == sub_mode
+	      && c0 >= 0 && c1 >= 0
+	      && (unsigned HOST_WIDE_INT) c0 <= GET_MODE_MASK (sub_mode)
+	      && (unsigned HOST_WIDE_INT) c1 <= GET_MODE_MASK (sub_mode)
+	      && ((~c0) & nonzero_bits (SUBREG_REG (inner_op0), sub_mode)) == 0
+	      && ((~c1) & nonzero_bits (SUBREG_REG (inner_op1), sub_mode)) == 0)
 	    {
 	      op0 = SUBREG_REG (inner_op0);
 	      op1 = SUBREG_REG (inner_op1);
