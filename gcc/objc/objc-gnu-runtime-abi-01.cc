@@ -1757,28 +1757,28 @@ handle_class_ref (tree chain)
 {
   const char *name = IDENTIFIER_POINTER (TREE_VALUE (chain));
   char *string = (char *) alloca (strlen (name) + 30);
-  tree decl;
-  tree exp;
 
   sprintf (string, "__objc_class_name_%s", name);
 
   /* Make a forward declaration for this name, so we can use its address.  */
-  decl = objc_build_decl (input_location, VAR_DECL,
-			  get_identifier (string), integer_type_node);
-  DECL_EXTERNAL (decl) = 1;
-  TREE_PUBLIC (decl) = 1;
-  DECL_CONTEXT (decl) = NULL_TREE;
-  finish_decl (decl, input_location, NULL_TREE, NULL_TREE, NULL_TREE);
+  tree class_name_decl
+    = objc_build_decl (input_location, VAR_DECL,
+		       get_identifier (string), integer_type_node);
+  DECL_EXTERNAL (class_name_decl) = 1;
+  TREE_PUBLIC (class_name_decl) = 1;
+  DECL_CONTEXT (class_name_decl) = NULL_TREE;
+  finish_decl (class_name_decl, input_location, NULL_TREE, NULL_TREE,
+	       NULL_TREE);
+  tree exp = build1 (ADDR_EXPR, ptr_type_node, class_name_decl);
 
   /* Make a decl for the address.  */
   sprintf (string, "__objc_class_ref_%s", name);
-  decl = start_meta_decl (ptr_type_node, name);
-  TREE_USED (decl) = 1;
-  DECL_READ_P (decl) = 1;
+  tree class_ref_decl = start_meta_decl (ptr_type_node, string);
+  TREE_USED (class_ref_decl) = 1;
+  DECL_READ_P (class_ref_decl) = 1;
   /* We must force the reference.  */
-  DECL_PRESERVE_P (decl) = 1;
-  exp = build1 (ADDR_EXPR, ptr_type_node, decl);
-  finish_meta_decl (decl, exp);
+  DECL_PRESERVE_P (class_ref_decl) = 1;
+  finish_meta_decl (class_ref_decl, exp);
 }
 
 static tree
