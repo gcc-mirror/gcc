@@ -67,6 +67,7 @@ static const advsimd_vec_cost thunderx3t110_advsimd_vector_cost =
   0, /* reduc_dotprod_cost  */
   5, /* store_elt_extra_cost  */
   5, /* vec_to_scalar_cost  */
+  5, /* vec_deconstruct_lane_cost  */
   5, /* scalar_to_vec_cost  */
   4, /* align_load_cost  */
   4, /* unalign_load_cost  */

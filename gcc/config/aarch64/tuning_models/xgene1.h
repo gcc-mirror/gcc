@@ -68,6 +68,7 @@ static const advsimd_vec_cost xgene1_advsimd_vector_cost =
   0, /* reduc_dotprod_cost  */
   4, /* store_elt_extra_cost  */
   4, /* vec_to_scalar_cost  */
+  4, /* vec_deconstruct_lane_cost  */
   4, /* scalar_to_vec_cost  */
   10, /* align_load_cost  */
   10, /* unalign_load_cost  */

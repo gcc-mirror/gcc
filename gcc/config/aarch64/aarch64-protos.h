@@ -236,8 +236,18 @@ struct simd_vec_cost
      normal cost of a scalar store.  */
   int store_elt_extra_cost;
 
-  /* Cost of a vector-to-scalar operation.  */
+  /* Cost of a single vector-to-scalar operation whose result is needed
+     at once, for example the final lane extraction of a reduction.  This
+     reflects the latency of the transfer.  */
   int vec_to_scalar_cost;
+
+  /* Cost of extracting one lane of a vector to a scalar register as part
+     of deconstructing the whole vector, for example to compute the
+     addresses of an emulated gather.  The extractions of the lanes are
+     independent of each other, so unlike vec_to_scalar_cost this is not
+     the latency of a transfer that the following code waits for.  It is
+     used only for vec_deconstruct.  */
+  int vec_deconstruct_lane_cost;
 
   /* Cost of a scalar-to-vector operation.  */
   int scalar_to_vec_cost;

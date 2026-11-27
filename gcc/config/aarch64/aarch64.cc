@@ -18530,9 +18530,12 @@ aarch64_builtin_vectorization_cost (enum vect_cost_for_stmt type_of_cost,
 		  : simd_costs->int_stmt_cost;
 
       case vec_construct:
-      case vec_deconstruct:
 	elements = estimated_poly_value (TYPE_VECTOR_SUBPARTS (vectype));
 	return elements / 2 + 1;
+
+      case vec_deconstruct:
+	elements = estimated_poly_value (TYPE_VECTOR_SUBPARTS (vectype));
+	return elements * simd_costs->vec_deconstruct_lane_cost;
 
       default:
 	gcc_unreachable ();
@@ -19733,18 +19736,23 @@ aarch64_vector_costs::add_stmt_cost (int count, vect_cost_for_stmt kind,
 	vectype = TREE_TYPE (lhs);
     }
 
-  /* A vec_deconstruct extracts every lane of a vector.  Cost it as one
+  fractional_cost stmt_cost
+    = aarch64_builtin_vectorization_cost (kind, vectype, misalign);
+
+  /* A vec_deconstruct extracts every lane of a vector.  Treat it as one
      vec_to_scalar per lane, so that the code below that handles
-     vec_to_scalar also applies to it.  */
+     vec_to_scalar also applies to it.  The cost of a vec_to_scalar reflects
+     the latency of one transfer.  The lane extractions of a vec_deconstruct
+     are independent of each other, so cost each lane at
+     vec_deconstruct_lane_cost instead.  The rate at which the core can issue
+     the extractions is modelled by the operation counts.  */
   if (kind == vec_deconstruct)
     {
       gcc_checking_assert (vectype);
       count *= vect_nunits_for_cost (vectype);
       kind = vec_to_scalar;
+      stmt_cost = aarch64_simd_vec_costs (vectype)->vec_deconstruct_lane_cost;
     }
-
-  fractional_cost stmt_cost
-    = aarch64_builtin_vectorization_cost (kind, vectype, misalign);
 
   bool in_inner_loop_p = (where == vect_body
 			  && stmt_info

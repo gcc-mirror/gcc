@@ -37,6 +37,7 @@
 /* { dg-final { scan-file "temp.json" "\"fp_stmt_cost\": 1" } } */
 /* { dg-final { scan-file "temp.json" "\"permute_cost\": 2" } } */
 /* { dg-final { scan-file "temp.json" "\"vec_to_scalar_cost\": 2" } } */
+/* { dg-final { scan-file "temp.json" "\"vec_deconstruct_lane_cost\": 2" } } */
 
 /* Check vec_costs sve nested fields */
 /* { dg-final { scan-file "temp.json" "\"clast_cost\": 2" } } */

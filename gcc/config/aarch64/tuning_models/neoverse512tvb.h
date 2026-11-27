@@ -53,6 +53,7 @@ static const sve_vec_cost neoverse512tvb_sve_vector_cost =
     2, /* store_elt_extra_cost  */
     /* This value is just inherited from the Cortex-A57 table.  */
     8, /* vec_to_scalar_cost  */
+    4, /* vec_deconstruct_lane_cost  */
     /* This depends very much on what the scalar value is and
        where it comes from.  E.g. some constants take two dependent
        instructions or a load, while others might be moved from a GPR.

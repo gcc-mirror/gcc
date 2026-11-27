@@ -52,6 +52,7 @@ static advsimd_vec_cost olympus_advsimd_vector_cost =
   0, /* reduc_dotprod_cost  */
   2, /* store_elt_extra_cost  */
   8, /* vec_to_scalar_cost  */
+  1, /* vec_deconstruct_lane_cost  */
   4, /* scalar_to_vec_cost  */
   6, /* align_load_cost  */
   6, /* unalign_load_cost  */
@@ -78,6 +79,7 @@ static sve_vec_cost olympus_sve_vector_cost =
     0, /* reduc_dotprod_cost  */
     2, /* store_elt_extra_cost  */
     8, /* vec_to_scalar_cost  */
+    1, /* vec_deconstruct_lane_cost  */
     4, /* scalar_to_vec_cost  */
     6, /* align_load_cost  */
     6, /* unalign_load_cost  */
