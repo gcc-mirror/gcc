@@ -3135,7 +3135,8 @@ dr_may_alias_p (const struct data_reference *a, const struct data_reference *b,
 	  || TREE_CODE (TREE_OPERAND (addr_a, 0)) == SSA_NAME))
     {
       /* For true dependences we can apply TBAA.  */
-      if (flag_strict_aliasing
+      if (!loop_nest
+	  && flag_strict_aliasing
 	  && DR_IS_WRITE (a) && DR_IS_READ (b)
 	  && !alias_sets_conflict_p (get_alias_set (DR_REF (a)),
 				     get_alias_set (DR_REF (b))))
@@ -3152,7 +3153,8 @@ dr_may_alias_p (const struct data_reference *a, const struct data_reference *b,
 	       || TREE_CODE (TREE_OPERAND (addr_b, 0)) == SSA_NAME))
     {
       /* For true dependences we can apply TBAA.  */
-      if (flag_strict_aliasing
+      if (!loop_nest
+	  && flag_strict_aliasing
 	  && DR_IS_WRITE (a) && DR_IS_READ (b)
 	  && !alias_sets_conflict_p (get_alias_set (DR_REF (a)),
 				     get_alias_set (DR_REF (b))))
@@ -3171,12 +3173,6 @@ dr_may_alias_p (const struct data_reference *a, const struct data_reference *b,
 	   && ((handled_component_p (addr_a) && contains_ssa_ref_p (addr_a))
 	       || (handled_component_p (addr_b) && contains_ssa_ref_p (addr_b))))
     {
-      /* For true dependences we can apply TBAA.  */
-      if (flag_strict_aliasing
-	  && DR_IS_WRITE (a) && DR_IS_READ (b)
-	  && !alias_sets_conflict_p (get_alias_set (DR_REF (a)),
-				     get_alias_set (DR_REF (b))))
-	return false;
       if (TREE_CODE (addr_a) == MEM_REF)
 	return ptr_derefs_may_alias_p (TREE_OPERAND (addr_a, 0),
 				       build_fold_addr_expr (addr_b));
@@ -3190,11 +3186,9 @@ dr_may_alias_p (const struct data_reference *a, const struct data_reference *b,
 
   /* Otherwise DR_BASE_OBJECT is an access that covers the whole object
      that is being subsetted in the loop nest.  */
-  if (DR_IS_WRITE (a) && DR_IS_WRITE (b))
-    return refs_output_dependent_p (addr_a, addr_b);
-  else if (DR_IS_READ (a) && DR_IS_WRITE (b))
-    return refs_anti_dependent_p (addr_a, addr_b);
-  return refs_may_alias_p (addr_a, addr_b);
+  return refs_may_alias_p (addr_a, addr_b,
+			   /* For true dependences we can apply TBAA.  */
+			   !loop_nest && DR_IS_WRITE (a) && DR_IS_READ (b));
 }
 
 /* REF_A and REF_B both satisfy access_fn_component_p.  Return true
