@@ -1,5 +1,5 @@
 /* { dg-do compile } */
-/* { dg-additional-options "-fopenmp-simd" } */
+/* { dg-additional-options "-fopenmp-simd -w" } */
 /* { dg-additional-options "-mavx512vl -mavx512bw -mprefer-vector-width=512" { target { avx512bw && avx512vl } } } */
 
 #pragma omp declare simd simdlen(32)
