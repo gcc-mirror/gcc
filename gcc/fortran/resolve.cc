@@ -8928,6 +8928,26 @@ check_default_none_expr (gfc_expr **e, int *, void *data)
   return 0;
 }
 
+/* True if SYM is the result variable of the function, or of an ENTRY of
+   the function, whose scope NS is or is contained in.  */
+
+static bool
+enclosing_function_result_p (gfc_symbol *sym, gfc_namespace *ns)
+{
+  if (sym->attr.flavor != FL_PROCEDURE || !sym->attr.function
+      || sym->result != sym)
+    return false;
+  for (; ns; ns = ns->parent)
+    {
+      if (ns->proc_name == sym)
+	return true;
+      for (gfc_entry_list *el = ns->entries; el; el = el->next)
+	if (el->sym == sym)
+	  return true;
+    }
+  return false;
+}
+
 static void
 resolve_locality_spec (gfc_code *code, gfc_namespace *ns)
 {
@@ -8963,7 +8983,8 @@ resolve_locality_spec (gfc_code *code, gfc_namespace *ns)
 	    continue;
 
 	  if (expr->expr_type != EXPR_VARIABLE
-	      || expr->symtree->n.sym->attr.flavor != FL_VARIABLE
+	      || (expr->symtree->n.sym->attr.flavor != FL_VARIABLE
+		  && !enclosing_function_result_p (expr->symtree->n.sym, ns))
 	      || (expr->ref
 		  && (expr->ref->type != REF_ARRAY
 		      || expr->ref->u.ar.type != AR_FULL
