@@ -24,86 +24,57 @@ namespace std::__onedpl
 {
 namespace __internal
 {
+#ifdef __glibcxx_concepts // C++ >= 20
 
-// If std::iterator_traits<_IteratorType>::iterator_category is well-formed - compare it with _IteratorTag
-template <typename _IteratorTag, typename _IteratorType, typename = void>
-struct __is_iterator_of_category_dispatch : std::false_type
-{
-};
+template <typename _Tag, typename _Iter>
+inline constexpr bool __is_iterator_of_v = false;
 
-template <typename _IteratorTag, typename _IteratorType>
-struct __is_iterator_of_category_dispatch<_IteratorTag, _IteratorType,
-                                          std::void_t<typename std::iterator_traits<_IteratorType>::iterator_category>>
-    : std::is_base_of<_IteratorTag, typename std::iterator_traits<_IteratorType>::iterator_category>
-{
-};
+// Use ITER_TRAITS(Iter)::iterator_concept if that is valid.
+template <typename _Tag, typename _Iter>
+requires requires { typename ::std::__detail::__iter_traits<_Iter>::iterator_concept; }
+inline constexpr bool __is_iterator_of_v<_Tag, _Iter>
+    = ::std::is_base_of_v<_Tag, typename ::std::__detail::__iter_traits<_Iter>::iterator_concept>;
 
-// If _IteratorType::iterator_concept is well-formed - compare it with _IteratorTag
-template <typename _IteratorTag, typename _IteratorType, typename = void>
-struct __is_iterator_of_concept_dispatch : __is_iterator_of_category_dispatch<_IteratorTag, _IteratorType>
-{
-};
+// Otherwise use iterator_traits<Iter>::iterator_category if that is valid.
+template <typename _Tag, typename _Iter>
+requires (!requires { typename ::std::__detail::__iter_traits<_Iter>::iterator_concept; })
+        && requires { typename ::std::iterator_traits<_Iter>::iterator_category; }
+inline constexpr bool __is_iterator_of_v<_Tag, _Iter>
+    = ::std::is_base_of_v<_Tag, typename ::std::iterator_traits<_Iter>::iterator_category>;
 
-template <typename _IteratorTag, typename _IteratorType>
-struct __is_iterator_of_concept_dispatch<_IteratorTag, _IteratorType,
-                                         std::void_t<typename _IteratorType::iterator_concept>>
-    : std::is_base_of<_IteratorTag, typename _IteratorType::iterator_concept>
-{
-};
+#else // __glibcxx_concepts
 
-// Since C++20 allows user specializations for std::iterator_traits to define
-// iterator_concept alias into the actual iterator category, we need to check it first
-// Primary template std::iterator_traits::iterator_concept does not provide iterator_concept alias
-template <typename _IteratorTag, typename _IteratorType, typename = void>
-struct __is_iterator_of_traits_concept_dispatch : __is_iterator_of_concept_dispatch<_IteratorTag, _IteratorType>
-{
-};
+template <typename _Tag, typename _Iter, typename = void>
+inline constexpr bool __is_iterator_of_v = false;
 
-template <typename _IteratorTag, typename _IteratorType>
-struct __is_iterator_of_traits_concept_dispatch<
-    _IteratorTag, _IteratorType, std::void_t<typename std::iterator_traits<_IteratorType>::iterator_concept>>
-    : std::is_base_of<_IteratorTag, typename std::iterator_traits<_IteratorType>::iterator_concept>
-{
-};
+// For C++17 we only need a SFINAE-friendly check for iterator_category.
+template <typename _Tag, typename _Iter>
+inline constexpr bool
+    __is_iterator_of_v<_Tag, _Iter,
+                       ::std::void_t<typename ::std::iterator_traits<_Iter>::iterator_category>>
+        = ::std::is_base_of_v<_Tag, typename ::std::iterator_traits<_Iter>::iterator_category>;
 
-// Until C++23, std::move_iterator::iterator_concept is std::input_iterator_tag and
-// std::random_access_iterator<std::move_iterator<...>> returns false even if the
-// base iterator is random access. Making the dispatch based on the base iterator type
-// considers std::move_iterator<random-access> a random access iterator
-template <typename _IteratorTag, typename _IteratorType>
-struct __is_iterator_of_move_dispatch : __is_iterator_of_traits_concept_dispatch<_IteratorTag, _IteratorType>
-{
-};
+#endif // __glibcxx_concepts
 
-template <typename _IteratorTag, typename _BaseIteratorType>
-struct __is_iterator_of_move_dispatch<_IteratorTag, std::move_iterator<_BaseIteratorType>>
-    : __is_iterator_of_traits_concept_dispatch<_IteratorTag, _BaseIteratorType>
-{
-};
-
-template <typename _IteratorTag, typename... _IteratorTypes>
-struct __is_iterator_of
-    : std::conjunction<__is_iterator_of_move_dispatch<_IteratorTag, std::decay_t<_IteratorTypes>>...>
-{
-};
-
-// Make is_random_access_iterator and is_forward_iterator not to fail with a 'hard' error when it's used in
-// SFINAE with a non-iterator type by providing a default value.
 template <typename... _IteratorTypes>
-struct __is_random_access_iterator : __is_iterator_of<std::random_access_iterator_tag, _IteratorTypes...>
+inline constexpr bool __is_random_access_iterator_v
+    = (__is_iterator_of_v<::std::random_access_iterator_tag, _IteratorTypes> && ...);
+
+template <typename... _IteratorTypes>
+inline constexpr bool __is_forward_iterator_v
+    = (__is_iterator_of_v<::std::forward_iterator_tag, _IteratorTypes> && ...);
+
+template <typename... _IteratorTypes>
+struct __is_random_access_iterator
+: ::std::bool_constant<__is_random_access_iterator_v<_IteratorTypes...>>
 {
 };
 
 template <typename... _IteratorTypes>
-struct __is_forward_iterator : __is_iterator_of<std::forward_iterator_tag, _IteratorTypes...>
+struct __is_forward_iterator
+: ::std::bool_constant<__is_forward_iterator_v<_IteratorTypes...>>
 {
 };
-
-template <typename... _IteratorTypes>
-inline constexpr bool __is_random_access_iterator_v = __is_random_access_iterator<_IteratorTypes...>::value;
-
-template <typename... _IteratorTypes>
-inline constexpr bool __is_forward_iterator_v = __is_forward_iterator<_IteratorTypes...>::value;
 
 } // namespace __internal
 } // namespace std::__onedpl
