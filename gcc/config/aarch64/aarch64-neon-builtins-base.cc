@@ -3087,6 +3087,10 @@ NEON_FUNCTION (vfmsh_lane, vfmsh_laneq,
 
 // Saturating arithmetic
 NEON_FUNCTION (vqaddb, vqaddh, vqadds, vqaddd, vqadd, vqaddq, gimple_ifn, (IFN_SAT_ADD))
+NEON_FUNCTION (vuqaddb, vuqaddh, vuqadds, vuqaddd, vuqadd, vuqaddq,
+		gimple_unspec_based_function, (code_for_aarch64_qadd, UNSPEC_SUQADD, UNSPEC_USQADD))
+NEON_FUNCTION (vsqaddb, vsqaddh, vsqadds, vsqaddd, vsqadd, vsqaddq,
+		gimple_unspec_based_function, (code_for_aarch64_qadd, UNSPEC_SUQADD, UNSPEC_USQADD))
 NEON_FUNCTION (vqsubb, vqsubh, vqsubs, vqsubd, vqsub, vqsubq, gimple_ifn, (IFN_SAT_SUB))
 NEON_FUNCTION (vqabs, vqabsq, vqabsb, vqabsh, vqabss, vqabsd, gimple_saturating_abs,)
 NEON_FUNCTION (vqneg, vqnegq, vqnegb, vqnegh, vqnegs, vqnegd, gimple_saturating_neg,)

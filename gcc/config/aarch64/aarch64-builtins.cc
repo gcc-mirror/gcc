@@ -243,10 +243,6 @@ aarch64_types_binopu_qualifiers[SIMD_MAX_BUILTIN_ARGS]
   = { qualifier_unsigned, qualifier_unsigned, qualifier_unsigned };
 #define TYPES_BINOPU (aarch64_types_binopu_qualifiers)
 static enum aarch64_type_qualifiers
-aarch64_types_binop_uus_qualifiers[SIMD_MAX_BUILTIN_ARGS]
-  = { qualifier_unsigned, qualifier_unsigned, qualifier_none };
-#define TYPES_BINOP_UUS (aarch64_types_binop_uus_qualifiers)
-static enum aarch64_type_qualifiers
 aarch64_types_binop_ssu_qualifiers[SIMD_MAX_BUILTIN_ARGS]
   = { qualifier_none, qualifier_none, qualifier_unsigned };
 #define TYPES_BINOP_SSU (aarch64_types_binop_ssu_qualifiers)
@@ -4439,18 +4435,6 @@ aarch64_general_gimple_fold_builtin (unsigned int fcode, gcall *stmt,
       BUILTIN_VHSDF_DF (UNOP, sqrt, 2, FP)
 	new_stmt = gimple_build_call_internal (IFN_SQRT,
 					       1, args[0]);
-	gimple_call_set_lhs (new_stmt, gimple_call_lhs (stmt));
-	break;
-
-      /* lower saturating add/sub neon builtins to gimple.  */
-      BUILTIN_VSDQ_I (BINOP, ssadd, 3, DEFAULT)
-      BUILTIN_VSDQ_I (BINOPU, usadd, 3, DEFAULT)
-	new_stmt = gimple_build_call_internal (IFN_SAT_ADD, 2, args[0], args[1]);
-	gimple_call_set_lhs (new_stmt, gimple_call_lhs (stmt));
-	break;
-      BUILTIN_VSDQ_I (BINOP, sssub, 3, DEFAULT)
-      BUILTIN_VSDQ_I (BINOPU, ussub, 3, DEFAULT)
-	new_stmt = gimple_build_call_internal (IFN_SAT_SUB, 2, args[0], args[1]);
 	gimple_call_set_lhs (new_stmt, gimple_call_lhs (stmt));
 	break;
 

@@ -1347,6 +1347,10 @@ function_expander::result_mode () const
 #define TYPES_h_signed(S, D, T) \
   S (s16)
 
+/* _u16.  */
+#define TYPES_h_unsigned(S, D, T) \
+  S (u16)
+
 /* _s16
    _u16.  */
 #define TYPES_h_integer(S, D, T) \
@@ -2263,6 +2267,7 @@ DEF_SVE_TYPES_ARRAY (all_unsigned);
 DEF_SVE_TYPES_ARRAY (all_integer);
 DEF_SVE_TYPES_ARRAY (b_signed);
 DEF_SVE_TYPES_ARRAY (h_signed);
+DEF_SVE_TYPES_ARRAY (h_unsigned);
 DEF_SVE_TYPES_ARRAY (all_arith);
 DEF_SVE_TYPES_ARRAY (all_arith_no_fp16);
 DEF_SVE_TYPES_ARRAY (all_data);
