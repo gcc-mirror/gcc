@@ -224,14 +224,37 @@ remove_unreachable::handle_early (gimple *s, edge e)
 	return;
     }
 
-  // Set the global value for each.
+  // Exporting a global range due to a __builtin_unreachable may cause the
+  // next range query in the export list to terminate in GORI earlier than
+  // desired.  The entire point is to bypass the need for the unreachable by
+  // setting globals, but we need to make sure all the ranges are correct first.
+  // Save the ranges as they are caluculated and export them at once.
+
+  struct range_pair
+  {
+    tree name;
+    vrange_storage *range;
+  };
+  vrange_allocator allocator;
+  auto_vec<range_pair, 8> ranges;
+
+  value_range r;
   FOR_EACH_GORI_EXPORT_NAME (m_ranger.gori_ssa (), e->src, name)
     {
-      value_range r (TREE_TYPE (name));
+      r.set_range_class (TREE_TYPE (name));
       m_ranger.range_on_entry (r, e->dest, name);
+      vrange_storage *p = allocator.clone (r);
+      ranges.safe_push ( {name, p} );
+    }
+
+  for (unsigned i = 0; i < ranges.length (); ++i)
+    {
+      tree name = ranges[i].name;
+      tree type = TREE_TYPE (name);
+      r.set_range_class (type);
+      ranges[i].range->get_vrange (r, type);
       // Nothing at this late stage we can do if the write fails.
-      if (!set_range_info (name, r))
-	continue;
+      set_range_info (name, r);
     }
 
   tree ssa = lhs_p ? gimple_cond_lhs (s) : gimple_cond_rhs (s);

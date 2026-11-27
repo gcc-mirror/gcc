@@ -1289,7 +1289,22 @@ dom_opt_dom_walker::set_global_ranges_from_unreachable_edges (basic_block bb)
       && TREE_CODE (gimple_cond_rhs (stmt)) == SSA_NAME))
     return;
 
+  // Exporting a global range due to a __builtin_unreachable may cause the
+  // next range query in the export list to terminate in GORI earlier than
+  // desired.  The entire point is to bypass the need for the unreachable by
+  // setting globals, but we need to make sure all the ranges are correct first.
+  // Save the ranges as they are caluculated and export them at once.
+
+  struct range_pair
+  {
+    tree name;
+    vrange_storage *range;
+  };
+  vrange_allocator allocator;
+  auto_vec<range_pair, 8> ranges;
+
   tree name;
+  value_range r;
   FOR_EACH_GORI_EXPORT_NAME (m_ranger->gori_ssa (), pred_e->src, name)
     if (all_uses_feed_or_dominated_by_stmt (name, stmt)
 	// The condition must post-dominate the definition point.
@@ -1297,16 +1312,26 @@ dom_opt_dom_walker::set_global_ranges_from_unreachable_edges (basic_block bb)
 	    || (gimple_bb (SSA_NAME_DEF_STMT (name))
 		== pred_e->src)))
       {
-	value_range r (TREE_TYPE (name));
-
+	r.set_range_class (TREE_TYPE (name));
 	if (m_ranger->range_on_edge (r, pred_e, name)
 	    && !r.varying_p ()
 	    && !r.undefined_p ())
 	  {
-	    set_range_info (name, r);
-	    maybe_set_nonzero_bits (pred_e, name);
+	    vrange_storage *p = allocator.clone (r);
+	    ranges.safe_push ( {name, p} );
 	  }
       }
+
+  for (unsigned i = 0; i < ranges.length (); ++i)
+    {
+      tree name = ranges[i].name;
+      tree type = TREE_TYPE (name);
+      r.set_range_class (type);
+      ranges[i].range->get_vrange (r, type);
+      // Nothing at this late stage we can do if the write fails.
+      set_range_info (name, r);
+      maybe_set_nonzero_bits (pred_e, name);
+    }
 }
 
 /* Record any equivalences created by the incoming edge to BB.  If BB
