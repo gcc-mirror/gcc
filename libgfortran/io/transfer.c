@@ -1591,6 +1591,52 @@ get_dt_format (char *p, gfc_charlen_type *length)
 }
 
 
+/* Characters transferred so far past the left tab limit, not counting a
+   record terminator already read.  A stream unit keeps no record length,
+   so use the format buffer, whose start is the left tab limit.  */
+
+static int
+record_bytes_used (st_parameter_dt *dtp)
+{
+  if (is_stream_io (dtp))
+    return (int) dtp->u.p.current_unit->fbuf->pos - dtp->u.p.sf_seen_eor;
+  return (int) (dtp->u.p.current_unit->recl
+		- dtp->u.p.current_unit->bytes_left);
+}
+
+
+/* Move the input position to character POS past the left tab limit
+   (F2023 13.8.1.2), which may lie past the end of the record.  */
+
+static void
+read_tab (st_parameter_dt *dtp, int pos)
+{
+  int used = record_bytes_used (dtp);
+
+  if (pos < used)
+    {
+      /* Moving back into the record also unreads its terminator.  */
+      int back = used - pos;
+
+      if (is_internal_unit (dtp))
+	sseek (dtp->u.p.current_unit->s, -back, SEEK_CUR);
+      else
+	{
+	  back += dtp->u.p.sf_seen_eor;
+	  fbuf_seek (dtp->u.p.current_unit, -back, SEEK_CUR);
+	}
+      dtp->u.p.sf_seen_eor = 0;
+      dtp->u.p.current_unit->bytes_left += used - pos;
+      dtp->u.p.current_unit->strm_pos -= back;
+    }
+  else if (pos > used)
+    read_x (dtp, pos - used);
+
+  used = record_bytes_used (dtp);
+  dtp->u.p.pending_spaces = pos > used ? pos - used : 0;
+}
+
+
 /* This function is in the main loop for a formatted data transfer
    statement.  It would be natural to implement this as a coroutine
    with the user program, but C makes that awkward.  We loop,
@@ -1655,11 +1701,7 @@ formatted_transfer_scalar_read (st_parameter_dt *dtp, bt type, void *p, int kind
 
       t = f->format;
 
-      bytes_used = (int)(dtp->u.p.current_unit->recl
-		   - dtp->u.p.current_unit->bytes_left);
-
-      if (is_stream_io(dtp))
-	bytes_used = 0;
+      bytes_used = record_bytes_used (dtp) + dtp->u.p.pending_spaces;
 
       switch (t)
 	{
@@ -1894,10 +1936,7 @@ formatted_transfer_scalar_read (st_parameter_dt *dtp, bt type, void *p, int kind
 	case FMT_X:
 	case FMT_TR:
 	  consume_data_flag = 0;
-	  dtp->u.p.skips += f->u.n;
-	  pos = bytes_used + dtp->u.p.skips - 1;
-	  dtp->u.p.pending_spaces = pos - dtp->u.p.max_pos + 1;
-	  read_x (dtp, f->u.n);
+	  read_tab (dtp, bytes_used + f->u.n);
 	  break;
 
 	case FMT_TL:
@@ -1905,18 +1944,7 @@ formatted_transfer_scalar_read (st_parameter_dt *dtp, bt type, void *p, int kind
 	  consume_data_flag = 0;
 
 	  if (f->format == FMT_TL)
-	    {
-	      /* Handle the special case when no bytes have been used yet.
-	         Cannot go below zero. */
-	      if (bytes_used == 0)
-		{
-		  dtp->u.p.pending_spaces -= f->u.n;
-		  dtp->u.p.skips -= f->u.n;
-		  dtp->u.p.skips = dtp->u.p.skips < 0 ? 0 : dtp->u.p.skips;
-		}
-
-	      pos = bytes_used - f->u.n;
-	    }
+	    pos = bytes_used - f->u.n;
 	  else /* FMT_T */
 	    pos = f->u.n - 1;
 
@@ -1925,35 +1953,7 @@ formatted_transfer_scalar_read (st_parameter_dt *dtp, bt type, void *p, int kind
 	     beyond the end of record because a subsequent tab could
 	     bring us back again.  */
 	  pos = pos < 0 ? 0 : pos;
-
-	  dtp->u.p.skips = dtp->u.p.skips + pos - bytes_used;
-	  dtp->u.p.pending_spaces = dtp->u.p.pending_spaces
-				    + pos - dtp->u.p.max_pos;
-	  dtp->u.p.pending_spaces = dtp->u.p.pending_spaces < 0
-				    ? 0 : dtp->u.p.pending_spaces;
-	  if (dtp->u.p.skips == 0)
-	    break;
-
-	  /* Adjust everything for end-of-record condition */
-	  if (dtp->u.p.sf_seen_eor && !is_internal_unit (dtp))
-	    {
-              dtp->u.p.current_unit->bytes_left -= dtp->u.p.sf_seen_eor;
-              dtp->u.p.skips -= dtp->u.p.sf_seen_eor;
-	      bytes_used = pos;
-	      if (dtp->u.p.pending_spaces == 0)
-		dtp->u.p.sf_seen_eor = 0;
-	    }
-	  if (dtp->u.p.skips < 0)
-	    {
-              if (is_internal_unit (dtp))
-                sseek (dtp->u.p.current_unit->s, dtp->u.p.skips, SEEK_CUR);
-              else
-                fbuf_seek (dtp->u.p.current_unit, dtp->u.p.skips, SEEK_CUR);
-	      dtp->u.p.current_unit->bytes_left -= (gfc_offset) dtp->u.p.skips;
-	      dtp->u.p.skips = dtp->u.p.pending_spaces = 0;
-	    }
-	  else
-	    read_x (dtp, dtp->u.p.skips);
+	  read_tab (dtp, pos);
 	  break;
 
 	case FMT_S:
@@ -3733,6 +3733,11 @@ data_transfer_init_worker (st_parameter_dt *dtp, int read_flag)
      could be greater than zero from a previous non-advancing write.  */
   dtp->u.p.max_pos = dtp->u.p.current_unit->saved_pos;
 
+  /* Start the format buffer at the left tab limit (F2023 13.8.1.2).  */
+  if (read_flag && is_stream_io (dtp)
+      && dtp->u.p.current_unit->child_dtio == 0)
+    fbuf_flush (dtp->u.p.current_unit, READING);
+
   pre_position (dtp);
 
   /* Make sure that we don't do a read after a nonadvancing write.  */
@@ -4432,6 +4437,7 @@ next_record (st_parameter_dt *dtp, int done)
   else
     next_record_w (dtp, done);
 
+  dtp->u.p.pending_spaces = 0;
   fbuf_flush (dtp->u.p.current_unit, dtp->u.p.mode);
 
   if (!is_stream_io (dtp))
