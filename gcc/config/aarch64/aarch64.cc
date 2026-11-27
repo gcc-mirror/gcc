@@ -34762,6 +34762,22 @@ aarch64_expand_sve_clmul (rtx lo, rtx hi, rtx a, rtx b)
     }
 }
 
+/* Generate V2DImode reg with the required 64-bit pmull constants.
+   Mainly written to handle endianness for the lanes.  */
+static rtx
+aarch64_crc_constants_gen (unsigned HOST_WIDE_INT lo,
+			   unsigned HOST_WIDE_INT hi)
+{
+  rtx lo_rtx = gen_int_mode (lo, DImode);
+  rtx hi_rtx = gen_int_mode (hi, DImode);
+  rtvec constants_vec = (BYTES_BIG_ENDIAN
+			 ? gen_rtvec (2, hi_rtx, lo_rtx)
+			 : gen_rtvec (2, lo_rtx, hi_rtx));
+  rtx reg = gen_reg_rtx (V2DImode);
+  emit_move_insn (reg, gen_rtx_CONST_VECTOR (V2DImode, constants_vec));
+  return reg;
+}
+
 /* Generate assembly to calculate CRC
    using carry-less multiplication instruction.
    OPERANDS[1] is input CRC,
@@ -34782,7 +34798,7 @@ aarch64_expand_crc_using_pmull (scalar_mode crc_mode,
 
   unsigned HOST_WIDE_INT crc_size = GET_MODE_BITSIZE (crc_mode);
   unsigned HOST_WIDE_INT data_size = GET_MODE_BITSIZE (data_mode);
-  gcc_assert (crc_size <= 32);
+  gcc_assert (crc_size <= 64);
   gcc_assert (data_size <= crc_size);
 
   /* Calculate the quotient.  */
@@ -34793,21 +34809,57 @@ aarch64_expand_crc_using_pmull (scalar_mode crc_mode,
     crc = expand_shift (RSHIFT_EXPR, DImode, crc, crc_size - data_size,
 			NULL_RTX, 1);
 
-  rtx t0 = force_reg (DImode, gen_int_mode (q, DImode));
+  rtx t0, t1, a0_x2;
+  rtx constants_reg;
   polynomial = simplify_gen_unary (ZERO_EXTEND, DImode, polynomial,
 				   GET_MODE (polynomial));
-  rtx t1 = force_reg (DImode, polynomial);
 
   rtx a0 = expand_binop (DImode, xor_optab, crc, data, NULL_RTX, 1,
 			 OPTAB_WIDEN);
 
+  if (crc_size == 64)
+    {
+      /* Pack the 64-bit quotient and Polynomial pmull constants into a single
+	 128-bit V2DImode constant and load it from memory.
+	 a0 is loaded into both lanes as it is needed for performing
+	 xor with upper lane after first clmul.
+	 Since we need upper 64-bits of pmull (a0, q) for second pmull with
+	 polynomial, polynomial is set at lane 1.  */
+      constants_reg = aarch64_crc_constants_gen (q, UINTVAL (polynomial));
+      a0_x2 = gen_reg_rtx (V2DImode);
+      rtx dup = gen_rtx_VEC_DUPLICATE (V2DImode, a0);
+      emit_move_insn (a0_x2, dup);
+      t0 = gen_lowpart (DImode, constants_reg);
+    }
+  else
+    {
+      t0 = force_reg (DImode, gen_int_mode (q, DImode));
+      t1 = force_reg (DImode, polynomial);
+    }
+
+  /* Perform carry-less multiplication with quotient.  */
   rtx pmull_res = gen_reg_rtx (TImode);
   emit_insn (gen_aarch64_crypto_pmulldi (pmull_res, a0, t0));
-  a0 = gen_lowpart (DImode, pmull_res);
 
-  a0 = expand_shift (RSHIFT_EXPR, DImode, a0, crc_size, NULL_RTX, 1);
+  if (crc_size == 64)
+    {
+      /* Perform xor of a0 with upper 64-bits of pmull_res to handle the
+	 65th bit of quotient.  */
+      rtx pmull_vec = gen_lowpart (V2DImode, pmull_res);
+      pmull_vec = expand_binop (V2DImode, xor_optab, pmull_vec, a0_x2,
+				NULL_RTX, 1, OPTAB_DIRECT);
+      /* Perform carry-less multiplication with polynomial.  */
+      emit_insn (gen_aarch64_crypto_pmullv2di (pmull_res,
+					       constants_reg, pmull_vec));
+    }
+  else
+    {
+      a0 = gen_lowpart (DImode, pmull_res);
+      a0 = expand_shift (RSHIFT_EXPR, DImode, a0, crc_size, NULL_RTX, 1);
+      /* Perform carry-less multiplication with polynomial.  */
+      emit_insn (gen_aarch64_crypto_pmulldi (pmull_res, a0, t1));
+    }
 
-  emit_insn (gen_aarch64_crypto_pmulldi (pmull_res, a0, t1));
   a0 = gen_lowpart (DImode, pmull_res);
 
   if (crc_size > data_size)
@@ -34841,40 +34893,82 @@ aarch64_expand_reversed_crc_using_pmull (scalar_mode crc_mode,
 
   unsigned HOST_WIDE_INT crc_size = GET_MODE_BITSIZE (crc_mode);
   unsigned HOST_WIDE_INT data_size = GET_MODE_BITSIZE (data_mode);
-  gcc_assert (crc_size <= 32);
+  gcc_assert (crc_size <= 64);
   gcc_assert (data_size <= crc_size);
 
   /* Calculate the quotient.  */
   unsigned HOST_WIDE_INT
       q = gf2n_poly_long_div_quotient (UINTVAL (polynomial), crc_size);
   /* Reflect the calculated quotient.  */
-  q = reflect_hwi (q, crc_size + 1);
-  rtx t0 = force_reg (DImode, gen_int_mode (q, DImode));
+  q = (reflect_hwi (q, crc_size) << 1) + 1;
 
   /* Reflect the polynomial.  */
   unsigned HOST_WIDE_INT ref_polynomial = reflect_hwi (UINTVAL (polynomial),
 						       crc_size);
-  /* An unshifted multiplier would require the final result to be extracted
-     using a shift right by DATA_SIZE - 1 bits.  Shift the multiplier left
-     so that the shift right can be by CRC_SIZE bits instead.  */
-  ref_polynomial <<= crc_size - data_size + 1;
-  rtx t1 = force_reg (DImode, gen_int_mode (ref_polynomial, DImode));
 
   /* CRC calculation's main part.  */
   rtx a0 = expand_binop (DImode, xor_optab, crc, data, NULL_RTX, 1,
 			 OPTAB_WIDEN);
 
-  /* Perform carry-less multiplication and get low part.  */
   rtx pmull_res = gen_reg_rtx (TImode);
-  emit_insn (gen_aarch64_crypto_pmulldi (pmull_res, a0, t0));
-  a0 = gen_lowpart (DImode, pmull_res);
 
-  a0 = expand_binop (DImode, and_optab, a0,
-		     gen_int_mode (GET_MODE_MASK (data_mode), DImode),
-		     NULL_RTX, 1, OPTAB_WIDEN);
+  rtx t0, t1, a0_x2, constants_reg;
+  if (crc_size == 64)
+    {
+      /* Pack the 64-bit quotient and Polynomial pmull constants into a single
+	 128-bit V2DImode constant and load it from memory.
+	 a0 is loaded into lane 1, so that we can use PMULL2 with quotient.
+	 Since we need lower 64-bits of pmull (a0, q) for second pmull with
+	 polynomial, polynomial is set at lane 0.  */
+      constants_reg = aarch64_crc_constants_gen (ref_polynomial << 1, q);
+      a0_x2 = gen_reg_rtx (V2DImode);
+      rtx dup = gen_rtx_VEC_DUPLICATE (V2DImode, a0);
+      emit_move_insn (a0_x2, dup);
+      /* Perform carry-less multiplication with quotient and get low part.  */
+      emit_insn (gen_aarch64_crypto_pmullv2di (pmull_res,
+					       constants_reg, a0_x2));
+      rtx pmull_vec = gen_lowpart (V2DImode, pmull_res);
+      if (data_size < 64)
+	pmull_vec = expand_shift (LSHIFT_EXPR, V2DImode, pmull_vec,
+				  64 - data_size, NULL_RTX, 0);
 
-  /* Perform carry-less multiplication.  */
+      a0 = gen_lowpart (DImode, pmull_vec);
+      t1 = gen_lowpart (DImode, constants_reg);
+      /* Regenerate pmull_res to preserve a0 needed for xor later.  */
+      pmull_res = gen_reg_rtx (TImode);
+    }
+  else
+    {
+      /* An unshifted multiplier would require the final result to be extracted
+	 using a shift right by DATA_SIZE - 1 bits.  Shift the multiplier left
+	 so that the shift right can be by CRC_SIZE bits instead.  */
+      ref_polynomial <<= crc_size - data_size + 1;
+      t0 = force_reg (DImode, gen_int_mode (q, DImode));
+      t1 = force_reg (DImode, gen_int_mode (ref_polynomial, DImode));
+      /* Perform carry-less multiplication and get low part.  */
+      emit_insn (gen_aarch64_crypto_pmulldi (pmull_res, a0, t0));
+      a0 = gen_lowpart (DImode, pmull_res);
+
+      a0 = expand_binop (DImode, and_optab, a0,
+			 gen_int_mode (GET_MODE_MASK (data_mode), DImode),
+			 NULL_RTX, 1, OPTAB_WIDEN);
+
+    }
+
+  /* Perform carry-less multiplication with polynomial.  */
   emit_insn (gen_aarch64_crypto_pmulldi (pmull_res, a0, t1));
+
+  if ((crc_size == 64) && (UINTVAL (polynomial) & 1))
+    {
+      /* Perform xor of pmull_res[127:64] with a0.
+	 This is needed when the 65th bit of reflected polynomial is 1.  */
+      rtx tmp = gen_reg_rtx (V2DImode);
+      emit_move_insn (tmp, gen_rtx_VEC_DUPLICATE (V2DImode, a0));
+      rtx xor_res = expand_binop (V2DImode, xor_optab,
+				  gen_lowpart (V2DImode, pmull_res), tmp,
+				  NULL_RTX, 1, OPTAB_DIRECT);
+      pmull_res = gen_lowpart (TImode, xor_res);
+    }
 
   /* Perform a shift right by CRC_SIZE as an extraction of lane 1.  */
   machine_mode crc_vmode = aarch64_v128_mode (crc_mode).require ();
