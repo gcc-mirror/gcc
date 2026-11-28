@@ -2219,10 +2219,9 @@ stack_protect_classify_type (tree type)
   switch (TREE_CODE (type))
     {
     case ARRAY_TYPE:
-      t = TYPE_MAIN_VARIANT (TREE_TYPE (type));
-      if (t == char_type_node
-	  || t == signed_char_type_node
-	  || t == unsigned_char_type_node)
+      t = strip_array_types (type);
+      if (INTEGRAL_TYPE_P (t)
+	  && TYPE_PRECISION (t) == TYPE_PRECISION (char_type_node))
 	{
 	  unsigned HOST_WIDE_INT max = param_ssp_buffer_size;
 	  unsigned HOST_WIDE_INT len;
@@ -2239,7 +2238,7 @@ stack_protect_classify_type (tree type)
 	    ret = SPCT_HAS_LARGE_CHAR_ARRAY | SPCT_HAS_ARRAY;
 	}
       else
-	ret = SPCT_HAS_ARRAY;
+	ret = SPCT_HAS_ARRAY | stack_protect_classify_type (t);
       break;
 
     case UNION_TYPE:
