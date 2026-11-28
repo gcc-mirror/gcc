@@ -4558,8 +4558,8 @@ simplify_context::simplify_binary_operation_1 (rtx_code code,
       /* Convert (and (xor A 1) B) to (and (not A) B) when B is known to be
 	 0 or 1.  Only bit 0 of the XOR matters, and the NOT may be folded
 	 into an and-not instruction.  */
-      if (is_a <scalar_int_mode> (mode, &int_mode)
-	  && HWI_COMPUTABLE_MODE_P (int_mode))
+      if (HWI_COMPUTABLE_MODE_P (mode)
+	  && is_a <scalar_int_mode> (mode, &int_mode))
 	for (int i = 0; i < 2; i++)
 	  {
 	    rtx x = i ? op1 : op0;
