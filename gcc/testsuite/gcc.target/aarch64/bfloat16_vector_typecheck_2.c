@@ -117,7 +117,11 @@ bfloat16x8_t footest (bfloat16x8_t vector0)
   (bfloat16x8_t) { glob_bfloat_vec }; /* { dg-error {incompatible types when initializing type '__bf16' using type 'bfloat16x8_t'} } */
   (int32x4_t) { glob_bfloat_vec }; /* { dg-error {incompatible types when initializing type 'int' using type 'bfloat16x8_t'} } */
   (float32x4_t) { glob_bfloat_vec }; /* { dg-error {incompatible types when initializing type 'float' using type 'bfloat16x8_t'} } */
-  (int64x2_t) { glob_bfloat_vec }; /* { dg-error {incompatible types when initializing type 'long int' using type 'bfloat16x8_t'} } */
+  /* The element type of int64x2_t is the target's int64_t, which Darwin spells
+     'long long int' where other LP64 targets spell it 'long int'.  */
+  (int64x2_t) { glob_bfloat_vec };
+  /* { dg-error {incompatible types when initializing type 'long long int' using type 'bfloat16x8_t'} "" {target *-*-darwin*} .-1 } */
+  /* { dg-error {incompatible types when initializing type 'long int' using type 'bfloat16x8_t'} "" {target { ! *-*-darwin* }} .-2 } */
   (float16x8_t) { glob_bfloat_vec }; /* { dg-error {incompatible types when initializing type '__fp16' using type 'bfloat16x8_t'} } */
   (int16x8_t) { glob_bfloat_vec }; /* { dg-error {incompatible types when initializing type 'short int' using type 'bfloat16x8_t'} } */
 

@@ -862,16 +862,22 @@ aarch64_init_simd_builtin_types (void)
   aarch64_simd_types_trees[Int16x8_t].eltype = intHI_type_node;
   aarch64_simd_types_trees[Int32x2_t].eltype = intSI_type_node;
   aarch64_simd_types_trees[Int32x4_t].eltype = intSI_type_node;
-  aarch64_simd_types_trees[Int64x1_t].eltype = intDI_type_node;
-  aarch64_simd_types_trees[Int64x2_t].eltype = intDI_type_node;
+  /* The ACLE specifies the 64-bit integer element types as int64_t and
+     uint64_t, which is not the DImode integer type in same cases.  */
+  aarch64_simd_types_trees[Int64x1_t].eltype
+    = get_typenode_from_name (INT64_TYPE);
+  aarch64_simd_types_trees[Int64x2_t].eltype
+    = get_typenode_from_name (INT64_TYPE);
   aarch64_simd_types_trees[Uint8x8_t].eltype = unsigned_intQI_type_node;
   aarch64_simd_types_trees[Uint8x16_t].eltype = unsigned_intQI_type_node;
   aarch64_simd_types_trees[Uint16x4_t].eltype = unsigned_intHI_type_node;
   aarch64_simd_types_trees[Uint16x8_t].eltype = unsigned_intHI_type_node;
   aarch64_simd_types_trees[Uint32x2_t].eltype = unsigned_intSI_type_node;
   aarch64_simd_types_trees[Uint32x4_t].eltype = unsigned_intSI_type_node;
-  aarch64_simd_types_trees[Uint64x1_t].eltype = unsigned_intDI_type_node;
-  aarch64_simd_types_trees[Uint64x2_t].eltype = unsigned_intDI_type_node;
+  aarch64_simd_types_trees[Uint64x1_t].eltype
+    = get_typenode_from_name (UINT64_TYPE);
+  aarch64_simd_types_trees[Uint64x2_t].eltype
+    = get_typenode_from_name (UINT64_TYPE);
 
   /* Poly types are a world of their own.  */
   aarch64_simd_types_trees[Poly8_t].eltype
