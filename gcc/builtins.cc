@@ -9635,7 +9635,8 @@ fold_builtin_frexp (location_t loc, tree arg0, tree arg1, tree rettype)
 
   STRIP_NOPS (arg0);
 
-  if (!(TREE_CODE (arg0) == REAL_CST && ! TREE_OVERFLOW (arg0)))
+  if (!(TREE_CODE (arg0) == REAL_CST && ! TREE_OVERFLOW (arg0))
+      || tree_expr_signaling_nan_p (arg0))
     return NULL_TREE;
 
   arg1 = build_fold_indirect_ref_loc (loc, arg1);
@@ -9695,7 +9696,8 @@ fold_builtin_modf (location_t loc, tree arg0, tree arg1, tree rettype)
 
   STRIP_NOPS (arg0);
 
-  if (!(TREE_CODE (arg0) == REAL_CST && ! TREE_OVERFLOW (arg0)))
+  if (!(TREE_CODE (arg0) == REAL_CST && ! TREE_OVERFLOW (arg0))
+      || tree_expr_signaling_nan_p (arg0))
     return NULL_TREE;
 
   arg1 = build_fold_indirect_ref_loc (loc, arg1);

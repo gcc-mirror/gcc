@@ -838,6 +838,9 @@ static bool
 fold_const_call_ss (real_value *result, combined_fn fn,
 		    const real_value *arg, const real_format *format)
 {
+  if (flag_signaling_nans && REAL_VALUE_ISSIGNALING_NAN (*arg))
+    return false;
+
   switch (fn)
     {
     CASE_CFN_SQRT:

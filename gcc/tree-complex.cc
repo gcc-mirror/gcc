@@ -1776,6 +1776,8 @@ gimple_expand_builtin_cabs (gimple_stmt_iterator *gsi, gimple *old_stmt)
       || real_zerop (real_part))
     {
       tree other = real_zerop (imag_part) ? real_part : imag_part;
+      if (tree_expr_maybe_signaling_nan_p (other))
+	return;
       sum = gimple_build (&stmts, loc, ABS_EXPR, type, other);
       gsi_insert_seq_before (gsi, stmts, GSI_SAME_STMT);
       new_stmt = gimple_build_assign (lhs, sum);
