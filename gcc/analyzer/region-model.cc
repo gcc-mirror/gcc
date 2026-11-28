@@ -3694,7 +3694,16 @@ public:
     equiv_class_id id = equiv_class_id::null ();
     if (m_cm->get_equiv_class_by_svalue (sval, &id))
       if (tree cst = id.get_obj (*m_cm).get_any_constant ())
-	check_constant (cst, sval);
+	{
+	  check_constant (cst, sval);
+	  return;
+	}
+
+    tree type = sval->get_type ();
+    if (type && INTEGRAL_TYPE_P (type))
+      if (tree cst = m_cm->get_any_constant_for_bit_vector
+		       (sval->get_bit_vector ()))
+	check_constant (fold_convert (type, cst), sval);
   }
 
 private:

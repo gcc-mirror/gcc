@@ -422,6 +422,23 @@ get_field_at_bit_offset (tree record_type, concrete_bit_offset bit_offset)
   return last_field;
 }
 
+/* Return true if REG_TYPE and TYPE are integral types of the same
+   width and RANGE covers all of it, so that the bits can simply be
+   reinterpreted as TYPE (e.g. "long" as "unsigned int" on ILP32
+   targets).  */
+
+static bool
+same_width_integral_view_p (tree reg_type, tree type,
+			    const concrete_bit_range &range)
+{
+  return (reg_type
+	  && type
+	  && INTEGRAL_TYPE_P (reg_type)
+	  && INTEGRAL_TYPE_P (type)
+	  && TYPE_PRECISION (reg_type) == TYPE_PRECISION (type)
+	  && range.get_size () == concrete_bit_size (TYPE_PRECISION (type)));
+}
+
 /* Populate *OUT with descendent regions of type TYPE that match
    RELATIVE_BIT_RANGE within this region.
    If TYPE is null, then don't check for matching types, just bit ranges.  */
@@ -436,11 +453,6 @@ region::get_subregions_for_bit_range (region_model_manager *mgr,
     return;
   if (relative_bit_range.get_start_offset () == 0_bits)
     {
-      if (type && types_compatible_p (get_type (), type))
-	{
-	  out->safe_push (this);
-	  return;
-	}
       if (type == NULL_TREE)
 	{
 	  // For the null type case, check extents of this region
@@ -452,6 +464,17 @@ region::get_subregions_for_bit_range (region_model_manager *mgr,
 		out->safe_push (this);
 		return;
 	      }
+	}
+      else if (types_compatible_p (get_type (), type))
+	{
+	  out->safe_push (this);
+	  return;
+	}
+      else if (same_width_integral_view_p (get_type (), type,
+					   relative_bit_range))
+	{
+	  out->safe_push (mgr->get_cast_region (this, type));
+	  return;
 	}
     }
   switch (TREE_CODE (get_type ()))

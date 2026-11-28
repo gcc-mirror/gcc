@@ -2251,6 +2251,35 @@ constraint_manager::get_equiv_class_by_svalue (const svalue *sval,
   return false;
 }
 
+/* Look for an equivalence class with an INTEGER_CST constant that
+   contains an integral-typed view of BV, for example the "long" view
+   of the bits when we're asking about the "unsigned int" view.
+   Return that constant, or NULL_TREE if there isn't one.  */
+
+tree
+constraint_manager::
+get_any_constant_for_bit_vector (const symbolic::bit_vector &bv) const
+{
+  int i;
+  equiv_class *ec;
+  FOR_EACH_VEC_ELT (m_equiv_classes, i, ec)
+    {
+      tree cst = ec->get_any_constant ();
+      if (!cst || TREE_CODE (cst) != INTEGER_CST)
+	continue;
+
+      int j;
+      const svalue *iv;
+      FOR_EACH_VEC_ELT (ec->m_vars, j, iv)
+	if (auto *bv_sval = iv->dyn_cast_svalue_from_bit_vector ())
+	  if (&bv_sval->get_bit_vector () == &bv
+	      && bv_sval->get_type ()
+	      && INTEGRAL_TYPE_P (bv_sval->get_type ()))
+	    return cst;
+    }
+  return NULL_TREE;
+}
+
 /* Tries to find a svalue inside another svalue.  */
 
 class sval_finder : public visitor
