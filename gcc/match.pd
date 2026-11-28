@@ -2217,7 +2217,9 @@ DEFINE_INT_AND_FLOAT_ROUND_FN (RINT)
      gelt (ge lt)
  (simplify
   (ltge:c (trunc_mod @0 @1) @1)
-  (gelt @1 { build_zero_cst (TREE_TYPE (@1)); })))
+  (if (!integer_zerop (@1)
+       && (!flag_non_call_exceptions || tree_expr_nonzero_p (@1)))
+   (gelt @1 { build_zero_cst (TREE_TYPE (@1)); }))))
 
 /* x | ~0 -> ~0  */
 (simplify
