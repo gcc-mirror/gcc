@@ -6040,6 +6040,11 @@ bitint_large_huge::lower_bit_query (gimple *stmt)
 	{
 	  g = gimple_build_builtin_unreachable (m_loc);
 	  insert_before (g);
+	  if (bb->loop_father->num)
+	    {
+	      remove_bb_from_loops (bb);
+	      add_bb_to_loop (bb, get_loop (cfun, 0));
+	    }
 	}
       m_gsi = gsi_for_stmt (stmt);
       g = gimple_build_call (fndecl, 1, gimple_phi_result (phi1));
