@@ -2216,6 +2216,8 @@ private:
   bool m_check_dangling_p;
   /* True to run checks early on in the optimization pipeline.  */
   bool m_early_checks_p;
+  /* True to avoid subobject bounds after address identities may be lost.  */
+  bool m_conservative_bounds;
 };
 
 /* Construct the pass.  */
@@ -2227,7 +2229,8 @@ pass_waccess::pass_waccess (gcc::context *ctxt)
     m_bb_uids_set (),
     m_func (),
     m_check_dangling_p (),
-    m_early_checks_p ()
+    m_early_checks_p (),
+    m_conservative_bounds ()
 {
 }
 
@@ -2260,6 +2263,8 @@ pass_waccess::set_pass_param (unsigned int n, bool param)
     m_early_checks_p = param;
   else if (n == 1)
     m_check_dangling_p = param;
+  else if (n == 2)
+    m_conservative_bounds = param;
   else
     gcc_unreachable ();
 }
@@ -3626,7 +3631,11 @@ pass_waccess::maybe_check_access_sizes (rdwr_map *rwm, tree fndecl, tree fntype,
 			NULL_TREE, false, NULL_TREE, false);
       access_ref* const pobj = (access.second.mode == access_write_only
 				? &data.dst : &data.src);
-      tree objsize = compute_objsize (ptr, stmt, 1, pobj, &m_ptr_qry);
+      /* Late optimization may merge equal addresses with different
+	 subobject identities.  Do not use those identities as bounds when
+	 this pass instance requests conservative checks.  */
+      const int ostype = m_conservative_bounds ? 0 : 1;
+      tree objsize = compute_objsize (ptr, stmt, ostype, pobj, &m_ptr_qry);
 
       /* The size of the destination or source object.  */
       tree dstsize = NULL_TREE, srcsize = NULL_TREE;
