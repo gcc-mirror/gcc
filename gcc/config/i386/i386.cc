@@ -2349,6 +2349,15 @@ misaligned_member_p (tree type, HOST_WIDE_INT bit_pos)
 	  && bit_pos % TYPE_ALIGN (type) != 0);
 }
 
+/* Return true if BIT_OFFSET is at the start of an eightbyte, the 64-bit
+   unit that the x86-64 psABI classifies as a whole.  */
+
+static bool
+x86_64_eightbyte_aligned_p (int bit_offset)
+{
+  return bit_offset % 64 == 0;
+}
+
 /* Classify the argument of type TYPE and mode MODE.
    CLASSES will be filled by the register class used to pass each word
    of the operand.  The number of words is returned.  In case the parameter
@@ -2539,13 +2548,24 @@ classify_argument (machine_mode mode, const_tree type,
 		/* The partial classes are now full classes, unless the
 		   whole array (BYTES, not just one element) is a single
 		   scalar of that size.  */
-		if (subclasses[0] == X86_64_SSESF_CLASS && bytes != 4)
-		  subclasses[0] = X86_64_SSE_CLASS;
-		if (subclasses[0] == X86_64_SSEHF_CLASS && bytes != 2)
-		  subclasses[0] = X86_64_SSE_CLASS;
-		if (subclasses[0] == X86_64_INTEGERSI_CLASS
-		    && !(bit_offset % 64 == 0 && bytes == 4))
-		  subclasses[0] = X86_64_INTEGER_CLASS;
+		switch (subclasses[0])
+		  {
+		  case X86_64_SSESF_CLASS:
+		    if (bytes != GET_MODE_SIZE (SFmode))
+		      subclasses[0] = X86_64_SSE_CLASS;
+		    break;
+		  case X86_64_SSEHF_CLASS:
+		    if (bytes != GET_MODE_SIZE (HFmode))
+		      subclasses[0] = X86_64_SSE_CLASS;
+		    break;
+		  case X86_64_INTEGERSI_CLASS:
+		    if (bytes != GET_MODE_SIZE (SImode)
+			|| !x86_64_eightbyte_aligned_p (bit_offset))
+		      subclasses[0] = X86_64_INTEGER_CLASS;
+		    break;
+		  default:
+		    break;
+		  }
 
 		/* Bit position of element K relative to the first
 		   eightbyte of the array, keeping only the misalignmen
@@ -2749,13 +2769,13 @@ classify_argument (machine_mode mode, const_tree type,
       return 0;
     case E_HFmode:
     case E_BFmode:
-      if (!(bit_offset % 64))
+      if (x86_64_eightbyte_aligned_p (bit_offset))
 	classes[0] = X86_64_SSEHF_CLASS;
       else
 	classes[0] = X86_64_SSE_CLASS;
       return 1;
     case E_SFmode:
-      if (!(bit_offset % 64))
+      if (x86_64_eightbyte_aligned_p (bit_offset))
 	classes[0] = X86_64_SSESF_CLASS;
       else
 	classes[0] = X86_64_SSE_CLASS;
@@ -2774,7 +2794,7 @@ classify_argument (machine_mode mode, const_tree type,
     case E_HCmode:
     case E_BCmode:
       classes[0] = X86_64_SSE_CLASS;
-      if (!(bit_offset % 64))
+      if (x86_64_eightbyte_aligned_p (bit_offset))
 	return 1;
       else
 	{
@@ -2783,7 +2803,7 @@ classify_argument (machine_mode mode, const_tree type,
 	}
     case E_SCmode:
       classes[0] = X86_64_SSE_CLASS;
-      if (!(bit_offset % 64))
+      if (x86_64_eightbyte_aligned_p (bit_offset))
 	return 1;
       else
 	{
