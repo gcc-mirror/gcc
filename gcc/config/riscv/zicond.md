@@ -528,6 +528,31 @@
   operands[4] = gen_reg_rtx (<X:MODE>mode);
 })
 
+;; EQ/NE against zero, with the arms in either order.  If -1 is the "else"
+;; arm, test the reversed condition.
+(define_split
+  [(set (match_operand:X 0 "register_operand")
+	(plus:X (if_then_else:X (match_operator:X 4 "equality_operator"
+				  [(match_operand:X 1 "register_operand")
+				   (const_int 0)])
+				(match_operand:X 5 "const_int_operand")
+				(match_operand:X 6 "const_int_operand"))
+		(match_operand:X 2 "register_operand")))
+   (clobber (match_operand:X 3 "register_operand"))]
+  "TARGET_ZICOND
+   && ((operands[5] == CONSTM1_RTX (<MODE>mode)
+	&& operands[6] == CONST0_RTX (<MODE>mode))
+       || (operands[5] == CONST0_RTX (<MODE>mode)
+	   && operands[6] == CONSTM1_RTX (<MODE>mode)))"
+  [(set (match_dup 3) (match_dup 4))
+   (set (match_dup 0) (minus:X (match_dup 2) (match_dup 3)))]
+{
+  enum rtx_code code = GET_CODE (operands[4]);
+  if (operands[5] == CONST0_RTX (<MODE>mode))
+    code = code == EQ ? NE : EQ;
+  operands[4] = gen_rtx_fmt_ee (code, <MODE>mode, operands[1], const0_rtx);
+})
+
 (define_insn ""
   [(set (match_operand:X 0 "register_operand" "=r")
 	(and:X (neg:X (eq_or_ne (match_operand:X 1 "register_operand" "r")
