@@ -1500,7 +1500,9 @@ DEFINE_INT_AND_FLOAT_ROUND_FN (RINT)
  (if (INTEGRAL_TYPE_P (type)
       && tree_nop_conversion_p (type, TREE_TYPE (@1))
       && (TYPE_PRECISION (type) > TYPE_PRECISION (TREE_TYPE (@0))
-	  || TYPE_OVERFLOW_WRAPS (type)
+	  || (TYPE_OVERFLOW_WRAPS (type)
+	      && !TYPE_OVERFLOW_TRAPS (TREE_TYPE (@1))
+	      && !TYPE_OVERFLOW_SANITIZED (TREE_TYPE (@1)))
 	  || expr_not_equal_to (@ic, wi::min_value (signed_type_for (type)),
 				gimple_match_ctx (@1)))
       && TREE_CODE (type) != BOOLEAN_TYPE)
@@ -5436,22 +5438,26 @@ DEFINE_INT_AND_FLOAT_ROUND_FN (RINT)
  (bit_ior:c@3 (plus@0 @4 INTEGER_CST@1) (minus INTEGER_CST@2 @4))
  (if (single_use (@3)
       && !TYPE_OVERFLOW_SANITIZED (TREE_TYPE (@0))
+      && !TYPE_OVERFLOW_TRAPS (TREE_TYPE (@0))
       && wi::ge_p (wi::to_wide (@1) + wi::to_wide (@2), 0, SIGNED))))
 (match (ior_range_test_1 @0 @1)
  (bit_ior:c@2 @0 (minus INTEGER_CST@1 @0))
  (if (single_use (@2)
       && !TYPE_OVERFLOW_SANITIZED (TREE_TYPE (@0))
+      && !TYPE_OVERFLOW_TRAPS (TREE_TYPE (@0))
       && wi::ge_p (wi::to_wide (@1), 0, SIGNED))))
 (match (ior_range_test_1 @0 @1)
  (bit_ior:c@2 (plus@0 @3 INTEGER_CST@1) (negate @3))
  (if (single_use (@2)
       && !TYPE_OVERFLOW_SANITIZED (TREE_TYPE (@0))
+      && !TYPE_OVERFLOW_TRAPS (TREE_TYPE (@0))
       && wi::ge_p (wi::to_wide (@1), 0, SIGNED))))
 (match (ior_range_test_0 @0)
  (bit_ior:c@1 @0 (negate @0))
  (if (INTEGRAL_TYPE_P (TREE_TYPE (@0))
       && single_use (@1)
-      && !TYPE_OVERFLOW_SANITIZED (TREE_TYPE (@0)))))
+      && !TYPE_OVERFLOW_SANITIZED (TREE_TYPE (@0))
+      && !TYPE_OVERFLOW_TRAPS (TREE_TYPE (@0)))))
 (for cmp (lt ge)
      out (gt le)
  (simplify
@@ -5634,10 +5640,13 @@ DEFINE_INT_AND_FLOAT_ROUND_FN (RINT)
 		 TYPE_SIGN (TREE_TYPE (cst1)), &ovf) == wi::to_wide (cst3))
     (if (!ovf || TYPE_OVERFLOW_WRAPS (TREE_TYPE (cst1)))
      @2
-     (with {
-       tree utype = unsigned_type_for (type);
-      }
-      (convert (plus (convert:utype @0) (convert:utype @3)))))))))
+     (if ((!TYPE_OVERFLOW_TRAPS (type) && !TYPE_OVERFLOW_SANITIZED (type))
+	  || (cnd == COND_EXPR
+	      && (integer_onep (cst2) || integer_all_onesp (cst2))))
+      (with {
+	tree utype = unsigned_type_for (type);
+       }
+       (convert (plus (convert:utype @0) (convert:utype @3))))))))))
 
 /* Simplifications of shift and rotates.  */
 
@@ -9710,10 +9719,13 @@ x == ~x is impossible, so le/ge behave like lt/gt. */
 /* (a & -a) < 0 -> a == INT_MIN
    (a & -a) >= 0 -> a != INT_MIN.  */
 (match (negate_maybe_without_ud @0)
- (negate @0))
+ (negate @0)
+ (if (!TYPE_OVERFLOW_TRAPS (type) && !TYPE_OVERFLOW_SANITIZED (type))))
 (match (negate_maybe_without_ud @0)
- (convert (negate (nop_convert @0)))
- (if (types_match (type, @0))))
+ (convert (negate@1 (nop_convert @0)))
+ (if (types_match (type, @0)
+      && !TYPE_OVERFLOW_TRAPS (TREE_TYPE (@1))
+      && !TYPE_OVERFLOW_SANITIZED (TREE_TYPE (@1)))))
 
 (for cmp (lt ge)
      eqcmp (eq ne)
@@ -9722,8 +9734,7 @@ x == ~x is impossible, so le/ge behave like lt/gt. */
        integer_zerop)
   (if (INTEGRAL_TYPE_P (TREE_TYPE (@0))
        && INTEGRAL_TYPE_P (TREE_TYPE (@1))
-       && !TYPE_UNSIGNED (TREE_TYPE (@0))
-       && !TYPE_OVERFLOW_TRAPS (TREE_TYPE (@1)))
+       && !TYPE_UNSIGNED (TREE_TYPE (@0)))
    (eqcmp @1 { wide_int_to_tree (TREE_TYPE (@1),
  wi::min_value (TYPE_PRECISION (TREE_TYPE (@1)), SIGNED)); }))))
 
