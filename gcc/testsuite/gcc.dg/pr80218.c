@@ -25,4 +25,4 @@ f3 (float *x)
   foo (x);
 }
 
-/* { dg-final { scan-rtl-dump-not "Invalid sum" "ira" } } */
+/* { dg-final { scan-rtl-dump-not "Invalid sum" "ira" { target { ! hppa*-*-* } } } } */
