@@ -5418,6 +5418,7 @@ match_uaddc_usubc (gimple_stmt_iterator *gsi, gimple *stmt, tree_code code)
       || !gimple_call_internal_p (ovf1)
       || ((ifn = gimple_call_internal_fn (ovf1)) != IFN_ADD_OVERFLOW
 	  && ifn != IFN_SUB_OVERFLOW)
+      || ovf1 == ovf2
       || !gimple_call_internal_p (ovf2, ifn)
       || optab_handler (ifn == IFN_ADD_OVERFLOW ? uaddc5_optab : usubc5_optab,
 			TYPE_MODE (type)) == CODE_FOR_nothing
