@@ -2917,6 +2917,26 @@ inform_psabi_change (unsigned int change)
     }
 }
 
+/* Return the class that is passed in the same kind of register as the
+   partial class CLASS_.  The partial classes tell only how much of an
+   eightbyte is used.  */
+
+static enum x86_64_reg_class
+psabi_full_class (enum x86_64_reg_class class_)
+{
+  switch (class_)
+    {
+    case X86_64_INTEGERSI_CLASS:
+      return X86_64_INTEGER_CLASS;
+    case X86_64_SSEHF_CLASS:
+    case X86_64_SSESF_CLASS:
+    case X86_64_SSEDF_CLASS:
+      return X86_64_SSE_CLASS;
+    default:
+      return class_;
+    }
+}
+
 /* Wrapper around classify_argument with the extra classify_state
    argument, to diagnose ABI differences.  */
 
@@ -2964,7 +2984,8 @@ classify_argument (machine_mode mode, const_tree type,
 	   (mode, type, alt_classes, bit_offset, alt_state) != n);
 
       for (int i = 0; !differs && i < n; i++)
-	differs = classes[i] != alt_classes[i];
+	differs = (psabi_full_class (classes[i])
+		   != psabi_full_class (alt_classes[i]));
 
       if (differs)
 	{
