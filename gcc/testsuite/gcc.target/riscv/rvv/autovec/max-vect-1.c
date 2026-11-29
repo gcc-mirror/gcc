@@ -1,5 +1,5 @@
 /* { dg-do compile } */
-/* { dg-options "-O3 -march=rv64gcv -mabi=lp64d -fdump-tree-vect-details" } */
+/* { dg-options "-O3 -march=rv64gcv -mabi=lp64d -fdump-tree-vect-details -fno-vect-cost-model" } */
 
 void __attribute__ (( target ("max-vectorization")))
 foo (char *restrict a, int *restrict b, short *restrict c,
