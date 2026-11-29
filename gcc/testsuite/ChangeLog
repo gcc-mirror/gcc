@@ -1,3 +1,74 @@
+2026-11-28  Xionghu Luo  <yinyuefengyi@gmail.com>
+	    Cursor  <cursoragent@cursor.com>
+
+	PR tree-optimization/128196
+	* gcc.dg/strlenopt-98.c: New test.
+
+2026-11-28  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129081
+	* gcc.dg/bitint-156.c: New test.
+
+2026-11-28  Sendao Yan  <yansendao@126.com>
+
+	PR testsuite/129009
+	* gcc.target/aarch64/simd/faminmax-codegen.c: Accept either operand
+	order for test_vamax_f32, test_vamaxq_f64, test_vamin_f32 and
+	test_vaminq_f64.
+	* gcc.target/aarch64/simd/faminmax-codegen-no-flag.c: Likewise.
+
+2026-11-28  Matt Turner  <mattst88@gmail.com>
+
+	* c-c++-common/ubsan/float-cast-overflow-1.c: Use dg-add-options
+	ieee.
+	* c-c++-common/ubsan/float-cast-overflow-2.c: Add ieee options.
+	* c-c++-common/ubsan/float-cast-overflow-8.c: Likewise.
+	* c-c++-common/ubsan/float-div-by-zero-1.c: Likewise.
+
+2026-11-28  Sendao Yan  <yansendao@126.com>
+
+	PR tree-optimization/128962
+	* gcc.dg/tree-ssa/switchlower-early-1.c: New test.
+	* gcc.dg/tree-ssa/switchlower-early-2.c: New test.
+
+2026-11-28  Matt Turner  <mattst88@gmail.com>
+
+	* gcc.dg/nested-func-18.c: New test.
+
+2026-11-28  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/129091
+	* gcc.dg/pr129091.c: New test.
+
+2026-11-28  Jiawei  <jiawei@iscas.ac.cn>
+
+	* gcc.target/riscv/arch-zilsd-1.c: Use ISA string without c.
+	* gcc.target/riscv/arch-zilsd-4.c: New test.
+	* gcc.target/riscv/arch-zilsd-5.c: New test.
+
+2026-11-28  zhaozhou  <zhaozhou@loongson.cn>
+
+	* gcc.target/loongarch/vector/lasx/lasx-builtin.c: Adjust test.
+	* gcc.target/loongarch/vector/lasx/vect-extract-256-128.c:
+	Likewise.
+	* gcc.target/loongarch/vector/lsx/lsx-builtin.c: Likewise.
+	* gcc.target/loongarch/vector/lasx/lasx-xvpickve2gr-1.c:
+	New test.
+	* gcc.target/loongarch/vector/lsx/lsx-vpickve2gr-1.c: New test.
+
+2026-11-28  Sendao Yan  <yansendao@126.com>
+
+	PR middle-end/129050
+	* gcc.target/i386/avx2-bf16-vec-absneg.c: Use __builtin_fabsf instead
+	of __builtin_fabsf16.
+	* gcc.target/i386/avx512f-bf16-vec-absneg.c: Likewise.
+	* gcc.target/i386/part-vect-absnegbf.c: Likewise.
+
+2026-11-28  Frédéric Mahé  <frederic.mahe@cirad.fr>
+
+	PR middle-end/129083
+	* gcc.dg/vect/vect-pr129083.c: New test.
+
 2026-11-27  Gaius Mulley  <gaiusmod2@gmail.com>
 
 	PR modula2/128891

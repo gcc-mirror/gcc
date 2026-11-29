@@ -1,3 +1,12 @@
+2026-11-28  John David Anglin  <danglin@gcc.gnu.org>
+
+	PR libbacktrace/127312
+	* configure.ac: Add a link-time feature check for -Wl,-Bstatic
+	support and define the BSTATIC_LDFLAG substitution variable.
+	* Makefile.am (strippedtest_LDFLAGS): Substitute hardcoded
+	-Wl,-Bstatic with $(BSTATIC_LDFLAG).
+	* configure, Makefile.in: Regenerate.
+
 2026-11-04  Pietro Monteiro  <pietro@sociotechnical.xyz>
 
 	PR bootstrap/103459

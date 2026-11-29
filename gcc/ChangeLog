@@ -1,3 +1,637 @@
+2026-11-28  Jeff Law  <jeffrey.law@oss.qualcomm.com>
+
+	* simplify-rtx.cc (simplify_context::simplify_binary_operation_1):
+	Test HWI_COMPUTABLE_MODE_P before determining its scalar_int_mode.
+
+2026-11-28  Trevor Saunders  <tbsaunde@tbsaunde.org>
+
+	* gimple-ssa-store-merging.cc (store_immediate_info::stmt):
+	Change gimple * to gassign *.
+	(imm_store_chain_info::output_merged_store): Likewise.
+	* tree-ssa-reassoc.cc (should_break_up_subtract):
+	Change gimple * to gassign *.
+	(break_up_subtract): Likewise.
+	* tree-ssa-sccvn.cc (vn_nary_op_insert_stmt):
+	Change gimple * to gassign *.
+
+2026-11-28  Trevor Saunders  <tbsaunde@tbsaunde.org>
+
+	* tree-vect-patterns.cc (vect_look_through_possible_promotion):
+	Use the existing gassign * in vect_look_through_possible_promotion.
+
+2026-11-28  Trevor Saunders  <tbsaunde@tbsaunde.org>
+
+	* gimple-lower-bitint.cc (bitint_large_huge::handle_operand):
+	Use a new gassign * when an existing gimple * is split.
+	(bitint_large_huge::handle_cast): Likewise.
+	(bitint_large_huge::handle_bit_field_ref): Likewise.
+	(bitint_large_huge::handle_load): Likewise.
+	(bitint_large_huge::handle_operand_addr): Likewise.
+	(bitint_large_huge::lower_shift_stmt): Likewise.
+	(bitint_large_huge::lower_float_conv_stmt): Likewise.
+	(bitint_large_huge::arith_overflow_extract_bits): Likewise.
+	(bitint_large_huge::finish_arith_overflow): Likewise.
+	(bitint_large_huge::lower_addsub_overflow): Likewise.
+	(bitint_large_huge::lower_mul_overflow): Likewise.
+	(bitint_large_huge::lower_bit_query): Likewise.
+	(bitint_large_huge::lower_bswap_bitreverse): Likewise.
+	(gimple_lower_bitint): Likewise.
+	* gimple-ssa-store-merging.cc (imm_store_chain_info::output_merged_store):
+	Use a new gassign * when an existing gimple * is split.
+	* omp-expand.cc (expand_omp_atomic_cas):
+	Use a new gassign * when an existing gimple * is split.
+	(expand_omp_target): Likewise.
+	* omp-simd-clone.cc (simd_clone_linear_addend):
+	Use a new gassign * when an existing gimple * is split.
+
+2026-11-28  Trevor Saunders  <tbsaunde@tbsaunde.org>
+
+	* gimple-fold.cc (gimple_fold_builtin_memory_op):
+	Use gassign * where no new cast is required.
+	(fold_builtin_atomic_compare_exchange): Likewise.
+	* gimple-range-fold.cc (fold_using_range::range_of_address):
+	Use gassign * where no new cast is required.
+	(fold_using_range::range_from_readonly_var): Likewise.
+	* gimple-range-fold.h (fold_using_range::range_of_address):
+	Use gassign * where no new cast is required.
+	(fold_using_range::range_from_readonly_var): Likewise.
+	* sancov.cc (instrument_comparison):
+	Use gassign * where no new cast is required.
+	(instrument_switch): Likewise.
+	* tree-emutls.cc (lower_emutls_1):
+	Use gassign * where no new cast is required.
+	* tree-predcom.cc (pcom_worker::find_use_stmt):
+	Use gassign * where no new cast is required.
+	(pcom_worker::find_associative_operation_root): Likewise.
+	(pcom_worker::find_common_use_stmt): Likewise.
+	(pcom_worker::combinable_refs_p): Likewise.
+	(remove_name_from_operation): Likewise.
+	(pcom_worker::reassociate_to_the_same_stmt): Likewise.
+	* tree-ssa-loop-im.cc (rewrite_bittest):
+	Use gassign * where no new cast is required.
+
+2026-11-28  Trevor Saunders  <tbsaunde@tbsaunde.org>
+
+	* gimple-predicate-analysis.cc (is_degenerate_phi):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	(simplify_1a): Likewise.
+	(predicate::simplify_4): Likewise.
+	* gimple-range-fold.cc (fold_using_range::fold_stmt):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* gimple-range-op.cc (gimple_range_op_handler::maybe_non_standard):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* ipa-split.cc (find_return_bb):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	(find_retval): Likewise.
+	(split_function): Likewise.
+	* omp-expand.cc (expand_omp_taskreg):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	(expand_omp_target): Likewise.
+	* omp-oacc-kernels-decompose.cc (decompose_kernels_region_body):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* predict.cc (predict_loops):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* tree-call-cdce.cc (check_pow):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* tree-data-ref.cc (split_constant_offset_1):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* tree-if-conv.cc (is_cond_scalar_reduction):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* tree-object-size.cc (compute_builtin_object_size):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* tree-predcom.cc (pcom_worker::find_looparound_phi):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	(pcom_worker::find_use_stmt): Use safe_dyn_cast<gassign *>.
+	* tree-ssa-copy.cc (stmt_may_generate_copy):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* tree-ssa-dom.cc (simple_iv_increment_p):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* tree-ssa-loop-ch.cc (should_duplicate_loop_header_p):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* tree-ssa-loop-im.cc (stmt_cost):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	(rewrite_bittest): Likewise.
+	* tree-ssa-loop-ivcanon.cc (tree_estimate_loop_size):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* tree-ssa-loop-ivopts.cc (find_givs_in_stmt_scev):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	(find_deriving_biv_for_expr): Likewise.
+	(difference_cannot_overflow_p): Likewise.
+	(adjust_iv_update_pos): Likewise.
+	* tree-ssa-loop-niter.cc (expand_simple_operations):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	(chain_of_csts_start): Likewise.
+	(infer_loop_bounds_from_signedness): Likewise.
+	* tree-ssa-loop-prefetch.cc (gather_memory_references):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* tree-ssa-loop-split.cc (loop_iter_phi_semi_invariant_p):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* tree-ssa-math-opts.cc (is_mult_by):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	(is_division_by_square): Likewise.
+	* tree-ssa-phiopt.cc (cond_removal_in_builtin_zero_pattern):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* value-prof.cc (gimple_divmod_values_to_profile):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+	* vtable-verify.cc (is_vtable_assignment_stmt):
+	Use dyn_cast<gassign *> in place of gimple_code () == GIMPLE_ASSIGN.
+
+2026-11-28  Trevor Saunders  <tbsaunde@tbsaunde.org>
+
+	* asan.cc (build_shadow_mem_access): Change gimple * to gassign *.
+	(maybe_create_ssa_name): Likewise.
+	(maybe_cast_to_ptrmode): Likewise.
+	* expr.cc (get_def_for_expr): Change gimple * to gassign *.
+	(get_def_for_expr_class): Likewise.
+	(store_field): Likewise.
+	(expand_expr_real_2): Likewise.
+	(maybe_optimize_pow2p_mod_cmp): Likewise.
+	(maybe_optimize_mod_cmp): Likewise.
+	(maybe_optimize_sub_cmp_0): Likewise.
+	(do_store_flag): Likewise.
+	* gimple-crc-optimization.cc (crc_optimization::xor_calculates_crc):
+	Change gimple * to gassign *.
+	* gimple-fold.cc (gimple_fold_builtin_memory_op):
+	Change gimple * to gassign *.
+	(and_var_with_comparison_1): Likewise.
+	(or_var_with_comparison_1): Likewise.
+	* gimple-lower-bitint.cc (bitint_large_huge::limb_access):
+	Change gimple * to gassign *.
+	(bitint_large_huge::handle_operand_addr): Likewise.
+	(bitint_large_huge::lower_stmt): Likewise.
+	* gimple-ssa-store-merging.cc (bswap_view_convert):
+	Change gimple * to gassign *.
+	(bswap_replace): Likewise.
+	(maybe_optimize_vector_constructor): Likewise.
+	(store_immediate_info::store_immediate_info): Likewise.
+	(pass_store_merging::process_store): Likewise.
+	* gimple-ssa-strength-reduction.cc (slsr_process_ref):
+	Change gimple * to gassign *.
+	(legal_cast_p): Likewise.
+	(slsr_process_cast): Likewise.
+	(slsr_process_copy): Likewise.
+	* ipa-param-manipulation.cc
+	(ipa_param_adjustments::modify_call): Change gimple * to gassign *.
+	* omp-expand.cc (expand_omp_atomic_cas): Change gimple * to gassign *.
+	* omp-low.cc (task_reduction_read): Change gimple * to gassign *.
+	* omp-offload.cc (oacc_rewrite_var_decl): Change gimple * to gassign *.
+	* tree-inline.cc (expand_call_inline): Change gimple * to gassign *.
+	* tree-ssa-copy.cc (copy_prop_visit_assignment):
+	Change gimple * to gassign *.
+	* tree-ssa-dom.cc (dom_opt_dom_walker::record_equivalences_from_stmt):
+	Change gimple * to gassign *.
+	* tree-ssa-dse.cc (maybe_trim_complex_store):
+	Change gimple * to gassign *.
+	(maybe_trim_constructor_store): Likewise.
+	* tree-ssa-forwprop.cc (long_mul_linearize_chain):
+	Change gimple * to gassign *.
+	(long_mul_classify_chain): Likewise.
+	(optimize_vector_load): Likewise.
+	* tree-ssa-loop-niter.cc (ssa_defined_by_minus_one_stmt_p):
+	Change gimple * to gassign *.
+	* tree-ssa-math-opts.cc (widening_mult_conversion_strippable_p):
+	Change gimple * to gassign *.
+	(convert_expand_mult_copysign): Likewise.
+	(convert_mult_to_widen): Likewise.
+	(match_single_bit_test): Likewise.
+	(convert_to_divmod): Likewise.
+	(long_mul_high_half_uses): Likewise.
+	(long_mul_only_low_half_used_p): Likewise.
+	(narrow_long_mul_halves): Likewise.
+	* tree-ssa-phiopt.cc (value_replacement): Change gimple * to gassign *.
+	* tree-ssa-reassoc.cc (build_and_add_sum): Change gimple * to gassign *.
+	(undistribute_ops_list): Likewise.
+	(undistribute_bitref_for_vector): Likewise.
+	(force_into_ssa_name): Likewise.
+	(optimize_range_tests_to_bit_test): Likewise.
+	(optimize_range_tests_cmp_bitwise): Likewise.
+	(optimize_range_tests_var_bound): Likewise.
+	* tree-ssa-sink.cc (sink_common_stores_to_bb):
+	Change gimple * to gassign *.
+	* tree-ssa-strlen.cc (get_string_length): Change gimple * to gassign *.
+	* tree-switch-conversion.cc (switch_conversion::build_arrays):
+	Change gimple * to gassign *.
+	* tree-switch-conversion.h (switch_conversion::m_arr_ref_first):
+	Change gimple * to gassign *.
+	* tree-vect-patterns.cc
+	(vect_recog_popcount_clz_ctz_ffs_pattern): Change gimple * to gassign *.
+	(vect_recog_bitfield_ref_pattern): Likewise.
+	(vect_recog_divmod_pattern): Likewise.
+	* tree-vect-stmts.cc (read_vector_array): Change gimple * to gassign *.
+	* vr-values.cc (simplify_using_ranges::simplify_truth_ops_using_ranges):
+	Change gimple * to gassign *.
+	(simplify_using_ranges::simplify_div_or_mod_using_ranges): Likewise.
+	(simplify_using_ranges::simplify_min_or_max_using_ranges): Likewise.
+	(simplify_using_ranges::simplify_abs_using_ranges): Likewise.
+	(simplify_using_ranges::simplify_bit_ops_using_ranges): Likewise.
+	(simplify_using_ranges::simplify_compare_assign_using_ranges_1):
+	Likewise.
+	(simplify_conversion_using_ranges): Likewise.
+	(simplify_using_ranges::simplify_float_conversion_using_ranges):
+	Likewise.
+	(simplify_using_ranges::simplify_internal_call_using_ranges):
+	Likewise.
+	* vr-values.h (simplify_using_ranges::simplify_truth_ops_using_ranges):
+	Change gimple * to gassign *.
+	(simplify_using_ranges::simplify_div_or_mod_using_ranges): Likewise.
+	(simplify_using_ranges::simplify_abs_using_ranges): Likewise.
+	(simplify_using_ranges::simplify_bit_ops_using_ranges): Likewise.
+	(simplify_using_ranges::simplify_min_or_max_using_ranges): Likewise.
+	(simplify_using_ranges::simplify_compare_assign_using_ranges_1):
+	Likewise.
+	(simplify_using_ranges::simplify_float_conversion_using_ranges):
+	Likewise.
+
+2026-11-28  Trevor Saunders  <tbsaunde@tbsaunde.org>
+
+	* ccmp.cc (ccmp_candidate_p):
+	Use safe_dyn_cast<gassign *> in place of is_gimple_assign.
+	(get_compare_parts): Likewise.
+	* cfgexpand.cc (expand_debug_expr): Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(expand_gimple_basic_block): Likewise.
+	* config/i386/i386.cc (ix86_vector_costs::add_slp_cost):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* expr.cc (get_def_for_expr):
+	Use safe_dyn_cast<gassign *> in place of is_gimple_assign.
+	(get_def_for_expr_class): Likewise.
+	(optimize_bitfield_assignment_op): Likewise.
+	(expand_expr_real_2):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(maybe_optimize_mod_cmp): Likewise.
+	* gimple-crc-optimization.cc (crc_optimization::loop_may_calculate_crc):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* gimple-fold.cc (same_bool_comparison_p):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(and_var_with_comparison): Likewise.
+	(and_var_with_comparison_1): Likewise.
+	(or_var_with_comparison): Likewise.
+	(or_var_with_comparison_1): Likewise.
+	(gimple_needing_rewrite_undefined): Likewise.
+	* gimple-isel.cc (optimize_atomic_op_fetch_cmp_0):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* gimple-laddress.cc (pass_laddress::execute):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* gimple-lower-bitint.cc (mergeable_op):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(optimizable_arith_overflow): Likewise.
+	(comparison_op): Likewise.
+	(bitint_large_huge::finish_arith_overflow): Likewise.
+	(build_bitint_stmt_ssa_conflicts): Likewise.
+	(gimple_lower_bitint): Likewise.
+	(bitint_large_huge::lower_stmt): Likewise.
+	* gimple-match-head.cc (optimize_pow_to_exp):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* gimple-range-fold.cc (adjust_imagpart_expr):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(adjust_realpart_expr):
+	Use safe_dyn_cast<gassign *> in place of is_gimple_assign.
+	* gimple-range-gori.cc (is_gimple_logical_p):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* gimple-ssa-isolate-paths.cc (insert_trap):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(is_addr_local): Likewise.
+	* gimple-ssa-nonnull-compare.cc (do_warn_nonnull_compare):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* gimple-ssa-pta-constraints.cc (find_func_aliases):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* gimple-ssa-sprintf.cc (format_integer):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(get_origin_and_offset_r): Likewise.
+	* gimple-ssa-store-merging.cc (find_bswap_or_nop_1):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(find_bswap_or_nop_2): Likewise.
+	(pass_optimize_bswap::execute): Likewise.
+	(gather_bswap_load_refs): Likewise.
+	(handled_load): Likewise.
+	(pass_store_merging::process_store): Likewise.
+	(get_status_for_store_merging): Likewise.
+	(pass_store_merging::execute): Likewise.
+	* gimple-ssa-strength-reduction.cc (find_candidates_dom_walker::before_dom_children):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* gimple-ssa-warn-access.cc (pass_waccess::check_pointer_uses):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(pass_waccess::check_stmt): Likewise.
+	(pass_waccess::check_dangling_stores): Likewise.
+	(pass_waccess::check_dangling_uses): Likewise.
+	* gimple-ssa-warn-restrict.cc (builtin_memref::extend_offset_range):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(builtin_memref::set_base_and_offset): Likewise.
+	* gimple.cc (gimple_assign_unary_nop_p):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* graphite-isl-ast-to-gimple.cc (should_copy_to_new_region):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* internal-fn.cc (get_min_precision):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(expand_vec_cond_mask_optab_fn):
+	Use safe_dyn_cast<gassign *> in place of is_gimple_assign.
+	* ipa-fnsummary.cc (decompose_param_expr):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(find_foldable_builtin_expect): Likewise.
+	(analyze_function_body): Likewise.
+	* ipa-param-manipulation.cc (purge_all_uses):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(ipa_param_body_adjustments::mark_dead_statements): Likewise.
+	(ipa_param_body_adjustments::prepare_debug_expressions): Likewise.
+	* ipa-polymorphic-call.cc (noncall_stmt_may_be_vtbl_ptr_store):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* ipa-prop.cc (stmt_may_be_vtbl_ptr_store):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(unadjusted_ptr_and_unit_offset): Likewise.
+	(extract_mem_content): Likewise.
+	(skip_a_safe_conversion_op): Likewise.
+	* omp-expand.cc (expand_omp_atomic_cas):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* omp-oacc-neuter-broadcast.cc (omp_sese_split_blocks):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* pointer-query.cc (handle_ssa_name): Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(access_ref::get_ref): Likewise.
+	* predict.cc (expr_expected_value_1): Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(zero_one_minusone): Likewise.
+	* trans-mem.cc (thread_private_new_memory):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-affine.cc (aff_combination_expand):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-complex.cc (expand_complex_move):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(expand_complex_operations_1): Likewise.
+	* tree-if-conv.cc (ifcvt_can_predicate):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(parse_predicate): Likewise.
+	(is_cond_scalar_reduction): Likewise.
+	* tree-inline.cc (expand_call_inline): Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-object-size.cc (check_for_plus_in_loops):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-outof-ssa.cc (ssa_is_replaceable_p):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(insert_backedge_copies): Likewise.
+	* tree-scalar-evolution.cc (scev_dfs::follow_ssa_edge_expr):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(analyze_and_compute_bitop_with_inv_effect): Likewise.
+	* tree-ssa-alias.cc (ao_ref_init_from_ptr_and_range):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(ref_maybe_used_by_stmt_p): Likewise.
+	* tree-ssa-ccp.cc (get_default_value): Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-ssa-coalesce.cc (build_ssa_conflict_graph):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-ssa-copy.cc (copy_prop::visit_stmt):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-ssa-dce.cc (maybe_optimize_arith_overflow):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(eliminate_unnecessary_stmts): Likewise.
+	* tree-ssa-dom.cc (edge_info::derive_equivalences):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(maybe_set_nonzero_bits): Likewise.
+	(dom_opt_dom_walker::const_or_copy_of_stmt): Likewise.
+	(dom_opt_dom_walker::eliminate_redundant_computations): Likewise.
+	(dom_opt_dom_walker::optimize_stmt): Likewise.
+	* tree-ssa-dse.cc (maybe_trim_partially_dead_store):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(dse_optimize_redundant_stores): Likewise.
+	(dse_classify_store): Likewise.
+	(dse_optimize_stmt): Likewise.
+	* tree-ssa-forwprop.cc (forward_propagate_addr_expr):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(constant_pointer_difference): Likewise.
+	(optimize_aggr_zeroprop_1): Likewise.
+	(simplify_builtin_call): Likewise.
+	(defcodefor_name):
+	Use safe_dyn_cast<gassign *> in place of is_gimple_assign.
+	(long_mul_linearize_chain): Likewise.
+	(long_mul_is_lshift_def): Likewise.
+	(long_mul_check_low_plus_defer):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(match_long_mul_phi): Likewise.
+	(simplify_permutation):
+	Use safe_dyn_cast<gassign *> in place of is_gimple_assign.
+	(get_bit_field_ref_def):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(optimize_vector_load): Likewise.
+	(pass_forwprop::execute): Likewise.
+	* tree-ssa-ifcombine.cc (get_name_for_bit_test):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(recognize_single_bit_test): Likewise.
+	(recognize_bits_test): Likewise.
+	* tree-ssa-loop-im.cc (movement_possibility_1):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-ssa-loop-ivopts.cc (find_interesting_uses_stmt):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-ssa-loop-niter.cc (ssa_defined_by_minus_one_stmt_p):
+	Use safe_dyn_cast<gassign *> in place of is_gimple_assign.
+	(number_of_iterations_cltz):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(infer_loop_bounds_from_array): Likewise.
+	(infer_loop_bounds_from_pointer_arith): Likewise.
+	* tree-ssa-math-opts.cc (is_division_by):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(execute_cse_reciprocals_1): Likewise.
+	(pass_cse_reciprocals::execute): Likewise.
+	(is_widening_mult_rhs_p): Likewise.
+	(convert_mult_to_fma_1): Likewise.
+	(convert_mult_to_fma): Likewise.
+	(arith_overflow_check_p): Likewise.
+	(match_arith_overflow): Likewise.
+	(uaddc_ne0): Likewise.
+	(convert_to_divmod): Likewise.
+	(long_mul_split_operand): Likewise.
+	(long_mul_high_half_uses): Likewise.
+	(unexpandable_long_mul_p): Likewise.
+	(lower_long_mul_high_chain): Likewise.
+	(math_opts_dom_walker::after_dom_children): Likewise.
+	(long_mul_op_fits_p): Likewise.
+	* tree-ssa-phiopt.cc (match_simplify_replacement):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(rhs_is_fed_for_value_replacement): Likewise.
+	(operand_equal_for_value_replacement): Likewise.
+	(value_replacement): Likewise.
+	(spaceship_replacement): Likewise.
+	* tree-ssa-phiprop.cc (propagate_with_phi):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-ssa-propagate.cc (may_propagate_copy_into_stmt):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(propagate_tree_value_into_stmt): Likewise.
+	* tree-ssa-reassoc.cc (propagate_bias_p):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(is_reassociable_op): Likewise.
+	(get_unary_op): Likewise.
+	(undistribute_bitref_for_vector): Likewise.
+	(eliminate_redundant_comparison): Likewise.
+	(init_range_entry): Likewise.
+	(optimize_range_tests_var_bound): Likewise.
+	(remove_visited_stmt_chain): Likewise.
+	(get_reassociation_width): Likewise.
+	(negate_value): Likewise.
+	(try_special_add_to_ops): Likewise.
+	(rank_ops_for_fma): Likewise.
+	(reassociate_bb): Likewise.
+	(repropagate_negates):
+	Use safe_dyn_cast<gassign *> in place of is_gimple_assign.
+	(break_up_subtract_bb):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-ssa-sccvn.cc (vn_reference_maybe_forwprop_address):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(vn_reference_lookup_3): Likewise.
+	(valueized_wider_op): Likewise.
+	(insert_predicates_for_cond): Likewise.
+	* tree-ssa-sink.cc (sink_common_stores_to_bb):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-ssa-strlen.cc (get_stridx): Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(find_equal_ptrs): Likewise.
+	(strlen_pass::adjust_last_stmt): Likewise.
+	(maybe_set_strlen_range): Likewise.
+	(strlen_pass::maybe_warn_overflow): Likewise.
+	(is_strlen_related_p): Likewise.
+	(maybe_diag_stxncpy_trunc):
+	Use safe_dyn_cast<gassign *> in place of is_gimple_assign.
+	(strlen_pass::handle_store):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(fold_strstr_to_strncmp): Likewise.
+	(strlen_pass::check_and_optimize_stmt): Likewise.
+	* tree-ssa-ter.cc (find_replaceable_in_bb):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-ssa-uninit.cc (warn_uninit): Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(check_defs): Likewise.
+	(maybe_warn_operand): Likewise.
+	* tree-ssa.cc (ssa_undefined_value_p): Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-ssanames.cc (get_nonzero_bits):
+	Use safe_dyn_cast<gassign *> in place of is_gimple_assign.
+	(get_known_nonzero_bits): Likewise.
+	* tree-stdarg.cc (check_all_va_list_escapes):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(optimize_va_list_gpr_fpr_size): Likewise.
+	* tree-tailcall.cc (find_tail_calls): Use dyn_cast<gassign *>
+	or safe_dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-vect-data-refs.cc (vect_check_gather_scatter):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(vect_find_stmt_data_reference): Likewise.
+	* tree-vect-generic.cc (optimize_vector_constructor):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(vector_element): Likewise.
+	(lower_vec_perm): Likewise.
+	* tree-vect-patterns.cc (vect_recog_bitfield_ref_pattern):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(vect_recog_vector_vector_shift_pattern): Likewise.
+	(vect_recog_mult_pattern): Likewise.
+	(vect_recog_sat_add_pattern): Likewise.
+	(vect_recog_sat_trunc_pattern): Likewise.
+	(vect_recog_divmod_pattern): Likewise.
+	(vect_recog_mod_var_pattern): Likewise.
+	(vect_recog_bool_pattern): Likewise.
+	(vect_recog_mask_conversion_pattern): Likewise.
+	* tree-vect-slp.cc (vect_analyze_slp_reduc_chain):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree-vect-stmts.cc (scan_operand_equal_p):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(check_scan_store): Likewise.
+	(vect_simd_lane_linear): Likewise.
+	* tree-vrp.cc (overflow_comparison_p_1):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* tree.cc (get_range_pos_neg): Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(get_attr_nonstring_decl): Likewise.
+	* tsan.cc (instrument_gimple): Use dyn_cast<gassign *> in place of is_gimple_assign.
+	* ubsan.cc (instrument_object_size):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(pass_ubsan::execute): Likewise.
+	* vr-values.cc (simplify_using_ranges::simplify_casted_compare):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+	(simplify_conversion_using_ranges): Likewise.
+	(simplify_using_ranges::simplify): Likewise.
+	* vtable-verify.cc (var_is_used_for_virtual_call_p):
+	Use dyn_cast<gassign *> in place of is_gimple_assign.
+
+2026-11-28  Xionghu Luo  <yinyuefengyi@gmail.com>
+	    Cursor  <cursoragent@cursor.com>
+
+	PR tree-optimization/128196
+	* tree-ssa-strlen.cc (strlen_pass::handle_builtin_strlen): Do not
+	record a strnlen result as the full string length.
+
+2026-11-28  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129081
+	* gimple-lower-bitint.cc (bitint_large_huge::lower_bit_query): Move
+	bb with gimple_build_builtin_unreachable to get_loop (cfun, 0) because
+	it is noreturn.
+
+2026-11-28  Matt Turner  <mattst88@gmail.com>
+
+	* config/alpha/alpha.cc (alpha_in_small_data_p): Return false
+	for decls whose DECL_INITIAL is the decl itself.
+
+2026-11-28  Sendao Yan  <yansendao@126.com>
+
+	PR tree-optimization/128962
+	* passes.def: Run pass_lower_switch_early before pass_cse_sincos.
+	* tree-pass.h (make_pass_lower_switch_early): Declare.
+	* tree-switch-conversion.cc (pass_data_lower_switch_early): New.
+	(pass_lower_switch): Store the pass_data instead of using a static
+	member, and add only_invariant_p.
+	(pass_lower_switch::execute): Only lower the switches that are
+	invariant in their innermost loop for the early instance, decided in
+	the first walk over the blocks so that the skipped switches are not
+	passed to group_case_labels_stmt; mark a preserved loop tree for
+	fixup when the lowering changed the CFG.
+	(make_pass_lower_switch_early): New.
+
+2026-11-28  Matt Turner  <mattst88@gmail.com>
+
+	* except.cc (copy_reg_eh_region_note_p): New function.
+	(copy_reg_eh_region_note_forward): Use it.
+	(copy_reg_eh_region_note_backward): Likewise.  Skip insns that
+	already have a REG_EH_REGION note.
+
+2026-11-28  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/129091
+	* expmed.cc (store_split_bit_field): Use HOST_WIDE_INT_1U
+	instead of HOST_WIDE_INT_1 in 2 left shifts.
+
+2026-11-28  Jiawei  <jiawei@iscas.ac.cn>
+
+	* common/config/riscv/riscv-common.cc
+	(riscv_subset_list::check_conflict_ext): Diagnose Zclsd with Zcf.
+
+2026-11-28  Rohith Kapelli  <kapellirohith@gmail.com>
+
+	* gimple.h (is_a_helper <const gimple_statement_with_ops_base *>::test):
+	New.
+	(is_a_helper <gimple_statement_with_ops_base *>::test): New.
+	(gimple_use_ops): Use gimple_statement_with_ops_base.
+	(gimple_set_use_ops): Likewise.
+
+2026-11-28  Rohith Kapelli  <kapellirohith@gmail.com>
+
+	* lists.cc (free_list): Remove the forward declaration.  Make it a
+	template on the type of the list head.
+	(free_EXPR_LIST_list, free_INSN_LIST_list): Do not cast the list
+	head pointer.
+	(copy_INSN_LIST): Build the new list through rtx *.
+	(remove_free_INSN_LIST_elem): Remove the element from an rtx copy
+	of the list head and store the head back as rtx_insn_list *.
+	(remove_free_INSN_LIST_node, remove_free_EXPR_LIST_node): Set the
+	list head to the next node instead of calling remove_list_node.
+
+2026-11-28  zhaozhou  <zhaozhou@loongson.cn>
+
+	* config/loongarch/lasx.md
+	(lasx_xvpickve2gr_w<u>): Add new condition.
+	(lasx_xvpickve2gr_wu): Likewise.
+	(lasx_xvpickve2gr_w): Likewise.
+	* config/loongarch/lsx.md
+	(lsx_vpickve2gr_<lsxfmt_f><u>): Add new condition.
+	(lsx_vpickve2gr_<lsxfmt_f>u): Likewise.
+	(lsx_vpickve2gr_<lsxfmt_f>): Likewise.
+
+2026-11-28  Shivam Gupta  <shivam98.tkg@gmail.com>
+
+	* match.pd ((t * u) / v): Merge the gcd reduction into the
+	existing simplify to avoid a duplicate pattern.
+
+2026-11-28  Frédéric Mahé  <frederic.mahe@cirad.fr>
+
+	PR middle-end/129083
+	* fold-const.cc (fold_binary_op_with_conditional_arg): Punt for a
+	VEC_COND_EXPR operand when the result type is not a vector.
+
 2026-11-27  Karl Meakin  <karl.meakin@arm.com>
 
 	* config/aarch64/aarch64-neon-builtins-base.cc

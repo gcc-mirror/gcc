@@ -1,3 +1,31 @@
+2026-11-28  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* oacc-host.c (host_dispatch): Address C-style tentative
+	definition.
+
+2026-11-28  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* oacc-parallel.c (GOACC_data_start): Use 'GOMP_MAP_VARS_DATA'.
+
+2026-11-28  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* config/linux/tile/futex.h: Remove.
+	* configure.tgt: Remove 'tile*-*-linux*'.
+
+2026-11-28  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* config/accel/thread-stacksize.h: Remove.
+
+2026-11-28  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* env.c (parse_bind_var): Fix size of 'proc_bind_kinds::name' for
+	"primary".
+
+2026-11-28  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* env.c (parse_allocator): 'assert (memspace);' before calling
+	'omp_init_allocator'.
+
 2026-11-26  Tobias Burnus  <tburnus@baylibre.com>
 
 	PR fortran/129067
