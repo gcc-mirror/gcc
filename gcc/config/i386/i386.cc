@@ -2281,9 +2281,10 @@ merge_classes (enum x86_64_reg_class class1, enum x86_64_reg_class class2)
 enum psabi_change
 {
   PSABI_LONG_DOUBLE_UNION = 1 << 0,
-  PSABI_FLEXIBLE_ARRAY_STRUCT = 1 << 1,
-  PSABI_ZERO_WIDTH_BITFIELD = 1 << 2,
-  PSABI_UNALIGNED_MEMBER = 1 << 3
+  PSABI_COMPLEX_FLOAT_MEMBER = 1 << 1,
+  PSABI_FLEXIBLE_ARRAY_STRUCT = 1 << 2,
+  PSABI_ZERO_WIDTH_BITFIELD = 1 << 3,
+  PSABI_UNALIGNED_MEMBER = 1 << 4
 };
 
 /* State of the classification, shared by all recursive calls.  */
@@ -2800,22 +2801,13 @@ classify_argument (machine_mode mode, const_tree type,
 	}
     case E_SCmode:
       classes[0] = X86_64_SSE_CLASS;
-      if (x86_64_eightbyte_aligned_p (bit_offset))
+      /* GCC before 4.4 always used a single class.  */
+      if (x86_64_eightbyte_aligned_p (bit_offset)
+	  || !psabi_new_behavior_p (state, PSABI_COMPLEX_FLOAT_MEMBER))
 	return 1;
-      else
-	{
-	  static bool warned;
 
-	  if (!warned && warn_psabi)
-	    {
-	      warned = true;
-	      inform (input_location,
-		      "the ABI of passing structure with %<complex float%>"
-		      " member has changed in GCC 4.4");
-	    }
-	  classes[1] = X86_64_SSESF_CLASS;
-	  return 2;
-	}
+      classes[1] = X86_64_SSESF_CLASS;
+      return 2;
     case E_DCmode:
       classes[0] = X86_64_SSEDF_CLASS;
       classes[1] = X86_64_SSEDF_CLASS;
@@ -2910,6 +2902,12 @@ inform_psabi_change (unsigned int change)
       inform (input_location,
 	      "the ABI of passing union with %<long double%>"
 	      " has changed in GCC 4.4");
+      break;
+
+    case PSABI_COMPLEX_FLOAT_MEMBER:
+      inform (input_location,
+	      "the ABI of passing structure with %<complex float%>"
+	      " member has changed in GCC 4.4");
       break;
 
     case PSABI_FLEXIBLE_ARRAY_STRUCT:
