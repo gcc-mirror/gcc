@@ -2280,9 +2280,10 @@ merge_classes (enum x86_64_reg_class class1, enum x86_64_reg_class class2)
 
 enum psabi_change
 {
-  PSABI_FLEXIBLE_ARRAY_STRUCT = 1 << 0,
-  PSABI_ZERO_WIDTH_BITFIELD = 1 << 1,
-  PSABI_UNALIGNED_MEMBER = 1 << 2
+  PSABI_LONG_DOUBLE_UNION = 1 << 0,
+  PSABI_FLEXIBLE_ARRAY_STRUCT = 1 << 1,
+  PSABI_ZERO_WIDTH_BITFIELD = 1 << 2,
+  PSABI_UNALIGNED_MEMBER = 1 << 3
 };
 
 /* State of the classification, shared by all recursive calls.  */
@@ -2668,20 +2669,16 @@ classify_argument (machine_mode mode, const_tree type,
 	  /* If X86_64_X87UP_CLASS isn't preceded by X86_64_X87_CLASS,
 	     everything should be passed in memory.  */
 	  if (classes[i] == X86_64_X87UP_CLASS
-	      && (classes[i - 1] != X86_64_X87_CLASS))
+	      && (i == 0 || classes[i - 1] != X86_64_X87_CLASS))
 	    {
-	      static bool warned;
-
 	      /* The first one should never be X86_64_X87UP_CLASS.  */
 	      gcc_assert (i != 0);
-	      if (!warned && warn_psabi)
-		{
-		  warned = true;
-		  inform (input_location,
-			  "the ABI of passing union with %<long double%>"
-			  " has changed in GCC 4.4");
-		}
-	      return 0;
+
+	      if (psabi_new_behavior_p (state, PSABI_LONG_DOUBLE_UNION))
+		return 0;
+
+	      /* GCC before 4.4 changed the class to X86_64_SSE_CLASS.  */
+	      classes[i] = X86_64_SSE_CLASS;
 	    }
 	}
       return words;
@@ -2909,6 +2906,12 @@ inform_psabi_change (unsigned int change)
 {
   switch (change)
     {
+    case PSABI_LONG_DOUBLE_UNION:
+      inform (input_location,
+	      "the ABI of passing union with %<long double%>"
+	      " has changed in GCC 4.4");
+      break;
+
     case PSABI_FLEXIBLE_ARRAY_STRUCT:
       inform (input_location,
 	      "the ABI of passing struct with a flexible array member"
