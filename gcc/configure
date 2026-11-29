@@ -1779,8 +1779,8 @@ Optional Features:
   --enable-frame-pointer  enable -fno-omit-frame-pointer by default for x86
   --disable-win32-registry
                           disable lookup of installation paths in the Registry
-                          on Windows hosts
-  --enable-win32-registry enable registry lookup (default)
+                          on Windows hosts (default)
+  --enable-win32-registry enable registry lookup
   --enable-win32-registry=KEY
                           use KEY instead of GCC version as the last portion
                           of the registry key
@@ -15126,6 +15126,8 @@ esac
 # Check whether --enable-win32-registry was given.
 if test "${enable_win32_registry+set}" = set; then :
   enableval=$enable_win32_registry;
+else
+  enable_win32_registry=no
 fi
 
 

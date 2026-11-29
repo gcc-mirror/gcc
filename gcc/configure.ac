@@ -2323,11 +2323,12 @@ esac
 AC_ARG_ENABLE(win32-registry,
 [AS_HELP_STRING([--disable-win32-registry],
                 [disable lookup of installation paths in the
-                 Registry on Windows hosts])
-AS_HELP_STRING([--enable-win32-registry], [enable registry lookup (default)])
+                 Registry on Windows hosts (default)])
+AS_HELP_STRING([--enable-win32-registry], [enable registry lookup])
 AS_HELP_STRING([--enable-win32-registry=KEY],
                [use KEY instead of GCC version as the last portion
-                of the registry key])],,)
+                of the registry key])],,
+[enable_win32_registry=no])
 
 case $host_os in
   win32 | pe | cygwin* | mingw32*)
