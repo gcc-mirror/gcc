@@ -13401,7 +13401,7 @@ lower_omp_target (gimple_stmt_iterator *gsi_p, omp_context *ctx)
 	    if (OMP_CLAUSE_CODE (c) == OMP_CLAUSE_FIRSTPRIVATE)
 	      {
 		gcc_assert (is_gimple_omp_oacc (ctx->stmt));
-		if (omp_privatize_by_reference (new_var)
+		if (omp_privatize_by_reference (var)
 		    && (TREE_CODE (TREE_TYPE (new_var)) != POINTER_TYPE
 		        || DECL_BY_REFERENCE (var)))
 		  {
@@ -14879,6 +14879,12 @@ lower_omp_target (gimple_stmt_iterator *gsi_p, omp_context *ctx)
 		else
 		  is_ref = omp_privatize_by_reference (var);
 		if (OMP_CLAUSE_MAP_KIND (c) == GOMP_MAP_FIRSTPRIVATE_REFERENCE)
+		  is_ref = false;
+		/* A pointer privatized by reference, such as a Fortran
+		   associate name, holds the address of the structure.  */
+		if (is_ref
+		    && TREE_CODE (type) == POINTER_TYPE
+		    && TREE_CODE (TREE_TYPE (type)) != ARRAY_TYPE)
 		  is_ref = false;
 		bool ref_to_array = false;
 		bool ref_to_ptr = false;

@@ -2559,6 +2559,21 @@ trans_associate_var (gfc_symbol *sym, gfc_wrapped_block *block)
 				gfc_finish_block (&se.post));
 	}
     }
+
+  /* OpenMP lowering needs the size of a scalar CHARACTER associate name
+     of variable length in a variable, as for a dummy.  */
+  if (sym->ts.type == BT_CHARACTER
+      && !sym->attr.dimension
+      && sym->backend_decl
+      && POINTER_TYPE_P (TREE_TYPE (sym->backend_decl)))
+    {
+      stmtblock_t sizes;
+      gfc_init_block (&sizes);
+      gfc_trans_vla_type_sizes (sym, &sizes);
+      /* After the length is set.  */
+      gfc_add_init_cleanup (block, gfc_finish_block (&sizes), NULL_TREE,
+			    true);
+    }
 }
 
 

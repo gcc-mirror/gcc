@@ -263,15 +263,15 @@ gfc_omp_privatize_by_reference (const_tree decl)
       /* Array POINTER/ALLOCATABLE have aggregate types, all user variables
 	 that have POINTER_TYPE type and aren't scalar pointers, scalar
 	 allocatables, Cray pointees or C pointers are supposed to be
-	 privatized by reference.  */
+	 privatized by reference.  So are associate names that point to
+	 their selector.  */
       if (GFC_DECL_GET_SCALAR_POINTER (decl)
 	  || GFC_DECL_GET_SCALAR_ALLOCATABLE (decl)
 	  || GFC_DECL_CRAY_POINTEE (decl)
-	  || GFC_DECL_ASSOCIATE_VAR_P (decl)
 	  || VOID_TYPE_P (TREE_TYPE (TREE_TYPE (decl))))
 	return false;
 
-      if (!DECL_ARTIFICIAL (decl)
+      if ((!DECL_ARTIFICIAL (decl) || GFC_DECL_ASSOCIATE_VAR_P (decl))
 	  && TREE_CODE (TREE_TYPE (type)) != FUNCTION_TYPE)
 	return true;
 
@@ -291,18 +291,10 @@ gfc_omp_privatize_by_reference (const_tree decl)
 enum omp_clause_default_kind
 gfc_omp_predetermined_sharing (tree decl)
 {
-  /* Associate names preserve the association established during ASSOCIATE.
-     As they are implemented either as pointers to the selector or array
-     descriptor and shouldn't really change in the ASSOCIATE region,
-     this decl can be either shared or firstprivate.  If it is a pointer,
-     use firstprivate, as it is cheaper that way, otherwise make it shared.  */
+  /* An associate name whose association occurs outside the construct is
+     shared (OpenMP 5.2, 5.1.1).  */
   if (GFC_DECL_ASSOCIATE_VAR_P (decl))
-    {
-      if (TREE_CODE (TREE_TYPE (decl)) == POINTER_TYPE)
-	return OMP_CLAUSE_DEFAULT_FIRSTPRIVATE;
-      else
-	return OMP_CLAUSE_DEFAULT_SHARED;
-    }
+    return OMP_CLAUSE_DEFAULT_SHARED;
 
   if (DECL_ARTIFICIAL (decl)
       && ! GFC_DECL_RESULT (decl)
@@ -366,6 +358,7 @@ gfc_omp_predetermined_mapping (tree decl)
 {
   if (DECL_ARTIFICIAL (decl)
       && ! GFC_DECL_RESULT (decl)
+      && ! GFC_DECL_ASSOCIATE_VAR_P (decl)
       && ! (DECL_LANG_SPECIFIC (decl)
 	    && GFC_DECL_SAVED_DESCRIPTOR (decl)))
     return OMP_CLAUSE_DEFAULTMAP_TO;

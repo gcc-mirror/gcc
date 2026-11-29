@@ -2241,8 +2241,7 @@ gfc_get_symbol_decl (gfc_symbol * sym)
       && POINTER_TYPE_P (TREE_TYPE (decl))
       && !sym->attr.pointer
       && !sym->attr.allocatable
-      && !sym->attr.proc_pointer
-      && !sym->attr.select_type_temporary)
+      && !sym->attr.proc_pointer)
     DECL_BY_REFERENCE (decl) = 1;
 
   if (sym->attr.associate_var)
