@@ -953,6 +953,18 @@ proc check_effective_target_hostedlib { } {
     return 1
 }
 
+# Return 1 if the target compiler supports basic execution charset
+# conversions via iconv.
+proc check_effective_target_iconv { } {
+    return [check_cached_effective_target iconv {
+	return [check_no_compiler_messages iconv executable {
+	    int main () {
+		return 0;
+	    }
+	} "-fexec-charset=ISO-8859-1"]
+    }]
+}
+
 # Check to see that file I/O functions are available.
 proc check_effective_target_fileio { } {
     return [check_no_compiler_messages fileio_available executable {
