@@ -14021,6 +14021,33 @@ aarch64_print_operand (FILE *f, rtx x, int code)
       }
       break;
 
+    case A64_PRINT_endian_lane:
+      {
+	unsigned int nunits = (uintptr_t) print_info.extra;
+
+	if (nunits == 0)
+	  {
+	    if (!REG_P (x)
+		|| !GET_MODE_NUNITS (GET_MODE (x)).is_constant (&nunits))
+	      {
+		output_operand_lossage ("invalid operand for '%%%s'",
+					token);
+		return;
+	      }
+	    x = output_operand_modifier_operand (code, 1);
+	  }
+
+	if (!x || !CONST_INT_P (x))
+	  {
+	    output_operand_lossage ("invalid operand for '%%%s'",
+				    token);
+	    return;
+	  }
+
+	asm_fprintf (f, "%wd", ENDIAN_LANE_N (nunits, INTVAL (x)));
+      }
+      break;
+
     default:
       output_operand_lossage ("invalid operand prefix '%%%s'",
 			      token);
