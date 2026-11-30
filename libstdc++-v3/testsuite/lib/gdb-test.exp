@@ -261,6 +261,12 @@ proc gdb-test { marker {selector {}} {load_xmethods 0} } {
 	    exp_continue
 	}
 
+	eof {
+	    unsupported "$testname"
+	    remote_close target
+	    return
+	}
+
 	timeout {
 	    unsupported "$testname"
 	    remote_close target
@@ -287,12 +293,18 @@ proc gdb_batch_check {command pattern} {
 
     remote_expect target [timeout_value] {
 	-re $pattern {
+	    remote_close target
 	    return 1
 	}
 
 	-re {^[^\n\r]*[\n\r]+} {
 	    verbose "skipping: $expect_out(buffer)"
 	    exp_continue
+	}
+
+	eof {
+	    remote_close target
+	    return 0
 	}
 
 	timeout {
