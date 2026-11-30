@@ -1,3 +1,13 @@
+2026-11-29  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	* io/transfer.c (record_bytes_used): New function.
+	(read_tab): New function.
+	(formatted_transfer_scalar_read): Use them for X, TR, T and TL
+	editing.
+	(data_transfer_init_worker): Flush the format buffer at the start
+	of a formatted STREAM read.
+	(next_record): Forget positions past the end of the record.
+
 2026-11-27  John David Anglin  <danglin@gcc.gnu.org>
 
 	* caf/shmem/shared_memory.c (shared_memory_get_master): Store

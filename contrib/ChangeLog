@@ -1,3 +1,8 @@
+2026-11-29  Trevor Saunders  <tbsaunde@tbsaunde.org>
+
+	* config-list.mk (LIST): Pass --enable-obsolete for epiphany-elf,
+	epiphany-elf --with-stack-offset=16, and rl78-elf.
+
 2026-11-26  Jakub Jelinek  <jakub@redhat.com>
 
 	* unicode/README: Mention that ./gen-printable-chars.py

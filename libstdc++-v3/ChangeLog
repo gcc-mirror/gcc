@@ -1,3 +1,14 @@
+2026-11-29  John David Anglin  <danglin@gcc.gnu.org>
+
+	* config/abi/post/hppa-linux-gnu/baseline_symbols.txt: Update.
+
+2026-11-29  John David Anglin  <danglin@gcc.gnu.org>
+
+	* testsuite/std/format/debug_nonunicode.cc: Use the new
+	dg-require-effective-target iconv macro, and add a requirement
+	for the en_US.ISO8859-1 locale.
+	* testsuite/std/format/fill_nonunicode.cc: Likewise.
+
 2026-11-27  Jakub Jelinek  <jakub@redhat.com>
 
 	P3861R1

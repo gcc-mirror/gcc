@@ -1,3 +1,10 @@
+2026-11-29  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128791
+	* trans-openmp.cc (gfc_trans_omp_do): Make the DO variable of a
+	collapsed SIMD loop lastprivate when the body sets it from a
+	separate counter.
+
 2026-11-26  Tobias Burnus  <tburnus@baylibre.com>
 
 	PR fortran/129067

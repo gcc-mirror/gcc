@@ -1,3 +1,82 @@
+2026-11-29  Dominic P  <gcc@gcc.dp11.uk>
+
+	* attr-handlers.cc (handle_target_attribute): Check for empty
+	strings before calling the valid_attribute_p hook, and do not call
+	it if the attribute is dropped.
+
+2026-11-29  Dominic P  <gcc@gcc.dp11.uk>
+
+	* builtins.cc (fold_builtin_frexp): Do not fold a signaling NaN.
+	(fold_builtin_modf): Likewise.
+	* fold-const-call.cc (fold_const_call_ss): Likewise if
+	flag_signaling_nans.
+	* match.pd (cabs (x + 0i) -> abs (x), hypot (x, 0) -> abs (x))
+	(pow (1, x) -> 1, ldexp (x, 0) -> x, ldexp (NaN, y) -> NaN)
+	(pow (x, 0) -> 1, pow (x, 1) -> x): Do not apply if an operand
+	may be a signaling NaN.
+	* tree-complex.cc (gimple_expand_builtin_cabs): Likewise for
+	cabs (x + 0i) -> abs (x).
+
+2026-11-29  Dominic P  <gcc@gcc.dp11.uk>
+
+	* cfgexpand.cc (pass_expand::execute): Also warn if the
+	patchable area size is 0.
+
+2026-11-29  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386.cc (x86_64_eightbyte_aligned_p): New function.
+	(classify_argument): Use x86_64_eightbyte_aligned_p instead of
+	open-coded bit_offset % 64 tests.  Use a switch on subclasses[0]
+	and GET_MODE_SIZE to promote partial classes of array elements.
+
+2026-11-29  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386.cc (psabi_full_class): New function.
+	(classify_argument wrapper): Use it to compare the classes.
+
+2026-11-29  Daniel Petrovic  <daniel-dev@hotmail.de>
+
+	PR tree-optimization/128948
+	* match-sat-alu.pd:
+	(signed_integer_add_nonnegative_imm): New predicate.
+	(signed_integer_sat_add_nonnegative_imm_overflow): New predicate.
+	(signed_integer_sat_add): Additional alternatives for folded overflow checks.
+
+2026-11-29  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/125737
+	* match.pd (X % Y < Y, X % Y >= Y): Preserve a possible
+	zero-divisor exception.
+
+2026-11-29  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR rtl-optimization/126726
+	* simplify-rtx.cc (simplify_context::simplify_binary_operation_1)
+	<case SMAX>: Don't fold smax (-A, A) to abs (A) when the negated
+	operand has side effects.
+
+2026-11-29  Dominic P  <gcc@gcc.dp11.uk>
+
+	* auto-inc-dec.cc (initialized): Remove.
+	(init_decision_table): Clear the table first.  Do not set
+	initialized.
+	(pass_inc_dec::execute): Always call init_decision_table.
+
+2026-11-29  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129090
+	* tree-ssa-math-opts.cc (match_uaddc_usubc): Punt if ovf1 == ovf2.
+
+2026-11-29  Jeff Law  <jeffreyalaw@gmail.com>
+
+	PR rtl-optimization/128448
+	* config/riscv/zicond.md (-1/0 selector): New define_split.
+
+2026-11-29  Trevor Saunders  <tbsaunde@tbsaunde.org>
+
+	* config/i386/i386-features.cc (ix86_align_loops): Mark
+	ATTRIBUTE_UNUSED.
+
 2026-11-28  Jeff Law  <jeffrey.law@oss.qualcomm.com>
 
 	* simplify-rtx.cc (simplify_context::simplify_binary_operation_1):

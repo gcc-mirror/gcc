@@ -1,3 +1,80 @@
+2026-11-29  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/arm/attr-target-empty.c: New test.
+	* gcc.target/i386/attr-target-empty.c: New test.
+	* gcc.target/loongarch/attr-check-error-message.c: Remove the
+	target ("") case.
+
+2026-11-29  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/fold-signaling-nan-3.c: New test.
+
+2026-11-29  Dominic P  <gcc@gcc.dp11.uk>
+
+	* c-c++-common/patchable_function_entry-error-4.c: New test.
+
+2026-11-29  Uros Bizjak  <ubizjak@gmail.com>
+
+	* gcc.target/i386/pr102024-1.c: New test.
+
+2026-11-29  Daniel Petrovic  <daniel-dev@hotmail.de>
+
+	PR tree-optimization/128948
+	* gcc.dg/vect/pr128948-sat-add-imm.c: New test.
+	* gcc.target/riscv/zicond-flag-mask-1.c: New file.
+
+2026-11-29  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/tree-ssa/modcmp-2.c: New test.
+	* gcc.dg/tree-ssa/modcmp-noncall-2.c: New test.
+
+2026-11-29  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/i386/volatile-fuse-smax-1.c: New test.
+	* gcc.target/i386/volatile-fuse-smax-2.c: New test.
+
+2026-11-29  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/arm/auto-inc-dec-target-switch.c: New test.
+
+2026-11-29  John David Anglin  <danglin@gcc.gnu.org>
+
+	* gcc.dg/pr80218.c: Skip ira Invalid sum check on hppa*-*-*.
+
+2026-11-29  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129090
+	* gcc.dg/pr129090.c: New test.
+
+2026-11-29  Jeff Law  <jeffreyalaw@gmail.com>
+
+	PR rtl-optimization/128448
+	* gcc.target/riscv/pr128448.c: New test.
+
+2026-11-29  John David Anglin  <danglin@gcc.gnu.org>
+
+	* g++.dg/eh/pr119507.C: Add hppa*-*-* to no COMDAT exception
+	tables skip list.
+
+2026-11-29  John David Anglin  <danglin@gcc.gnu.org>
+
+	* g++.dg/coroutines/pr110872.C: Add hppa*-*-* to dg-ice targets.
+
+2026-11-29  John David Anglin  <danglin@gcc.gnu.org>
+
+	* lib/target-supports.exp (check_effective_target_iconv): New
+	effective-target check to verify execution charset compilation.
+
+2026-11-29  Jeff Law  <jeffrey.law@oss.qualcomm.com>
+
+	* gcc.target/riscv/rvv/autovec/max-vect-1.c: Add -fno-vect-cost-model.
+	* gcc.target/riscv/rvv/autovec/max-vect-2.c: Add -fno-vect-cost-model.
+
+2026-11-29  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	* gfortran.dg/fmt_t_12.f90: New test.
+	* gfortran.dg/fmt_t_13.f90: New test.
+
 2026-11-28  Xionghu Luo  <yinyuefengyi@gmail.com>
 	    Cursor  <cursoragent@cursor.com>
 
