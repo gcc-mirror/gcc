@@ -124,11 +124,13 @@ DEF_PRIVATE_OPERAND (ENDIAN_LANE, endian_lane)
 /* Explicit lane count in GCC lane order and swap them to architectural order.
    This is similar to ENDIAN_LANE but to be used when the lane count does not
    match register size.  */
-  DEF_PRIVATE_OPERAND_EXT (ENDIAN_LANE1, endian_lane, 1) \
-  DEF_PRIVATE_OPERAND_EXT (ENDIAN_LANE2, endian_lane, 2) \
-  DEF_PRIVATE_OPERAND_EXT (ENDIAN_LANE4, endian_lane, 4) \
-  DEF_PRIVATE_OPERAND_EXT (ENDIAN_LANE8, endian_lane, 8) \
-  DEF_PRIVATE_OPERAND_EXT (ENDIAN_LANE16, endian_lane, 16)
+DEF_PRIVATE_OPERAND_EXT (ENDIAN_LANE1, endian_lane, 1)
+DEF_PRIVATE_OPERAND_EXT (ENDIAN_LANE2, endian_lane, 2)
+DEF_PRIVATE_OPERAND_EXT (ENDIAN_LANE4, endian_lane, 4)
+DEF_PRIVATE_OPERAND_EXT (ENDIAN_LANE8, endian_lane, 8)
+DEF_PRIVATE_OPERAND_EXT (ENDIAN_LANE16, endian_lane, 16)
+/* Like ENDIAN_LANE, but the second operand is a mask of the form 1 << lane.  */
+DEF_PRIVATE_OPERAND (ENDIAN_LANE_MASK, endian_lane_mask)
 /* Print the final element offset for an SME vector group.  */
 /* Print the last index of a vector group, with an optional starting index
    as the second operand.  */

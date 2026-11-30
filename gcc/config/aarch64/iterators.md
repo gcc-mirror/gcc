@@ -2727,16 +2727,6 @@
 				(V4HF "V8HF") (V8HF  "V4HF")
 				(DF   "V2DF") (V2DF  "DF")])
 
-;; Number of units in VSWAP_WIDTH.
-(define_mode_attr vswap_width_nunits [(V8QI "16") (V16QI "8")
-				       (V4HI "8") (V8HI "4")
-				       (V8BF "4") (V4BF "8")
-				       (V2SI "4") (V4SI "2")
-				       (DI "2") (V2DI "1")
-				       (V2SF "4") (V4SF "2")
-				       (V4HF "8") (V8HF "4")
-				       (DF "2") (V2DF "1")])
-
 (define_mode_attr vswap_width_name [(V8QI "to_128") (V16QI "to_64")
 				    (V4HI "to_128") (V8HI  "to_64")
 				    (V2SI "to_128") (V4SI  "to_64")
@@ -3067,14 +3057,14 @@
 (define_mode_attr vec_pop_mode [(QI "v8qi") (HI "v4hi")
 				(SI "v2si") (DI "v1di")])
 
+;; Number of selectable groups in dot-product lane operands.
+(define_mode_attr dot_lane_count [(V8QI "2") (V16QI "4")
+                                 (V4HF "2") (V8HF "4")
+                                 (V4BF "2") (V8BF "4")])
+
 ;; On AArch64 the By element instruction doesn't have a 2S variant.
 ;; However because the instruction always selects a pair of values
 ;; The normal 3SAME instruction can be used here instead.
-;; Number of selectable groups in dot-product lane operands.
-(define_mode_attr dot_lane_count [(V8QI "2") (V16QI "4")
-                                  (V4HF "2") (V8HF "4")
-                                  (V4BF "2") (V8BF "4")])
-
 (define_mode_attr FCMLA_maybe_lane [(V2SF "<Vtype>") (V4SF "<Vetype>[%4]")
 				    (V4HF "<Vetype>[%4]") (V8HF "<Vetype>[%4]")
 				    ])

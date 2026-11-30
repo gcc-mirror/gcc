@@ -14022,6 +14022,7 @@ aarch64_print_operand (FILE *f, rtx x, int code)
       break;
 
     case A64_PRINT_endian_lane:
+    case A64_PRINT_endian_lane_mask:
       {
 	unsigned int nunits = (uintptr_t) print_info.extra;
 
@@ -14037,14 +14038,18 @@ aarch64_print_operand (FILE *f, rtx x, int code)
 	    x = output_operand_modifier_operand (code, 1);
 	  }
 
-	if (!x || !CONST_INT_P (x))
+	HOST_WIDE_INT lane = -1;
+	if (x && CONST_INT_P (x))
+	  lane = (print_code == A64_PRINT_endian_lane_mask
+		  ? exact_log2 (INTVAL (x)) : INTVAL (x));
+	if (lane < 0)
 	  {
 	    output_operand_lossage ("invalid operand for '%%%s'",
 				    token);
 	    return;
 	  }
 
-	asm_fprintf (f, "%wd", ENDIAN_LANE_N (nunits, INTVAL (x)));
+	asm_fprintf (f, "%wd", ENDIAN_LANE_N (nunits, lane));
       }
       break;
 

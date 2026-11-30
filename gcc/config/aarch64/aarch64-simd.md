@@ -1373,29 +1373,18 @@
 )
 
 (define_insn "@aarch64_simd_vec_set<mode>"
-  [(set (match_operand:VALL_F16 0 "register_operand" "=w,w,w")
+  [(set (match_operand:VALL_F16 0 "register_operand")
 	(vec_merge:VALL_F16
 	    (vec_duplicate:VALL_F16
-		(match_operand:<VEL> 1 "aarch64_simd_nonimmediate_operand" "w,?r,Utv"))
-	    (match_operand:VALL_F16 3 "register_operand" "0,0,0")
-	    (match_operand:SI 2 "immediate_operand" "i,i,i")))]
+		(match_operand:<VEL> 1 "aarch64_simd_nonimmediate_operand"))
+	    (match_operand:VALL_F16 3 "register_operand")
+	    (match_operand:SI 2 "immediate_operand")))]
   "TARGET_SIMD && exact_log2 (INTVAL (operands[2])) >= 0"
-  {
-   int elt = ENDIAN_LANE_N (<nunits>, exact_log2 (INTVAL (operands[2])));
-   operands[2] = GEN_INT ((HOST_WIDE_INT) 1 << elt);
-   switch (which_alternative)
-     {
-     case 0:
-	return "ins\\t%0.<Vetype>[%p2], %1.<Vetype>[0]";
-     case 1:
-	return "ins\\t%0.<Vetype>[%p2], %<vwcore>1";
-     case 2:
-        return "ld1\\t{%0.<Vetype>}[%p2], %1";
-     default:
-	gcc_unreachable ();
-     }
+  {@ [ cons: =0 , 1   , 3 , 2 ; attrs: type            ]
+     [ w        , w   , 0 , i ; neon_ins<q>            ] ins\t%0.<Vetype>[%[ENDIAN_LANE_MASK:0,2]], %1.<Vetype>[0]
+     [ w        , ?r  , 0 , i ; neon_from_gp<q>        ] ins\t%0.<Vetype>[%[ENDIAN_LANE_MASK:0,2]], %<vwcore>1
+     [ w        , Utv , 0 , i ; neon_load1_one_lane<q> ] ld1\t{%0.<Vetype>}[%[ENDIAN_LANE_MASK:0,2]], %1
   }
-  [(set_attr "type" "neon_ins<q>, neon_from_gp<q>, neon_load1_one_lane<q>")]
 )
 
 (define_insn "@aarch64_simd_vec_set<mode>"
@@ -1482,13 +1471,7 @@
 	    (match_operand:VALL_F16 1 "register_operand" "0")
 	    (match_operand:SI 2 "immediate_operand" "i")))]
   "TARGET_SIMD && exact_log2 (INTVAL (operands[2])) >= 0"
-  {
-    int elt = ENDIAN_LANE_N (<nunits>, exact_log2 (INTVAL (operands[2])));
-    operands[2] = GEN_INT (HOST_WIDE_INT_1 << elt);
-    operands[4] = aarch64_endian_lane_rtx (<MODE>mode, INTVAL (operands[4]));
-
-    return "ins\t%0.<Vetype>[%p2], %3.<Vetype>[%4]";
-  }
+  "ins\t%0.<Vetype>[%[ENDIAN_LANE_MASK:0,2]], %3.<Vetype>[%[ENDIAN_LANE:3,4]]"
   [(set_attr "type" "neon_ins<q>")]
 )
 
@@ -1503,14 +1486,7 @@
 	    (match_operand:VALL_F16_NO_V2Q 1 "register_operand" "0")
 	    (match_operand:SI 2 "immediate_operand" "i")))]
   "TARGET_SIMD && exact_log2 (INTVAL (operands[2])) >= 0"
-  {
-    int elt = ENDIAN_LANE_N (<nunits>, exact_log2 (INTVAL (operands[2])));
-    operands[2] = GEN_INT (HOST_WIDE_INT_1 << elt);
-    operands[4] = aarch64_endian_lane_rtx (<VSWAP_WIDTH>mode,
-					   INTVAL (operands[4]));
-
-    return "ins\t%0.<Vetype>[%p2], %3.<Vetype>[%4]";
-  }
+  "ins\t%0.<Vetype>[%[ENDIAN_LANE_MASK:0,2]], %3.<Vetype>[%[ENDIAN_LANE:3,4]]"
   [(set_attr "type" "neon_ins<q>")]
 )
 
