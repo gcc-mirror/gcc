@@ -11576,10 +11576,11 @@ vect_transform_slp_perm_load_1 (vec_info *vinfo, slp_tree node,
 		  if (analyze_only)
 		    {
 		      mask_vec = vect_gen_perm_mask_checked (vectype, indices);
-		      perm_data->perms.safe_push ({mask_vec, nvectors_per_build});
+		      perm_data->perms.safe_push
+			({mask_vec, nvectors_per_build, indices.ninputs ()});
 		    }
 		  else
-		    mask_vec = perm_data->perms[perm_count].first;
+		    mask_vec = perm_data->perms[perm_count].mask;
 		  perm_count++;
 		}
 
@@ -12171,10 +12172,11 @@ vectorizable_slp_permutation_1 (vec_info *vinfo, gimple_stmt_iterator *gsi,
 	      if (!gsi)
 		{
 		  mask_vec = vect_gen_perm_mask_any (vectype, indices);
-		  perm_data->perms.safe_push ({mask_vec, perm_num});
+		  perm_data->perms.safe_push ({mask_vec, perm_num,
+					      indices.ninputs ()});
 		}
 	      else
-		mask_vec = perm_data->perms[perm_count].first;
+		mask_vec = perm_data->perms[perm_count].mask;
 	      perm_count++;
 	    }
 

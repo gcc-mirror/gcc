@@ -3375,7 +3375,7 @@ vectorizable_bswap (vec_info *vinfo,
       unsigned int vec_num = vect_get_num_copies (vinfo, slp_node);
       /* Store the permute in the node data.  */
       data.perms.safe_push ({vec_perm_indices_to_tree (char_vectype, indices),
-			     vec_num});
+			     vec_num, indices.ninputs ()});
 
       SLP_TREE_TYPE (slp_node) = call_vec_info_type;
       DUMP_VECT_SCOPE ("vectorizable_bswap");
@@ -3389,7 +3389,7 @@ vectorizable_bswap (vec_info *vinfo,
 
   /* Get the permute that we created during costing.  */
   gcc_assert (data.perms.length () == 1);
-  tree bswap_vconst = data.perms[0].first;
+  tree bswap_vconst = data.perms[0].mask;
 
   /* Transform.  */
   vec<tree> vec_oprnds = vNULL;
@@ -9495,7 +9495,7 @@ vectorizable_store (vec_info *vinfo,
 	  if (costing_p)
 	    {
 	      tree perm_mask = perm_mask_for_reverse (vectype);
-	      ls.perms.safe_push ({perm_mask, 1});
+	      ls.perms.safe_push ({perm_mask, 1, 1});
 	      inside_cost += record_stmt_cost (cost_vec, 1, vec_perm,
 					       slp_node, 0, vect_body);
 	    }
@@ -9506,7 +9506,7 @@ vectorizable_store (vec_info *vinfo,
 	      /* Generate the permute statement.  */
 	      gimple *perm_stmt
 		= gimple_build_assign (new_temp, VEC_PERM_EXPR, vec_oprnd,
-				       vec_oprnd, ls.perms.last ().first);
+				       vec_oprnd, ls.perms.last ().mask);
 	      vect_finish_stmt_generation (vinfo, stmt_info, perm_stmt, gsi);
 
 	      perm_stmt = SSA_NAME_DEF_STMT (new_temp);
@@ -12089,14 +12089,14 @@ vectorizable_load (vec_info *vinfo,
 	  if (costing_p)
 	    {
 	      tree perm_mask = perm_mask_for_reverse (vectype);
-	      ls.perms.safe_push ({perm_mask, 1});
+	      ls.perms.safe_push ({perm_mask, 1, 1});
 	      inside_cost = record_stmt_cost (cost_vec, 1, vec_perm,
 					      slp_node, 0, vect_body);
 	    }
 	  else
 	    {
 	      new_temp = permute_vec_elements (vinfo, new_temp, new_temp,
-					       ls.perms.last ().first,
+					       ls.perms.last ().mask,
 					       stmt_info, gsi);
 	      new_stmt = SSA_NAME_DEF_STMT (new_temp);
 	    }

@@ -276,6 +276,16 @@ struct vect_simd_clone_data : vect_data {
   auto_vec<tree> simd_clone_info;
 };
 
+/* Describes permutes used for costing.  */
+struct perm_cost_info {
+  /* The actual permute constant.  */
+  tree mask;
+  /* The multiplicity.  */
+  unsigned int n;
+  /* The number of inputs, 1 or 2.  */
+  unsigned ninputs;
+};
+
 /* Analysis data from vectorizable_load and vectorizable_store for
    load_vec_info_type and store_vec_info_type.  */
 struct vect_load_store_data : vect_data {
@@ -310,7 +320,7 @@ struct vect_load_store_data : vect_data {
   auto_vec<int> elsvals;
   /* True if the load requires a load permutation.  */
   bool slp_perm;    // SLP_TREE_LOAD_PERMUTATION
-  auto_vec<std::pair<tree, unsigned>> perms;
+  auto_vec<perm_cost_info> perms;  // SLP_TREE_LOAD_PERMUTATION
   unsigned n_perms; // SLP_TREE_LOAD_PERMUTATION
   unsigned n_loads; // SLP_TREE_LOAD_PERMUTATION
   /* Whether the load permutation is consecutive and simple.  */
@@ -322,12 +332,12 @@ struct vect_load_store_data : vect_data {
 
 /* Analysis data from vectorizable_slp_permutation.  */
 struct vect_permute_data : vect_data {
-  auto_vec<std::pair<tree, unsigned>> perms;
+  auto_vec<perm_cost_info> perms;
 };
 
 /* Analysis data from vectorizable_call.  */
 struct vect_call_data : vect_data {
-  auto_vec<std::pair<tree, unsigned>> perms;
+  auto_vec<perm_cost_info> perms;
 };
 
 struct match_elt_t {
