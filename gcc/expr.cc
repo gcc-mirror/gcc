@@ -14331,9 +14331,8 @@ try_casesi (tree index_type, tree index_expr, tree minval, tree range,
       minval = integer_zero_node;
       index = expand_normal (index_expr);
       if (default_label)
-        emit_cmp_and_jump_insns (rangertx, index, LTU, NULL_RTX,
-				 omode, 1, default_label,
-                                 default_probability);
+	do_compare_rtx_and_jump (rangertx, index, LTU, 1, omode, NULL_RTX,
+				 NULL, default_label, default_probability);
       /* Now we can safely truncate.  */
       index = convert_to_mode (index_mode, index, 0);
     }
@@ -14397,7 +14396,7 @@ do_tablejump (rtx index, machine_mode mode, rtx range,
      the maximum value of the range.  */
 
   if (default_label)
-    emit_cmp_and_jump_insns (index, range, GTU, NULL_RTX, mode, 1,
+    do_compare_rtx_and_jump (index, range, GTU, 1, mode, NULL_RTX, NULL,
 			     default_label, default_probability);
 
   /* If index is in range, it must fit in Pmode.
