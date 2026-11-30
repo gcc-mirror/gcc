@@ -3522,6 +3522,10 @@ dump_expr (cxx_pretty_printer *pp, tree t, int flags)
       }
 
     case SPLICE_EXPR:
+      /* FIXME We should call pp_cxx_splice_expr but that calls
+	 pp->expression which doesn't handle what dump_expr handles.  */
+      if (SPLICE_EXPR_TEMPLATE_P (t))
+	pp_cxx_ws_string (pp, "template");
       pp_cxx_ws_string (pp, "[:");
       pp_cxx_whitespace (pp);
       dump_expr (pp, TREE_OPERAND (t, 0), flags);
