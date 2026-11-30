@@ -1379,12 +1379,40 @@ As an extension, GNU C supports named address spaces as
 defined in the N1275 draft of ISO/IEC DTR 18037.  Support for named
 address spaces in GCC will evolve as the draft technical report
 changes.  Calling conventions for any target might also change.  At
-present, only the AVR, PRU, RL78, x86 and Xtensa targets support
+present, only the AVR, BPF, PRU, RL78, x86 and Xtensa targets support
 address spaces other than the generic address space.
 
 Address space identifiers may be used exactly like any other C type
 qualifier (e.g., @code{const} or @code{volatile}).  See the N1275
 document for more details.
+
+@anchor{BPF Named Address Spaces}
+@subsection BPF Named Address Spaces
+@cindex BPF named address spaces
+
+On the BPF target, an object may be declared as living in a BPF arena,
+a region of memory shared between a BPF program and user space.
+
+@table @code
+@cindex @code{__arena} BPF named address space
+@item __arena
+The object lives in an arena.  A pointer qualified with @code{__arena}
+holds the user-space view of an arena address; the kernel view, which
+is what a BPF program can dereference, is a different value, and the
+compiler converts between the two with the @code{addr_space_cast}
+instruction wherever such a pointer is dereferenced or converted.
+
+The arena address space is a subset of the generic address space, so a
+pointer to it converts to a generic pointer without a cast, while the
+other direction requires an explicit cast.
+
+Objects defined in this address space are emitted in a section named
+@code{.addr_space.1}, which is where libbpf looks for the initial
+contents of the arena.
+
+The preprocessor symbol @code{__BPF_FEATURE_ARENA} is
+defined when the arena address space is supported.
+@end table
 
 @anchor{AVR Named Address Spaces}
 @subsection AVR Named Address Spaces

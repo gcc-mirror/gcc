@@ -26,6 +26,7 @@ extern HOST_WIDE_INT bpf_initial_elimination_offset (int, int);
 extern rtx bpf_check_call_target (rtx);
 extern const char *bpf_output_call (const char *templ, rtx *, int target_index);
 extern void bpf_target_macros (cpp_reader *);
+extern void bpf_register_pragmas (void);
 extern void bpf_print_operand (FILE *, rtx, int);
 extern void bpf_print_operand_address (FILE *, rtx);
 extern void bpf_expand_prologue (void);
@@ -35,6 +36,7 @@ const char *bpf_output_move (rtx *operands, const char *templ);
 
 class gimple_opt_pass;
 gimple_opt_pass *make_pass_lower_bpf_core (gcc::context *ctxt);
+gimple_opt_pass *make_pass_lower_bpf_arena (gcc::context *ctxt);
 
 bool bpf_expand_cpymem (rtx *, bool);
 bool bpf_expand_setmem (rtx *);

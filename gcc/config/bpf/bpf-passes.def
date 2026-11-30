@@ -18,3 +18,4 @@
    <http://www.gnu.org/licenses/>.  */
 
 INSERT_PASS_BEFORE (pass_lower_omp, 1, pass_lower_bpf_core);
+INSERT_PASS_AFTER (pass_build_cfg, 1, pass_lower_bpf_arena);

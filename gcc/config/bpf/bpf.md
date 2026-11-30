@@ -46,6 +46,7 @@
   UNSPEC_AXCHG
   UNSPEC_ACMP
   UNSPEC_CORE_RELOC
+  UNSPEC_ADDR_SPACE_CAST
 ])
 
 ;;;; Constants
@@ -389,6 +390,25 @@
    *return bpf_output_move (operands, \"{stx<mop>\t%0,%1|*(<smop> *) %0 = %1}\");
    *return bpf_output_move (operands, \"{st<mop>\t%0,%1|*(<smop> *) %0 = %1}\");"
 [(set_attr "type" "ldx,alu,alu,stx,st")])
+
+;;;; Address space casts
+
+;; Convert a pointer between the generic address space and the arena
+;; address space.  Operand 2 is the destination address space, operand
+;; 3 the source one, matching the operand order the instruction is
+;; written in.  The instruction is a `mov' with a distinguished offset
+;; field, and the kernel verifier relies on it to give the destination
+;; register the PTR_TO_ARENA type.
+
+(define_insn "addr_space_cast"
+  [(set (match_operand:DI 0 "register_operand"               "=r")
+        (unspec:DI [(match_operand:DI 1 "register_operand"   " r")
+                    (match_operand 2 "const_int_operand"      "n")
+                    (match_operand 3 "const_int_operand"      "n")]
+                   UNSPEC_ADDR_SPACE_CAST))]
+  ""
+  "{addr_space_cast\t%0,%1,%2,%3|%0 = addr_space_cast(%1, %2, %3)}"
+  [(set_attr "type" "alu")])
 
 ;;;; Shifts
 

@@ -34,6 +34,21 @@
 
 #define TARGET_CPU_CPP_BUILTINS() bpf_target_macros (pfile)
 
+#define REGISTER_TARGET_PRAGMAS() bpf_register_pragmas ()
+
+/**** Named address spaces.  */
+
+/* Objects in ADDR_SPACE_ARENA live in a BPF arena map.  A pointer into
+   an arena holds the user-space view of the address; dereferencing it
+   from a BPF program requires first converting it to the kernel view,
+   which is what the generic address space holds.  That conversion is
+   the `addr_space_cast' instruction.  */
+
+enum bpf_addr_space
+{
+  ADDR_SPACE_ARENA = 1
+};
+
 /**** Storage Layout.  */
 
 /* Endianness and word size.  */
