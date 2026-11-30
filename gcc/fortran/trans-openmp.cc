@@ -7653,8 +7653,7 @@ gfc_trans_omp_do (gfc_code *code, gfc_exec_op op, stmtblock_t *pblock,
 		dovar_found = 3;
 	    }
 	  else if (local_dovar != dovar
-		   && !code->ext.iterator->var->symtree->n.sym->attr.pointer
-		   && !code->ext.iterator->var->symtree->n.sym->attr.allocatable)
+		   && !code->ext.iterator->var->symtree->n.sym->attr.pointer)
 	    {
 	      /* The body sets DOVAR from the counter, so it is no longer the
 		 predetermined lastprivate iteration variable.  */

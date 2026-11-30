@@ -96,7 +96,7 @@ arr = 44
 a1 = 99; j = 99
 ! no last private for 'a1' as "The initial status of a private pointer is undefined."
 !$omp simd collapse(2) lastprivate(j)
-do a1 = 1, 10
+do a1 = 1, 10  ! { dg-warning "iteration variable 'a1' at .1. has the POINTER attribute" }
   do j = 1, a1*2-1
     arr(j, a1) = j + 100 * a1
   end do
@@ -111,7 +111,7 @@ arr = 44
 a2 = 99; j = 99
 ! no last private for 'a2' as "The initial status of a private pointer is undefined."
 !$omp simd collapse(2) lastprivate(j)
-do a2 = 1, 10
+do a2 = 1, 10  ! { dg-warning "iteration variable 'a2' at .1. has the POINTER attribute" }
   do j = 1, a2*2-1
     arr(j, a2) = j + 100 * a2
   end do
@@ -168,7 +168,7 @@ arr = 44
 a6 = 99; j = 99
 ! no last private for 'a6' as "The initial status of a private pointer is undefined."
 !$omp simd collapse(2) lastprivate(j)
-do a6 = 1, 10
+do a6 = 1, 10  ! { dg-warning "iteration variable 'a6' at .1. has the POINTER attribute" }
   do j = 1, a6*2-1
     arr(j, a6) = j + 100 * a6
   end do

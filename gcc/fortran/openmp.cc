@@ -12918,6 +12918,13 @@ gfc_resolve_do_iterator (gfc_code *code, gfc_symbol *sym, bool add_clause)
       gfc_omp_clauses *omp_clauses = omp_current_ctx->code->ext.omp_clauses;
       gfc_omp_namelist *p;
 
+      if (sym->attr.pointer && omp_current_ctx->is_openmp)
+	gfc_warning (OPT_Wopenmp,
+		     "DO iteration variable %qs at %L has the POINTER "
+		     "attribute, but the association status of its private "
+		     "copy in the enclosing OpenMP construct is undefined",
+		     sym->name, &code->ext.iterator->var->where);
+
       p = gfc_get_omp_namelist ();
       p->sym = sym;
       p->where = omp_current_ctx->code->loc;
@@ -13649,6 +13656,18 @@ resolve_omp_do (gfc_code *code)
 		     "at %L", name, &do_code->loc);
 	  errorp = true;
 	}
+      /* The private copy of a pointer has undefined association status, so
+	 the DO statement cannot define it.  TILE and UNROLL do not privatize
+	 their iteration variables.  */
+      if (dovar->attr.pointer
+	  && i <= non_generated_count
+	  && code->op != EXEC_OMP_TILE
+	  && code->op != EXEC_OMP_UNROLL)
+	gfc_warning (OPT_Wopenmp,
+		     "%s iteration variable %qs at %L has the POINTER "
+		     "attribute, but the association status of its private "
+		     "copy is undefined",
+		     name, dovar->name, &do_code->ext.iterator->var->where);
       if (code->ext.omp_clauses)
 	for (enum gfc_omp_list_type list = OMP_LIST_FIRST; list < OMP_LIST_NUM;
 	     list = gfc_omp_list_type (list + 1))
