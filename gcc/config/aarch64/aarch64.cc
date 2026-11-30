@@ -19650,6 +19650,7 @@ aarch64_vector_costs::count_ops (unsigned int count, vect_cost_for_stmt kind,
     case scalar_to_vec:
     case vector_stmt:
     case scalar_stmt:
+    case hssr_read:
       /* Count predicate conversions on the predicate issue units.  */
       if (sve_issue
 	  && kind == vec_promote_demote
@@ -19659,8 +19660,6 @@ aarch64_vector_costs::count_ops (unsigned int count, vect_cost_for_stmt kind,
 	ops->pred_ops += count;
       else
 	ops->general_ops += count;
-    case hssr_read:
-      ops->general_ops += count;
       break;
 
     case scalar_load:

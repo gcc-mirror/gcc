@@ -10190,15 +10190,21 @@ proc check_effective_target_vect_partial_vectors { } {
 # Return true if hssr loops are supported.
 
 proc check_effective_target_vect_hssr { } {
-    return 0
+    # Can always use aarch64 as we will add the sve flags in
+    # add_options_for_vect_hssr.  */
+    return [istarget aarch64*-*-*]
 }
 
 proc add_options_for_vect_hssr { flags } {
+    if { [istarget aarch64*-*-*] } {
+	return [add_options_for_aarch64_sve "$flags --param=vect-hssr-usage=3"]
+    }
+
     return "$flags --param=vect-hssr-usage=3"
 }
 
 proc check_effective_target_vect_hssr_hw { } {
-    return 0
+    return [check_effective_target_aarch64_sve_hw]
 }
 
 # Return 1 if the target doesn't prefer any alignment beyond element

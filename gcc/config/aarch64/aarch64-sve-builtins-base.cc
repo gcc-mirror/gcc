@@ -2049,7 +2049,10 @@ public:
 class svldxf1_impl : public full_width_access
 {
 public:
-  constexpr svldxf1_impl (unspec unspec) : m_unspec (unspec) {}
+  constexpr svldxf1_impl (unspec unspec) : m_first (unspec == UNSPEC_LDFF1)
+  {
+    gcc_checking_assert (m_first || unspec == UNSPEC_LDNF1);
+  }
 
   unsigned int
   call_properties (const function_instance &) const override
@@ -2057,20 +2060,40 @@ public:
     return CP_READ_MEMORY | CP_READ_FFR | CP_WRITE_FFR;
   }
 
+  gimple *
+  fold (gimple_folder &f) const override
+  {
+    /* Don't fold these in streaming or streaming compatible mode.  */
+    if (m_first && TARGET_SVE && TARGET_NON_STREAMING)
+      return f.fold_contiguous_load (IFN_MASK_FF_HSSR_LOAD);
+    else
+      return nullptr;
+  }
+
   rtx
   expand (function_expander &e) const override
   {
-    machine_mode mode = e.vector_mode (0);
-    insn_code icode = code_for_aarch64_ldf1 (m_unspec, mode);
-    rtx res = e.use_contiguous_load_insn (icode);
-    /* See the block comment in aarch64-sve.md for details about the
-       FFR handling.  */
-    emit_ldf1_ffr_update (get_last_insn ());
-    return res;
+    if (m_first)
+      {
+	/* The optab contains the ldf1 update so we do not need
+	   to emit it here.  */
+	auto icode = convert_optab_handler (mask_ff_hssr_load_optab,
+					    e.vector_mode (0), e.gp_mode (0));
+	return e.use_contiguous_load_insn (icode, true);
+      }
+    else
+      {
+	machine_mode mode = e.vector_mode (0);
+	insn_code icode = code_for_aarch64_ldf1 (UNSPEC_LDNF1, mode);
+	rtx res = e.use_contiguous_load_insn (icode, true);
+	/* See the block comment in aarch64-sve.md for details about the
+	   FFR handling.  */
+	emit_ldf1_ffr_update (get_last_insn ());
+	return res;
+      }
   }
 
-  /* The unspec associated with the load.  */
-  unspec m_unspec;
+  bool m_first;
 };
 
 /* Implements extending contiguous forms of svldff1 and svldnf1.  */
@@ -2858,6 +2881,18 @@ public:
     return CP_READ_FFR;
   }
 
+  gimple *
+  fold (gimple_folder &f) const override
+  {
+    /* Don't fold these in streaming or streaming compatible mode.  */
+    if (f.pred == PRED_z || !(TARGET_SVE && TARGET_NON_STREAMING))
+      return nullptr;
+
+    gcall *new_call = gimple_build_call_internal (IFN_READ_HSSR_STATE, 0);
+    gimple_call_set_lhs (new_call, f.lhs ());
+    return new_call;
+  }
+
   rtx
   expand (function_expander &e) const override
   {
@@ -2865,8 +2900,8 @@ public:
        FFR handling.  */
     emit_insn (gen_aarch64_copy_ffr_to_ffrt ());
     rtx result = e.use_exact_insn (e.pred == PRED_z
-				   ? CODE_FOR_aarch64_rdffr_z
-				   : CODE_FOR_aarch64_rdffr);
+				   ? CODE_FOR_aarch64_rdffr_zvnx16bi
+				   : CODE_FOR_aarch64_rdffrvnx16bi);
     emit_insn (gen_aarch64_update_ffrt ());
     return result;
   }
@@ -3049,11 +3084,21 @@ public:
     return CP_WRITE_FFR;
   }
 
-  rtx
-  expand (function_expander &e) const override
+  gimple *fold (gimple_folder &f ATTRIBUTE_UNUSED) const override
+  {
+    /* Don't fold in streaming or streaming compatible mode.  */
+    if (!(TARGET_SVE && TARGET_NON_STREAMING))
+      return nullptr;
+
+    tree bool_type = acle_vector_types[0][VECTOR_TYPE_svbool_t];
+    return gimple_build_call_internal (IFN_SET_HSSR_STATE, 1,
+				       build_all_ones_cst (bool_type));
+  }
+
+  rtx expand (function_expander &e) const override
   {
     e.args.quick_push (CONSTM1_RTX (VNx16BImode));
-    return e.use_exact_insn (CODE_FOR_aarch64_wrffr);
+    return e.use_exact_insn (code_for_set_hssr_state (VNx16BImode));
   }
 };
 
@@ -3476,10 +3521,20 @@ public:
     return CP_WRITE_FFR;
   }
 
+  gimple *fold (gimple_folder &f) const override
+  {
+    /* Don't fold in streaming or streaming compatible mode.  */
+    if (!(TARGET_SVE && TARGET_NON_STREAMING))
+      return nullptr;
+
+    return gimple_build_call_internal (IFN_SET_HSSR_STATE, 1,
+				       gimple_call_arg (f.call, 0));
+  }
+
   rtx
   expand (function_expander &e) const override
   {
-    return e.use_exact_insn (CODE_FOR_aarch64_wrffr);
+    return e.use_exact_insn (code_for_set_hssr_state (VNx16BImode));
   }
 };
 

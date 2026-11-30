@@ -1133,9 +1133,9 @@
 ;; [W1 in the block comment above about FFR handling]
 ;;
 ;; Write to the FFR and start a new FFRT scheduling region.
-(define_insn "aarch64_wrffr"
+(define_insn "@set_hssr_state<mode>"
   [(set (reg:VNx16BI FFR_REGNUM)
-	(match_operand:VNx16BI 0 "aarch64_simd_reg_or_minus_one"))
+	(match_operand:VNx16BI_ONLY 0 "aarch64_simd_reg_or_minus_one"))
    (set (reg:VNx16BI FFRT_REGNUM)
 	(unspec:VNx16BI [(match_dup 0)] UNSPEC_WRFFR))]
   "TARGET_SVE && TARGET_NON_STREAMING"
@@ -1144,6 +1144,21 @@
      [ Upa     ] wrffr\t%0.b
   }
   [(set_attr "sve_type" "sve_ffr")]
+)
+
+(define_expand "@set_hssr_state<mode>"
+  [(parallel
+    [(set (reg:VNx16BI FFR_REGNUM)
+	  (subreg:VNx16BI
+	    (match_operand:PRED_HSD 0 "aarch64_simd_reg_or_minus_one") 0))
+     (set (reg:VNx16BI FFRT_REGNUM)
+	  (unspec:VNx16BI [(subreg: VNx16BI (match_dup 0) 0)] UNSPEC_WRFFR))])]
+  "TARGET_SVE && TARGET_NON_STREAMING"
+  {
+    emit_insn (gen_set_hssr_statevnx16bi (gen_lowpart (VNx16BImode,
+						       operands[0])));
+    DONE;
+  }
 )
 
 ;; [L2 in the block comment above about FFR handling]
@@ -1181,20 +1196,32 @@
 ;; [R2 in the block comment above about FFR handling]
 ;;
 ;; Read the FFR via the FFRT.
-(define_insn "aarch64_rdffr"
-  [(set (match_operand:VNx16BI 0 "register_operand" "=Upa")
-	(reg:VNx16BI FFRT_REGNUM))]
+(define_insn "aarch64_rdffr<mode>"
+  [(set (match_operand:PRED_ALL 0 "register_operand" "=Upa")
+	(reg:PRED_ALL FFRT_REGNUM))]
   "TARGET_SVE && TARGET_NON_STREAMING"
   "rdffr\t%0.b"
   [(set_attr "sve_type" "sve_ffr")]
 )
 
+;; [R2 in the block comment above about FFR handling]
+;;
+(define_expand "read_hssr_state<mode>"
+  [(set (reg:VNx16BI FFRT_REGNUM) ; copy_ffr_to_ffrt
+	(reg:VNx16BI FFR_REGNUM))
+   (set (match_operand:PRED_ALL 0 "register_operand" "=Upa") ; rdffr
+	(reg:PRED_ALL FFRT_REGNUM))
+   (set (reg:VNx16BI FFRT_REGNUM) ; update ffrt
+	(unspec:VNx16BI [(reg:VNx16BI FFRT_REGNUM)] UNSPEC_UPDATE_FFRT))]
+  "TARGET_SVE && TARGET_NON_STREAMING"
+)
+
 ;; Likewise with zero predication.
-(define_insn "aarch64_rdffr_z"
-  [(set (match_operand:VNx16BI 0 "register_operand")
-	(and:VNx16BI
-	  (reg:VNx16BI FFRT_REGNUM)
-	  (match_operand:VNx16BI 1 "register_operand")))]
+(define_insn "aarch64_rdffr_z<mode>"
+  [(set (match_operand:PRED_ALL 0 "register_operand")
+	(and:PRED_ALL
+	  (reg:PRED_ALL FFRT_REGNUM)
+	  (match_operand:PRED_ALL 1 "register_operand")))]
   "TARGET_SVE && TARGET_NON_STREAMING"
   {@ [ cons: =0, 1   ; attrs: pred_clobber ]
      [ &Upa    , Upa ; yes                 ] rdffr\t%0.b, %1/z
@@ -1205,17 +1232,17 @@
 )
 
 ;; Read the FFR to test for a fault, without using the predicate result.
-(define_insn "*aarch64_rdffr_z_ptest"
+(define_insn "*aarch64_rdffr_z_ptest<mode>"
   [(set (reg:CC_NZC CC_REGNUM)
 	(unspec:CC_NZC
 	  [(match_operand:VNx16BI 1 "register_operand")
-	   (match_dup 1)
+	   (match_operand:PRED_ALL 3)
 	   (match_operand:SI 2 "aarch64_sve_ptrue_flag")
-	   (and:VNx16BI
-	     (reg:VNx16BI FFRT_REGNUM)
-	     (match_dup 1))]
+	   (and:PRED_ALL
+	     (reg:PRED_ALL FFRT_REGNUM)
+	     (match_dup 3))]
 	  UNSPEC_PTEST))
-   (clobber (match_scratch:VNx16BI 0))]
+   (clobber (match_scratch:PRED_ALL 0))]
   "TARGET_SVE && TARGET_NON_STREAMING"
   {@ [ cons: =0, 1   ; attrs: pred_clobber ]
      [ &Upa    , Upa ; yes                 ] rdffrs\t%0.b, %1/z
@@ -1226,15 +1253,15 @@
 )
 
 ;; Same for unpredicated RDFFR when tested with a known PTRUE.
-(define_insn "*aarch64_rdffr_ptest"
+(define_insn "*aarch64_rdffr_ptest<mode>"
   [(set (reg:CC_NZC CC_REGNUM)
 	(unspec:CC_NZC
 	  [(match_operand:VNx16BI 1 "register_operand")
-	   (match_dup 1)
+	   (match_operand:PRED_ALL 2)
 	   (const_int SVE_KNOWN_PTRUE)
-	   (reg:VNx16BI FFRT_REGNUM)]
+	   (reg:PRED_ALL FFRT_REGNUM)]
 	  UNSPEC_PTEST))
-   (clobber (match_scratch:VNx16BI 0))]
+   (clobber (match_scratch:PRED_ALL 0))]
   "TARGET_SVE && TARGET_NON_STREAMING"
   {@ [ cons: =0, 1   ; attrs: pred_clobber ]
      [ &Upa    , Upa ; yes                 ] rdffrs\t%0.b, %1/z
@@ -1245,20 +1272,20 @@
 )
 
 ;; Read the FFR with zero predication and test the result.
-(define_insn "*aarch64_rdffr_z_cc"
+(define_insn "*aarch64_rdffr_z_cc<mode>"
   [(set (reg:CC_NZC CC_REGNUM)
 	(unspec:CC_NZC
 	  [(match_operand:VNx16BI 1 "register_operand")
-	   (match_dup 1)
+	   (match_operand:PRED_ALL 3)
 	   (match_operand:SI 2 "aarch64_sve_ptrue_flag")
-	   (and:VNx16BI
-	     (reg:VNx16BI FFRT_REGNUM)
-	     (match_dup 1))]
+	   (and:PRED_ALL
+	     (reg:PRED_ALL FFRT_REGNUM)
+	     (match_dup 3))]
 	  UNSPEC_PTEST))
-   (set (match_operand:VNx16BI 0 "register_operand")
-	(and:VNx16BI
-	  (reg:VNx16BI FFRT_REGNUM)
-	  (match_dup 1)))]
+   (set (match_operand:PRED_ALL 0 "register_operand")
+	(and:PRED_ALL
+	  (reg:PRED_ALL FFRT_REGNUM)
+	  (match_dup 3)))]
   "TARGET_SVE && TARGET_NON_STREAMING"
   {@ [ cons: =0, 1   ; attrs: pred_clobber ]
      [ &Upa    , Upa ; yes                 ] rdffrs\t%0.b, %1/z
@@ -1269,16 +1296,16 @@
 )
 
 ;; Same for unpredicated RDFFR when tested with a known PTRUE.
-(define_insn "*aarch64_rdffr_cc"
+(define_insn "*aarch64_rdffr_cc<mode>"
   [(set (reg:CC_NZC CC_REGNUM)
 	(unspec:CC_NZC
 	  [(match_operand:VNx16BI 1 "register_operand")
-	   (match_dup 1)
+	   (match_operand:PRED_ALL 2)
 	   (const_int SVE_KNOWN_PTRUE)
-	   (reg:VNx16BI FFRT_REGNUM)]
+	   (reg:PRED_ALL FFRT_REGNUM)]
 	  UNSPEC_PTEST))
-   (set (match_operand:VNx16BI 0 "register_operand")
-	(reg:VNx16BI FFRT_REGNUM))]
+   (set (match_operand:PRED_ALL 0 "register_operand")
+	(reg:PRED_ALL FFRT_REGNUM))]
   "TARGET_SVE && TARGET_NON_STREAMING"
   {@ [ cons: =0, 1   ; attrs: pred_clobber ]
      [ &Upa    , Upa ; yes                 ] rdffrs\t%0.b, %1/z
@@ -1298,6 +1325,27 @@
   "TARGET_SVE"
   ""
   [(set_attr "type" "no_insn")]
+)
+
+/* Test if the last element of the predicate is not true.  */
+(define_expand "detect_hssr_fault<mode>"
+  [(match_operand:QI       0 "register_operand")
+   (match_operand:PRED_ALL 1 "register_operand")]
+  "TARGET_SVE && TARGET_NON_STREAMING"
+  {
+    rtx ptrue = force_reg (VNx16BImode, aarch64_ptrue_all (<data_bytes>));
+    rtx cast_ptrue = gen_lowpart (<MODE>mode, ptrue);
+    rtx ptrue_flag = gen_int_mode (SVE_KNOWN_PTRUE, SImode);
+    emit_insn (gen_aarch64_ptestvnx16bi (ptrue, cast_ptrue, ptrue_flag,
+					 operands[1]));
+
+    rtx cc_reg = gen_rtx_REG (CC_NZCmode, CC_REGNUM);
+    rtx cmp = gen_rtx_fmt_ee (GEU, QImode, cc_reg, const0_rtx);
+
+    emit_insn (gen_aarch64_cstoreqi (operands[0], cmp, cc_reg));
+
+    DONE;
+  }
 )
 
 ;; =========================================================================
@@ -1453,16 +1501,42 @@
 ;; -------------------------------------------------------------------------
 
 ;; Contiguous non-extending first-faulting or non-faulting loads.
+;; Also supports sparse vectors via extending loads
 (define_insn "@aarch64_ld<fn>f1<mode>"
-  [(set (match_operand:SVE_FULL 0 "register_operand" "=w")
-	(unspec:SVE_FULL
+  [(set (match_operand:SVE_ALL 0 "register_operand" "=w")
+	(unspec:SVE_ALL
 	  [(match_operand:<VPRED> 2 "register_operand" "Upl")
-	   (match_operand:SVE_FULL 1 "aarch64_sve_ld<fn>f1_operand" "Ut<fn>")
+	   (match_operand:SVE_ALL 1 "aarch64_sve_ld<fn>f1_operand" "Ut<fn>")
+	   (match_operand:SVE_ALL 3 "aarch64_maskload_else_operand")
 	   (reg:VNx16BI FFRT_REGNUM)]
 	  SVE_LDFF1_LDNF1))]
   "TARGET_SVE && TARGET_NON_STREAMING"
-  "ld<fn>f1<Vesize>\t%0.<Vetype>, %2/z, %1"
+  "ld<fn>f1<Vesize>\t%0.<Vctype>, %2/z, %1"
   [(set_attr "sve_type" "sve_load_1reg")]
+)
+
+;; Expose {non,first}-faulting loads to the middle-end.
+(define_expand "mask_ff_hssr_load<mode><vpred>"
+  [(set (match_operand:SVE_ALL 0 "register_operand")
+	(unspec:SVE_ALL
+	  [(match_operand:<VPRED> 2 "register_operand")
+	   (match_operand:SVE_ALL 1 "aarch64_sve_ldff1_operand")
+	   (match_operand:SVE_ALL 3 "aarch64_maskload_else_operand")
+	   (reg:VNx16BI FFRT_REGNUM)]
+	  UNSPEC_LDFF1))
+   (set (reg:VNx16BI FFR_REGNUM)
+	(unspec:VNx16BI
+	 [(reg:VNx16BI FFRT_REGNUM)
+	  (reg:VNx16BI FFR_REGNUM)
+	  (unspec:SVE_ALL
+	   [(match_dup 2)
+	    (match_dup 1)
+	    (match_dup 3)
+	    (reg:VNx16BI FFRT_REGNUM)]
+	   UNSPEC_LDFF1)
+	 ] UNSPEC_UPDATE_FFR))]
+  "TARGET_SVE && TARGET_NON_STREAMING"
+  {}
 )
 
 ;; -------------------------------------------------------------------------
