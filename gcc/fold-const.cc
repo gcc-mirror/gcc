@@ -6090,7 +6090,6 @@ fold_cond_expr_with_comparison (location_t loc, tree type,
 				enum tree_code comp_code,
 				tree arg00, tree arg01, tree arg1, tree arg2)
 {
-  tree arg1_type = TREE_TYPE (arg1);
   tree tem;
 
   STRIP_NOPS (arg1);
@@ -6133,8 +6132,8 @@ fold_cond_expr_with_comparison (location_t loc, tree type,
       {
       case EQ_EXPR:
       case UNEQ_EXPR:
-	tem = fold_convert_loc (loc, arg1_type, arg1);
-	return fold_convert_loc (loc, type, negate_expr (tem));
+	/* Reuse the negate/minus expression for overflow reasons. */
+	return fold_convert_loc (loc, type, arg2);
       case NE_EXPR:
       case LTGT_EXPR:
 	return fold_convert_loc (loc, type, arg1);
