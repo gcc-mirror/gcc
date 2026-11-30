@@ -2251,9 +2251,20 @@ class StdChronoCalendarPrinter(printer_base):
             return '{}/{}/{}'.format(y, m, val['_M_wdl'])
         if typ.startswith('std::chrono::hh_mm_ss'):
             fract = ''
-            if val['fractional_width'] != 0:
+            try:
+                width = int(val['fractional_width'])
+            except gdb.error:
+                # static constexpr fractional_width may be optimized out
+                dur = val.type.strip_typedefs().template_argument(0)
+                period = (dur.strip_typedefs()
+                          .template_argument(1).strip_typedefs())
+                num = int(period.template_argument(0))
+                den = int(period.template_argument(1))
+                width = next((w for w in range(19)
+                              if (num * (10 ** w)) % den == 0), 6)
+            if width != 0:
                 fract = '.{:0{}d}'.format(int(val['_M_ss']['_M_r']),
-                                          int(val['fractional_width']))
+                                          width)
             h = int(val['_M_h']['__r'])
             m = int(val['_M_m']['__r'])
             s = int(val['_M_s']['__r'])
