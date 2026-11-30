@@ -17707,7 +17707,8 @@ aarch64_emit_approx_sqrt (rtx dst, rtx src, bool recp)
       if (!flag_finite_math_only
 	  || flag_trapping_math
 	  || !flag_unsafe_math_optimizations
-	  || optimize_function_for_size_p (cfun))
+	  || optimize_function_for_size_p (cfun)
+	  || (!TARGET_SIMD && !aarch64_sve_mode_p (mode)))
 	return false;
     }
   else
@@ -17821,7 +17822,7 @@ aarch64_emit_approx_div (rtx quo, rtx num, rtx den)
       || !use_approx_division_p)
     return false;
 
-  if (!TARGET_SIMD && VECTOR_MODE_P (mode))
+  if (!TARGET_SIMD && !aarch64_sve_mode_p (mode))
     return false;
 
   rtx pg = NULL_RTX;
