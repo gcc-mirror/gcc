@@ -3339,13 +3339,18 @@ derive_simple_iv_with_niters (tree ev, tree *niters)
   if (TYPE_PRECISION (inner_type) >= TYPE_PRECISION (type))
     return ev;
 
+  int inner_sign = tree_int_cst_sign_bit (step);
+  tree inner_sign_type = signed_or_unsigned_type_for (!inner_sign, inner_type);
+
   /* Type conversion in "(type) {inner_base, inner_step}_loop" can be
      folded only if inner iv won't overflow.  We compute the maximum
      number the inner iv can iterate before overflowing and return the
      simplified affine iv.  */
   ev = build_polynomial_chrec (CHREC_VARIABLE (inner_ev),
 			       fold_convert (type, init),
-			       fold_convert (type, step));
+			       fold_convert (type,
+					     fold_convert (inner_sign_type,
+							   step)));
   *niters = get_niter_type_bound (inner_type, init, step);
   return ev;
 }
