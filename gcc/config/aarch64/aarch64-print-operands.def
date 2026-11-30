@@ -129,3 +129,11 @@ DEF_PRIVATE_OPERAND (ENDIAN_LANE, endian_lane)
   DEF_PRIVATE_OPERAND_EXT (ENDIAN_LANE4, endian_lane, 4) \
   DEF_PRIVATE_OPERAND_EXT (ENDIAN_LANE8, endian_lane, 8) \
   DEF_PRIVATE_OPERAND_EXT (ENDIAN_LANE16, endian_lane, 16)
+/* Print the final element offset for an SME vector group.  */
+/* Print the last index of a vector group, with an optional starting index
+   as the second operand.  */
+DEF_PRIVATE_OPERAND (SME_VG_END, sme_vg_end)
+/* Print the inclusive end of an SME slice range.  */
+DEF_OPERAND_GROUP (sme_range_end) \
+  DEF_PRIVATE_OPERAND_EXT (SME_RANGE_END1, sme_range_end, 1) \
+  DEF_PRIVATE_OPERAND_EXT (SME_RANGE_END3, sme_range_end, 3)

@@ -14048,6 +14048,30 @@ aarch64_print_operand (FILE *f, rtx x, int code)
       }
       break;
 
+    case A64_PRINT_sme_vg_end:
+      {
+	rtx start = output_operand_modifier_operand (code, 1);
+	if (!REG_P (x) || !FP_REGNUM_P (REGNO (x))
+	    || (start && !CONST_INT_P (start)))
+	  {
+	    output_operand_lossage ("invalid operand for '%%%s'", token);
+	    return;
+	  }
+
+	asm_fprintf (f, "%wd",
+		     (start ? INTVAL (start) : 0) + REG_NREGS (x) - 1);
+      }
+      break;
+
+    case A64_PRINT_sme_range_end:
+      if (!CONST_INT_P (x))
+	{
+	  output_operand_lossage ("invalid operand for '%%%s'", token);
+	  return;
+	}
+      asm_fprintf (f, "%wd", INTVAL (x) + (uintptr_t) print_info.extra);
+      break;
+
     default:
       output_operand_lossage ("invalid operand prefix '%%%s'",
 			      token);
