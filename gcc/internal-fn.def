@@ -697,6 +697,24 @@ DEF_INTERNAL_FN (BITINTTOFLOAT, ECF_PURE | ECF_LEAF, ". R . ")
 DEF_INTERNAL_OPTAB_FN (BIT_ANDN, ECF_CONST, andn, binary)
 DEF_INTERNAL_OPTAB_FN (BIT_IORN, ECF_CONST, iorn, binary)
 
+/* Hardware Safe Speculative Reads internal functions.  */
+DEF_INTERNAL_OPTAB_FN (MASK_FF_HSSR_LOAD,
+		       ECF_LEAF, /* Not pure, as sets HSSR state.  */
+		       mask_ff_hssr_load,
+		       mask_hssr_load)
+DEF_INTERNAL_OPTAB_FN (SET_HSSR_STATE,
+		       ECF_LEAF | ECF_NOTHROW,
+		       set_hssr_state,
+		       set_hssr_state)
+DEF_INTERNAL_OPTAB_FN (READ_HSSR_STATE,
+		       ECF_PURE | ECF_NOTHROW | ECF_LEAF,
+		       read_hssr_state,
+		       read_hssr_state)
+DEF_INTERNAL_OPTAB_FN (DETECT_HSSR_FAULT,
+		       ECF_CONST | ECF_NOTHROW | ECF_LEAF,
+		       detect_hssr_fault,
+		       detect_hssr_fault)
+
 #undef DEF_INTERNAL_WIDENING_OPTAB_FN
 #undef DEF_INTERNAL_SIGNED_COND_FN
 #undef DEF_INTERNAL_COND_FN

@@ -122,6 +122,9 @@ OPTAB_CD (ssad_optab, "ssad$I$a$b")
 OPTAB_CD (while_ult_optab, "while_ult$a$b")
 OPTAB_CD (select_vl_optab, "select_vl$a$b")
 
+/* Hardware Safe Speculative Reads optabs.  */
+OPTAB_CD (mask_ff_hssr_load_optab, "mask_ff_hssr_load$a$b")
+
 OPTAB_NL(add_optab, "add$P$a3", PLUS, "add", '3', gen_int_fp_fixed_libfunc)
 OPTAB_NX(add_optab, "add$F$a3")
 OPTAB_NX(add_optab, "add$Q$a3")
@@ -244,6 +247,11 @@ OPTAB_D (extzvmisalign_optab, "extzvmisalign$a")
 OPTAB_D (push_optab, "push$a1")
 OPTAB_D (reload_in_optab, "reload_in$a")
 OPTAB_D (reload_out_optab, "reload_out$a")
+
+/* Hardware Safe Speculative Reads optabs.  */
+OPTAB_D (read_hssr_state_optab, "read_hssr_state$a")
+OPTAB_D (set_hssr_state_optab, "set_hssr_state$a")
+OPTAB_D (detect_hssr_fault_optab, "detect_hssr_fault$a")
 
 OPTAB_DC(cbranch_optab, "cbranch$a4", COMPARE)
 OPTAB_D (tbranch_eq_optab, "tbranch_eq$a3")

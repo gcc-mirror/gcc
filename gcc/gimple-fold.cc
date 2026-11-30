@@ -5993,6 +5993,10 @@ partial_load_store_mask_state (gcall *call, tree vectype)
 static tree
 gimple_fold_partial_load_store_mem_ref (gcall *call, tree vectype)
 {
+  internal_fn ifn = gimple_call_internal_fn (call);
+  /* HSSR loads cannot be folded to MEM_REFs.  */
+  if (internal_hssr_load_fn_p (ifn))
+    return NULL_TREE;
   /* Only fold if all lanes are active (unconditional).  */
   if (partial_load_store_mask_state (call, vectype) != MASK_ALL_ACTIVE)
     return NULL_TREE;
@@ -6022,7 +6026,21 @@ gimple_fold_partial_load_store (gimple_stmt_iterator *gsi, gcall *call,
 
   /* A masked load with no lhs should be ignored.  */
   if (is_load && !lhs)
-    return false;
+    {
+      if (internal_hssr_load_fn_p (ifn))
+	{
+	  /* An hssr load has a vdef for the global hssr state, but its lhs can
+	     be NULL if it's found to be unused, in which case we can remove the
+	     stmt all together as its HSSR update is meaningless if the loaded
+	     value is not used..  */
+	  unlink_stmt_vdef (call);
+	  release_defs (call);
+	  gsi_replace (gsi, gimple_build_nop (), true);
+	  return true;
+	}
+      else
+	return false;
+    }
 
   if (is_load)
     vectype = TREE_TYPE (lhs);
@@ -6055,6 +6073,15 @@ gimple_fold_partial_load_store (gimple_stmt_iterator *gsi, gcall *call,
 	     a store, move the vops from the old stmt to the new one.  */
 	  if (!is_gimple_reg (lhs))
 	    gimple_move_vops (new_stmt, call);
+	  /* HSSR loads have a VDEF in addition to represent changes to the
+	     global HSSR state.  */
+	  else if (internal_hssr_load_fn_p (ifn))
+	    {
+	      unlink_stmt_vdef (call);
+	      if (gimple_vdef (call)
+		  && TREE_CODE (gimple_vdef (call)) == SSA_NAME)
+		release_ssa_name (gimple_vdef (call));
+	    }
 	  gsi_replace (gsi, new_stmt, false);
 	  return true;
 	}
@@ -6329,6 +6356,7 @@ gimple_fold_call (gimple_stmt_iterator *gsi, bool inplace)
 	case IFN_MASK_LEN_GATHER_LOAD:
 	case IFN_MASK_LOAD_LANES:
 	case IFN_MASK_LEN_LOAD_LANES:
+	case IFN_MASK_FF_HSSR_LOAD:
 	  changed |= gimple_fold_partial_load_store (gsi, stmt, true);
 	  break;
 	case IFN_LEN_STORE:

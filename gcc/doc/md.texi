@@ -7980,6 +7980,49 @@ of @code{QI} elements.
 
 This pattern is not allowed to @code{FAIL}.
 
+@mdindex mask_ff_hssr_load@var{m}@var{n}
+@item @samp{mask_ff_hssr_load@var{m}@var{n}}
+Perform a masked first-faulting hardware-safe-speculative load of vector from
+memory operand 1 of mode @var{m} into register operand 0.  The mask is provided
+in register operand 2 of mode @var{n}.  Operand 3 (the ``else value'') is of
+mode @var{m} and specifies which value is loaded when the mask is unset.  The
+predicate of operand 3 must only accept the else values that the target actually
+supports.  Currently three values are attempted, zero, -1, and undefined.  GCC
+handles an else value of zero more efficiently than -1 or undefined.
+
+The instruction must also set the global HSSR state so it can be read by
+@samp{read_hssr_state@var{n}}.
+
+The load is considered live based on the liveness of the loaded value.  If the
+loaded value is not used, or an empty mask is used, then the load including the
+update to the HSSR state will be removed.
+
+The instruction should only fault if the first active element cannot be read.
+
+This pattern is not allowed to @code{FAIL}.
+
+@mdindex read_hssr_state@var{m}
+@item @samp{read_hssr_state@var{m}}
+Reads the global hardware safe speculative read state as a mask of mode @var{m}
+into register operand 0.
+
+This pattern is not allowed to @code{FAIL}.
+
+@mdindex set_hssr_state@var{m}
+@item @samp{set_hssr_state@var{m}}
+Sets the global HSSR state to be the mask in operand 0 of mode @var{m}.
+
+This pattern is not allowed to @code{FAIL}.
+
+@mdindex detect_hssr_fault@var{m}
+@item @samp{detect_hssr_fault@var{m}}
+Checks if the given hardware safe speculative read mask of mode @var{m} in
+operand 1 contains a partial read requiring a fixup path to be taken.
+
+Sets operand 0 of mode @samp{QI} to 1 if there is, and 0 otherwise.
+
+This pattern is not allowed to @code{FAIL}.
+
 @mdindex vec_perm@var{m}
 @item @samp{vec_perm@var{m}}
 Output a (variable) vector permutation.  Operand 0 is the destination

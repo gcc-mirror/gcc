@@ -122,6 +122,41 @@ instruction pattern.
 The @code{IFN_MASK_LEN_LOAD} internal function directly maps to the
 @code{mask_len_load} instruction pattern.
 
+@cindex @code{IFN_MASK_FF_HSSR_LOAD} internal function
+@item @samp{IFN_MASK_FF_HSSR_LOAD}
+The @code{IFN_MASK_FF_HSSR_LOAD} internal function directly maps to the
+@code{mask_ff_hssr_load} instruction pattern.  Similar to
+@code{IFN_MASK_LOAD} but does a first-faulting hardware safe
+speculative read, returning as many elements as it is safe to and setting
+the global HSSR state indicate the successfully loaded items.
+
+Faults only if the first element cannot be read successfully.
+
+This internal function has a VDEF to represent it changing the global
+HSSR state.
+
+@cindex @code{IFN_READ_HSSR_STATE} internal function
+@item @samp{IFN_READ_HSSR_STATE}
+The @code{IFN_READ_HSSR_STATE} internal function directly maps to the
+@code{read_hssr_state} instruction pattern.  Reads the global HSSR state.
+
+This internal function has a VUSE to represent it reading the global
+HSSR state.
+
+@cindex @code{IFN_SET_HSSR_STATE} internal function
+@item @samp{IFN_SET_HSSR_STATE}
+The @code{IFN_SET_HSSR_STATE} internal function directly maps to the
+@code{set_hssr_state} instruction pattern.  Sets the global HSSR state.
+
+This internal function has a VDEF to represent it setting the global
+HSSR state.
+
+@cindex @code{IFN_DETECT_HSSR_FAULT} internal function
+@item @samp{IFN_DETECT_HSSR_FAULT}
+The @code{IFN_DETECT_HSSR_FAULT} internal function directly maps to the
+@code{detect_hssr_fault} instruction pattern.  Takes a value read from the
+HSSR state, and returns if the HSSR region fixup branch should be taken.
+
 @cindex @code{IFN_SCATTER_STORE} internal function
 @item @samp{IFN_SCATTER_STORE}
 The @code{IFN_SCATTER_STORE} internal function directly maps to the

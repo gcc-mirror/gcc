@@ -161,6 +161,7 @@ init_internal_fns ()
 #define load_lanes_direct { -1, -1, false, 1, 1 }
 #define mask_load_lanes_direct { -1, -1, false, 4, 4 }
 #define mask_len_load_lanes_direct { -1, -1, false, 6, 6 }
+#define mask_hssr_load_direct { 3, 2, false, 4, 4 }
 #define gather_load_direct { 3, 1, false, 5, 5 }
 #define mask_gather_load_direct { 3, 1, false, 7, 7 }
 #define mask_len_gather_load_direct { 3, 1, false, 9, 9 }
@@ -210,6 +211,9 @@ init_internal_fns ()
 #define crc_direct { 1, -1, true, 3, 3 }
 #define reduc_sbool_direct { 0, 0, true, 1, 1 }
 #define select_vl_direct { 2, 0, false, 3, 3 }
+#define read_hssr_state_direct { -1, -1, false, 0, 0 }
+#define set_hssr_state_direct { 0, 0, false, 1, 1 }
+#define detect_hssr_fault_direct { 0, 0, false, 1, 1 }
 
 const direct_internal_fn_info direct_internal_fn_array[IFN_LAST + 1] = {
 #define DEF_INTERNAL_FN(CODE, FLAGS, FNSPEC) not_direct,
@@ -3195,8 +3199,8 @@ expand_call_mem_ref (tree type, gcall *stmt, int index)
   return fold_build2 (MEM_REF, type, addr, build_int_cst (alias_ptr_type, 0));
 }
 
-/* Expand MASK_LOAD{,_LANES}, MASK_LEN_LOAD or LEN_LOAD call STMT using optab
- * OPTAB.  */
+/* Expand MASK_LOAD{,_LANES}, MASK_LEN_LOAD, MASK_FF_HSSR_LOAD, or LEN_LOAD
+   call STMT using optab OPTAB.  */
 
 static void
 expand_partial_load_optab_fn (internal_fn ifn, gcall *stmt, convert_optab optab)
@@ -3209,6 +3213,10 @@ expand_partial_load_optab_fn (internal_fn ifn, gcall *stmt, convert_optab optab)
 
   maskt = gimple_call_arg (stmt, internal_fn_mask_index (ifn));
   lhs = gimple_call_lhs (stmt);
+
+  /* For HSSR loads we may have a NULL lhs but in this case discarding the load
+     is the correct thing as the HSSR update is meaningless when the load value
+     is not used.  */
   if (lhs == NULL_TREE)
     return;
   type = TREE_TYPE (lhs);
@@ -3240,6 +3248,7 @@ expand_partial_load_optab_fn (internal_fn ifn, gcall *stmt, convert_optab optab)
 }
 
 #define expand_mask_load_optab_fn expand_partial_load_optab_fn
+#define expand_mask_hssr_load_optab_fn expand_partial_load_optab_fn
 #define expand_mask_load_lanes_optab_fn expand_mask_load_optab_fn
 #define expand_mask_len_load_lanes_optab_fn expand_mask_load_optab_fn
 #define expand_len_load_optab_fn expand_partial_load_optab_fn
@@ -4219,6 +4228,34 @@ expand_while_optab_fn (internal_fn, gcall *stmt, convert_optab optab)
   assign_call_lhs (lhs, lhs_rtx, &ops[0]);
 }
 
+
+/* Expand a set_hssr_state call using optab OPTAB.  */
+
+static void
+expand_set_hssr_state_optab_fn (internal_fn fn, gcall *stmt,
+				      direct_optab optab)
+{
+  tree_pair types = direct_internal_fn_types (fn, stmt);
+  insn_code icode = direct_optab_handler (optab, TYPE_MODE (types.first));
+  expand_fn_using_insn (fn, stmt, icode, 0, 1);
+}
+
+/* Expand a read_hssr_state call using optab OPTAB.  */
+
+static void
+expand_read_hssr_state_optab_fn (internal_fn fn, gcall *stmt,
+				 direct_optab optab)
+{
+  gcc_checking_assert (direct_internal_fn_nargs_ok_p
+		       (fn, gimple_call_num_args (stmt)));
+  /* If the result is unused, the read is pointless.  */
+  if (gimple_call_lhs (stmt) == NULL)
+    return;
+  tree_pair types = direct_internal_fn_types (fn, stmt);
+  insn_code icode = direct_optab_handler (optab, TYPE_MODE (types.first));
+  expand_fn_using_insn (fn, stmt, icode, 1, 0);
+}
+
 /* Expand a call to a convert-like optab using the operands in STMT.
    FN has a single output operand and NARGS input operands.  */
 
@@ -4426,6 +4463,9 @@ expand_reduc_sbool_optab_fn (internal_fn fn, gcall *stmt, direct_optab optab)
 #define expand_select_vl_optab_fn(FN, STMT, OPTAB) \
   expand_convert_optab_fn (FN, STMT, OPTAB, 3)
 
+#define expand_detect_hssr_fault_optab_fn(FN, STMT, OPTAB) \
+  expand_direct_optab_fn (FN, STMT, OPTAB, 1)
+
 /* Expanders for optabs that can use expand_convert_optab_fn.  */
 
 #define expand_unary_convert_optab_fn(FN, STMT, OPTAB) \
@@ -4529,6 +4569,7 @@ multi_vector_optab_supported_p (convert_optab optab, tree_pair types,
   direct_cond_len_mask_unary_optab_supported_p
 #define direct_crc_optab_supported_p convert_optab_supported_p
 #define direct_mask_load_optab_supported_p convert_optab_supported_p
+#define direct_mask_hssr_load_optab_supported_p convert_optab_supported_p
 #define direct_load_lanes_optab_supported_p multi_vector_optab_supported_p
 #define direct_mask_load_lanes_optab_supported_p multi_vector_optab_supported_p
 #define direct_mask_len_load_lanes_optab_supported_p \
@@ -4564,6 +4605,9 @@ multi_vector_optab_supported_p (convert_optab optab, tree_pair types,
 #define direct_vec_extract_optab_supported_p convert_optab_supported_p
 #define direct_reduc_sbool_optab_supported_p direct_optab_supported_p
 #define direct_select_vl_optab_supported_p convert_optab_supported_p
+#define direct_read_hssr_state_optab_supported_p direct_optab_supported_p
+#define direct_set_hssr_state_optab_supported_p direct_optab_supported_p
+#define direct_detect_hssr_fault_optab_supported_p direct_optab_supported_p
 
 /* Return the optab used by internal function FN.  */
 
@@ -5321,8 +5365,23 @@ internal_load_fn_p (internal_fn fn)
     case IFN_MASK_LEN_GATHER_LOAD:
     case IFN_LEN_LOAD:
     case IFN_MASK_LEN_LOAD:
+    case IFN_MASK_FF_HSSR_LOAD:
       return true;
 
+    default:
+      return false;
+    }
+}
+
+/* Return true if IFN is a HSSR load.  */
+
+bool
+internal_hssr_load_fn_p (internal_fn fn)
+{
+  switch (fn)
+    {
+    case IFN_MASK_FF_HSSR_LOAD:
+      return true;
     default:
       return false;
     }
@@ -5509,6 +5568,7 @@ internal_fn_else_index (internal_fn fn)
     case IFN_MASK_LEN_LOAD:
     case IFN_MASK_LOAD_LANES:
     case IFN_MASK_LEN_LOAD_LANES:
+    case IFN_MASK_FF_HSSR_LOAD:
       return 3;
 
     case IFN_COND_FMA:
@@ -5549,6 +5609,7 @@ internal_fn_mask_index (internal_fn fn)
     case IFN_MASK_LEN_STORE_LANES:
     case IFN_MASK_LEN_LOAD:
     case IFN_MASK_LEN_STORE:
+    case IFN_MASK_FF_HSSR_LOAD:
       return 2;
 
     case IFN_MASK_LEN_STRIDED_LOAD:
@@ -5633,6 +5694,7 @@ internal_fn_alias_ptr_index (internal_fn fn)
     case IFN_SCATTER_STORE:
     case IFN_MASK_SCATTER_STORE:
     case IFN_MASK_LEN_SCATTER_STORE:
+    case IFN_MASK_FF_HSSR_LOAD:
       return 1;
 
     default:

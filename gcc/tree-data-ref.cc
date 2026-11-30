@@ -6157,6 +6157,7 @@ get_references_in_stmt (gimple *stmt, vec<data_ref_loc, va_heap> *references)
 	      break;
 	    }
 	  case IFN_MASK_LOAD:
+	  case IFN_MASK_FF_HSSR_LOAD:
 	  case IFN_MASK_STORE:
 	  break;
 	  case IFN_MASK_CALL:
@@ -6214,6 +6215,7 @@ get_references_in_stmt (gimple *stmt, vec<data_ref_loc, va_heap> *references)
 	switch (gimple_call_internal_fn (stmt))
 	  {
 	  case IFN_MASK_LOAD:
+	  case IFN_MASK_FF_HSSR_LOAD:
 	    if (gimple_call_lhs (stmt) == NULL_TREE)
 	      break;
 	    ref.is_read = true;

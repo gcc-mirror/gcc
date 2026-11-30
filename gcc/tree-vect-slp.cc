@@ -590,6 +590,9 @@ vect_get_operand_map (const gimple *stmt, bool gather_scatter_p,
 	  case IFN_MASK_LOAD:
 	    return gather_scatter_p ? off_arg2_arg3_map : arg2_arg3_map;
 
+	  case IFN_MASK_FF_HSSR_LOAD:
+	    return arg2_arg3_map;
+
 	  case IFN_GATHER_LOAD:
 	    return arg2_map;
 

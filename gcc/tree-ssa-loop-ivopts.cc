@@ -2389,6 +2389,12 @@ get_mem_type_for_internal_fn (gcall *call, tree *op_p)
 {
   switch (gimple_call_internal_fn (call))
     {
+    case IFN_MASK_FF_HSSR_LOAD:
+      /* HSSR loads can have a NULL LHS if it is unused.  In this case the
+	 load will be discarded.  */
+      if (gimple_call_lhs (call) == NULL)
+	return NULL_TREE;
+      gcc_fallthrough ();
     case IFN_MASK_LOAD:
     case IFN_MASK_LOAD_LANES:
     case IFN_MASK_LEN_LOAD_LANES:
@@ -7757,6 +7763,7 @@ get_alias_ptr_type_for_ptr_address (iv_use *use)
   switch (gimple_call_internal_fn (call))
     {
     case IFN_MASK_LOAD:
+    case IFN_MASK_FF_HSSR_LOAD:
     case IFN_MASK_STORE:
     case IFN_MASK_LOAD_LANES:
     case IFN_MASK_STORE_LANES:

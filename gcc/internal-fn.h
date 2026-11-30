@@ -250,6 +250,7 @@ extern bool can_interpret_as_conditional_op_p (gimple *, tree *,
 					       tree *, tree *, tree *);
 
 extern bool internal_load_fn_p (internal_fn);
+extern bool internal_hssr_load_fn_p (internal_fn);
 extern bool internal_store_fn_p (internal_fn);
 extern bool internal_gather_scatter_fn_p (internal_fn);
 extern int internal_fn_mask_index (internal_fn);
