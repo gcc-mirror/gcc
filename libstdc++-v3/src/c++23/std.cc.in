@@ -2358,6 +2358,11 @@ export namespace std
     using std::meta::unwrap_ref_decay;
     using std::meta::tuple_size;
     using std::meta::tuple_element;
+#if __glibcxx_apply >= 202506L
+    using std::meta::is_applicable_type;
+    using std::meta::is_nothrow_applicable_type;
+    using std::meta::apply_result;
+#endif
     using std::meta::variant_size;
     using std::meta::variant_alternative;
     using std::meta::type_order;

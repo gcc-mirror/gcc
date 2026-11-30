@@ -592,6 +592,11 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 
     consteval size_t tuple_size(info);
     consteval info tuple_element(size_t, info);
+#if __glibcxx_apply >= 202506L
+    consteval bool is_applicable_type(info, info);
+    consteval bool is_nothrow_applicable_type(info, info);
+    consteval info apply_result(info, info);
+#endif
 
     consteval size_t variant_size(info);
     consteval info variant_alternative(size_t, info);

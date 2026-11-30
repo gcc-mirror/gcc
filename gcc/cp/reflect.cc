@@ -5817,6 +5817,38 @@ eval_tuple_element (location_t loc, const constexpr_ctx *ctx, tree i,
 				    fun);
 }
 
+/* Process std::meta::is_{,nothrow_}applicable_type.  */
+
+static tree
+eval_is_applicable_type (location_t loc, const constexpr_ctx *ctx,
+			 tree fn, tree tuple, tree call,
+			 bool *non_constant_p, tree *jump_target, tree fun,
+			 const char *name)
+{
+  /* Create std::is_applicable<FN, TUPLE>::value.  */
+  tree args = make_tree_vec (2);
+  TREE_VEC_ELT (args, 0) = fn;
+  TREE_VEC_ELT (args, 1) = tuple;
+  return finish_library_value_trait (loc, ctx, name, args, call,
+				     non_constant_p, jump_target, fun);
+}
+
+/* Process std::meta::apply_result.  */
+
+static tree
+eval_apply_result (location_t loc, const constexpr_ctx *ctx, tree fn,
+		   tree tuple, tree call, bool *non_constant_p,
+		   tree *jump_target, tree fun)
+{
+  /* Create std::apply_result<FN, TUPLE>::type.  */
+  tree args = make_tree_vec (2);
+  TREE_VEC_ELT (args, 0) = fn;
+  TREE_VEC_ELT (args, 1) = tuple;
+  return finish_library_type_trait (loc, ctx, "apply_result",
+				    args, call, non_constant_p, jump_target,
+				    fun);
+}
+
 /* Process std::meta::variant_size.
    Returns: variant_size_v<T>, where T is the type represented by
    dealias(type).  */
@@ -8736,6 +8768,17 @@ process_metafunction (const constexpr_ctx *ctx, tree fun, tree call,
     case METAFN_TUPLE_ELEMENT:
       return eval_tuple_element (loc, ctx, expr, h1, call,
 				 non_constant_p, jump_target, fun);
+    case METAFN_IS_APPLICABLE_TYPE:
+      return eval_is_applicable_type (loc, ctx, h, h1, call,
+				      non_constant_p, jump_target, fun,
+				      "is_applicable");
+    case METAFN_IS_NOTHROW_APPLICABLE_TYPE:
+      return eval_is_applicable_type (loc, ctx, h, h1, call,
+				      non_constant_p, jump_target, fun,
+				      "is_nothrow_applicable");
+    case METAFN_APPLY_RESULT:
+      return eval_apply_result (loc, ctx, h, h1, call,
+				non_constant_p, jump_target, fun);
     case METAFN_VARIANT_SIZE:
       return eval_variant_size (loc, ctx, h, call, non_constant_p,
 				jump_target, fun);
