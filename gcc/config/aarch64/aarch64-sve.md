@@ -3055,6 +3055,34 @@
   }
 )
 
+;; A 128-bit move that clears the upper SVE bits.  Keep it as an unspec
+;; so that a move to the same register is retained.
+(define_insn "*aarch64_vec_shl_insert_v16qi_into_zero"
+  [(set (match_operand:V16QI 0 "register_operand")
+	(unspec:V16QI
+	  [(match_operand:V16QI 1 "aarch64_simd_imm_zero")
+	   (match_operand:V16QI 2 "nonimmediate_operand")]
+	  UNSPEC_INSR))]
+  "TARGET_SVE && TARGET_SIMD && !BYTES_BIG_ENDIAN"
+  {@ [ cons: =0 , 1  , 2 ; attrs: type ]
+     [ w        , Dz , w ; neon_logic_q ] mov\t%0.16b, %2.16b
+     [ w        , Dz , m ; load_16      ] ldr\t%q0, %2
+  }
+)
+
+;; Expose loads to the late LDP pass after load forwarding has finished.
+;; Keep register moves wrapped so that upper-bit clearing is preserved.
+(define_split
+  [(set (match_operand:V16QI 0 "register_operand")
+	(unspec:V16QI
+	  [(match_operand:V16QI 1 "aarch64_simd_imm_zero")
+	   (match_operand:V16QI 2 "memory_operand")]
+	  UNSPEC_INSR))]
+  "TARGET_SVE && TARGET_SIMD && !BYTES_BIG_ENDIAN
+   && reload_completed"
+  [(set (match_dup 0) (match_dup 2))]
+)
+
 ;; Shift an SVE vector left and insert a scalar into element 0 from a memory
 ;; load.
 (define_insn "*aarch64_vec_shl_insert_from_load_<mode>"

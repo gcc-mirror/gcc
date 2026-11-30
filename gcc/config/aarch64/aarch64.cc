@@ -25826,7 +25826,10 @@ aarch64_expand_maskloadstore (rtx *operands, machine_mode mode)
      128 bits are loaded/stored, emit an ASIMD load/store.  */
   int vl = aarch64_partial_ptrue_length (operands[2]);
   int width = vl * GET_MODE_UNIT_BITSIZE (mode);
+
+  /* A forwarded 128-bit load needs an Adv. SIMD register move.  */
   if (width <= 128
+      && (width != 128 || TARGET_SIMD)
       && pow2p_hwi (vl)
       && (vl == 1
 	  || (!BYTES_BIG_ENDIAN
@@ -25836,10 +25839,6 @@ aarch64_expand_maskloadstore (rtx *operands, machine_mode mode)
       if (known_eq (width, 128))
 	new_mode = V16QImode;
       else
-	/* Use a scalar mode for widths below 128 bits, so that loads are
-	   inserted into an explicitly zeroed register.  A vector mode such
-	   as V8QImode would reach the SVE register through a paradoxical
-	   subreg, leaving the upper bits undefined (PR target/128773).  */
 	new_mode = int_mode_for_size (width, 0).require ();
       aarch64_emit_load_store_through_mode (operands[0], operands[1],
 					    new_mode);
@@ -27558,6 +27557,19 @@ aarch64_sve_expand_vector_init_subvector (rtx target, rtx vals)
   return;
 }
 
+/* Return X in the low bits of a new register of mode VMODE, using an
+   insert that clears the upper SVE bits.  X is a scalar or a 128-bit vector.  */
+
+static rtx
+aarch64_sve_load_elt0 (machine_mode vmode, rtx x)
+{
+  rtx res = gen_reg_rtx (vmode);
+  emit_set_insn (res, gen_rtx_UNSPEC (vmode,
+				      gen_rtvec (2, CONST0_RTX (vmode), x),
+				      UNSPEC_INSR));
+  return res;
+}
+
 /* Emit a load/store from a subreg of SRC to a subreg of DEST.
    The subregs have mode NEW_MODE. Use only for reg<->mem moves.  */
 void
@@ -27571,24 +27583,23 @@ aarch64_emit_load_store_through_mode (rtx dest, rtx src, machine_mode new_mode)
   if (MEM_P (src))
     {
       rtx tmp = force_reg (new_mode, adjust_address (src, new_mode, 0));
-      if (!VECTOR_MODE_P (new_mode))
+
+      if (VECTOR_MODE_P (new_mode)
+	  && known_eq (GET_MODE_SIZE (int_mode), GET_MODE_SIZE (new_mode)))
+	tmp_reg = force_lowpart_subreg (int_mode, tmp, new_mode);
+      else
 	{
-	  machine_mode full_mode = int_mode;
-	  auto vmode = aarch64_classify_vector_mode (int_mode);
-	  /* Partial vectors have to go through a full mode insert since we
-	     don't support inserting an partial vectors.  */
-	  if (GET_MODE_INNER (int_mode) != new_mode || (vmode & VEC_PARTIAL))
+	  machine_mode full_mode = new_mode;
+	  if (!VECTOR_MODE_P (new_mode))
 	    full_mode
 	      = aarch64_full_sve_mode (as_a <scalar_mode> (new_mode)).require ();
 
-	  /* Create an SVE register with the top bits explicitly zero'd.  */
-	  tmp_reg = force_reg (full_mode, CONST0_RTX (full_mode));
-	  emit_insr (tmp_reg, tmp);
+	  /* Keep the clearing move even when the load is forwarded.  */
+	  tmp_reg = aarch64_sve_load_elt0 (full_mode, tmp);
 	  if (full_mode != int_mode)
 	    tmp_reg = force_lowpart_subreg (int_mode, tmp_reg, full_mode);
 	}
-      else
-	tmp_reg = force_lowpart_subreg (int_mode, tmp, new_mode);
+
       emit_move_insn (dest, force_lowpart_subreg (mode, tmp_reg, int_mode));
     }
   else
@@ -34688,20 +34699,6 @@ aarch64::report_not_enum (location_t location, tree fndecl, unsigned int argno,
 {
   error_at (location, "passing %wd to argument %d of %qE, which expects"
 	    " a valid %qT value", actual, argno + 1, fndecl, enumtype);
-}
-
-/* Return the scalar X, which has 32 or 64 bits, in a new register of the SVE
-   vector mode VMODE with the elements of VMODE other than element 0 set to
-   zero.  Element 0 is loaded with a scalar FMOV.  */
-
-static rtx
-aarch64_sve_load_elt0 (machine_mode vmode, rtx x)
-{
-  rtx res = gen_reg_rtx (vmode);
-  emit_set_insn (res, gen_rtx_UNSPEC (vmode,
-				      gen_rtvec (2, CONST0_RTX (vmode), x),
-				      UNSPEC_INSR));
-  return res;
 }
 
 /* Store element 0 of the SVE vector VEC, which has mode VMODE, in the
