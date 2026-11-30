@@ -401,6 +401,9 @@
 (define_predicate "signed_order_operator"
   (match_code "eq,ne,lt,le,ge,gt"))
 
+(define_predicate "int_cmp_operator"
+  (match_code "eq,ne,lt,ltu,le,leu,gt,gtu,ge,geu"))
+
 (define_predicate "subreg_lowpart_operator"
   (ior (match_code "truncate")
        (and (match_code "subreg")

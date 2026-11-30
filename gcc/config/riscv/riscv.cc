@@ -6139,6 +6139,57 @@ riscv_canonicalize_int_order_test (enum rtx_code *code, rtx *cmp1,
   return false;
 }
 
+/* Return true if the integer comparison (CODE X CMP1) can be computed into
+   a register by a single scc instruction.  Otherwise return false.  */
+
+static bool
+riscv_single_scc_p (enum rtx_code code, rtx cmp1)
+{
+  switch (code)
+    {
+    case EQ:
+    case NE:
+      return cmp1 == const0_rtx;
+
+    case GT:
+    case GTU:
+    case GE:
+    case GEU:
+    case LT:
+    case LTU:
+    case LE:
+    case LEU:
+      return riscv_int_order_operand_ok_p (code, cmp1);
+
+    default:
+      return false;
+    }
+}
+
+/* CMP is an integer comparison selecting between THEN_RTX and ELSE_RTX,
+   both of which are CONST_INT nodes.  Require one arm to be 0, the other
+   to be 3, 5 or 9.  Return the code to implement the comparion or
+   UNKNOWN if it can't be implemented as a single comparison.  */
+
+enum rtx_code
+riscv_flag_select_code (rtx cmp, rtx then_rtx, rtx else_rtx)
+{
+  /* Make the 0 arm the false one, reversing the comparison to match.  */
+  enum rtx_code code = GET_CODE (cmp);
+  if (then_rtx == const0_rtx)
+    {
+      code = reverse_condition (code);
+      std::swap (then_rtx, else_rtx);
+    }
+
+  if (else_rtx != const0_rtx
+      || (INTVAL (then_rtx) != 3 && INTVAL (then_rtx) != 5
+	  && INTVAL (then_rtx) != 9))
+    return UNKNOWN;
+
+  return riscv_single_scc_p (code, XEXP (cmp, 1)) ? code : UNKNOWN;
+}
+
 /* Compare CMP0 and CMP1 using ordering test CODE and store the result
    in TARGET.  CMP0 and TARGET are register_operands.  If INVERT_PTR
    is nonnull, it's OK to set TARGET to the inverse of the result and
