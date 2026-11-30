@@ -1116,7 +1116,7 @@ public:
     /* The native DUP lane has an index range of 64 bytes.  */
     machine_mode mode = e.vector_mode (0);
     if (CONST_INT_P (e.args[1])
-	&& IN_RANGE (INTVAL (e.args[1]) * GET_MODE_UNIT_SIZE (mode), 0, 63))
+	&& UINTVAL (e.args[1]) < 64 / GET_MODE_UNIT_SIZE (mode))
       return e.use_exact_insn (code_for_aarch64_sve_dup_lane (mode));
 
     /* Treat svdup_lane as if it were svtbl_n.  */
@@ -1264,8 +1264,8 @@ public:
       {
 	/* The index vector is a constant.  */
 	rtx_vector_builder builder (VNx2DImode, 2, 1);
-	builder.quick_push (gen_int_mode (INTVAL (index) * 2, DImode));
-	builder.quick_push (gen_int_mode (INTVAL (index) * 2 + 1, DImode));
+	builder.quick_push (gen_int_mode (UINTVAL (index) * 2, DImode));
+	builder.quick_push (gen_int_mode (UINTVAL (index) * 2 + 1, DImode));
 	index = builder.build ();
       }
     else
