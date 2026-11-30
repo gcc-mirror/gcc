@@ -1,5 +1,5 @@
 /* { dg-do compile } */
-/* { dg-options "-O3 -mautovec-preference=sve-only -msve-vector-bits=scalable" } */
+/* { dg-options "-O3 -mautovec-preference=sve-only -msve-vector-bits=scalable --param=vect-hssr-usage=0" } */
 
 char b[100];
 

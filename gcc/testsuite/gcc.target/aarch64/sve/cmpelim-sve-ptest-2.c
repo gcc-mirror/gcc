@@ -1,5 +1,5 @@
 /* { dg-do compile { target aarch64_asm_sve_ok } } */
-/* { dg-options "-O3 -march=armv8-a+sve -mautovec-preference=sve-only --param vect-epilogues-nomask=0 -fdisable-rtl-cmpelim" } */
+/* { dg-options "-O3 -march=armv8-a+sve -mautovec-preference=sve-only --param vect-epilogues-nomask=0 -fdisable-rtl-cmpelim --param=vect-hssr-usage=0" } */
 
 int
 any_gt1 (int *restrict a, int *restrict b, int n)

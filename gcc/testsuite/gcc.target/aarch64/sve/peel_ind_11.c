@@ -1,6 +1,6 @@
 /* Peeling for alignment with masking in VLA modes.  */
 /* { dg-do compile } */
-/* { dg-options "-Ofast -msve-vector-bits=scalable --param aarch64-autovec-preference=sve-only -fdump-tree-vect-details" } */
+/* { dg-options "-Ofast -msve-vector-bits=scalable --param aarch64-autovec-preference=sve-only -fdump-tree-vect-details --param=vect-hssr-usage=0" } */
 
 #define START 3
 #define END 510

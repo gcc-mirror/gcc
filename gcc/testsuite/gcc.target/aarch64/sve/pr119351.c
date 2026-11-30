@@ -1,6 +1,6 @@
 /* Fix for PR119351 alignment peeling with vectors and VLS.  */
 /* { dg-do compile } */
-/* { dg-options "-Ofast -msve-vector-bits=256 --param aarch64-autovec-preference=sve-only -fdump-tree-vect-details" } */
+/* { dg-options "-Ofast -msve-vector-bits=256 --param aarch64-autovec-preference=sve-only -fdump-tree-vect-details --param=vect-hssr-usage=0" } */
 /* { dg-final { check-function-bodies "**" "" ""} } */
 
 #define N 512

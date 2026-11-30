@@ -1,6 +1,6 @@
 /* Known inbounds DR in VLA modes.  */
 /* { dg-do compile } */
-/* { dg-options "-Ofast -msve-vector-bits=scalable --param aarch64-autovec-preference=sve-only -fdump-tree-vect-details" } */
+/* { dg-options "-Ofast -msve-vector-bits=scalable --param aarch64-autovec-preference=sve-only -fdump-tree-vect-details --param=vect-hssr-usage=0" } */
 
 #define N 512
 #define START 5

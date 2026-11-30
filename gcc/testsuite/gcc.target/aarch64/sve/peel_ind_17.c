@@ -1,6 +1,6 @@
 /* Fix for PR123089 alignment peeling with vectors and VLS and overflows.  */
 /* { dg-do compile } */
-/* { dg-options "-Ofast --param aarch64-autovec-preference=sve-only  -fdump-tree-vect-details" } */
+/* { dg-options "-Ofast --param aarch64-autovec-preference=sve-only  -fdump-tree-vect-details --param=vect-hssr-usage=0" } */
 /* { dg-additional-options "-msve-vector-bits=256" { target aarch64_sve256_hw } } */
 /* { dg-additional-options "-msve-vector-bits=128" { target aarch64_sve128_hw } } */
 
