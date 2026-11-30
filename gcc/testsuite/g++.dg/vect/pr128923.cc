@@ -1,6 +1,6 @@
 // { dg-do compile }
 // { dg-require-effective-target c++11 }
-// { dg-additional-options "-fdump-tree-slp-details" }
+// { dg-additional-options "-fdump-tree-slp-details -fno-fast-math" }
 
 struct Vec3 { float x, y, z; };
 struct Point { Vec3 coord; int id; };
