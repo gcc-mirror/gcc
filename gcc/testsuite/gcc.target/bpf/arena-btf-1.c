@@ -4,6 +4,7 @@
    itself, so the tag is what a consumer sees.  */
 
 /* { dg-do compile } */
+/* { dg-require-effective-target bpf_arena } */
 /* { dg-options "-O2 -gbtf -dA" } */
 
 /* The macro expands to the keyword followed by the tag; the self

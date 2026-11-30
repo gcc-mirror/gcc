@@ -2,6 +2,7 @@
    through a cast to the generic address space.  */
 
 /* { dg-do compile } */
+/* { dg-require-effective-target bpf_arena } */
 /* { dg-options "-O2 -masm=pseudoc" } */
 
 struct s { int a; int b; };

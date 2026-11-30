@@ -4871,6 +4871,19 @@ proc check_effective_target_scalar_all_fma { } {
     return 0
 }
 
+# Return 1 if the compiler accepts the BPF __arena address space.  It does
+# only if configure found an assembler that can assemble addr_space_cast,
+# so like tls this decides even dg-do compile tests.
+
+proc check_effective_target_bpf_arena { } {
+    if { ![istarget bpf-*-*] } {
+	return 0
+    }
+    return [check_no_compiler_messages bpf_arena assembly {
+	int __arena *p;
+    }]
+}
+
 # Return 1 if the target supports compiling fixed-point,
 # 0 otherwise.
 

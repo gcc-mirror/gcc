@@ -8,6 +8,7 @@
    the object fail to link with "failed to find symbol for variable".  */
 
 /* { dg-do compile } */
+/* { dg-require-effective-target bpf_arena } */
 /* { dg-options "-O2 -masm=pseudoc -gbtf -dA" } */
 
 int __arena g;

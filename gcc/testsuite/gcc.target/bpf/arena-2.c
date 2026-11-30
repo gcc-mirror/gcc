@@ -2,6 +2,7 @@
    generic address spaces.  */
 
 /* { dg-do compile } */
+/* { dg-require-effective-target bpf_arena } */
 /* { dg-options "-O2 -masm=pseudoc" } */
 
 int __arena *

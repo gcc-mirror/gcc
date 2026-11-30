@@ -616,6 +616,39 @@ bpf_addr_space_subset_p (addr_space_t subset, addr_space_t superset)
 #undef TARGET_ADDR_SPACE_SUBSET_P
 #define TARGET_ADDR_SPACE_SUBSET_P bpf_addr_space_subset_p
 
+/* Whether the assembler can assemble an addr_space_cast instruction.
+   The arena address space is implemented entirely in terms of that
+   instruction, so without it the compiler could only emit assembly its
+   own assembler would reject.  Detected at configure time; see
+   HAVE_AS_BPF_ADDR_SPACE_CAST.  */
+
+bool
+bpf_has_arena_p (void)
+{
+#ifdef HAVE_AS_BPF_ADDR_SPACE_CAST
+  return true;
+#else
+  return false;
+#endif
+}
+
+/* Implement TARGET_ADDR_SPACE_DIAGNOSE_USAGE.
+
+   The keyword is registered unconditionally, so that naming the arena
+   with an assembler that cannot encode a cast gives this rather than a
+   syntax error about an unknown type name.  */
+
+static void
+bpf_addr_space_diagnose_usage (addr_space_t as, location_t loc)
+{
+  if (as == ADDR_SPACE_ARENA && !bpf_has_arena_p ())
+    error_at (loc, "the %<__arena%> address space requires an assembler "
+	      "that supports the %<addr_space_cast%> instruction");
+}
+
+#undef TARGET_ADDR_SPACE_DIAGNOSE_USAGE
+#define TARGET_ADDR_SPACE_DIAGNOSE_USAGE bpf_addr_space_diagnose_usage
+
 /* Convert the pointer expression OP, of type FROM_TYPE, into a pointer
    of TO_TYPE, which points into a different named address space.  */
 

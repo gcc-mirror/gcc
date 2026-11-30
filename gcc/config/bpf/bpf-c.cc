@@ -24,6 +24,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "system.h"
 #include "coretypes.h"
 #include "tm.h"
+#include "tm_p.h"
 #include "c-family/c-common.h"
 #include "cpplib.h"
 
@@ -89,7 +90,9 @@ bpf_target_macros (cpp_reader *pfile)
   if (bpf_has_callx)
     builtin_define ("__BPF_FEATURE_CALLX");
 
-  builtin_define ("__BPF_FEATURE_ARENA");
+  /* Only if the assembler can encode addr_space_cast.  */
+  if (bpf_has_arena_p ())
+    builtin_define ("__BPF_FEATURE_ARENA");
 
   /* Other CPU features can only be enabled/disabled generically by
      selecting the corresponding CPU version.  */

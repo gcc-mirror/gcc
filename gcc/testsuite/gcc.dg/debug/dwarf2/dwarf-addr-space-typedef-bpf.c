@@ -13,6 +13,7 @@
    referenced.  */
 
 /* { dg-do compile { target { bpf-*-* } } } */
+/* { dg-require-effective-target bpf_arena } */
 /* { dg-options "-gdwarf-4 -dA" } */
 
 struct node { int v; };

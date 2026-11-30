@@ -2,6 +2,7 @@
    the generic address space followed by an ordinary load or store.  */
 
 /* { dg-do compile } */
+/* { dg-require-effective-target bpf_arena } */
 /* { dg-options "-O2 -masm=pseudoc" } */
 
 int
