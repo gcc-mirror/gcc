@@ -50,6 +50,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "ipa-utils.h"
 #include "gimple-iterator.h"
 #include "gimple-fold.h"
+#include "attr-fnspec.h"
 
 #include "diagnostics/markup.h"
 #include "text-art/tree-widget.h"
@@ -2254,6 +2255,21 @@ region_model::on_call_pre (const gcall &call, region_model_context *ctxt)
   const int callee_fndecl_flags = flags_from_decl_or_type (callee_fndecl);
   if (callee_fndecl_flags & (ECF_CONST | ECF_PURE))
     return false; /* No side effects.  */
+
+  attr_fnspec fnspec = gimple_call_fnspec (&call);
+  if (fnspec.known_p () && fnspec.errno_maybe_written_p ())
+    {
+      bool args_written = false;
+      for (unsigned i = 0; i < gimple_call_num_args (&call); i++)
+	if (POINTER_TYPE_P (TREE_TYPE (gimple_call_arg (&call, i)))
+	    && (!fnspec.arg_specified_p (i) || fnspec.arg_maybe_written_p (i)))
+	  args_written = true;
+      if (!args_written)
+	{
+	  mark_region_as_conjured (*m_mgr->get_errno_region (), call, ctxt);
+	  return false; /* No side effects other than on errno.  */
+	}
+    }
 
   if (fndecl_built_in_p (callee_fndecl))
     return true; /* Unknown side effects.  */
