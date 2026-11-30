@@ -3213,7 +3213,7 @@ construct_container (machine_mode mode, machine_mode orig_mode,
 	  /* Use TImode for BLKmode values in 2 integer registers.  */
 	  exp[0] = gen_rtx_EXPR_LIST (VOIDmode,
 				      gen_rtx_REG (TImode, intreg[0]),
-				      GEN_INT (0));
+				      const0_rtx);
 	  ret = gen_rtx_PARALLEL (mode, rtvec_alloc (1));
 	  XVECEXP (ret, 0, 0) = exp[0];
 	  return ret;
@@ -4506,7 +4506,7 @@ function_value_32 (machine_mode orig_mode, machine_mode mode,
 	= gen_rtx_EXPR_LIST (VOIDmode,
 			     gen_rtx_REG (SImode,
 					  TARGET_SSE2 ? FIRST_SSE_REG : AX_REG),
-			     GEN_INT (0));
+			     const0_rtx);
       return ret;
     }
 
@@ -11471,7 +11471,7 @@ ix86_expand_split_stack_prologue (void)
 				pop, false);
   add_function_usage_to (call_insn, call_fusage);
   if (!TARGET_64BIT)
-    add_reg_note (call_insn, REG_ARGS_SIZE, GEN_INT (0));
+    add_reg_note (call_insn, REG_ARGS_SIZE, const0_rtx);
   /* Indicate that this function can't jump to non-local gotos.  */
   make_reg_eh_region_note_nothrow_nononlocal (call_insn);
 

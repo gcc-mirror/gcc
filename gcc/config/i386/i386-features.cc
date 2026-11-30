@@ -1042,7 +1042,7 @@ gen_gpr_to_xmm_move_src (enum machine_mode vmode, rtx gpr)
 				 CONST0_RTX (GET_MODE_INNER (vmode)));
     default:
       return gen_rtx_VEC_MERGE (vmode, gen_rtx_VEC_DUPLICATE (vmode, gpr),
-				CONST0_RTX (vmode), GEN_INT (HOST_WIDE_INT_1U));
+				CONST0_RTX (vmode), const1_rtx);
     }
 }
 
@@ -1080,7 +1080,7 @@ scalar_chain::make_vector_copies (rtx_insn *insn, rtx reg)
 	  emit_insn (gen_sse4_1_pinsrd (gen_rtx_SUBREG (V4SImode, vreg, 0),
 					gen_rtx_SUBREG (V4SImode, vreg, 0),
 					gen_rtx_SUBREG (SImode, reg, 4),
-					GEN_INT (2)));
+					const2_rtx));
 	}
       else
 	{
@@ -3750,8 +3750,7 @@ remove_partial_avx_dependency (void)
 
 	  /* Change source to vector mode.  */
 	  src = gen_rtx_VEC_DUPLICATE (dest_vecmode, src);
-	  src = gen_rtx_VEC_MERGE (dest_vecmode, src, zero,
-				   GEN_INT (HOST_WIDE_INT_1U));
+	  src = gen_rtx_VEC_MERGE (dest_vecmode, src, zero, const1_rtx);
 	  /* Change destination to vector mode.  */
 	  rtx vec = gen_reg_rtx (dest_vecmode);
 	  /* Generate an XMM vector SET.  */
@@ -5752,7 +5751,7 @@ ix86_align_loops ()
 	  if (padding_p && detect_tight_loop_p)
 	    {
 	      emit_insn_before (gen_max_skip_align (GEN_INT (ceil_log2 (size)),
-						    GEN_INT (0)), label);
+						    const0_rtx), label);
 	      /* End of function.  */
 	      if (!tbb || tbb == EXIT_BLOCK_PTR_FOR_FN (cfun))
 		break;

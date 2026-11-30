@@ -1066,8 +1066,8 @@ void
 ix86_move_vector_high_sse_to_mmx (rtx op)
 {
   rtx mask = gen_rtx_PARALLEL (VOIDmode,
-			       gen_rtvec (4, GEN_INT (0), GEN_INT (2),
-					  GEN_INT (0), GEN_INT (0)));
+			       gen_rtvec (4, const0_rtx, const2_rtx,
+					  const0_rtx, const0_rtx));
   rtx dest = lowpart_subreg (V4SImode, op, GET_MODE (op));
   op = gen_rtx_VEC_SELECT (V4SImode, dest, mask);
   rtx insn = gen_rtx_SET (dest, op);
@@ -2519,7 +2519,7 @@ ix86_expand_branch (enum rtx_code code, rtx op0, rtx op1, rtx label)
 	    }
 
 	  tmp = gen_reg_rtx (HImode);
-	  emit_insn (gen_avx512f_cmpv16si3 (tmp, op0, op1, GEN_INT (0)));
+	  emit_insn (gen_avx512f_cmpv16si3 (tmp, op0, op1, const0_rtx));
 	  emit_insn (gen_kortesthi_ccc (tmp, tmp));
 	}
       /* Using ptest for 128/256-bit vectors.  */
@@ -7724,7 +7724,7 @@ ix86_expand_v1ti_ashiftrt (rtx operands[])
 
       rtx tmp2 = force_reg (V2DImode, gen_lowpart (V2DImode, op1));
       rtx tmp3 = gen_reg_rtx (V2DImode);
-      emit_insn (gen_lshrv2di3 (tmp3, tmp2, GEN_INT (1)));
+      emit_insn (gen_lshrv2di3 (tmp3, tmp2, const1_rtx));
 
       rtx tmp4 = force_reg (V2DImode, gen_lowpart (V2DImode, tmp1));
       rtx tmp5 = gen_reg_rtx (V2DImode);
@@ -8458,7 +8458,7 @@ expand_cpymem_epilogue (rtx destmem, rtx srcmem,
 	  tmp = gen_rtx_PLUS (Pmode, destptr, offset);
 	  dest = change_address (destmem, HImode, tmp);
 	  emit_move_insn (dest, src);
-	  tmp = expand_simple_binop (Pmode, PLUS, offset, GEN_INT (2), tmp,
+	  tmp = expand_simple_binop (Pmode, PLUS, offset, const2_rtx, tmp,
 				     true, OPTAB_LIB_WIDEN);
 	  if (tmp != offset)
 	    emit_move_insn (offset, tmp);
@@ -10576,7 +10576,7 @@ ix86_expand_less_move_set_or_movmem (rtx dst, rtx src, rtx *memset_vals,
 	  skip = true;
 	}
       else
-	emit_cmp_and_jump_insns (count_exp, GEN_INT (1), GT,
+	emit_cmp_and_jump_insns (count_exp, const1_rtx, GT,
 				 nullptr, count_mode, 1,
 				 between_2_3_label);
     }
@@ -10587,7 +10587,7 @@ ix86_expand_less_move_set_or_movmem (rtx dst, rtx src, rtx *memset_vals,
 	= min_size == 0 ? gen_label_rtx () : nullptr;
       /* Skip if size == 0.  */
       if (zero_label)
-	emit_cmp_and_jump_insns (count_exp, GEN_INT (1), LT,
+	emit_cmp_and_jump_insns (count_exp, const1_rtx, LT,
 				 nullptr, count_mode, 1,
 				 zero_label,
 				 profile_probability::unlikely ());
@@ -18329,7 +18329,7 @@ ix86_expand_vector_init_one_nonzero (bool mmx_ok, machine_mode mode,
 	    {
 	      rtx tmp1 = gen_reg_rtx (V4SImode);
 	      emit_insn (gen_vec_setv4si_0 (tmp1, CONST0_RTX (V4SImode), lo));
-	      emit_insn (gen_sse4_1_pinsrd (tmp, tmp1, hi, GEN_INT (2)));
+	      emit_insn (gen_sse4_1_pinsrd (tmp, tmp1, hi, const2_rtx));
 	    }
 	  else
 	    {
@@ -19459,7 +19459,7 @@ ix86_expand_vector_init_v4si (rtx target, rtx *ops)
 	  rtx val = ops[1];
 	  if (!REG_P (val) && !MEM_P (val))
 	    val = force_reg (SImode, val);
-	  emit_insn (gen_sse4_1_pinsrd (target, tmp1, val, GEN_INT (2)));
+	  emit_insn (gen_sse4_1_pinsrd (target, tmp1, val, const2_rtx));
 	}
       else
 	{
@@ -19613,7 +19613,7 @@ ix86_expand_vector_init_v4sf (rtx target, rtx *ops)
 	  val = ops[1];
 	  if (!REG_P (val) && !MEM_P (val))
 	    val = force_reg (SFmode, val);
-	  emit_insn (gen_vec_setv4sf_sse4_1 (target, tmp, val, GEN_INT (2)));
+	  emit_insn (gen_vec_setv4sf_sse4_1 (target, tmp, val, const2_rtx));
 	}
       else if (MEM_P (ops[0]) && MEM_P (ops[1]))
 	{
@@ -20104,7 +20104,7 @@ ix86_expand_vector_init_v16qi (rtx target, rtx *ops)
 	  rtx op1 = ops[1];
 	  if (!REG_P (op1) && !MEM_P (op1))
 	    op1 = force_reg (QImode, op1);
-	  emit_insn (gen_sse4_1_pinsrb (tmp1, tmp1, op1, GEN_INT (2)));
+	  emit_insn (gen_sse4_1_pinsrb (tmp1, tmp1, op1, const2_rtx));
 	}
       else
 	{
@@ -22072,7 +22072,7 @@ emit_reduc_half (rtx dest, rtx src, int i)
 	      d = gen_reg_rtx (V4SImode);
 	      tem = gen_sse2_pshufd_1 (
 		  d, force_reg (V4SImode, gen_lowpart (V4SImode, src)),
-		  GEN_INT (1), GEN_INT (1), GEN_INT (1), GEN_INT (1));
+		  const1_rtx, const1_rtx, const1_rtx, const1_rtx);
 	      break;
 	    }
 	  else if (i == 32)
@@ -22080,7 +22080,7 @@ emit_reduc_half (rtx dest, rtx src, int i)
 	      d = gen_reg_rtx (V8HImode);
 	      tem = gen_sse2_pshuflw_1 (
 		  d, force_reg (V8HImode, gen_lowpart (V8HImode, src)),
-		  GEN_INT (1), GEN_INT (1), GEN_INT (1), GEN_INT (1));
+		  const1_rtx, const1_rtx, const1_rtx, const1_rtx);
 	      break;
 	    }
 	}
@@ -23705,9 +23705,9 @@ expand_vec_perm_movs (struct expand_vec_perm_d *d)
     return true;
 
   if (d->perm[0] == nelt)
-    x = gen_rtx_VEC_MERGE (vmode, d->op1, d->op0, GEN_INT (1));
+    x = gen_rtx_VEC_MERGE (vmode, d->op1, d->op0, const1_rtx);
   else
-    x = gen_rtx_VEC_MERGE (vmode, d->op0, d->op1, GEN_INT (1));
+    x = gen_rtx_VEC_MERGE (vmode, d->op0, d->op1, const1_rtx);
 
   emit_insn (gen_rtx_SET (d->target, x));
 

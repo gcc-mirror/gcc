@@ -1935,7 +1935,7 @@
       if (TARGET_SSE4_1)
         emit_insn (gen_sse4_1_pinsrd (operands[0], operands[0],
 				      gen_highpart (SImode, operands[1]),
-				      GEN_INT (2)));
+				      const2_rtx));
       else
 	{
 	  emit_insn (gen_sse2_loadld (operands[2], CONST0_RTX (V4SImode),
@@ -16683,7 +16683,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
       rtx tmp = lowpart_subreg (V4SImode,
 				force_reg (V2DImode, operands[1]), V2DImode);
       rtx op0 = gen_reg_rtx (V4SImode);
-      emit_insn (gen_sse_shufps_v4si (op0, tmp, tmp, const0_rtx, GEN_INT (2),
+      emit_insn (gen_sse_shufps_v4si (op0, tmp, tmp, const0_rtx, const2_rtx,
 				      GEN_INT (6), GEN_INT (7)));
       emit_move_insn (operands[0], lowpart_subreg (V2SImode, op0, V4SImode));
     }
@@ -22563,7 +22563,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   emit_insn (gen_vec_setv4si_0 (tmp1, CONST0_RTX (V4SImode), lo));
   rtx result = gen_reg_rtx (V4SImode);
   if (TARGET_SSE4_1)
-    emit_insn (gen_sse4_1_pinsrd (result, tmp1, hi, GEN_INT (2)));
+    emit_insn (gen_sse4_1_pinsrd (result, tmp1, hi, const2_rtx));
   else
     {
       rtx tmp2 = gen_reg_rtx (V4SImode);
