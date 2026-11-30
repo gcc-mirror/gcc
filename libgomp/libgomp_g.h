@@ -33,28 +33,32 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* atomic.c */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* atomic.cc */
 
 extern void GOMP_atomic_start (void);
 extern void GOMP_atomic_end (void);
 extern void GOMP_reduction_start (void);
 extern void GOMP_reduction_end (void);
 
-/* barrier.c */
+/* barrier.cc */
 
 extern void GOMP_barrier (void);
 extern void GOMP_barrier_ext (int);
 extern bool GOMP_barrier_cancel (void);
 extern bool GOMP_barrier_cancel_ext (int);
 
-/* critical.c */
+/* critical.cc */
 
 extern void GOMP_critical_start (void);
 extern void GOMP_critical_end (void);
 extern void GOMP_critical_name_start (void **);
 extern void GOMP_critical_name_end (void **);
 
-/* loop.c */
+/* loop.cc */
 
 extern bool GOMP_loop_static_start (long, long, long, long, long *, long *);
 extern bool GOMP_loop_dynamic_start (long, long, long, long, long *, long *);
@@ -150,7 +154,7 @@ extern void GOMP_loop_static_worksharing_dispatch (unsigned long long,
 						   unsigned long long);
 extern void GOMP_loop_static_worksharing_end (void);
 
-/* loop_ull.c */
+/* loop_ull.cc */
 
 extern bool GOMP_loop_ull_static_start (bool, unsigned long long,
 					unsigned long long,
@@ -285,7 +289,7 @@ extern bool GOMP_loop_ull_doacross_start (unsigned, unsigned long long *,
 					  unsigned long long *,
 					  uintptr_t *, void **);
 
-/* ordered.c */
+/* ordered.cc */
 
 extern void GOMP_ordered_start (void);
 extern void GOMP_ordered_end (void);
@@ -294,7 +298,7 @@ extern void GOMP_doacross_wait (long, ...);
 extern void GOMP_doacross_ull_post (unsigned long long *);
 extern void GOMP_doacross_ull_wait (unsigned long long, ...);
 
-/* parallel.c */
+/* parallel.cc */
 
 extern void GOMP_parallel_start (void (*) (void *), void *, unsigned);
 extern void GOMP_parallel_end (void);
@@ -307,7 +311,7 @@ extern bool GOMP_has_masked_thread_num (int);
 extern bool GOMP_has_masked_thread_num_with_end (int);
 extern void GOMP_masked_end (void);
 
-/* task.c */
+/* task.cc */
 
 extern void GOMP_task (void (*) (void *), void *, void (*) (void *, void *),
 		       long, long, bool, unsigned, void **, int, void *);
@@ -330,7 +334,7 @@ extern void GOMP_taskgroup_reduction_unregister (uintptr_t *);
 extern void GOMP_task_reduction_remap (size_t, size_t, void **);
 extern void GOMP_workshare_task_reduction_unregister (bool);
 
-/* sections.c */
+/* sections.cc */
 
 extern unsigned GOMP_sections_start (unsigned);
 extern unsigned GOMP_sections2_start (unsigned, uintptr_t *, void **);
@@ -343,7 +347,7 @@ extern void GOMP_sections_end (void);
 extern void GOMP_sections_end_nowait (void);
 extern bool GOMP_sections_end_cancel (void);
 
-/* single.c */
+/* single.cc */
 
 extern bool GOMP_single_start (void);
 extern bool GOMP_single_start_with_end (void);
@@ -352,13 +356,20 @@ extern void *GOMP_single_copy_start (void);
 extern void GOMP_single_copy_end (void *);
 extern void *GOMP_single_copy_wait (void *);
 
-/* scope.c */
+/* scope.cc */
 
 extern void GOMP_scope_start (uintptr_t *);
 extern void GOMP_scope_start_with_end (uintptr_t *);
 extern void GOMP_scope_end (void);
 
-/* target.c */
+/* target.cc */
+
+extern void GOMP_offload_register_ver (unsigned, const void *, int,
+				       const void *);
+extern void GOMP_offload_register (const void *, int, const void *);
+extern void GOMP_offload_unregister_ver (unsigned, const void *, int,
+					 const void *);
+extern void GOMP_offload_unregister (const void *, int, const void *);
 
 extern void GOMP_target (int, void (*) (void *), const void *,
 			 size_t, void **, size_t *, unsigned char *);
@@ -383,11 +394,11 @@ extern void GOMP_interop (int, int, struct interop_obj_t ***, const int *,
 			  const char **, int, struct interop_obj_t **, int,
 			  struct interop_obj_t ***, unsigned, void **);
 
-/* target-indirect.c */
+/* target-indirect.cc */
 
 extern void *GOMP_target_map_indirect_ptr (void *);
 
-/* teams.c */
+/* teams.cc */
 
 extern void GOMP_teams_reg (void (*) (void *), void *, unsigned, unsigned,
 			    unsigned);
@@ -397,7 +408,7 @@ extern void GOMP_distribute_static_worksharing_dispatch (unsigned long long,
 							 unsigned long long);
 extern void GOMP_distribute_static_worksharing_end (void);
 
-/* allocator.c */
+/* allocator.cc */
 
 extern void GOMP_add_alloc (void *);
 extern bool GOMP_is_alloc (void *);
@@ -405,16 +416,16 @@ extern bool GOMP_is_alloc (void *);
 extern void *GOMP_alloc (size_t, size_t, uintptr_t);
 extern void GOMP_free (void *, uintptr_t);
 
-/* error.c */
+/* error.cc */
 
 extern void GOMP_warning (const char *, size_t);
 extern void GOMP_error (const char *, size_t);
 
-/* oacc-async.c */
+/* oacc-async.cc */
 
 extern void GOACC_wait (int, int, ...);
 
-/* oacc-mem.c */
+/* oacc-mem.cc */
 
 extern void GOACC_enter_exit_data (int, size_t, void **, size_t *,
 				   unsigned short *, int, int, ...);
@@ -424,7 +435,7 @@ extern void GOACC_exit_data (int, size_t, void **, size_t *,
 			     unsigned short *, int, int, ...);
 extern void GOACC_declare (int, size_t, void **, size_t *, unsigned short *);
 
-/* oacc-parallel.c */
+/* oacc-parallel.cc */
 
 extern void GOACC_parallel_keyed (int, void (*) (void *), size_t,
 				  void **, size_t *, unsigned short *, ...);
@@ -437,5 +448,9 @@ extern void GOACC_update (int, size_t, void **, size_t *,
 			  unsigned short *, int, int, ...);
 extern int GOACC_get_num_threads (void);
 extern int GOACC_get_thread_num (void);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* LIBGOMP_G_H */

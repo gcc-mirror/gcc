@@ -1,4 +1,4 @@
-/* A simple allocation cache.
+/* A simple allocation cache.  -*- C++ -*-
    Copyright (C) 2026 Free Software Foundation, Inc.
 
    This file is part of the GNU Offloading and Multi Processing Library
@@ -26,27 +26,63 @@
 #ifndef _ALLOC_CACHE_H
 #define _ALLOC_CACHE_H
 
-#include <assert.h>
-#include <errno.h>
-#include <stdlib.h>
-#include <stdatomic.h>
-#include <stddef.h>
+#include <atomic>
+#include <utility>
+#include <memory>
+
+#include <cassert>
+#include <cerrno>
+#include <cstddef>
+
 #include <pthread.h>
 
-/* A single cached allocation.  All fields immutable.  */
-struct alloc_cache_node
-{
-  /* When taken, someone is using this node, and we can't.  */
-  pthread_mutex_t lock;
-  void *allocation;
-  size_t size;
+#include "cxx-utils.h"
 
-  struct alloc_cache_node *next;
-};
 
+template<typename E = void>
 struct alloc_cache
 {
-  _Atomic (struct alloc_cache_node *) head;
+  alloc_cache () = default;
+
+  /* A single cached allocation.  All fields immutable.  */
+  struct node
+  {
+    node (const node &) = delete;
+    node &operator= (const node &) = delete;
+    node (node &&) = delete;
+    node &operator= (node &&) = delete;
+
+    E *allocation;
+
+    void
+    release ()
+    { pthread_mutex_unlock (&lock); }
+
+    ~node()
+    { pthread_mutex_destroy (&lock); }
+
+  private:
+    node (E *allocation, std::size_t size)
+      : allocation {allocation}, size {size}
+    {}
+
+    /* When taken, someone is using this node, and we can't.  */
+    pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+    size_t size = 0;
+
+    node *next = nullptr;
+
+    friend struct alloc_cache;
+  };
+
+  /* It may be useful to implement one or more of these at some point.  Not
+     now, though.  */
+  alloc_cache (const alloc_cache &) = delete;
+  alloc_cache &operator= (const alloc_cache &) = delete;
+  alloc_cache (alloc_cache &&) = delete;
+  alloc_cache &operator= (alloc_cache &&) = delete;
+
+  std::atomic<node *> head = nullptr;
 
   /* Could be made better by breaking it up into buckets eventually.  Our
      current allocation pattern is such that most accesses are likely to only
@@ -57,88 +93,70 @@ struct alloc_cache
      is the max number of concurrently executing kernels during the lifetime of
      the process.  I suspect this value is low, so even with a single bucket,
      it is likely fast enough to search through.  */
-};
 
-/* Prepare CACHE for use, initializing it as empty.  */
-static inline void
-init_alloc_cache (struct alloc_cache *cache)
-{
-  atomic_init (&cache->head, NULL);
-}
+  /* Search through cache, looking for a non-taken node of large enough to fit
+     DESIRED_SIZE bytes.  Returns NULL if no such node exists.  */
+  node *
+  try_find (std::size_t desired_size)
+  {
+    for (auto node = head.load (std::memory_order_relaxed);
+	 node;
+	 node = node->next)
+      {
+	if (node->size < desired_size)
+	  continue;
 
-/* Search through CACHE, looking for a non-taken node of large enough to fit
-   DESIRED_SIZE bytes.  Returns NULL if no such node exists.  */
-static inline struct alloc_cache_node *
-alloc_cache_try_find (struct alloc_cache *cache, size_t desired_size)
-{
-  for (struct alloc_cache_node *node =
-	 atomic_load_explicit (&cache->head, memory_order_relaxed);
-       node;
-       node = node->next)
-    {
-      if (node->size < desired_size)
-	continue;
+	int ret;
+	if ((ret = pthread_mutex_trylock (&node->lock)) == EBUSY)
+	  continue;
+	assert (ret == 0);
 
-      int ret;
-      if ((ret = pthread_mutex_trylock (&node->lock)) == EBUSY)
-	continue;
-      assert (ret == 0);
+	/* It worked!  We found a node that's large enough and free.  */
+	return node;
+      }
 
-      /* It worked!  We found a node that's large enough and free.  */
-      return node;
-    }
-
-  return NULL;
-}
-
-/* Add a new node for allocation ALLOCATION of SIZE bytes into the cache.  The
-   new node is acquired on return.  */
-static inline struct alloc_cache_node *
-alloc_cache_add_taken_node (struct alloc_cache *cache,
-			    void *allocation,
-			    size_t size)
-{
-  struct alloc_cache_node *new_node = malloc (sizeof (*new_node));
-
-  if (!new_node)
     return NULL;
+  }
 
-  *new_node = (struct alloc_cache_node) {
-    .lock = PTHREAD_MUTEX_INITIALIZER,
-    .allocation = allocation,
-    .size = size,
-    .next = NULL
-  };
-  pthread_mutex_lock (&new_node->lock);
+  /* Add a new node for allocation ALLOCATION of SIZE bytes into the cache.
+     The new node is acquired on return.  */
+  node *
+  add_taken_node (E *allocation, std::size_t size)
+  {
+    auto new_node_ = std::malloc (sizeof (node));
 
-  /* Place it on the top of the stack.  */
-  struct alloc_cache_node *top = (atomic_load_explicit
-				  (&cache->head, memory_order_acquire));
+    if (!new_node_)
+      return nullptr;
 
-  do new_node->next = top;
-  while (!atomic_compare_exchange_weak_explicit
-	 (&cache->head, &top, new_node,
-	  memory_order_acq_rel, memory_order_acquire));
+    auto new_node = new (new_node_) node (allocation, size);
+    pthread_mutex_lock (&new_node->lock);
 
-  return new_node;
-}
+    /* Place it on the top of the stack.  */
+    node *top = head.load (std::memory_order_acquire);
 
-/* Allow NODE to be used by other users of its cache.  */
-static inline void
-release_alloc_cache_node (struct alloc_cache_node *node)
-{
-  pthread_mutex_unlock (&node->lock);
-}
+    do new_node->next = top;
+    while (!head.compare_exchange_weak (top, new_node,
+					std::memory_order_acq_rel,
+					std::memory_order_acquire));
 
-/* Destroy NODE.  Caller is responsible for cleaning up the allocation inside
-   of NODE, and for making sure that it is not part of any cache that is going
-   to be used in the future.  */
-static inline void
-destroy_alloc_cache_node (struct alloc_cache_node *node)
-{
-  pthread_mutex_destroy (&node->lock);
-  free (node);
-}
+    return new_node;
+  }
 
+  template<typename FreeFn>
+  void
+  clear_nodes (FreeFn free_fn) noexcept
+  {
+    for (auto node = head.exchange (nullptr, std::memory_order_acq_rel);
+	 node;)
+      {
+	auto curr = node;
+	node = node->next;
+
+	free_fn (curr->allocation);
+	std::destroy_at (curr);
+	std::free (curr);
+      }
+  }
+};
 
 #endif /* _ALLOC_CACHE_H  */

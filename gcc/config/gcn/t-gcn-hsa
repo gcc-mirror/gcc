@@ -29,9 +29,8 @@ mkoffload$(exeext): mkoffload.o collect-utils.o libcommon-target.a \
 	  mkoffload.o collect-utils.o libcommon-target.a $(LIBIBERTY) $(LIBS)
 
 CFLAGS-gcn-run.o += -DVERSION_STRING=$(PKGVERSION_s)
-COMPILE-gcn-run.o = $(filter-out -fno-rtti,$(COMPILE))
 gcn-run.o: $(srcdir)/config/gcn/gcn-run.cc
-	$(COMPILE-gcn-run.o) -x c -std=gnu11 -Wno-error=pedantic $<
+	$(COMPILE) -Wno-error=pedantic $<
 	$(POSTCOMPILE)
 ALL_HOST_OBJS += gcn-run.o
 

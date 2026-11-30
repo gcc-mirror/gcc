@@ -1,4 +1,4 @@
-/* The libgomp plugin API.
+/* The libgomp plugin API.  -*- C++ -*-
 
    Copyright (C) 2014-2026 Free Software Foundation, Inc.
 
@@ -38,6 +38,7 @@
   #define _LIBGOMP_OMP_LOCK_DEFINED 1
   typedef struct omp_lock_t omp_lock_t;
   typedef struct omp_nest_lock_t omp_nest_lock_t;
+  #define _LIBGOMP_INTERNAL
   #include "omp.h.in"
 #endif
 
@@ -217,7 +218,7 @@ struct gomp_offload_session;
 
 /* Validate that a 'struct gomp_offload_session' declaration is acceptable.  */
 #define GOMP_OFFLOAD_check_session_struct()				\
-  _Static_assert (_Alignof (struct gomp_offload_session) <= __BIGGEST_ALIGNMENT__, \
+  static_assert (alignof (struct gomp_offload_session) <= __BIGGEST_ALIGNMENT__, \
 		 "gomp_offload_session requires too high alignment")
 
 /* Return size of a gomp_offload_session instance.  libgomp takes care of
@@ -319,13 +320,13 @@ extern const char *GOMP_OFFLOAD_get_interop_type_desc (struct interop_obj_t *,
 						       omp_interop_property_t);
 #endif
 
-/* simple-allocator.c  */
+/* simple-allocator.cc  */
 
 typedef struct gomp_simple_alloc_context *gomp_simple_alloc_ctx_p;
 
 gomp_simple_alloc_ctx_p gomp_simple_alloc_init_context ();
 void gomp_simple_alloc_register_memory (gomp_simple_alloc_ctx_p ctx,
-				        char *base, size_t size);
+				        void *base, size_t size);
 void *gomp_simple_alloc (gomp_simple_alloc_ctx_p ctx, size_t size);
 void gomp_simple_free (gomp_simple_alloc_ctx_p ctx, void *addr);
 void *gomp_simple_realloc (gomp_simple_alloc_ctx_p ctx, void *addr,

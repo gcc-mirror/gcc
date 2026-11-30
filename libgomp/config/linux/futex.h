@@ -33,7 +33,9 @@
 
 #pragma GCC visibility push(default)
 
+#ifndef _GNU_SOURCE
 #define _GNU_SOURCE 
+#endif
 #include <unistd.h>
 #include <sys/syscall.h>
 

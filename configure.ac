@@ -2788,7 +2788,7 @@ case ,${enable_languages},:${enable_objc_gc}:${enable_algol68_gc} in
     fi
 esac
 
-# Disable libitm, libsanitizer, libvtv if we're not building C++
+# Disable libgomp, libitm, libsanitizer, libvtv if we're not building C++.
 case ,${enable_languages}, in
   *,c++,*)
     # Disable libitm, libsanitizer if we're not building libstdc++
@@ -2800,7 +2800,7 @@ case ,${enable_languages}, in
     esac
     ;;
   *)
-    noconfigdirs="$noconfigdirs target-libitm target-libsanitizer target-libvtv"
+    noconfigdirs="$noconfigdirs target-libgomp target-libitm target-libsanitizer target-libvtv"
     ;;
 esac
 

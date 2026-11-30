@@ -105,6 +105,10 @@ goacc_thread (void)
 }
 #endif
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void goacc_register (struct gomp_device_descr *) __GOACC_NOTHROW;
 void goacc_attach_host_thread_to_device (int);
 void goacc_runtime_initialize (void);
@@ -216,6 +220,9 @@ struct goacc_ncarray_info
 extern void goacc_noncontig_array_create_ptrblock (struct goacc_ncarray *,
 						   void *, void *);
 
+#ifdef __cplusplus
+}
+#endif
 
 #ifdef HAVE_ATTRIBUTE_VISIBILITY
 # pragma GCC visibility pop

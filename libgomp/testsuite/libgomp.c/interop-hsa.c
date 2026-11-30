@@ -139,7 +139,7 @@ main(int argc, char** argv)
     tgtaddrs.kernel_object = (uintptr_t)omp_target_alloc (8, device_num);
   }
 
-  /* We also need to duplicate the launch ABI used by plugin-gcn.c.  */
+  /* We also need to duplicate the launch ABI used by plugin-gcn.cc.  */
   struct kernargs_abi args;    /* From libgomp-gcn.h.  */
   args.dummy1 = (int64_t)&tgtaddrs;
   args.out_ptr = (int64_t)malloc (sizeof (struct output)); /* Host side.  */

@@ -26,10 +26,12 @@
 /* Header file for a priority queue of GOMP tasks.  */
 
 /* ?? Perhaps all the priority_tree_* functions are complex and rare
-   enough to go out-of-line and be moved to priority_queue.c.  ??  */
+   enough to go out-of-line and be moved to priority_queue.cc.  ??  */
 
 #ifndef _PRIORITY_QUEUE_H_
 #define _PRIORITY_QUEUE_H_
+
+#include "cxx-utils.h"
 
 /* One task.  */
 
@@ -306,7 +308,7 @@ priority_tree_insert (enum priority_queue_type type,
 	 tree.  */
       if (head->l.tasks != NULL)
 	{
-	  prio_splay_tree_node k = gomp_malloc (sizeof (*k));
+	  auto k = __gomp::new_<prio_splay_tree_node_s> ();
 	  k->left = NULL;
 	  k->right = NULL;
 	  k->key.l.priority = 0;
@@ -320,7 +322,7 @@ priority_tree_insert (enum priority_queue_type type,
     = priority_queue_lookup_priority (head, priority);
   if (!list)
     {
-      prio_splay_tree_node k = gomp_malloc (sizeof (*k));
+      auto k = __gomp::new_<prio_splay_tree_node_s> ();
       k->left = NULL;
       k->right = NULL;
       k->key.l.priority = priority;

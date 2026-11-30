@@ -30,6 +30,7 @@
 #define GOMP_POOL_H 1
 
 #include "libgomp.h"
+#include "cxx-utils.h"
 
 /* Get the thread pool, allocate and initialize it on demand.  */
 
@@ -39,7 +40,7 @@ gomp_get_thread_pool (struct gomp_thread *thr, unsigned nthreads)
   struct gomp_thread_pool *pool = thr->thread_pool;
   if (__builtin_expect (pool == NULL, 0))
     {
-      pool = gomp_malloc (sizeof (*pool));
+      pool = __gomp::new_<gomp_thread_pool> ();
       pool->threads = NULL;
       pool->threads_size = 0;
       pool->threads_used = 0;

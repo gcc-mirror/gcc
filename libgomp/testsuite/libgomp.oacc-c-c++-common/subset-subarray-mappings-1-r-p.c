@@ -52,7 +52,7 @@ cb_ev_free (acc_prof_info *prof_info, acc_event_info *event_info, acc_api_info *
 
 
 /* Match the alignment processing that
-   'libgomp/target.c:gomp_map_vars_internal' is doing; simplified, not
+   'libgomp/target.cc:gomp_map_vars_internal' is doing; simplified, not
    considering special alignment requirements of certain data types.  */
 
 static size_t

@@ -375,7 +375,7 @@ read_file (const char *filename, size_t *plen)
 	alloc = s + 100;
       fseek (stream, 0, SEEK_SET);
     }
-  buffer = malloc (alloc);
+  buffer = (char *) malloc (alloc);
 
   for (;;)
     {
@@ -387,7 +387,7 @@ read_file (const char *filename, size_t *plen)
       if (base + 1 == alloc)
 	{
 	  alloc *= 2;
-	  buffer = realloc (buffer, alloc);
+	  buffer = (char *) realloc (buffer, alloc);
 	}
     }
   buffer[base] = 0;
@@ -404,7 +404,7 @@ static void
 load_image (const char *filename)
 {
   size_t image_size;
-  Elf64_Ehdr *image = (void *) read_file (filename, &image_size);
+  auto image = (Elf64_Ehdr *) read_file (filename, &image_size);
 
   /* An "executable" consists of one or more code objects.  */
   XHSA (hsa_fns.hsa_executable_create_fn (HSA_PROFILE_FULL,
@@ -524,7 +524,7 @@ gomp_print_output (struct kernargs *kernargs, bool final)
   unsigned int i;
   for (i = from; i < to; i++)
     {
-      struct printf_data *data = &kernargs->output_data.queue[i%limit];
+      auto data = &kernargs->output_data.queue[i%limit];
 
       if (!data->written && !final)
 	break;
@@ -558,7 +558,7 @@ gomp_print_output (struct kernargs *kernargs, bool final)
 /* Execute an already-loaded kernel on the device.  */
 
 static void
-run (uint64_t kernel, void *kernargs)
+run (uint64_t kernel, struct kernargs *kernargs)
 {
   /* A "signal" is used to launch and monitor the kernel.  */
   hsa_signal_t signal;
@@ -677,16 +677,22 @@ main (int argc, char *argv[])
 
   /* Allocate device memory for both function parameters and the argv
      data.  */
-  struct kernargs *kernargs = device_malloc (sizeof (*kernargs),
-					     kernargs_region);
-  struct argdata
-  {
-    int64_t argv_data[kernel_argc];
-    char strings[args_size];
-  } *args = device_malloc (sizeof (struct argdata), kernargs_region);
+  auto kernargs = (struct kernargs *) device_malloc (sizeof (struct kernargs),
+						     kernargs_region);
+
+  /* This is essentially:
+       struct argdata
+       {
+	 int64_t argv_data[kernel_argc];
+	 char strings[args_size];
+       }
+     ... except that C++ does not support VLAs, so we do it by hand.  */
+  auto argv_data_sz = sizeof (int64_t) * kernel_argc;
+  auto argdata_sz = argv_data_sz + args_size;
+  auto args = device_malloc (argdata_sz, kernargs_region);
 
   size_t heap_size = 10 * 1024 * 1024;	/* 10MB.  */
-  struct heap *heap = device_malloc (heap_size, heap_region);
+  auto heap = (struct heap *) device_malloc (heap_size, heap_region);
   XHSA (hsa_fns.hsa_memory_assign_agent_fn (heap, device,
 					    HSA_ACCESS_PERMISSION_RW),
 	"Assign heap to device agent");
@@ -694,7 +700,7 @@ main (int argc, char *argv[])
 
   /* Write the data to the target.  */
   kernargs->args.argc = kernel_argc;
-  kernargs->args.argv = (int64_t) args->argv_data;
+  kernargs->args.argv = (int64_t) args;
   kernargs->abi.out_ptr = (int64_t) &kernargs->output_data;
   kernargs->output_data.return_value = 0xcafe0000; /* Default return value. */
   kernargs->output_data.next_output = 0;
@@ -702,12 +708,15 @@ main (int argc, char *argv[])
 			    / sizeof (kernargs->output_data.queue[0])); i++)
     kernargs->output_data.queue[i].written = 0;
   kernargs->output_data.consumed = 0;
+
   int offset = 0;
+  auto args_argv_data = reinterpret_cast<int64_t *> (args);
+  auto args_strings = reinterpret_cast<char *> (args) + argv_data_sz;
   for (int i = 0; i < kernel_argc; i++)
     {
       size_t arg_len = strlen (kernel_argv[i]) + 1;
-      args->argv_data[i] = (int64_t) &args->strings[offset];
-      memcpy (&args->strings[offset], kernel_argv[i], arg_len + 1);
+      args_argv_data[i] = (int64_t) &args_strings[offset];
+      memcpy (&args_strings[offset], kernel_argv[i], arg_len + 1);
       offset += arg_len;
     }
   kernargs->abi.heap_ptr = (int64_t) heap;

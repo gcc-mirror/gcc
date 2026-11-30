@@ -41,7 +41,7 @@
 # pragma GCC visibility push(hidden)
 #endif
 
-extern int gomp_futex_wait, gomp_futex_wake;
+extern "C" int gomp_futex_wait, gomp_futex_wake;
 
 #include <futex.h>
 

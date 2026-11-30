@@ -18,6 +18,10 @@ vpath % $(strip $(search_path))
 
 AM_CPPFLAGS = $(addprefix -I, $(search_path))
 AM_CFLAGS = $(XCFLAGS)
+AM_CXXFLAGS = $(XCFLAGS)
+AM_CXXFLAGS += -std=gnu++23 -nostdlib++
+AM_CXXFLAGS += -fno-exceptions
+AM_CXXFLAGS += -fno-rtti
 AM_LDFLAGS = $(XLDFLAGS) $(SECTION_LDFLAGS) $(OPT_LDFLAGS)
 
 toolexeclib_LTLIBRARIES = libgomp.la
@@ -63,15 +67,17 @@ libgomp_la_LIBADD =
 libgomp_la_DEPENDENCIES = $(libgomp_version_dep)
 libgomp_la_LINK = $(LINK) $(libgomp_la_LDFLAGS)
 
-libgomp_la_SOURCES = alloc.c atomic.c barrier.c critical.c env.c error.c \
-	icv.c icv-device.c iter.c iter_ull.c loop.c loop_ull.c ordered.c \
-	parallel.c scope.c sections.c single.c task.c team.c work.c lock.c \
-	mutex.c numa.c proc.c sem.c bar.c ptrlock.c time.c fortran.c \
-	affinity.c target.c splay-tree.c libgomp-plugin.c oacc-parallel.c \
-	oacc-host.c oacc-init.c oacc-mem.c oacc-async.c oacc-plugin.c \
-	oacc-cuda.c priority_queue.c affinity-fmt.c teams.c allocator.c \
-	simple-allocator.c oacc-profiling.c oacc-target.c target-indirect.c \
-	target-cxa-dso-dtor.c oacc-profiling-acc_register_library.c
+libgomp_la_SOURCES = alloc.cc atomic.cc barrier.cc critical.cc env.cc error.cc \
+	icv.cc icv-device.cc iter.cc iter_ull.cc loop.cc loop_ull.cc \
+	ordered.cc parallel.cc scope.cc sections.cc single.cc task.cc team.cc \
+	work.cc lock.cc mutex.cc numa.cc proc.cc sem.cc bar.cc ptrlock.cc \
+	time.cc fortran.cc affinity.cc target.cc splay-tree.cc \
+	libgomp-plugin.cc oacc-parallel.cc oacc-host.cc oacc-init.cc \
+	oacc-mem.cc oacc-async.cc oacc-plugin.cc oacc-cuda.cc \
+	priority_queue.cc affinity-fmt.cc teams.cc allocator.cc \
+	simple-allocator.cc oacc-profiling.cc oacc-target.cc \
+	target-indirect.cc target-cxa-dso-dtor.cc \
+	oacc-profiling-acc_register_library.cc
 
 include $(top_srcdir)/plugin/Makefrag.am
 
@@ -81,6 +87,7 @@ endif
 
 nodist_noinst_HEADERS = libgomp_f.h
 nodist_libsubinclude_HEADERS = omp.h openacc.h acc_prof.h
+
 if USE_FORTRAN
 nodist_finclude_HEADERS = omp_lib.h omp_lib.f90 omp_lib.mod omp_lib_kinds.mod \
 	openacc_lib.h openacc.f90 openacc.mod openacc_kinds.mod
@@ -88,6 +95,10 @@ endif
 
 LTLDFLAGS = $(shell $(SHELL) $(top_srcdir)/../libtool-ldflags $(LDFLAGS))
 
+# libgomp's implementation language is C++, but doesn't link against libstdc++.
+# Therefore, use C-style '--tag CC', '$(CCLD)' here, which avoids having to
+# jump through hoops in order to patch '-lstdc++' out of libtool 'postdeps' of
+# a C++-style link.
 # See also 'plugin/Makefrag.am:libgomp_plugin_LINK'.
 LINK = $(LIBTOOL) --tag CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=link \
 	$(CCLD) $(AM_CFLAGS) $(CFLAGS) $(AM_LDFLAGS) $(LTLDFLAGS) -o $@

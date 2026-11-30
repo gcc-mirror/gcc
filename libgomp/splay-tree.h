@@ -124,7 +124,7 @@ extern void splay_tree_foreach_lazy (splay_tree, splay_tree_callback_stop, void 
 
 #else  /* splay_tree_c */
 #  ifdef splay_tree_prefix
-#    include "splay-tree.c"
+#    include "splay-tree.cc"
 #  endif
 #  undef splay_tree_c
 #endif /* #ifndef splay_tree_c */

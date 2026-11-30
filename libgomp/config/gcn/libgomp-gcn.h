@@ -24,7 +24,7 @@
    <http://www.gnu.org/licenses/>.  */
 
 /* This file contains defines and type definitions shared between the
-   nvptx target's libgomp.a and the plugin-nvptx.c, but that is only
+   nvptx target's libgomp.a and the plugin-nvptx.cc, but that is only
    needef for this target.  */
 
 #ifndef LIBGOMP_GCN_H

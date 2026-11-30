@@ -206,7 +206,9 @@ target_modules = { module= rda; };
 target_modules = { module= libada; };
 target_modules = { module= libgm2; lib_path=.libs; };
 target_modules = { module= libga68; lib_path=.libs; };
-target_modules = { module= libgomp; bootstrap= true; lib_path=.libs; };
+target_modules = { module= libgomp;
+		   bootstrap= true;
+		   lib_path=.libs; };
 target_modules = { module= libitm; lib_path=.libs; };
 target_modules = { module= libatomic; bootstrap=true; lib_path=.libs; };
 target_modules = { module= libgrust; };
@@ -654,6 +656,18 @@ dependencies = { module=all-m4; on=all-build-texinfo; };
 // Target modules.  These can also have dependencies on the language
 // environment (e.g. on libstdc++).  By default target modules depend
 // on libgcc and newlib/libgloss.
+
+// While libgomp is a C++ library, it still doesn't depend on libstdc++
+// normally.  Since the libstdc++-v3 'all' target requires omp.h (see below),
+// and libgomp requires libstdc++-v3 headers the 'all' target generates, we'll
+// just make sure libstdc++-v3 is built before libgomp, but libgomp is
+// configured before libstdc++-v3 is built.  This means we can't test C++ stuff
+// in libgomp, but that should not be an issue.  But, the libstdc++-v3 does,
+// actually, need libstdc++-v3.
+//lang_env_dependencies = { module=libgomp; cxx=true; };
+dependencies = { module=configure-target-libgomp; on=configure-target-libstdc++-v3; };
+dependencies = { module=all-target-libgomp; on=all-target-libstdc++-v3; };
+dependencies = { module=check-target-libstdc++-v3; on=all-target-libgomp; };
 lang_env_dependencies = { module=libitm; cxx=true; };
 lang_env_dependencies = { module=libffi; cxx=true; };
 lang_env_dependencies = { module=newlib; no_c=true; no_atomic=true; };
@@ -680,7 +694,7 @@ dependencies = { module=configure-target-libphobos; on=configure-target-zlib; };
 dependencies = { module=all-target-libphobos; on=all-target-libbacktrace; };
 dependencies = { module=all-target-libphobos; on=all-target-zlib; };
 dependencies = { module=all-target-libphobos; on=all-target-libatomic; };
-dependencies = { module=configure-target-libstdc++-v3; on=configure-target-libgomp; };
+// dependencies = { module=configure-target-libstdc++-v3; on=configure-target-libgomp; };
 dependencies = { module=configure-target-libsanitizer; on=all-target-libstdc++-v3; };
 dependencies = { module=configure-target-libvtv; on=all-target-libstdc++-v3; };
 dependencies = { module=configure-target-libgrust; on=all-target-libstdc++-v3; };

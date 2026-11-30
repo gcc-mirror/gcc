@@ -159,11 +159,15 @@ int acc_set_cuda_stream (int, void *) __GOACC_NOTHROW;
 
 /* Forwarding function with correctly typed arg.  */
 
-#pragma acc routine seq
+#ifdef _OPENACC
+# pragma acc routine seq
+#endif
+
 inline int acc_on_device (acc_device_t __arg) __GOACC_NOTHROW
 {
   return acc_on_device ((int) __arg);
 }
+
 #endif
 
 #endif /* _OPENACC_H */

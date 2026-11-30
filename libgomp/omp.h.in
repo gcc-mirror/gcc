@@ -470,6 +470,8 @@ extern omp_control_tool_result_t omp_control_tool (omp_control_tool_t, int,
 
 #if __cplusplus >= 201103L
 
+#ifndef _LIBGOMP_INTERNAL
+
 /* std::__throw_bad_alloc and std::__throw_bad_array_new_length.  */
 #include <bits/new_throw.h>
 
@@ -602,6 +604,8 @@ struct gnu_managed_mem
 } /* namespace allocator */
 
 } /* namespace ompx */
+
+#endif /* !_LIBGOMP_INTERNAL */
 
 #endif /* __cplusplus */
 

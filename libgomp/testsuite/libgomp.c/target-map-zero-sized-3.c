@@ -16,7 +16,7 @@ main ()
        if (openmp_p
 	   && (pragma_kind & GOMP_MAP_VARS_ENTER_DATA)
 	   && mapnum == 1)
-     check in target.c's gomp_map_vars_internal will fail
+     check in target.cc's gomp_map_vars_internal will fail
      as mapnum > 1 but still the map associated with this
      ATTACH is in a different set.  */
 

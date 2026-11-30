@@ -1,4 +1,4 @@
-/* Copyright (C) 2005-2026 Free Software Foundation, Inc.
+/* Copyright (C) 2005-2026 Free Software Foundation, Inc.  -*- C++ -*-
    Contributed by Richard Henderson <rth@redhat.com>.
 
    This file is part of the GNU Offloading and Multi Processing Library
@@ -48,11 +48,21 @@
 /* Include omp.h by parts.  */
 #include "omp-lock.h"
 #define _LIBGOMP_OMP_LOCK_DEFINED 1
+#define _LIBGOMP_INTERNAL
 #include "omp.h.in"
 
 #include "libgomp-plugin.h"
 
 #include "gomp-constants.h"
+
+#include "cxx-utils.h"
+#ifdef HAVE_ATTRIBUTE_VISIBILITY
+# define attribute_hidden __attribute__ ((visibility ("hidden")))
+# define attribute_default_vis __attribute__ ((visibility ("default")))
+#else
+# define attribute_hidden
+# define attribute_default_vis
+#endif
 
 #ifdef HAVE_PTHREAD_H
 #include <pthread.h>
@@ -61,7 +71,7 @@
 #include <stdlib.h>
 #include <stdarg.h>
 
-/* Needed for memset in priority_queue.c.  */
+/* Needed for memset in priority_queue.cc.  */
 #if _LIBGOMP_CHECKING_
 # ifdef STRING_WITH_STRINGS
 #  include <string.h>
@@ -92,7 +102,11 @@ enum memmodel
   MEMMODEL_SEQ_CST = 5
 };
 
-/* alloc.c */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* alloc.cc */
 
 #if defined(HAVE_ALIGNED_ALLOC) \
     || defined(HAVE_POSIX_MEMALIGN) \
@@ -121,7 +135,7 @@ extern void gomp_aligned_free (void *);
 
 #ifdef __AMDGCN__
 #include "libgomp-gcn.h"
-/* The arena is initialized in config/gcn/team.c.  */
+/* The arena is initialized in config/gcn/team.cc.  */
 
 static inline void * __attribute__((malloc))
 team_malloc (size_t size)
@@ -144,7 +158,7 @@ team_malloc (size_t size)
 #endif
 
   /* Handle OOM.  */
-  if (result + size > *(void * __lds *)TEAM_ARENA_END)
+  if ((char *)result + size > *(void * __lds *)TEAM_ARENA_END)
     {
       /* While this is experimental, let's make sure we know when OOM
 	 happens.  */
@@ -161,7 +175,7 @@ team_malloc (size_t size)
 static inline void * __attribute__((malloc))
 team_malloc_cleared (size_t size)
 {
-  char *result = team_malloc (size);
+  void *result = team_malloc (size);
 
   /* Clear the allocated memory.  */
   __builtin_memset (result, 0, size);
@@ -186,7 +200,7 @@ team_free (void *ptr)
 #define team_free(...) free (__VA_ARGS__)
 #endif
 
-/* error.c */
+/* error.cc */
 
 extern void gomp_vdebug (int, const char *, va_list);
 extern void gomp_debug (int, const char *, ...)
@@ -265,6 +279,23 @@ enum gomp_schedule_type
   GFS_AUTO,
   GFS_MONOTONIC = 0x80000000U
 };
+
+extern "C++"
+{
+  /* Convenience operator.  Performs bit-or of L and R, and returns the value
+     as a gomp_schedule_type.  */
+
+  inline auto
+  operator| (gomp_schedule_type l, gomp_schedule_type r)
+  {
+    return static_cast<gomp_schedule_type> (static_cast<unsigned> (l)
+					    | static_cast<unsigned> (r));
+  }
+
+  inline gomp_schedule_type &
+  operator|= (gomp_schedule_type &l, gomp_schedule_type r)
+  { return l = l | r; }
+} /* extern "C++" */
 
 struct gomp_doacross_work_share
 {
@@ -670,7 +701,7 @@ extern size_t gomp_affinity_format_len;
 extern int gomp_get_current_numa_node ();
 extern int gomp_get_numa_distance (int, int);
 extern uintptr_t gomp_def_allocator;
-extern const size_t gomp_omp_allocator_data_size;
+attribute_hidden extern const size_t gomp_omp_allocator_data_size;
 extern const struct gomp_default_icv gomp_default_icv_values;
 extern struct gomp_icv_list *gomp_initial_icv_list;
 extern struct gomp_offload_icv_list *gomp_offload_icv_list;
@@ -1150,11 +1181,15 @@ static inline struct gomp_task_icv *gomp_icv (bool write)
 extern pthread_attr_t gomp_thread_attr;
 
 extern pthread_key_t gomp_thread_destructor;
+
+/* This declaration is just to make sure that 'struct gomp_thread_start_data'
+   ('team.cc') has the same visibility as other declarations here.  */
+struct gomp_thread_start_data;
 #endif
 
 /* Function prototypes.  */
 
-/* affinity.c */
+/* affinity.cc */
 
 extern void gomp_init_affinity (void);
 #ifdef LIBGOMP_USE_PTHREADS
@@ -1173,7 +1208,7 @@ extern void gomp_affinity_print_place (void *);
 extern void gomp_get_place_proc_ids_8 (int, int64_t *);
 extern void gomp_display_affinity_place (char *, size_t, size_t *, int);
 
-/* affinity-fmt.c */
+/* affinity-fmt.cc */
 
 extern bool gomp_print_string (const char *str, size_t len);
 extern void gomp_set_affinity_format (const char *, size_t);
@@ -1182,7 +1217,7 @@ extern void gomp_display_string (char *, size_t, size_t *, const char *,
 #ifdef LIBGOMP_USE_PTHREADS
 typedef pthread_t gomp_thread_handle;
 #else
-typedef struct {} gomp_thread_handle;
+typedef struct { char empty; } gomp_thread_handle;
 #endif
 extern size_t gomp_display_affinity (char *, size_t, const char *,
 				     gomp_thread_handle,
@@ -1191,12 +1226,12 @@ extern void gomp_display_affinity_thread (gomp_thread_handle,
 					  struct gomp_team_state *,
 					  unsigned int) __attribute__((cold));
 
-/* env.c */
+/* env.cc */
 
 extern struct gomp_icv_list *gomp_get_initial_icv_item (int dev_num);
 extern bool gomp_get_icv_flag (uint32_t value, enum gomp_icvs icv);
 
-/* iter.c */
+/* iter.cc */
 
 #ifdef LIBGOMP_SIMT
 /* In a nested SIMT team each lane is a team of one, with its own loop
@@ -1277,7 +1312,7 @@ extern bool gomp_iter_dynamic_next (long *, long *);
 extern bool gomp_iter_guided_next (long *, long *);
 #endif
 
-/* iter_ull.c */
+/* iter_ull.cc */
 
 extern int gomp_iter_ull_static_next (unsigned long long *,
 				      unsigned long long *);
@@ -1293,7 +1328,7 @@ extern bool gomp_iter_ull_guided_next (unsigned long long *,
 				       unsigned long long *);
 #endif
 
-/* ordered.c */
+/* ordered.cc */
 
 extern void gomp_ordered_first (void);
 extern void gomp_ordered_last (void);
@@ -1305,16 +1340,16 @@ extern void gomp_doacross_init (unsigned, long *, long, size_t);
 extern void gomp_doacross_ull_init (unsigned, unsigned long long *,
 				    unsigned long long, size_t);
 
-/* parallel.c */
+/* parallel.cc */
 
 extern unsigned gomp_resolve_num_threads (unsigned, unsigned);
 
-/* proc.c (in config/) */
+/* proc.cc (in config/) */
 
 extern void gomp_init_num_threads (void);
 extern unsigned gomp_dynamic_max_threads (void);
 
-/* task.c */
+/* task.cc */
 
 extern void gomp_init_task (struct gomp_task *, struct gomp_task *,
 			    struct gomp_task_icv *);
@@ -1338,7 +1373,7 @@ gomp_finish_task (struct gomp_task *task)
     free (task->depend_hash);
 }
 
-/* team.c */
+/* team.cc */
 
 extern struct gomp_team *gomp_new_team (unsigned);
 extern void gomp_team_start (void (*) (void *), void *, unsigned,
@@ -1348,7 +1383,7 @@ extern void gomp_team_end (void);
 extern void gomp_free_thread (void *);
 extern int gomp_pause_host (void);
 
-/* target.c */
+/* target.cc */
 
 extern void gomp_init_targets_once (void);
 extern int gomp_get_num_devices (void);
@@ -1714,7 +1749,8 @@ struct gomp_device_descr
    ALLOC. */
 #define gomp_offload_session_new(devicep, alloc)		\
   ({								\
-    void *session = alloc (devicep->session.size);	\
+    auto session = (static_cast<gomp_offload_session *>		\
+		    (alloc (devicep->session.size)));		\
     devicep->session.start_func (session, devicep->target_id);	\
     session;							\
   })
@@ -1722,11 +1758,29 @@ struct gomp_device_descr
 /* Kind of the pragma, for which gomp_map_vars () is called.  */
 enum gomp_map_vars_kind
 {
+  GOMP_MAP_VARS_NONE       = 0,
   GOMP_MAP_VARS_OPENACC    = 1,
   GOMP_MAP_VARS_TARGET     = 2,
   GOMP_MAP_VARS_DATA       = 4,
   GOMP_MAP_VARS_ENTER_DATA = 8
 };
+
+extern "C++"
+{
+  /* Convenience operator.  Performs bit-or of L and R, and returns the value
+     as a gomp_map_vars_kind.  */
+
+  inline auto
+  operator| (gomp_map_vars_kind l, gomp_map_vars_kind r)
+  {
+    return static_cast<gomp_map_vars_kind> (static_cast<unsigned> (l)
+					    | static_cast<unsigned> (r));
+  }
+
+  inline gomp_map_vars_kind
+  operator|= (gomp_map_vars_kind &l, gomp_map_vars_kind r)
+  { return l = l | r; }
+} /* extern "C++" */
 
 struct gomp_coalesce_buf;
 extern void gomp_copy_host2dev (struct gomp_device_descr *,
@@ -1764,14 +1818,14 @@ extern bool gomp_remove_var (struct gomp_device_descr *, splay_tree_key);
 extern void gomp_remove_var_async (struct gomp_device_descr *, splay_tree_key,
 				   struct goacc_asyncqueue *);
 
-/* allocator.c */
+/* allocator.cc */
 
 extern uintptr_t gomp_map_omp_init_allocator (struct gomp_device_descr *,
 					      struct goacc_asyncqueue *,
 					      struct gomp_coalesce_buf *,
 					      void *, void *);
 
-/* work.c */
+/* work.cc */
 
 extern void gomp_init_work_share (struct gomp_work_share *, size_t, unsigned);
 extern void gomp_fini_work_share (struct gomp_work_share *);
@@ -1788,12 +1842,20 @@ gomp_work_share_init_done (void)
     gomp_ptrlock_set (&thr->ts.last_work_share->next_ws, thr->ts.work_share);
 }
 
+#ifdef __cplusplus
+}
+#endif
+
 #ifdef HAVE_ATTRIBUTE_VISIBILITY
 # pragma GCC visibility pop
 #endif
 
 /* Now that we're back to default visibility, include the globals.  */
 #include "libgomp_g.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #if !defined (HAVE_ATTRIBUTE_VISIBILITY) \
     || !defined (HAVE_ATTRIBUTE_ALIAS) \
@@ -1842,12 +1904,6 @@ extern int gomp_test_nest_lock_25 (omp_nest_lock_25_t *) __GOMP_NOTHROW;
 # define gomp_test_nest_lock_30 omp_test_nest_lock
 #endif
 
-#ifdef HAVE_ATTRIBUTE_VISIBILITY
-# define attribute_hidden __attribute__ ((visibility ("hidden")))
-#else
-# define attribute_hidden
-#endif
-
 #if __GNUC__ >= 9
 #  define HAVE_ATTRIBUTE_COPY
 #endif
@@ -1891,7 +1947,22 @@ extern int gomp_test_nest_lock_25 (omp_nest_lock_25_t *) __GOMP_NOTHROW;
 static inline size_t
 priority_queue_offset (enum priority_queue_type type)
 {
-  return offsetof (struct gomp_task, pnode[(int) type]);
+  switch (type)
+    {
+    case PQ_TEAM:
+      return offsetof (gomp_task, pnode[(int) PQ_TEAM]);
+    case PQ_CHILDREN:
+      return offsetof (gomp_task, pnode[(int) PQ_CHILDREN]);
+    case PQ_TASKGROUP:
+      return offsetof (gomp_task, pnode[(int) PQ_TASKGROUP]);
+    case PQ_IGNORED:
+    default:
+      __builtin_unreachable ();
+    }
+  /* TODO(arsen): This is basically an intrusive priority queue, so it'd be
+     nice of we could replace it with something generic that uses the old
+     mixin-base trick, but this is something for later.  The above suffices for
+     now.  */
 }
 
 /* Return the task associated with a priority NODE of type TYPE.  */
@@ -1950,7 +2021,11 @@ gomp_thread_to_pthread_t (struct gomp_thread *thr)
 }
 #endif
 
-/* simple-allocator.c has its prototypes in libgomp-plugin.h so it's
+/* simple-allocator.cc has its prototypes in libgomp-plugin.h so it's
    accessible from both.  */
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* LIBGOMP_H */
