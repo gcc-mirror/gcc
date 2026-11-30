@@ -522,7 +522,7 @@ compute_nregs_for_mode (loop_vec_info loop_vinfo, machine_mode mode,
 			machine_mode biggest_mode, int lmul)
 {
   unsigned int rgroup_size = LOOP_VINFO_LENS (loop_vinfo).is_empty ()
-			       ? 1
+			       ? loop_vinfo->suggested_unroll_factor
 			       : LOOP_VINFO_LENS (loop_vinfo).length ();
   unsigned int mode_size = GET_MODE_SIZE (mode).to_constant ();
   unsigned int biggest_size = GET_MODE_SIZE (biggest_mode).to_constant ();
@@ -662,12 +662,21 @@ costs::need_additional_vector_vars_p (stmt_vec_info stmt_info,
   return false;
 }
 
+/* Return the estimated VF before applying suggested_unroll_factor.  */
+static unsigned int
+estimated_base_vf (loop_vec_info loop_vinfo)
+{
+  return estimated_poly_value
+    (exact_div (LOOP_VINFO_VECT_FACTOR (loop_vinfo),
+		loop_vinfo->suggested_unroll_factor));
+}
+
 /* Return the LMUL of the current analysis.  */
 static int
 estimate_lmul (loop_vec_info loop_vinfo, machine_mode mode)
 {
   gcc_assert (GET_MODE_BITSIZE (mode).is_constant ());
-  int estimated_vf = vect_vf_for_cost (loop_vinfo);
+  int estimated_vf = estimated_base_vf (loop_vinfo);
   int estimated_lmul = estimated_vf * GET_MODE_BITSIZE (mode).to_constant ()
     / TARGET_MIN_VLEN;
   estimated_lmul = std::min (estimated_lmul, (int) RVV_M8);
@@ -919,7 +928,8 @@ costs::has_spills_p (loop_vec_info loop_vinfo)
      sequence.  We can support live range shrink if it can give us
      big improvement in the future.  */
   bool has_spills = false;
-  if (lmul > RVV_M1 && !live_ranges_per_bb.is_empty ())
+  if ((lmul > RVV_M1 || loop_vinfo->suggested_unroll_factor > 1)
+      && !live_ranges_per_bb.is_empty ())
     {
       unsigned int max_nregs = 0;
       for (hash_map<basic_block, hash_map<tree, pair>>::iterator iter
@@ -1146,8 +1156,8 @@ costs::compare_lmul_to (const vector_costs *uncast_other) const
   /* First, filter out LMULs that exceed the maximum if we have one.  */
   if (rvv_max_lmul == RVV_CONV_DYNAMIC)
     {
-      int this_vf = vect_vf_for_cost (this_loop_vinfo);
-      int other_vf = vect_vf_for_cost (other_loop_vinfo);
+      int this_vf = estimated_base_vf (this_loop_vinfo);
+      int other_vf = estimated_base_vf (other_loop_vinfo);
 
       unsigned int largest_elsz
 	= tree_to_uhwi (TYPE_SIZE (this->m_largest_type));
