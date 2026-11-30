@@ -999,7 +999,7 @@ pp_c_char (c_pretty_printer *pp, int c)
 	}
     }
   else
-    pp_scalar (pp, "\\%03o", (unsigned) c);
+    pp_scalar (pp, "\\%03o", (unsigned char) c);
 }
 
 /* Print out a STRING literal.  */
