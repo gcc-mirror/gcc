@@ -527,7 +527,7 @@ AM_CONDITIONAL(HAVE_BUILDID, test "$libbacktrace_cv_ld_buildid" = yes)
 AC_CACHE_CHECK([whether the linker supports -Wl,-Bstatic],
   [libbacktrace_cv_linker_bstatic],
   [save_LDFLAGS="$LDFLAGS"
-   LDFLAGS="$LDFLAGS -Wl,-Bstatic"
+   LDFLAGS="$LDFLAGS -static -Wl,-Bstatic"
    AC_LINK_IFELSE([AC_LANG_PROGRAM([[]], [[]])],
      [libbacktrace_cv_linker_bstatic=yes],
      [libbacktrace_cv_linker_bstatic=no])
