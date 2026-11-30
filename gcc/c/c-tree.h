@@ -133,6 +133,10 @@ along with GCC; see the file COPYING3.  If not see
    #pragma omp threadprivate.  */
 #define C_DECL_THREADPRIVATE_P(DECL) DECL_LANG_FLAG_3 (VAR_DECL_CHECK (DECL))
 
+/* Set on VAR_DECLs declared thread-local without extern.  */
+#define C_DECL_THREAD_LOCAL_DEF_P(DECL) \
+  DECL_LANG_FLAG_6 (VAR_DECL_CHECK (DECL))
+
 /* Set on VAR_DECLs for compound literals.  */
 #define C_DECL_COMPOUND_LITERAL_P(DECL) \
   DECL_LANG_FLAG_5 (VAR_DECL_CHECK (DECL))
