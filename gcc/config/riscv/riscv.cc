@@ -16229,6 +16229,13 @@ riscv_use_by_pieces_infrastructure_p (unsigned HOST_WIDE_INT size,
 	return false;
     }
 
+  /* Leave copies above an explicit memcpy threshold to the block-move
+     expander.  */
+  if (op == MOVE_BY_PIECES
+      && riscv_memcpy_size_threshold >= 0
+      && size > (unsigned HOST_WIDE_INT) riscv_memcpy_size_threshold)
+    return false;
+
   return default_use_by_pieces_infrastructure_p (size, alignment, op, speed_p);
 }
 
