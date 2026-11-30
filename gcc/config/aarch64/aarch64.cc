@@ -13369,68 +13369,162 @@ sizetochar (int size)
     }
 }
 
+/* Print operands supported by AArch64.  */
+typedef enum aarch64_print_operands {
+#define DEF_OPERAND_GROUP(CODE) A64_PRINT_##CODE,
+#define DEF_PUBLIC_OPERAND(NAME, CODE) A64_PRINT_##CODE,
+#define DEF_PRIVATE_OPERAND(NAME, CODE) A64_PRINT_##CODE,
+#define DEF_PUBLIC_OPERAND_EXT(NAME, CODE, EXTRA)
+#define DEF_PRIVATE_OPERAND_EXT(NAME, CODE, EXTRA)
+
+#include "config/aarch64/aarch64-print-operands.def"
+
+#undef DEF_PUBLIC_OPERAND
+#undef DEF_PRIVATE_OPERAND
+#undef DEF_PUBLIC_OPERAND_EXT
+#undef DEF_PRIVATE_OPERAND_EXT
+#undef DEF_OPERAND_GROUP
+  /* Unknown print operand.  */
+  A64_PRINT_UNKNOWN
+} aarch64_print_operands_t;
+
+struct aarch64_print_operand_info
+{
+  const char *name;
+  aarch64_print_operands_t code;
+  bool user_p;
+  void *extra;
+};
+
+/* Named codes index this table directly.  The hash table is only needed
+   to look up a modifier by name.  */
+static const aarch64_print_operand_info aarch64_print_operand_table[] =
+{
+#define DEF_OPERAND_GROUP(CODE)
+#define DEF_PUBLIC_OPERAND(NAME, CODE) { #NAME, A64_PRINT_##CODE, true, nullptr },
+#define DEF_PRIVATE_OPERAND(NAME, CODE) { #NAME, A64_PRINT_##CODE, false, nullptr },
+#define DEF_PUBLIC_OPERAND_EXT(NAME, CODE, EXTRA) \
+  { #NAME, A64_PRINT_##CODE, true, (void *) (uintptr_t) (EXTRA) },
+#define DEF_PRIVATE_OPERAND_EXT(NAME, CODE, EXTRA) \
+  { #NAME, A64_PRINT_##CODE, false, (void *) (uintptr_t) (EXTRA) },
+
+#include "config/aarch64/aarch64-print-operands.def"
+
+#undef DEF_PUBLIC_OPERAND
+#undef DEF_PRIVATE_OPERAND
+#undef DEF_PUBLIC_OPERAND_EXT
+#undef DEF_PRIVATE_OPERAND_EXT
+#undef DEF_OPERAND_GROUP
+};
+
+struct aarch64_print_operand_hasher
+  : typed_noop_remove<string_slice>
+{
+  typedef string_slice value_type;
+  typedef string_slice compare_type;
+  static const bool empty_zero_p = true;
+
+  static hashval_t hash (string_slice name)
+  {
+    return iterative_hash (name.begin (), name.size (), 0);
+  }
+
+  static bool equal (string_slice a, string_slice b)
+  {
+    return a == b;
+  }
+
+  static void mark_empty (string_slice &name)
+  {
+    name = string_slice ();
+  }
+
+  static bool is_empty (string_slice name)
+  {
+    return name.empty ();
+  }
+
+  static void mark_deleted (string_slice &name)
+  {
+    name = string_slice::invalid ();
+  }
+
+  static bool is_deleted (string_slice name)
+  {
+    return !name.is_valid ();
+  }
+};
+
+static hash_map<aarch64_print_operand_hasher, unsigned int> operands_cache;
+
+struct operands_cache_initializer
+{
+  operands_cache_initializer ()
+  {
+    for (unsigned int i = 0; i < ARRAY_SIZE (aarch64_print_operand_table); ++i)
+      operands_cache.put (aarch64_print_operand_table[i].name, i);
+  }
+};
+
+static operands_cache_initializer init_operands_cache;
+
+/* Return the code for a named operand modifier, if it is available here.  */
+
+static int
+aarch64_print_operand_modifier (string_slice name, bool user_p)
+{
+  if (auto index = operands_cache.get (name))
+    if (!user_p || aarch64_print_operand_table[*index].user_p)
+      return PRINT_OPERAND_MODIFIER_BASE + *index;
+  return 0;
+}
+
+/* Look up a legacy single-character or named CODE, recording its printable
+   form in TOKEN for diagnostics.  TOKEN initially holds the legacy code.  */
+
+static aarch64_print_operand_info
+aarch64_lookup_operand (int code, const char *&token)
+{
+  /* CODE 0 is the default operand syntax.  */
+  if (code == 0)
+    return { nullptr, A64_PRINT_operand, true, nullptr };
+
+  unsigned int index;
+  if (code >= PRINT_OPERAND_MODIFIER_BASE)
+    {
+      token = "";
+      index = code - PRINT_OPERAND_MODIFIER_BASE;
+      if (index >= ARRAY_SIZE (aarch64_print_operand_table))
+	return { nullptr, A64_PRINT_UNKNOWN, false, nullptr };
+    }
+  else if (auto entry = operands_cache.get (token))
+    index = *entry;
+  else
+    return { nullptr, A64_PRINT_UNKNOWN, false, nullptr };
+
+  token = aarch64_print_operand_table[index].name;
+  return aarch64_print_operand_table[index];
+}
+
 /* Print operand X to file F in a target specific manner according to CODE.
-   The acceptable formatting commands given by CODE are:
-     'c':		An integer or symbol address without a preceding #
-			sign.
-     'C':		Take the duplicated element in a vector constant
-			and print it in hex.
-     'D':		Take the duplicated element in a vector constant
-			and print it as an unsigned integer, in decimal.
-     'e':		Print the sign/zero-extend size as a character 8->b,
-			16->h, 32->w.  Can also be used for masks:
-			0xff->b, 0xffff->h, 0xffffffff->w.
-     'I':		If the operand is a duplicated vector constant,
-			replace it with the duplicated scalar.  If the
-			operand is then a floating-point constant, replace
-			it with the integer bit representation.  Print the
-			transformed constant as a signed decimal number.
-     'p':		Prints N such that 2^N == X (X must be power of 2 and
-			const int).
-     'P':		Print the number of non-zero bits in X (a const_int).
-     'H':		Print the higher numbered register of a pair (TImode)
-			of regs.
-     'm':		Print a condition (eq, ne, etc).
-     'M':		Same as 'm', but invert condition.
-     'N':		Take the duplicated element in a vector constant
-			and print the negative of it in decimal.
-     'b/h/s/d/q':	Print a scalar FP/SIMD register name.
-     'Z':		Same for SVE registers.  ('z' was already taken.)
-			Note that it is not necessary to use %Z for operands
-			that have SVE modes.  The convention is to use %Z
-			only for non-SVE (or potentially non-SVE) modes.
-     'S/T/U/V':		Print a FP/SIMD register name for a register list.
-			The register printed is the FP/SIMD register name
-			of X + 0/1/2/3 for S/T/U/V.
-     'R':		Print a scalar Integer/FP/SIMD register name + 1.
-     'X':		Print bottom 16 bits of integer constant in hex.
-     'w/x':		Print a general register name or the zero register
-			(32-bit or 64-bit).
-     '0':		Print a normal operand, if it's a general register,
-			then we assume DImode.
-     'k':		Print NZCV for conditional compare instructions.
-     'K':		Print a predicate register as pn<N> rather than p<N>
-     'A':		Output address constant representing the first
-			argument of X, specifying a relocation offset
-			if appropriate.
-     'L':		Output constant address specified by X
-			with a relocation offset if appropriate.
-     'G':		Prints address of X, specifying a PC relative
-			relocation mode if appropriate.
-     'y':		Output address of LDP or STP - this is used for
-			some LDP/STPs which don't use a PARALLEL in their
-			pattern (so the mode needs to be adjusted).
-     'z':		Output address of a typical LDP or STP.  */
+   The acceptable formatting commands given by CODE are documented on the
+   enum aarch64_print_operands.  */
 
 static void
 aarch64_print_operand (FILE *f, rtx x, int code)
 {
   rtx elt;
-  switch (code)
+  char letter[] = { (char) code, 0 };
+  const char *token = letter;
+  aarch64_print_operand_info print_info = aarch64_lookup_operand (code, token);
+  aarch64_print_operands_t print_code = print_info.code;
+  switch (print_code)
     {
-    case 'c':
+    case A64_PRINT_constants:
       if (CONST_INT_P (x))
 	fprintf (f, HOST_WIDE_INT_PRINT_DEC, INTVAL (x));
+      else if (CONSTANT_ADDRESS_P (x))
+	output_addr_const (f, x);
       else
 	{
 	  poly_int64 offset;
@@ -13438,16 +13532,18 @@ aarch64_print_operand (FILE *f, rtx x, int code)
 	  if (SYMBOL_REF_P (base))
 	    output_addr_const (f, x);
 	  else
-	    output_operand_lossage ("unsupported operand for code '%c'", code);
+	    output_operand_lossage ("unsupported operand for code '%%%s'",
+				    token);
 	}
       break;
 
-    case 'e':
+    case A64_PRINT_extended:
       {
 	x = unwrap_const_vec_duplicate (x);
 	if (!CONST_INT_P (x))
 	  {
-	    output_operand_lossage ("invalid operand for '%%%c'", code);
+	    output_operand_lossage ("invalid operand for '%%%s'",
+				    token);
 	    return;
 	  }
 
@@ -13460,19 +13556,21 @@ aarch64_print_operand (FILE *f, rtx x, int code)
 	  fputc ('w', f);
 	else
 	  {
-	    output_operand_lossage ("invalid operand for '%%%c'", code);
+	    output_operand_lossage ("invalid operand for '%%%s'",
+				    token);
 	    return;
 	  }
       }
       break;
 
-    case 'p':
+    case A64_PRINT_power2n:
       {
 	int n;
 
 	if (!CONST_INT_P (x) || (n = exact_log2 (INTVAL (x))) < 0)
 	  {
-	    output_operand_lossage ("invalid operand for '%%%c'", code);
+	    output_operand_lossage ("invalid operand for '%%%s'",
+				    token);
 	    return;
 	  }
 
@@ -13480,17 +13578,18 @@ aarch64_print_operand (FILE *f, rtx x, int code)
       }
       break;
 
-    case 'P':
+    case A64_PRINT_num_nonzero:
       if (!CONST_INT_P (x))
 	{
-	  output_operand_lossage ("invalid operand for '%%%c'", code);
+	  output_operand_lossage ("invalid operand for '%%%s'",
+				  token);
 	  return;
 	}
 
       asm_fprintf (f, "%u", popcount_hwi (INTVAL (x)));
       break;
 
-    case 'H':
+    case A64_PRINT_hi_regpair:
       if (x == const0_rtx)
 	{
 	  asm_fprintf (f, "xzr");
@@ -13499,47 +13598,50 @@ aarch64_print_operand (FILE *f, rtx x, int code)
 
       if (!REG_P (x) || !GP_REGNUM_P (REGNO (x) + 1))
 	{
-	  output_operand_lossage ("invalid operand for '%%%c'", code);
+	  output_operand_lossage ("invalid operand for '%%%s'",
+				  token);
 	  return;
 	}
 
       asm_fprintf (f, "%s", reg_names [REGNO (x) + 1]);
       break;
 
-    case 'I':
+    case A64_PRINT_dup_or_int:
       {
 	x = aarch64_bit_representation (unwrap_const_vec_duplicate (x));
 	if (CONST_INT_P (x))
 	  asm_fprintf (f, "%wd", INTVAL (x));
 	else
 	  {
-	    output_operand_lossage ("invalid operand for '%%%c'", code);
+	    output_operand_lossage ("invalid operand for '%%%s'",
+				    token);
 	    return;
 	  }
 	break;
       }
 
-    case 'M':
-    case 'm':
+    case A64_PRINT_inv_cc_code:
+    case A64_PRINT_cc_code:
       {
         int cond_code;
 	/* CONST_TRUE_RTX means al/nv (al is the default, don't print it).  */
 	if (x == const_true_rtx)
 	  {
-	    if (code == 'M')
+	    if (print_code == A64_PRINT_inv_cc_code)
 	      fputs ("nv", f);
 	    return;
 	  }
 
         if (!COMPARISON_P (x))
 	  {
-	    output_operand_lossage ("invalid operand for '%%%c'", code);
+	    output_operand_lossage ("invalid operand for '%%%s'",
+				    token);
 	    return;
 	  }
 
         cond_code = aarch64_get_condition_code (x);
         gcc_assert (cond_code >= 0);
-	if (code == 'M')
+	if (print_code == A64_PRINT_inv_cc_code)
 	  cond_code = AARCH64_INVERSE_CONDITION_CODE (cond_code);
 	if (GET_MODE (XEXP (x, 0)) == CC_NZCmode)
 	  fputs (aarch64_sve_condition_codes[cond_code], f);
@@ -13548,7 +13650,7 @@ aarch64_print_operand (FILE *f, rtx x, int code)
       }
       break;
 
-    case 'N':
+    case A64_PRINT_neg_dup_const:
       if (!const_vec_duplicate_p (x, &elt))
 	{
 	  output_operand_lossage ("invalid vector constant");
@@ -13567,39 +13669,46 @@ aarch64_print_operand (FILE *f, rtx x, int code)
 	}
       break;
 
-    case 'b':
-    case 'h':
-    case 's':
-    case 'd':
-    case 'q':
-    case 'Z':
-      code = TOLOWER (code);
-      if (!REG_P (x) || !FP_REGNUM_P (REGNO (x)))
-	{
-	  output_operand_lossage ("incompatible floating point / vector register operand for '%%%c'", code);
-	  return;
-	}
-      asm_fprintf (f, "%c%d", code, REGNO (x) - V0_REGNUM);
+    case A64_PRINT_scalar_b_reg:
+    case A64_PRINT_scalar_h_reg:
+    case A64_PRINT_scalar_s_reg:
+    case A64_PRINT_scalar_d_reg:
+    case A64_PRINT_simd_q_reg:
+    case A64_PRINT_sve_reg:
+      {
+	int code = TOLOWER (token[0]);
+	if (!REG_P (x) || !FP_REGNUM_P (REGNO (x)))
+	  {
+	    output_operand_lossage ("incompatible floating point / vector register operand for '%%%s'",
+				    token);
+	    return;
+	  }
+	asm_fprintf (f, "%c%d", code, REGNO (x) - V0_REGNUM);
+      }
       break;
 
-    case 'S':
-    case 'T':
-    case 'U':
-    case 'V':
-      if (!REG_P (x) || (!FP_REGNUM_P (REGNO (x)) && !PR_REGNUM_P (REGNO (x))))
-	{
-	  output_operand_lossage ("incompatible operand for '%%%c'", code);
-	  return;
-	}
-      if (PR_REGNUM_P (REGNO (x)))
-	asm_fprintf (f, "p%d", REGNO (x) - P0_REGNUM + (code - 'S'));
-      else
-	asm_fprintf (f, "%c%d",
-		     aarch64_sve_data_mode_p (GET_MODE (x)) ? 'z' : 'v',
-		     REGNO (x) - V0_REGNUM + (code - 'S'));
+    case A64_PRINT_simd_reg_plus_0:
+    case A64_PRINT_simd_reg_plus_1:
+    case A64_PRINT_simd_reg_plus_2:
+    case A64_PRINT_simd_reg_plus_3:
+      {
+	int code = token[0];
+	if (!REG_P (x)
+	    || (!FP_REGNUM_P (REGNO (x)) && !PR_REGNUM_P (REGNO (x))))
+	  {
+	    output_operand_lossage ("incompatible operand for '%%%c'", code);
+	    return;
+	  }
+	if (PR_REGNUM_P (REGNO (x)))
+	  asm_fprintf (f, "p%d", REGNO (x) - P0_REGNUM + (code - 'S'));
+	else
+	  asm_fprintf (f, "%c%d",
+		       aarch64_sve_data_mode_p (GET_MODE (x)) ? 'z' : 'v',
+		       REGNO (x) - V0_REGNUM + (code - 'S'));
+      }
       break;
 
-    case 'R':
+    case A64_PRINT_scalar_intreg_plus_1:
       if (REG_P (x) && FP_REGNUM_P (REGNO (x))
 	  && (aarch64_advsimd_partial_struct_mode_p (GET_MODE (x))))
 	asm_fprintf (f, "d%d", REGNO (x) - V0_REGNUM + 1);
@@ -13608,25 +13717,26 @@ aarch64_print_operand (FILE *f, rtx x, int code)
       else if (REG_P (x) && GP_REGNUM_P (REGNO (x)))
 	asm_fprintf (f, "x%d", REGNO (x) - R0_REGNUM + 1);
       else
-	output_operand_lossage ("incompatible register operand for '%%%c'",
-				code);
+	output_operand_lossage ("incompatible register operand for '%%%s'",
+				token);
       break;
 
-    case 'X':
+    case A64_PRINT_bottom_16bits:
       if (!CONST_INT_P (x))
 	{
-	  output_operand_lossage ("invalid operand for '%%%c'", code);
+	  output_operand_lossage ("invalid operand for '%%%s'", token);
 	  return;
 	}
       asm_fprintf (f, "0x%wx", UINTVAL (x) & 0xffff);
       break;
 
-    case 'C':
+    case A64_PRINT_dup_as_hex:
       {
 	/* Print a replicated constant in hex.  */
 	if (!const_vec_duplicate_p (x, &elt) || !CONST_INT_P (elt))
 	  {
-	    output_operand_lossage ("invalid operand for '%%%c'", code);
+	    output_operand_lossage ("invalid operand for '%%%s'",
+				    token);
 	    return;
 	  }
 	scalar_mode inner_mode = GET_MODE_INNER (GET_MODE (x));
@@ -13634,13 +13744,14 @@ aarch64_print_operand (FILE *f, rtx x, int code)
       }
       break;
 
-    case 'D':
+    case A64_PRINT_dup_as_unsigned_dec:
       {
 	/* Print a replicated constant in decimal, treating it as
 	   unsigned.  */
 	if (!const_vec_duplicate_p (x, &elt) || !CONST_INT_P (elt))
 	  {
-	    output_operand_lossage ("invalid operand for '%%%c'", code);
+	    output_operand_lossage ("invalid operand for '%%%s'",
+				    token);
 	    return;
 	  }
 	scalar_mode inner_mode = GET_MODE_INNER (GET_MODE (x));
@@ -13648,29 +13759,29 @@ aarch64_print_operand (FILE *f, rtx x, int code)
       }
       break;
 
-    case 'w':
-    case 'x':
+    case A64_PRINT_gpr_w:
+    case A64_PRINT_gpr_x:
       if (aarch64_const_zero_rtx_p (x))
 	{
-	  asm_fprintf (f, "%czr", code);
+	  asm_fprintf (f, "%czr", token[0]);
 	  break;
 	}
 
       if (REG_P (x) && GP_REGNUM_P (REGNO (x)))
 	{
-	  asm_fprintf (f, "%c%d", code, REGNO (x) - R0_REGNUM);
+	  asm_fprintf (f, "%c%d", token[0], REGNO (x) - R0_REGNUM);
 	  break;
 	}
 
       if (REG_P (x) && REGNO (x) == SP_REGNUM)
 	{
-	  asm_fprintf (f, "%ssp", code == 'w' ? "w" : "");
+	  asm_fprintf (f, "%ssp", print_code == A64_PRINT_gpr_w ? "w" : "");
 	  break;
 	}
 
       /* Fall through */
 
-    case 0:
+    case A64_PRINT_operand:
       if (x == NULL)
 	{
 	  output_operand_lossage ("missing operand");
@@ -13771,7 +13882,7 @@ aarch64_print_operand (FILE *f, rtx x, int code)
 	}
       break;
 
-    case 'A':
+    case A64_PRINT_output_addr:
       if (GET_CODE (x) == HIGH)
 	x = XEXP (x, 0);
 
@@ -13807,7 +13918,7 @@ aarch64_print_operand (FILE *f, rtx x, int code)
       output_addr_const (asm_out_file, x);
       break;
 
-    case 'L':
+    case A64_PRINT_output_const_addr:
       switch (aarch64_classify_symbolic_expression (x))
 	{
 	case SYMBOL_SMALL_GOT_4G:
@@ -13848,7 +13959,7 @@ aarch64_print_operand (FILE *f, rtx x, int code)
       output_addr_const (asm_out_file, x);
       break;
 
-    case 'G':
+    case A64_PRINT_output_addr_or_reloc:
       switch (aarch64_classify_symbolic_expression (x))
 	{
 	case SYMBOL_TLSLE24:
@@ -13860,56 +13971,59 @@ aarch64_print_operand (FILE *f, rtx x, int code)
       output_addr_const (asm_out_file, x);
       break;
 
-    case 'k':
+    case A64_PRINT_cond_cc_code:
       {
 	HOST_WIDE_INT cond_code;
 
-	if (!CONST_INT_P (x))
+	if (!CONST_INT_P (x) || !IN_RANGE (INTVAL (x), 0, AARCH64_NV))
 	  {
-	    output_operand_lossage ("invalid operand for '%%%c'", code);
+	    output_operand_lossage ("invalid operand for '%%%s'",
+				    token);
 	    return;
 	  }
 
 	cond_code = INTVAL (x);
-	gcc_assert (cond_code >= 0 && cond_code <= AARCH64_NV);
 	asm_fprintf (f, "%d", aarch64_nzcv_codes[cond_code]);
       }
       break;
 
-    case 'K':
+    case A64_PRINT_pred_reg:
       if (!REG_P (x) || !PR_REGNUM_P (REGNO (x)))
 	{
-	  output_operand_lossage ("invalid operand for '%%%c'", code);
+	  output_operand_lossage ("invalid operand for '%%%s'", token);
 	  return;
 	}
       asm_fprintf (f, "pn%d", REGNO (x) - P0_REGNUM);
       break;
 
-    case 'y':
-    case 'z':
+    case A64_PRINT_addr_ldp_stp_np:
+    case A64_PRINT_addr_ldp_stp:
       {
 	machine_mode mode = GET_MODE (x);
 
 	if (!MEM_P (x)
-	    || (code == 'y'
+	    || (print_code == A64_PRINT_addr_ldp_stp_np
 		&& maybe_ne (GET_MODE_SIZE (mode), 8)
 		&& maybe_ne (GET_MODE_SIZE (mode), 16)
 		&& maybe_ne (GET_MODE_SIZE (mode), 32)))
 	  {
-	    output_operand_lossage ("invalid operand for '%%%c'", code);
+	    output_operand_lossage ("invalid operand for '%%%s'",
+				    token);
 	    return;
 	  }
 
 	if (!aarch64_print_address_internal (f, mode, XEXP (x, 0),
-					    code == 'y'
+					    print_code == A64_PRINT_addr_ldp_stp_np
 					    ? ADDR_QUERY_LDP_STP_N
 					    : ADDR_QUERY_LDP_STP))
-	  output_operand_lossage ("invalid operand prefix '%%%c'", code);
+	  output_operand_lossage ("invalid operand prefix '%%%s'",
+				  token);
       }
       break;
 
     default:
-      output_operand_lossage ("invalid operand prefix '%%%c'", code);
+      output_operand_lossage ("invalid operand prefix '%%%s'",
+			      token);
       return;
     }
 }
@@ -35639,6 +35753,9 @@ aarch64_libgcc_floating_mode_supported_p
 
 #undef TARGET_PRINT_OPERAND
 #define TARGET_PRINT_OPERAND aarch64_print_operand
+
+#undef TARGET_PRINT_OPERAND_MODIFIER
+#define TARGET_PRINT_OPERAND_MODIFIER aarch64_print_operand_modifier
 
 #undef TARGET_PRINT_OPERAND_ADDRESS
 #define TARGET_PRINT_OPERAND_ADDRESS aarch64_print_operand_address

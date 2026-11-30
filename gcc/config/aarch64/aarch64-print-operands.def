@@ -1,0 +1,120 @@
+/* Copyright (C) 2026 Free Software Foundation, Inc.
+   Contributed by ARM Ltd.
+
+   This file is part of GCC.
+
+   GCC is free software; you can redistribute it and/or modify it
+   under the terms of the GNU General Public License as published by
+   the Free Software Foundation; either version 3, or (at your option)
+   any later version.
+
+   GCC is distributed in the hope that it will be useful, but
+   WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+   General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with GCC; see the file COPYING3.  If not see
+   <http://www.gnu.org/licenses/>.  */
+
+/* AArch64 print operand definitions.  Include this file twice: once to
+   declare the A64_PRINT_* enum values and once to register the operand names.
+   Define all five macros before each inclusion.
+
+   NAME is the operand name without quotes.  CODE names its A64_PRINT_*
+   enum value without the prefix.  EXTRA is a value passed to the printer
+   alongside that code.
+
+   DEF_PUBLIC_OPERAND and DEF_PRIVATE_OPERAND each declare a distinct CODE
+   and register NAME.  Public names are available in user asm; private names
+   are only available in compiler-generated output templates.
+
+   DEF_PUBLIC_OPERAND_EXT and DEF_PRIVATE_OPERAND_EXT register NAME with CODE
+   and EXTRA, but do not declare CODE.  Use DEF_OPERAND_GROUP to declare a
+   CODE used by one or more EXT entries.  An EXT entry can also use a CODE
+   declared by a regular operand entry.  Declare each CODE only once, even if
+   it is used by several EXT entries.  */
+
+/* Output address constant representing the first argument of X, specifying
+   a relocation offset if appropriate.  */
+DEF_PUBLIC_OPERAND (A, output_addr)
+/* Print a scalar FP/SIMD register name.  */
+DEF_PUBLIC_OPERAND (b, scalar_b_reg)
+/* An integer or symbol address without a preceding # sign.  */
+DEF_PUBLIC_OPERAND (c, constants)
+/* Take the duplicated element in a vector constant and print it in hex.  */
+DEF_PUBLIC_OPERAND (C, dup_as_hex)
+/* Print a scalar FP/SIMD register name.  */
+DEF_PUBLIC_OPERAND (d, scalar_d_reg)
+/* Take the duplicated element in a vector constant and print it as an
+   unsigned integer, in decimal.  */
+DEF_PUBLIC_OPERAND (D, dup_as_unsigned_dec)
+/* Print the sign/zero-extend size as a character 8->b, 16->h, 32->w.  Can
+   also be used for masks: 0xff->b, 0xffff->h, 0xffffffff->w.  */
+DEF_PUBLIC_OPERAND (e, extended)
+/* Prints N such that 2^N == X (X must be power of 2 and const int). */
+DEF_PUBLIC_OPERAND (p, power2n)
+/* Print the number of non-zero bits in X (a const_int).  */
+DEF_PUBLIC_OPERAND (P, num_nonzero)
+/* Print the higher numbered register of a pair (TImode) of regs.  */
+DEF_PUBLIC_OPERAND (H, hi_regpair)
+/* If the operand is a duplicated vector constant, replace it with the
+   duplicated scalar.  If the operand is then a floating-point constant,
+   replace it with the integer bit representation.  Print the transformed
+   constant as a signed decimal number.  */
+DEF_PUBLIC_OPERAND (I, dup_or_int)
+/* Print a condition (eq, ne, etc).  */
+DEF_PUBLIC_OPERAND (m, cc_code)
+/* Same as 'm', but invert condition.  */
+DEF_PUBLIC_OPERAND (M, inv_cc_code)
+/* Take the duplicated element in a vector constant and print the negative
+   of it in decimal.  */
+DEF_PUBLIC_OPERAND (N, neg_dup_const)
+/* Print a scalar FP/SIMD register name.  */
+DEF_PUBLIC_OPERAND (h, scalar_h_reg)
+/* Print a scalar FP/SIMD register name.  */
+DEF_PUBLIC_OPERAND (q, simd_q_reg)
+/* Same for SVE registers.  ('z' was already taken.) Note that it is not
+   necessary to use %Z for operands that have SVE modes.  The convention is
+   to use %Z only for non-SVE (or potentially non-SVE) modes.  */
+DEF_PUBLIC_OPERAND (Z, sve_reg)
+/* Print a scalar FP/SIMD register name.  */
+DEF_PUBLIC_OPERAND (s, scalar_s_reg)
+/* Print a FP/SIMD register name for a register list.  The register printed
+  is the FP/SIMD register name of X + 0/1/2/3 for S/T/U/V.  */
+DEF_PUBLIC_OPERAND (S, simd_reg_plus_0)
+/* Print a FP/SIMD register name for a register list.  The register printed
+   is the FP/SIMD register name of X + 0/1/2/3 for S/T/U/V.  */
+DEF_PUBLIC_OPERAND (T, simd_reg_plus_1)
+/* Print a FP/SIMD register name for a register list.  The register printed
+   is the FP/SIMD register name of X + 0/1/2/3 for S/T/U/V.  */
+DEF_PUBLIC_OPERAND (U, simd_reg_plus_2)
+/* Print a FP/SIMD register name for a register list.  The register printed
+   is the FP/SIMD register name of X + 0/1/2/3 for S/T/U/V.  */
+DEF_PUBLIC_OPERAND (V, simd_reg_plus_3)
+/* Print a scalar Integer/FP/SIMD register name + 1.  */
+DEF_PUBLIC_OPERAND (R, scalar_intreg_plus_1)
+/* Print a general register name or the zero register (32-bit or 64-bit).  */
+DEF_PUBLIC_OPERAND (w, gpr_w)
+/* Output constant address specified by X with a relocation offset if
+   appropriate.  */
+DEF_PUBLIC_OPERAND (L, output_const_addr)
+/* Prints address of X, specifying a PC relative relocation mode if
+   appropriate.  */
+DEF_PUBLIC_OPERAND (G, output_addr_or_reloc)
+/* Print NZCV for conditional compare instructions.  */
+DEF_PUBLIC_OPERAND (k, cond_cc_code)
+/* Print a predicate register as pn<N> rather than p<N>.  */
+DEF_PUBLIC_OPERAND (K, pred_reg)
+/* Print a general register name or the zero register (32-bit or 64-bit).  */
+DEF_PUBLIC_OPERAND (x, gpr_x)
+/* Print bottom 16 bits of integer constant in hex.  */
+DEF_PUBLIC_OPERAND (X, bottom_16bits)
+/* Output address of LDP or STP - this is used for some LDP/STPs which don't
+   use a PARALLEL in their pattern (so the mode needs to be adjusted).  */
+DEF_PUBLIC_OPERAND (y, addr_ldp_stp_np)
+/* Output address of a typical LDP or STP.  */
+DEF_PUBLIC_OPERAND (z, addr_ldp_stp)
+/* Print a normal operand, if it's a general register, then we assume
+   DImode.  */
+DEF_PUBLIC_OPERAND (0, operand)
