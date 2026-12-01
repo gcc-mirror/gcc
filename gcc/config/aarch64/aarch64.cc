@@ -2410,7 +2410,7 @@ aarch64_noce_conversion_profitable_p (rtx_insn *seq,
   /* Outside loops the branch predictor has little history to train on, so
      treat the branch as unpredictable and accept the sequence when
      optimizing for speed.  */
-  if (if_info->speed_p && !if_info->in_loop)
+  if (if_info->speed_p && !if_info->loop_header)
     return true;
 
   /* For now we only care about csel speciifcally.  */

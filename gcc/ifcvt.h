@@ -120,8 +120,9 @@ struct noce_if_info
      we're optimizing for size.  */
   bool speed_p;
 
-  /* True if TEST_BB was inside a loop at the start of this pass.  */
-  bool in_loop;
+  /* The header of the innermost loop that contained TEST_BB at the start of
+     this pass, or NULL if it was outside every loop.  */
+  basic_block loop_header;
 
   /* An estimate of the cost of the original, un-converted if-region.  It
      covers COND and JUMP plus the arms: both arms when optimizing for size,

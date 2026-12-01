@@ -94,8 +94,10 @@ static int num_true_changes;
    successful conversion sets it, not only the conditional-execution one.  */
 static bool ifcvt_changed_p;
 
-/* Blocks that are inside a loop at the start of this pass.  */
-static bitmap_head bbs_in_loops;
+/* For each block, indexed by block index, the index of the header of the
+   innermost loop containing it at the start of this pass, or 0 for a block
+   outside every loop.  */
+static vec<int> bb_loop_headers;
 
 /* Forward references.  */
 static bool noce_operand_ok (const_rtx);
@@ -5558,7 +5560,15 @@ noce_find_if_block (basic_block test_bb, edge then_edge, edge else_edge,
   if_info.jump = jump;
   if_info.then_else_reversed = then_else_reversed;
   if_info.speed_p = speed_p;
-  if_info.in_loop = bitmap_bit_p (&bbs_in_loops, test_bb->index);
+  /* Blocks created during this pass have no entry and count as outside
+     every loop.  */
+  if ((unsigned) test_bb->index < bb_loop_headers.length ()
+      && bb_loop_headers[test_bb->index])
+    {
+      if_info.loop_header
+	= BASIC_BLOCK_FOR_FN (cfun, bb_loop_headers[test_bb->index]);
+      gcc_checking_assert (if_info.loop_header);
+    }
   if_info.max_seq_cost
     = targetm.max_noce_ifcvt_seq_cost (then_edge);
   /* We'll add in the cost of THEN_BB and ELSE_BB later, when we check
@@ -6422,8 +6432,9 @@ find_if_case_1 (basic_block test_bb, edge then_edge, edge else_edge)
      block we removed.  */
   if (new_bb)
     {
-      /* NEW_BB takes the index, and so the bbs_in_loops bit, of THEN_BB.
-	 That bit is only read for a block that ends in a conditional jump.  */
+      /* NEW_BB takes the index, and so the bb_loop_headers entry, of
+	 THEN_BB.  That entry is only read for a block that ends in a
+	 conditional jump.  */
       gcc_checking_assert (single_succ_p (new_bb));
       df_bb_replace (then_bb_index, new_bb);
       /* This should have been done above via force_nonfallthru_and_redirect
@@ -6858,10 +6869,10 @@ if_convert (ifcvt_phase phase)
 
   loop_optimizer_init (AVOID_CFG_MODIFICATIONS);
   mark_loop_exit_edges ();
-  bitmap_initialize (&bbs_in_loops, &bitmap_default_obstack);
+  bb_loop_headers.safe_grow_cleared (last_basic_block_for_fn (cfun), true);
   FOR_EACH_BB_FN (bb, cfun)
     if (bb_loop_depth (bb) != 0)
-      bitmap_set_bit (&bbs_in_loops, bb->index);
+      bb_loop_headers[bb->index] = bb->loop_father->header->index;
   loop_optimizer_finalize ();
   free_dominance_info (CDI_DOMINATORS);
 
@@ -6903,7 +6914,7 @@ if_convert (ifcvt_phase phase)
 
   free_dominance_info (CDI_POST_DOMINATORS);
 
-  bitmap_release (&bbs_in_loops);
+  bb_loop_headers.release ();
 
   if (dump_file)
     fflush (dump_file);
