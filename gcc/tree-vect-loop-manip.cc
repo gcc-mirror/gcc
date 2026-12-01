@@ -2650,11 +2650,9 @@ get_misalign_in_elems (gimple **seq, loop_vec_info loop_vinfo)
 
   bool negative = tree_int_cst_compare (DR_STEP (dr_info->dr),
 					size_zero_node) < 0;
-  tree offset = (negative
-		 ? size_int ((-TYPE_VECTOR_SUBPARTS (vectype) + 1)
-			     * TREE_INT_CST_LOW
-				 (TYPE_SIZE_UNIT (TREE_TYPE (vectype))))
-		 : size_zero_node);
+  tree offset
+    = size_int (vect_get_misalign_offset (negative, vectype, stmt_info,
+					  loop_vinfo));
   tree start_addr = vect_create_addr_base_for_vector_ref (loop_vinfo,
 							  stmt_info, seq,
 							  offset);
@@ -4120,10 +4118,9 @@ vect_create_cond_for_align_checks (loop_vec_info loop_vinfo,
       tree vectype = STMT_VINFO_VECTYPE (stmt_info);
       bool negative = tree_int_cst_compare
 	(DR_STEP (STMT_VINFO_DATA_REF (stmt_info)), size_zero_node) < 0;
-      tree offset = negative
-	? size_int ((-TYPE_VECTOR_SUBPARTS (vectype) + 1)
-		    * TREE_INT_CST_LOW (TYPE_SIZE_UNIT (TREE_TYPE (vectype))))
-	: size_zero_node;
+      tree offset
+	= size_int (vect_get_misalign_offset (negative, vectype, stmt_info,
+					      loop_vinfo));
 
       /* create: addr_tmp = (int)(address_of_first_vector) */
       addr_base =

@@ -1917,7 +1917,12 @@ get_negative_load_store_type (vec_info *vinfo,
   *poffset = ((-TYPE_VECTOR_SUBPARTS (vectype) + 1)
 	      * TREE_INT_CST_LOW (TYPE_SIZE_UNIT (TREE_TYPE (vectype))));
 
-  int misalignment = dr_misalignment (dr_info, vectype, *poffset);
+  /* Check the whole speculative read window, rather than just the first
+     vector load.  POFFSET still describes that individual load.  */
+  poly_int64 align_offset
+    = vect_get_misalign_offset (true, vectype, stmt_info,
+			       dyn_cast <loop_vec_info> (vinfo));
+  int misalignment = dr_misalignment (dr_info, vectype, align_offset);
   alignment_support_scheme
     = vect_supportable_dr_alignment (vinfo, dr_info, vectype, misalignment);
   if (alignment_support_scheme != dr_aligned
@@ -2386,7 +2391,10 @@ get_load_store_type (vec_info  *vinfo, stmt_vec_info stmt_info,
 	 by simply loading half of the vector only.  Usually
 	 the construction with an upper zero half will be elided.  */
       dr_alignment_support alss;
-      int misalign = dr_misalignment (first_dr_info, vectype, off);
+      poly_int64 align_offset
+	= vect_get_misalign_offset (cmp < 0, vectype, first_stmt_info,
+				    loop_vinfo);
+      int misalign = dr_misalignment (first_dr_info, vectype, align_offset);
       tree half_vtype;
       poly_uint64 remain;
       unsigned HOST_WIDE_INT tem, num;
@@ -2563,9 +2571,20 @@ get_load_store_type (vec_info  *vinfo, stmt_vec_info stmt_info,
 	*misalignment = DR_MISALIGNMENT_UNKNOWN;
       else
 	*misalignment = dr_misalignment (first_dr_info, vectype, *poffset);
+
+      int align_misalignment = *misalignment;
+      if (*memory_access_type == VMAT_CONTIGUOUS_REVERSE)
+	{
+	  poly_int64 align_offset
+	    = vect_get_misalign_offset (true, vectype, first_stmt_info,
+				       loop_vinfo);
+	  align_misalignment
+	    = dr_misalignment (first_dr_info, vectype, align_offset);
+	}
+
       *alignment_support_scheme
 	= vect_supportable_dr_alignment
-	   (vinfo, first_dr_info, vectype, *misalignment,
+	   (vinfo, first_dr_info, vectype, align_misalignment,
 	    mat_gather_scatter_p (*memory_access_type));
       if (grouped_gather_fallback != VMAT_UNINITIALIZED
 	  && *alignment_support_scheme != dr_aligned
@@ -11636,7 +11655,14 @@ vectorizable_load (vec_info *vinfo,
 	    unsigned HOST_WIDE_INT align;
 	    align = known_alignment (DR_TARGET_ALIGNMENT (first_dr_info));
 	    if (alignment_support_scheme == dr_aligned)
-	      misalign = 0;
+	      {
+		/* Aligning a whole speculative read window does not give
+		   each vector load that window's alignment.  */
+		if (dr_safe_speculative_read_required (stmt_info))
+		  align = MIN (align, known_alignment (tree_to_poly_uint64
+					      (TYPE_SIZE_UNIT (vectype))));
+		misalign = 0;
+	      }
 	    else if (misalignment == DR_MISALIGNMENT_UNKNOWN)
 	      {
 		align = dr_alignment (vect_dr_behavior (vinfo, first_dr_info));
