@@ -2913,7 +2913,7 @@ s390_extzv_shift_ok (int bitsize, int rotl, unsigned HOST_WIDE_INT contig)
   gcc_assert (ok);
 
   if (rotl >= 0)
-    return (64 - end >= rotl);
+    return (63 - end >= rotl);
   else
     {
       /* Translate "- rotate right" in BITSIZE mode to "rotate left" in
