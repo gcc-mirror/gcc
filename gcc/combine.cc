@@ -6626,11 +6626,13 @@ simplify_if_then_else (rtx x)
   /* Convert a == b ? b : a to "a".  */
   if (true_code == EQ && ! side_effects_p (cond)
       && !HONOR_NANS (mode)
+      && !HONOR_SIGNED_ZEROS (mode)
       && rtx_equal_p (XEXP (cond, 0), false_rtx)
       && rtx_equal_p (XEXP (cond, 1), true_rtx))
     return false_rtx;
   else if (true_code == NE && ! side_effects_p (cond)
 	   && !HONOR_NANS (mode)
+	   && !HONOR_SIGNED_ZEROS (mode)
 	   && rtx_equal_p (XEXP (cond, 0), true_rtx)
 	   && rtx_equal_p (XEXP (cond, 1), false_rtx))
     return true_rtx;
@@ -9546,9 +9548,6 @@ known_cond (rtx x, enum rtx_code cond, rtx reg, rtx val)
       && rtx_equal_p (x, reg)
       && ! FLOAT_MODE_P (GET_MODE (x))
       && ! FLOAT_MODE_P (GET_MODE (val)))
-    return val;
-
-  if (cond == UNEQ && rtx_equal_p (x, reg))
     return val;
 
   /* If X is (abs REG) and we know something about REG's relationship
