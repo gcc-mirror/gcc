@@ -2363,6 +2363,15 @@ public:
     : succeed_or_fail_call_info (cd, success)
     {}
 
+    message_detail
+    get_message_detail () const final override
+    {
+      if (m_success)
+	return message_detail::returning_non_negative;
+      else
+	return message_detail::returning_minus_one;
+    }
+
     bool update_model (region_model *model,
 		       const exploded_edge *,
 		       region_model_context *ctxt) const final override
@@ -2417,6 +2426,15 @@ public:
     outcome_of_bind (const call_details &cd, bool success)
     : succeed_or_fail_call_info (cd, success)
     {}
+
+    message_detail
+    get_message_detail () const final override
+    {
+      if (m_success)
+	return message_detail::returning_zero;
+      else
+	return message_detail::returning_minus_one;
+    }
 
     bool update_model (region_model *model,
 		       const exploded_edge *,
@@ -2474,6 +2492,15 @@ class kf_listen : public known_function
     : succeed_or_fail_call_info (cd, success)
     {}
 
+    message_detail
+    get_message_detail () const final override
+    {
+      if (m_success)
+	return message_detail::returning_zero;
+      else
+	return message_detail::returning_minus_one;
+    }
+
     bool update_model (region_model *model,
 		       const exploded_edge *,
 		       region_model_context *ctxt) const final override
@@ -2527,6 +2554,15 @@ class kf_accept : public known_function
     outcome_of_accept (const call_details &cd, bool success)
     : succeed_or_fail_call_info (cd, success)
     {}
+
+    message_detail
+    get_message_detail () const final override
+    {
+      if (m_success)
+	return message_detail::returning_non_negative;
+      else
+	return message_detail::returning_minus_one;
+    }
 
     bool update_model (region_model *model,
 		       const exploded_edge *,
@@ -2585,6 +2621,15 @@ public:
     : succeed_or_fail_call_info (cd, success)
     {}
 
+    message_detail
+    get_message_detail () const final override
+    {
+      if (m_success)
+	return message_detail::returning_zero;
+      else
+	return message_detail::returning_minus_one;
+    }
+
     bool update_model (region_model *model,
 		       const exploded_edge *,
 		       region_model_context *ctxt) const final override
@@ -2639,6 +2684,15 @@ class kf_isatty : public known_function
     outcome_of_isatty (const call_details &cd, bool success)
     : succeed_or_fail_call_info (cd, success)
     {}
+
+    message_detail
+    get_message_detail () const final override
+    {
+      if (m_success)
+	return message_detail::returning_one;
+      else
+	return message_detail::returning_zero;
+    }
 
     bool update_model (region_model *model,
 		       const exploded_edge *,
@@ -2717,6 +2771,12 @@ class kf_pipe : public known_function
   public:
     failure (const call_details &cd) : failed_call_info (cd) {}
 
+    message_detail
+    get_message_detail () const final override
+    {
+      return message_detail::returning_minus_one;
+    }
+
     bool update_model (region_model *model,
 		       const exploded_edge *,
 		       region_model_context *ctxt) const final override
@@ -2732,6 +2792,12 @@ class kf_pipe : public known_function
   {
   public:
     success (const call_details &cd) : success_call_info (cd) {}
+
+    message_detail
+    get_message_detail () const final override
+    {
+      return message_detail::returning_zero;
+    }
 
     bool update_model (region_model *model,
 		       const exploded_edge *,

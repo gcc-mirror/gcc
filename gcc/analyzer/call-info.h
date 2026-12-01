@@ -58,17 +58,39 @@ private:
      "when `FNDECL' succeeds" message (when 'success' is true)
    or a
      "when `FNDECL' fails" message    (when 'success' is false).
+
+   If get_message_detail () returns non-none, then add a string
+   in parentheses after e.g.
+     "when `listen` fails (returning -1)"
+
    This is still abstract: the custom_edge_info::update_model vfunc
    must be implemented.  */
 
 class succeed_or_fail_call_info : public call_info
 {
 public:
-  void print_desc (pretty_printer &pp) const final override;
+  enum class message_detail
+  {
+    none,
+    returning_zero,
+    returning_one,
+    returning_minus_one,
+    returning_non_negative,
+    returning_non_null,
+    returning_null,
+  };
+
+  void print_desc (pretty_printer &pp) const override;
+
+  virtual message_detail
+  get_message_detail () const { return message_detail::none; }
 
 protected:
   succeed_or_fail_call_info (const call_details &cd, bool success)
    : call_info (cd), m_success (success) {}
+
+  static const char *
+  get_string_for_message_detail (message_detail msg_detail);
 
   bool m_success;
 };

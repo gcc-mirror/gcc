@@ -62,7 +62,7 @@ int qtest_socket_server(const char *socket_path)
     int sock;
     int ret;
 
-    sock = socket(1, SOCK_STREAM, 0); /* { dg-message "when 'socket' fails" } */
+    sock = socket(1, SOCK_STREAM, 0); /* { dg-message "when 'socket' fails \\(returning -1\\)" } */
     g_assert_cmpint(sock, !=, -1); /* this isn't marked "noreturn" */
 
     addr.sun_family = 1;

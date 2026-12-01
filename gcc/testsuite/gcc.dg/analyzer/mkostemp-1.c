@@ -15,7 +15,7 @@ extern void populate (char *buf);
 
 void test_passthrough (char *s, int flags)
 {
-  mkostemp (s, flags);
+  mkostemp (s, flags); /* { dg-message "when 'mkostemp' succeeds \\(returning >= 0\\)" } */
 }
 
 void test_string_literal_correct_placeholder (void)

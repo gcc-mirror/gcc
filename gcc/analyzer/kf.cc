@@ -1047,6 +1047,22 @@ public:
   {
   }
 
+  message_detail
+  get_message_detail () const final override
+  {
+    switch (m_outcome)
+      {
+      case outcome::fd:
+	return message_detail::returning_minus_one;
+      case outcome::null_ptr:
+	return message_detail::returning_null;
+      case outcome::modif_tmpl:
+	return message_detail::none;
+      default:
+	gcc_unreachable ();
+      }
+  }
+
   bool
   update_model (region_model *model, const exploded_edge *,
 		region_model_context *ctxt) const final override
@@ -1105,6 +1121,22 @@ public:
   success (const call_details &cd, outcome oc)
     : success_call_info (cd), m_outcome (oc)
   {
+  }
+
+  message_detail
+  get_message_detail () const final override
+  {
+    switch (m_outcome)
+      {
+      case outcome::fd:
+	return message_detail::returning_non_negative;
+      case outcome::null_ptr:
+	return message_detail::returning_non_null;
+      case outcome::modif_tmpl:
+	return message_detail::none;
+      default:
+	gcc_unreachable ();
+      }
   }
 
   bool

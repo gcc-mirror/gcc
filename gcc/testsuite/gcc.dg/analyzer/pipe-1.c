@@ -9,7 +9,7 @@ void
 test_leak (void)
 {
   int fds[2];
-  if (pipe (fds) == -1) /* { dg-message "when 'pipe' succeeds" } */
+  if (pipe (fds) == -1) /* { dg-message "when 'pipe' succeeds \\(returning 0\\)" } */
     /* { dg-message "opened here as read-write" "sm msg" { target *-*-* } .-1 }} */
     return;
 } /* { dg-line leak } */
@@ -32,7 +32,7 @@ void
 test_unchecked (void)
 {
   int fds[2];
-  pipe (fds); /* { dg-message "when 'pipe' fails" } */
+  pipe (fds); /* { dg-message "when 'pipe' fails \\(returning -1\\)" } */
   close (fds[0]); /* { dg-warning "use of uninitialized value 'fds\\\[0\\\]'" } */
   close (fds[1]); /* { dg-warning "use of uninitialized value 'fds\\\[1\\\]'" } */
 }

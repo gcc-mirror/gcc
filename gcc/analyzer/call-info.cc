@@ -20,6 +20,7 @@ along with GCC; see the file COPYING3.  If not see
 
 #include "analyzer/common.h"
 
+#include "intl.h"
 #include "ordered-hash-map.h"
 #include "cfg.h"
 #include "digraph.h"
@@ -168,10 +169,61 @@ call_info::call_info (const call_details &cd,
 void
 succeed_or_fail_call_info::print_desc (pretty_printer &pp) const
 {
-  if (m_success)
-    pp_printf (&pp, "when %qE succeeds", get_fndecl ());
+  if (const char *msg_detail_str
+	= get_string_for_message_detail (get_message_detail ()))
+    {
+      if (m_success)
+	pp_printf (&pp, "when %qE succeeds (%s)", get_fndecl (),
+		   msg_detail_str);
+      else
+	pp_printf (&pp, "when %qE fails (%s)", get_fndecl (),
+		   msg_detail_str);
+    }
   else
-    pp_printf (&pp, "when %qE fails", get_fndecl ());
+    {
+      if (m_success)
+	pp_printf (&pp, "when %qE succeeds", get_fndecl ());
+      else
+	pp_printf (&pp, "when %qE fails", get_fndecl ());
+    }
+}
+
+/* Get a translated string giving extra detail to appear in parentheses after
+   'when FNDECL succeeds' or 'when FNDECL fails', such as
+     "when 'listen' fails (returning -1)".
+                           ^^^^^^^^^^^^
+   Return nullptr if there is no extra detail.  */
+
+const char *
+succeed_or_fail_call_info::
+get_string_for_message_detail (message_detail msg_detail)
+{
+  switch (msg_detail)
+    {
+    default:
+      gcc_unreachable ();
+
+    case message_detail::none:
+      return nullptr;
+
+    case message_detail::returning_zero:
+      return _("returning 0");
+
+    case message_detail::returning_one:
+      return _("returning 1");
+
+    case message_detail::returning_minus_one:
+      return _("returning -1");
+
+    case message_detail::returning_non_negative:
+      return _("returning >= 0");
+
+    case message_detail::returning_non_null:
+      return _("returning non-NULL");
+
+    case message_detail::returning_null:
+      return _("returning NULL");
+    }
 }
 
 } // namespace ana
