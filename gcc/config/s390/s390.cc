@@ -73,6 +73,8 @@ along with GCC; see the file COPYING3.  If not see
 #include "internal-fn.h"
 #include "gimple-iterator.h"
 #include "gimple-fold.h"
+#include "tree-ssa-operands.h"
+#include "tree-ssanames.h"
 #include "tree-eh.h"
 #include "gimplify.h"
 #include "opts.h"
@@ -854,6 +856,28 @@ s390_gimple_fold_builtin (gimple_stmt_iterator *gsi)
 
   if (fcode == S390_BUILTIN_s390_vperm)
     {
+      if (!TARGET_VX)
+	return false;
+
+      if (!gimple_call_lhs (stmt))
+	{
+	  unlink_stmt_vdef (stmt);
+	  release_defs (stmt);
+	  gsi_replace (gsi, gimple_build_nop (), false);
+	  return true;
+	}
+
+      /* A GIMPLE_CALL may have a non-register LHS, whereas a VEC_PERM_EXPR
+	 requires a register LHS.  Be conservative here and bail out.  */
+      if (!is_gimple_reg (gimple_call_lhs (stmt)))
+	return false;
+
+      tree vdef = gimple_vdef (stmt);
+      if (vdef && TREE_CODE (vdef) == SSA_NAME)
+	{
+	  unlink_stmt_vdef (stmt);
+	  release_ssa_name (vdef);
+	}
       arg0 = gimple_call_arg (stmt, 0);
       arg1 = gimple_call_arg (stmt, 1);
       arg2 = gimple_call_arg (stmt, 2);
