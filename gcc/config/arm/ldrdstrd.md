@@ -83,7 +83,7 @@
 	(match_dup 0))
    (set (match_operand:SI 3 "memory_operand" "")
 	(match_dup 1))]
-  "TARGET_LDRD"
+  "TARGET_LDRD && !reg_overlap_mentioned_p (operands[1], operands[0])"
   [(set (match_dup 0) (match_dup 4))
    (set (match_dup 1) (match_dup 5))
    (parallel [(set (match_dup 2) (match_dup 0))

@@ -414,7 +414,7 @@
   ""
   [(const_int 0)]
 {
-  if (gen_const_stm_seq (operands, 4))
+  if (gen_const_stm_seq (operands, 4, false))
     DONE;
   else
     FAIL;
@@ -440,7 +440,7 @@
   ""
   [(const_int 0)]
 {
-  if (gen_const_stm_seq (operands, 4))
+  if (gen_const_stm_seq (operands, 4, true))
     DONE;
   else
     FAIL;
@@ -801,7 +801,7 @@
   ""
   [(const_int 0)]
 {
-  if (gen_const_stm_seq (operands, 3))
+  if (gen_const_stm_seq (operands, 3, false))
     DONE;
   else
     FAIL;
@@ -823,7 +823,7 @@
   ""
   [(const_int 0)]
 {
-  if (gen_const_stm_seq (operands, 3))
+  if (gen_const_stm_seq (operands, 3, true))
     DONE;
   else
     FAIL;
@@ -1111,7 +1111,7 @@
   ""
   [(const_int 0)]
 {
-  if (gen_const_stm_seq (operands, 2))
+  if (gen_const_stm_seq (operands, 2, false))
     DONE;
   else
     FAIL;
@@ -1129,7 +1129,7 @@
   ""
   [(const_int 0)]
 {
-  if (gen_const_stm_seq (operands, 2))
+  if (gen_const_stm_seq (operands, 2, true))
     DONE;
   else
     FAIL;
