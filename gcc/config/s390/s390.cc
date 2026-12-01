@@ -1282,6 +1282,7 @@ s390_handle_string_attribute (tree *node, tree name ATTRIBUTE_UNUSED,
 	       "%qE attribute requires a string constant argument",
 	       name);
       *no_add_attrs = true;
+      return NULL_TREE;
     }
 
   if (is_attribute_p ("indirect_branch", name)
