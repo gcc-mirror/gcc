@@ -17899,7 +17899,7 @@ struct expand_vec_perm_d
 };
 
 /* Try to expand the vector permute operation described by D using the
-   vector merge instructions vml and vmh.  Return true if vector merge
+   vector merge instructions vmrl and vmrh.  Return true if vector merge
    could be used.  */
 static bool
 expand_perm_with_merge (const struct expand_vec_perm_d &d)
@@ -17911,10 +17911,10 @@ expand_perm_with_merge (const struct expand_vec_perm_d &d)
     = {0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23};
 
   static const unsigned char hi_perm_di_swap[2] = {2, 0};
-  static const unsigned char hi_perm_si_swap[4] = {4, 0, 6, 2};
-  static const unsigned char hi_perm_hi_swap[8] = {8, 0, 10, 2, 12, 4, 14, 6};
+  static const unsigned char hi_perm_si_swap[4] = {4, 0, 5, 1};
+  static const unsigned char hi_perm_hi_swap[8] = {8, 0, 9, 1, 10, 2, 11, 3};
   static const unsigned char hi_perm_qi_swap[16]
-    = {16, 0, 18, 2, 20, 4, 22, 6, 24, 8, 26, 10, 28, 12, 30, 14};
+    = {16, 0, 17, 1, 18, 2, 19, 3, 20, 4, 21, 5, 22, 6, 23, 7};
 
   static const unsigned char lo_perm_di[2] = {1, 3};
   static const unsigned char lo_perm_si[4] = {2, 6, 3, 7};
@@ -17923,10 +17923,10 @@ expand_perm_with_merge (const struct expand_vec_perm_d &d)
     = {8, 24, 9, 25, 10, 26, 11, 27, 12, 28, 13, 29, 14, 30, 15, 31};
 
   static const unsigned char lo_perm_di_swap[2] = {3, 1};
-  static const unsigned char lo_perm_si_swap[4] = {5, 1, 7, 3};
-  static const unsigned char lo_perm_hi_swap[8] = {9, 1, 11, 3, 13, 5, 15, 7};
+  static const unsigned char lo_perm_si_swap[4] = {6, 2, 7, 3};
+  static const unsigned char lo_perm_hi_swap[8] = {12, 4, 13, 5, 14, 6, 15, 7};
   static const unsigned char lo_perm_qi_swap[16]
-    = {17, 1, 19, 3, 21, 5, 23, 7, 25, 9, 27, 11, 29, 13, 31, 15};
+    = {24, 8, 25, 9, 26, 10, 27, 11, 28, 12, 29, 13, 30, 14, 31, 15};
 
   static const unsigned char hi_perm_qi_di[16]
     = {0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23};
