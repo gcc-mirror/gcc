@@ -1388,9 +1388,12 @@ gfc_match_array_constructor (gfc_expr **result)
 
   where = gfc_current_locus;
 
-  /* Try to match an optional "type-spec ::"  */
+  /* Try to match an optional "type-spec ::".  The kind expression of an
+     enclosing declaration must survive the match.  */
   gfc_clear_ts (&ts);
+  gfc_expr *outer_kind = gfc_take_saved_kind_expr ();
   m = gfc_match_type_spec (&ts);
+  gfc_restore_saved_kind_expr (outer_kind);
   gfc_current_ns = old_ns;
 
   if (m == MATCH_YES)
@@ -1486,8 +1489,8 @@ done:
 	}
 
       /* Walk the constructor, and if possible, do type conversion for
-	 numeric types.  */
-      if (gfc_numeric_ts (&ts))
+	 numeric types.  A PDT kind parameter leaves the kind unknown.  */
+      if (gfc_numeric_ts (&ts) && ts.kind != 0)
 	{
 	  m = walk_array_constructor (&ts, head);
 	  if (m == MATCH_ERROR)

@@ -1378,6 +1378,13 @@ resolve_structure_cons (gfc_expr *expr, int init)
       if (cons->expr->ts.type == BT_UNION && cons->expr->expr_type == EXPR_NULL)
         continue;
 
+      /* A default taken from a PDT template has the template's unknown
+	 kind.  */
+      if (comp->ts.kind != 0 && cons->expr->ts.kind == 0
+	  && cons->expr->ts.type == comp->ts.type
+	  && expr->ts.u.derived->attr.pdt_type)
+	cons->expr->ts.kind = comp->ts.kind;
+
       if (!gfc_resolve_expr (cons->expr))
 	{
 	  t = false;
@@ -18533,7 +18540,7 @@ resolve_component (gfc_component *c, gfc_symbol *sym)
 
   if (c->initializer && !sym->attr.vtype
       && !c->attr.pdt_kind && !c->attr.pdt_len
-      && !(sym->attr.pdt_template && c->ts.type == BT_REAL && c->ts.kind == 0)
+      && !(sym->attr.pdt_template && c->ts.kind == 0)
       && !gfc_check_assign_symbol (sym, c, c->initializer))
     return false;
 

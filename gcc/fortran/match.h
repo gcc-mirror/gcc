@@ -249,6 +249,8 @@ match gfc_match_omp_end_single (void);
 match gfc_match_data (void);
 match gfc_match_null (gfc_expr **);
 match gfc_match_kind_spec (gfc_typespec *, bool);
+gfc_expr *gfc_take_saved_kind_expr (void);
+void gfc_restore_saved_kind_expr (gfc_expr *);
 match gfc_match_decl_type_spec (gfc_typespec *, int);
 
 match gfc_match_end (gfc_statement *);

@@ -3485,6 +3485,29 @@ gfc_match_old_kind_spec (gfc_typespec *ts)
 }
 
 
+/* Take the kind expression of the declaration being matched, so that a
+   type-spec matched inside its initializer does not replace it.  */
+
+gfc_expr *
+gfc_take_saved_kind_expr (void)
+{
+  gfc_expr *e = saved_kind_expr;
+  saved_kind_expr = NULL;
+  return e;
+}
+
+
+/* Put back a kind expression taken by gfc_take_saved_kind_expr.  */
+
+void
+gfc_restore_saved_kind_expr (gfc_expr *e)
+{
+  if (saved_kind_expr)
+    gfc_free_expr (saved_kind_expr);
+  saved_kind_expr = e;
+}
+
+
 /* Match a kind specification.  Since kinds are generally optional, we
    usually return MATCH_NO if something goes wrong.  If a "kind="
    string is found, then we know we have an error.  */
@@ -4702,12 +4725,18 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
 	{
 	  c2->initializer = gfc_copy_expr (c1->initializer);
 	  gfc_insert_parameter_exprs (c2->initializer, type_param_spec_list);
+	  /* An untyped template initializer took the component's kind before
+	     the kind parameters were known.  */
+	  if (c2->initializer->ts.type == c2->ts.type
+	      && c2->initializer->ts.kind == 0)
+	    c2->initializer->ts.kind = c2->ts.kind;
 	  /* The template initializers are parsed using gfc_match_expr rather
 	     than gfc_match_init_expr. Apply the missing reduction to the
 	     PDT instance initializers.  */
 	  if (!gfc_reduce_init_expr (c2->initializer))
 	    {
 	      gfc_free_expr (c2->initializer);
+	      c2->initializer = NULL;
 	      goto error_return;
 	    }
 	}
@@ -4725,8 +4754,12 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
 	  if (!gfc_is_constant_expr (c2->initializer))
 	    gfc_simplify_expr (c2->initializer, 1);
 
+	  /* A CHARACTER array constructor keeps the kind of its elements, which
+	     are converted by the array constructor itself.  */
 	  if (c2->initializer->ts.type == BT_UNKNOWN
-	      || (c2->initializer->ts.type == c2->ts.type))
+	      || (c2->initializer->ts.type == c2->ts.type
+		  && !(c2->initializer->expr_type == EXPR_ARRAY
+		       && c2->ts.type == BT_CHARACTER)))
 	    c2->initializer->ts = c2->ts;
 	}
     }
