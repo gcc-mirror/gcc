@@ -348,6 +348,8 @@
   "TARGET_VX"
 {
    rtx null_vec = CONST0_RTX(<MODE>mode);
+   rtx tmp1 = gen_reg_rtx (<MODE>mode);
+   rtx tmp2 = gen_reg_rtx (<MODE>mode);
    machine_mode half_mode;
    switch (<MODE>mode)
    {
@@ -356,13 +358,13 @@
      case E_V2DImode: half_mode = V4SImode; break;
      default: gcc_unreachable ();
    }
-   s390_expand_vcond (operands[1], operands[1], null_vec,
+   s390_expand_vcond (tmp1, operands[1], null_vec,
 		      GE, operands[1], null_vec);
-   s390_expand_vcond (operands[2], operands[2], null_vec,
+   s390_expand_vcond (tmp2, operands[2], null_vec,
 		      GE, operands[2], null_vec);
    emit_insn (gen_rtx_SET (operands[0],
 			   gen_rtx_UNSPEC (half_mode,
-					   gen_rtvec (2, operands[1], operands[2]),
+					   gen_rtvec (2, tmp1, tmp2),
 					   UNSPEC_VEC_PACK_UNSIGNED_SATURATE)));
    DONE;
 })
