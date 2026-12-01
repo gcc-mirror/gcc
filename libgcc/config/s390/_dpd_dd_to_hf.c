@@ -22,18 +22,18 @@
    <http://www.gnu.org/licenses/>.  */
 
 typedef float HFtype __attribute__ ((mode (HF)));
-typedef float DFtype __attribute__ ((mode (DF)));
+typedef float TFtype __attribute__ ((mode (TF)));
 
 HFtype __dpd_truncddhf (_Decimal64);
 
 __attribute__ ((noinline))
-static DFtype
-force_convert (_Decimal32 x)
+static TFtype
+force_convert (_Decimal64 x)
 { return x; }
 
 HFtype
 __dpd_truncddhf (_Decimal64 x)
 {
-  DFtype xdf = force_convert (x);
-  return xdf;
+  TFtype xtf = force_convert (x);
+  return xtf;
 }
