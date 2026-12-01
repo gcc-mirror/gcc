@@ -12,4 +12,4 @@ void foo()
 /* When this is vectorized this shouldn't be expanded piecewise again
    which will result in spilling for the upper half access.  */
 
-/* { dg-final { scan-assembler-not "\\\[er\\\]sp" } } */
+/* { dg-final { scan-assembler-not "%\[er\]sp" } } */
