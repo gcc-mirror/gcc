@@ -2590,11 +2590,9 @@ build_struct (const char *name, gfc_charlen *cl, gfc_expr **init,
       && !c->attr.pointer && !c->attr.allocatable)
     {
       gfc_symbol *pdt_template = c->ts.u.derived;
-      gfc_actual_arglist *spec_list;
       if (gfc_get_pdt_instance (decl_type_param_list, &c->ts.u.derived,
-				&spec_list) != MATCH_YES)
+				&c->param_list) != MATCH_YES)
 	return false;
-      c->param_list = gfc_copy_actual_arglist (spec_list);
       if (c->initializer && c->initializer->expr_type == EXPR_STRUCTURE
 	  && c->initializer->ts.u.derived == pdt_template)
 	{
@@ -4174,6 +4172,9 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
   gfc_component *c1, *c2;
   /* Head of the charlen list before the instance's components are built.  */
   gfc_charlen *saved_cl = NULL;
+  /* The enclosing declaration's list, restored when the new list is handed
+     to the caller.  */
+  gfc_actual_arglist *outer_spec_list = type_param_spec_list;
   match m;
   gfc_symtree *s = NULL;
 
@@ -4366,6 +4367,7 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
 	  || kind_expr->ts.type != BT_INTEGER)
 	{
 	  gfc_free_actual_arglist (type_param_spec_list);
+	  type_param_spec_list = outer_spec_list;
 	  free (name);
 	  return MATCH_YES;
 	}
@@ -4423,7 +4425,10 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
     {
       instance->refs++;
       if (ext_param_list)
-        *ext_param_list = type_param_spec_list;
+	{
+	  *ext_param_list = type_param_spec_list;
+	  type_param_spec_list = outer_spec_list;
+	}
       *sym = instance;
       gfc_commit_symbols ();
       if (bad_parameter_name (instance, pdt, param_list))
@@ -4817,13 +4822,17 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
     gfc_remove_saved_charlen (cl);
 
   if (ext_param_list)
-    *ext_param_list = type_param_spec_list;
+    {
+      *ext_param_list = type_param_spec_list;
+      type_param_spec_list = outer_spec_list;
+    }
   *sym = instance;
   free (name);
   return m;
 
 error_return:
   gfc_free_actual_arglist (type_param_spec_list);
+  type_param_spec_list = outer_spec_list;
   free (name);
   return MATCH_ERROR;
 }
@@ -7317,6 +7326,7 @@ cleanup:
     gfc_free_expr (saved_kind_expr);
   if (type_param_spec_list)
     gfc_free_actual_arglist (type_param_spec_list);
+  type_param_spec_list = NULL;
   if (decl_type_param_list)
     gfc_free_actual_arglist (decl_type_param_list);
   saved_kind_expr = NULL;
