@@ -918,8 +918,10 @@ state::do_assign (tree arg, tree dest)
 	  value_bit *new_val = nullptr;
 	  if (i < arg_val->length ())
 	    new_val = (*arg_val)[i]->copy ();
-	  else
+	  else if (TYPE_UNSIGNED (TREE_TYPE (arg)))
 	    new_val = new bit (0);
+	  else
+	    new_val = (*arg_val)[arg_val->length () - 1]->copy ();
 
 	  delete (*dest_val)[i];
 	  (*dest_val)[i] = new_val;
