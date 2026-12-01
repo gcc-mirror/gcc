@@ -15542,3 +15542,9 @@ proc check_effective_target_can_deref_null { } {
 	}
       } "-O0 -fno-delete-null-pointer-checks -Wno-null-dereference"]
 }
+
+# amdgcn/SIMT?
+
+proc check_effective_target_amdgcn_simt { } {
+    return 0
+}
