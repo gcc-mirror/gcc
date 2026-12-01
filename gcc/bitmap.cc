@@ -1159,6 +1159,10 @@ bitmap_count_unique_bits (const_bitmap a, const_bitmap b)
 	  elt_b = elt_b->next;
 	}
     }
+  for (; elt_a; elt_a = elt_a->next)
+    count += bitmap_count_bits_in_word (elt_a->bits);
+  for (; elt_b; elt_b = elt_b->next)
+    count += bitmap_count_bits_in_word (elt_b->bits);
   return count;
 }
 
@@ -2995,6 +2999,24 @@ test_bitmap_single_bit_set_p ()
   ASSERT_EQ (1066, bitmap_first_set_bit (b));
 }
 
+/* Verify bitmap_count_unique_bits counts the elements past the end of
+   the shorter bitmap.  */
+
+static void
+test_bitmap_count_unique_bits ()
+{
+  bitmap a = bitmap_gc_alloc ();
+  bitmap b = bitmap_gc_alloc ();
+
+  bitmap_set_bit (a, 1);
+  bitmap_set_bit (b, 1);
+  bitmap_set_bit (b, 2);
+  bitmap_set_bit (b, 300);
+  bitmap_set_bit (b, 600);
+  ASSERT_EQ (4, bitmap_count_unique_bits (a, b));
+  ASSERT_EQ (4, bitmap_count_unique_bits (b, a));
+}
+
 /* Verify accessing aligned bit chunks works as expected.  */
 
 static void
@@ -3032,6 +3054,7 @@ bitmap_cc_tests ()
   test_clear_bit_in_middle ();
   test_copying ();
   test_bitmap_single_bit_set_p ();
+  test_bitmap_count_unique_bits ();
   /* Test 2, 4 and 8 bit aligned chunks.  */
   test_aligned_chunk (2);
   test_aligned_chunk (4);
