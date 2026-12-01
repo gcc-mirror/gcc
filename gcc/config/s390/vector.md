@@ -849,16 +849,28 @@
 ; A TFmode operand resides in FPR register pairs while V1TF is in a
 ; single vector register.
 (define_insn "*vec_tf_to_v1tf_fpr"
-  [(set (match_operand:V1TF                   0 "nonimmediate_operand" "=v,v,R,v,v")
+  [(set (match_operand:V1TF                   0 "nonimmediate_operand" "=v,v,o,v,v")
 	(vec_duplicate:V1TF (match_operand:TF 1 "general_operand"       "f,R,f,G,d")))]
   "TARGET_VX && !TARGET_VXE"
   "@
    vmrhg\t%v0,%1,%N1
    vl\t%v0,%1%A1
-   vst\t%v1,%0%A0
+   #
    vzero\t%v0
    vlvgp\t%v0,%1,%N1"
-  [(set_attr "op_type" "VRR,VRX,VRX,VRI,VRR")])
+  [(set_attr "op_type" "VRR,VRX,*,VRI,VRR")])
+
+; TF mode values reside in FPR pairs on z13 which means two stores are
+; required.  Delegate to *movtf_64.
+(define_split
+  [(set (match_operand:V1TF                   0 "memory_operand")
+	(vec_duplicate:V1TF (match_operand:TF 1 "register_operand")))]
+  "reload_completed
+   && TARGET_VX && !TARGET_VXE
+   && offsettable_memref_p (operands[0])
+   && FP_REG_P (operands[1])"
+  [(set (match_dup 2) (match_dup 1))]
+  "operands[2] = adjust_address_nv (operands[0], TFmode, 0);")
 
 ; Both TFmode and V1TFmode operands reside in vector registers.
 (define_insn "*vec_tf_to_v1tf_vr"
