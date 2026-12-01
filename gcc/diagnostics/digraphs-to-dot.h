@@ -35,6 +35,8 @@ using digraph_edge = diagnostics::digraphs::edge;
 class converter
 {
 public:
+  virtual ~converter () {}
+
   static std::unique_ptr<converter>
   make (const digraph &dg);
 

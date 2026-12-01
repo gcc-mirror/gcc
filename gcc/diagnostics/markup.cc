@@ -136,7 +136,7 @@ text::make_dump_widget (text_art::dump_widget_info &dwi) const
 }
 
 std::unique_ptr<node>
-text::lower (const lowering_options &opts) const
+text::lower (const lowering_options &) const
 {
   return std::make_unique<text> (m_str);
 }
