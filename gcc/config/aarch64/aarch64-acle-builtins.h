@@ -2136,6 +2136,94 @@ function_expander::result_mode () const
 #define TYPES_neon_luti2_h(S, D, T) \
   S (u16), S (s16), S (f16), S (bf16), S (p16)
 
+#define TYPES_neon_cvt(S, D, T) \
+  D (s32, f32), \
+  D (u32, f32), \
+  D (f32, s32), \
+  D (f32, u32), \
+  D (s64, f64), \
+  D (u64, f64), \
+  D (f64, s64), \
+  D (f64, u64)
+
+#define TYPES_neon_cvt_fp16(S, D, T) \
+  D (f16, s16), \
+  D (f16, u16), \
+  D (s16, f16), \
+  D (u16, f16)
+
+#define TYPES_neon_cvt_rounding(S, D, T) \
+  D (s32, f32), \
+  D (u32, f32), \
+  D (s64, f64), \
+  D (u64, f64)
+
+  #define TYPES_neon_cvt_rounding_fp16(S, D, T) \
+  D (s16, f16), \
+  D (u16, f16)
+
+#define TYPES_neon_cvtd_n(S, D, T) \
+  D (f64, s64), \
+  D (f64, u64), \
+  D (s64, f64), \
+  D (u64, f64)
+
+  #define TYPES_neon_cvts_n(S, D, T) \
+  D (f32, s32), \
+  D (f32, u32), \
+  D (s32, f32), \
+  D (u32, f32)
+
+#define TYPES_neon_cvtd_scalar(S, D, T) \
+  D (s64, f64), \
+  D (u64, f64), \
+  D (f64, s64), \
+  D (f64, u64), \
+  D (s32, f64), \
+  D (u32, f64)
+
+#define TYPES_neon_cvtd_rounding_scalar(S, D, T) \
+  D (s64, f64), \
+  D (u64, f64), \
+  D (s32, f64), \
+  D (u32, f64)
+
+  #define TYPES_neon_cvts_scalar(S, D, T) \
+  D (s32, f32), \
+  D (u32, f32), \
+  D (f32, s32), \
+  D (f32, u32), \
+  D (s64, f32), \
+  D (u64, f32)
+
+#define TYPES_neon_cvts_rounding_scalar(S, D, T) \
+  D (s32, f32), \
+  D (u32, f32), \
+  D (s64, f32), \
+  D (u64, f32)
+
+  #define TYPES_neon_cvt_widen(S, D, T) \
+  D (f64, f32)
+
+  #define TYPES_neon_cvt_widen_fp16(S, D, T) \
+  D (f32, f16)
+
+#define TYPES_neon_cvt_narrow(S, D, T) \
+  D (f32, f64)
+
+#define TYPES_neon_cvt_narrow_fp16(S, D, T) \
+  D (f16, f32)
+
+#define TYPES_neon_cvtx_narrow(S, D, T) \
+  D (f32, f64)
+
+#define TYPES_neon_cvtbf16_narrow(S, D, T) \
+  D (bf16, f32)
+
+#define TYPES_neon_cvtbf16_widen(S, D, T) \
+  D (f32, bf16)
+
+
 /* Describe a tuple of type suffixes in which only the first is used.  */
 #define DEF_VECTOR_TYPE(X) \
   { TYPE_SUFFIX_ ## X, NUM_TYPE_SUFFIXES, NUM_TYPE_SUFFIXES }
@@ -2323,6 +2411,23 @@ DEF_SVE_TYPES_ARRAY (neon_tbl_s8);
 DEF_SVE_TYPES_ARRAY (neon_tbl_other);
 DEF_SVE_TYPES_ARRAY (neon_luti2_b);
 DEF_SVE_TYPES_ARRAY (neon_luti2_h);
+DEF_SVE_TYPES_ARRAY (neon_cvt);
+DEF_SVE_TYPES_ARRAY (neon_cvt_fp16);
+DEF_SVE_TYPES_ARRAY (neon_cvt_rounding);
+DEF_SVE_TYPES_ARRAY (neon_cvt_rounding_fp16);
+DEF_SVE_TYPES_ARRAY (neon_cvtd_n);
+DEF_SVE_TYPES_ARRAY (neon_cvts_n);
+DEF_SVE_TYPES_ARRAY (neon_cvtd_scalar);
+DEF_SVE_TYPES_ARRAY (neon_cvtd_rounding_scalar);
+DEF_SVE_TYPES_ARRAY (neon_cvts_scalar);
+DEF_SVE_TYPES_ARRAY (neon_cvts_rounding_scalar);
+DEF_SVE_TYPES_ARRAY (neon_cvt_widen);
+DEF_SVE_TYPES_ARRAY (neon_cvt_widen_fp16);
+DEF_SVE_TYPES_ARRAY (neon_cvt_narrow);
+DEF_SVE_TYPES_ARRAY (neon_cvt_narrow_fp16);
+DEF_SVE_TYPES_ARRAY (neon_cvtx_narrow);
+DEF_SVE_TYPES_ARRAY (neon_cvtbf16_narrow);
+DEF_SVE_TYPES_ARRAY (neon_cvtbf16_widen);
 
 static constexpr group_suffix_index groups_none[] = {
   GROUP_none, NUM_GROUP_SUFFIXES

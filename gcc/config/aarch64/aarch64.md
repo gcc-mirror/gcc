@@ -7587,10 +7587,11 @@
 
 ;; Convert between fixed-point and floating-point (scalar modes)
 
-(define_insn "<FCVT_F2FIXED:fcvt_fixed_insn><GPF:mode>3"
+(define_insn "@fcvt<FCVT_F2FIXED:fcvt_fixed_suffix><GPF:mode>3"
   [(set (match_operand:<GPF:FCVT_TARGET> 0 "register_operand")
-	(unspec:<GPF:FCVT_TARGET> [(match_operand:GPF 1 "register_operand")
-				   (match_operand:SI 2 "immediate_operand")]
+	(unspec:<GPF:FCVT_TARGET>
+	  [(match_operand:GPF 1 "register_operand")
+	   (match_operand:SI 2 "immediate_operand")]
 	 FCVT_F2FIXED))]
   ""
   {@ [ cons: =0 , 1 , 2 ; attrs: type                 , arch  ]
@@ -7599,10 +7600,11 @@
   }
 )
 
-(define_insn "<FCVT_FIXED2F:fcvt_fixed_insn><GPI:mode>3"
+(define_insn "@<FCVT_FIXED2F:fcvt_fixed_prefix>cvtf<GPI:mode>3"
   [(set (match_operand:<GPI:FCVT_TARGET> 0 "register_operand")
-	(unspec:<GPI:FCVT_TARGET> [(match_operand:GPI 1 "register_operand")
-				   (match_operand:SI 2 "immediate_operand")]
+	(unspec:<GPI:FCVT_TARGET>
+	  [(match_operand:GPI 1 "register_operand")
+	   (match_operand:SI 2 "immediate_operand")]
 	 FCVT_FIXED2F))]
   ""
   {@ [ cons: =0 , 1 , 2 ; attrs: type                 , arch  ]

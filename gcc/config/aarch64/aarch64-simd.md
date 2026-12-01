@@ -3233,7 +3233,7 @@
 
 ;; Convert between fixed-point and floating-point (vector modes)
 
-(define_insn "<FCVT_F2FIXED:fcvt_fixed_insn><VHSDF:mode>3"
+(define_insn "@fcvt<FCVT_F2FIXED:fcvt_fixed_suffix><VHSDF:mode>3"
   [(set (match_operand:<VHSDF:FCVT_TARGET> 0 "register_operand" "=w")
 	(unspec:<VHSDF:FCVT_TARGET>
 	  [(match_operand:VHSDF 1 "register_operand" "w")
@@ -3244,7 +3244,7 @@
   [(set_attr "type" "neon_fp_to_int_<VHSDF:stype><q>")]
 )
 
-(define_insn "<FCVT_FIXED2F:fcvt_fixed_insn><VDQ_HSDI:mode>3"
+(define_insn "@<FCVT_FIXED2F:fcvt_fixed_prefix>cvtf<VDQ_HSDI:mode>3"
   [(set (match_operand:<VDQ_HSDI:FCVT_TARGET> 0 "register_operand" "=w")
 	(unspec:<VDQ_HSDI:FCVT_TARGET>
 	  [(match_operand:VDQ_HSDI 1 "register_operand" "w")

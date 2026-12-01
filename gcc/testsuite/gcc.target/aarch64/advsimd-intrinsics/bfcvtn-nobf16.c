@@ -5,6 +5,5 @@
 
 bfloat16x4_t test_bfcvtn (float32x4_t a)
 {
-  /* { dg-error "inlining failed .* 'vcvt_bf16_f32" "" { target *-*-* } 0 } */
-  return vcvt_bf16_f32 (a);
+  return vcvt_bf16_f32 (a); /* { dg-error "ACLE function 'vcvt_bf16_f32' requires ISA extension 'bf16'" } */
 }

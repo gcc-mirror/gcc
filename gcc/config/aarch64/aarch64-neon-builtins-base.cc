@@ -1203,6 +1203,520 @@ public:
   }
 };
 
+/* Conversion types.  */
+enum class neon_cvt_kind
+{
+  cvt,
+  cvt_truncextend,
+  cvta,
+  cvtm,
+  cvtp,
+  cvtn,
+  cvtn_signed,
+  cvt_scalar,
+  cvt_signed_scalar,
+  cvta_scalar,
+  cvtm_scalar,
+  cvtp_scalar,
+  cvtn_scalar,
+  cvtn_signed_scalar,
+  cvt_n,
+  cvt_high,
+  cvtx,
+  cvtx_high,
+  cvtx_scalar,
+  cvtq_high,
+  cvtq_low
+};
+
+struct neon_cvt_mode_codes
+{
+  neon_cvt_kind kind;
+  machine_mode from_mode;
+  machine_mode to_mode;
+  insn_code icode;
+};
+
+#define CVT_MODE(KIND, FROM, TO, INSN) \
+  { neon_cvt_kind::KIND, E_##FROM##mode, E_##TO##mode, CODE_FOR_##INSN }
+
+static const neon_cvt_mode_codes neon_cvt_mode_table[] =
+{
+  CVT_MODE (cvt_high, V8HF, VOID, vec_unpacks_hi_v8hf),
+  CVT_MODE (cvt_high, V4SF, VOID, vec_unpacks_hi_v4sf),
+  CVT_MODE (cvt_high, V4HF, VOID, aarch64_float_truncate_hi_v8hf),
+  CVT_MODE (cvt_high, V2SF, VOID, aarch64_float_truncate_hi_v4sf),
+
+  CVT_MODE (cvtq_high, VOID, V8BF, aarch64_bfcvtn2v8bf),
+  CVT_MODE (cvtq_high, VOID, V4SF, aarch64_vbfcvt_highv8bf),
+
+  CVT_MODE (cvtq_low, V8BF, VOID, aarch64_vbfcvtv8bf),
+  CVT_MODE (cvtq_low, V4SF, VOID, aarch64_bfcvtn_qv8bf),
+
+  CVT_MODE (cvtx, VOID, VOID, aarch64_float_trunc_rodd_lo_v2sf),
+  CVT_MODE (cvtx_high, VOID, VOID, aarch64_float_trunc_rodd_hi_v4sf),
+  CVT_MODE (cvtx_scalar, VOID, VOID, aarch64_float_trunc_rodd_df),
+
+  CVT_MODE (cvt_truncextend, V4HF, VOID, extendv4hfv4sf2),
+  CVT_MODE (cvt_truncextend, V2SF, VOID, extendv2sfv2df2),
+  CVT_MODE (cvt_truncextend, V4SF, V4BF, aarch64_bfcvtnv4bf),
+  CVT_MODE (cvt_truncextend, V4SF, V4HF, truncv4sfv4hf2),
+  CVT_MODE (cvt_truncextend, V2DF, VOID, truncv2dfv2sf2),
+  CVT_MODE (cvt_truncextend, V4BF, VOID, aarch64_vbfcvtv4bf),
+
+  /* CVTA - round to nearest, ties away (unsigned).  */
+  CVT_MODE (cvta, V2SF, V2SI, lrounduv2sfv2si2),
+  CVT_MODE (cvta, V4SF, V4SI, lrounduv4sfv4si2),
+  CVT_MODE (cvta, V2DF, V2DI, lrounduv2dfv2di2),
+  CVT_MODE (cvta, V4HF, V4HI, lrounduv4hfv4hi2),
+  CVT_MODE (cvta, V8HF, V8HI, lrounduv8hfv8hi2),
+
+  /* CVTM - round towards minus infinity (unsigned).  */
+  CVT_MODE (cvtm, V2SF, V2SI, lflooruv2sfv2si2),
+  CVT_MODE (cvtm, V4SF, V4SI, lflooruv4sfv4si2),
+  CVT_MODE (cvtm, V2DF, V2DI, lflooruv2dfv2di2),
+  CVT_MODE (cvtm, V4HF, V4HI, lflooruv4hfv4hi2),
+  CVT_MODE (cvtm, V8HF, V8HI, lflooruv8hfv8hi2),
+
+  /* CVTP - round towards plus infinity (unsigned).  */
+  CVT_MODE (cvtp, V2SF, V2SI, lceiluv2sfv2si2),
+  CVT_MODE (cvtp, V4SF, V4SI, lceiluv4sfv4si2),
+  CVT_MODE (cvtp, V2DF, V2DI, lceiluv2dfv2di2),
+  CVT_MODE (cvtp, V4HF, V4HI, lceiluv4hfv4hi2),
+  CVT_MODE (cvtp, V8HF, V8HI, lceiluv8hfv8hi2),
+
+  /* CVTN - round to nearest, ties to even (signed).  */
+  CVT_MODE (cvtn_signed, V2SF, V2SI, lfrintnv2sfv2si2),
+  CVT_MODE (cvtn_signed, V4SF, V4SI, lfrintnv4sfv4si2),
+  CVT_MODE (cvtn_signed, V2DF, V2DI, lfrintnv2dfv2di2),
+  CVT_MODE (cvtn_signed, V4HF, V4HI, lfrintnv4hfv4hi2),
+  CVT_MODE (cvtn_signed, V8HF, V8HI, lfrintnv8hfv8hi2),
+
+  /* CVTN - round to nearest, ties to even (unsigned).  */
+  CVT_MODE (cvtn, V2SF, V2SI, lfrintnuv2sfv2si2),
+  CVT_MODE (cvtn, V4SF, V4SI, lfrintnuv4sfv4si2),
+  CVT_MODE (cvtn, V2DF, V2DI, lfrintnuv2dfv2di2),
+  CVT_MODE (cvtn, V4HF, V4HI, lfrintnuv4hfv4hi2),
+  CVT_MODE (cvtn, V8HF, V8HI, lfrintnuv8hfv8hi2),
+
+  /* CVTA scalar - round to nearest, ties away (unsigned).  */
+  CVT_MODE (cvta_scalar, DF, DI, lroundudfdi2),
+  CVT_MODE (cvta_scalar, DF, SI, lroundudfsi2),
+  CVT_MODE (cvta_scalar, SF, DI, lroundusfdi2),
+  CVT_MODE (cvta_scalar, SF, SI, lroundusfsi2),
+
+  /* CVTM scalar - round towards minus infinity (unsigned).  */
+  CVT_MODE (cvtm_scalar, DF, DI, lfloorudfdi2),
+  CVT_MODE (cvtm_scalar, DF, SI, lfloorudfsi2),
+  CVT_MODE (cvtm_scalar, SF, DI, lfloorusfdi2),
+  CVT_MODE (cvtm_scalar, SF, SI, lfloorusfsi2),
+
+  /* CVTP scalar - round towards plus infinity (unsigned).  */
+  CVT_MODE (cvtp_scalar, DF, DI, lceiludfdi2),
+  CVT_MODE (cvtp_scalar, DF, SI, lceiludfsi2),
+  CVT_MODE (cvtp_scalar, SF, DI, lceilusfdi2),
+  CVT_MODE (cvtp_scalar, SF, SI, lceilusfsi2),
+
+  /* CVTN scalar - round to nearest, ties to even (signed).  */
+  CVT_MODE (cvtn_signed_scalar, DF, DI, lfrintndfdi2),
+  CVT_MODE (cvtn_signed_scalar, DF, SI, lfrintndfsi2),
+  CVT_MODE (cvtn_signed_scalar, SF, DI, lfrintnsfdi2),
+  CVT_MODE (cvtn_signed_scalar, SF, SI, lfrintnsfsi2),
+
+  /* CVTN scalar - round to nearest, ties to even (unsigned).  */
+  CVT_MODE (cvtn_scalar, DF, DI, lfrintnudfdi2),
+  CVT_MODE (cvtn_scalar, DF, SI, lfrintnudfsi2),
+  CVT_MODE (cvtn_scalar, SF, DI, lfrintnusfdi2),
+  CVT_MODE (cvtn_scalar, SF, SI, lfrintnusfsi2),
+
+  /* CVT scalar - floating-point to integer (signed).  */
+  CVT_MODE (cvt_signed_scalar, SF, SI, fix_truncsfsi2),
+  CVT_MODE (cvt_signed_scalar, SF, DI, fix_truncsfdi2),
+  CVT_MODE (cvt_signed_scalar, DF, SI, fix_truncdfsi2),
+  CVT_MODE (cvt_signed_scalar, DF, DI, fix_truncdfdi2),
+
+  /* CVT scalar - floating-point to integer (unsigned).  */
+  CVT_MODE (cvt_scalar, SF, SI, fixuns_truncsfsi2),
+  CVT_MODE (cvt_scalar, SF, DI, fixuns_truncsfdi2),
+  CVT_MODE (cvt_scalar, DF, SI, fixuns_truncdfsi2),
+  CVT_MODE (cvt_scalar, DF, DI, fixuns_truncdfdi2),
+
+  /* CVT scalar - integer to floating-point (signed).  */
+  CVT_MODE (cvt_signed_scalar, SI, SF, floatsisf2),
+  CVT_MODE (cvt_signed_scalar, DI, SF, floatdisf2),
+  CVT_MODE (cvt_signed_scalar, SI, DF, floatsidf2),
+  CVT_MODE (cvt_signed_scalar, DI, DF, floatdidf2),
+
+  /* CVT scalar - integer to floating-point (unsigned).  */
+  CVT_MODE (cvt_scalar, SI, SF, floatunssisf2),
+  CVT_MODE (cvt_scalar, DI, SF, floatunsdisf2),
+  CVT_MODE (cvt_scalar, SI, DF, floatunssidf2),
+  CVT_MODE (cvt_scalar, DI, DF, floatunsdidf2),
+};
+
+#undef CVT_MODE
+
+/* Handler for above table.  */
+static insn_code
+get_neon_cvt_icode (neon_cvt_kind kind,
+		    machine_mode from_mode,
+		    machine_mode to_mode)
+{
+  for (const auto &entry : neon_cvt_mode_table)
+    if (entry.kind == kind
+	&& (entry.from_mode == E_VOIDmode
+	|| entry.from_mode == from_mode)
+	&& (entry.to_mode == E_VOIDmode
+	|| entry.to_mode == to_mode))
+      return entry.icode;
+
+  gcc_unreachable ();
+}
+
+/* Expand conversions between single-element 64-bit vectors using scalar
+   instructions.  Extract the scalar input, perform the conversion and
+   convert the scalar result back to the corresponding vector mode.  */
+static rtx
+build_64bit_cvt (auto_vec<rtx, 16> args, bool unsigned_p,
+		 bool float_p,
+		 neon_cvt_kind m_kind)
+{
+  machine_mode input_mode = float_p ? E_V1DImode : E_V1DFmode;
+  machine_mode scalar_input_mode = float_p ? E_DImode : E_DFmode;
+  machine_mode scalar_mode = float_p ? E_DFmode : E_DImode;
+  machine_mode target_mode = float_p ? E_V1DFmode : E_V1DImode;
+
+  rtx op = force_reg (input_mode, args[0]);
+  rtx scalar_in = gen_lowpart (scalar_input_mode, op);
+  rtx scalar_out = gen_reg_rtx (scalar_mode);
+
+  switch (m_kind)
+    {
+    case neon_cvt_kind::cvta:
+      if (unsigned_p)
+	emit_insn (gen_lroundudfdi2 (scalar_out, scalar_in));
+      else
+	emit_insn (gen_lrounddfdi2 (scalar_out, scalar_in));
+      break;
+
+    case neon_cvt_kind::cvtm:
+      if (unsigned_p)
+	emit_insn (gen_lfloorudfdi2 (scalar_out, scalar_in));
+      else
+	emit_insn (gen_lfloordfdi2 (scalar_out, scalar_in));
+      break;
+
+    case neon_cvt_kind::cvtp:
+      if (unsigned_p)
+	emit_insn (gen_lceiludfdi2 (scalar_out, scalar_in));
+      else
+	emit_insn (gen_lceildfdi2 (scalar_out, scalar_in));
+      break;
+
+    case neon_cvt_kind::cvtn:
+      if (unsigned_p)
+	emit_insn (gen_lfrintnudfdi2 (scalar_out, scalar_in));
+      else
+	emit_insn (gen_lfrintndfdi2 (scalar_out, scalar_in));
+      break;
+
+    case neon_cvt_kind::cvt_n:
+      if (float_p)
+	{
+	  if (unsigned_p)
+	    emit_insn (gen_ucvtfdi3 (scalar_out, scalar_in, args[1]));
+	  else
+	    emit_insn (gen_scvtfdi3 (scalar_out, scalar_in, args[1]));
+	}
+      else
+	{
+	  if (unsigned_p)
+	    emit_insn (gen_fcvtzudf3 (scalar_out, scalar_in, args[1]));
+	  else
+	    emit_insn (gen_fcvtzsdf3 (scalar_out, scalar_in, args[1]));
+	}
+      break;
+
+    default:
+      gcc_unreachable ();
+    }
+  /* Put the scalar result back into a V1DI.  */
+
+  rtx target = gen_reg_rtx (target_mode);
+
+  emit_move_insn (target,
+		  simplify_gen_subreg (target_mode,
+				       scalar_out,
+				       scalar_mode, 0));
+
+  return target;
+}
+
+/* Implement the vector vcvt intrinsics, including rounding, widening and
+   narrowing conversions.  Fold conversions between single-element vectors
+   to scalar operations where possible.  */
+class gimple_cvt : public gimple_function_base
+{
+public:
+  constexpr gimple_cvt (neon_cvt_kind kind)
+    : m_kind (kind)
+  {}
+
+  gimple *fold (gimple_folder &f) const override
+  {
+    tree arg = gimple_call_arg (f.call, 0);
+    tree arg_type = TREE_TYPE (arg);
+    tree ret_type = TREE_TYPE (f.lhs ());
+    const auto &to = f.type_suffix (0);
+    const auto &from = f.type_suffix (1);
+    if (!VECTOR_TYPE_P (arg_type) || !VECTOR_TYPE_P (ret_type))
+      return nullptr;
+    if (one_element_vector_type_p (arg_type)
+        && one_element_vector_type_p (ret_type)
+	&& m_kind == neon_cvt_kind::cvt)
+      {
+	auto ret_elem_type = TREE_TYPE (ret_type);
+
+	auto scalar_arg
+	  = f.force_val (build_lane_get (arg, size_zero_node));
+	tree_code code;
+
+	if (to.integer_p && from.float_p)
+	  code = FIX_TRUNC_EXPR;
+	else if (to.float_p && from.integer_p)
+	  code = FLOAT_EXPR;
+	else
+	  gcc_unreachable ();
+
+	tree scalar_result
+	  = f.force_val (fold_build1 (code, ret_elem_type, scalar_arg));
+
+	return gimple_build_assign
+	  (f.lhs (), build_vec_dup (ret_type, scalar_result));
+      }
+    return nullptr;
+  }
+
+  rtx expand (function_expander &e) const override
+  {
+    machine_mode to_mode = e.result_mode ();
+    machine_mode from_mode = GET_MODE (e.args[0]);
+    neon_cvt_kind kind = m_kind;
+    insn_code icode;
+
+    const auto &to = e.type_suffix (0);
+    const auto &from = e.type_suffix (1);
+
+    convert_optab optab;
+
+    if ((from_mode == V1DFmode || from_mode == V1DImode)
+	&& kind != neon_cvt_kind::cvt)
+      return build_64bit_cvt (e.args, to.unsigned_p, to.float_p, kind);
+
+    if (to.element_bits != from.element_bits)
+      {
+	if (kind == neon_cvt_kind::cvt)
+	  kind = neon_cvt_kind::cvt_truncextend;
+	icode = get_neon_cvt_icode (kind, from_mode, to_mode);
+	return e.use_exact_insn (icode);
+      }
+
+    if (to.float_p)
+      {
+	gcc_assert (kind == neon_cvt_kind::cvt);
+	optab = from.unsigned_p ? ufloat_optab : sfloat_optab;
+      }
+    else
+      {
+	switch (kind)
+	  {
+	  case neon_cvt_kind::cvt:
+	    optab = to.unsigned_p ? ufix_optab : sfix_optab;
+	    break;
+
+	  case neon_cvt_kind::cvta:
+	    if (to.unsigned_p)
+	      {
+		icode = get_neon_cvt_icode (kind, from_mode, to_mode);
+		return e.use_exact_insn (icode);
+	      }
+	    else
+	      optab = lround_optab;
+	    break;
+
+	  case neon_cvt_kind::cvtm:
+	    if (to.unsigned_p)
+	      {
+		icode = get_neon_cvt_icode (kind, from_mode, to_mode);
+		return e.use_exact_insn (icode);
+	      }
+	    else
+	      optab = lfloor_optab;
+	    break;
+
+	  case neon_cvt_kind::cvtp:
+	    if (to.unsigned_p)
+	      {
+		icode = get_neon_cvt_icode (kind, from_mode, to_mode);
+		return e.use_exact_insn (icode);
+	      }
+	    else
+	      optab = lceil_optab;
+	    break;
+
+	  case neon_cvt_kind::cvtn:
+	    if (!to.unsigned_p)
+	      {
+		kind = neon_cvt_kind::cvtn_signed;
+	      }
+	    icode = get_neon_cvt_icode (kind, from_mode, to_mode);
+	    return e.use_exact_insn (icode);
+
+	  default:
+	    gcc_unreachable ();
+	  }
+      }
+
+    icode = convert_optab_handler (optab, to_mode, from_mode);
+    gcc_assert (icode != CODE_FOR_nothing);
+    return e.use_exact_insn (icode);
+  }
+
+private:
+  neon_cvt_kind m_kind;
+};
+
+/* Implement the scalar vcvt intrinsics, including conversions between
+   floating-point and integer types with different rounding modes.  */
+class gimple_cvt_scalar : public gimple_function_base
+{
+public:
+  constexpr gimple_cvt_scalar (neon_cvt_kind kind)
+    : m_kind (kind)
+  {}
+
+  gimple *fold (gimple_folder &) const override
+  {
+    return nullptr;
+  }
+
+  rtx expand (function_expander &e) const override
+  {
+    machine_mode to_mode = e.result_mode ();
+    machine_mode from_mode = GET_MODE (e.args[0]);
+    insn_code icode;
+    neon_cvt_kind kind = m_kind;
+
+    const auto &to = e.type_suffix (0);
+    const auto &from = e.type_suffix (1);
+
+    bool unsigned_p = to.float_p
+		    ? from.unsigned_p
+		    : to.unsigned_p;
+
+    convert_optab optab;
+    switch (kind)
+      {
+      case neon_cvt_kind::cvt_scalar:
+	if (!unsigned_p)
+	  {
+	    kind = neon_cvt_kind::cvt_signed_scalar;
+	  }
+	icode = get_neon_cvt_icode (kind, from_mode, to_mode);
+	return e.use_exact_insn (icode);
+	break;
+
+      case neon_cvt_kind::cvta_scalar:
+	if (to.unsigned_p)
+	  {
+	    icode = get_neon_cvt_icode (kind, from_mode, to_mode);
+	    return e.use_exact_insn (icode);
+	  }
+	else
+	  optab = lround_optab;
+	break;
+
+      case neon_cvt_kind::cvtm_scalar:
+	if (to.unsigned_p)
+	  {
+	    icode = get_neon_cvt_icode (kind, from_mode, to_mode);
+	    return e.use_exact_insn (icode);
+	  }
+	else
+	  optab = lfloor_optab;
+	break;
+
+      case neon_cvt_kind::cvtp_scalar:
+	if (to.unsigned_p)
+	  {
+	    icode = get_neon_cvt_icode (kind, from_mode, to_mode);
+	    return e.use_exact_insn (icode);
+	  }
+	else
+	  optab = lceil_optab;
+	break;
+
+      case neon_cvt_kind::cvtn_scalar:
+	if (!to.unsigned_p)
+	  {
+	    kind = neon_cvt_kind::cvtn_signed_scalar;
+	  }
+	icode = get_neon_cvt_icode (kind, from_mode, to_mode);
+	return e.use_exact_insn (icode);
+
+      default:
+	gcc_unreachable ();
+      }
+
+    icode = convert_optab_handler (optab, to_mode, from_mode);
+    gcc_assert (icode != CODE_FOR_nothing);
+    return e.use_exact_insn (icode);
+  }
+
+private:
+  neon_cvt_kind m_kind;
+};
+
+/* Implement the vcvt_n intrinsics, which convert between floating-point
+   and fixed-point representations using an immediate scaling factor.  */
+class gimple_cvt_n : public gimple_function_base
+{
+public:
+  constexpr gimple_cvt_n (neon_cvt_kind kind)
+    : m_kind (kind)
+  {}
+
+  gimple *fold (gimple_folder &) const override
+  {
+    return nullptr;
+  }
+
+  rtx expand (function_expander &e) const override
+  {
+    machine_mode from_mode = GET_MODE (e.args[0]);
+    const auto &to = e.type_suffix (0);
+    const auto &from = e.type_suffix (1);
+
+    bool unsigned_p = to.float_p ? from.unsigned_p : to.unsigned_p;
+
+    if (from_mode == V1DFmode || from_mode == V1DImode)
+      return build_64bit_cvt (e.args, unsigned_p, to.float_p, m_kind);
+
+    insn_code icode;
+    if (to.float_p)
+      icode = code_for_cvtf3 (unsigned_p ? UNSPEC_UCVTF : UNSPEC_SCVTF,
+			      from_mode);
+    else
+      icode = code_for_fcvt3 (unsigned_p ? UNSPEC_FCVTZU : UNSPEC_FCVTZS,
+			      from_mode);
+
+    return e.use_exact_insn (icode);
+  }
+
+private:
+  neon_cvt_kind m_kind;
+};
+
 tree
 ext_mask (gimple_folder &f)
 {
@@ -2466,4 +2980,23 @@ NEON_FUNCTION (vsm4ekeyq, gimple_exact_insn<CODE_FOR_aarch64_sm4ekeyqv4si>,)
 
 // FP16 matrix-multiply accumulate
 NEON_FUNCTION (vmmlaq,  vmmlaq_impl,)
+
+// Conversions
+NEON_FUNCTION (vcvt, vcvtq, gimple_cvt, (neon_cvt_kind::cvt))
+NEON_FUNCTION (vcvta, vcvtaq, gimple_cvt, (neon_cvt_kind::cvta))
+NEON_FUNCTION (vcvtp, vcvtpq, gimple_cvt, (neon_cvt_kind::cvtp))
+NEON_FUNCTION (vcvtm, vcvtmq, gimple_cvt, (neon_cvt_kind::cvtm))
+NEON_FUNCTION (vcvtn, vcvtnq, gimple_cvt, (neon_cvt_kind::cvtn))
+NEON_FUNCTION (vcvtd, vcvts, gimple_cvt_scalar, (neon_cvt_kind::cvt_scalar))
+NEON_FUNCTION (vcvtad, vcvtas, gimple_cvt_scalar, (neon_cvt_kind::cvta_scalar))
+NEON_FUNCTION (vcvtpd, vcvtps, gimple_cvt_scalar, (neon_cvt_kind::cvtp_scalar))
+NEON_FUNCTION (vcvtmd, vcvtms, gimple_cvt_scalar, (neon_cvt_kind::cvtm_scalar))
+NEON_FUNCTION (vcvtnd, vcvtns, gimple_cvt_scalar, (neon_cvt_kind::cvtn_scalar))
+NEON_FUNCTION (vcvt_n, vcvtq_n, vcvtd_n, vcvts_n, gimple_cvt_n, (neon_cvt_kind::cvt_n))
+NEON_FUNCTION (vcvt_high, gimple_cvt, (neon_cvt_kind::cvt_high))
+NEON_FUNCTION (vcvtx, gimple_cvt, (neon_cvt_kind::cvtx))
+NEON_FUNCTION (vcvtx_high, gimple_cvt, (neon_cvt_kind::cvtx_high))
+NEON_FUNCTION (vcvtxd, gimple_cvt, (neon_cvt_kind::cvtx_scalar))
+NEON_FUNCTION (vcvtq_high, gimple_cvt, (neon_cvt_kind::cvtq_high))
+NEON_FUNCTION (vcvtq_low, gimple_cvt, (neon_cvt_kind::cvtq_low))
 }

@@ -4949,6 +4949,12 @@
 				  (UNSPEC_FCVTZS "fcvtzs")
 				  (UNSPEC_FCVTZU "fcvtzu")])
 
+(define_int_attr fcvt_fixed_suffix [(UNSPEC_FCVTZS "zs")
+				    (UNSPEC_FCVTZU "zu")])
+
+(define_int_attr fcvt_fixed_prefix [(UNSPEC_SCVTF "s")
+				    (UNSPEC_UCVTF "u")])
+
 ;; Pointer authentication mnemonic prefix.
 (define_int_attr pauth_mnem_prefix [(UNSPEC_PACIASP "pacia")
 				    (UNSPEC_PACIBSP "pacib")

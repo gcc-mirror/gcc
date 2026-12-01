@@ -1,5 +1,5 @@
 /* { dg-do compile } */
-/* { dg-additional-options "--save-temps -O1" } */
+/* { dg-additional-options "--save-temps -O1 -march=armv8.2-a+fp16" } */
 /* { dg-final { check-function-bodies "**" "" "" } } */
 
 #include <arm_neon.h>
