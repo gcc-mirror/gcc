@@ -1,3 +1,11 @@
+2026-11-30  Jeff Law  <jeffreyalaw@gmail.com>
+
+	Backported from master:
+	2026-11-25  Jeff Law  <jeffreyalaw@gmail.com>
+
+	PR rtl-optimization/128997
+	* gcc.dg/torture/pr128997.c: New test.
+
 2026-11-26  Eric Botcazou  <ebotcazou@adacore.com>
 
 	* gnat.dg/specs/aggr13.ads: New test.
