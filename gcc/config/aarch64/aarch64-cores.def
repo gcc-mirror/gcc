@@ -180,7 +180,7 @@ AARCH64_CORE("cortex-r82ae", cortexr82ae, cortexa53, V8R, (), cortexa53, 0x41, 0
    Known part numbers as listed in other public sources.
    Placeholders for schedulers, generic_armv8_a for costs.
    A12 seems mostly 8.3, M1 is 8.5 without BTI, M2 and M3 are 8.6.
-   M4 and M5 are 9.2 but without SVE, so the closest match is 8.7.
+   M4, M5 and M6 are 9.2 but without SVE, so the closest match is 8.7.
    From measurements made so far the odd-number core IDs are performance.  */
 AARCH64_CORE("apple-a12", applea12, cortexa53, V8_3A,  (), generic_armv8_a, 0x61, 0x12, -1)
 AARCH64_CORE("apple-m1", applem1_0, cortexa57, V8_5A,  (), generic_armv8_a, 0x61, AARCH64_BIG_LITTLE (0x21, 0x20), -1)
@@ -200,6 +200,7 @@ AARCH64_CORE("apple-m4", applem4_2, cortexa57, V8_7A,  (), generic_armv8_a, 0x61
 AARCH64_CORE("apple-m5", applem5_0, cortexa57, V8_7A,  (), generic_armv8_a, 0x61, AARCH64_BIG_LITTLE (0x63, 0x62), -1)
 AARCH64_CORE("apple-m5", applem5_1, cortexa57, V8_7A,  (), generic_armv8_a, 0x61, AARCH64_BIG_LITTLE (0x65, 0x64), -1)
 AARCH64_CORE("apple-m5", applem5_2, cortexa57, V8_7A,  (), generic_armv8_a, 0x61, AARCH64_BIG_LITTLE (0x69, 0x68), -1)
+AARCH64_CORE("apple-m6", applem6_0, cortexa57, V8_7A,  (), generic_armv8_a, 0x61, AARCH64_BIG_LITTLE (0x73, 0x72), -1)
 
 /* Armv9.0-A Architecture Processors.  */
 
