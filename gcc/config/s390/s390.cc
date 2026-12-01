@@ -1857,26 +1857,25 @@ s390_canonicalize_comparison (int *code, rtx *op0, rtx *op1,
       && CONST_INT_P (*op1))
     {
       enum rtx_code new_code = UNKNOWN;
-      switch (GET_MODE (XVECEXP (*op0, 0, 0)))
-	{
-	case E_CCZmode:
-	case E_CCRAWmode:
-	  switch (*code)
-	    {
-	    case EQ: new_code = EQ;  break;
-	    case NE: new_code = NE;  break;
-	    default: break;
-	    }
-	  break;
-	default: break;
-	}
+      machine_mode ccmode = GET_MODE (XVECEXP (*op0, 0, 0));
+      /* For CCZmode, only a comparison against zero can be expressed directly.
+	 For CCRAWmode, the integer value of the condition code must be in the
+	 range 0..3, otherwise predicate s390_comparison interpretes the
+	 constant as a condition mask.  */
+      if ((ccmode == CCZmode && *op1 == const0_rtx)
+	  || (ccmode == CCRAWmode && IN_RANGE (INTVAL (*op1), 0, 3)))
+	switch (*code)
+	  {
+	  case EQ: new_code = EQ;  break;
+	  case NE: new_code = NE;  break;
+	  default: break;
+	  }
 
       if (new_code != UNKNOWN)
 	{
 	  /* For CCRAWmode put the required cc mask into the second
 	     operand.  */
-	if (GET_MODE (XVECEXP (*op0, 0, 0)) == CCRAWmode
-	    && INTVAL (*op1) >= 0 && INTVAL (*op1) <= 3)
+	  if (ccmode == CCRAWmode)
 	    *op1 = GEN_INT (1 << (3 - INTVAL (*op1)));
 	  *op0 = XVECEXP (*op0, 0, 0);
 	  *code = new_code;
