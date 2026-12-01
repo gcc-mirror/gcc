@@ -1,3 +1,9 @@
+2026-11-30  Hans-Peter Nilsson  <hp@axis.com>
+
+	PR objc/126839
+	* objc-gnu-runtime-abi-01.cc (handle_class_ref): Correct class-name
+	reference.
+
 2026-11-10  Arsen Arsenović  <aarsenovic@baylibre.com>
 
 	* objc-act.cc (objc_push_parm): Use TYPE_QUALS instead of

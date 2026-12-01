@@ -1,3 +1,16 @@
+2026-11-30  Jakub Jelinek  <jakub@redhat.com>
+
+	* metafns.gperf (enum metafn_code): Add METAFN_IS_APPLICABLE_TYPE,
+	METAFN_IS_NOTHROW_APPLICABLE_TYPE and METAFN_APPLY_RESULT.
+	(enum metafn_kind): Add METAFN_KIND_INFO_TINFO_TINFO.
+	(is_applicable_type, is_nothrow_applicable_type, apply_result): New
+	metafunctions.
+	* reflect.cc (eval_is_applicable_type, eval_apply_result): New
+	functions.
+	(process_metafunction): Handle METAFN_IS_APPLICABLE_TYPE,
+	METAFN_IS_NOTHROW_APPLICABLE_TYPE and METAFN_APPLY_RESULT.
+	* metafns.h: Regenerate.
+
 2026-11-27  Mishmish Dev  <mishmish@mishmish.dev>
 
 	PR c++/124977

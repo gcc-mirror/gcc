@@ -1,3 +1,377 @@
+2026-12-01  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/129147
+	* fold-const.cc (fold_cond_expr_with_comparison): Reuse
+	arg2 for EQ_EXPR/UNEQ_EXPR case.
+
+2026-11-30  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386-expand.cc: Use const0_rtx,
+	const1_rtx and const2_rtx instead of GEN_INT.
+	* config/i386/i386-features.cc: Ditto.
+	* config/i386/i386.cc: Ditto.
+	* config/i386/i386.md: Ditto.
+	* config/i386/sse.md: Ditto.
+
+2026-11-30  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR target/124974
+	* configure.ac: Check whether the assembler supports the
+	addr_space_cast instruction.
+	* configure: Regenerate.
+	* config.in: Regenerate.
+	* config/bpf/bpf.cc (bpf_has_arena_p): New function.
+	(bpf_addr_space_diagnose_usage): New function.
+	(TARGET_ADDR_SPACE_DIAGNOSE_USAGE): Define.
+	* config/bpf/bpf-c.cc (bpf_target_macros): Only define
+	__BPF_FEATURE_ARENA when the assembler supports the
+	instruction.
+	* config/bpf/bpf-protos.h (bpf_has_arena_p): Declare.
+
+2026-11-30  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR target/124974
+	* config/bpf/bpf.h (enum bpf_addr_space): New.
+	(REGISTER_TARGET_PRAGMAS): Define.
+	* config/bpf/bpf-protos.h (bpf_register_pragmas): New prototype.
+	(make_pass_lower_bpf_arena): Likewise.
+	* config/bpf/bpf-c.cc (bpf_register_pragmas): New function.
+	(bpf_target_macros): Define __BPF_FEATURE_ARENA.
+	* doc/extend.texi (Named Address Spaces): Add BPF to the list of
+	targets with named address spaces, and a BPF section documenting
+	__arena.
+	* config/bpf/bpf.cc (bpf_addr_space_subset_p): New function.
+	(bpf_addr_space_convert): New function.
+	(bpf_addr_space_section_name): New function.
+	(bpf_encode_section_info): New function.
+	(bpf_strip_addr_space): New function.
+	(bpf_lower_arena_ref): New function.
+	(execute_lower_bpf_arena): New function.
+	(pass_lower_bpf_arena): New pass.
+	(make_pass_lower_bpf_arena): New function.
+	(TARGET_ADDR_SPACE_SUBSET_P): Define.
+	(TARGET_ADDR_SPACE_CONVERT): Define.
+	(TARGET_ENCODE_SECTION_INFO): Define.
+	* config/bpf/bpf-passes.def: Add pass_lower_bpf_arena.
+	* config/bpf/bpf.md (UNSPEC_ADDR_SPACE_CAST): New unspec.
+	(addr_space_cast): New insn.
+
+2026-11-30  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	* tree-vect-slp.cc (vect_transform_slp_perm_load_1): Pass
+	ninputs.
+	(vectorizable_slp_permutation_1): Ditto.
+	* tree-vect-stmts.cc (vectorizable_bswap): Ditto.
+	(vectorizable_store): Ditto.
+	(vectorizable_load): Ditto.
+	* tree-vectorizer.h (struct perm_cost_info): New perm cost
+	struct.
+	(struct vect_load_store_data): Pass ninputs.
+	(struct vect_permute_data): Ditto.
+	(struct vect_call_data): Ditto.
+
+2026-11-30  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR tree-optimization/129100
+	* tree-vect-loop.cc (vect_build_assumptions): Use niterm1.
+
+2026-11-30  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR target/129054
+	* config/riscv/riscv.cc (riscv_legitimize_poly_move): Use ctz
+	instead of loop.
+	* config/riscv/riscv.h (MAX_POLY_VARIANT): Remove
+
+2026-11-30  Tamar Christina  <tamar.christina@arm.com>
+
+	PR target/128773
+	* config/aarch64/aarch64-sve.md
+	(*aarch64_vec_shl_insert_v16qi_into_zero): New.
+	* config/aarch64/aarch64.cc (aarch64_expand_maskloadstore): Check for
+	SIMD available for 128 bit vector moves.
+	(aarch64_sve_load_elt0): Move.
+	(aarch64_emit_load_store_through_mode): Use it.
+
+2026-11-30  Minh Quan Ho  <hmquan89@gmail.com>
+
+	PR target/128773
+	* config/aarch64/aarch64.cc (aarch64_expand_maskloadstore): Remove
+	the V8QImode case, so that 64-bit accesses use DImode.
+
+2026-11-30  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/128945
+	* tree-affine.h (aff_comb_cannot_overlap_p): Declare optional
+	range_query argument.
+	* tree-affine.cc (aff_comb_cannot_overlap_p): Bound non-constant
+	affine combinations using range analysis via range_query.
+
+2026-11-30  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/128627
+	* tree-data-ref.cc (dr_may_alias_p): Do not use TBAA when
+	doing loop analysis.
+
+2026-11-30  Zhongyao Chen  <chen.zhongyao@zte.com.cn>
+
+	* config/riscv/riscv-vector-costs.cc (costs::add_stmt_cost):
+	Require node and pass SLP_TREE_VECTYPE (node) to
+	record_type_sizes.
+
+2026-11-30  Karl Meakin  <karl.meakin@arm.com>
+
+	PR target/126744
+	* config/aarch64/aarch64-neon-builtins-shapes.cc
+	(DEF_NEON_FUNCTION): Include `aarch64-neon-builtins-shapes.h`
+	and const-qualify the pointer types of the `_shape` objects.
+
+2026-11-30  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR middle-end/128459
+	* config/aarch64/iterators.md (SVE_FULL_I_SCALAR): New mode
+	iterator.
+	* config/aarch64/aarch64-sve2.md (@aarch64_sve_<sve_int_op><mode>):
+	Use SVE_FULL_I_SCALAR.  Print the operands with %Z.
+	(bitcompress<mode>3, bitexpand<mode>3): New expanders.
+
+2026-11-30  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129060
+	* config/riscv/riscv.md (riscv_zero_<mode>): Clobber memory.
+	* doc/sourcebuild.texi (Effective-Target Keywords): Document
+	riscv_zicboz_64b_ok.
+
+2026-11-30  Tamar Christina  <tamar.christina@arm.com>
+
+	PR target/122716
+	* config/aarch64/aarch64-print-operands.def (endian_lane_mask,
+	ENDIAN_LANE_MASK): New definitions.
+	(ENDIAN_LANE1, ENDIAN_LANE2, ENDIAN_LANE4, ENDIAN_LANE8, ENDIAN_LANE16):
+	Reformat.
+	* config/aarch64/aarch64.cc (aarch64_print_operand): Handle
+	ENDIAN_LANE_MASK in the lane printer.  Reject negative lane numbers
+	and invalid masks.
+	* config/aarch64/aarch64-simd.md (@aarch64_simd_vec_set<mode>):
+	Use ENDIAN_LANE_MASK and compact syntax for the Adv. SIMD pattern.
+	(@aarch64_simd_vec_copy_lane<mode>): Use ENDIAN_LANE_MASK and
+	ENDIAN_LANE.
+	(@aarch64_simd_vec_copy_lane_<vswap_width_name><mode>): Likewise.
+	* config/aarch64/iterators.md (vswap_width_nunits): Remove.
+	(dot_lane_count): Reindent.
+	(FCMLA_maybe_lane): Move its comment back above the definition.
+
+2026-11-30  Tamar Christina  <tamar.christina@arm.com>
+
+	PR target/122716
+	* config/aarch64/aarch64-print-operands.def (sme_range_end,
+	SME_VG_END, SME_RANGE_END1, SME_RANGE_END3): New definitions.
+	* config/aarch64/aarch64.cc (aarch64_print_operand): Print the last
+	index of an SME vector group or the inclusive end of a slice range.
+	* config/aarch64/aarch64-sme.md
+	(@aarch64_sme_<optab><mode><mode>): Use SME_VG_END in all definitions.
+	(*aarch64_sme_<optab><mode><mode>_plus): Likewise in all definitions.
+	(*aarch64_sme_zero_za_slices<mode>_plus):
+	Use the SME_RANGE_END modifiers.
+	(*aarch64_sme_<optab><VNx4SI_ONLY:mode><SVE_FULL_BHI:mode>_plus):
+	Likewise.
+	(*aarch64_sme_<optab><VNx4SI_ONLY:mode><SME_ZA_BHIx24:mode>_plus):
+	Likewise.
+	(*aarch64_sme_single_<optab><VNx4SI_ONLY:mode><SME_ZA_BHIx24:mode>_plus):
+	Likewise.
+	(*aarch64_sme_lane_<optab><VNx4SI_ONLY:mode><SME_ZA_BHIx124:mode>):
+	Likewise.
+	(*aarch64_sme_<optab><VNx2DI_ONLY:mode><VNx8HI_ONLY:mode>_plus):
+	Likewise.
+	(*aarch64_sme_<optab><VNx2DI_ONLY:mode><SME_ZA_HIx24:mode>_plus):
+	Likewise.
+	(*aarch64_sme_single_<optab><VNx2DI_ONLY:mode><SME_ZA_HIx24:mode>_plus):
+	Likewise.
+	(*aarch64_sme_lane_<optab><VNx2DI_ONLY:mode><SME_ZA_HIx124:mode>):
+	Likewise.
+	(*aarch64_sme_<optab><VNx4SI_ONLY:mode><SVE_FULL_HF:mode>_plus):
+	Likewise.
+	(*aarch64_sme_<optab><VNx4SI_ONLY:mode><SME_ZA_HFx24:mode>_plus):
+	Likewise.
+	(*aarch64_sme_single_<optab><VNx4SI_ONLY:mode><SME_ZA_HFx24:mode>_plus):
+	Likewise.
+	(*aarch64_sme_lane_<optab><VNx4SI_ONLY:mode><SME_ZA_HFx124:mode>):
+	Likewise.
+	(*aarch64_sme_<optab><VNx8HI_ONLY:mode><SME_ZA_FP8_x24:mode>_plus):
+	Likewise.
+	(*aarch64_sme_<optab><VNx4SI_ONLY:mode><SME_ZA_FP8_x24:mode>_plus):
+	Likewise.
+	(*aarch64_sme_<optab><VNx8HI_ONLY:mode><VNx16QI_ONLY:mode>_plus):
+	Likewise.
+	(*aarch64_sme_<optab><VNx4SI_ONLY:mode><VNx16QI_ONLY:mode>_plus):
+	Likewise.
+	(*aarch64_sme_single_<optab><VNx8HI_ONLY:mode><SME_ZA_FP8_x24:mode>_plus):
+	Likewise.
+	(*aarch64_sme_single_<optab><VNx4SI_ONLY:mode><SME_ZA_FP8_x24:mode>_plus):
+	Likewise.
+	(*aarch64_sme_lane_<optab><VNx8HI_ONLY:mode><SME_ZA_FP8_x124:mode>):
+	Likewise.
+	(*aarch64_sme_lane_<optab><VNx4SI_ONLY:mode><SME_ZA_FP8_x124:mode>):
+	Likewise.
+
+2026-11-30  Tamar Christina  <tamar.christina@arm.com>
+
+	PR target/122716
+	* config/aarch64/aarch64-print-operands.def (endian_lane,
+	ENDIAN_LANE, ENDIAN_LANE1, ENDIAN_LANE2, ENDIAN_LANE4, ENDIAN_LANE8,
+	ENDIAN_LANE16): New definitions.
+	* config/aarch64/aarch64.cc (aarch64_print_operand): Print endian lanes
+	using the register mode or an explicit lane count.
+	* config/aarch64/aarch64-simd.md
+	(@aarch64_dup_lane<mode>): Use the ENDIAN_LANE modifiers.
+	(@aarch64_dup_lane_<vswap_width_name><mode>): Likewise.
+	(aarch64_fcmla_laneq<rot>v4hf<vczle><vczbe>): Likewise.
+	(aarch64_<sur>dot_lane<vsi2qi><vczle><vczbe>): Likewise.
+	(aarch64_<sur>dot_laneq<vsi2qi><vczle><vczbe>): Likewise.
+	(aarch64_<DOTPROD_I8MM:sur>dot_lane<VB:isquadop><VS:vsi2qi><vczle><vczbe>):
+	Likewise.
+	(sdot_lane<VF:isquadop><VDQSF:vsi2qi><vczle><vczbe>): Likewise.
+	(mul_lane<mode>3): Likewise.
+	(mul_laneq<mode>3): Likewise.
+	(*aarch64_mul3_elt_to_64v2df): Likewise.
+	(*aarch64_mla_elt<mode><vczle><vczbe>): Likewise.
+	(*aarch64_mla_elt_<vswap_width_name><mode><vczle><vczbe>):
+	Likewise.
+	(*aarch64_mls_elt<mode><vczle><vczbe>): Likewise.
+	(*aarch64_mls_elt_<vswap_width_name><mode><vczle><vczbe>):
+	Likewise.
+	(aarch64_vec_<su>mult_lane<Qlane>): Likewise.
+	(aarch64_<su>mull_hi_lane<mode>_insn): Likewise.
+	(aarch64_<su>mull_hi_laneq<mode>_insn): Likewise.
+	(aarch64_vec_<su>mlal_lane<Qlane>): Likewise.
+	(aarch64_<su>mlal_hi_lane<mode>_insn): Likewise.
+	(aarch64_<su>mlal_hi_laneq<mode>_insn): Likewise.
+	(aarch64_vec_<su>mlsl_lane<Qlane>): Likewise.
+	(aarch64_<su>mlsl_hi_lane<mode>_insn): Likewise.
+	(aarch64_<su>mlsl_hi_laneq<mode>_insn): Likewise.
+	(*aarch64_fma4_elt<mode><vczle><vczbe>): Likewise.
+	(*aarch64_fma4_elt_<vswap_width_name><mode><vczle><vczbe>):
+	Likewise.
+	(*aarch64_fma<mode>4_elt_to_scalar): Likewise.
+	(*aarch64_fnma4_elt<mode><vczle><vczbe>): Likewise.
+	(*aarch64_fnma4_elt<mode><vczle><vczbe>_alt): Likewise.
+	(*aarch64_fnma4_elt_<vswap_width_name><mode><vczle><vczbe>):
+	Likewise.
+	(*aarch64_fnma4_elt_<vswap_width_name><mode><vczle><vczbe>_alt):
+	Likewise.
+	(*aarch64_fnma<mode>4_elt_to_scalar): Likewise.
+	(*aarch64_fnma<mode>4_elt_to_scalar_alt): Likewise.
+	(*aarch64_get_lane_extend<GPI:mode><VDQQH:mode>): Likewise.
+	(*aarch64_get_lane_zero_extend<GPI:mode><VDQQH:mode>): Likewise.
+	(@aarch64_get_lane<mode>): Likewise.
+	(*aarch64_mulx_elt_<vswap_width_name><mode>): Likewise.
+	(*aarch64_mulx_elt<mode>): Likewise.
+	(*aarch64_vgetfmulx<mode>): Likewise.
+	(aarch64_sq<r>dmulh_lane<mode><vczle><vczbe>): Likewise.
+	(aarch64_sq<r>dmulh_laneq<mode><vczle><vczbe>): Likewise.
+	(aarch64_sq<r>dmulh_lane<mode>): Likewise.
+	(aarch64_sq<r>dmulh_laneq<mode>): Likewise.
+	(aarch64_sqrdml<SQRDMLH_AS:rdma_as>h_lane<mode><vczle><vczbe>):
+	Likewise in all definitions.
+	(aarch64_sqrdml<SQRDMLH_AS:rdma_as>h_laneq<mode><vczle><vczbe>):
+	Likewise in all definitions.
+	(aarch64_sqdmlal_lane<mode>): Likewise in all definitions.
+	(aarch64_sqdmlsl_lane<mode>): Likewise in all definitions.
+	(aarch64_sqdmlsl_laneq<mode>): Likewise in all definitions.
+	(aarch64_sqdmlal_laneq<mode>): Likewise in all definitions.
+	(aarch64_sqdmlsl2_lane<mode>_internal): Likewise.
+	(aarch64_sqdmlal2_lane<mode>_internal): Likewise.
+	(aarch64_sqdmlsl2_laneq<mode>_internal): Likewise.
+	(aarch64_sqdmlal2_laneq<mode>_internal): Likewise.
+	(aarch64_sqdmull_lane<mode>): Likewise in all definitions.
+	(aarch64_sqdmull_laneq<mode>): Likewise in all definitions.
+	(aarch64_sqdmull2_lane<mode>_internal): Likewise.
+	(aarch64_sqdmull2_laneq<mode>_internal): Likewise.
+	(aarch64_vec_stl1_lanes<mode>_lane<Vel>): Likewise.
+	(aarch64_vec_ldap1_lanes<mode>_lane<Vel>): Likewise.
+	(aarch64_bfdot_lane<VBF:isquadop><VDQSF:mode>): Likewise.
+	(aarch64_bfmlal<bt>_lane<q>v4sf): Likewise.
+	(@aarch64_<insn>_lane<V8HF_ONLY:mode><VB:mode>): Likewise.
+	(@aarch64_<insn>_lane<V4SF_ONLY:mode><VB:mode>): Likewise.
+	* config/aarch64/iterators.md (vswap_width_nunits): New mode attribute.
+	(dot_lane_count): Likewise.
+
+2026-11-30  Tamar Christina  <tamar.christina@arm.com>
+
+	PR target/122716
+	* config/aarch64/aarch64-print-operands.def: New file.
+	* config/aarch64/aarch64.cc (aarch64_print_operands): New enum.
+	(aarch64_print_operands_t): New typedef.
+	(aarch64_print_operand_info): New structure.
+	(aarch64_print_operand_hasher): New structure.
+	(aarch64_print_operand_table, operands_cache): New variables.
+	(operands_cache_initializer): New structure.
+	(init_operands_cache): New variable.
+	(aarch64_lookup_operand): New function.
+	(aarch64_print_operand_modifier): New function.
+	(aarch64_print_operand): Dispatch legacy and named modifiers through
+	the shared table.  Accept constant addresses for %c and diagnose
+	out-of-range NZCV operands for %k.
+	(TARGET_PRINT_OPERAND_MODIFIER): Define.
+	* config/aarch64/t-aarch64 (TM_H): Add aarch64-print-operands.def.
+
+2026-11-30  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386.cc (enum psabi_change)
+	<PSABI_COMPLEX_FLOAT_MEMBER>: New.
+	(inform_psabi_change): Handle PSABI_COMPLEX_FLOAT_MEMBER.
+	(classify_argument): Use psabi_new_behavior_p for the second class
+	of a complex float member at an offset that is not a multiple of 64
+	bits.
+
+2026-11-30  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386.cc (enum psabi_change)
+	<PSABI_LONG_DOUBLE_UNION>: New.
+	(inform_psabi_change): Handle PSABI_LONG_DOUBLE_UNION.
+	(classify_argument): Use psabi_new_behavior_p for the
+	X86_64_X87UP_CLASS check.  Change the class to X86_64_SSE_CLASS
+	for the old behavior.
+
+2026-11-30  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR lto/128330
+	* cfgexpand.cc (stack_protect_classify_type): Look through nested
+	array types.  Treat arrays of any integral type with the precision
+	of char as character arrays.  Classify other element types
+	recursively.
+
+2026-11-30  Dominic P  <gcc@gcc.dp11.uk>
+
+	* match.pd (popcount (~X)): Check INTEGRAL_TYPE_P before using
+	TYPE_PRECISION.
+
+2026-11-30  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129061
+	* config/riscv/riscv-profiles.def (rvb23u64): Remove Zfhmin.
+	(rvb23s64): Remove Zfhmin, Zvfhmin, Zvbb, Zvkt and Supm.
+
+2026-11-30  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129061
+	* config/riscv/riscv-profiles.def (rvb23u64): Add Zfa and Zawrs.
+
+2026-11-30  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	PR rtl-optimization/126556
+	* combine.cc (simplify_set): Use subst to replace a comparison
+	with a constant result in the CC user, preserving n_occurrences.
+
+2026-11-30  Jeff Law  <jeffreyalaw@gmail.com>
+
+	PR target/125167
+	* config/riscv/riscv-protos.h (riscv_flag_select_code): Prototype.
+	* config/riscv/predicates.md (int_cmp_operator): New code iterator.
+	* config/riscv/riscv.cc (riscv_single_scc_p): New function.
+	(riscv_flag_select_code): New functio.
+	* config/riscv/zicond.md: New splitter to optimize selecting across
+	0/3, 0/5 and 0/9.
+
 2026-11-29  Dominic P  <gcc@gcc.dp11.uk>
 
 	* attr-handlers.cc (handle_target_attribute): Check for empty

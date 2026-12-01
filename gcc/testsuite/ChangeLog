@@ -1,3 +1,194 @@
+2026-12-01  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/129147
+	* gcc.dg/torture/negate-overflow-1.c: New test.
+
+2026-11-30  Oleg Tolmatcev  <oleg.tolmatcev@gmail.com>
+
+	PR c/127932
+	* gcc.dg/pointer-counted-by-pr127932.c: New test.
+
+2026-11-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129176
+	* gfortran.dg/gomp/loop-iter-var-pointer-1.f90: New test.
+
+2026-11-30  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR target/124974
+	* lib/target-supports.exp
+	(check_effective_target_bpf_arena): New.
+	* gcc.target/bpf/arena-1.c: Require it.
+	* gcc.target/bpf/arena-2.c: Likewise.
+	* gcc.target/bpf/arena-3.c: Likewise.
+	* gcc.target/bpf/arena-btf-1.c: Likewise.
+	* gcc.target/bpf/arena-arg-1.c: Likewise.
+	* gcc.dg/debug/dwarf2/dwarf-addr-space-typedef-bpf.c: Likewise.
+
+2026-11-30  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR target/124974
+	* gcc.target/bpf/arena-1.c: New test.
+	* gcc.target/bpf/arena-2.c: New test.
+	* gcc.target/bpf/arena-3.c: New test.
+	* gcc.target/bpf/arena-btf-1.c: New test.
+	* gcc.target/bpf/arena-arg-1.c: New test.
+	* gcc.dg/debug/dwarf2/dwarf-addr-space-typedef-bpf.c: New test.
+
+2026-11-30  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR tree-optimization/129100
+	* gcc.dg/vect/pr129100.c: New test.
+
+2026-11-30  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR target/129054
+	* gcc.target/riscv/rvv/autovec/pr129054.c: New test.
+
+2026-11-30  Iain Sandoe  <iain@sandoe.co.uk>
+
+	* g++.dg/lto/pr126348-2_0.C: Skip for Darwin.
+	* g++.dg/lto/pr126348-3_0.C: Likewise.
+	* g++.dg/lto/pr126348_0.C: Likewise.
+
+2026-11-30  Tamar Christina  <tamar.christina@arm.com>
+
+	PR target/128773
+	* gcc.target/aarch64/sve/maskload_zero_upper_128_run.c: New test.
+
+2026-11-30  Minh Quan Ho  <hmquan89@gmail.com>
+
+	PR target/128773
+	* gcc.target/aarch64/sve/maskload_zero_upper_run.c: New test.
+	Signed-off-by: Minh-Quan Ho <minh-quan.ho@sipearl.com>
+	AI-assisted by: Claude Opus 5.5
+
+2026-11-30  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/128945
+	* gcc.dg/tree-ssa/ssa-lim-28.c: New testcase.
+
+2026-11-30  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/128627
+	* gcc.dg/torture/pr128627.c: New testcase.
+
+2026-11-30  Jakub Jelinek  <jakub@redhat.com>
+
+	* g++.dg/reflect/is_applicable1.C: New test.
+	* g++.dg/reflect/is_applicable2.C: New test.
+
+2026-11-30  Zhongyao Chen  <chen.zhongyao@zte.com.cn>
+
+	* gcc.target/riscv/rvv/autovec/dyn-lmul-conv-3.c: New test.
+
+2026-11-30  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/126460
+	* gcc.dg/torture/pr126460.c: New test.
+
+2026-11-30  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR middle-end/128459
+	* lib/target-supports.exp
+	(check_effective_target_aarch64_sve2_bitperm_hw): New.
+	* gcc.target/aarch64/sve2/bitperm_1.c: New test.
+	* gcc.target/aarch64/sve2/bitperm_2.c: Likewise.
+	* gcc.target/aarch64/sve2/bitperm_3.c: Likewise.
+	* gcc.target/aarch64/sme/bitperm_1.c: Likewise.
+	* gcc.target/aarch64/sme/bitperm_2.c: Likewise.
+
+2026-11-30  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129060
+	* gcc.target/riscv/cmo-zicboz-alias.c: New compile test.
+	* gcc.target/riscv/cmo-zicboz-alias-run.c: New execution test.
+	* lib/target-supports.exp (check_effective_target_riscv_zicboz_64b_ok):
+	New procedure.
+
+2026-11-30  Tamar Christina  <tamar.christina@arm.com>
+
+	PR target/122716
+	* gcc.target/aarch64/named-operand-lanes-be.c: Check lane set, load,
+	copy and fused multiply-subtract instructions.
+	* gcc.target/aarch64/named-operand-lanes-le.c: Likewise.
+	* gcc.target/aarch64/named-operand-lanes.h (copy_64_to_128): New
+	function.
+	(copy_128_to_64): Likewise.
+	(set_lane): Likewise.
+	(load_lane): Likewise.
+	(fms_64_to_128): Likewise.
+	(fms_scalar): Likewise.
+
+2026-11-30  Tamar Christina  <tamar.christina@arm.com>
+
+	PR target/122716
+	* gcc.target/aarch64/asm-named-operand-modifier-invalid.c: Use
+	ENDIAN_LANE.
+	* gcc.target/aarch64/named-operand-lanes-be.c: New test.
+	* gcc.target/aarch64/named-operand-lanes-le.c: Likewise.
+	* gcc.target/aarch64/named-operand-lanes.h: New file.
+
+2026-11-30  Tamar Christina  <tamar.christina@arm.com>
+
+	PR target/122716
+	* gcc.target/aarch64/asm-named-operand-constants.c: New test.
+	* gcc.target/aarch64/asm-named-operand-modifier-invalid.c: Likewise.
+	* gcc.target/aarch64/asm-named-operand-modifier-multi.c: Likewise.
+	* gcc.target/aarch64/asm-named-operand-modifier.c: Likewise.
+	* gcc.target/aarch64/asm-named-operand-nzcv-invalid.c: Likewise.
+
+2026-11-30  Uros Bizjak  <ubizjak@gmail.com>
+
+	* gcc.target/i386/pr39678-1.c: New test.
+
+2026-11-30  Uros Bizjak  <ubizjak@gmail.com>
+
+	* gcc.target/i386/pr39082-2.c: New test.
+
+2026-11-30  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR lto/128330
+	* g++.dg/fstack-protector-char8.C: New test.
+	* gcc.dg/fstack-protector-bitint.c: New test.
+	* gcc.dg/lto/pr128330_0.c: New test.
+
+2026-11-30  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/tree-ssa/popcount-bitnot-vec.c: New test.
+	* gcc.dg/vect/vect-popcount-not-1.c: New test.
+	* gcc.target/i386/avx512bitalg-popcount-not-1.c: New test.
+
+2026-11-30  Hans-Peter Nilsson  <hp@axis.com>
+
+	* objc.dg/pr126839.m: New test.
+
+2026-11-30  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129061
+	* gcc.target/riscv/arch-54.c: Drop Zfhmin from the expected ISA.
+	* gcc.target/riscv/arch-rvb23s.c: Update the expected ISA
+	attribute.
+
+2026-11-30  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129061
+	* gcc.target/riscv/arch-54.c: Include Zmmul, which M implies,
+	in the expected ISA attribute.
+
+2026-11-30  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	PR rtl-optimization/126556
+	* gcc.dg/torture/pr126556.c: New test.
+
+2026-11-30  Jeff Law  <jeffreyalaw@gmail.com>
+
+	PR target/125167
+	* gcc.target/riscv/pr125167-1.c: New test.
+	* gcc.target/riscv/pr125167-2.c: New test.
+	* gcc.target/riscv/pr125167-3.c: New test.
+	* gcc.target/riscv/pr125167-4.c: New test.
+
 2026-11-29  Dominic P  <gcc@gcc.dp11.uk>
 
 	* gcc.target/arm/attr-target-empty.c: New test.

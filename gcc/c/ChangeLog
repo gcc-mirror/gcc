@@ -1,3 +1,10 @@
+2026-11-30  Oleg Tolmatcev  <oleg.tolmatcev@gmail.com>
+
+	PR c/127932
+	* c-typeck.cc (mark_exp_read): Handle a call to
+	.ACCESS_WITH_SIZE, and an INDIRECT_REF of one, by marking its
+	reference as read.
+
 2026-11-26  Jakub Jelinek  <jakub@redhat.com>
 
 	PR c/128554

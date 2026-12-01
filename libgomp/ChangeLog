@@ -1,3 +1,11 @@
+2026-11-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129176
+	* testsuite/libgomp.fortran/non-rectangular-loop-3.f90: Expect the
+	POINTER iteration variable warning.
+	* testsuite/libgomp.fortran/non-rectangular-loop-4.f90: Likewise.
+	* testsuite/libgomp.fortran/simd-collapse-step-2.f90: New test.
+
 2026-11-29  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR fortran/128791
