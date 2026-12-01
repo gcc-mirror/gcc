@@ -2473,17 +2473,7 @@ update_br_prob_note (basic_block bb)
   if (!JUMP_P (BB_END (bb)) || !BRANCH_EDGE (bb)->probability.initialized_p ())
     {
       if (note)
-	{
-	  rtx *note_link, this_rtx;
-
-	  note_link = &REG_NOTES (BB_END (bb));
-	  for (this_rtx = *note_link; this_rtx; this_rtx = XEXP (this_rtx, 1))
-	    if (this_rtx == note)
-	      {
-		*note_link = XEXP (this_rtx, 1);
-		break;
-	      }
-	}
+	remove_note (BB_END (bb), note);
       return;
     }
   if (!note
