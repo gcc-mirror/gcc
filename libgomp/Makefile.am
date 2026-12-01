@@ -25,6 +25,7 @@ AM_CFLAGS += -Wc++-compat
 # Additional diagnostics that compilation with 'g++' would enable.
 AM_CFLAGS += -Wpointer-arith
 AM_CFLAGS += -Wsign-compare
+AM_CFLAGS += -Wwrite-strings
 
 toolexeclib_LTLIBRARIES = libgomp.la
 nodist_toolexeclib_HEADERS = libgomp.spec
