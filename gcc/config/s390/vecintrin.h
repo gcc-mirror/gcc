@@ -145,8 +145,8 @@ __lcbb(const void *ptr, int bndry)
 			    __VEC_CLASS_FP_QNAN			\
 			    | __VEC_CLASS_FP_QNAN_N			\
 			    | __VEC_CLASS_FP_SNAN			\
-			    | __VEC_CLASS_FP_SNAN_N, &cc);		\
-      cc != 3 ? 1 : 0;						\
+			    | __VEC_CLASS_FP_SNAN_N, &__cc);		\
+      __cc != 3 ? 1 : 0;						\
     })
 
 #define vec_any_numeric(a)					\
@@ -156,8 +156,8 @@ __lcbb(const void *ptr, int bndry)
 			    __VEC_CLASS_FP_NORMAL			\
 			    | __VEC_CLASS_FP_NORMAL_N			\
 			    | __VEC_CLASS_FP_SUBNORMAL			\
-			    | __VEC_CLASS_FP_SUBNORMAL_N, &cc);	\
-      cc != 3 ? 1 : 0;						\
+			    | __VEC_CLASS_FP_SUBNORMAL_N, &__cc);	\
+      __cc != 3 ? 1 : 0;						\
     })
 
 #define vec_extend_to_fp32_hi __builtin_s390_vclfnhs
