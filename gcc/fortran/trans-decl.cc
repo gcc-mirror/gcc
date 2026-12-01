@@ -5193,7 +5193,7 @@ gfc_trans_deferred_vars (gfc_symbol * proc_sym, gfc_wrapped_block * block)
 	    {
 	      tmp = gfc_init_default_pdt (sym, true);
 	      if (!sym->attr.allocatable && tmp == NULL_TREE
-		  && sym->param_list)
+		  && (sym->param_list || sym->ts.u.derived->attr.pdt_comp))
 		{
 		  tmp = gfc_allocate_pdt_comp (sym->ts.u.derived,
 					       sym->backend_decl,
