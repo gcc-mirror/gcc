@@ -11188,6 +11188,7 @@ for_each_template_parm_r (tree *tp, int *walk_subtrees, void *d)
     case PLUS_EXPR:
     case MULT_EXPR:
     case SCOPE_REF:
+    case SPLICE_EXPR:
       /* These are non-deduced contexts.  */
       if (!pfd->include_nondeduced_p)
 	*walk_subtrees = 0;
@@ -27302,6 +27303,13 @@ unify (tree tparms, tree targs, tree parm, tree arg, int strict,
     case DECLTYPE_TYPE:
     case TRAIT_TYPE:
     case PACK_INDEX_TYPE:
+    /* If the SPLICE_SCOPE survived to this point, the splice-specifier is
+       still dependent and we don't know what template it names, so we
+       can't deduce anything.  There is no point in recursing to the
+       SPLICE_EXPR in it.  This differs from for_each_template_parm_r, which
+       must still find T in [: R :]<T> because outer arguments haven't been
+       substituted yet.  */
+    case SPLICE_SCOPE:
       /* These are non-deduced contexts.  */
       return unify_success (explain_p);
 

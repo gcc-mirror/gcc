@@ -14,8 +14,8 @@ template<info R>
 void
 f ()
 {
-  typename [:R:] r{1};  // { dg-message "previous declaration as .\\\[: R :\\\] r." }
-  typename [:R:] r{2};  // { dg-error "conflicting declaration .\\\[: R :\\\] r." }
+  typename [:R:] r{1};  // { dg-message ".\\\[: R :\\\] r. previously declared here" }
+  typename [:R:] r{2};  // { dg-error "redeclaration of .\\\[: R :\\\] r." }
 }
 
 int

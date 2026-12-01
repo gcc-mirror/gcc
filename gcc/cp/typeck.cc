@@ -1674,6 +1674,13 @@ structural_comptypes (tree t1, tree t2, int strict)
 	return false;
       break;
 
+    case SPLICE_SCOPE:
+      if (SPLICE_SCOPE_TYPE_P (t1) != SPLICE_SCOPE_TYPE_P (t2))
+	return false;
+      if (!cp_tree_equal (SPLICE_SCOPE_EXPR (t1), SPLICE_SCOPE_EXPR (t2)))
+	return false;
+      break;
+
     default:
       return false;
     }
