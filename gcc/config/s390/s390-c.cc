@@ -361,7 +361,7 @@ s390_cpu_cpp_builtins_internal (cpp_reader *pfile,
 			   opts, "__VEC__=10305", "__VEC__");
   s390_def_or_undef_macro (pfile, target_flag_set_p (MASK_ZVECTOR), old_opts,
 			   opts, "__vector=__attribute__((vector_size(16)))",
-			   "__vector__");
+			   "__vector");
   s390_def_or_undef_macro (
       pfile, target_flag_set_p (MASK_ZVECTOR), old_opts, opts,
       "__bool=__attribute__((s390_vector_bool)) unsigned", "__bool");
