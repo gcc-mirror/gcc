@@ -2398,6 +2398,123 @@ aarch64_max_noce_ifcvt_seq_cost (edge e)
 	 * aarch64_tune_params.branch_costs->br_mispredict_factor;
 }
 
+/* Return true if SRC mentions any register in REGS.  */
+
+static bool
+aarch64_noce_mentions_any_p (const vec<rtx> &regs, rtx src)
+{
+  for (rtx r : regs)
+    if (reg_mentioned_p (r, src))
+      return true;
+  return false;
+}
+
+/* Return true if REG is one of the registers in REGS.  */
+
+static bool
+aarch64_noce_reg_in_p (const vec<rtx> &regs, rtx reg)
+{
+  for (rtx r : regs)
+    if (rtx_equal_p (r, reg))
+      return true;
+  return false;
+}
+
+/* Remove REG from REGS if it is there.  */
+
+static void
+aarch64_noce_forget_reg (vec<rtx> &regs, rtx reg)
+{
+  for (unsigned i = 0; i < regs.length (); i++)
+    if (rtx_equal_p (regs[i], reg))
+      {
+	regs.unordered_remove (i);
+	return;
+      }
+}
+
+/* Return true if SEQ contains a conditional select that updates a register
+   X from a value computed from X, as in
+
+     (set (reg A) (plus (reg X) (reg Y)))
+     (set (reg X) (if_then_else (cond) (reg A) (reg X)))
+
+   where the unmodified value of X may reach the select through a copy, and
+   X is live into LOOP_HEADER, so that its value is carried around the loop
+   containing SEQ.  Executing such a sequence unconditionally puts the
+   update and the select on the carried dependence on every iteration,
+   whereas a branch only pays for them on the iterations that take it.
+
+   The registers computed from X are found conservatively, from the
+   registers mentioned by the source of each earlier set in SEQ.  A set
+   that overwrites a register with a value independent of X removes it.  Only
+   selects that write X, directly or through a temporary that a later move
+   copies into X, and only single-register REG destinations are
+   considered.  For anything else return false, so that the caller
+   converts as it would without this check.  */
+
+static bool
+aarch64_noce_recurrence_p (rtx_insn *seq, basic_block loop_header)
+{
+  for (rtx_insn *insn = seq; insn; insn = next_nondebug_insn (insn))
+    {
+      rtx set = single_set (insn);
+      if (!set || GET_CODE (SET_SRC (set)) != IF_THEN_ELSE)
+	continue;
+
+      /* The select can write a temporary that a later move copies into the
+	 register that the loop carries.  */
+      rtx x = SET_DEST (set);
+      for (rtx_insn *move = next_nondebug_insn (insn); move;
+	   move = next_nondebug_insn (move))
+	{
+	  rtx mset = single_set (move);
+	  if (mset && rtx_equal_p (SET_SRC (mset), x))
+	    {
+	      x = SET_DEST (mset);
+	      break;
+	    }
+	}
+      if (!REG_P (x) || REG_NREGS (x) != 1
+	  || !REGNO_REG_SET_P (df_get_live_in (loop_header), REGNO (x)))
+	continue;
+
+      /* Collect the registers holding the original value of X, and the
+	 registers computed from it, in the sets that precede the select.  */
+      auto_vec<rtx> copies;
+      auto_vec<rtx> derived;
+      copies.safe_push (x);
+      for (rtx_insn *def = seq; def != insn; def = next_nondebug_insn (def))
+	{
+	  rtx dset = single_set (def);
+	  if (!dset)
+	    continue;
+	  rtx src = SET_SRC (dset);
+	  bool copy_p = REG_P (src) && aarch64_noce_reg_in_p (copies, src);
+	  bool derived_p = (!copy_p
+			    && (aarch64_noce_mentions_any_p (copies, src)
+				|| aarch64_noce_mentions_any_p (derived, src)));
+	  /* The set overwrites its destination, which then holds a value
+	     that depends on X only if SRC does.  */
+	  aarch64_noce_forget_reg (copies, SET_DEST (dset));
+	  aarch64_noce_forget_reg (derived, SET_DEST (dset));
+	  if (copy_p)
+	    copies.safe_push (SET_DEST (dset));
+	  else if (derived_p)
+	    derived.safe_push (SET_DEST (dset));
+	}
+
+      rtx a = XEXP (SET_SRC (set), 1);
+      rtx b = XEXP (SET_SRC (set), 2);
+      if ((aarch64_noce_reg_in_p (copies, a)
+	   && aarch64_noce_reg_in_p (derived, b))
+	  || (aarch64_noce_reg_in_p (copies, b)
+	      && aarch64_noce_reg_in_p (derived, a)))
+	return true;
+    }
+  return false;
+}
+
 /* Return true if SEQ is a good candidate as a replacement for the
    if-convertible sequence described in IF_INFO.  AArch64 has a range of
    branchless statements and not all of them are potentially problematic.  For
@@ -2494,6 +2611,16 @@ aarch64_noce_conversion_profitable_p (rtx_insn *seq,
 	   most cases.  */
   if (if_info->speed_p)
     {
+      /* A branch probability that is only an estimate says nothing about how
+	 well the branch predicts, so do not trade a branch for latency on a
+	 loop-carried dependence.  With a reliable probability the limit
+	 below already distinguishes predictable from unpredictable
+	 branches.  An explicitly set cost limit always applies.  */
+      if (!OPTION_SET_P (param_max_rtl_if_conversion_unpredictable_cost)
+	  && !BRANCH_EDGE (if_info->test_bb)->probability.reliable_p ()
+	  && aarch64_noce_recurrence_p (seq, if_info->loop_header))
+	return false;
+
       unsigned cost = noce_parallel_seq_cost (seq, true);
       return cost <= if_info->max_seq_cost;
     }
