@@ -3649,7 +3649,6 @@ exploded_graph::process_node (exploded_node *node)
 		 final enode in the function.  */
 	      if (logger)
 		{
-		  pretty_printer *pp = logger->get_printer ();
 		  logger->log
 		    ("would create function summary for %qE; state: ",
 		     point.get_fndecl ());
@@ -4429,9 +4428,8 @@ private:
 class enode_label : public range_label
 {
  public:
-  enode_label (const extrinsic_state &ext_state,
-	       exploded_node *enode)
-  : m_ext_state (ext_state), m_enode (enode) {}
+  enode_label (exploded_node *enode)
+  : m_enode (enode) {}
 
   label_text get_text (unsigned) const final override
   {
@@ -4439,7 +4437,6 @@ class enode_label : public range_label
   }
 
 private:
-  const extrinsic_state &m_ext_state;
   exploded_node *m_enode;
 };
 
@@ -4480,7 +4477,7 @@ exploded_graph::dump_exploded_nodes () const
 	  else
 	    richloc.add_range (loc,
 			       SHOW_RANGE_WITHOUT_CARET,
-			       new enode_label (m_ext_state, enode));
+			       new enode_label (enode));
 	}
       warning_at (&richloc, 0, "%i exploded nodes", m_nodes.length ());
 

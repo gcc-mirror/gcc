@@ -1093,7 +1093,7 @@ frame_region::get_region_for_local (region_model_manager *mgr,
 /* Implementation of region::dump_to_pp vfunc for memory_space_region.  */
 
 void
-memory_space_region::dump_to_pp (pretty_printer *pp, bool simple) const
+memory_space_region::dump_to_pp (pretty_printer *pp, bool) const
 {
   pp_string (pp, get_dump_name (get_memory_space ()));
 }
@@ -2330,7 +2330,10 @@ const symbolic_byte_size *
 bit_range_region::
 maybe_get_byte_size (symbolic::scalar_manager<concrete_byte_size> &byte_mgr) const
 {
-  gcc_unreachable ();
+  concrete_byte_size conc_byte_size;
+  if (!maybe_bytes_from_bits (m_bits.get_size (), &conc_byte_size))
+    return nullptr;
+  return &byte_mgr.get_concrete (conc_byte_size);
 }
 
 /* Implementation of region::get_bit_size vfunc for bit_range_region.  */
@@ -2355,7 +2358,11 @@ const region::symbolic_byte_count *
 bit_range_region::
 maybe_get_byte_offset_relative_to_parent (region_model_manager &mgr) const
 {
-  gcc_unreachable ();
+  concrete_byte_offset conc_byte_offset;
+  if (!maybe_bytes_from_bits (m_bits.get_start_offset (), &conc_byte_offset))
+    return nullptr;
+  auto &byte_mgr = mgr.get_node_manager ().get_scalars ().get_bytes ();
+  return &byte_mgr.get_concrete (conc_byte_offset);
 }
 
 /* class var_arg_region : public cluster_region.  */

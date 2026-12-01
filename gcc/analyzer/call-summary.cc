@@ -889,7 +889,7 @@ convert_bit_vector_from_summary (const symbolic::bit_vector &summary_bv)
 
 template <typename ConcreteValueType>
 const symbolic::scalar<ConcreteValueType> *
-call_summary_replay::impl_bits_from_bytes (const symbolic::scalar<ConcreteValueType> &summary_scalar)
+call_summary_replay::impl_bits_from_bytes (const symbolic::scalar<ConcreteValueType> &)
 {
   gcc_unreachable ();
 }

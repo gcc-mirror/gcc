@@ -1154,22 +1154,6 @@ store::to_json () const
   return store_obj;
 }
 
-static const char *
-get_string_for_baseline_state (baseline_state bs)
-{
-  switch (bs)
-    {
-    default:
-      gcc_unreachable ();
-
-    case baseline_state::main:
-      return "main";
-
-    case baseline_state::after_main:
-      return "after_main";
-    }
-}
-
 std::unique_ptr<text_art::tree_widget>
 store::make_dump_widget (symbolic::node_dump_state &nds) const
 {
@@ -1739,7 +1723,6 @@ store::bits_live_p (const symbolic::bit_vector_from_ubc &bv_from_ubc,
 
   for (auto iter : m_cluster_map)
     {
-      const region *base_reg = iter.first;
       binding_cluster *cluster = iter.second;
       if (cluster->bits_live_p (bv_from_ubc))
 	return true;
@@ -1801,7 +1784,6 @@ store::purge_region (const region *reg)
 
 void
 store::mark_region_as_unknown (const region *reg,
-			       baseline_state bs,
 			       uncertainty_t *uncertainty,
 			       const region_model &model)
 {

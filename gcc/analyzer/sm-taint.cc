@@ -1615,7 +1615,6 @@ index_can_be_out_of_bounds_p (const element_region *element_reg)
 
 void
 region_model::check_memory_range_for_taint (const symbolic::memory_range &mem_range,
-					    enum access_direction dir,
 					    region_model_context *ctxt) const
 {
   gcc_assert (ctxt);
@@ -1623,7 +1622,7 @@ region_model::check_memory_range_for_taint (const symbolic::memory_range &mem_ra
   LOG_SCOPE (ctxt->get_logger ());
 
   if (auto *reg = maybe_get_region_for_mem_range (mem_range, NULL_TREE))
-    check_region_for_taint (reg, dir, ctxt);
+    check_region_for_taint (reg, ctxt);
   else
     {
       /* If we can't get a region for mem_range, fallback to analyzing
@@ -1697,7 +1696,6 @@ region_model::check_memory_range_for_taint (const symbolic::memory_range &mem_ra
 
 void
 region_model::check_region_for_taint (const region *reg,
-				      enum access_direction dir,
 				      region_model_context *ctxt) const
 {
   gcc_assert (reg);

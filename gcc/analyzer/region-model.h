@@ -737,10 +737,8 @@ private:
 				      region_model_context *ctxt) const;
 
   void check_memory_range_for_taint (const symbolic::memory_range &mem_range,
-				     enum access_direction dir,
 				     region_model_context *ctxt) const;
   void check_region_for_taint (const region *reg,
-			       enum access_direction,
 			       region_model_context *ctxt) const;
 
   void check_for_writable_region (const region* dest_reg,

@@ -3394,7 +3394,7 @@ check_memory_range_access (const symbolic::memory_range &mem_range,
     return false;
 
   bool oob_access_detected = false;
-  check_memory_range_for_taint (mem_range, dir, ctxt);
+  check_memory_range_for_taint (mem_range, ctxt);
   if (!check_memory_range_bounds (mem_range, dir, sval_hint, ctxt))
     oob_access_detected = true;
 
@@ -4396,8 +4396,7 @@ void
 region_model::mark_region_as_unknown (const region *reg,
 				      uncertainty_t *uncertainty)
 {
-  m_store.mark_region_as_unknown (reg, get_baseline_state (),
-				  uncertainty, *this);
+  m_store.mark_region_as_unknown (reg, uncertainty, *this);
 }
 
 /* Conjure a new new bit_contents for the effect of STMT on BASE_REG

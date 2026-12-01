@@ -421,7 +421,7 @@ untracked_bit_contents::purge_state_involving (const symbolic::node &n) const
 }
 
 bool
-untracked_bit_contents::bits_live_p (const bit_vector_from_ubc &bv) const
+untracked_bit_contents::bits_live_p (const bit_vector_from_ubc &) const
 {
   return false;
 }
@@ -743,7 +743,7 @@ baseline_bit_contents::make_markup_node (markup_context &) const
 const bit_contents &
 baseline_bit_contents::
 poison_any_pointers_to_descendents (const region *reg,
-				    enum poison_kind pkind) const
+				    enum poison_kind) const
 {
   if (reg == m_baseline_key.m_base_reg)
     {
@@ -762,11 +762,12 @@ iter_result
 baseline_bit_contents::
 for_each_value (iter_result (*) (const symbolic::value_node &val,
 				 void *user_data),
-		void *user_data) const
+		void *) const
 {
   // No-op
   return iter_result::keep_going;
 }
+
 // class conjured_bit_contents : public unfoldable_bit_contents
 
 bool
@@ -844,7 +845,7 @@ conjured_bit_contents::make_markup_node (markup_context &) const
 const bit_contents &
 conjured_bit_contents::
 poison_any_pointers_to_descendents (const region *reg,
-				    enum poison_kind pkind) const
+				    enum poison_kind) const
 {
   if (reg == m_id_reg)
     {
@@ -1101,9 +1102,7 @@ concrete_bit_overlay::accept_node_visitor (node_visitor &v) const
       get_baseline ().accept_node_visitor (v);
       for (auto iter : m_concrete_range_map)
 	{
-	  auto &bit_range = iter.first;
 	  auto &bv = iter.second;
-	  // FIXME: bit_range.accept_node_visitor (v);
 	  bv.accept_node_visitor (v);
 	}
     }

@@ -766,7 +766,6 @@ public:
 		       region_model_manager &rmm);
   void purge_region (const region *reg);
   void mark_region_as_unknown (const region *reg,
-			       baseline_state bs,
 			       uncertainty_t *uncertainty,
 			       const region_model &model);
   void purge_state_involving (const symbolic::node &node);

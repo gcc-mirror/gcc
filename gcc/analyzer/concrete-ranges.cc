@@ -760,6 +760,10 @@ analyzer_concrete_ranges_cc_tests ()
 
 template
 void
+ana::concrete::range<ana::integer>::dump_to_pp (pretty_printer *pp) const;
+
+template
+void
 ana::concrete_bit_range::dump_to_pp (pretty_printer *pp) const;
 
 template

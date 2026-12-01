@@ -689,10 +689,8 @@ public:
   enum class kind { HARD, SOFT};
 
   boundaries (symbolic::node_manager &node_mgr,
-	      const region &base_reg,
 	      logger *logger)
-   : m_base_reg (base_reg),
-     m_node_mgr (node_mgr),
+   : m_node_mgr (node_mgr),
      m_logger (logger)
   {
   }
@@ -813,7 +811,6 @@ public:
   }
 
 private:
-  const region &m_base_reg;
   symbolic::node_manager &m_node_mgr;
   logger *m_logger;
   offset_set m_all_offsets;
@@ -2329,7 +2326,6 @@ private:
   {
     auto result
       = std::make_unique<boundaries> (m_op.get_manager ()->get_node_manager (),
-				      m_op.m_attempted_range.get_base_region (),
 				      m_logger);
     m_valid_region_spatial_item.add_boundaries (*result, m_logger);
     m_accessed_region_spatial_item.add_boundaries (*result, m_logger);

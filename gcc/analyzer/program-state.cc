@@ -1027,7 +1027,6 @@ sm_state_map::validate (const extrinsic_state &ext_state) const
   for (auto iter : m_map)
     {
       const svalue *key = iter.first;
-      state_machine::state_t state = iter.second.m_state;
       const svalue *origin = iter.second.m_origin;
 
       gcc_assert (canonicalize_svalue (key, ext_state) == key);
