@@ -9066,6 +9066,12 @@ resolve_locality_spec (gfc_code *code, gfc_namespace *ns)
 		gfc_error ("Type with ultimate allocatable component not "
 			   "permitted for %qs in %s locality-spec at %L",
 			   sym->name, name, &expr->where);
+
+	      /* The copy would have no storage of its own.  */
+	      else if (sym->attr.cray_pointee)
+		gfc_error ("Cray pointee not permitted for %qs in %s "
+			   "locality-spec at %L",
+			   sym->name, name, &expr->where);
 	    }
 
 	  else if (locality == LOCALITY_REDUCE)
