@@ -2264,6 +2264,18 @@ duplicate_decls (tree newdecl, tree olddecl, bool hiding, bool was_hidden)
 		return error_mark_node;
 	      return NULL_TREE;
 	    }
+	  else if (mod_redefinable
+		   && TREE_CODE (oldres) == VAR_DECL
+		   && TREE_CODE (newres) == VAR_DECL
+		   && !DECL_TEMPLATE_SPECIALIZATION (newdecl)
+		   && template_heads_equivalent_p (newdecl, olddecl)
+		   && undeduced_auto_decl (newdecl)
+		   && !undeduced_auto_decl (olddecl))
+	    /* A variable template imported with a deduced type is being
+	       redeclared with an as-yet undeduced placeholder type.  Keep
+	       the imported declaration, as we do for non-template
+	       variables below.  */
+	    goto return_old;
 	  return NULL_TREE;
 	}
       if (TREE_CODE (newdecl) == FUNCTION_DECL)
