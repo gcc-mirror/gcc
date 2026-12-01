@@ -2220,7 +2220,9 @@ stack_protect_classify_type (tree type)
     {
     case ARRAY_TYPE:
       t = strip_array_types (type);
-      if (INTEGRAL_TYPE_P (t)
+      /* Test INTEGER_TYPE, not INTEGRAL_TYPE_P: arrays of enums (such as
+	 std::byte), booleans and _BitInt types are not character arrays.  */
+      if (TREE_CODE (t) == INTEGER_TYPE
 	  && TYPE_PRECISION (t) == TYPE_PRECISION (char_type_node))
 	{
 	  unsigned HOST_WIDE_INT max = param_ssp_buffer_size;

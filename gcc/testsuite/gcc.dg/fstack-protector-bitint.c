@@ -10,4 +10,6 @@ void f2 (void) { unsigned _BitInt(8) b[64]; use (b); }
 void f3 (void) { _BitInt(7) b[64]; use (b); }
 void f4 (void) { _Bool b[64]; use (b); }
 
-/* { dg-final { scan-assembler-times "stack_chk_fail" 2 } } */
+/* _BitInt and _Bool are not INTEGER_TYPEs, so none of these is a character
+   array.  */
+/* { dg-final { scan-assembler-not "stack_chk_fail" } } */

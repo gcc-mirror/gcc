@@ -13,4 +13,5 @@ void f4 () { char b[4][16]; use (b); }
 void f5 () { S s[2]; use (s); }
 void f6 () { short b[64]; use (b); }
 
-/* { dg-final { scan-assembler-times "stack_chk_fail" 4 } } */
+/* Only f1 and f4 have arrays of an INTEGER_TYPE of char precision.  */
+/* { dg-final { scan-assembler-times "stack_chk_fail" 2 } } */
