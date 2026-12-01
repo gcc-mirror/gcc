@@ -13293,14 +13293,14 @@ count_rtxs (rtx x)
 	   || GET_RTX_CLASS (GET_CODE (x1)) == RTX_COMM_ARITH)
 	  && (x0 == XEXP (x1, 0) || x0 == XEXP (x1, 1)))
 	return 2 + 2 * count_rtxs (x0)
-	       + count_rtxs (x == XEXP (x1, 0)
+	       + count_rtxs (x0 == XEXP (x1, 0)
 			     ? XEXP (x1, 1) : XEXP (x1, 0));
 
       if ((GET_RTX_CLASS (GET_CODE (x0)) == RTX_BIN_ARITH
 	   || GET_RTX_CLASS (GET_CODE (x0)) == RTX_COMM_ARITH)
 	  && (x1 == XEXP (x0, 0) || x1 == XEXP (x0, 1)))
 	return 2 + 2 * count_rtxs (x1)
-	       + count_rtxs (x == XEXP (x0, 0)
+	       + count_rtxs (x1 == XEXP (x0, 0)
 			     ? XEXP (x0, 1) : XEXP (x0, 0));
     }
 
