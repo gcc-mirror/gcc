@@ -538,9 +538,14 @@ s390_expand_overloaded_builtin (location_t loc,
 		       (*arglist)[0]);
       }
     case S390_OVERLOADED_BUILTIN_s390_vec_load_pair:
-      return build_constructor_va (return_type, 2,
-				   NULL_TREE, (*arglist)[0],
-				   NULL_TREE, (*arglist)[1]);
+      {
+	tree elt_type = TREE_TYPE (return_type);
+	tree arg0 = fully_fold_convert (elt_type, (*arglist)[0]);
+	tree arg1 = fully_fold_convert (elt_type, (*arglist)[1]);
+	return build_constructor_va (return_type, 2,
+				     NULL_TREE, arg0,
+				     NULL_TREE, arg1);
+      }
     default:
       gcc_unreachable ();
     }
