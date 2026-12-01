@@ -22067,7 +22067,7 @@ else
   lt_dlunknown=0; lt_dlno_uscore=1; lt_dlneed_uscore=2
   lt_status=$lt_dlunknown
   cat > conftest.$ac_ext <<_LT_EOF
-#line 22068 "configure"
+#line 22070 "configure"
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H
@@ -22173,7 +22173,7 @@ else
   lt_dlunknown=0; lt_dlno_uscore=1; lt_dlneed_uscore=2
   lt_status=$lt_dlunknown
   cat > conftest.$ac_ext <<_LT_EOF
-#line 22174 "configure"
+#line 22176 "configure"
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H

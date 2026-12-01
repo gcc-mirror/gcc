@@ -415,16 +415,16 @@
 #endif
 
 
-/* Define if your bpf assembler supports the addr_space_cast instruction, which
-   the arena address space needs. */
-#ifndef USED_FOR_TARGET
-#undef HAVE_AS_BPF_ADDR_SPACE_CAST
-#endif
-
-
 /* Define if your avr assembler supports -mrmw option. */
 #ifndef USED_FOR_TARGET
 #undef HAVE_AS_AVR_MRMW_OPTION
+#endif
+
+
+/* Define if your bpf assembler supports the addr_space_cast instruction,
+   which the arena address space needs. */
+#ifndef USED_FOR_TARGET
+#undef HAVE_AS_BPF_ADDR_SPACE_CAST
 #endif
 
 
