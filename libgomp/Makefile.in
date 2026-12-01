@@ -521,7 +521,8 @@ libsubincludedir = $(libdir)/gcc/$(target_alias)/$(gcc_version)/include
 AM_CPPFLAGS = $(addprefix -I, $(search_path))
 
 # Towards C++.
-AM_CFLAGS = $(XCFLAGS) -Wc++-compat
+# Additional diagnostics that compilation with 'g++' would enable.
+AM_CFLAGS = $(XCFLAGS) -Wc++-compat -Wpointer-arith
 AM_LDFLAGS = $(XLDFLAGS) $(SECTION_LDFLAGS) $(OPT_LDFLAGS)
 toolexeclib_LTLIBRARIES = libgomp.la $(am__append_1) $(am__append_2)
 nodist_toolexeclib_HEADERS = libgomp.spec

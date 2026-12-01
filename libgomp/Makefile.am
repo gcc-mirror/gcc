@@ -22,6 +22,8 @@ AM_LDFLAGS = $(XLDFLAGS) $(SECTION_LDFLAGS) $(OPT_LDFLAGS)
 
 # Towards C++.
 AM_CFLAGS += -Wc++-compat
+# Additional diagnostics that compilation with 'g++' would enable.
+AM_CFLAGS += -Wpointer-arith
 
 toolexeclib_LTLIBRARIES = libgomp.la
 nodist_toolexeclib_HEADERS = libgomp.spec
