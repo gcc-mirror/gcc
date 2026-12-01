@@ -22501,7 +22501,7 @@ add_abstract_origin_attribute (dw_die_ref die, tree origin, tree instance)
       /* Like above, if we already created a concrete instance DIE
 	 do not use that for the abstract origin but the early DIE
 	 if present.  */
-      if (in_lto_p
+      if ((in_lto_p || TREE_CODE (origin) == BLOCK)
 	  && (a = get_AT (origin_die, DW_AT_abstract_origin)))
 	origin_die = AT_ref (a);
       add_AT_die_ref (die, DW_AT_abstract_origin, origin_die);
@@ -25591,6 +25591,8 @@ gen_lexical_block_die (tree stmt, dw_die_ref context_die)
       if (origin != NULL_TREE && (origin != stmt || old_die))
 	add_abstract_origin_attribute (stmt_die, origin, stmt);
 
+      if (old_die)
+	equate_block_to_die (stmt, stmt_die);
       old_die = NULL;
     }
 
