@@ -4076,7 +4076,7 @@ s390_rtx_costs (rtx x, machine_mode mode, int outer_code,
 	  {
 	  case SUBREG:
 	    if (!REG_P (SUBREG_REG (dst)))
-	      *total += rtx_cost (SUBREG_REG (src), VOIDmode, SET, 0, speed);
+	      *total += rtx_cost (SUBREG_REG (dst), VOIDmode, SET, 0, speed);
 	    /* fallthrough */
 	  case REG:
 	    /* If this is a VR -> VR copy, count the number of
