@@ -4487,8 +4487,10 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
 	    }
 	  instance->attr.extension = c2->ts.u.derived->attr.extension + 1;
 
-	  /* Add the parent initializer.  */
-	  if (!IS_PDT (c2) && !c2->ts.u.derived->attr.alloc_comp)
+	  /* Add the parent initializer, unless the parent's storage
+	     depends on LEN parameters and is set up at run time.  */
+	  if ((!IS_PDT (c2) || !gfc_pdt_len_component (c2->ts.u.derived))
+	      && !c2->ts.u.derived->attr.alloc_comp)
 	    c2->initializer = gfc_generate_initializer (&c2->ts, false);
 	  continue;
 	}
