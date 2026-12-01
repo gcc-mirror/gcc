@@ -2581,6 +2581,28 @@ build_struct (const char *name, gfc_charlen *cl, gfc_expr **init,
 	}
     }
 
+  /* Likewise a nonpointer, nonallocatable PDT component, so that it gets
+     the default initializer of the instance rather than the template.  */
+  if (c->ts.type == BT_DERIVED
+      && !(gfc_current_block ()->attr.pdt_template
+	   || gfc_current_block ()->attr.pdt_type)
+      && c->ts.u.derived->attr.pdt_template
+      && !c->attr.pointer && !c->attr.allocatable)
+    {
+      gfc_symbol *pdt_template = c->ts.u.derived;
+      gfc_actual_arglist *spec_list;
+      if (gfc_get_pdt_instance (decl_type_param_list, &c->ts.u.derived,
+				&spec_list) != MATCH_YES)
+	return false;
+      c->param_list = gfc_copy_actual_arglist (spec_list);
+      if (c->initializer && c->initializer->expr_type == EXPR_STRUCTURE
+	  && c->initializer->ts.u.derived == pdt_template)
+	{
+	  gfc_free_expr (c->initializer);
+	  c->initializer = gfc_default_initializer (&c->ts);
+	}
+    }
+
   /* Check array components.  */
   if (!c->attr.dimension)
     goto scalar;
