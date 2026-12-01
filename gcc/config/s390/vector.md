@@ -437,7 +437,8 @@
    sth\t%1,%0
    sthy\t%1,%0
    sthrl\t%1,%0"
-  [(set_attr "op_type"      "VRR,VRS,VRS,VRX,VRX,VRI,VRI,VRI,VRI,VRI,RR,SIL,SIL,RI,RI,RX,RXY,RIL,RX,RXY,RIL")])
+  [(set_attr "op_type"      "VRR,VRS,VRS,VRX,VRX,VRI,VRI,VRI,VRI,VRI,RR,SIL,SIL,RI,RI,RX,RXY,RIL,RX,RXY,RIL")
+   (set_attr "relative_long" "*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,yes,*,*,yes")])
 
 (define_insn "mov<mode>"
   [(set (match_operand:V_32 0 "nonimmediate_operand" "=f,f,f,R,T,v,v,d,v,R,  f,  v,  v,  v,  v,  v,  Q,  Q,  d,  d,d,d,d,d,R,T,b")
@@ -472,7 +473,9 @@
    sty\t%1,%0
    strl\t%1,%0"
   [(set_attr "op_type" "RR,RXE,RXY,RX,RXY,VRR,VRS,VRS,VRX,VRX,RRE,VRI,VRI,VRI,VRI,VRI,SIL,SIL,RI,RI,
-                        RIL,RR,RX,RXY,RX,RXY,RIL")])
+                        RIL,RR,RX,RXY,RX,RXY,RIL")
+   (set_attr "relative_long" "*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,
+                              yes,*,*,*,*,*,yes")])
 
 (define_insn "mov<mode>"
   [(set (match_operand:V_64 0 "nonimmediate_operand"
@@ -509,7 +512,9 @@
    stg\t%1,%0
    stgrl\t%1,%0"
   [(set_attr "op_type" "RR,RX,RXY,RX,RXY,VRR,VRS,VRS,VRX,VRX,RRE,VRI,VRI,VRI,VRI,VRI,
-                        SIL,SIL,RI,RI,RRE,RRE,RIL,RRE,RXY,RXY,RIL")])
+                        SIL,SIL,RI,RI,RRE,RRE,RIL,RRE,RXY,RXY,RIL")
+   (set_attr "relative_long" "*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,*,
+                              *,*,yes,*,*,*,yes")])
 
 
 ; vec_load_lanes?
