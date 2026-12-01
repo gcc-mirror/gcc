@@ -6234,7 +6234,7 @@ s390_expand_movmem (rtx dst, rtx src, rtx len, rtx min_len_rtx, rtx max_len_rtx)
 				    NULL_RTX, 1, OPTAB_DIRECT);
 
       rtx_code_label *right_to_left_label = gen_label_rtx ();
-      emit_cmp_and_jump_insns (src_addr, dst_addr, LT, NULL_RTX, GET_MODE (len),
+      emit_cmp_and_jump_insns (src_addr, dst_addr, LT, NULL_RTX, Pmode,
 			       1, right_to_left_label);
 
       // MVC
