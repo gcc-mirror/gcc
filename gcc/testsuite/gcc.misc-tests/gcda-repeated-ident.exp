@@ -1,0 +1,91 @@
+# Copyright (C) 2026 Free Software Foundation, Inc.
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with GCC; see the file COPYING3.  If not see
+# <http://www.gnu.org/licenses/>.
+
+# A gcda file with two FUNCTION records of the same ident whose ARCS
+# counter records differ in length must be rejected as corrupted
+# rather than overflowing the counter array of the first record.
+
+load_lib gcc-defs.exp
+
+if { [is_remote host] } {
+    return
+}
+
+if { ![gcc_parallel_test_run_p gcda-repeated-ident] } {
+    return
+}
+gcc_parallel_test_enable 0
+
+global GCC_UNDER_TEST
+if { ![info exists GCC_UNDER_TEST] } {
+    set GCC_UNDER_TEST [find_gcc]
+}
+
+set testname "gcda-repeated-ident"
+set work_dir [pwd]
+set src [file join $work_dir "gcda-repeated-ident.c"]
+set obj [file join $work_dir "gcda-repeated-ident.o"]
+set gcno [file join $work_dir "gcda-repeated-ident.gcno"]
+set gcda [file join $work_dir "gcda-repeated-ident.gcda"]
+
+set f [open $src w]
+puts $f "int f (int x) { return x + 1; }"
+close $f
+
+# Take the byte order and GCOV_VERSION from a notes file of the
+# compiler under test.
+set status [remote_exec host "$GCC_UNDER_TEST -ftest-coverage -c $src -o $obj"]
+if { [lindex $status 0] != 0 || ![file exists $gcno] } {
+    unresolved "$testname: cannot create notes file"
+    verbose -log "compiler output: [lindex $status 1]"
+} else {
+    set f [open $gcno r]
+    fconfigure $f -translation binary
+    set hdr [read $f 8]
+    close $f
+    if { [string range $hdr 0 3] == "oncg" } {
+	set fmt i
+	set magic "adcg"
+    } else {
+	set fmt I
+	set magic "gcda"
+    }
+    set data "$magic[string range $hdr 4 7][binary format ${fmt}2 {0 0}]"
+    foreach n { 1 1000 } {
+	# FUNCTION ident 1, then an ARCS record of N counters.
+	append data [binary format ${fmt}5 [list 0x01000000 12 1 0 0]]
+	append data [binary format ${fmt}2 [list 0x01a10000 [expr {$n * 8}]]]
+	append data [binary format ${fmt}[expr {$n * 2}] \
+			 [lrepeat [expr {$n * 2}] 7]]
+    }
+    append data [binary format $fmt 0]
+    set f [open $gcda w]
+    fconfigure $f -translation binary
+    puts -nonewline $f $data
+    close $f
+
+    set status [remote_exec host "$GCC_UNDER_TEST -fprofile-use -c $src -o $obj"]
+    set out [lindex $status 1]
+    if { [regexp {profile data for function 1 is corrupted} $out] } {
+	pass "$testname"
+    } else {
+	fail "$testname"
+	verbose -log "compiler output: $out"
+    }
+}
+
+file delete -force $obj $gcno $gcda $src
+
+gcc_parallel_test_enable 1

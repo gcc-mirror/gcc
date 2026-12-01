@@ -274,6 +274,15 @@ read_counts_file (void)
 	      counts_hash = NULL;
 	      break;
 	    }
+	  else if (entry->n_counts != n_counts)
+	    {
+	      error ("profile data for function %u is corrupted", fn_ident);
+	      error ("number of counters is %u instead of %u",
+		     entry->n_counts, n_counts);
+	      delete counts_hash;
+	      counts_hash = NULL;
+	      break;
+	    }
 	  if (read_length > 0)
 	    for (ix = 0; ix != n_counts; ix++)
 	      entry->counts[ix] = gcov_read_counter ();
