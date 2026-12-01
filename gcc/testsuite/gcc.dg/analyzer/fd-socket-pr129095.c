@@ -1,6 +1,8 @@
 /* Test for precision of wording on a buggy test for 'bind' failing.
    Adapted from https://raw.githubusercontent.com/CASTLE-Benchmark/CASTLE-Benchmark/refs/heads/main/datasets/CASTLE-C250/CASTLE-617-7.c which is MIT-licensed.  */
 
+/* { dg-require-effective-target sockets } */
+
 #include <string.h>
 #include <sys/types.h>
 #include <sys/stat.h>
