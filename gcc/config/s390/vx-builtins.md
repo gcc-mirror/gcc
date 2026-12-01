@@ -2198,7 +2198,7 @@
 		       (parallel [(const_int 0) (const_int 1) (const_int 2) (const_int 3)]))
 		      (match_operand:QI    2 "const_mask_operand" "C")]
 		     UNSPEC_NNPA_VCLFNHS_V8HI))]
-  "TARGET_NNPA"
+  "TARGET_NNPA && TARGET_VX"
   "vclfnh\t%v0,%v1,2,%2"
   [(set_attr "op_type" "VRR")])
 
@@ -2209,7 +2209,7 @@
 		       (parallel [(const_int 4) (const_int 5) (const_int 6) (const_int 7)]))
 		      (match_operand:QI    2 "const_mask_operand"  "C")]
 		     UNSPEC_NNPA_VCLFNLS_V8HI))]
-  "TARGET_NNPA"
+  "TARGET_NNPA && TARGET_VX"
   "vclfnl\t%v0,%v1,2,%2"
   [(set_attr "op_type" "VRR")])
 
@@ -2219,7 +2219,7 @@
 		      (match_operand:V4SF 2 "register_operand"    "v")
 		      (match_operand:QI   3 "const_mask_operand"  "C")]
 		     UNSPEC_NNPA_VCRNFS_V8HI))]
-  "TARGET_NNPA"
+  "TARGET_NNPA && TARGET_VX"
   "vcrnf\t%v0,%v1,%v2,%3,2"
   [(set_attr "op_type" "VRR")])
 
@@ -2228,7 +2228,7 @@
 	(unspec:V8HI [(match_operand:V8HI 1 "register_operand"    "v")
 		      (match_operand:QI   2 "const_mask_operand"  "C")]
 		     UNSPEC_NNPA_VCFN_V8HI))]
-  "TARGET_NNPA"
+  "TARGET_NNPA && TARGET_VX"
   "vcfn\t%v0,%v1,1,%2"
   [(set_attr "op_type" "VRR")])
 
@@ -2237,7 +2237,7 @@
 	(unspec:V8HI [(match_operand:V8HI 1 "register_operand"    "v")
 		      (match_operand:QI   2 "const_mask_operand"  "C")]
 		     UNSPEC_NNPA_VCNF_V8HI))]
-  "TARGET_NNPA"
+  "TARGET_NNPA && TARGET_VX"
   "vcnf\t%v0,%v1,%2,1"
   [(set_attr "op_type" "VRR")])
 

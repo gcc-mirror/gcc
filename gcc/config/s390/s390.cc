@@ -876,7 +876,7 @@ s390_gimple_fold_builtin (gimple_stmt_iterator *gsi)
 static rtx
 s390_expand_builtin (tree exp, rtx target, rtx subtarget ATTRIBUTE_UNUSED,
 		     machine_mode mode ATTRIBUTE_UNUSED,
-		     int ignore ATTRIBUTE_UNUSED)
+		     int ignore)
 {
 #define MAX_ARGS 6
 
@@ -908,31 +908,38 @@ s390_expand_builtin (tree exp, rtx target, rtx subtarget ATTRIBUTE_UNUSED,
 	{
 	  error ("builtin %qF is not supported without %<-mhtm%> "
 		 "(default with %<-march=zEC12%> and higher)", fndecl);
-	  return const0_rtx;
+	  return expand_call (exp, target, ignore);
 	}
       if (((bflags & B_VX) || (bflags & B_VXE)) && !TARGET_VX)
 	{
 	  error ("builtin %qF requires %<-mvx%> "
 		 "(default with %<-march=z13%> and higher)", fndecl);
-	  return const0_rtx;
+	  return expand_call (exp, target, ignore);
 	}
 
       if ((bflags & B_VXE) && !TARGET_VXE)
 	{
-	  error ("Builtin %qF requires z14 or higher", fndecl);
-	  return const0_rtx;
+	  error ("builtin %qF requires z14 or higher", fndecl);
+	  return expand_call (exp, target, ignore);
 	}
 
       if ((bflags & B_VXE2) && !TARGET_VXE2)
 	{
-	  error ("Builtin %qF requires z15 or higher", fndecl);
-	  return const0_rtx;
+	  error ("builtin %qF requires z15 or higher", fndecl);
+	  return expand_call (exp, target, ignore);
 	}
 
-      if ((bflags & B_VXE3) && !TARGET_VXE3)
+      if (((bflags & B_VXE3) && !TARGET_VXE3)
+	  || ((bflags & B_Z17) && !TARGET_Z17))
 	{
-	  error ("Builtin %qF requires z17 or higher", fndecl);
-	  return const0_rtx;
+	  error ("builtin %qF requires z17 or higher", fndecl);
+	  return expand_call (exp, target, ignore);
+	}
+
+      if ((bflags & B_NNPA) && !TARGET_NNPA)
+	{
+	  error ("builtin %qF requires NNPA facility", fndecl);
+	  return expand_call (exp, target, ignore);
 	}
 
       if (bflags & B_DEP)
@@ -954,7 +961,7 @@ s390_expand_builtin (tree exp, rtx target, rtx subtarget ATTRIBUTE_UNUSED,
   else if (fcode < S390_OVERLOADED_BUILTIN_VAR_OFFSET)
     {
       error ("unresolved overloaded builtin");
-      return const0_rtx;
+      return expand_call (exp, target, ignore);
     }
   else
     internal_error ("bad builtin fcode");
@@ -999,11 +1006,11 @@ s390_expand_builtin (tree exp, rtx target, rtx subtarget ATTRIBUTE_UNUSED,
 	{
 	  error ("constant value required for builtin %qF argument %d",
 		 fndecl, arity + 1);
-	  return const0_rtx;
+	  return expand_call (exp, target, ignore);
 	}
 
       if (!s390_const_operand_ok (arg, arity + 1, op_flags, fndecl))
-	return const0_rtx;
+	return expand_call (exp, target, ignore);
 
       insn_op = &insn_data[icode].operand[arity + nonvoid];
       op[arity] = expand_expr (arg, NULL_RTX, insn_op->mode, EXPAND_NORMAL);
@@ -1095,7 +1102,7 @@ s390_expand_builtin (tree exp, rtx target, rtx subtarget ATTRIBUTE_UNUSED,
       if (!insn_op->predicate (op[arity], insn_op->mode))
 	{
 	  error ("invalid argument %d for builtin %qF", arity + 1, fndecl);
-	  return const0_rtx;
+	  return expand_call (exp, target, ignore);
 	}
       arity++;
     }
