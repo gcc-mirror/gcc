@@ -118,6 +118,9 @@ public:
   const memory_space_region *
   get_globals_region () const { return &m_globals_region; }
 
+  const memory_space_region *
+  get_private_region () const { return &m_private_region; }
+
   const errno_region *get_errno_region () const { return &m_errno_region; }
   const function_region *get_region_for_fndecl (tree fndecl);
   const label_region *get_region_for_label (tree label);
@@ -211,6 +214,8 @@ private:
   root_region m_root_region;
   memory_space_region m_stack_region;
   memory_space_region m_heap_region;
+  memory_space_region m_read_only_region;
+  memory_space_region m_private_region;
 
   /* svalue consolidation.  */
   typedef std::map<constant_svalue::key_t, constant_svalue *> constants_map_t;

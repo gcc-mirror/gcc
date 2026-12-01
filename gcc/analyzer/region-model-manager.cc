@@ -53,6 +53,8 @@ region_model_manager::region_model_manager (symbolic::node_manager &node_mgr,
   m_root_region (alloc_node_id ()),
   m_stack_region (alloc_node_id (), &m_root_region, memory_space::stack),
   m_heap_region (alloc_node_id (), &m_root_region, memory_space::heap),
+  m_read_only_region (alloc_node_id (), &m_root_region, memory_space::read_only_data),
+  m_private_region (alloc_node_id (), &m_root_region, memory_space::private_),
   m_unknown_NULL (nullptr),
   m_checking_feasibility (false),
   m_max_complexity (0, 0),
@@ -1811,7 +1813,7 @@ region_model_manager::get_region_for_string (tree string_cst)
     return iter->second;
 
   string_region *reg
-    = new string_region (alloc_node_id (), m_root_region, string_cst);
+    = new string_region (alloc_node_id (), m_read_only_region, string_cst);
   m_string_map.insert ({string_cst, reg});
   return reg;
 }

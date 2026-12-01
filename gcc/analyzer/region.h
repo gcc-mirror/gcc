@@ -543,6 +543,18 @@ protected:
 	    parent.get_memory_space (),
 	    type)
   {}
+
+  /* An overload for specifying a memory space, rather than
+     reusing the parent's.  */
+  cluster_region (complexity c, symbolic::node::id_t id,
+		  const region &parent,
+		  memory_space mem_space,
+		  tree type)
+  : region (c, id, &parent,
+	    this, // this is its own cluster_region
+	    mem_space,
+	    type)
+  {}
 };
 
 inline bool
@@ -747,6 +759,10 @@ public:
   const svalue *get_pointer () const { return m_sval_ptr; }
 
 private:
+  static memory_space
+  calc_memory_space (const region &parent,
+		     const svalue &sval_ptr);
+
   const svalue *m_sval_ptr;
 };
 

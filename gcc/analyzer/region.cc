@@ -1277,11 +1277,21 @@ symbolic_region::symbolic_region (symbolic::node::id_t id,
 				  const region &parent,
 				  const svalue *sval_ptr)
 : cluster_region (complexity::from_pair (&parent, sval_ptr), id, parent,
+		  calc_memory_space (parent, *sval_ptr),
 		  (sval_ptr->get_type ()
 		   ? TREE_TYPE (sval_ptr->get_type ())
 		   : NULL_TREE)),
   m_sval_ptr (sval_ptr)
 {
+}
+
+memory_space
+symbolic_region::calc_memory_space (const region &parent,
+				    const svalue &sval_ptr)
+{
+  if (auto *sym_ptr = sval_ptr.maybe_get_symbolic_pointer ())
+    return sym_ptr->get_base_region ().get_memory_space ();
+  return parent.get_memory_space ();
 }
 
 /* Implementation of region::accept vfunc for symbolic_region.  */
