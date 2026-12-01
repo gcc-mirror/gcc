@@ -703,7 +703,8 @@
   [(set (match_operand:V2SF 0 "register_operand" "=x,x,x")
 	(absneg:V2SF
 	  (match_operand:V2SF 1 "register_operand" "0,x,x")))
-   (use (match_operand:V2SF 2 "nonimmediate_operand" "x,0,x"))]
+   (use (unspec:V2SF [(match_operand:V2SF 2 "nonimmediate_operand" "x,0,x")]
+		     <absneg_mask>))]
   "TARGET_MMX_WITH_SSE"
   "#"
   "&& reload_completed"
@@ -720,7 +721,8 @@
 	(neg:V2SF
 	  (abs:V2SF
 	    (match_operand:V2SF 1 "register_operand" "0,x,x"))))
-   (use (match_operand:V2SF 2 "nonimmediate_operand" "x,0,x"))]
+   (use (unspec:V2SF [(match_operand:V2SF 2 "nonimmediate_operand" "x,0,x")]
+		     UNSPEC_NEG_MASK))]
   "TARGET_MMX_WITH_SSE"
   "#"
   "&& reload_completed"
@@ -731,6 +733,19 @@
     std::swap (operands[1], operands[2]);
 }
   [(set_attr "isa" "noavx,noavx,avx")])
+
+;; -(-fabs (x)): combine simplifies the NEG of *mmx_nabsv2sf2 into an ABS,
+;; but keeps the USE of the sign mask of the NEG.  Expand it again as an
+;; ABS, with its own mask.
+(define_insn_and_split "*mmx_absv2sf2_neg_mask"
+  [(set (match_operand:V2SF 0 "register_operand")
+	(abs:V2SF (match_operand:V2SF 1 "register_operand")))
+   (use (unspec:V2SF [(match_operand:V2SF 2)] UNSPEC_NEG_MASK))]
+  "TARGET_MMX_WITH_SSE && ix86_pre_reload_split ()"
+  "#"
+  "&& 1"
+  [(const_int 0)]
+  "ix86_expand_fp_absneg_operator (ABS, V2SFmode, operands); DONE;")
 
 (define_expand "<insn>v2sf3"
   [(set (match_operand:V2SF 0 "register_operand")
@@ -2264,7 +2279,9 @@
   [(set (match_operand:VHBF_32_64 0 "register_operand" "=x,x,x")
 	(absneg:VHBF_32_64
 	  (match_operand:VHBF_32_64 1 "register_operand" "0,x,x")))
-   (use (match_operand:VHBF_32_64 2 "register_operand" "x,0,x"))]
+   (use (unspec:VHBF_32_64
+	  [(match_operand:VHBF_32_64 2 "register_operand" "x,0,x")]
+	  <absneg_mask>))]
   "TARGET_SSE"
   "#"
   "&& reload_completed"
@@ -2281,12 +2298,25 @@
 	(neg:VHBF_32_64
 	  (abs:VHBF_32_64
 	    (match_operand:VHBF_32_64 1 "register_operand" "0,x,x"))))
-   (use (match_operand:VHBF_32_64 2 "register_operand" "x,0,x"))]
+   (use (unspec:VHBF_32_64
+	  [(match_operand:VHBF_32_64 2 "register_operand" "x,0,x")]
+	  UNSPEC_NEG_MASK))]
   "TARGET_SSE"
   "#"
   "&& reload_completed"
   [(set (match_dup 0)
 	(ior:<MODE> (match_dup 1) (match_dup 2)))])
+
+;; Likewise for -(-fabs (x)) from *mmx_nabs<mode>2.
+(define_insn_and_split "*mmx_abs<mode>2_neg_mask"
+  [(set (match_operand:VHBF_32_64 0 "register_operand")
+	(abs:VHBF_32_64 (match_operand:VHBF_32_64 1 "register_operand")))
+   (use (unspec:VHBF_32_64 [(match_operand:VHBF_32_64 2)] UNSPEC_NEG_MASK))]
+  "TARGET_SSE && ix86_pre_reload_split ()"
+  "#"
+  "&& 1"
+  [(const_int 0)]
+  "ix86_expand_fp_absneg_operator (ABS, <MODE>mode, operands); DONE;")
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;

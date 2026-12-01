@@ -23441,13 +23441,21 @@ ix86_insn_cost (rtx_insn *insn, bool speed)
 
   rtx pat = PATTERN (insn);
   /* A USE of a memory is more expensive than a use of a REG.
-     For example *<absneg>mode2_1's use of a signbit mask.  */
+     For example *<absneg>mode2_1's use of a signbit mask, which is
+     wrapped in an UNSPEC_ABS_MASK or UNSPEC_NEG_MASK.  */
   if (GET_CODE (pat) == PARALLEL)
     {
       for (int i = 0; i < XVECLEN (pat, 0); i++)
 	{
 	  rtx x = XVECEXP (pat, 0, i);
-	  if (GET_CODE (x) == USE && MEM_P (XEXP (x, 0)))
+	  if (GET_CODE (x) != USE)
+	    continue;
+	  x = XEXP (x, 0);
+	  if (GET_CODE (x) == UNSPEC
+	      && (XINT (x, 1) == UNSPEC_ABS_MASK
+		  || XINT (x, 1) == UNSPEC_NEG_MASK))
+	    x = XVECEXP (x, 0, 0);
+	  if (MEM_P (x))
 	    insn_cost += !speed ? COSTS_N_BYTES (4)
 				: TARGET_64BIT ? COSTS_N_INSNS (1) + 1
 					       : COSTS_N_INSNS (3) + 1;

@@ -2175,6 +2175,19 @@ ix86_expand_adjust_ufix_to_sfix_si (rtx val, rtx *xorp)
 			      0, OPTAB_DIRECT);
 }
 
+/* Wrap MASK, the sign bit mask of an SSE ABS (CODE == ABS) or of a NEG
+   or NABS, in the UNSPEC that the USE of the *<code><mode>2 patterns
+   expects.  The UNSPEC ties the mask to the operation, so that combine
+   cannot turn -(-fabs (x)) into fabs (x) with the USE of the sign mask of
+   the outer negation.  */
+
+static rtx
+ix86_absneg_mask_unspec (enum rtx_code code, rtx mask)
+{
+  return gen_rtx_UNSPEC (GET_MODE (mask), gen_rtvec (1, mask),
+			 code == ABS ? UNSPEC_ABS_MASK : UNSPEC_NEG_MASK);
+}
+
 /* Generate code for floating point ABS or NEG.  */
 
 void
@@ -2223,7 +2236,7 @@ ix86_expand_fp_absneg_operator (enum rtx_code code, machine_mode mode,
       /* NEG and ABS performed with SSE use bitwise mask operations.
 	 Create the appropriate mask now.  */
       mask = ix86_build_signbit_mask (vmode, vector_mode, code == ABS);
-      use = gen_rtx_USE (VOIDmode, mask);
+      use = gen_rtx_USE (VOIDmode, ix86_absneg_mask_unspec (code, mask));
       if (vector_mode || mode == TFmode)
 	par = gen_rtvec (2, set, use);
       else
@@ -2378,7 +2391,8 @@ ix86_expand_copysign (rtx operands[])
 					  force_reg (mode, operands[1])));
       mask = ix86_build_signbit_mask (vmode, false, false);
       rtvec par = gen_rtvec (2, gen_rtx_SET (operands[0], src),
-			     gen_rtx_USE (VOIDmode, mask));
+			     gen_rtx_USE (VOIDmode,
+					  ix86_absneg_mask_unspec (NEG, mask)));
       emit_insn (gen_rtx_PARALLEL (VOIDmode, par));
       return;
     }

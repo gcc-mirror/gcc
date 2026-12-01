@@ -2639,7 +2639,8 @@
   [(set (match_operand:VFB 0 "register_operand" "=x,x,v,v")
 	(absneg:VFB
 	  (match_operand:VFB 1 "vector_operand" "0,xBm,v,m")))
-   (use (match_operand:VFB 2 "vector_operand" "xBm,0,vm,v"))]
+   (use (unspec:VFB [(match_operand:VFB 2 "vector_operand" "xBm,0,vm,v")]
+		    <absneg_mask>))]
   "TARGET_SSE"
   "#"
   "&& reload_completed"
@@ -2664,7 +2665,8 @@
 	(neg:VF
 	  (abs:VF
 	    (match_operand:VF 1 "vector_operand" "0,xBm,v,m"))))
-   (use (match_operand:VF 2 "vector_operand" "xBm,0,vm,v"))]
+   (use (unspec:VF [(match_operand:VF 2 "vector_operand" "xBm,0,vm,v")]
+		   UNSPEC_NEG_MASK))]
   "TARGET_SSE"
   "#"
   "&& reload_completed"
@@ -2683,6 +2685,19 @@
    }
 }
   [(set_attr "isa" "noavx,noavx,avx,avx")])
+
+;; -(-fabs (x)): combine simplifies the NEG of *nabs<mode>2 into an ABS,
+;; but keeps the USE of the sign mask of the NEG.  Expand it again as an
+;; ABS, with its own mask.
+(define_insn_and_split "*abs<mode>2_neg_mask"
+  [(set (match_operand:VFB 0 "register_operand")
+	(abs:VFB (match_operand:VFB 1 "vector_operand")))
+   (use (unspec:VFB [(match_operand:VFB 2)] UNSPEC_NEG_MASK))]
+  "TARGET_SSE && ix86_pre_reload_split ()"
+  "#"
+  "&& 1"
+  [(const_int 0)]
+  "ix86_expand_fp_absneg_operator (ABS, <MODE>mode, operands); DONE;")
 
 (define_expand "cond_<insn><mode>"
   [(set (match_operand:VFH 0 "register_operand")
