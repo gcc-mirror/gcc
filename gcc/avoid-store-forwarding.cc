@@ -667,7 +667,8 @@ store_forwarding_analyzer::avoid_store_forwarding (basic_block bb)
 		  remove_rest = true;
 		  forwardings.truncate (0);
 		}
-	      else if (is_store_forwarding (store_mem, load_mem, &off_val))
+	      else if (!it->remove
+		       && is_store_forwarding (store_mem, load_mem, &off_val))
 		{
 		  /* Check if moving this store after the load is legal.  */
 		  bool write_dep = false;
