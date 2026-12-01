@@ -57,7 +57,7 @@
 ;;         D,S,H:   mode of the containing operand
 ;;         0,F:     value of the other parts (F - all bits set)
 ;;         --
-;;         xxDq     satisfies s390_contiguous_bitmask_p for DImode
+;;         xxDw     satisfies s390_contiguous_bitmask_p for DImode
 ;;                  (with possible wraparound of the one-bit range)
 ;;         xxSw     satisfies s390_contiguous_bitmask_p for SImode
 ;;                  (with possible wraparound of the one-bit range)

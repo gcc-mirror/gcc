@@ -303,7 +303,7 @@ extern const char *s390_host_detect_local_cpu (int argc, const char **argv);
 #define EMPTY_FIELD_BOUNDARY 32
 
 /* Alignment on even addresses for LARL instruction.  */
-#define DATA_ABI_ALIGNMENT(TYPE, ALIGN) (ALIGN) < 16 ? 16 : (ALIGN)
+#define DATA_ABI_ALIGNMENT(TYPE, ALIGN) ((ALIGN) < 16 ? 16 : (ALIGN))
 
 /* Alignment is not required by the hardware.  */
 #define STRICT_ALIGNMENT 0
@@ -387,8 +387,8 @@ extern const char *s390_host_detect_local_cpu (int argc, const char **argv);
    The 'fake' hard registers are call-clobbered and fixed.
    The access registers are call-saved and fixed.
 
-   FPRs 24-31 are call-clobbered.
-   The remaining FPRs are call-saved.
+   FPRs 0-7 (registers 16-23) are call-clobbered.
+   FPRs 8-15 (registers 24-31) are call-saved.
 
    All non-FP vector registers are call-clobbered v16-v31.  */
 

@@ -2049,7 +2049,7 @@
      (set (match_operand:<TOINTVEC> 0 "register_operand" "=v")
 	  (gt:<TOINTVEC> (match_dup 1) (match_dup 2)))])
    (set (match_operand:SI 3 "memory_operand" "")
-	(unspec:SI [(reg:CCVIH CC_REGNUM)] UNSPEC_CC_TO_INT))]
+	(unspec:SI [(reg:CCVFH CC_REGNUM)] UNSPEC_CC_TO_INT))]
   "TARGET_VX")
 
 (define_expand "vec_cmphe<mode>_cc"

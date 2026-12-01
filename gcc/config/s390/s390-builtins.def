@@ -289,6 +289,8 @@
 #undef B_VXE2
 #undef B_DEP
 #undef B_NNPA
+#undef B_VXE3
+#undef B_Z17
 
 #undef BFLAGS_MASK_INIT
 #define BFLAGS_MASK_INIT (B_INT)
