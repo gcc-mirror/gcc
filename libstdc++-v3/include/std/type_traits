@@ -3068,14 +3068,11 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     constexpr auto __unpack_tuple_like_impl = false_type{};
 
   template<template<typename...> class _Trait, typename _Tp, typename _Tuple>
-    using __unpack_tuple_like = remove_cv_t<decltype(__unpack_tuple_like_impl<_Trait, _Tp, _Tuple>)>;
-
-  template<template<typename...> class _Trait, typename _Tp, typename _Tuple>
-    constexpr bool __unpack_tuple_like_v = __unpack_tuple_like<_Trait, _Tp, _Tuple>::value;
+    constexpr bool __unpack_tuple_like_v = __unpack_tuple_like_impl<_Trait, _Tp, _Tuple>.value;
 
   // The version of above that check if calls to get are noexcept. Assume it is by default.
   template<template<typename...> class _Trait, typename _Tp, typename _Tuple>
-    constexpr bool __noexcept_unpack_tuple_like_v = __unpack_tuple_like<_Trait, _Tp, _Tuple>::value;
+    constexpr bool __noexcept_unpack_tuple_like_v = __unpack_tuple_like_impl<_Trait, _Tp, _Tuple>.value;
 #endif
   /// @endcond
 
@@ -4421,9 +4418,9 @@ template<typename _Ret, typename _Fn, typename... _Args>
     { };
 
   template<typename _Fn, typename _Tuple>
-    requires (!is_same_v<__unpack_tuple_like<__invoke_result, _Fn, _Tuple>, false_type>)
+    requires (!is_same_v<remove_cv_t<decltype(__unpack_tuple_like_impl<__invoke_result, _Fn, _Tuple>)>, false_type>)
     struct apply_result<_Fn, _Tuple>
-    : __unpack_tuple_like<__invoke_result, _Fn, _Tuple>
+    : remove_cv_t<decltype(__unpack_tuple_like_impl<__invoke_result, _Fn, _Tuple>)>
     { };
 
   template<typename _Fn, typename _Tuple>
@@ -4431,7 +4428,7 @@ template<typename _Ret, typename _Fn, typename... _Args>
 
   template<typename _Fn, typename _Tuple>
     struct is_applicable
-    : __unpack_tuple_like<is_invocable, _Fn, _Tuple>
+    : remove_cv_t<decltype(__unpack_tuple_like_impl<is_invocable, _Fn, _Tuple>)>
     { };
 
   template<typename _Fn, typename _Tuple>
