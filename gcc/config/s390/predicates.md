@@ -317,12 +317,6 @@
     case E_CCURmode:
       return GET_CODE (op) == LTU;
 
-    case E_CCSmode:
-      return GET_CODE (op) == UNGT;
-
-    case E_CCSRmode:
-      return GET_CODE (op) == UNLT;
-
     default:
       return false;
     }
@@ -361,12 +355,6 @@
 
     case E_CCURmode:
       return GET_CODE (op) == GEU;
-
-    case E_CCSmode:
-      return GET_CODE (op) == LE;
-
-    case E_CCSRmode:
-      return GET_CODE (op) == GE;
 
     default:
       return false;
