@@ -14914,6 +14914,10 @@ riscv_builtin_vectorization_cost (enum vect_cost_for_stmt type_of_cost,
   if (vectype != NULL)
     fp = FLOAT_TYPE_P (vectype);
 
+  machine_mode mode = VOIDmode;
+  if (vectype)
+    mode = TYPE_MODE (vectype);
+
   const common_vector_cost *common_costs = get_common_costs (costs, vectype);
   gcc_assert (common_costs != NULL);
   switch (type_of_cost)
@@ -14943,11 +14947,22 @@ riscv_builtin_vectorization_cost (enum vect_cost_for_stmt type_of_cost,
       return common_costs->scalar_to_vec_cost;
 
     case unaligned_load:
+      /* Only element misalignment is really unaligned.  */
+      if (riscv_vector_mode_p (mode)
+	  && (misalign == DR_MISALIGNMENT_UNKNOWN
+	      ? !TARGET_VECTOR_MISALIGN_SUPPORTED
+	      : misalign % GET_MODE_UNIT_SIZE (mode) == 0))
+	return common_costs->align_load_cost;
       return common_costs->unalign_load_cost;
     case vector_gather_load:
       return common_costs->gather_load_cost;
 
     case unaligned_store:
+      if (riscv_vector_mode_p (mode)
+	  && (misalign == DR_MISALIGNMENT_UNKNOWN
+	      ? !TARGET_VECTOR_MISALIGN_SUPPORTED
+	      : misalign % GET_MODE_UNIT_SIZE (mode) == 0))
+	return common_costs->align_store_cost;
       return common_costs->unalign_store_cost;
     case vector_scatter_store:
       return common_costs->scatter_store_cost;
