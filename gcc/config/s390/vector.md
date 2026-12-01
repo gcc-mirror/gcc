@@ -2716,7 +2716,11 @@
     return "vfeez<bhfgq>s\t%v0,%v1,%v2";
   return "vfee<bhfgq>s\t%v0,%v1,%v2";
 }
-  [(set_attr "op_type" "VRR")])
+  [(set_attr "op_type" "VRR")
+   (set (attr "mnemonic")
+	(if_then_else (match_test "UINTVAL (operands[3]) & VSTRING_FLAG_ZS")
+		      (const_string "vfeez<bhfgq>s")
+		      (const_string "vfee<bhfgq>s")))])
 
 ; vfenebs, vfenehs, vfenefs
 ; vfenezbs, vfenezhs, vfenezfs
@@ -2742,7 +2746,11 @@
     return "vfenez<bhfgq>s\t%v0,%v1,%v2";
   return "vfene<bhfgq>s\t%v0,%v1,%v2";
 }
-  [(set_attr "op_type" "VRR")])
+  [(set_attr "op_type" "VRR")
+   (set (attr "mnemonic")
+	(if_then_else (match_test "UINTVAL (operands[3]) & VSTRING_FLAG_ZS")
+		      (const_string "vfenez<bhfgq>s")
+		      (const_string "vfene<bhfgq>s")))])
 
 
 ; Vector select

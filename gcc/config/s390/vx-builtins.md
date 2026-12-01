@@ -1357,7 +1357,7 @@
 			   (const_int VSTRING_FLAG_ZS)]
 			  UNSPEC_VEC_VFEE))]
   "TARGET_VX"
-  "vfeez<bhfgq>s\t%v0,%v1,%v2,2"
+  "vfeez<bhfgq>\t%v0,%v1,%v2"
   [(set_attr "op_type" "VRR")])
 
 (define_expand "vfees<mode>"
