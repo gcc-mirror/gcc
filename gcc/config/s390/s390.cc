@@ -2057,8 +2057,8 @@ s390_canonicalize_comparison (int *code, rtx *op0, rtx *op1,
       && GET_CODE (*op0) == NOT)
     {
       machine_mode mode = GET_MODE (*op0);
-      *op0 = gen_rtx_XOR (mode, XEXP (*op0, 0), *op1);
-      *op0 = gen_rtx_NOT (mode, *op0);
+      *op0 = simplify_gen_binary (XOR, mode, XEXP (*op0, 0), *op1);
+      *op0 = simplify_gen_unary (NOT, mode, *op0, mode);
       *op1 = const0_rtx;
     }
 
@@ -2071,13 +2071,13 @@ s390_canonicalize_comparison (int *code, rtx *op0, rtx *op1,
       && *op1 == constm1_rtx)
     {
       machine_mode mode = GET_MODE (*op0);
-      rtx op00 = gen_rtx_NOT (mode, XEXP (*op0, 0));
-      rtx op01 = gen_rtx_NOT (mode, XEXP (*op0, 1));
+      rtx op00 = simplify_gen_unary (NOT, mode, XEXP (*op0, 0), mode);
+      rtx op01 = simplify_gen_unary (NOT, mode, XEXP (*op0, 1), mode);
 
       if (GET_CODE (*op0) == AND)
-	*op0 = gen_rtx_IOR (mode, op00, op01);
+	*op0 = simplify_gen_binary (IOR, mode, op00, op01);
       else
-	*op0 = gen_rtx_AND (mode, op00, op01);
+	*op0 = simplify_gen_binary (AND, mode, op00, op01);
 
       *op1 = const0_rtx;
     }
