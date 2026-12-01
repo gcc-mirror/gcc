@@ -2284,7 +2284,8 @@ enum psabi_change
   PSABI_COMPLEX_FLOAT_MEMBER = 1 << 1,
   PSABI_FLEXIBLE_ARRAY_STRUCT = 1 << 2,
   PSABI_ZERO_WIDTH_BITFIELD = 1 << 3,
-  PSABI_UNALIGNED_MEMBER = 1 << 4
+  PSABI_ZERO_WIDTH_BITFIELD_UNION = 1 << 4,
+  PSABI_UNALIGNED_MEMBER = 1 << 5
 };
 
 /* State of the classification, shared by all recursive calls.  */
@@ -2601,6 +2602,13 @@ classify_argument (machine_mode mode, const_tree type,
 		  tree field_type = TREE_TYPE (field);
 
 		  if (field_type == error_mark_node)
+		    continue;
+
+		  /* A zero-width bit-field occupies no storage.  */
+		  if (DECL_BIT_FIELD (field)
+		      && integer_zerop (DECL_SIZE (field))
+		      && psabi_new_behavior_p
+			 (state, PSABI_ZERO_WIDTH_BITFIELD_UNION))
 		    continue;
 
 		  /* Members of a packed union can be misaligned.  */
@@ -2925,6 +2933,12 @@ inform_psabi_change (unsigned int change)
 		"the ABI of passing C structures with zero-width bit-fields"
 		" has changed in GCC %{12.1%}", url);
       }
+      break;
+
+    case PSABI_ZERO_WIDTH_BITFIELD_UNION:
+      inform (input_location,
+	      "the ABI of passing unions with zero-width bit-fields"
+	      " has changed in GCC 17.1");
       break;
 
     case PSABI_UNALIGNED_MEMBER:
