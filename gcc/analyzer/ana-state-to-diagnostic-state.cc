@@ -487,15 +487,15 @@ create_state_nodes_for_binding_cluster (const binding_cluster &cluster,
 	  get_or_create_state_node (sym_ptr->get_base_region ());
       }
 
-  auto &ref = get_or_create_state_node (*cluster.get_base_region ());
+  auto &ref = get_or_create_state_node (cluster.get_region ());
 
   ref.add_child (create_state_node_for_conc_bindings (conc_bindings));
 
-  const region *typed_reg = cluster.get_base_region ();
+  const region *typed_reg = &cluster.get_region ();
   if (!typed_reg->get_type ())
     {
       auto search
-	= m_types_for_untyped_regions.find (cluster.get_base_region ());
+	= m_types_for_untyped_regions.find (typed_reg);
       if (search != m_types_for_untyped_regions.end ())
 	{
 	  tree type_to_use = search->second;

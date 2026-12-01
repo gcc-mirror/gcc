@@ -161,7 +161,7 @@ public:
 	const binding_cluster *c = iter.second;
 	if (!c->escaped_p ())
 	  continue;
-	if (tree decl = c->get_base_region ()->maybe_get_decl ())
+	if (tree decl = c->get_region ().maybe_get_decl ())
 	  escaped_decls.safe_push (decl);
       }
 
