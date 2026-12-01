@@ -2263,7 +2263,7 @@
   [(set (match_operand:V2DF            0 "register_operand" "=v")
 	(smax:V2DF (match_operand:V2DF 1 "register_operand"  "v")
 		   (match_operand:V2DF 2 "register_operand"  "v")))]
-  "TARGET_VX && !TARGET_VXE"
+  "TARGET_VX && !TARGET_VXE && can_create_pseudo_p ()"
   "#"
   "&& 1"
   [(set (match_dup 3)
@@ -2299,7 +2299,7 @@
   [(set (match_operand:V2DF            0 "register_operand" "=v")
 	(smin:V2DF (match_operand:V2DF 1 "register_operand"  "v")
 		   (match_operand:V2DF 2 "register_operand"  "v")))]
-  "TARGET_VX && !TARGET_VXE"
+  "TARGET_VX && !TARGET_VXE && can_create_pseudo_p ()"
   "#"
   "&& 1"
   [(set (match_dup 3)
@@ -2367,9 +2367,9 @@
   [(set (match_operand:VI_HW_T             0 "register_operand" "=v")
 	(eq:VI_HW_T (match_operand:VI_HW_T 1 "register_operand"  "v")
 		    (match_operand:VI_HW_T 2 "register_operand"  "v")))]
-  "TARGET_VX && !TARGET_VXE3"
+  "TARGET_VX && !TARGET_VXE3 && can_create_pseudo_p ()"
   "#"
-  "&& can_create_pseudo_p ()"
+  "&& 1"
   [(set (match_dup 3)
 	(eq:V2DI (match_dup 1) (match_dup 2)))
    (set (match_dup 4)
@@ -2389,9 +2389,9 @@
   [(set (match_operand:VI_HW_T             0 "register_operand" "=v")
 	(gt:VI_HW_T (match_operand:VI_HW_T 1 "register_operand"  "v")
 		    (match_operand:VI_HW_T 2 "register_operand"  "v")))]
-  "TARGET_VX && !TARGET_VXE3"
+  "TARGET_VX && !TARGET_VXE3 && can_create_pseudo_p ()"
   "#"
-  "&& can_create_pseudo_p ()"
+  "&& 1"
   [(set (match_dup 3)
 	(gt:V2DI (match_dup 1) (match_dup 2)))
    (set (match_dup 4)
@@ -2423,9 +2423,9 @@
   [(set (match_operand:VI_HW_T              0 "register_operand" "=v")
 	(gtu:VI_HW_T (match_operand:VI_HW_T 1 "register_operand"  "v")
 		     (match_operand:VI_HW_T 2 "register_operand"  "v")))]
-  "TARGET_VX && !TARGET_VXE3"
+  "TARGET_VX && !TARGET_VXE3 && can_create_pseudo_p ()"
   "#"
-  "&& can_create_pseudo_p ()"
+  "&& 1"
   [(set (match_dup 3)
 	(gtu:V2DI (match_dup 1) (match_dup 2)))
    (set (match_dup 4)
