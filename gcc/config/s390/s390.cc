@@ -1961,9 +1961,9 @@ s390_canonicalize_comparison (int *code, rtx *op0, rtx *op1,
 	    }
 	  else if (INTVAL (*op1) == 2)
 	    {
-	      /* case cc == 0 || cc == 1 || cc == 2 => mask = 0xd */
+	      /* case cc == 0 || cc == 1 || cc == 2 => mask = 0xe */
 	      *op0 = XVECEXP (*op0, 0, 0);
-	      *op1 = GEN_INT (0xd);
+	      *op1 = GEN_INT (0xe);
 	      *code = *code == GTU ? NE : EQ;
 	    }
 	  else if (INTVAL (*op1) == 3)
