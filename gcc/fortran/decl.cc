@@ -4098,6 +4098,8 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
   int i;
   gfc_expr *kind_expr;
   gfc_component *c1, *c2;
+  /* Head of the charlen list before the instance's components are built.  */
+  gfc_charlen *saved_cl = NULL;
   match m;
   gfc_symtree *s = NULL;
 
@@ -4355,6 +4357,7 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
     }
 
   /* Start building the new instance of the parameterized type.  */
+  saved_cl = gfc_current_ns->cl_list;
   gfc_copy_attr (&instance->attr, &pdt->attr, &pdt->declared_at);
   if (pdt->attr.use_assoc)
     instance->module = pdt->module;
@@ -4700,6 +4703,11 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
 
   gfc_set_sym_referenced (instance);
   gfc_commit_symbol (instance);
+
+  /* The instance survives a rejected statement, so its charlens must too.  */
+  for (gfc_charlen *cl = gfc_current_ns->cl_list; cl && cl != saved_cl;
+       cl = cl->next)
+    gfc_remove_saved_charlen (cl);
 
   if (ext_param_list)
     *ext_param_list = type_param_spec_list;

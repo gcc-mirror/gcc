@@ -2157,7 +2157,11 @@ gfc_get_symbol_decl (gfc_symbol * sym)
 	  || intrinsic_array_parameter)
       && (flag_coarray != GFC_FCOARRAY_LIB
 	  || !sym->attr.codimension || sym->attr.allocatable)
-      && !(IS_PDT (sym) || IS_CLASS_PDT (sym)))
+      /* Module variables have no deferred initialization, and PDT storage
+	 that depends on LEN parameters is set up at run time.  */
+      && !((IS_PDT (sym) || IS_CLASS_PDT (sym))
+	   && (sym->ns->proc_name->attr.flavor != FL_MODULE
+	       || gfc_pdt_len_component (sym->ts.u.derived))))
     {
       /* Add static initializer. For procedures, it is only needed if
 	 SAVE is specified otherwise they need to be reinitialized

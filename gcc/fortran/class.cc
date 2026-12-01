@@ -1008,8 +1008,8 @@ has_finalizer_component (gfc_symbol *derived)
    parameter: a component itself, or one of its nonpointer nonallocatable
    subcomponents.  */
 
-static gfc_component *
-pdt_len_component (gfc_symbol *derived)
+gfc_component *
+gfc_pdt_len_component (gfc_symbol *derived)
 {
   for (gfc_component *c = derived->components; c; c = c->next)
     {
@@ -1020,7 +1020,7 @@ pdt_len_component (gfc_symbol *derived)
 	return c;
       if (c->ts.type == BT_DERIVED
 	  && !gfc_compare_derived_types (derived, c->ts.u.derived)
-	  && pdt_len_component (c->ts.u.derived))
+	  && gfc_pdt_len_component (c->ts.u.derived))
 	return c;
     }
   return NULL;
@@ -1050,7 +1050,7 @@ comp_is_finalizable (gfc_component *comp)
     return true;
   else if (comp->ts.type == BT_DERIVED && !comp->attr.pointer
 	   && (comp->ts.u.derived->attr.alloc_comp
-	       || pdt_len_component (comp->ts.u.derived)
+	       || gfc_pdt_len_component (comp->ts.u.derived)
 	       || has_finalizer_component (comp->ts.u.derived)
 	       || (comp->ts.u.derived->f2k_derived
 		   && comp->ts.u.derived->f2k_derived->finalizers)))
@@ -1815,7 +1815,7 @@ generate_finalization_wrapper (gfc_symbol *derived, gfc_namespace *ns,
      an interface declaration.  */
   if ((!ancestor_wrapper || ancestor_wrapper->expr_type == EXPR_NULL)
       && !derived->attr.alloc_comp
-      && !pdt_len_component (derived)
+      && !gfc_pdt_len_component (derived)
       && (!derived->f2k_derived || !derived->f2k_derived->finalizers)
       && !has_finalizer_component (derived))
     {
