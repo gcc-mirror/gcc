@@ -2692,6 +2692,12 @@ cgraph_node::create_wrapper (cgraph_node *target)
   DECL_IGNORED_P (decl) = ignored_p;
   thunk_info::remove (this);
 
+  if (target->assume_function)
+    {
+      assume_function = true;
+      DECL_STRUCT_FUNCTION (decl)->assume_function = true;
+    }
+
   /* Inline summary set-up.  */
   analyze ();
   inline_analyze_function (this);
