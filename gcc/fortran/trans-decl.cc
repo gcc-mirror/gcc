@@ -1725,6 +1725,38 @@ add_attributes_to_decl (tree *decl_p, const gfc_symbol *sym)
 static void build_function_decl (gfc_symbol * sym, bool global);
 
 
+/* True if SYM is a variable of PDT type, or of a type with PDT components,
+   whose static storage is initialized once rather than on each entry to
+   its scope.  */
+
+/* True if every type parameter value in PARAMS is a constant expression.  A
+   value that depends on a dummy argument or other run-time quantity is only
+   known on entry to the procedure.  */
+
+static bool
+pdt_params_constant_p (gfc_actual_arglist *params)
+{
+  for (gfc_actual_arglist *a = params; a; a = a->next)
+    if (a->expr && !gfc_is_constant_expr (a->expr))
+      return false;
+  return true;
+}
+
+
+static bool
+pdt_static_once_p (gfc_symbol *sym)
+{
+  return ((IS_PDT (sym)
+	   || (sym->ts.type == BT_DERIVED && sym->ts.u.derived->attr.pdt_comp))
+	  && sym->attr.flavor == FL_VARIABLE
+	  && !sym->attr.dummy && !sym->attr.pointer && !sym->attr.result
+	  && !sym->attr.use_assoc && sym->ns->proc_name
+	  && (sym->ns->proc_name->attr.flavor == FL_MODULE
+	      || (sym->attr.save != SAVE_NONE
+		  && pdt_params_constant_p (sym->param_list))));
+}
+
+
 /* Return the decl for a gfc_symbol, create it if it doesn't already
    exist.  */
 
@@ -2184,10 +2216,9 @@ gfc_get_symbol_decl (gfc_symbol * sym)
 	  || intrinsic_array_parameter)
       && (flag_coarray != GFC_FCOARRAY_LIB
 	  || !sym->attr.codimension || sym->attr.allocatable)
-      /* Module variables have no deferred initialization, and PDT storage
-	 that depends on LEN parameters is set up at run time.  */
+      /* PDT storage that depends on LEN parameters is set up at run time.  */
       && !((IS_PDT (sym) || IS_CLASS_PDT (sym))
-	   && (sym->ns->proc_name->attr.flavor != FL_MODULE
+	   && (!pdt_static_once_p (sym)
 	       || gfc_pdt_len_component (sym->ts.u.derived))))
     {
       /* Add static initializer. For procedures, it is only needed if
@@ -4832,6 +4863,21 @@ gfc_init_default_dt (gfc_symbol * sym, stmtblock_t * block, bool dealloc,
 }
 
 
+/* True if SYM has an explicit initializer, rather than a default generated
+   from the components.  An explicit initializer is either an array
+   constructor, which has no symtree, or an expression with the symtree of a
+   type, which is not the artificial symbol of a generated default.  */
+
+static bool
+pdt_explicit_init_p (gfc_symbol *sym)
+{
+  return (sym->value
+	  && (sym->value->expr_type == EXPR_ARRAY
+	      || (sym->value->symtree && sym->value->symtree->n.sym
+		  && !sym->value->symtree->n.sym->attr.artificial)));
+}
+
+
 /* Initialize a PDT, either when the symbol has a value or when all the
    components have an initializer.  */
 static tree
@@ -4841,9 +4887,7 @@ gfc_init_default_pdt (gfc_symbol *sym, bool dealloc)
   tree tmp;
   gfc_component *c;
 
-  if (sym->value && sym->value->symtree
-      && sym->value->symtree->n.sym
-      && !sym->value->symtree->n.sym->attr.artificial)
+  if (pdt_explicit_init_p (sym))
     {
       tmp = gfc_trans_assignment (gfc_lval_expr_from_sym (sym),
 				  sym->value, false, false, true);
@@ -5248,7 +5292,11 @@ gfc_trans_deferred_vars (gfc_symbol * proc_sym, gfc_wrapped_block * block)
 	  is_pdt_type = true;
 	  gfc_init_block (&tmpblock);
 
-	  if (!sym->attr.dummy && !sym->attr.pointer)
+	  /* Static storage is set up once, by its static initializer and
+	     generate_pdt_init.  */
+	  if (pdt_static_once_p (sym))
+	    ;
+	  else if (!sym->attr.dummy && !sym->attr.pointer)
 	    {
 	      tmp = gfc_init_default_pdt (sym, true);
 	      if (!sym->attr.allocatable && tmp == NULL_TREE
@@ -6511,11 +6559,12 @@ create_caf_accessor_register (stmtblock_t *block)
     block, build_call_expr (gfor_fndecl_caf_register_accessors_finish, 0));
 }
 
-/* Generate constructor function to initialize static, nonallocatable
-   coarrays.  */
+/* Generate a static constructor function named after NAME whose body is
+   the statements FILL adds to BLOCK for namespace NS.  */
 
 static void
-generate_coarray_init (gfc_namespace *ns)
+generate_static_ctor (gfc_namespace *ns, const char *name, stmtblock_t *block,
+		      void (*fill) (gfc_namespace *))
 {
   tree fndecl, tmp, decl, save_fn_decl;
 
@@ -6524,7 +6573,7 @@ generate_coarray_init (gfc_namespace *ns)
 
   tmp = build_function_type_list (void_type_node, NULL_TREE);
   fndecl = build_decl (input_location, FUNCTION_DECL,
-		       create_tmp_var_name ("_caf_init"), tmp);
+		       create_tmp_var_name (name), tmp);
 
   DECL_STATIC_CONSTRUCTOR (fndecl) = 1;
   SET_DECL_INIT_PRIORITY (fndecl, DEFAULT_INIT_PRIORITY);
@@ -6544,13 +6593,10 @@ generate_coarray_init (gfc_namespace *ns)
   allocate_struct_function (fndecl, false);
 
   pushlevel ();
-  gfc_init_block (&caf_init_block);
+  gfc_init_block (block);
+  fill (ns);
 
-  create_caf_accessor_register (&caf_init_block);
-
-  gfc_traverse_ns (ns, generate_coarray_sym_init);
-
-  DECL_SAVED_TREE (fndecl) = gfc_finish_block (&caf_init_block);
+  DECL_SAVED_TREE (fndecl) = gfc_finish_block (block);
   decl = getdecls ();
 
   poplevel (1, 1);
@@ -6571,6 +6617,104 @@ generate_coarray_init (gfc_namespace *ns)
 
   pop_function_context ();
   current_function_decl = save_fn_decl;
+}
+
+
+static void
+fill_coarray_init (gfc_namespace *ns)
+{
+  create_caf_accessor_register (&caf_init_block);
+  gfc_traverse_ns (ns, generate_coarray_sym_init);
+}
+
+
+/* Generate constructor function to initialize static, nonallocatable
+   coarrays.  */
+
+static void
+generate_coarray_init (gfc_namespace *ns)
+{
+  generate_static_ctor (ns, "_caf_init", &caf_init_block, fill_coarray_init);
+}
+
+
+/* True if DERIVED has a LEN parameter as a component.  Such a type needs its
+   LEN values set for each variable, even when it has no LEN-dependent array
+   or string storage.  */
+
+static bool
+pdt_has_len_param (gfc_symbol *derived)
+{
+  for (gfc_component *c = derived->components; c; c = c->next)
+    if (c->attr.pdt_len)
+      return true;
+  return false;
+}
+
+
+/* True if SYM is static PDT storage whose LEN-dependent components must be
+   allocated once, at program start, or whose LEN values must be set.  */
+
+static bool
+pdt_static_len_storage_p (gfc_symbol *sym)
+{
+  return (pdt_static_once_p (sym) && !sym->attr.allocatable
+	  && !sym->attr.artificial && sym->backend_decl
+	  && (sym->param_list || !IS_PDT (sym))
+	  && (gfc_pdt_len_component (sym->ts.u.derived)
+	      || pdt_has_len_param (sym->ts.u.derived)));
+}
+
+
+/* Statements of the PDT static constructor; written by generate_pdt_sym_init
+   while generate_pdt_init builds it.  */
+static stmtblock_t pdt_init_block;
+static bool has_pdt_len_storage;
+
+static void
+check_pdt_sym_init (gfc_symbol *sym)
+{
+  if (pdt_static_len_storage_p (sym))
+    has_pdt_len_storage = true;
+}
+
+static void
+generate_pdt_sym_init (gfc_symbol *sym)
+{
+  if (!pdt_static_len_storage_p (sym))
+    return;
+
+  TREE_USED (sym->backend_decl) = 1;
+  /* A PDT variable has no static initializer; a variable of a type with PDT
+     components has one, so only its LEN storage is missing.  An explicit
+     initializer of such a variable is assigned, since its PDT components are
+     not in the static initializer.  */
+  tree tmp = NULL_TREE;
+  if (IS_PDT (sym) || pdt_explicit_init_p (sym))
+    tmp = gfc_init_default_pdt (sym, true);
+  if (tmp == NULL_TREE)
+    tmp = gfc_allocate_pdt_comp (sym->ts.u.derived, sym->backend_decl,
+				 sym->as ? sym->as->rank : 0, sym->param_list);
+  gfc_add_expr_to_block (&pdt_init_block, tmp);
+}
+
+static void
+fill_pdt_init (gfc_namespace *ns)
+{
+  gfc_traverse_ns (ns, generate_pdt_sym_init);
+}
+
+
+/* Generate a constructor function to allocate the LEN-dependent storage of
+   static PDT variables in NS.  */
+
+static void
+generate_pdt_init (gfc_namespace *ns)
+{
+  has_pdt_len_storage = false;
+  gfc_traverse_ns (ns, check_pdt_sym_init);
+  if (has_pdt_len_storage)
+    generate_static_ctor (ns, "_pdt_init", &pdt_init_block, fill_pdt_init);
 }
 
 
@@ -6624,6 +6768,7 @@ gfc_generate_module_vars (gfc_namespace * ns)
 
   if (flag_coarray == GFC_FCOARRAY_LIB && has_coarray_vars_or_accessors)
     generate_coarray_init (ns);
+  generate_pdt_init (ns);
 
   /* For OpenMP, ensure that declare variant in INTERFACE is is processed
      especially as some late diagnostic is only done on tree level.  */
@@ -8505,6 +8650,7 @@ gfc_generate_function_code (gfc_namespace * ns)
 
   if (flag_coarray == GFC_FCOARRAY_LIB && has_coarray_vars_or_accessors)
     generate_coarray_init (ns);
+  generate_pdt_init (ns);
 
   /* Keep the parent fake result declaration in module functions
      or external procedures.  */
@@ -8917,6 +9063,7 @@ gfc_process_block_locals (gfc_namespace* ns)
 
   if (flag_coarray == GFC_FCOARRAY_LIB && has_coarray_vars_or_accessors)
     generate_coarray_init (ns);
+  generate_pdt_init (ns);
   gfc_stop_saved_local_decls ();
 }
 
