@@ -169,6 +169,8 @@ static tree handle_signed_bool_precision_attribute (tree *, tree, tree, int,
 static tree handle_hardbool_attribute (tree *, tree, tree, int, bool *);
 static tree handle_fd_arg_attribute (tree *, tree, tree, int, bool *);
 static tree handle_flag_enum_attribute (tree *, tree, tree, int, bool *);
+static tree handle_no_implicit_truncation_attribute (tree *, tree, tree, int,
+						     bool *);
 static tree handle_null_terminated_string_arg_attribute (tree *, tree, tree, int, bool *);
 
 static tree handle_btf_decl_tag_attribute (tree *, tree, tree, int, bool *);
@@ -579,7 +581,9 @@ const struct attribute_spec c_common_gnu_attributes[] =
   { "btf_type_tag",	      1, 1, false, true, false, false,
 			      handle_btf_type_tag_attribute, NULL},
   { "btf_decl_tag",	      1, 1, true, false, false, false,
-			      handle_btf_decl_tag_attribute, NULL}
+			      handle_btf_decl_tag_attribute, NULL},
+  { "no_implicit_truncation", 0, 0, false, true, false, false,
+			      handle_no_implicit_truncation_attribute, NULL }
 };
 
 const struct scoped_attribute_specs c_common_gnu_attribute_table =
@@ -4633,6 +4637,36 @@ handle_null_terminated_string_arg_attribute (tree *node, tree name, tree args,
     return NULL_TREE;
 
   *no_add_attrs = true;
+  return NULL_TREE;
+}
+
+/* Handle the "no_implicit_truncation" attribute.  */
+
+static tree
+handle_no_implicit_truncation_attribute (tree *node, tree name,
+					 tree ARG_UNUSED (args),
+					 int ARG_UNUSED (flags),
+					 bool *no_add_attrs)
+{
+  if (!INTEGRAL_TYPE_P (*node))
+    {
+      warning (OPT_Wattributes, "%qE attribute ignored on non-integer type",
+	       name);
+      *no_add_attrs = true;
+    }
+  else if (TREE_CODE (*node) == ENUMERAL_TYPE)
+    {
+      warning (OPT_Wattributes, "%qE attribute ignored on enumerated type",
+	       name);
+      *no_add_attrs = true;
+    }
+  else if (c_promoting_integer_type_p (*node))
+    {
+      warning (OPT_Wattributes, "%qE attribute ignored on type that promotes",
+	       name);
+      *no_add_attrs = true;
+    }
+
   return NULL_TREE;
 }
 

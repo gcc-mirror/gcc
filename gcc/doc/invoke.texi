@@ -388,7 +388,8 @@ Objective-C and Objective-C++ Dialects}.
 -Wclobbered  -Wcomment
 -Wcompare-distinct-pointer-types
 -Wno-complain-wrong-lang  -Wconstant-logical-operand
--Wconversion  -Wno-coverage-mismatch  -Wno-cpp
+-Wconversion  -Wno-conversion-attribute
+-Wno-coverage-mismatch  -Wno-cpp
 -Wdangling-else  -Wdangling-pointer  -Wdangling-pointer=@var{n}
 -Wdate-time
 -Wno-deprecated  -Wno-deprecated-declarations  -Wno-designated-init
@@ -10351,6 +10352,13 @@ unsigned integers are disabled by default in C++ unless
 
 Warnings about conversion from arithmetic on a small type back to that
 type are only given with @option{-Warith-conversion}.
+
+@opindex Wconversion-attribute
+@opindex Wno-conversion-attribute
+@item -Wno-conversion-attribute
+Do not warn about implicit conversions between a type such as
+@code{time_t} with the @code{no_implicit_truncation} attribute and a
+narrower integer type.  These warnings are enabled by default.
 
 @opindex Wdangling-else
 @opindex Wno-dangling-else

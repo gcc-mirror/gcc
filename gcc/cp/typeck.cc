@@ -6954,6 +6954,8 @@ cp_build_binary_op (const op_location_t &location,
   if (! converted)
     {
       warning_sentinel w (warn_sign_conversion, short_compare);
+      warning_sentinel w_attr (warn_conversion_attribute,
+			       (common || shorten == -1) && !short_compare);
       if (!same_type_p (TREE_TYPE (op0), result_type))
 	op0 = cp_convert_and_check (result_type, op0, complain);
       if (!same_type_p (TREE_TYPE (op1), result_type))

@@ -1187,8 +1187,19 @@ conversion_warning (location_t loc, tree type, tree expr, tree result)
   tree expr_type = TREE_TYPE (expr);
   enum conversion_safety conversion_kind;
   int arith_ops = 0;
+  bool attr_expr = lookup_attribute ("no_implicit_truncation",
+				     TYPE_ATTRIBUTES (TREE_TYPE (expr)));
+  bool warn_for_attr = (warn_conversion_attribute
+			&& attr_expr
+			&& INTEGRAL_TYPE_P (type)
+			&& INTEGRAL_TYPE_P (TREE_TYPE (expr))
+			&& (TYPE_PRECISION (type)
+			    < TYPE_PRECISION (TREE_TYPE (expr))));
 
-  if (!warn_conversion && !warn_sign_conversion && !warn_float_conversion)
+  if (!warn_conversion
+      && !warn_sign_conversion
+      && !warn_float_conversion
+      && !warn_for_attr)
     return false;
 
   /* This may happen, because for LHS op= RHS we preevaluate
@@ -1356,7 +1367,9 @@ conversion_warning (location_t loc, tree type, tree expr, tree result)
 	else if (conversion_kind == UNSAFE_SIGN)
 	  warnopt = OPT_Wsign_conversion;
 	else if (conversion_kind)
-	  warnopt = OPT_Wconversion;
+	  warnopt = (warn_for_attr
+		     ? OPT_Wconversion_attribute
+		     : OPT_Wconversion);
 	else
 	  break;
 
@@ -1512,7 +1525,22 @@ warnings_for_convert_and_check (location_t loc, tree type, tree expr,
 		    exprtype, type, expr);
     }
   else
-    conversion_warning (loc, type, expr, result);
+    {
+      if (conversion_warning (loc, type, expr, result))
+	return;
+      /* Warn for widening conversions to types with no_implicit_truncation
+	 attribute.  This is intended for cases such as code that obtains a
+	 time_t value using atoi and so is unable to handle the full range of
+	 such values.  */
+      if (lookup_attribute ("no_implicit_truncation", TYPE_ATTRIBUTES (type))
+	  && INTEGRAL_TYPE_P (TREE_TYPE (expr))
+	  && INTEGRAL_TYPE_P (type)
+	  && TREE_CODE (expr) != INTEGER_CST
+	  && TYPE_PRECISION (type) > TYPE_PRECISION (TREE_TYPE (expr)))
+	warning_at (loc, OPT_Wconversion_attribute,
+		    "conversion to %qT from narrower integer type",
+		    type);
+    }
 }
 
 /* Subroutines of c_do_switch_warnings, called via splay_tree_foreach.

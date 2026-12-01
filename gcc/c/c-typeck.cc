@@ -1191,10 +1191,30 @@ common_pointer_type (tree t1, tree t2, tree cond)
   return c_build_type_attribute_variant (t1, attributes);
 }
 
+/* Return TYPE, with the no_implicit_truncation attribute added if
+   NO_IMPLICIT_TRUNCATION.  */
+
+static tree
+c_maybe_no_implicit_truncation (tree type, bool no_implicit_truncation)
+{
+  if (no_implicit_truncation
+      && !lookup_attribute ("no_implicit_truncation", TYPE_ATTRIBUTES (type)))
+    {
+      tree attrs = tree_cons (get_identifier ("no_implicit_truncation"),
+			      NULL_TREE,
+			      TYPE_ATTRIBUTES (type));
+      return c_build_type_attribute_variant (type, attrs);
+    }
+  else
+    return type;
+}
+
 /* Return the common type for two arithmetic types under the usual
    arithmetic conversions.  The default conversions have already been
    applied, and enumerated types converted to their compatible integer
-   types.  The resulting type is unqualified and has no attributes.
+   types.  The resulting type is unqualified and has no attributes,
+   except for no_implicit_truncation if both types are integer types and at
+   least one has that attribute.
 
    This is the type for the result of most arithmetic operations
    if the operands have the given two types.  */
@@ -1204,6 +1224,12 @@ c_common_type (tree t1, tree t2)
 {
   enum tree_code code1;
   enum tree_code code2;
+  bool no_implicit_truncation
+    = (INTEGRAL_TYPE_P (t1)
+       && INTEGRAL_TYPE_P (t2)
+       && (lookup_attribute ("no_implicit_truncation", TYPE_ATTRIBUTES (t1))
+	   || lookup_attribute ("no_implicit_truncation",
+				TYPE_ATTRIBUTES (t2))));
 
   /* If one type is nonsense, use the other.  */
   if (t1 == error_mark_node)
@@ -1231,7 +1257,8 @@ c_common_type (tree t1, tree t2)
 
   /* Save time if the two types are the same.  */
 
-  if (t1 == t2) return t1;
+  if (t1 == t2)
+    return c_maybe_no_implicit_truncation (t1, no_implicit_truncation);
 
   code1 = TREE_CODE (t1);
   code2 = TREE_CODE (t2);
@@ -1418,9 +1445,9 @@ c_common_type (tree t1, tree t2)
   /* Both real or both integers; use the one with greater precision.  */
 
   if (TYPE_PRECISION (t1) > TYPE_PRECISION (t2))
-    return t1;
+    return c_maybe_no_implicit_truncation (t1, no_implicit_truncation);
   else if (TYPE_PRECISION (t2) > TYPE_PRECISION (t1))
-    return t2;
+    return c_maybe_no_implicit_truncation (t2, no_implicit_truncation);
 
   /* Same precision.  Prefer long longs to longs to ints when the
      same precision, following the C99 rules on integer type rank
@@ -1428,20 +1455,24 @@ c_common_type (tree t1, tree t2)
 
   if (TYPE_MAIN_VARIANT (t1) == long_long_unsigned_type_node
       || TYPE_MAIN_VARIANT (t2) == long_long_unsigned_type_node)
-    return long_long_unsigned_type_node;
+    return c_maybe_no_implicit_truncation (long_long_unsigned_type_node,
+					   no_implicit_truncation);
 
   if (TYPE_MAIN_VARIANT (t1) == long_long_integer_type_node
       || TYPE_MAIN_VARIANT (t2) == long_long_integer_type_node)
     {
       if (TYPE_UNSIGNED (t1) || TYPE_UNSIGNED (t2))
-	return long_long_unsigned_type_node;
+	return c_maybe_no_implicit_truncation (long_long_unsigned_type_node,
+					       no_implicit_truncation);
       else
-	return long_long_integer_type_node;
+	return c_maybe_no_implicit_truncation (long_long_integer_type_node,
+					       no_implicit_truncation);
     }
 
   if (TYPE_MAIN_VARIANT (t1) == long_unsigned_type_node
       || TYPE_MAIN_VARIANT (t2) == long_unsigned_type_node)
-    return long_unsigned_type_node;
+    return c_maybe_no_implicit_truncation (long_unsigned_type_node,
+					   no_implicit_truncation);
 
   if (TYPE_MAIN_VARIANT (t1) == long_integer_type_node
       || TYPE_MAIN_VARIANT (t2) == long_integer_type_node)
@@ -1449,9 +1480,11 @@ c_common_type (tree t1, tree t2)
       /* But preserve unsignedness from the other type,
 	 since long cannot hold all the values of an unsigned int.  */
       if (TYPE_UNSIGNED (t1) || TYPE_UNSIGNED (t2))
-	return long_unsigned_type_node;
+	return c_maybe_no_implicit_truncation (long_unsigned_type_node,
+					       no_implicit_truncation);
       else
-	return long_integer_type_node;
+	return c_maybe_no_implicit_truncation (long_integer_type_node,
+					       no_implicit_truncation);
     }
 
   /* For floating types of the same TYPE_PRECISION (which we here
@@ -1493,22 +1526,26 @@ c_common_type (tree t1, tree t2)
     {
       /* Prefer any other integral types over bit-precise integer types.  */
       if (TYPE_UNSIGNED (t1) == TYPE_UNSIGNED (t2))
-	return code1 == BITINT_TYPE ? t2 : t1;
+	return c_maybe_no_implicit_truncation (code1 == BITINT_TYPE ? t2 : t1,
+					       no_implicit_truncation);
       /* If BITINT_TYPE is unsigned and the other type is signed
 	 non-BITINT_TYPE with the same precision, the latter has higher rank.
 	 In that case:
 	 Otherwise, both operands are converted to the unsigned integer type
 	 corresponding to the type of the operand with signed integer type.  */
       if (TYPE_UNSIGNED (code1 == BITINT_TYPE ? t1 : t2))
-	return c_common_unsigned_type (code1 == BITINT_TYPE ? t2 : t1);
+	{
+	  tree ret = c_common_unsigned_type (code1 == BITINT_TYPE ? t2 : t1);
+	  return c_maybe_no_implicit_truncation (ret, no_implicit_truncation);
+	}
     }
 
   /* Otherwise prefer the unsigned one.  */
 
   if (TYPE_UNSIGNED (t1))
-    return t1;
+    return c_maybe_no_implicit_truncation (t1, no_implicit_truncation);
   else
-    return t2;
+    return c_maybe_no_implicit_truncation (t2, no_implicit_truncation);
 }
 
 /* Wrapper around c_common_type that is used by c-common.cc and other
@@ -15399,6 +15436,28 @@ build_binary_op (location_t location, enum tree_code code,
 
       if (short_compare)
 	{
+	  /* These conversions do not go through
+	     warnings_for_convert_and_check, so warn here for widening
+	     conversions to types with no_implicit_truncation attribute.  */
+	  if (INTEGRAL_TYPE_P (TREE_TYPE (op0))
+	      && INTEGRAL_TYPE_P (TREE_TYPE (op1))
+	      && (TYPE_PRECISION (TREE_TYPE (op0))
+		  != TYPE_PRECISION (TREE_TYPE (op1))))
+	    {
+	      tree t0 = op0, t1 = op1;
+	      if (TYPE_PRECISION (TREE_TYPE (op0))
+		  < TYPE_PRECISION (TREE_TYPE (op1)))
+		{
+		  t0 = op1;
+		  t1 = op0;
+		}
+	      if (TREE_CODE (t1) != INTEGER_CST
+		  && lookup_attribute ("no_implicit_truncation",
+				       TYPE_ATTRIBUTES (TREE_TYPE (t0))))
+		warning_at (location, OPT_Wconversion_attribute,
+			    "conversion to %qT from narrower integer type",
+			    TREE_TYPE (t0));
+	    }
 	  /* Don't write &op0, etc., because that would prevent op0
 	     from being kept in a register.
 	     Instead, make copies of the our local variables and
@@ -15493,10 +15552,15 @@ build_binary_op (location_t location, enum tree_code code,
 
   if (!converted)
     {
+      int save_warn_conversion_attribute = warn_conversion_attribute;
+      if ((common || shorten == -1) && !short_compare)
+	warn_conversion_attribute = 0;
       op0 = ep_convert_and_check (location, result_type, op0,
 				  semantic_result_type);
       op1 = ep_convert_and_check (location, result_type, op1,
 				  semantic_result_type);
+      if ((common || shorten == -1) && !short_compare)
+	warn_conversion_attribute = save_warn_conversion_attribute;
 
       /* This can happen if one operand has a vector type, and the other
 	 has a different type.  */

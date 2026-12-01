@@ -3723,6 +3723,27 @@ This attribute can be applied to functions or variables.
 It prevents the entity from being
 merged with another semantically equivalent function or variable.
 
+@atindex @code{no_implicit_truncation}
+@opindex Wconversion-attribute
+@item no_implicit_truncation
+This attribute applies to integer types, other than enumerations and
+types such as @code{short} and @code{char} that are subject to the
+integer promotions.
+
+If @option{-Wconversion-attribute} (enabled by default) is enabled,
+the compiler warns for implicit conversions from a type with this
+attribute to a narrower integer type.  It also warns for implicit
+conversions in the other direction (from a narrower integer type to a
+type with this attribute) in (non-compound) assignment,
+initialization, argument passing and function return, but not in
+arithmetic.
+
+This attribute is intended to be applied by standard library headers
+to types such as @code{time_t}, to detect code that stores a value of
+such a type in a narrower type such as @code{int}, or uses such a
+narrower type as intermediate storage for a value to be stored in the
+type with the attribute.
+
 @atindex @code{no_instrument_function}
 @cindex functions that should not be instrumented
 @cindex function instrumentation
