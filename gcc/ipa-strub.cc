@@ -1048,6 +1048,9 @@ strub_callable_builtin_p (cgraph_node *node)
 static enum strub_mode
 compute_strub_mode (cgraph_node *node, tree strub_attr)
 {
+  if (node->assume_function)
+    return STRUB_CALLABLE;
+
   enum strub_mode req_mode = get_strub_mode_from_attr (strub_attr);
 
   gcc_checking_assert (flag_strub >= -2 && flag_strub <= 3);
@@ -1483,6 +1486,9 @@ strub_callable_from_p (strub_mode caller_mode, strub_mode callee_mode)
 bool
 strub_inlinable_to_p (cgraph_node *callee, cgraph_node *caller)
 {
+  if (caller->assume_function)
+    return true;
+
   strub_mode callee_mode = get_strub_mode (callee);
 
   switch (callee_mode)
@@ -1667,6 +1673,9 @@ verify_strub ()
 
   FOR_EACH_FUNCTION_WITH_GIMPLE_BODY (node)
   {
+    if (node->assume_function)
+      continue;
+
     enum strub_mode caller_mode = get_strub_mode (node);
 
     for (cgraph_edge *e = node->indirect_calls; e; e = e->next_callee)
