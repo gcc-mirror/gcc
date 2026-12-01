@@ -171,8 +171,12 @@ vect_preserves_scalar_order_p (dr_vec_info *dr_info_a, dr_vec_info *dr_info_b)
 
   /* If there is a loop invariant read involved we might vectorize it in
      the prologue, breaking scalar order with respect to the in-loop store.  */
-  if ((DR_IS_READ (dr_info_a->dr) && integer_zerop (DR_STEP (dr_info_a->dr)))
-      || (DR_IS_READ (dr_info_b->dr) && integer_zerop (DR_STEP (dr_info_b->dr))))
+  if ((DR_IS_READ (dr_info_a->dr)
+       && !STMT_VINFO_GATHER_SCATTER_P (stmtinfo_a)
+       && integer_zerop (DR_STEP (dr_info_a->dr)))
+      || (DR_IS_READ (dr_info_b->dr)
+	  && !STMT_VINFO_GATHER_SCATTER_P (stmtinfo_b)
+	  && integer_zerop (DR_STEP (dr_info_b->dr))))
     return false;
 
   /* STMT_A and STMT_B belong to overlapping groups.  All loads are
