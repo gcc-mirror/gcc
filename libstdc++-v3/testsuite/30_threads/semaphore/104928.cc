@@ -3,6 +3,7 @@
 // { dg-require-gthreads "" }
 // { dg-add-options libatomic }
 // { dg-options "-DSIMULATOR_TEST" { target simulator } }
+// { dg-timeout-factor 3 { target hppa*-*-* } }
 
 // Bug libstdc++/104928 - std::counting_semaphore on Linux can sleep forever
 

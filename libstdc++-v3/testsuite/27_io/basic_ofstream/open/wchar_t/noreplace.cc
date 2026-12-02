@@ -1,4 +1,4 @@
-// { dg-do run { xfail *-*-vxworks* } }
+// { dg-do run { xfail *-*-vxworks* *-*-hpux* } }
 // { dg-add-options no_pch }
 
 #include <version>

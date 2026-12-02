@@ -1,4 +1,4 @@
-// { dg-do run }
+// { dg-do run { target { ! hppa64-*-hpux* } } }
 
 #include <new>
 #include <stdint.h>

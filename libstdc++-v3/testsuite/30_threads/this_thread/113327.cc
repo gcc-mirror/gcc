@@ -25,5 +25,10 @@ int main()
   // If we get here without the other thread throwing an exception
   // then it should be sleeping peacefully, so the test passed.
   // pthread_kill(sleepy.native_handle(), SIGINT);
+#if defined (__hpux__)
+  // Fall back to standard termination since HP-UX 11.11 lacks _Exit
+  std::exit(0);
+#else
   std::_Exit(0);
+#endif
 }

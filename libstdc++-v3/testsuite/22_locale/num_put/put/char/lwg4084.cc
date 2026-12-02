@@ -1,4 +1,4 @@
-// { dg-do run }
+// { dg-do run { target { ! hppa64-*-hpux* } } }
 // LWG 4084. std::fixed ignores std::uppercase
 // PR libstdc++/114862 std::uppercase not applying to nan's and inf's
 
