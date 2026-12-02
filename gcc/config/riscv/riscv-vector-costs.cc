@@ -1153,31 +1153,17 @@ costs::compare_lmul_to (const vector_costs *uncast_other) const
       && rvv_max_lmul != RVV_CONV_DYNAMIC)
     return 0;
 
-  /* First, filter out LMULs that exceed the maximum if we have one.  */
-  if (rvv_max_lmul == RVV_CONV_DYNAMIC)
+  if (rvv_max_lmul == RVV_CONV_DYNAMIC
+      && this->m_smallest_type_lmul1_p != other->m_smallest_type_lmul1_p)
     {
-      int this_vf = estimated_base_vf (this_loop_vinfo);
-      int other_vf = estimated_base_vf (other_loop_vinfo);
-
-      unsigned int largest_elsz
-	= tree_to_uhwi (TYPE_SIZE (this->m_largest_type));
-
-      /* Estimate LMUL from VF * size of largest type / MIN_VLEN.  */
-      int this_lmul = (this_vf * largest_elsz) / TARGET_MIN_VLEN;
-      int other_lmul = (other_vf * largest_elsz) / TARGET_MIN_VLEN;
-
-      /* Clamp to valid LMUL range.  */
-      this_lmul = MAX (1, MIN (this_lmul, 8));
-      other_lmul = MAX (1, MIN (other_lmul, 8));
-      gcc_assert (this->m_type_ratio_lmul == other->m_type_ratio_lmul);
-
-      if (this_lmul <= this->m_type_ratio_lmul
-	  && other_lmul > this->m_type_ratio_lmul)
-	return -1;
-
-      if (other_lmul <= this->m_type_ratio_lmul
-	  && this_lmul > this->m_type_ratio_lmul)
-	return 1;
+      if (dump_enabled_p ())
+	dump_printf_loc (MSG_NOTE, vect_location,
+			 "Preferring %s loop because its narrowest"
+			 " access fits a single vector register\n",
+			 GET_MODE_NAME ((this->m_smallest_type_lmul1_p
+					 ? this_loop_vinfo
+					 : other_loop_vinfo)->vector_mode));
+      return this->m_smallest_type_lmul1_p ? -1 : 1;
     }
 
   /* Then filter out spilling modes.  */
@@ -1618,14 +1604,22 @@ costs::vec_perm_cost (int count, slp_tree node, tree vectype)
   return CEIL (cost * count, nperms);
 }
 
-/* Record the smallest and largest type for this loop only considering
-   loads and stores.  The ratio of largest/smallest type can then be used
-   as LMUL so the load/store throughput is maximized.  */
+/* Record the smallest type for this loop only considering
+   loads and stores.  */
 
 void
 costs::record_type_sizes (vect_cost_for_stmt kind, stmt_vec_info stmt_info,
 			  tree vectype)
 {
+  /* We include scalar load and store because strided and gather accesses are
+     costed as scalar loads.  */
+  bool load_p = (kind == vector_load || kind == unaligned_load
+		 || kind == vector_gather_load || kind == scalar_load);
+  bool store_p = (kind == vector_store || kind == unaligned_store
+		  || kind == vector_scatter_store || kind == scalar_store);
+  if (!load_p && !store_p)
+    return;
+
   tree type = NULL_TREE;
   if (vectype && VECTOR_TYPE_P (vectype)
       && !VECTOR_BOOLEAN_TYPE_P (vectype))
@@ -1637,25 +1631,11 @@ costs::record_type_sizes (vect_cost_for_stmt kind, stmt_vec_info stmt_info,
       || TREE_CODE (type) == BOOLEAN_TYPE
       || !TYPE_SIZE (type)
       || !tree_fits_uhwi_p (TYPE_SIZE (type)))
-    {
-      if (!m_largest_type)
-	m_largest_type = char_type_node;
-      return;
-    }
+    return;
 
   unsigned HOST_WIDE_INT size = tree_to_uhwi (TYPE_SIZE (type));
-  if (!m_largest_type || size > tree_to_uhwi (TYPE_SIZE (m_largest_type)))
-    m_largest_type = type;
-
-  /* We include scalar load and store because strided and gather accesses are
-     costed as scalar loads.  */
-  bool load_p = (kind == vector_load || kind == unaligned_load
-		 || kind == vector_gather_load || kind == scalar_load);
-  bool store_p = (kind == vector_store || kind == unaligned_store
-		  || kind == vector_scatter_store || kind == scalar_store);
-  if ((load_p || store_p)
-      && (!m_smallest_type
-	  || size < tree_to_uhwi (TYPE_SIZE (m_smallest_type))))
+  if (!m_smallest_type
+      || size < tree_to_uhwi (TYPE_SIZE (m_smallest_type)))
     m_smallest_type = type;
 }
 
@@ -1844,17 +1824,13 @@ costs::finish_cost (const vector_costs *scalar_costs)
 {
   if (loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (m_vinfo))
     {
-      if (m_largest_type && m_smallest_type)
-	{
-	  unsigned HOST_WIDE_INT ratio
-	    = tree_to_uhwi (TYPE_SIZE (m_largest_type))
-	      / tree_to_uhwi (TYPE_SIZE (m_smallest_type));
-	  ratio = std::min (ratio, (unsigned HOST_WIDE_INT) RVV_M8);
-	  ratio = std::max (ratio, (unsigned HOST_WIDE_INT) RVV_M1);
-	  m_type_ratio_lmul = ratio;
-	}
-      else
-	m_type_ratio_lmul = 1;
+      m_smallest_type_lmul1_p
+	= riscv_get_v_regno_alignment (loop_vinfo->vector_mode) == 1;
+      if (m_smallest_type)
+	m_smallest_type_lmul1_p
+	  = estimated_base_vf (loop_vinfo)
+	  * tree_to_uhwi (TYPE_SIZE (m_smallest_type))
+	  <= (unsigned HOST_WIDE_INT) TARGET_MIN_VLEN;
 
       record_lmul_spills (loop_vinfo);
 

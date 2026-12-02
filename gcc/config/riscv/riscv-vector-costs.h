@@ -108,9 +108,8 @@ private:
   bool m_has_spills_p = false;
   void record_potential_spills (loop_vec_info);
 
-  tree m_largest_type = NULL_TREE;
   tree m_smallest_type = NULL_TREE;
-  HOST_WIDE_INT m_type_ratio_lmul = 0;
+  bool m_smallest_type_lmul1_p = true;
   void record_type_sizes (vect_cost_for_stmt, stmt_vec_info, tree);
 
   void compute_local_program_points (vec_info *,
