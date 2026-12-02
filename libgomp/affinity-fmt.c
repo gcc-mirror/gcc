@@ -354,7 +354,7 @@ gomp_display_affinity (char *buffer, size_t size,
 	  val = ts->team ? ts->team->nthreads : 1;
 	  goto do_int;
 	case 'a':
-	  val = ts->team ? ts->team->prev_ts.team_id : -1;
+	  val = ts->team ? (int) ts->team->prev_ts.team_id : -1;
 	  goto do_int;
 	case 'H':
 	  gomp_display_hostname (buffer, size, &ret, right, sz);
