@@ -1,3 +1,12 @@
+2026-12-01  Hongyu Wang  <hongyu.wang@intel.com>
+
+	Backported from master:
+	2026-12-01  Hongyu Wang  <hongyu.wang@intel.com>
+
+	PR target/129020
+	* config/i386/sse.md (*andnot<mode>3): Use vpandn[dq] for an
+	EGPR memory operand.
+
 2026-11-26  Hongyu Wang  <hongyu.wang@intel.com>
 
 	Backported from master:
