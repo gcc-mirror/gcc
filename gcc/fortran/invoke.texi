@@ -150,8 +150,8 @@ by type.  Explanations are in the following sections.
 and warnings}.
 @gccoptlist{-Waliasing -Wall -Wampersand -Warray-bounds
 -Wc-binding-type -Wcharacter-truncation -Wconversion
--Wno-deprecated-openmp -Wdo-subscript -Wformat-width
--Wfunction-elimination
+-Wno-deprecated-openmp -Wdo-concurrent-to-openmp -Wdo-subscript
+-Wformat-width -Wfunction-elimination
 -Wimplicit-interface -Wimplicit-procedure -Wintrinsic-shadow
 -Wuse-without-only -Wintrinsics-std -Wline-truncation -Wno-align-commons
 -Wno-overwrite-recursive -Wno-tabs -Wreal-q-constant -Wsurprising
@@ -1358,6 +1358,14 @@ target. This option is implied by @option{-Wall}.
 @item -Wzerotrip
 Warn if a @code{DO} loop is known to execute zero times at compile
 time.  This option is implied by @option{-Wall}.
+
+@opindex Wdo-concurrent-to-openmp
+@item -Wdo-concurrent-to-openmp
+Warn when @option{-fdo-concurrent-to-openmp} translates a @code{DO
+CONCURRENT} construct serially, or, with @samp{device}, runs it on the
+host, and say why.  No warning is given for a construct nested in an
+OpenMP or OpenACC construct or in another @code{DO CONCURRENT}
+construct.
 
 @opindex Wdo-subscript
 @item -Wdo-subscript

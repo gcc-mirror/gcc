@@ -241,6 +241,10 @@ Wdeprecated-openmp
 Fortran Var(warn_deprecated_openmp) Warning Init(1)
 ; Documented in C
 
+Wdo-concurrent-to-openmp
+Fortran Warning Var(warn_do_concurrent_to_openmp)
+Warn if -fdo-concurrent-to-openmp leaves a DO CONCURRENT construct serial or on the host.
+
 Wdo-subscript
 Fortran Var(warn_do_subscript) Warning LangEnabledBy(Fortran,Wextra)
 Warn about possibly incorrect subscripts in do loops.

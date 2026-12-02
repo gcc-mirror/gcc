@@ -11054,6 +11054,52 @@ struct dc_use
 };
 
 
+/* Why a DO CONCURRENT construct keeps the serial lowering, or is not
+   offloaded, for -Wdo-concurrent-to-openmp.  */
+
+enum dc_why
+{
+  DC_WHY_NONE,
+  DC_WHY_IO,
+  DC_WHY_DIRECTIVE,
+  DC_WHY_STATIC_LOCAL,
+  DC_WHY_LABEL_ASSIGN,
+  DC_WHY_UNTRACKED_DEF,
+  DC_WHY_DYNAMIC_CALL,
+  DC_WHY_SHARED_PART,
+  DC_WHY_REF_BEFORE_DEF,
+  DC_WHY_NOT_PRIVATIZABLE,
+  DC_WHY_DEVICE_PROC,
+  DC_WHY_DEVICE_CALL,
+  DC_WHY_DEVICE_VAR,
+  DC_WHY_DEVICE_TYPE,
+  DC_WHY_DEVICE_REDUCE,
+  DC_WHY_DEVICE_CONDITIONAL
+};
+
+struct dc_reason
+{
+  enum dc_why why;
+  gfc_symbol *sym;
+  gfc_typespec *ts;
+  locus where;
+};
+
+
+/* Record WHY, about SYM at WHERE, in R unless R holds a reason already.  */
+
+static void
+dc_note (dc_reason *r, enum dc_why why, gfc_symbol *sym, locus *where)
+{
+  if (r->why != DC_WHY_NONE)
+    return;
+  r->why = why;
+  r->sym = sym;
+  r->ts = NULL;
+  r->where = *where;
+}
+
+
 /* State of the walk over the body of a DO CONCURRENT construct.  */
 
 struct dc_scan
@@ -11104,6 +11150,9 @@ struct dc_scan
   bool cray_ref;
   /* The body references a variable that offloading does not support.  */
   bool device_bad;
+  /* The first reason found to keep the construct serial, and to keep it
+     on the host.  */
+  dc_reason host_why, device_why;
   /* The body references a procedure other than an intrinsic one, one
      that can see the variables of the procedure containing DC, and one
      other than an intrinsic or declare target procedure.  */
@@ -11303,7 +11352,10 @@ dc_scan_def (dc_scan *scan, gfc_expr *e, enum dc_def_kind kind)
   if (sym->attr.flavor == FL_PROCEDURE && !dc_result_var (sym))
     {
       if (sym->attr.proc_pointer)
-	scan->ok = false;
+	{
+	  scan->ok = false;
+	  dc_note (&scan->host_why, DC_WHY_UNTRACKED_DEF, sym, &e->where);
+	}
       return;
     }
 
@@ -11335,7 +11387,10 @@ dc_scan_def (dc_scan *scan, gfc_expr *e, enum dc_def_kind kind)
       /* A part that depends on an index-name is defined by its own
 	 iteration; any other part may be shared between iterations.  */
       if (!dc_indexed_designator (scan, e, spec))
-	scan->unindexed_def = true;
+	{
+	  scan->unindexed_def = true;
+	  dc_note (&scan->host_why, DC_WHY_SHARED_PART, sym, &e->where);
+	}
       else if (e->rank == 0 && !sym->attr.dimension
 	       && !scan->part_def_seen.add (sym))
 	scan->part_defs.safe_push (sym);
@@ -11345,6 +11400,7 @@ dc_scan_def (dc_scan *scan, gfc_expr *e, enum dc_def_kind kind)
   if (kind == DC_DEF_UNTRACKED)
     {
       scan->ok = false;
+      dc_note (&scan->host_why, DC_WHY_UNTRACKED_DEF, sym, &e->where);
       return;
     }
 
@@ -11375,22 +11431,30 @@ dc_scan_index_def (dc_scan *scan, gfc_expr *e, gfc_expr *value)
 }
 
 
-/* Record a reference to procedure SYM.  */
+/* Record a reference at WHERE to procedure SYM, or to an unknown one if
+   SYM is NULL.  */
 
 static void
-dc_scan_call (dc_scan *scan, gfc_symbol *sym)
+dc_scan_call (dc_scan *scan, gfc_symbol *sym, locus *where)
 {
   if (sym == NULL
       || sym->attr.proc == PROC_INTERNAL
       || sym->attr.proc == PROC_ST_FUNCTION
       || sym->attr.dummy
       || sym->attr.proc_pointer)
-    scan->internal_calls = true;
+    {
+      scan->internal_calls = true;
+      dc_note (&scan->device_why, DC_WHY_DEVICE_CALL, sym, where);
+    }
   else if (!sym->attr.intrinsic)
     {
       scan->calls = true;
-      if (!sym->attr.omp_declare_target)
-	scan->host_calls = true;
+      if (!sym->attr.omp_declare_target
+	  || sym->attr.omp_device_type == OMP_DEVICE_TYPE_HOST)
+	{
+	  scan->host_calls = true;
+	  dc_note (&scan->device_why, DC_WHY_DEVICE_CALL, sym, where);
+	}
     }
 }
 
@@ -11418,7 +11482,7 @@ dc_scan_call_args (dc_scan *scan, gfc_code *code)
 
   gfc_symbol *proc = code->resolved_sym ? code->resolved_sym
 					: code->symtree->n.sym;
-  dc_scan_call (scan, proc);
+  dc_scan_call (scan, proc, &code->loc);
 
   gfc_formal_arglist *f = gfc_sym_get_dummy_args (proc);
   for (; a; a = a->next, f = f ? f->next : NULL)
@@ -11445,9 +11509,16 @@ dc_scan_code (gfc_code **cp, int *, void *data)
 
   /* Parallel execution would reorder I/O, and an OpenMP or OpenACC
      directive in the body could not nest in the synthesized construct.  */
-  if ((c->op >= EXEC_OPEN && c->op <= EXEC_FLUSH)
-      || c->op >= EXEC_OACC_KERNELS_LOOP)
-    scan->ok = false;
+  if (c->op >= EXEC_OPEN && c->op <= EXEC_FLUSH)
+    {
+      scan->ok = false;
+      dc_note (&scan->host_why, DC_WHY_IO, NULL, &c->loc);
+    }
+  else if (c->op >= EXEC_OACC_KERNELS_LOOP)
+    {
+      scan->ok = false;
+      dc_note (&scan->host_why, DC_WHY_DIRECTIVE, NULL, &c->loc);
+    }
 
   switch (c->op)
     {
@@ -11455,7 +11526,10 @@ dc_scan_code (gfc_code **cp, int *, void *data)
       scan->inner.add (c->ext.block.ns);
       /* All iterations would share a static variable of the block.  */
       if (dc_static_local (c->ext.block.ns, c->ext.block.ns->sym_root))
-	scan->ok = false;
+	{
+	  scan->ok = false;
+	  dc_note (&scan->host_why, DC_WHY_STATIC_LOCAL, NULL, &c->loc);
+	}
       for (gfc_association_list *a = c->ext.block.assoc; a; a = a->next)
 	dc_scan_def (scan, a->target, DC_DEF_UNTRACKED);
       break;
@@ -11497,8 +11571,13 @@ dc_scan_code (gfc_code **cp, int *, void *data)
 
     case EXEC_COMPCALL:
     case EXEC_CALL_PPC:
+      scan->ok = false;
+      dc_note (&scan->host_why, DC_WHY_DYNAMIC_CALL, NULL, &c->loc);
+      break;
+
     case EXEC_LABEL_ASSIGN:
       scan->ok = false;
+      dc_note (&scan->host_why, DC_WHY_LABEL_ASSIGN, NULL, &c->loc);
       break;
 
     case EXEC_CYCLE:
@@ -11579,6 +11658,18 @@ dc_wide_float (gfc_typespec *ts)
 }
 
 
+/* Record in R that type TS at WHERE is not supported on the device.  */
+
+static void
+dc_note_type (dc_reason *r, gfc_typespec *ts, locus *where)
+{
+  if (r->why != DC_WHY_NONE)
+    return;
+  dc_note (r, DC_WHY_DEVICE_TYPE, NULL, where);
+  r->ts = ts;
+}
+
+
 static int
 dc_scan_expr (gfc_expr **ep, int *, void *data)
 {
@@ -11589,19 +11680,23 @@ dc_scan_expr (gfc_expr **ep, int *, void *data)
   if (!wide && e->expr_type == EXPR_VARIABLE)
     wide = dc_wide_float (&e->symtree->n.sym->ts);
   if (wide)
-    scan->device_bad = true;
+    {
+      scan->device_bad = true;
+      dc_note_type (&scan->device_why, wide, &e->where);
+    }
 
   switch (e->expr_type)
     {
     case EXPR_FUNCTION:
       if (!e->value.function.isym)
 	dc_scan_call (scan, e->value.function.esym
-			    ? e->value.function.esym : e->symtree->n.sym);
+			    ? e->value.function.esym : e->symtree->n.sym,
+		      &e->where);
       break;
 
     case EXPR_COMPCALL:
     case EXPR_PPC:
-      scan->internal_calls = true;
+      dc_scan_call (scan, NULL, &e->where);
       break;
 
     case EXPR_VARIABLE:
@@ -11610,7 +11705,7 @@ dc_scan_expr (gfc_expr **ep, int *, void *data)
 	/* A procedure actual argument may be called.  */
 	if (sym->attr.flavor == FL_PROCEDURE && !dc_result_var (sym))
 	  {
-	    dc_scan_call (scan, sym);
+	    dc_scan_call (scan, sym, &e->where);
 	    break;
 	  }
 	bool var = sym->attr.flavor == FL_VARIABLE || dc_result_var (sym);
@@ -11618,7 +11713,10 @@ dc_scan_expr (gfc_expr **ep, int *, void *data)
 	  scan->assoc_bases.add (dc_assoc_base (sym));
 	scan->cray_ref |= var && sym->attr.cray_pointee;
 	if (var && !dc_device_var_ok (sym))
-	  scan->device_bad = true;
+	  {
+	    scan->device_bad = true;
+	    dc_note (&scan->device_why, DC_WHY_DEVICE_VAR, sym, &e->where);
+	  }
 	if (var && !scan->defs.contains (e) && !dc_locality_known (scan, sym))
 	  {
 	    dc_use &use = dc_use_of (scan, sym);
@@ -11800,6 +11898,7 @@ dc_scan_body (gfc_code *code, dc_scan *scan)
       scan->unindexed_def = scan->device_bad = false;
       scan->assoc_bases.empty ();
       scan->cray_ref = false;
+      scan->host_why.why = scan->device_why.why = DC_WHY_NONE;
       scan->part_def_seen.empty ();
       scan->part_defs.truncate (0);
       scan->ok = true;
@@ -11827,9 +11926,16 @@ dc_scan_body (gfc_code *code, dc_scan *scan)
   for (gfc_symbol *sym : scan->order)
     {
       dc_use *use = scan->uses.get (sym);
-      if (use->defined
-	  && (use->ref_first || !dc_privatizable (scan, sym)))
-	return false;
+      if (use->defined && use->ref_first)
+	{
+	  dc_note (&scan->host_why, DC_WHY_REF_BEFORE_DEF, sym, &code->loc);
+	  return false;
+	}
+      if (use->defined && !dc_privatizable (scan, sym))
+	{
+	  dc_note (&scan->host_why, DC_WHY_NOT_PRIVATIZABLE, sym, &code->loc);
+	  return false;
+	}
     }
 
   return true;
@@ -11889,7 +11995,12 @@ dc_device_ok (dc_scan *scan)
   if (proc
       && (proc->attr.pure || proc->attr.implicit_pure
 	  || proc->attr.elemental || proc->attr.omp_declare_target))
-    return false;
+    {
+      scan->device_why.why = DC_WHY_NONE;
+      dc_note (&scan->device_why, DC_WHY_DEVICE_PROC, proc,
+	       &scan->dc->loc);
+      return false;
+    }
 
   if (scan->device_bad || scan->host_calls || scan->internal_calls)
     return false;
@@ -11899,22 +12010,123 @@ dc_device_ok (dc_scan *scan)
 	 el; el = el->next)
       if (el->expr->expr_type == EXPR_VARIABLE
 	  && !dc_device_var_ok (el->expr->symtree->n.sym))
-	return false;
+	{
+	  dc_note (&scan->device_why, DC_WHY_DEVICE_VAR,
+		   el->expr->symtree->n.sym, &el->expr->where);
+	  return false;
+	}
 
   gfc_expr_list *reduce = scan->dc->ext.concur.locality[LOCALITY_REDUCE];
-  if (dc_narrow_atomic_reduce (reduce))
-    return false;
+  if (gfc_expr *e = dc_narrow_atomic_reduce (reduce))
+    {
+      dc_note (&scan->device_why, DC_WHY_DEVICE_REDUCE, e->symtree->n.sym,
+	       &e->where);
+      return false;
+    }
 
   for (gfc_symbol *sym : scan->order)
     {
       dc_use *use = scan->uses.get (sym);
       if (use->defined && !use->udef)
-	return false;
+	{
+	  dc_note (&scan->device_why, DC_WHY_DEVICE_CONDITIONAL, sym,
+		   &scan->dc->loc);
+	  return false;
+	}
     }
 
   return true;
 }
 
+
+
+/* Warn why a DO CONCURRENT construct is not lowered to OpenMP, or, if
+   DEVICE, not offloaded, for reason R.  */
+
+static void
+dc_warn (dc_reason *r, bool device)
+{
+  const char *name = r->sym ? r->sym->name : NULL;
+  int opt = OPT_Wdo_concurrent_to_openmp;
+
+  switch (r->why)
+    {
+    case DC_WHY_IO:
+      gfc_warning (opt, "Input/output statement at %L keeps DO CONCURRENT "
+		   "serial", &r->where);
+      break;
+    case DC_WHY_DIRECTIVE:
+      gfc_warning (opt, "OpenMP or OpenACC directive at %L keeps DO "
+		   "CONCURRENT serial", &r->where);
+      break;
+    case DC_WHY_STATIC_LOCAL:
+      gfc_warning (opt, "Variable with static storage in the BLOCK construct "
+		   "at %L keeps DO CONCURRENT serial", &r->where);
+      break;
+    case DC_WHY_LABEL_ASSIGN:
+      gfc_warning (opt, "ASSIGN statement at %L keeps DO CONCURRENT serial",
+		   &r->where);
+      break;
+    case DC_WHY_UNTRACKED_DEF:
+      gfc_warning (opt, "Allocation, pointer assignment or association of "
+		   "%qs at %L keeps DO CONCURRENT serial", name, &r->where);
+      break;
+    case DC_WHY_DYNAMIC_CALL:
+      gfc_warning (opt, "Call through a procedure pointer or binding at %L "
+		   "keeps DO CONCURRENT serial", &r->where);
+      break;
+    case DC_WHY_SHARED_PART:
+      gfc_warning (opt, "Definition of %qs at %L, not indexed by an "
+		   "index-name, keeps DO CONCURRENT serial; consider a LOCAL "
+		   "locality spec", name, &r->where);
+      break;
+    case DC_WHY_REF_BEFORE_DEF:
+      gfc_warning (opt, "DO CONCURRENT at %L references %qs before every "
+		   "iteration defines it, so it stays serial; consider a "
+		   "REDUCE or LOCAL locality spec", &r->where, name);
+      break;
+    case DC_WHY_NOT_PRIVATIZABLE:
+      gfc_warning (opt, "DO CONCURRENT at %L defines %qs, which cannot be "
+		   "given a private copy, so it stays serial; consider a "
+		   "LOCAL locality spec", &r->where, name);
+      break;
+    case DC_WHY_DEVICE_PROC:
+      gfc_warning (opt, "DO CONCURRENT at %L runs on the host because "
+		   "procedure %qs may itself run on the device", &r->where,
+		   name);
+      break;
+    case DC_WHY_DEVICE_CALL:
+      if (name)
+	gfc_warning (opt, "Reference to %qs at %L keeps DO CONCURRENT on "
+		     "the host; no declare target directive makes it "
+		     "available on the device", name, &r->where);
+      else
+	gfc_warning (opt, "Call through a procedure pointer or binding at %L "
+		     "keeps DO CONCURRENT on the host", &r->where);
+      break;
+    case DC_WHY_DEVICE_VAR:
+      gfc_warning (opt, "Variable %qs at %L cannot be mapped implicitly, so "
+		   "DO CONCURRENT runs on the host", name, &r->where);
+      break;
+    case DC_WHY_DEVICE_TYPE:
+      gfc_warning (opt, "Type %s at %L is not supported on the device, so "
+		   "DO CONCURRENT runs on the host", gfc_typename (r->ts),
+		   &r->where);
+      break;
+    case DC_WHY_DEVICE_REDUCE:
+      gfc_warning (opt, "Reduction of %qs at %L is not supported on the "
+		   "device for its kind and operation, so DO CONCURRENT runs "
+		   "on the host", name, &r->where);
+      break;
+    case DC_WHY_DEVICE_CONDITIONAL:
+      gfc_warning (opt, "DO CONCURRENT at %L runs on the host because only "
+		   "some iterations may define %qs", &r->where, name);
+      break;
+    case DC_WHY_NONE:
+      gcc_assert (!device);
+      break;
+    }
+}
 
 
 /* State of the search for a branch into a DO CONCURRENT construct.  */
@@ -12129,30 +12341,64 @@ gfc_dc_omp_lowering (gfc_code *code)
 
   if (flag_do_concurrent_to_openmp == GFC_DC_OMP_NONE
       || gfc_omp_construct_depth > 0
-      || code->ext.concur.forall_iterator == NULL
-      || code->expr1
-      || !dc_locality_ok (code))
+      || code->ext.concur.forall_iterator == NULL)
     return GFC_DC_OMP_NONE;
+
+  if (code->expr1)
+    {
+      gfc_warning (OPT_Wdo_concurrent_to_openmp, "DO CONCURRENT at %L with "
+		   "a mask stays serial", &code->loc);
+      return GFC_DC_OMP_NONE;
+    }
+
+  if (!dc_locality_ok (code))
+    {
+      gfc_warning (OPT_Wdo_concurrent_to_openmp, "DO CONCURRENT at %L stays "
+		   "serial because a variable of its SHARED or REDUCE "
+		   "locality spec cannot appear in an OpenMP clause",
+		   &code->loc);
+      return GFC_DC_OMP_NONE;
+    }
 
   /* The OpenMP loop would not honor these directives.  */
   for (gfc_forall_iterator *fa = code->ext.concur.forall_iterator;
        fa; fa = fa->next)
     if (fa->annot.unroll || fa->annot.novector)
-      return GFC_DC_OMP_NONE;
+      {
+	gfc_warning (OPT_Wdo_concurrent_to_openmp, "DO CONCURRENT at %L "
+		     "with !GCC$ UNROLL or NOVECTOR stays serial", &code->loc);
+	return GFC_DC_OMP_NONE;
+      }
 
-  if (dc_threadprivate_ref (code))
-    return GFC_DC_OMP_NONE;
+  if (gfc_expr *e = dc_threadprivate_ref (code))
+    {
+      gfc_warning (OPT_Wdo_concurrent_to_openmp, "Reference to threadprivate "
+		   "variable %qs at %L keeps DO CONCURRENT serial",
+		   e->symtree->n.sym->name, &e->where);
+      return GFC_DC_OMP_NONE;
+    }
 
   dc_scan scan;
   if (!dc_scan_body (code, &scan))
-    return GFC_DC_OMP_NONE;
+    {
+      dc_warn (&scan.host_why, false);
+      return GFC_DC_OMP_NONE;
+    }
 
-  if (dc_branch_into (code))
-    return GFC_DC_OMP_NONE;
+  if (gfc_code *branch = dc_branch_into (code))
+    {
+      gfc_warning (OPT_Wdo_concurrent_to_openmp, "DO CONCURRENT at %L "
+		   "stays serial because the statement at %L branches into "
+		   "it", &code->loc, &branch->loc);
+      return GFC_DC_OMP_NONE;
+    }
 
-  if (flag_do_concurrent_to_openmp == GFC_DC_OMP_DEVICE
-      && dc_device_ok (&scan))
-    return GFC_DC_OMP_DEVICE;
+  if (flag_do_concurrent_to_openmp == GFC_DC_OMP_DEVICE)
+    {
+      if (dc_device_ok (&scan))
+	return GFC_DC_OMP_DEVICE;
+      dc_warn (&scan.device_why, true);
+    }
 
   return GFC_DC_OMP_HOST;
 }
