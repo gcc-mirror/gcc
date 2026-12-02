@@ -1,6 +1,7 @@
 ! { dg-do run }
 ! { dg-skip-if "CHANGE TEAM needs a coarray library" { *-*-* } { "-fcoarray=single" } { "" } }
 ! { dg-shouldfail "END TEAM without STAT= in a team with a stopped image" }
+! { dg-timeout-factor 3 { target hppa*-*-* } }
 !
 ! END TEAM without STAT= in a team with a stopped image is error
 ! termination.

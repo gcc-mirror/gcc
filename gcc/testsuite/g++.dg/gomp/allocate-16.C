@@ -1,5 +1,6 @@
 /* { dg-do compile { target c++11 } } */
-/* { dg-ice "" { c++17 } } */
+/* { dg-ice "" { c++17 && checking } } */
+/* { dg-prune-output "confused by earlier errors, bailing out" } */
 #include "allocate-allocator-handle.h"
 
 /* Incorrect use of lambda captures in a directive or clause.
