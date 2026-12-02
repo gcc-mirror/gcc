@@ -27,6 +27,8 @@
 
 #include "libgomp.h"
 #include <stdlib.h>
+#include "omp-tools.h"
+#include "ompt.h"
 
 
 static gomp_mutex_t default_lock;
@@ -36,13 +38,27 @@ GOMP_critical_start (void)
 {
   /* There is an implicit flush on entry to a critical region. */
   __atomic_thread_fence (MEMMODEL_RELEASE);
+  __gomp::ompt::emit_mutex_acquire ({
+      .kind = ompt_mutex_critical,
+      .hint = omp_sync_hint_none,
+      .impl = ompt_mutex_impl_futex,
+      .wait_id = ompt_wait_id_none,
+    });
   gomp_mutex_lock (&default_lock);
+  __gomp::ompt::emit_mutex_acquired ({
+      .kind = ompt_mutex_critical,
+      .wait_id = ompt_wait_id_none,
+    });
 }
 
 void
 GOMP_critical_end (void)
 {
   gomp_mutex_unlock (&default_lock);
+  __gomp::ompt::emit_mutex_released ({
+      .kind = ompt_mutex_critical,
+      .wait_id = ompt_wait_id_none,
+    });
 }
 
 #ifndef HAVE_SYNC_BUILTINS
@@ -95,7 +111,17 @@ GOMP_critical_name_start (void **pptr)
 	}
     }
 
+  __gomp::ompt::emit_mutex_acquire ({
+      .kind = ompt_mutex_critical,
+      .hint = omp_sync_hint_none,
+      .impl = ompt_mutex_impl_futex,
+      .wait_id = (ompt_wait_id_t) (uintptr_t) plock,
+    });
   gomp_mutex_lock (plock);
+  __gomp::ompt::emit_mutex_acquired ({
+      .kind = ompt_mutex_critical,
+      .wait_id = (ompt_wait_id_t) (uintptr_t) plock,
+    });
 }
 
 void
@@ -113,6 +139,10 @@ GOMP_critical_name_end (void **pptr)
     plock = *(gomp_mutex_t **) pptr;
 
   gomp_mutex_unlock (plock);
+  __gomp::ompt::emit_mutex_released ({
+      .kind = ompt_mutex_critical,
+      .wait_id = (ompt_wait_id_t) (uintptr_t) plock,
+    });
 }
 
 #if !GOMP_MUTEX_INIT_0

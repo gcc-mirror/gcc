@@ -29,6 +29,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "libgomp.h"
+#include "omp-tools.h"
+#include "ompt.h"
 
 ialias (GOMP_loop_ull_runtime_next)
 ialias_redirect (GOMP_taskgroup_reduction_register)
@@ -92,6 +94,26 @@ gomp_loop_ull_ordered_dynamic_next (gomp_ull *istart, gomp_ull *iend);
 static bool
 gomp_loop_ull_ordered_guided_next (gomp_ull *istart, gomp_ull *iend);
 }
+
+namespace
+{
+  ompt_dispatch_chunk_t
+  dispatch_chunk_for (struct gomp_work_share *ws, gomp_ull istart,
+		      gomp_ull iend)
+  {
+    gomp_ull start = ws->ompt.with ([] (auto i) { return i->start_ull; });
+    gomp_ull incr = ws->incr_ull;
+    if (__builtin_expect (ws->mode & 2, 0))
+      return {
+	.start = (start - istart) / -incr,
+	.iterations = (istart - iend - incr - 1) / -incr,
+      };
+    return {
+      .start = (istart - start) / incr,
+      .iterations = (iend - istart + incr - 1) / incr,
+    };
+  }
+} /* namespace */
 
 /* Initialize the given work share construct from the given arguments.  */
 
@@ -186,7 +208,23 @@ gomp_loop_ull_static_start (bool up, gomp_ull start, gomp_ull end,
       gomp_work_share_init_done ();
     }
 
-  return !gomp_iter_ull_static_next (istart, iend);
+  int ret = gomp_iter_ull_static_next (istart, iend);
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_loop_static,
+      .endpoint = ompt_scope_begin,
+      .count = (end - start + incr - 1) / incr,
+      .codeptr_ra = (__gomp::ompt::thread_return_address (thr)
+		     ?: __builtin_return_address (0)),
+    });
+  if (__gomp::ompt::active_p () && ret == 0)
+    {
+      auto chunk = dispatch_chunk_for (thr->ts.work_share, *istart, *iend);
+      __gomp::ompt::emit_dispatch ({
+	  .kind = ompt_dispatch_ws_loop_chunk,
+	  .instance = ompt_data_t { .ptr = &chunk },
+	});
+    }
+  return ret == 0;
 }
 
 static bool
@@ -211,6 +249,21 @@ gomp_loop_ull_dynamic_start (bool up, gomp_ull start, gomp_ull end,
   ret = gomp_iter_ull_dynamic_next_locked (istart, iend);
   gomp_mutex_unlock (&thr->ts.work_share->lock);
 #endif
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_loop_dynamic,
+      .endpoint = ompt_scope_begin,
+      .count = (end - start + incr - 1) / incr,
+      .codeptr_ra = (__gomp::ompt::thread_return_address (thr)
+		     ?: __builtin_return_address (0)),
+    });
+  if (__gomp::ompt::active_p () && ret)
+    {
+      auto chunk = dispatch_chunk_for (thr->ts.work_share, *istart, *iend);
+      __gomp::ompt::emit_dispatch ({
+	  .kind = ompt_dispatch_ws_loop_chunk,
+	  .instance = ompt_data_t { .ptr = &chunk },
+	});
+    }
 
   return ret;
 }
@@ -237,6 +290,21 @@ gomp_loop_ull_guided_start (bool up, gomp_ull start, gomp_ull end,
   ret = gomp_iter_ull_guided_next_locked (istart, iend);
   gomp_mutex_unlock (&thr->ts.work_share->lock);
 #endif
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_loop_guided,
+      .endpoint = ompt_scope_begin,
+      .count = (end - start + incr - 1) / incr,
+      .codeptr_ra = (__gomp::ompt::thread_return_address (thr)
+		     ?: __builtin_return_address (0)),
+    });
+  if (__gomp::ompt::active_p () && ret)
+    {
+      auto chunk = dispatch_chunk_for (thr->ts.work_share, *istart, *iend);
+      __gomp::ompt::emit_dispatch ({
+	  .kind = ompt_dispatch_ws_loop_chunk,
+	  .instance = ompt_data_t { .ptr = &chunk },
+	});
+    }
 
   return ret;
 }
@@ -245,6 +313,7 @@ bool
 GOMP_loop_ull_runtime_start (bool up, gomp_ull start, gomp_ull end,
 			     gomp_ull incr, gomp_ull *istart, gomp_ull *iend)
 {
+  __gomp::ompt::set_return_addr_scope _;
   struct gomp_task_icv *icv = gomp_icv (false);
   switch (icv->run_sched_var & ~GFS_MONOTONIC)
     {
@@ -399,7 +468,23 @@ gomp_loop_ull_ordered_static_start (bool up, gomp_ull start, gomp_ull end,
       gomp_work_share_init_done ();
     }
 
-  return !gomp_iter_ull_static_next (istart, iend);
+  int ret = gomp_iter_ull_static_next (istart, iend);
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_loop_static,
+      .endpoint = ompt_scope_begin,
+      .count = (end - start + incr - 1) / incr,
+      .codeptr_ra = (__gomp::ompt::thread_return_address (thr)
+		     ?: __builtin_return_address (0)),
+    });
+  if (__gomp::ompt::active_p () && ret == 0)
+    {
+      auto chunk = dispatch_chunk_for (thr->ts.work_share, *istart, *iend);
+      __gomp::ompt::emit_dispatch ({
+	  .kind = ompt_dispatch_ws_loop_chunk,
+	  .instance = ompt_data_t { .ptr = &chunk },
+	});
+    }
+  return ret == 0;
 }
 
 static bool
@@ -424,6 +509,21 @@ gomp_loop_ull_ordered_dynamic_start (bool up, gomp_ull start, gomp_ull end,
   if (ret)
     gomp_ordered_first ();
   gomp_mutex_unlock (&thr->ts.work_share->lock);
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_loop_dynamic,
+      .endpoint = ompt_scope_begin,
+      .count = (end - start + incr - 1) / incr,
+      .codeptr_ra = (__gomp::ompt::thread_return_address (thr)
+		     ?: __builtin_return_address (0)),
+    });
+  if (__gomp::ompt::active_p () && ret)
+    {
+      auto chunk = dispatch_chunk_for (thr->ts.work_share, *istart, *iend);
+      __gomp::ompt::emit_dispatch ({
+	  .kind = ompt_dispatch_ws_loop_chunk,
+	  .instance = ompt_data_t { .ptr = &chunk },
+	});
+    }
 
   return ret;
 }
@@ -450,6 +550,21 @@ gomp_loop_ull_ordered_guided_start (bool up, gomp_ull start, gomp_ull end,
   if (ret)
     gomp_ordered_first ();
   gomp_mutex_unlock (&thr->ts.work_share->lock);
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_loop_guided,
+      .endpoint = ompt_scope_begin,
+      .count = (end - start + incr - 1) / incr,
+      .codeptr_ra = (__gomp::ompt::thread_return_address (thr)
+		     ?: __builtin_return_address (0)),
+    });
+  if (__gomp::ompt::active_p () && ret)
+    {
+      auto chunk = dispatch_chunk_for (thr->ts.work_share, *istart, *iend);
+      __gomp::ompt::emit_dispatch ({
+	  .kind = ompt_dispatch_ws_loop_chunk,
+	  .instance = ompt_data_t { .ptr = &chunk },
+	});
+    }
 
   return ret;
 }
@@ -573,6 +688,14 @@ gomp_loop_ull_doacross_static_start (unsigned ncounts, gomp_ull *counts,
 {
   struct gomp_thread *thr = gomp_thread ();
 
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_loop_static,
+      .endpoint = ompt_scope_begin,
+      .count = ncounts,
+      .codeptr_ra = (__gomp::ompt::thread_return_address (thr)
+		     ?: __builtin_return_address (0)),
+    });
+
   thr->ts.static_trip = 0;
   if (gomp_work_share_start (0))
     {
@@ -593,6 +716,13 @@ gomp_loop_ull_doacross_dynamic_start (unsigned ncounts, gomp_ull *counts,
   struct gomp_thread *thr = gomp_thread ();
   bool ret;
 
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_loop_dynamic,
+      .endpoint = ompt_scope_begin,
+      .count = ncounts,
+      .codeptr_ra = (__gomp::ompt::thread_return_address (thr)
+		     ?: __builtin_return_address (0)),
+    });
   if (gomp_work_share_start (0))
     {
       gomp_loop_ull_init (thr->ts.work_share, true, 0, counts[0], 1,
@@ -619,6 +749,13 @@ gomp_loop_ull_doacross_guided_start (unsigned ncounts, gomp_ull *counts,
 {
   struct gomp_thread *thr = gomp_thread ();
   bool ret;
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_loop_guided,
+      .endpoint = ompt_scope_begin,
+      .count = ncounts,
+      .codeptr_ra = (__gomp::ompt::thread_return_address (thr)
+		     ?: __builtin_return_address (0)),
+    });
 
   if (gomp_work_share_start (0))
     {
@@ -726,22 +863,41 @@ GOMP_loop_ull_doacross_start (unsigned ncounts, gomp_ull *counts,
 static bool
 gomp_loop_ull_static_next (gomp_ull *istart, gomp_ull *iend)
 {
-  return !gomp_iter_ull_static_next (istart, iend);
+  struct gomp_thread *thr = gomp_thread ();
+  int ret = gomp_iter_ull_static_next (istart, iend);
+  if (__gomp::ompt::active_p () && ret == 0)
+    {
+      auto chunk = dispatch_chunk_for (thr->ts.work_share, *istart, *iend);
+      __gomp::ompt::emit_dispatch ({
+	  .kind = ompt_dispatch_ws_loop_chunk,
+	  .instance = ompt_data_t { .ptr = &chunk },
+	});
+    }
+  return ret == 0;
 }
 
 static bool
 gomp_loop_ull_dynamic_next (gomp_ull *istart, gomp_ull *iend)
 {
+  struct gomp_thread *thr = gomp_thread ();
   bool ret;
 
 #if defined HAVE_SYNC_BUILTINS && defined __LP64__
   ret = gomp_iter_ull_dynamic_next (istart, iend);
 #else
-  struct gomp_thread *thr = gomp_thread ();
   gomp_mutex_lock (&thr->ts.work_share->lock);
   ret = gomp_iter_ull_dynamic_next_locked (istart, iend);
   gomp_mutex_unlock (&thr->ts.work_share->lock);
 #endif
+
+  if (__gomp::ompt::active_p () && ret)
+    {
+      auto chunk = dispatch_chunk_for (thr->ts.work_share, *istart, *iend);
+      __gomp::ompt::emit_dispatch ({
+	  .kind = ompt_dispatch_ws_loop_chunk,
+	  .instance = ompt_data_t { .ptr = &chunk },
+	});
+    }
 
   return ret;
 }
@@ -749,16 +905,24 @@ gomp_loop_ull_dynamic_next (gomp_ull *istart, gomp_ull *iend)
 static bool
 gomp_loop_ull_guided_next (gomp_ull *istart, gomp_ull *iend)
 {
+  struct gomp_thread *thr = gomp_thread ();
   bool ret;
 
 #if defined HAVE_SYNC_BUILTINS && defined __LP64__
   ret = gomp_iter_ull_guided_next (istart, iend);
 #else
-  struct gomp_thread *thr = gomp_thread ();
   gomp_mutex_lock (&thr->ts.work_share->lock);
   ret = gomp_iter_ull_guided_next_locked (istart, iend);
   gomp_mutex_unlock (&thr->ts.work_share->lock);
 #endif
+  if (__gomp::ompt::active_p () && ret)
+    {
+      auto chunk = dispatch_chunk_for (thr->ts.work_share, *istart, *iend);
+      __gomp::ompt::emit_dispatch ({
+	  .kind = ompt_dispatch_ws_loop_chunk,
+	  .instance = ompt_data_t { .ptr = &chunk },
+	});
+    }
 
   return ret;
 }
@@ -801,6 +965,18 @@ gomp_loop_ull_ordered_static_next (gomp_ull *istart, gomp_ull *iend)
   if (test >= 0)
     gomp_ordered_static_next ();
   gomp_mutex_unlock (&thr->ts.work_share->lock);
+  __gomp::ompt::emit_mutex_released ({
+      .kind = ompt_mutex_ordered,
+      .wait_id = ompt_wait_id_none,
+    });
+  if (__gomp::ompt::active_p () && test == 0)
+    {
+      auto chunk = dispatch_chunk_for (thr->ts.work_share, *istart, *iend);
+      __gomp::ompt::emit_dispatch ({
+	  .kind = ompt_dispatch_ws_loop_chunk,
+	  .instance = ompt_data_t { .ptr = &chunk },
+	});
+    }
 
   return test == 0;
 }
@@ -819,6 +995,18 @@ gomp_loop_ull_ordered_dynamic_next (gomp_ull *istart, gomp_ull *iend)
   else
     gomp_ordered_last ();
   gomp_mutex_unlock (&thr->ts.work_share->lock);
+  __gomp::ompt::emit_mutex_released ({
+      .kind = ompt_mutex_ordered,
+      .wait_id = ompt_wait_id_none,
+    });
+  if (__gomp::ompt::active_p () && ret)
+    {
+      auto chunk = dispatch_chunk_for (thr->ts.work_share, *istart, *iend);
+      __gomp::ompt::emit_dispatch ({
+	  .kind = ompt_dispatch_ws_loop_chunk,
+	  .instance = ompt_data_t { .ptr = &chunk },
+	});
+    }
 
   return ret;
 }
@@ -837,6 +1025,18 @@ gomp_loop_ull_ordered_guided_next (gomp_ull *istart, gomp_ull *iend)
   else
     gomp_ordered_last ();
   gomp_mutex_unlock (&thr->ts.work_share->lock);
+  __gomp::ompt::emit_mutex_released ({
+      .kind = ompt_mutex_ordered,
+      .wait_id = ompt_wait_id_none,
+    });
+  if (__gomp::ompt::active_p () && ret)
+    {
+      auto chunk = dispatch_chunk_for (thr->ts.work_share, *istart, *iend);
+      __gomp::ompt::emit_dispatch ({
+	  .kind = ompt_dispatch_ws_loop_chunk,
+	  .instance = ompt_data_t { .ptr = &chunk },
+	});
+    }
 
   return ret;
 }

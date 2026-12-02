@@ -34,6 +34,7 @@
 #include <limits.h>
 #ifndef LIBGOMP_OFFLOADED_ONLY
 #include "libgomp_f.h"
+#include "ompt.h"
 #include "oacc-int.h"
 #include <ctype.h>
 #include <stdlib.h>
@@ -2596,19 +2597,33 @@ initialize_env (void)
   if (__gomp::ompt::OMPT_ENABLED)
     gomp_ompt_init ();
 }
-
-
-/* Stub implementation; to be moved to ompt.cc once implemented.  */
+#endif /* LIBGOMP_OFFLOADED_ONLY */
 
 ialias (omp_control_tool)
 
 omp_control_tool_result_t
-omp_control_tool (omp_control_tool_t command, int modifier, void *arg)
+omp_control_tool (omp_control_tool_t command, int modifier_, void *arg)
 {
-  (void) command;
-  (void) modifier;
-  (void) arg;
-  return omp_control_tool_notool;
-}
+  /* For some god-forsaken reason, the function takes int but the callback and
+     trace record take/contain a uint64_t.  */
+  auto modifier = static_cast<uint64_t> (modifier_);
+  if constexpr (!__gomp::ompt::OMPT_ENABLED)
+    /* Do nothing.  */
+    return omp_control_tool_notool;
+  else if constexpr (!__gomp::ompt::DO_TRACING)
+    {
+      /* Host.  */
+      if (!__gomp::ompt::active_p ())
+	return omp_control_tool_notool;
 
-#endif /* LIBGOMP_OFFLOADED_ONLY */
+      auto cb = __gomp::ompt::get_callback_functions ().control_tool;
+      if (!cb)
+	return omp_control_tool_nocallback;
+
+      auto ret = cb (command, modifier, arg, __builtin_return_address (0));
+      return static_cast<omp_control_tool_result_t> (ret);
+    }
+  else
+    /* No tracing support yet.  */
+    return omp_control_tool_notool;
+}

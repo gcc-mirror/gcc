@@ -26,6 +26,8 @@
 /* This file handles the (bare) PARALLEL construct.  */
 
 #include "libgomp.h"
+#include "omp-tools.h"
+#include "ompt.h"
 #include <limits.h>
 
 /* Determine the number of threads to be launched for a PARALLEL construct.
@@ -135,9 +137,32 @@ gomp_resolve_num_threads (unsigned specified, unsigned count)
 void
 GOMP_parallel_start (void (*fn) (void *), void *data, unsigned num_threads)
 {
+  unsigned specified_threads = num_threads;
   num_threads = gomp_resolve_num_threads (num_threads, 0);
-  gomp_team_start (fn, data, num_threads, 0, gomp_new_team (num_threads),
-		   NULL);
+  unsigned threads_requested = specified_threads > 0 ? specified_threads : gomp_icv(false)->nthreads_var;
+  struct gomp_team* team = gomp_new_team (num_threads);
+  struct gomp_thread* thr = gomp_thread ();
+
+  __gomp::ompt::task_set_enter_frame_ptr (thr->task);
+  auto parallel_data = __gomp::ompt::team_parallel_data (team);
+  __gomp::ompt::emit_parallel_begin ({
+      .encountering_task = thr->task,
+      .parallel_data = parallel_data,
+      .requested_parallelism = threads_requested,
+      .flags = ompt_parallel_invoker_program | ompt_parallel_team
+    });
+  team->set_master_return_address ();
+
+  gomp_team_start (fn, data, num_threads, 0, team, NULL);
+
+  __gomp::ompt::task_set_exit_frame_ptr (thr->task);
+  __gomp::ompt::emit_implicit_task ({
+      .endpoint = ompt_scope_begin,
+      .parallel_data = parallel_data,
+      .actual_parallelism = num_threads,
+      .index = thr->ts.team_id,
+      .flags = ompt_task_implicit,
+    });
 }
 
 void
@@ -178,10 +203,35 @@ void
 GOMP_parallel (void (*fn) (void *), void *data, unsigned num_threads,
 	       unsigned int flags)
 {
+  unsigned specified_threads = num_threads;
   num_threads = gomp_resolve_num_threads (num_threads, 0);
-  gomp_team_start (fn, data, num_threads, flags, gomp_new_team (num_threads),
-		   NULL);
+
+  struct gomp_team* team = gomp_new_team (num_threads);
+
+  struct gomp_thread* thr = gomp_thread ();
+  unsigned threads_requested = specified_threads > 0 ? specified_threads : gomp_icv(false)->nthreads_var;
+
+  __gomp::ompt::task_set_enter_frame_ptr (thr->task);
+  __gomp::ompt::emit_parallel_begin ({
+      .encountering_task = thr->task,
+      .parallel_data = __gomp::ompt::team_parallel_data (team),
+      .requested_parallelism = threads_requested,
+      .flags = ompt_parallel_invoker_program | ompt_parallel_team,
+    });
+  team->set_master_return_address ();
+
+  gomp_team_start (fn, data, num_threads, flags, team, NULL);
+
+  __gomp::ompt::task_set_exit_frame_ptr (thr->task);
+  __gomp::ompt::emit_implicit_task ({
+      .endpoint = ompt_scope_begin,
+      .actual_parallelism = num_threads,
+      .index = thr->ts.team_id,
+      .flags = ompt_task_implicit
+    });
+
   LAUNCH_MASTER_THREAD (fn, data);
+
   ialias_call (GOMP_parallel_end) ();
 }
 
@@ -190,11 +240,38 @@ GOMP_parallel_reductions (void (*fn) (void *), void *data,
 			  unsigned num_threads, unsigned int flags)
 {
   struct gomp_taskgroup *taskgroup;
+
+  unsigned specified_threads = num_threads;
   num_threads = gomp_resolve_num_threads (num_threads, 0);
+  unsigned threads_requested = specified_threads > 0 ? specified_threads : gomp_icv(false)->nthreads_var;
+
+  struct gomp_team* team = gomp_new_team (num_threads);
+  struct gomp_thread* thr = gomp_thread ();
+
+  __gomp::ompt::task_set_enter_frame_ptr (thr->task);
+  __gomp::ompt::emit_parallel_begin ({
+      .encountering_task = thr->task,
+      .parallel_data = __gomp::ompt::team_parallel_data (team),
+      .requested_parallelism = threads_requested,
+      .flags = ompt_parallel_invoker_program | ompt_parallel_team
+    });
+
   uintptr_t *rdata = *(uintptr_t **)data;
   taskgroup = gomp_parallel_reduction_register (rdata, num_threads);
-  gomp_team_start (fn, data, num_threads, flags, gomp_new_team (num_threads),
+
+  team->set_master_return_address ();
+
+  gomp_team_start (fn, data, num_threads, flags, team,
 		   taskgroup);
+
+  __gomp::ompt::task_set_exit_frame_ptr (thr->task);
+  __gomp::ompt::emit_implicit_task ({
+      .endpoint = ompt_scope_begin,
+      .actual_parallelism = num_threads,
+      .index = thr->ts.team_id,
+      .flags = ompt_task_implicit
+    });
+
   LAUNCH_MASTER_THREAD (fn, data);
   ialias_call (GOMP_parallel_end) ();
   gomp_sem_destroy (&taskgroup->taskgroup_sem);
@@ -212,12 +289,23 @@ GOMP_cancellation_point (int which)
   struct gomp_team *team = thr->ts.team;
   if (which & (GOMP_CANCEL_LOOP | GOMP_CANCEL_SECTIONS))
     {
+      __gomp::ompt::emit_cancel ({
+	  .flags = (ompt_cancel_detected
+		    | ((which & GOMP_CANCEL_LOOP)
+		       ? ompt_cancel_loop
+		       : ompt_cancel_sections))
+	});
+
       if (team == NULL)
 	return false;
       return team->work_share_cancelled != 0;
     }
   else if (which & GOMP_CANCEL_TASKGROUP)
     {
+      __gomp::ompt::emit_cancel ({
+	  .flags = ompt_cancel_detected | ompt_cancel_taskgroup,
+	});
+
       if (thr->task->taskgroup)
 	{
 	  if (thr->task->taskgroup->cancelled)
@@ -232,7 +320,12 @@ GOMP_cancellation_point (int which)
 	 tasks.  */
     }
   if (team)
-    return gomp_team_barrier_cancelled (&team->barrier);
+    {
+      __gomp::ompt::emit_cancel ({
+	  .flags = ompt_cancel_detected | ompt_cancel_parallel,
+	});
+      return gomp_team_barrier_cancelled (&team->barrier);
+    }
   return false;
 }
 ialias (GOMP_cancellation_point)
@@ -250,6 +343,13 @@ GOMP_cancel (int which, bool do_cancel)
   struct gomp_team *team = thr->ts.team;
   if (which & (GOMP_CANCEL_LOOP | GOMP_CANCEL_SECTIONS))
     {
+      __gomp::ompt::emit_cancel ({
+	  .flags = (ompt_cancel_activated
+		    | ((which & GOMP_CANCEL_LOOP)
+		       ? ompt_cancel_loop
+		       : ompt_cancel_sections)),
+	});
+
       /* In orphaned worksharing region, all we want to cancel
 	 is current thread.  */
       if (team != NULL)
@@ -260,6 +360,10 @@ GOMP_cancel (int which, bool do_cancel)
     {
       if (thr->task->taskgroup)
 	{
+	  __gomp::ompt::emit_cancel ({
+	      .flags = ompt_cancel_activated | ompt_cancel_taskgroup
+	    });
+
 	  struct gomp_taskgroup *taskgroup = thr->task->taskgroup;
 	  if (taskgroup->workshare && taskgroup->prev)
 	    taskgroup = taskgroup->prev;
@@ -272,6 +376,10 @@ GOMP_cancel (int which, bool do_cancel)
 	}
       return true;
     }
+
+  __gomp::ompt::emit_cancel ({
+      .flags = ompt_cancel_activated | ompt_cancel_parallel,
+    });
   team->team_cancelled = 1;
   gomp_team_barrier_cancel (team);
   return true;
@@ -283,7 +391,14 @@ GOMP_cancel (int which, bool do_cancel)
 bool
 GOMP_has_masked_thread_num (int tid)
 {
-  return (unsigned) tid == GOMP_TID_TO_OMP_TID (gomp_thread ()->ts.team_id);
+  bool ret = (unsigned) tid == GOMP_TID_TO_OMP_TID (gomp_thread ()->ts.team_id);
+
+  if (ret)
+    __gomp::ompt::emit_masked ({
+	.endpoint = ompt_scope_beginend,
+      });
+
+  return ret;
 }
 
 /* OMPT variant enabled by -fopenmp-ompt.  */
@@ -291,14 +406,25 @@ GOMP_has_masked_thread_num (int tid)
 bool
 GOMP_has_masked_thread_num_with_end (int tid)
 {
-  return (unsigned) tid == GOMP_TID_TO_OMP_TID (gomp_thread ()->ts.team_id);
+  bool ret = (unsigned) tid == GOMP_TID_TO_OMP_TID (gomp_thread ()->ts.team_id);;
+
+  if (ret)
+    __gomp::ompt::emit_masked ({
+	.endpoint = ompt_scope_begin,
+      });
+
+  return ret;
 }
 
 /* Stub for OMPT callback enabled by -fopenmp-ompt.  */
 
 void
 GOMP_masked_end (void)
-{}
+{
+  __gomp::ompt::emit_masked ({
+      .endpoint = ompt_scope_end,
+    });
+}
 
 
 /* The public OpenMP API for thread and team related inquiries.  */

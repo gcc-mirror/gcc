@@ -203,12 +203,12 @@ memcpy_tofrom_device (bool dev_to, bool dev_from, void *dst, void *src,
   if (dev_to && dev_from)
     {
       if (dst != src)
-	gomp_copy_dev2dev (thr->dev, aq, dst, src, s);
+	gomp_copy_dev2dev (thr->dev, aq, dst, src, s, false);
     }
   else if (dev_from)
-    gomp_copy_dev2host (thr->dev, aq, dst, src, s);
+    gomp_copy_dev2host (thr->dev, aq, dst, src, s, false);
   else
-    gomp_copy_host2dev (thr->dev, aq, dst, src, s, false, /* TODO: cbuf? */ NULL);
+    gomp_copy_host2dev (thr->dev, aq, dst, src, s, false, /* TODO: cbuf? */ NULL, false);
 
   if (profiling_p)
     {
@@ -747,7 +747,7 @@ goacc_exit_datum_1 (struct gomp_device_descr *acc_dev, void *h, size_t s,
 	{
 	  void *d = (void *) (n->tgt->tgt_start + n->tgt_offset
 			      + (uintptr_t) h - n->host_start);
-	  gomp_copy_dev2host (acc_dev, aq, h, d, s);
+	  gomp_copy_dev2host (acc_dev, aq, h, d, s, false);
 	}
 
       if (aq)
@@ -912,9 +912,9 @@ update_dev_host (int is_dev, void *h, size_t s, int async)
   goacc_aq aq = get_goacc_asyncqueue (async);
 
   if (is_dev)
-    gomp_copy_host2dev (acc_dev, aq, d, h, s, false, /* TODO: cbuf? */ NULL);
+    gomp_copy_host2dev (acc_dev, aq, d, h, s, false, /* TODO: cbuf? */ NULL, false);
   else
-    gomp_copy_dev2host (acc_dev, aq, h, d, s);
+    gomp_copy_dev2host (acc_dev, aq, h, d, s, false);
 
   gomp_mutex_unlock (&acc_dev->lock);
 

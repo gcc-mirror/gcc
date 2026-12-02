@@ -29,6 +29,8 @@
 #include <stdarg.h>
 #include <string.h>
 #include "doacross.h"
+#include "omp-tools.h"
+#include "ompt.h"
 
 
 /* This function is called when first allocating an iteration block.  That
@@ -137,8 +139,8 @@ gomp_ordered_next (void)
       return;
     }
 
-  /* If the queue is entirely full, then we move ourself to the end of 
-     the queue merely by incrementing ordered_cur.  Only if it's not 
+  /* If the queue is entirely full, then we move ourself to the end of
+     the queue merely by incrementing ordered_cur.  Only if it's not
      full do we have to write our id.  */
   if (ws->ordered_num_used < team->nthreads)
     {
@@ -218,10 +220,26 @@ gomp_ordered_sync (void)
   struct gomp_team *team = thr->ts.team;
   struct gomp_work_share *ws = thr->ts.work_share;
 
+  __gomp::ompt::emit_mutex_acquire ({
+      .kind = ompt_mutex_ordered,
+      .hint = omp_sync_hint_none,
+      .impl = ompt_mutex_impl_none,
+      .wait_id = ompt_wait_id_none,
+      .codeptr_ra = (__gomp::ompt::thread_return_address (thr)
+		     ?: __builtin_return_address (0)),
+    });
+
   /* Work share constructs can be orphaned.  But this clearly means that
      we are the only thread, and so we automatically own the section.  */
-  if (team == NULL || team->nthreads == 1)
+  if (team == NULL || team->nthreads == 1) {
+    __gomp::ompt::emit_mutex_acquired ({
+	.kind = ompt_mutex_ordered,
+	.wait_id = ompt_wait_id_none,
+	.codeptr_ra = (__gomp::ompt::thread_return_address (thr)
+		       ?: __builtin_return_address (0)),
+      });
     return;
+  }
 
   /* SIMT work share is per-wave.  */
   if (!FIRST_LANE_P)
@@ -247,6 +265,12 @@ gomp_ordered_sync (void)
       gomp_sem_wait (team->ordered_release[thr->ts.team_id]);
       ws->ordered_owner = thr->ts.team_id;
     }
+  __gomp::ompt::emit_mutex_acquired ({
+      .kind = ompt_mutex_ordered,
+      .wait_id = ompt_wait_id_none,
+      .codeptr_ra = (__gomp::ompt::thread_return_address (thr)
+		     ?: __builtin_return_address (0)),
+    });
 }
 
 /* This function is called by user code when encountering the start of an
@@ -260,6 +284,7 @@ extern void GOMP_ordered_start (void)
 void
 GOMP_ordered_start (void)
 {
+  __gomp::ompt::set_return_addr_scope _;
   gomp_ordered_sync ();
 }
 #endif
@@ -276,6 +301,10 @@ GOMP_ordered_start (void)
 void
 GOMP_ordered_end (void)
 {
+  __gomp::ompt::emit_mutex_released ({
+      .kind = ompt_mutex_ordered,
+      .wait_id = ompt_wait_id_none,
+    });
 }
 
 /* DOACROSS initialization.  */
@@ -438,6 +467,20 @@ GOMP_doacross_post (long *counts)
 	__atomic_thread_fence (MEMMODEL_RELEASE);
       else
 	__atomic_store_n (array, flattened, MEMMODEL_RELEASE);
+      if (__gomp::ompt::active_p ())
+        {
+          ompt_dependence_t source[doacross->ncounts];
+          for (i = 0; i < doacross->ncounts; ++i)
+            {
+              source[i].dependence_type = ompt_dependence_type_source;
+              source[i].variable.value = counts[i];
+            }
+
+	  __gomp::ompt::emit_dependences ({
+	      .deps = source,
+	      .ndeps = doacross->ncounts,
+	    });
+        }
       return;
     }
 
@@ -446,6 +489,18 @@ GOMP_doacross_post (long *counts)
     {
       if (counts[i] + 1UL != __atomic_load_n (&array[i], MEMMODEL_RELAXED))
 	__atomic_store_n (&array[i], counts[i] + 1UL, MEMMODEL_RELEASE);
+    }
+  if (__gomp::ompt::active_p ()) {
+    ompt_dependence_t source[doacross->ncounts];
+    for (i = 0; i < doacross->ncounts; ++i) {
+      source[i].dependence_type = ompt_dependence_type_source;
+      source[i].variable.value = counts[i];
+    }
+
+    __gomp::ompt::emit_dependences ({
+	.deps = source,
+	.ndeps = doacross->ncounts,
+      });
     }
 }
 
@@ -495,10 +550,24 @@ GOMP_doacross_wait (long first, ...)
 	= (unsigned long) first << doacross->shift_counts[0];
       unsigned long cur;
 
+      ompt_dependence_t sink[doacross->ncounts];
+      sink[0].dependence_type = ompt_dependence_type_sink;
+      sink[0].variable.value = (uint64_t) (unsigned long) first;
+
       va_start (ap, first);
       for (i = 1; i < doacross->ncounts; i++)
-	flattened |= (unsigned long) va_arg (ap, long)
-		     << doacross->shift_counts[i];
+	{
+	  long v = va_arg(ap, long);
+	  flattened |= (unsigned long) v
+	    << doacross->shift_counts[i];
+	  sink[i].dependence_type = ompt_dependence_type_sink;
+	  sink[i].variable.value = (uint64_t) (unsigned long) v;
+	}
+
+      __gomp::ompt::emit_dependences ({
+	  .deps = sink,
+	  .ndeps = doacross->ncounts,
+	});
       cur = __atomic_load_n (array, MEMMODEL_ACQUIRE);
       if (flattened < cur)
 	{
@@ -511,6 +580,23 @@ GOMP_doacross_wait (long first, ...)
       va_end (ap);
       return;
     }
+
+  if (__gomp::ompt::active_p ()) {
+    ompt_dependence_t sink[doacross->ncounts];
+
+    va_start (ap, first);
+    for (i = 0; i < doacross->ncounts; i++) {
+      long v = (i ? va_arg (ap, long) : first);
+      sink[i].dependence_type = ompt_dependence_type_sink;
+      sink[i].variable.value = (uint64_t) (unsigned long) v;
+    }
+    va_end (ap);
+
+    __gomp::ompt::emit_dependences ({
+	.deps = sink,
+	.ndeps = doacross->ncounts,
+      });
+  }
 
   do
     {

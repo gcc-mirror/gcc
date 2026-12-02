@@ -45,6 +45,10 @@
 #include "plugin-suffix.h"
 #endif
 
+#include "cxx-utils.h"
+#include "omp-tools.h"
+#include "ompt.h"
+
 /* Define another splay tree instantiation - for reverse offload.  */
 #define splay_tree_prefix reverse
 #define splay_tree_static
@@ -137,6 +141,16 @@ gomp_get_num_devices (void)
 {
   gomp_init_targets_once ();
   return num_devices_openmp;
+}
+
+attribute_hidden int
+gomp_get_device_id (struct gomp_device_descr *dev)
+{
+  if (!dev)
+    return omp_initial_device;
+  auto id = dev - devices;
+  assert (id >= 0 && id < num_devices);
+  return (int) id;
 }
 
 static int
@@ -241,20 +255,63 @@ gomp_map_0len_lookup (splay_tree mem_map, splay_tree_key key)
   return n;
 }
 
+/* Using DEVICEP, copy buffer at SRCADDR of SIZE bytes, which is on the host if
+   SRC_HOST, over to DSTADDR, which is on the host if DST_HOST, using
+   COPY_FUNC.
+
+   This copy is implementation-specific for purposes of OMPT instrumentation
+   iff IMPLEMENTATION_SPECIFIC.  */
+
 static inline void
 gomp_device_copy (struct gomp_device_descr *devicep,
 		  bool (*copy_func) (int, void *, const void *, size_t),
-		  const char *dst, void *dstaddr,
-		  const char *src, const void *srcaddr,
-		  size_t size)
+		  bool dst_host, void *dstaddr,
+		  bool src_host, const void *srcaddr,
+		  size_t size, bool implementation_specific)
 {
+  /* At least one pointer must be on the device.  */
+  assert (!dst_host || !src_host);
+  const char *dev_label[] = { "dev", "host" };
+  auto thr = gomp_thread ();
+
+  auto optype = ompt_target_data_op_t
+    (ompt_target_data_transfer
+     | (implementation_specific
+	* ompt_target_data_implementation_specific));
+  auto devicep_id = gomp_get_device_id (devicep);
+  auto pd = __gomp::ompt::emit_target_data_op_emi_begin
+    (ompt_scope_begin,
+     thr->target_task_data (),
+     thr->target_data (),
+     thr->host_op_id (),
+     optype,
+     (void *) srcaddr,
+     src_host ? omp_initial_device : devicep_id,
+     (void *) dstaddr,
+     dst_host ? omp_initial_device : devicep_id,
+     size,
+     __gomp::ompt::thread_return_address (thr));
+
   if (!copy_func (devicep->target_id, dstaddr, srcaddr, size))
     {
       gomp_mutex_unlock (&devicep->lock);
       gomp_fatal ("Copying of %s object [%p..%p) to %s object [%p..%p) failed",
-		  src, srcaddr, (char *) srcaddr + size,
-		  dst, dstaddr, (char *) dstaddr + size);
+		  dev_label[src_host], srcaddr, (char *) srcaddr + size,
+		  dev_label[dst_host], dstaddr, (char *) dstaddr + size);
     }
+
+  __gomp::ompt::emit_target_data_op_emi_end
+    (pd,
+     thr->target_task_data (),
+     thr->target_data (),
+     thr->host_op_id (),
+     optype,
+     (void *) srcaddr,
+     src_host ? omp_initial_device : devicep_id,
+     (void *) dstaddr,
+     dst_host ? omp_initial_device : devicep_id,
+     size,
+     __gomp::ompt::thread_return_address (thr));
 }
 
 static inline void
@@ -393,7 +450,8 @@ attribute_hidden void
 gomp_copy_host2dev (struct gomp_device_descr *devicep,
 		    struct goacc_asyncqueue *aq,
 		    void *d, const void *h, size_t sz,
-		    bool ephemeral, struct gomp_coalesce_buf *cbuf)
+		    bool ephemeral, struct gomp_coalesce_buf *cbuf,
+	      	    bool implementation_specific)
 {
   if (cbuf)
     {
@@ -432,6 +490,8 @@ gomp_copy_host2dev (struct gomp_device_descr *devicep,
 
   if (__builtin_expect (aq != NULL, 0))
     {
+      /* XXX: Note that this branch does not dispatch OMPT callbacks, because
+	 aqs are only used for OpenACC.  Perhaps this changes eventually?  */
       void *h_buf = (void *) h;
       if (ephemeral)
 	{
@@ -451,42 +511,157 @@ gomp_copy_host2dev (struct gomp_device_descr *devicep,
     }
   else
     gomp_device_copy (devicep, devicep->host2dev_func,
-		      "dev", d, "host", h, sz);
+		      false, d, "host", h, sz, implementation_specific);
 }
 
 attribute_hidden void
 gomp_copy_dev2host (struct gomp_device_descr *devicep,
 		    struct goacc_asyncqueue *aq,
-		    void *h, const void *d, size_t sz)
+		    void *h, const void *d, size_t sz,
+		    bool implementation_specific)
 {
   if (__builtin_expect (aq != NULL, 0))
     goacc_device_copy_async (devicep, devicep->openacc.async.dev2host_func,
 			     "host", h, "dev", d, NULL, sz, aq);
   else
-    gomp_device_copy (devicep, devicep->dev2host_func, "host", h, "dev", d, sz);
+    gomp_device_copy (devicep, devicep->dev2host_func, "host", h, false, d, sz,
+		      implementation_specific);
 }
 
 attribute_hidden void
 gomp_copy_dev2dev (struct gomp_device_descr *devicep,
 		   struct goacc_asyncqueue *aq,
-		   void *dst, const void *src, size_t sz)
+		   void *dst, const void *src, size_t sz,
+		   bool implementation_specific)
 {
   if (__builtin_expect (aq != NULL, 0))
     goacc_device_copy_async (devicep, devicep->openacc.async.dev2dev_func,
 			     "dev", dst, "dev", src, NULL, sz, aq);
   else
-    gomp_device_copy (devicep, devicep->dev2dev_func, "dev", dst,
-		      "dev", src, sz);
+    gomp_device_copy (devicep, devicep->dev2dev_func, false, dst,
+		      false, src, sz, implementation_specific);
 }
 
-static void
-gomp_free_device_memory (struct gomp_device_descr *devicep, void *devptr)
+/* Allocate buffer of size SZ on DEVICEP, or host if !DEVICEP.  Emits OMPT
+   callbacks if necessary.
+
+   If DEVICEP, caller must take the device lock.
+
+   This allocation is implementation-specific for purposes of OMPT
+   instrumentation iff IMPLEMENTATION_SPECIFIC.  */
+
+static inline void *
+gomp_malloc_on_device (gomp_device_descr *devicep, size_t sz,
+		       bool implementation_specific,
+
+		       ompt_data_t *target_data,
+		       const void *codeptr_ra = __builtin_return_address (0))
 {
-  if (!devicep->free_func (devicep->target_id, devptr))
+  ompt_id_t op_id;
+  auto thr = gomp_thread ();
+  auto devid = gomp_get_device_id (devicep);
+  auto optype = ompt_target_data_op_t
+    (ompt_target_data_alloc
+     | (implementation_specific * ompt_target_data_implementation_specific));
+  auto pd = __gomp::ompt::emit_target_data_op_emi_begin
+    (ompt_scope_begin,
+     thr->target_task_data (),
+     target_data,
+     &op_id,
+     optype,
+     nullptr,
+     omp_initial_device,
+     nullptr,
+     devid,
+     sz,
+     codeptr_ra);
+
+  void *ret;
+  if (!devicep
+      || !(devicep->capabilities & GOMP_OFFLOAD_CAP_OPENMP_400)
+      || (devicep->capabilities & GOMP_OFFLOAD_CAP_SHARED_MEM))
+    ret = malloc (sz);
+  else
+    ret = devicep->alloc_func (devicep->target_id, sz);
+
+  __gomp::ompt::emit_target_data_op_emi_end
+    (pd,
+     thr->target_task_data (),
+     target_data,
+     &op_id,
+     optype,
+     nullptr,
+     omp_initial_device,
+     ret,
+     devid,
+     sz,
+     codeptr_ra);
+
+  return ret;
+}
+
+/* Free BUF on DEVICEP, or host if !DEVICEP.  Emits OMPT callbacks if
+   necessary.  FREE_SZ is the size of the deallocation.  TODO, the latter is
+   not always known.
+
+   If DEVICEP, caller must take the device lock.
+
+   This allocation is implementation-specific for purposes of OMPT
+   instrumentation iff IMPLEMENTATION_SPECIFIC.  */
+
+static inline void
+gomp_free_device_memory (gomp_device_descr *devicep, void *buf,
+			 bool implementation_specific,
+
+			 ompt_data_t *target_data,
+			 size_t free_sz = 0,
+			 const void *codeptr_ra = __builtin_return_address (0))
+{
+  ompt_id_t op_id;
+  auto thr = gomp_thread ();
+  auto devid = gomp_get_device_id (devicep);
+  auto optype = ompt_target_data_op_t
+    (ompt_target_data_delete
+     | (implementation_specific * ompt_target_data_implementation_specific));
+  auto pd = __gomp::ompt::emit_target_data_op_emi_begin
+    (ompt_scope_begin,
+     thr->target_task_data (),
+     target_data,
+     &op_id,
+     optype,
+     nullptr,
+     omp_initial_device,
+     buf,
+     devid,
+     free_sz,
+     codeptr_ra);
+
+  if (!devicep
+      || !(devicep->capabilities & GOMP_OFFLOAD_CAP_OPENMP_400)
+      || (devicep->capabilities & GOMP_OFFLOAD_CAP_SHARED_MEM))
+    free (buf);
+  else
     {
-      gomp_mutex_unlock (&devicep->lock);
-      gomp_fatal ("error in freeing device memory block at %p", devptr);
+      bool ret = devicep->free_func (devicep->target_id, buf);
+      if (!ret)
+	{
+	  gomp_mutex_unlock (&devicep->lock);
+	  gomp_fatal ("error in freeing device memory block at %p", buf);
+	}
     }
+
+  __gomp::ompt::emit_target_data_op_emi_end
+    (pd,
+     thr->target_task_data (),
+     target_data,
+     &op_id,
+     optype,
+     nullptr,
+     omp_initial_device,
+     nullptr,
+     devid,
+     free_sz,
+     codeptr_ra);
 }
 
 /* Increment reference count of a splay_tree_key region K by 1.
@@ -664,7 +839,7 @@ gomp_map_vars_existing (struct gomp_device_descr *devicep,
 					      + oldn->tgt_offset
 					      + addr - oldn->host_start),
 				    (void *) addr,
-				    sizeof (void *), false, cbuf);
+				    sizeof (void *), false, cbuf, false);
 	      addr += sizeof (void *);
 	    }
 	}
@@ -673,7 +848,7 @@ gomp_map_vars_existing (struct gomp_device_descr *devicep,
 			    (void *) (oldn->tgt->tgt_start + oldn->tgt_offset
 				      + newn->host_start - oldn->host_start),
 			    (void *) newn->host_start,
-			    newn->host_end - newn->host_start, false, cbuf);
+			    newn->host_end - newn->host_start, false, cbuf, false);
     }
 
   gomp_increment_refcount (oldn, refcount_set);
@@ -719,7 +894,7 @@ gomp_map_pointer (struct target_mem_desc *tgt, struct goacc_asyncqueue *aq,
       gomp_copy_host2dev (devicep, aq,
 			  (void *) (tgt->tgt_start + target_offset),
 			  (void *) &cur_node.tgt_offset, sizeof (void *),
-			  true, cbuf);
+			  true, cbuf, false);
       return;
     }
   /* Add bias to the pointer value.  */
@@ -748,7 +923,7 @@ gomp_map_pointer (struct target_mem_desc *tgt, struct goacc_asyncqueue *aq,
     }
   gomp_copy_host2dev (devicep, aq, (void *) (tgt->tgt_start + target_offset),
 		      (void *) &cur_node.tgt_offset, sizeof (void *),
-		      true, cbuf);
+		      true, cbuf, false);
 }
 
 static void
@@ -885,7 +1060,7 @@ gomp_attach_pointer (struct gomp_device_descr *devicep,
 		      (void *) (n->tgt->tgt_start + n->tgt_offset));
 
 	  gomp_copy_host2dev (devicep, aq, (void *) devptr, (void *) &data,
-			      sizeof (void *), true, cbufp);
+			      sizeof (void *), true, cbufp, false);
 
 	  return true;
 	}
@@ -916,7 +1091,7 @@ gomp_attach_pointer (struct gomp_device_descr *devicep,
 		  (void *) (n->tgt->tgt_start + n->tgt_offset), (void *) data);
 
       gomp_copy_host2dev (devicep, aq, (void *) devptr, (void *) &data,
-			  sizeof (void *), true, cbufp);
+			  sizeof (void *), true, cbufp, false);
       if (!tn && !allow_zero_length_array_sections)
 	return false;
     }
@@ -972,7 +1147,7 @@ gomp_detach_pointer (struct gomp_device_descr *devicep,
 		  (void *) target);
 
       gomp_copy_host2dev (devicep, aq, (void *) devptr, (void *) &target,
-			  sizeof (void *), true, cbufp);
+			  sizeof (void *), true, cbufp, false);
     }
   else
     gomp_debug (1, "%s: attach count for %p -> %u\n", __FUNCTION__,
@@ -1233,6 +1408,7 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
   bool target_p = pragma_kind & GOMP_MAP_VARS_TARGET;
   assert (/* SESSION must be present iff doing target offload.  */
 	  !!session == target_p);
+  struct gomp_thread *thr = gomp_thread();
   size_t i, tgt_align, tgt_size, not_found_cnt = 0;
   size_t nca_data_row_num = (nca_info ? nca_info->num_data_rows : 0);
   bool has_firstprivate = false;
@@ -1656,8 +1832,8 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
       /* Allocate tgt_align aligned tgt_size block of memory.  */
       /* FIXME: Perhaps change interface to allocate properly aligned
 	 memory.  */
-      tgt->to_free = devicep->alloc_func (devicep->target_id,
-					  tgt_size + tgt_align - 1);
+      tgt->to_free = gomp_malloc_on_device (devicep, tgt_size + tgt_align - 1,
+					    false, thr->target_data ());
       if (!tgt->to_free)
 	{
 	  gomp_mutex_unlock (&devicep->lock);
@@ -1771,7 +1947,7 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
 		len = sizes[i];
 		gomp_copy_host2dev (devicep, aq,
 				    (void *) (tgt->tgt_start + tgt_size),
-				    (void *) hostaddrs[i], len, false, cbufp);
+				    (void *) hostaddrs[i], len, false, cbufp, false);
 		/* Save device address in hostaddr to permit latter availablity
 		   when doing a deep-firstprivate with pointer attach.  */
 		hostaddrs[i] = (void *) (tgt->tgt_start + tgt_size);
@@ -1792,7 +1968,7 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
 		       this probably needs revision for 'aq' usage.  */
 		    assert (!aq);
 		    gomp_copy_host2dev (devicep, aq, devptr, &target,
-					sizeof (void *), false, cbufp);
+					sizeof (void *), false, cbufp, false);
 		    ++i;
 		  }
 		continue;
@@ -1929,7 +2105,7 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
 					      + cur_node.host_start
 					      - n->host_start),
 				    (void *) &cur_node.tgt_offset,
-				    sizeof (void *), true, cbufp);
+				    sizeof (void *), true, cbufp, false);
 		cur_node.tgt_offset = n->tgt->tgt_start + n->tgt_offset
 				      + cur_node.host_start - n->host_start;
 		continue;
@@ -2140,7 +2316,7 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
 						  + k->tgt_offset),
 					(void *) k->host_start,
 					k->host_end - k->host_start,
-					false, cbufp);
+					false, cbufp, false);
 		    break;
 		  case GOMP_MAP_POINTER:
 		  case GOMP_MAP_POINTER_TO_ZERO_LENGTH_ARRAY_SECTION:
@@ -2159,7 +2335,7 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
 						  + k->tgt_offset),
 					(void *) k->host_start,
 					k->host_end - k->host_start,
-					false, cbufp);
+					false, cbufp, false);
 		    tgt->list[i].has_null_ptr_assoc = false;
 
 		    for (j = i + 1; j < mapnum; j++)
@@ -2222,7 +2398,7 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
 					(void *) (tgt->tgt_start
 						  + k->tgt_offset),
 					(void *) k->host_start,
-					sizeof (void *), false, cbufp);
+					sizeof (void *), false, cbufp, false);
 		    break;
 		  default:
 		    gomp_mutex_unlock (&devicep->lock);
@@ -2241,7 +2417,7 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
 		    /* We intentionally do not use coalescing here, as it's not
 		       data allocated by the current call to this function.  */
 		    gomp_copy_host2dev (devicep, aq, (void *) n->tgt_offset,
-					&tgt_addr, sizeof (void *), true, NULL);
+					&tgt_addr, sizeof (void *), true, NULL, false);
 		  }
 		array++;
 	      }
@@ -2320,7 +2496,7 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
 					    (char *) tgt->tgt_start + k->tgt_offset,
 					    (void *) k->host_start,
 					    nca->data_row_size, false,
-					    cbufp);
+					    cbufp, false);
 		      array++;
 		    }
 		  nca->tgt_data_rows[j]
@@ -2336,7 +2512,7 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
 		  goacc_noncontig_array_create_ptrblock
 		    (nca, ptrblock, target_ptrblock);
 		  gomp_copy_host2dev (devicep, aq, target_ptrblock, ptrblock,
-				      nca->ptrblock_size, false, cbufp);
+				      nca->ptrblock_size, false, cbufp, false);
 		  if (aq)
 		    /* Free once the transfer has completed.  */
 		    devicep->openacc.async.queue_callback_func (aq, free, ptrblock);
@@ -2368,7 +2544,7 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
 	      gomp_copy_host2dev (devicep, aq,
 				  (void *) (tgt->tgt_start + map_num * sizeof (void *)),
 				  (void *) &cur_node.tgt_offset, sizeof (void *),
-				  true, cbufp);
+				  true, cbufp, false);
 	    map_num++;
 	  }
 
@@ -2388,7 +2564,7 @@ gomp_map_vars_internal (struct gomp_device_descr *devicep,
 			    (char *) cbuf.buf + (cbuf.chunks[c].start
 						 - cbuf.chunks[0].start),
 			    cbuf.chunks[c].end - cbuf.chunks[c].start,
-			    false, NULL);
+			    false, NULL, false);
       if (aq)
 	/* Free once the transfer has completed.  */
 	devicep->openacc.async.queue_callback_func (aq, free, cbuf.buf);
@@ -2464,9 +2640,15 @@ goacc_map_vars (struct gomp_device_descr *devicep,
 static void
 gomp_unmap_tgt (struct target_mem_desc *tgt)
 {
+  auto thr = gomp_thread ();
   /* Deallocate on target the tgt->tgt_start .. tgt->tgt_end region.  */
-  if (tgt->tgt_end)
-    gomp_free_device_memory (tgt->device_descr, tgt->to_free);
+  if (tgt->tgt_end) {
+    gomp_free_device_memory (tgt->device_descr, tgt->to_free, false,
+
+			     thr->target_data (),
+			     tgt->tgt_end - tgt->tgt_start,
+			     __gomp::ompt::thread_return_address (thr));
+  }
 
   free (tgt->array);
   free (tgt);
@@ -2634,7 +2816,8 @@ gomp_unmap_vars_internal (struct target_mem_desc *tgt, bool do_copyfrom,
 			    (void *) (k->host_start + tgt->list[i].offset),
 			    (void *) (k->tgt->tgt_start + k->tgt_offset
 				      + tgt->list[i].offset),
-			    tgt->list[i].length);
+			    tgt->list[i].length,
+			    false);
       /* Queue all removals together for processing below.
 	 See also 'gomp_exit_data'.  */
       if (do_remove)
@@ -2815,11 +2998,12 @@ gomp_update (struct gomp_device_descr *devicep, size_t mapnum, void **hostaddrs,
 			  if (GOMP_MAP_COPY_TO_P (kind & typemask))
 			    gomp_copy_host2dev (devicep, NULL,
 						devaddr, (void *) addr,
-						sizeof (void *), false, NULL);
+						sizeof (void *), false, NULL,
+						false);
 			  if (GOMP_MAP_COPY_FROM_P (kind & typemask))
 			    gomp_copy_dev2host (devicep, NULL,
 						(void *) addr, devaddr,
-						sizeof (void *));
+						sizeof (void *), false);
 			}
 		      addr += sizeof (void *);
 		    }
@@ -2834,9 +3018,10 @@ gomp_update (struct gomp_device_descr *devicep, size_t mapnum, void **hostaddrs,
 
 		  if (GOMP_MAP_COPY_TO_P (kind & typemask))
 		    gomp_copy_host2dev (devicep, NULL, devaddr, hostaddr, size,
-					false, NULL);
+					false, NULL, false);
 		  if (GOMP_MAP_COPY_FROM_P (kind & typemask))
-		    gomp_copy_dev2host (devicep, NULL, hostaddr, devaddr, size);
+		    gomp_copy_dev2host (devicep, NULL, hostaddr, devaddr, size,
+					false);
 		}
 	    }
 	  else
@@ -2937,6 +3122,64 @@ get_gomp_offload_icvs (int dev_num)
   return &goil_new->icvs;
 }
 
+void
+GOMP_PLUGIN_ompt_device_load (const char *filename,
+			      int64_t offset_in_file,
+			      void *vma_in_file,
+			      size_t bytes,
+			      void *host_addr,
+			      void *device_addr,
+			      uint64_t module_id)
+{
+  if (!__gomp::ompt::active_p ())
+    return;
+
+  auto thr = gomp_thread ();
+  auto curr_device = thr->ompt.with ([] (auto i) { return i->curr_device; });
+  if (!curr_device)
+    gomp_fatal ("plugin bug: called ompt_device_load outside load_image");
+
+  __gomp::ompt::emit_device_load ({
+      .device_num = gomp_get_device_id (curr_device),
+      .filename = filename,
+      .offset_in_file = offset_in_file,
+      .vma_in_file = vma_in_file,
+      .bytes = bytes,
+      .host_addr = host_addr,
+      .device_addr = device_addr,
+      .module_id = module_id,
+    });
+}
+
+void
+GOMP_PLUGIN_ompt_device_unload (uint64_t module_id)
+{
+  if (!__gomp::ompt::active_p ())
+    return;
+
+  auto thr = gomp_thread ();
+  auto curr_device = thr->ompt.with ([] (auto i) { return i->curr_device; });
+  if (!curr_device)
+    gomp_fatal ("plugin bug: called ompt_device_unload outside load_image");
+
+  __gomp::ompt::emit_device_unload ({
+      .device_num = gomp_get_device_id (curr_device),
+      .module_id = module_id,
+    });
+}
+
+/* Set CURR_DEVICE of current GOMP thread to DEVICEP.  */
+
+static void
+gomp_thread_set_curr_device (gomp_device_descr *devicep)
+{
+  if (__gomp::ompt::active_p ())
+    gomp_thread ()->ompt.with ([&] (auto i)
+    {
+      i->curr_device = devicep;
+    });
+}
+
 /* Load image pointed by TARGET_DATA to the device, specified by DEVICEP.
    And insert to splay tree the mapping between addresses from HOST_TABLE and
    from loaded target image.  We rely in the host and device compiler
@@ -2974,12 +3217,15 @@ gomp_load_image_to_device (struct gomp_device_descr *devicep, unsigned version,
   /* With reverse offload, insert also target-host addresses. */
   bool rev_lookup = omp_requires_mask & GOMP_REQUIRES_REVERSE_OFFLOAD;
 
+  /* Stash current device for GOMP_PLUGIN_ompt_device_unload.  */
+  gomp_thread_set_curr_device (devicep);
   num_target_entries
     = devicep->load_image_func (devicep->target_id, version,
 				target_data, &target_table,
 				rev_lookup ? &rev_target_fn_table : NULL,
 				num_ind_funcs
 				  ? (uint64_t *) host_ind_func_table : NULL);
+  gomp_thread_set_curr_device (nullptr);
 
   /* The "+1" is due to the additional ICV struct.  */
   if (num_target_entries != num_funcs + num_vars + 1)
@@ -3073,7 +3319,8 @@ gomp_load_image_to_device (struct gomp_device_descr *devicep, unsigned version,
       if (is_link_var && devicep->capabilities & GOMP_OFFLOAD_CAP_SHARED_MEM)
 	{
 	  gomp_copy_host2dev (devicep, NULL, (void *) target_var->start,
-			      &k->host_start, sizeof (void *), false, NULL);
+			      &k->host_start, sizeof (void *), false, NULL,
+			      true);
 	  continue;
 	}
 
@@ -3104,7 +3351,7 @@ gomp_load_image_to_device (struct gomp_device_descr *devicep, unsigned version,
       /* Copy the ICVs variable to place on device memory, hereby
 	     actually designating its device number into effect.  */
       gomp_copy_host2dev (devicep, NULL, (void *) icv_var->start, icvs,
-			  var_size, false, NULL);
+			  var_size, false, NULL, true);
       splay_tree_key k = &array->key;
       k->host_start = (uintptr_t) icvs;
       k->host_end =
@@ -3153,11 +3400,15 @@ gomp_unload_image_from_device (struct gomp_device_descr *devicep,
       node = splay_tree_lookup (&devicep->mem_map, &k);
     }
 
+  /* Stash current device for GOMP_PLUGIN_ompt_device_unload.  */
+  gomp_thread_set_curr_device (devicep);
   if (!devicep->unload_image_func (devicep->target_id, version, target_data))
     {
       gomp_mutex_unlock (&devicep->lock);
       gomp_fatal ("image unload fail");
     }
+  gomp_thread_set_curr_device (nullptr);
+
   if (devicep->mem_map_rev.root)
     {
       /* Free reverse offload splay tree + data; 'tgt->rev_array' is the only
@@ -3372,6 +3623,13 @@ GOMP_offload_unregister (const void *host_table, int target_type,
 attribute_hidden void
 gomp_init_device (struct gomp_device_descr *devicep, bool openmp_p)
 {
+  __gomp::ompt::emit_device_initialize ({
+      .device_num = (int)(devicep - &devices[0]),
+      .type = devicep->name,
+      .device = (void *)devicep,
+      .lookup = nullptr,
+      .documentation = NULL,
+    });
   if (!devicep->init_device_func (devicep->target_id))
     {
       gomp_mutex_unlock (&devicep->lock);
@@ -3428,6 +3686,9 @@ gomp_init_device (struct gomp_device_descr *devicep, bool openmp_p)
 attribute_hidden bool
 gomp_fini_device (struct gomp_device_descr *devicep)
 {
+  __gomp::ompt::emit_device_finalize ({
+      .device_num = (int)(devicep - &devices[0]),
+    });
   bool ret = goacc_fini_asyncqueues (devicep);
   ret &= devicep->fini_device_func (devicep->target_id);
   devicep->state = GOMP_DEVICE_FINALIZED;
@@ -3457,15 +3718,23 @@ static void
 gomp_target_fallback (void (*fn) (void *), void **hostaddrs,
 		      struct gomp_device_descr *devicep, void **args)
 {
-  struct gomp_thread old_thr, *thr = gomp_thread ();
+  struct gomp_thread *thr = gomp_thread ();
 
   if (gomp_target_offload_var == GOMP_TARGET_OFFLOAD_MANDATORY
       && devicep != NULL)
     gomp_fatal ("OMP_TARGET_OFFLOAD is set to MANDATORY, but device cannot "
 		"be used for offloading");
 
-  old_thr = *thr;
+  struct gomp_thread old_thr = *thr;
   memset (thr, '\0', sizeof (*thr));
+  if (__gomp::ompt::active_p ())
+    {
+      gomp_icv (true);
+      thr->ompt = old_thr.ompt;
+      thr->task->ompt = old_thr.task->ompt;
+      /* Create artificial team for teams region.  */
+      thr->ts.team = gomp_new_team (1);
+    }
   if (gomp_places_list)
     {
       thr->place = old_thr.place;
@@ -3491,6 +3760,11 @@ gomp_target_fallback (void (*fn) (void *), void **hostaddrs,
       }
 
   fn (hostaddrs);
+  if (__gomp::ompt::active_p ())
+    {
+      free(thr->ts.team);
+      thr->ts.team = NULL;
+    }
   gomp_free_thread (thr);
   *thr = old_thr;
 }
@@ -3606,6 +3880,7 @@ GOMP_target (int device, void (*fn) (void *), const void *unused,
 	     size_t mapnum, void **hostaddrs, size_t *sizes,
 	     unsigned char *kinds)
 {
+  /* TODO(arsen): instrument.  */
   struct gomp_device_descr *devicep = resolve_device (device, true);
 
   void *fn_addr;
@@ -3667,7 +3942,21 @@ gomp_copy_back_icvs (struct gomp_device_descr *devicep, int device)
 
   if (dev_ptr != NULL)
     gomp_copy_dev2host (devicep, NULL, host_ptr, dev_ptr,
-			sizeof (struct gomp_offload_icvs));
+			sizeof (struct gomp_offload_icvs), true);
+}
+
+void
+GOMP_PLUGIN_ompt_target_submit_end (unsigned granted_num_teams)
+{
+  if (!__gomp::ompt::active_p ())
+    return;
+
+  auto thr = gomp_thread ();
+  auto curr_emi = thr->ompt.with ([] (auto i) { return i->curr_emi; });
+  if (!curr_emi)
+    gomp_fatal ("plugin bug: called ompt_target_submit_end outside run");
+
+  __gomp::ompt::emit_target_submit_emi_end (*curr_emi, granted_num_teams);
 }
 
 /* Like GOMP_target, but KINDS is 16-bit, UNUSED is no longer present,
@@ -3699,6 +3988,8 @@ GOMP_target_ext (int device, void (*fn) (void *), size_t mapnum,
 		 unsigned int flags, void **depend, void **args)
 {
   struct gomp_device_descr *devicep = resolve_device (device, true);
+  auto thr = gomp_thread ();
+  __gomp::ompt::set_return_addr_scope _ {thr};
   size_t tgt_align = 0, tgt_size = 0;
   bool fpc_done = false;
 
@@ -3918,6 +4209,17 @@ GOMP_target_ext (int device, void (*fn) (void *), size_t mapnum,
 	}
     }
 
+  auto region_kind = (flags & GOMP_TARGET_FLAG_NOWAIT
+		      ? ompt_target_nowait : ompt_target);
+  auto target_data = thr->target_data ();
+  __gomp::ompt::emit_target_emi (region_kind,
+				 ompt_scope_begin,
+				 gomp_get_device_id (devicep),
+				 __gomp::ompt::task_data (thr->task),
+				 nullptr,
+				 target_data,
+				 __builtin_return_address (0));
+
   void *fn_addr;
   if (devicep == NULL
       || !(devicep->capabilities & GOMP_OFFLOAD_CAP_OPENMP_400)
@@ -3936,6 +4238,13 @@ GOMP_target_ext (int device, void (*fn) (void *), size_t mapnum,
 	    }
 	}
       gomp_target_fallback (fn, hostaddrs, devicep, new_args);
+      __gomp::ompt::emit_target_emi (region_kind,
+				     ompt_scope_end,
+				     gomp_get_device_id (devicep),
+				     __gomp::ompt::task_data (thr->task),
+				     thr->target_task_data (),
+				     target_data,
+				     __builtin_return_address (0));
       return;
     }
 
@@ -3996,12 +4305,32 @@ GOMP_target_ext (int device, void (*fn) (void *), size_t mapnum,
 				true, &refcount_set, GOMP_MAP_VARS_TARGET,
 				session);
     }
+
+  /* Other end is in GOMP_PLUGIN_ompt_target_submit_end.  */
+  auto pd = __gomp::ompt::emit_target_submit_emi_begin
+    (gomp_get_device_id (devicep),
+     target_data,
+     thr->host_op_id (),
+     new_teams);
+
+  thr->set_current_target_emi (&pd);
   devicep->run_func (session, fn_addr, new_args);
+  thr->set_current_target_emi (nullptr);
+
   if (tgt_vars)
     {
       htab_clear (refcount_set);
       gomp_unmap_vars (tgt_vars, true, &refcount_set);
     }
+
+  __gomp::ompt::emit_target_emi (region_kind,
+				 ompt_scope_end,
+				 gomp_get_device_id (devicep),
+				 __gomp::ompt::task_data (thr->task),
+				 thr->target_task_data (),
+				 target_data,
+				 __builtin_return_address (0));
+
   if (refcount_set)
     htab_free (refcount_set);
 
@@ -4009,7 +4338,6 @@ GOMP_target_ext (int device, void (*fn) (void *), size_t mapnum,
      HOST_PTR is expected to exist since it was added in
      gomp_load_image_to_device if not already available.  */
   gomp_copy_back_icvs (devicep, device);
-
 }
 
 
@@ -4194,13 +4522,13 @@ gomp_target_rev_internal (uint64_t fn_ptr, uint64_t mapnum,
       kinds = (unsigned short *) gomp_malloc (mapnum * sizeof (unsigned short));
       gomp_copy_dev2host (devicep, aq, devaddrs,
 			  (const void *) (uintptr_t) devaddrs_ptr,
-			  mapnum * sizeof (uint64_t));
+			  mapnum * sizeof (uint64_t), false);
       gomp_copy_dev2host (devicep, aq, sizes,
 			  (const void *) (uintptr_t) sizes_ptr,
-			  mapnum * sizeof (uint64_t));
+			  mapnum * sizeof (uint64_t), false);
       gomp_copy_dev2host (devicep, aq, kinds,
 			  (const void *) (uintptr_t) kinds_ptr,
-			  mapnum * sizeof (unsigned short));
+			  mapnum * sizeof (unsigned short), false);
       if (aq && !devicep->openacc.async.synchronize_func (aq))
 	exit (EXIT_FAILURE);
     }
@@ -4233,7 +4561,7 @@ gomp_target_rev_internal (uint64_t fn_ptr, uint64_t mapnum,
 	      {
 		gomp_copy_dev2host (devicep, aq, tgt + tgt_size,
 				    (void *) (uintptr_t) devaddrs[i],
-				    (size_t) sizes[i]);
+				    (size_t) sizes[i], false);
 		if (aq && !devicep->openacc.async.synchronize_func (aq))
 		  exit (EXIT_FAILURE);
 	      }
@@ -4350,7 +4678,7 @@ gomp_target_rev_internal (uint64_t fn_ptr, uint64_t mapnum,
 		    gomp_copy_dev2host (devicep, aq,
 					(void *) (uintptr_t) devaddrs[i],
 					(void *) (uintptr_t) cdata[i].devaddr,
-					sizes[i]);
+					sizes[i], false);
 		    if (aq && !devicep->openacc.async.synchronize_func (aq))
 		      {
 			gomp_mutex_unlock (&devicep->lock);
@@ -4375,7 +4703,7 @@ gomp_target_rev_internal (uint64_t fn_ptr, uint64_t mapnum,
 				 - (n2->tgt->tgt_start + n2->tgt_offset));
 		else
 		  {
-		    j = gomp_map_cdata_lookup (cdata, devaddrs, kinds, sizes, i,
+		    size_t j = gomp_map_cdata_lookup (cdata, devaddrs, kinds, sizes, i,
 					       devaddrs[i] + sizes[i],
 					       devaddrs[i] + sizes[i]
 					       + sizeof (void*), false);
@@ -4426,7 +4754,7 @@ gomp_target_rev_internal (uint64_t fn_ptr, uint64_t mapnum,
 		    gomp_copy_dev2host (devicep, aq,
 					(void *) (uintptr_t) devaddrs[i],
 					(void *) (uintptr_t) cdata[i].devaddr,
-					sizes[i]);
+					sizes[i], false);
 		    if (aq && !devicep->openacc.async.synchronize_func (aq))
 		      {
 			gomp_mutex_unlock (&devicep->lock);
@@ -4462,7 +4790,7 @@ gomp_target_rev_internal (uint64_t fn_ptr, uint64_t mapnum,
 					       devaddrs[j],
 					       devaddrs[j] + sizeof (void*),
 					       false);
-		    if (k < j)
+		    if ((size_t)k < j)
 		      devaddrs[j] = (devaddrs[k] + devaddrs[j]
 				     - cdata[k].devaddr);
 		    else
@@ -4542,7 +4870,7 @@ gomp_target_rev_internal (uint64_t fn_ptr, uint64_t mapnum,
 		    gomp_copy_host2dev (devicep, aq,
 					(void *) (uintptr_t) cdata[i].devaddr,
 					(void *) (uintptr_t) devaddrs[i],
-					sizes[i], false, NULL);
+					sizes[i], false, NULL, false);
 		    if (aq && !devicep->openacc.async.synchronize_func (aq))
 		      exit (EXIT_FAILURE);
 		  }
@@ -4649,7 +4977,7 @@ gomp_target_rev_worker_thread (void *)
       /* Signal the device that the reverse-offload is completed.  */
       int one = 1;
       gomp_copy_host2dev (rev_kernel->devicep, aq, (void*)rev_kernel->signal,
-			  &one, sizeof (one), false, NULL);
+			  &one, sizeof (one), false, NULL, false);
 
       /* We're done with this request.  */
       free (rev_kernel);
@@ -4757,7 +5085,18 @@ void
 GOMP_target_data_ext (int device, size_t mapnum, void **hostaddrs,
 		      size_t *sizes, unsigned short *kinds)
 {
+  auto thr = gomp_thread ();
+  __gomp::ompt::set_return_addr_scope _ {thr};
   struct gomp_device_descr *devicep = resolve_device (device, true);
+
+  __gomp::ompt::emit_target_emi
+    (ompt_target_enter_data,
+     ompt_scope_begin,
+     gomp_get_device_id (devicep),
+     __gomp::ompt::task_data (thr->task),
+     nullptr,
+     thr->target_data (),
+     __builtin_return_address (0));
 
   if (devicep
       && ((devicep->capabilities & GOMP_OFFLOAD_CAP_SHARED_MEM)
@@ -4789,26 +5128,62 @@ GOMP_target_data_ext (int device, size_t mapnum, void **hostaddrs,
   if (devicep == NULL
       || !(devicep->capabilities & GOMP_OFFLOAD_CAP_OPENMP_400)
       || devicep->capabilities & GOMP_OFFLOAD_CAP_SHARED_MEM)
-    return gomp_target_data_fallback (devicep);
+    gomp_target_data_fallback (devicep);
+  else
+    {
+      struct target_mem_desc *tgt
+	= gomp_map_vars (devicep, mapnum, hostaddrs, NULL, sizes, kinds, true,
+			 NULL, GOMP_MAP_VARS_DATA, NULL);
+      struct gomp_task_icv *icv = gomp_icv (true);
+      tgt->prev = icv->target_data;
+      icv->target_data = tgt;
+    }
 
-  struct target_mem_desc *tgt
-    = gomp_map_vars (devicep, mapnum, hostaddrs, NULL, sizes, kinds, true,
-		     NULL, GOMP_MAP_VARS_DATA, NULL);
-  struct gomp_task_icv *icv = gomp_icv (true);
-  tgt->prev = icv->target_data;
-  icv->target_data = tgt;
+  __gomp::ompt::emit_target_emi
+    (ompt_target_enter_data,
+     ompt_scope_begin,
+     gomp_get_device_id (devicep),
+     __gomp::ompt::task_data (thr->task),
+     nullptr,
+     thr->target_data (),
+     __builtin_return_address (0));
 }
 
 void
 GOMP_target_end_data (void)
 {
+  auto thr = gomp_thread ();
   struct gomp_task_icv *icv = gomp_icv (false);
+  __gomp::ompt::set_return_addr_scope _;
+
+  int device = omp_initial_device;
+  if (icv->target_data)
+    device = gomp_get_device_id (icv->target_data->device_descr);
+
+  __gomp::ompt::emit_target_emi
+    (ompt_target_exit_data,
+     ompt_scope_begin,
+     device,
+     __gomp::ompt::task_data (thr->task),
+     nullptr,
+     thr->target_data (),
+     __builtin_return_address (0));
+
   if (icv->target_data)
     {
       struct target_mem_desc *tgt = icv->target_data;
       icv->target_data = tgt->prev;
       gomp_unmap_vars (tgt, true, NULL);
     }
+
+  __gomp::ompt::emit_target_emi
+    (ompt_target_exit_data,
+     ompt_scope_end,
+     device,
+     __gomp::ompt::task_data (thr->task),
+     nullptr,
+     thr->target_data (),
+     __builtin_return_address (0));
 }
 
 void
@@ -4830,6 +5205,8 @@ GOMP_target_update_ext (int device, size_t mapnum, void **hostaddrs,
 			size_t *sizes, unsigned short *kinds,
 			unsigned int flags, void **depend)
 {
+  struct gomp_thread *thr = gomp_thread ();
+  __gomp::ompt::set_return_addr_scope _ {thr};
   struct gomp_device_descr *devicep = resolve_device (device, true);
 
   /* If there are depend clauses, but nowait is not present,
@@ -4840,7 +5217,6 @@ GOMP_target_update_ext (int device, size_t mapnum, void **hostaddrs,
      are not present.  */
   if (depend != NULL)
     {
-      struct gomp_thread *thr = gomp_thread ();
       if (thr->task && thr->task->depend_hash)
 	{
 	  if ((flags & GOMP_TARGET_FLAG_NOWAIT)
@@ -4890,7 +5266,6 @@ GOMP_target_update_ext (int device, size_t mapnum, void **hostaddrs,
 	  & (GOMP_REQUIRES_UNIFIED_SHARED_MEMORY | GOMP_REQUIRES_SELF_MAPS)))
     return;
 
-  struct gomp_thread *thr = gomp_thread ();
   struct gomp_team *team = thr->ts.team;
   /* If parallel or taskgroup has been cancelled, don't start new tasks.  */
   if (__builtin_expect (gomp_cancel_var, 0) && team)
@@ -4908,7 +5283,28 @@ GOMP_target_update_ext (int device, size_t mapnum, void **hostaddrs,
 	}
     }
 
+  auto region_kind = ((flags & GOMP_TARGET_FLAG_NOWAIT)
+		      ? ompt_target_update_nowait
+		      : ompt_target_update);
+  __gomp::ompt::emit_target_emi
+    (region_kind,
+     ompt_scope_begin,
+     gomp_get_device_id (devicep),
+     __gomp::ompt::task_data (thr->task),
+     nullptr,
+     thr->target_data (),
+     __builtin_return_address (0));
+
   gomp_update (devicep, mapnum, hostaddrs, sizes, kinds, true);
+
+  __gomp::ompt::emit_target_emi
+    (region_kind,
+     ompt_scope_end,
+     gomp_get_device_id (devicep),
+     __gomp::ompt::task_data (thr->task),
+     nullptr,
+     thr->target_data (),
+     __builtin_return_address (0));
 }
 
 static void
@@ -4989,7 +5385,7 @@ gomp_exit_data (struct gomp_device_descr *devicep, size_t mapnum,
 					    (void *) (k->tgt->tgt_start
 						      + k->tgt_offset
 						      + addr - k->host_start),
-					    sizeof (void *));
+					    sizeof (void *), false);
 		      addr += sizeof (void *);
 		    }
 		}
@@ -4998,7 +5394,7 @@ gomp_exit_data (struct gomp_device_descr *devicep, size_t mapnum,
 				    (void *) (k->tgt->tgt_start + k->tgt_offset
 					      + cur_node.host_start
 					      - k->host_start),
-				    cur_node.host_end - cur_node.host_start);
+				    cur_node.host_end - cur_node.host_start, false);
 	    }
 
 	  /* Structure elements lists are removed altogether at once, which
@@ -5108,9 +5504,9 @@ gomp_target_enter_exit_data_usm (bool map_entering_p,
 	}
       if (map_entering_p)
 	gomp_copy_host2dev (devicep, NULL, devaddr, hostaddr, size, false,
-			    NULL);
+			    NULL, false);
       else
-	gomp_copy_dev2host (devicep, NULL, hostaddr, devaddr, size);
+	gomp_copy_dev2host (devicep, NULL, hostaddr, devaddr, size, false);
     }
   gomp_mutex_unlock (&devicep->lock);
   if (iterators_p)
@@ -5127,6 +5523,8 @@ GOMP_target_enter_exit_data (int device, size_t mapnum, void **hostaddrs,
 			     size_t *sizes, unsigned short *kinds,
 			     unsigned int flags, void **depend)
 {
+  struct gomp_thread *thr = gomp_thread ();
+  __gomp::ompt::set_return_addr_scope _ {thr};
   struct gomp_device_descr *devicep = resolve_device (device, true);
 
   /* If there are depend clauses, but nowait is not present,
@@ -5137,7 +5535,6 @@ GOMP_target_enter_exit_data (int device, size_t mapnum, void **hostaddrs,
      are not present.  */
   if (depend != NULL)
     {
-      struct gomp_thread *thr = gomp_thread ();
       if (thr->task && thr->task->depend_hash)
 	{
 	  if ((flags & GOMP_TARGET_FLAG_NOWAIT)
@@ -5181,7 +5578,6 @@ GOMP_target_enter_exit_data (int device, size_t mapnum, void **hostaddrs,
 	  & (GOMP_REQUIRES_UNIFIED_SHARED_MEMORY | GOMP_REQUIRES_SELF_MAPS)))
     return;
 
-  struct gomp_thread *thr = gomp_thread ();
   struct gomp_team *team = thr->ts.team;
   /* If parallel or taskgroup has been cancelled, don't start new tasks.  */
   if (__builtin_expect (gomp_cancel_var, 0) && team)
@@ -5211,6 +5607,23 @@ GOMP_target_enter_exit_data (int device, size_t mapnum, void **hostaddrs,
     }
 
   htab_t refcount_set = htab_create (mapnum);
+
+  ompt_target_t region_kind
+    = ((flags & GOMP_TARGET_FLAG_EXIT_DATA)
+       ? ((flags & GOMP_TARGET_FLAG_NOWAIT)
+	  ? ompt_target_exit_data_nowait
+	  : ompt_target_exit_data)
+       : ((flags & GOMP_TARGET_FLAG_NOWAIT)
+	  ? ompt_target_enter_data_nowait
+	  : ompt_target_enter_data));
+  __gomp::ompt::emit_target_emi
+    (region_kind,
+     ompt_scope_begin,
+     gomp_get_device_id (devicep),
+     __gomp::ompt::task_data (thr->task),
+     nullptr,
+     thr->target_data (),
+     __builtin_return_address (0));
 
   /* The variables are mapped separately such that they can be released
      independently.  */
@@ -5253,13 +5666,48 @@ GOMP_target_enter_exit_data (int device, size_t mapnum, void **hostaddrs,
   else
     gomp_exit_data (devicep, mapnum, hostaddrs, sizes, kinds, &refcount_set);
   htab_free (refcount_set);
+
+  __gomp::ompt::emit_target_emi
+    (region_kind,
+     ompt_scope_end,
+     gomp_get_device_id (devicep),
+     __gomp::ompt::task_data (thr->task),
+     nullptr,
+     thr->target_data (),
+     __builtin_return_address (0));
 }
 
 bool
 gomp_target_task_fn (void *data)
 {
+  struct gomp_thread *thr = gomp_thread ();
   struct gomp_target_task *ttask = (struct gomp_target_task *) data;
   struct gomp_device_descr *devicep = ttask->devicep;
+
+  __gomp::ompt::set_return_addr_scope _
+    {thr, ttask->dispatch_return_address ()};
+
+  /* TODO(arsen): can we even do this per the spec?  I doubt it.  This is also
+     really disgusting.  We use TLS to carry information about the current
+     target region, and that's fine, but the way we do that is very messy.  It
+     should be cleaned up.  */
+  auto old_data = thr->ompt.with ([&] (auto thr_i)
+  {
+    auto old_data = thr_i->target_data;
+    ttask->ompt.with ([&] (auto ttask_i)
+    {
+      thr_i->target_data = ttask_i->target_data;
+    });
+    thr_i->target_task_data = __gomp::ompt::task_data (thr->task);
+    return old_data;
+  });
+  __gomp::finally _2 {[&]
+  {
+    thr->ompt.with ([&] (auto thr_i)
+    {
+      thr_i->target_data = old_data;
+    });
+  }};
 
   if (ttask->fn != NULL)
     {
@@ -5277,13 +5725,34 @@ gomp_target_task_fn (void *data)
 
       if (ttask->state == GOMP_TARGET_TASK_FINISHED)
 	{
+	  __gomp::ompt::set_target_region_scope _ {thr};
+
 	  if (ttask->tgt)
 	    gomp_unmap_vars (ttask->tgt, true, NULL);
+
+	  __gomp::ompt::emit_target_emi
+	    (ompt_target_nowait,
+	     ompt_scope_end,
+	     gomp_get_device_id (devicep),
+	     __gomp::ompt::task_data (thr->task->parent),
+	     thr->target_task_data (),
+	     thr->target_data (),
+	     ttask->dispatch_return_address ());
 	  return false;
 	}
 
+      __gomp::ompt::emit_target_emi
+	(ompt_target_nowait,
+	 ompt_scope_begin,
+	 gomp_get_device_id (devicep),
+	 __gomp::ompt::task_data (thr->task->parent),
+	 thr->target_task_data (),
+	 thr->target_data (),
+	 ttask->dispatch_return_address ());
+
       struct gomp_offload_session *session = ttask->offload_session;
       devicep->session.start_func (session, devicep->target_id);
+      /* TODO ompt attachment */
 
       if (devicep->capabilities & GOMP_OFFLOAD_CAP_SHARED_MEM)
 	{
@@ -5298,7 +5767,31 @@ gomp_target_task_fn (void *data)
       ttask->state = GOMP_TARGET_TASK_READY_TO_RUN;
 
       assert (devicep->async_run_func);
+
+      int num_teams = 0;
+      if (__gomp::ompt::active_p ())
+	{
+	  /* TODO this mess needs to be deduplicated.  */
+	  for (void **arg = ttask->args; *arg; arg++)
+	    {
+	      auto id = (uintptr_t) *arg;
+	      if ((id & GOMP_TARGET_ARG_ID_MASK) != GOMP_TARGET_ARG_NUM_TEAMS)
+		continue;
+
+	      if (!(id & GOMP_TARGET_ARG_SUBSEQUENT_PARAM))
+		num_teams = id >> GOMP_TARGET_ARG_VALUE_SHIFT;
+	      else
+		num_teams = (int) (uintptr_t) arg[1];
+	    }
+	}
+      auto pd = __gomp::ompt::emit_target_submit_emi_begin
+	(gomp_get_device_id (devicep),
+	 thr->target_data (),
+	 thr->host_op_id (),
+	 num_teams);
+      thr->set_current_target_emi (&pd);
       devicep->async_run_func (session, fn_addr, ttask->args, (void *) ttask);
+      thr->set_current_target_emi (nullptr);
       return true;
     }
   else if (devicep == NULL
@@ -5308,10 +5801,40 @@ gomp_target_task_fn (void *data)
 
   size_t i;
   if (ttask->flags & GOMP_TARGET_FLAG_UPDATE)
-    gomp_update (devicep, ttask->mapnum, ttask->hostaddrs, ttask->sizes,
-		 ttask->kinds, true);
+    {
+      __gomp::ompt::emit_target_emi
+	(ompt_target_update_nowait,
+	 ompt_scope_begin,
+	 gomp_get_device_id (devicep),
+	 __gomp::ompt::task_data (thr->task->parent),
+	 thr->target_task_data (),
+	 thr->target_data (),
+	 ttask->dispatch_return_address ());
+      gomp_update (devicep, ttask->mapnum, ttask->hostaddrs, ttask->sizes,
+		   ttask->kinds, true);
+      __gomp::ompt::emit_target_emi
+	(ompt_target_update_nowait,
+	 ompt_scope_end,
+	 gomp_get_device_id (devicep),
+	 __gomp::ompt::task_data (thr->task->parent),
+	 thr->target_task_data (),
+	 thr->target_data (),
+	 ttask->dispatch_return_address ());
+    }
   else
     {
+      auto region_kind = ((ttask->flags & GOMP_TARGET_FLAG_EXIT_DATA)
+			  ? ompt_target_exit_data_nowait
+			  : ompt_target_enter_data_nowait);
+      __gomp::ompt::emit_target_emi
+	(region_kind,
+	 ompt_scope_begin,
+	 gomp_get_device_id (devicep),
+	 __gomp::ompt::task_data (thr->task->parent),
+	 thr->target_task_data (),
+	 thr->target_data (),
+	 ttask->dispatch_return_address ());
+
       htab_t refcount_set = htab_create (ttask->mapnum);
       if ((ttask->flags & GOMP_TARGET_FLAG_EXIT_DATA) == 0)
 	for (i = 0; i < ttask->mapnum; i++)
@@ -5331,6 +5854,15 @@ gomp_target_task_fn (void *data)
 	gomp_exit_data (devicep, ttask->mapnum, ttask->hostaddrs, ttask->sizes,
 			ttask->kinds, &refcount_set);
       htab_free (refcount_set);
+
+      __gomp::ompt::emit_target_emi
+	(region_kind,
+	 ompt_scope_end,
+	 gomp_get_device_id (devicep),
+	 __gomp::ompt::task_data (thr->task->parent),
+	 thr->target_task_data (),
+	 thr->target_data (),
+	 ttask->dispatch_return_address ());
     }
   return false;
 }
@@ -5360,6 +5892,14 @@ bool
 GOMP_teams4 (unsigned int num_teams_low, unsigned int num_teams_high,
 	     unsigned int thread_limit, bool first)
 {
+  /* This will be the task that scheduled our teams construct.  On FIRST, it is
+     the current task.  Otherwise, it is the previous teams' initial tasks
+     scheduling parent.  */
+  struct gomp_task *encountering_task;
+  /* This is the initial task for the team we're gonna launch.  Either freshly
+     allocated or reused from last allocation.  */
+  struct gomp_task *initial_task = nullptr;
+
   struct gomp_thread *thr = gomp_thread ();
   if (first)
     {
@@ -5374,11 +5914,92 @@ GOMP_teams4 (unsigned int num_teams_low, unsigned int num_teams_high,
 	num_teams_low = 1;
       thr->num_teams = num_teams_low - 1;
       thr->team_num = 0;
+      __gomp::ompt::task_set_enter_frame_ptr (thr->task);
+      __gomp::ompt::emit_parallel_begin ({
+	  .encountering_task = thr->task,
+	  .requested_parallelism = thr->num_teams + 1,
+	  .flags = ompt_parallel_invoker_program | ompt_parallel_league,
+	});
+
+      /* We're the first team.  Our current task is, then, the task scheduling
+	 us.  */
+      encountering_task = thr->task;
     }
   else if (thr->team_num == thr->num_teams)
-    return false;
+    {
+      /* We're the last team.  */
+      __gomp::ompt::emit_implicit_task ({
+	  .endpoint = ompt_scope_end,
+	  .parallel_data = NULL,
+	  .actual_parallelism = 0,
+	  .index = thr->team_num,
+	  .flags = ompt_task_initial,
+	});
+
+      /* Delete initial task we prepared, restore our scheduling task as current
+	 task.  */
+      if (__gomp::ompt::active_p ())
+	{
+	  initial_task = thr->task;
+	  encountering_task = initial_task->scheduling_parent ();
+	  gomp_end_task ();
+	  __gomp::delete_ (initial_task);
+	  thr->task = encountering_task;
+	}
+
+      __gomp::ompt::emit_parallel_end ({
+	  .encountering_task = thr->task,
+	  .flags = ompt_parallel_invoker_program | ompt_parallel_league,
+	});
+      __gomp::ompt::task_set_enter_frame_ptr (thr->task, nullptr);
+
+      return false;
+    }
   else
-    ++thr->team_num;
+    {
+      /* We're some intermediate team.  */
+      initial_task = thr->task;
+
+      __gomp::ompt::emit_implicit_task ({
+	  .endpoint = ompt_scope_end,
+	  .parallel_data = NULL,
+	  .actual_parallelism = 0,
+	  .index = thr->team_num,
+	  .flags = ompt_task_initial,
+	});
+
+      /* Finish our current initial task, so that it's restarted below.  */
+      if (__gomp::ompt::active_p ())
+	{
+	  encountering_task = initial_task->scheduling_parent ();
+	  gomp_end_task ();
+	  std::destroy_at (initial_task);
+	}
+
+      ++thr->team_num;
+    }
+
+  /* (Re)start initial task.  */
+  if (__gomp::ompt::active_p ())
+    {
+      if (initial_task)
+	/* Reuse storage.  */
+	initial_task = new (initial_task) gomp_task ();
+      else
+	initial_task = __gomp::new_<gomp_task> ();
+
+      gomp_init_task (initial_task, NULL, &encountering_task->icv);
+      thr->task = initial_task;
+      initial_task->set_scheduling_parent (encountering_task);
+    }
+
+  __gomp::ompt::emit_implicit_task ({
+      .endpoint = ompt_scope_begin,
+      .actual_parallelism = thr->num_teams + 1,
+      .index = thr->team_num,
+      .flags = ompt_task_initial,
+    });
+
   return true;
 }
 
@@ -5388,21 +6009,23 @@ omp_target_alloc (size_t size, int device_num)
   if (device_num == omp_default_device)
     device_num = gomp_get_default_device ();
 
+  struct gomp_device_descr *devicep;
   if (device_num == omp_initial_device
       || device_num == gomp_get_num_devices ())
-    return malloc (size);
+    devicep = nullptr;
+  else if (!(devicep = resolve_device (device_num, false)))
+    return nullptr;
 
-  struct gomp_device_descr *devicep = resolve_device (device_num, false);
-  if (devicep == NULL)
-    return NULL;
+  if (devicep)
+    gomp_mutex_lock (&devicep->lock);
 
-  if (!(devicep->capabilities & GOMP_OFFLOAD_CAP_OPENMP_400)
-      || devicep->capabilities & GOMP_OFFLOAD_CAP_SHARED_MEM)
-    return malloc (size);
+  auto ret = gomp_malloc_on_device (devicep, size, false,
+				    /* TODO(arsen): wrong?  */
+				    nullptr);
 
-  gomp_mutex_lock (&devicep->lock);
-  void *ret = devicep->alloc_func (devicep->target_id, size);
-  gomp_mutex_unlock (&devicep->lock);
+  if (devicep)
+    gomp_mutex_unlock (&devicep->lock);
+
   return ret;
 }
 
@@ -5412,27 +6035,22 @@ omp_target_free (void *device_ptr, int device_num)
   if (device_num == omp_default_device)
     device_num = gomp_get_default_device ();
 
+  struct gomp_device_descr *devicep;
   if (device_num == omp_initial_device
       || device_num == gomp_get_num_devices ())
-    {
-      free (device_ptr);
-      return;
-    }
-
-  struct gomp_device_descr *devicep = resolve_device (device_num, false);
-  if (devicep == NULL || device_ptr == NULL)
+    devicep = nullptr;
+  else if (!(devicep = resolve_device (device_num, false)))
     return;
 
-  if (!(devicep->capabilities & GOMP_OFFLOAD_CAP_OPENMP_400)
-      || devicep->capabilities & GOMP_OFFLOAD_CAP_SHARED_MEM)
-    {
-      free (device_ptr);
-      return;
-    }
+  if (devicep)
+    gomp_mutex_lock (&devicep->lock);
 
-  gomp_mutex_lock (&devicep->lock);
-  gomp_free_device_memory (devicep, device_ptr);
-  gomp_mutex_unlock (&devicep->lock);
+  gomp_free_device_memory (devicep, device_ptr, false,
+			   /* TODO(arsen): wrong?  */
+			   nullptr);
+
+  if (devicep)
+    gomp_mutex_unlock (&devicep->lock);
 }
 
 void *
@@ -5725,8 +6343,41 @@ omp_target_memcpy (void *dst, const void *src, size_t length, size_t dst_offset,
   if (ret)
     return ret;
 
+  ompt_id_t host_op = ompt_id_none;
+  ompt_data_t target_data = ompt_data_none;
+
+  /* Needs to somehow know it's async.  */
+  auto pd = __gomp::ompt::emit_target_data_op_emi_begin
+    (ompt_scope_begin,
+     /* TODO(arsen): wrong?  */
+     nullptr,
+     &target_data,
+     &host_op,
+     ompt_target_data_transfer,
+     const_cast<void *> (src),
+     gomp_get_device_id (src_devicep),
+     dst,
+     gomp_get_device_id (dst_devicep),
+     length,
+     __builtin_return_address (0));
+
   ret = omp_target_memcpy_copy (dst, src, length, dst_offset, src_offset,
 				dst_devicep, src_devicep);
+
+
+  __gomp::ompt::emit_target_data_op_emi_end
+    (pd,
+     /* TODO(arsen): wrong?  */
+     nullptr,
+     &target_data,
+     &host_op,
+     ompt_target_data_transfer,
+     const_cast<void *> (src),
+     gomp_get_device_id (src_devicep),
+     dst,
+     gomp_get_device_id (dst_devicep),
+     length,
+     __builtin_return_address (0));
 
   return ret;
 }
@@ -6290,6 +6941,21 @@ omp_target_associate_ptr (const void *host_ptr, const void *device_ptr,
       || devicep->capabilities & GOMP_OFFLOAD_CAP_SHARED_MEM)
     return EINVAL;
 
+  ompt_id_t host_op = ompt_id_none;
+  ompt_data_t target_data = ompt_data_none;
+  auto pd = __gomp::ompt::emit_target_data_op_emi_begin
+    (ompt_scope_begin,
+     nullptr,
+     &target_data,
+     &host_op,
+     ompt_target_data_associate,
+     (void *) host_ptr,
+     omp_initial_device,
+     (void *) device_ptr,
+     gomp_get_device_id (devicep),
+     size,
+     __builtin_return_address (0));
+
   gomp_mutex_lock (&devicep->lock);
 
   struct splay_tree_s *mem_map = &devicep->mem_map;
@@ -6333,6 +6999,19 @@ omp_target_associate_ptr (const void *host_ptr, const void *device_ptr,
       ret = 0;
     }
   gomp_mutex_unlock (&devicep->lock);
+
+  __gomp::ompt::emit_target_data_op_emi_end
+    (pd,
+     nullptr,
+     &target_data,
+     &host_op,
+     ompt_target_data_associate,
+     (void *) host_ptr,
+     omp_initial_device,
+     (void *) device_ptr,
+     gomp_get_device_id (devicep),
+     size,
+     __builtin_return_address (0));
   return ret;
 }
 
@@ -6345,6 +7024,22 @@ omp_target_disassociate_ptr (const void *ptr, int device_num)
 
   if (!(devicep->capabilities & GOMP_OFFLOAD_CAP_OPENMP_400))
     return EINVAL;
+
+  ompt_id_t host_op = ompt_id_none;
+  ompt_data_t target_data = ompt_data_none;
+
+  auto pd = __gomp::ompt::emit_target_data_op_emi_begin
+    (ompt_scope_begin,
+     nullptr,
+     &target_data,
+     &host_op,
+     ompt_target_data_disassociate,
+     (void *) ptr,
+     omp_initial_device,
+     nullptr,
+     gomp_get_device_id (devicep),
+     0,
+     __builtin_return_address (0));
 
   gomp_mutex_lock (&devicep->lock);
 
@@ -6369,6 +7064,20 @@ omp_target_disassociate_ptr (const void *ptr, int device_num)
     }
 
   gomp_mutex_unlock (&devicep->lock);
+
+  __gomp::ompt::emit_target_data_op_emi_end
+    (pd,
+     nullptr,
+     &target_data,
+     &host_op,
+     ompt_target_data_disassociate,
+     (void *) ptr,
+     omp_initial_device,
+     nullptr,
+     gomp_get_device_id (devicep),
+     0,
+     __builtin_return_address (0));
+
   return ret;
 }
 
@@ -6447,12 +7156,19 @@ omp_target_is_accessible (const void *ptr, size_t size, int device_num)
 int
 omp_pause_resource (omp_pause_resource_t kind, int device_num)
 {
-  (void) kind;
   if (device_num == omp_default_device)
     device_num = gomp_get_default_device ();
   if (device_num == omp_initial_device
       || device_num == gomp_get_num_devices ())
-    return gomp_pause_host ();
+    {
+      if (__gomp::ompt::active_p () && kind == omp_pause_stop_tool)
+	{
+	  gomp_ompt_fini ();
+	  return 0;
+	}
+      else
+	return gomp_pause_host ();
+    }
 
   struct gomp_device_descr *devicep = resolve_device (device_num, false);
   if (devicep == NULL)
@@ -6465,7 +7181,11 @@ omp_pause_resource (omp_pause_resource_t kind, int device_num)
 int
 omp_pause_resource_all (omp_pause_resource_t kind)
 {
-  (void) kind;
+  if (__gomp::ompt::active_p () && kind == omp_pause_stop_tool)
+    {
+      gomp_ompt_fini ();
+      return 0;
+    }
   if (gomp_pause_host ())
     return -1;
   /* Do nothing for target devices for now.  */

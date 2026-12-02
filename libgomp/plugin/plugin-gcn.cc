@@ -499,6 +499,9 @@ struct agent_info
   /* The HSA memory region from which to allocate device data.  */
   hsa_region_t data_region;
 
+  /* The HSA memory region from which to allocate fine-grained pages.  */
+  hsa_region_t finegrained_region;
+
   /* Allocated ephemeral memories (team arena and stack space).  */
   struct ephemeral_memories_list *ephemeral_memories_list;
   pthread_mutex_t ephemeral_memories_write_lock;
@@ -2260,7 +2263,8 @@ alloc_by_agent (struct agent_info *agent, size_t size)
 static inline void
 prepare_kernel_dispatch (struct kernel_dispatch *shadow,
 			 struct kernel_info *kernel, int num_teams,
-			 int num_threads, struct kernargs *kernargs)
+			 int num_threads, struct kernargs *kernargs,
+			 gomp_offload_session *session)
 {
   struct agent_info *agent = kernel->agent;
 
@@ -2660,7 +2664,7 @@ run_kernel (struct gomp_offload_session *session,
 
   struct kernel_dispatch shadow;
   prepare_kernel_dispatch (&shadow, kernel, packet->grid_size_x,
-			   packet->grid_size_z, kernargs);
+			   packet->grid_size_z, kernargs, session);
   shadow.queue = command_q;
   kernargs->abi.omp_thread_limit = omp_thread_limit;
 

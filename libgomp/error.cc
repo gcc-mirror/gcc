@@ -31,9 +31,12 @@
    been pointed somewhere unsafe?  */
 
 #include "libgomp.h"
+#include <string.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <omp-tools.h>
+#include <ompt.h>
 
 
 #undef gomp_vdebug
@@ -93,6 +96,15 @@ gomp_fatal (const char *fmt, ...)
 void
 GOMP_warning (const char *msg, size_t msglen)
 {
+  __gomp::ompt::emit_error ({
+      .severity = ompt_warning,
+      .message = msg,
+      .length = (!msg
+		 ? 0
+		 : msglen == (size_t) -1
+		 ? strlen (msg)
+		 : msglen),
+    });
   if (msg && msglen == (size_t) -1)
     gomp_error ("error directive encountered: %s", msg);
   else if (msg)
@@ -108,7 +120,16 @@ GOMP_warning (const char *msg, size_t msglen)
 void
 GOMP_error (const char *msg, size_t msglen)
 {
-  if (msg && msglen == (size_t) -1)
+  __gomp::ompt::emit_error ({
+      .severity = ompt_fatal,
+      .message = msg,
+      .length = (!msg
+		 ? 0
+		 : msglen == (size_t) -1
+		 ? strlen (msg)
+		 : msglen),
+    });
+   if (msg && msglen == (size_t) -1)
     gomp_fatal ("fatal error: error directive encountered: %s", msg);
   else if (msg)
     {

@@ -27,6 +27,9 @@
    creation and termination.  */
 
 #include "libgomp.h"
+#include "omp-tools.h"
+#include <stdint.h>
+#include "ompt.h"
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
@@ -119,6 +122,39 @@ gomp_init_task (struct gomp_task *task, struct gomp_task *parent_task,
 /* Clean up a task, after completing it.  */
 
 void
+gomp_finish_task (struct gomp_task *task)
+{
+  if (__builtin_expect (task->depend_hash != NULL, 0))
+    free (task->depend_hash);
+}
+
+void
+gomp_ompt_task_complete (struct gomp_task *task)
+{
+  if (__gomp::ompt::active_p ())
+    {
+      struct gomp_task *scheduling_parent
+	= task->ompt.with ([] (auto i) { return i->scheduling_parent; });
+      bool discarded = task->ompt.with ([] (auto i) { return i->discarded; });
+      if (task->kind != GOMP_TASK_IMPLICIT && !discarded)
+	__gomp::ompt::emit_task_schedule ({
+	  .prior_task_data = __gomp::ompt::task_data (task),
+	  .prior_task_status = (task->taskgroup) ? (task->taskgroup->cancelled
+						      ? ompt_task_cancel
+						      : ompt_task_complete)
+						 : ompt_task_complete,
+	  .next_task_data = scheduling_parent
+			      ? __gomp::ompt::task_data (scheduling_parent)
+			      : nullptr,
+	});
+      if (scheduling_parent)
+	__gomp::ompt::task_set_enter_frame_ptr (scheduling_parent, nullptr);
+      else if (task->parent && gomp_thread ()->ts.team_id == 0)
+	__gomp::ompt::task_set_enter_frame_ptr (task->parent, nullptr);
+    }
+}
+
+void
 gomp_end_task (void)
 {
   struct gomp_thread *thr = gomp_thread ();
@@ -207,9 +243,10 @@ realloc_dependers_vec (gomp_dependers_vec *&dependers, std::size_t n)
 }
 
 /* Add TSK as dependency to vector DEPENDERS.  If !ALLOW_REDUNDANCY and the
-   last task in the vector is TSK, then skip insertion.  */
+   last task in the vector is TSK, then skip insertion.  Returns true iff a
+   task was pushed.  */
 
-static void
+static bool
 push_depend_task (gomp_dependers_vec *&dependers, gomp_task *tsk,
 		  bool allow_redundancy = true)
 {
@@ -222,7 +259,7 @@ push_depend_task (gomp_dependers_vec *&dependers, gomp_task *tsk,
 	   && dependers->elem[dependers->n_elem - 1] == tsk)
     /* We already have some other dependency on tsk from earlier depend
        clause.  */
-    return;
+    return false;
   else if (dependers->n_elem == dependers->allocated)
     /* No more room, expand.  */
     realloc_dependers_vec (dependers, dependers->allocated * 2 + 2);
@@ -230,6 +267,7 @@ push_depend_task (gomp_dependers_vec *&dependers, gomp_task *tsk,
   /* Push.  */
   dependers->elem[dependers->n_elem++] = tsk;
   tsk->num_dependees++;
+  return true;
 }
 
 /* Helper function for GOMP_task and gomp_create_target_task.
@@ -314,7 +352,14 @@ gomp_task_handle_depend (struct gomp_task *task, struct gomp_task *parent,
   if (__builtin_expect (parent->depend_all_memory && ndepend, false))
     {
       struct gomp_task *tsk = parent->depend_all_memory;
-      push_depend_task (tsk->dependers, task);
+      if (push_depend_task (tsk->dependers, task))
+	{
+	  for (size_t i = 0; i < task->depend_count; i++)
+	    __gomp::ompt::emit_task_dependence ({
+		.src_task_data = __gomp::ompt::task_data (tsk),
+		.sink_task_data = __gomp::ompt::task_data (task),
+	      });
+	}
     }
   if (__builtin_expect (all_memory, false))
     {
@@ -351,8 +396,15 @@ gomp_task_handle_depend (struct gomp_task *task, struct gomp_task *parent,
 
 		      ent->redundant = true;
 
-		      push_depend_task (tsk->dependers, task,
-		   /*allow_redundancy=*/false);
+		      if (push_depend_task (tsk->dependers, task,
+		       /*allow_redundancy=*/false))
+			{
+			  for (size_t i = 0; i < task->depend_count; i++)
+			    __gomp::ompt::emit_task_dependence ({
+				.src_task_data = __gomp::ompt::task_data (tsk),
+				.sink_task_data = __gomp::ompt::task_data (task),
+			      });
+			}
 		    }
 		  while (ent)
 		    {
@@ -420,8 +472,15 @@ gomp_task_handle_depend (struct gomp_task *task, struct gomp_task *parent,
 		out = ent;
 
 	      struct gomp_task *tsk = ent->task;
-	      push_depend_task (tsk->dependers, task,
-	   /*allow_redundancy=*/false);
+	      if (push_depend_task (tsk->dependers, task,
+	       /*allow_redundancy=*/false))
+		{
+		  for (size_t i = 0; i < task->depend_count; i++)
+		    __gomp::ompt::emit_task_dependence ({
+			.src_task_data = __gomp::ompt::task_data (tsk),
+			.sink_task_data = __gomp::ompt::task_data (task),
+		      });
+		}
 	    }
 	  task->depend[i].next = *slot;
 	  (*slot)->prev = &task->depend[i];
@@ -540,15 +599,112 @@ GOMP_task (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
 	 depend clauses for non-deferred tasks other than this, because
 	 the parent task is suspended until the child task finishes and thus
 	 it can't start further child tasks.  */
-      if ((flags & GOMP_TASK_FLAG_DEPEND)
-	  && thr->task && thr->task->depend_hash)
-	gomp_task_maybe_wait_for_dependencies (depend);
+      {
+	__gomp::ompt::set_return_addr_scope _ {thr};
+	if ((flags & GOMP_TASK_FLAG_DEPEND)
+	    && thr->task && thr->task->depend_hash)
+	  gomp_task_maybe_wait_for_dependencies (depend);
+      }
 
       gomp_init_task (&task, thr->task, gomp_icv (false));
       task.kind = GOMP_TASK_UNDEFERRED;
       task.final_task = (thr->task && thr->task->final_task)
 			|| (flags & GOMP_TASK_FLAG_FINAL);
       task.priority = priority;
+
+      task.untied = ((flags & GOMP_TASK_FLAG_UNTIED) != 0);
+
+      task.ompt.with ([&] (auto i) { i->scheduling_parent = thr->task; });
+      __gomp::ompt::task_set_enter_frame_ptr (task.parent);
+      int kind = ompt_task_explicit | ompt_task_undeferred;
+      if (task.untied)
+	kind |= ompt_task_untied;
+      if (task.final_task)
+	kind |= ompt_task_final;
+
+      __gomp::ompt::emit_task_create ({
+	  .encountering_task = task.parent,
+	  .new_task_data = __gomp::ompt::task_data (&task),
+	  .flags = kind,
+	  .has_dependences = (flags & GOMP_TASK_FLAG_DEPEND),
+	});
+
+      if (__gomp::ompt::active_p () && (flags & GOMP_TASK_FLAG_DEPEND)) {
+	ompt_dependence_t *dependence;
+	size_t ndeps = (uintptr_t) depend[0];
+	if (ndeps) {
+	  // 4.x mode
+	  dependence = (typeof (dependence)) gomp_malloc(ndeps * sizeof(ompt_dependence_t));
+	  size_t nout = (uintptr_t) depend[1];
+	  for (size_t i = 0; i < nout; i++) {
+	    dependence[i].variable.ptr = depend[2 + i];
+	    dependence[i].dependence_type = depend[2 + i] ?
+	      ompt_dependence_type_inout : ompt_dependence_type_inout_all_memory;
+	  }
+	  for (size_t i = nout; i < ndeps; i++) {
+	    dependence[i].variable.ptr = depend[2 + i];
+	    dependence[i].dependence_type = ompt_dependence_type_in;
+	  }
+	} else {
+	  // 5.0 mode
+	  ndeps = (uintptr_t) depend[1];
+	  size_t nout = (uintptr_t) depend[2];
+	  size_t nmutexinoutset = (uintptr_t) depend[3];
+	  size_t nin = (uintptr_t) depend[4];
+	  size_t nnormal = nout + nmutexinoutset + nin;
+
+	  dependence = (typeof (dependence)) gomp_malloc(ndeps * sizeof(ompt_dependence_t));
+
+	  for (size_t i = 0; i < nout; i++) {
+	    dependence[i].variable.ptr = depend[5 + i];
+	    dependence[i].dependence_type = ompt_dependence_type_inout;
+	  }
+	  for (size_t i = nout; i < nout + nmutexinoutset; i++) {
+	    dependence[i].variable.ptr = depend[5 + i];
+	    dependence[i].dependence_type = ompt_dependence_type_mutexinoutset;
+	  }
+	  for (size_t i = nout + nmutexinoutset; i < nnormal; i++) {
+	    dependence[i].variable.ptr = depend[5 + i];
+	    dependence[i].dependence_type = ompt_dependence_type_in;
+	  }
+	  for (size_t i = nnormal; i < ndeps; i++) {
+	    dependence[i].variable.ptr = depend[5 + i];
+	    switch((uintptr_t)depend[5 + i + 1]) {
+	      case GOMP_DEPEND_OUT:
+		dependence[i].dependence_type = ompt_dependence_type_out;
+		break;
+	      case GOMP_DEPEND_INOUT:
+		dependence[i].dependence_type = ompt_dependence_type_inout;
+		break;
+	      case GOMP_DEPEND_MUTEXINOUTSET:
+		dependence[i].dependence_type = ompt_dependence_type_mutexinoutset;
+		break;
+	      case GOMP_DEPEND_IN:
+		dependence[i].dependence_type = ompt_dependence_type_in;
+		break;
+	      case GOMP_DEPEND_INOUTSET:
+		dependence[i].dependence_type = ompt_dependence_type_inoutset;
+		break;
+	      default:
+	      	gomp_fatal ("unknown omp_depend_t dependence type %d",
+			    (int) (uintptr_t) depend[5 + i + 1]);
+	    }
+	  }
+	}
+
+	__gomp::ompt::emit_dependences ({
+	    .task_data = __gomp::ompt::task_data (&task),
+	    .deps = dependence,
+	    .ndeps = ndeps,
+	  });
+	free(dependence);
+      }
+      __gomp::ompt::emit_task_schedule ({
+	  .prior_task_data = __gomp::ompt::task_data (task.parent),
+	  .prior_task_status = ompt_task_switch,
+	  .next_task_data = __gomp::ompt::task_data (&task),
+	});
+      __gomp::ompt::task_set_exit_frame_ptr (&task);
 
       if ((flags & GOMP_TASK_FLAG_DETACH) != 0)
 	{
@@ -574,16 +730,30 @@ GOMP_task (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
 	  char *arg = (char *) (((uintptr_t) buf + arg_align - 1)
 				& ~(uintptr_t) (arg_align - 1));
 	  cpyfn (arg, data);
+	  task.ompt.with ([&] (auto i)
+	  {
+	    i->arg_size = arg_size;
+	    i->task_memory = arg;
+	  });
 	  fn (arg);
 	}
       else
-	fn (data);
+	{
+	  task.ompt.with ([&] (auto i)
+	  {
+	    i->arg_size = arg_size;
+	    i->task_memory = data;
+	  });
+	  fn (data);
+	}
 
       if ((flags & GOMP_TASK_FLAG_DETACH) != 0)
 	{
 	  gomp_sem_wait (&completion_sem);
 	  gomp_sem_destroy (&completion_sem);
 	}
+
+      gomp_ompt_task_complete (&task);
 
       /* Access to "children" is normally done inside a task_lock
 	 mutex region, but the only way this particular task.children
@@ -624,6 +794,94 @@ GOMP_task (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
       task->in_tied_task = parent->in_tied_task;
       task->taskgroup = taskgroup;
       task->deferred_p = true;
+      task->final_task = (flags & GOMP_TASK_FLAG_FINAL) >> 1;
+      task->untied = ((flags & GOMP_TASK_FLAG_UNTIED) != 0);
+      task->ompt.with ([&] (auto i) { i->scheduling_parent = thr->task; });
+      __gomp::ompt::task_set_enter_frame_ptr (task->parent);
+      int kind = ompt_task_explicit;
+      if (task->untied)
+	kind |= ompt_task_untied;
+      if (task->final_task)
+	kind |= ompt_task_final;
+      __gomp::ompt::emit_task_create ({
+	  .encountering_task = task->parent,
+	  .new_task_data = __gomp::ompt::task_data (task),
+	  .flags = kind,
+	  .has_dependences = (flags & GOMP_TASK_FLAG_DEPEND),
+	});
+      __gomp::ompt::task_set_enter_frame_ptr (task->parent, nullptr);
+
+      if (__gomp::ompt::active_p () && (flags & GOMP_TASK_FLAG_DEPEND)) {
+	  ompt_dependence_t *dependence;
+	  size_t ndeps = (uintptr_t) depend[0];
+	  if (ndeps) {
+	    // 4.x mode
+	    dependence = (typeof (dependence)) gomp_malloc(ndeps * sizeof(ompt_dependence_t));
+	    size_t nout = (uintptr_t) depend[1];
+	    for (size_t i = 0; i < nout; i++) {
+	      dependence[i].variable.ptr = depend[2 + i];
+	      dependence[i].dependence_type = depend[2 + i] ?
+	      	ompt_dependence_type_inout : ompt_dependence_type_inout_all_memory;
+	    }
+	    for (size_t i = nout; i < ndeps; i++) {
+	      dependence[i].variable.ptr = depend[2 + i];
+	      dependence[i].dependence_type = ompt_dependence_type_in;
+	    }
+	  } else {
+	    // 5.0 mode
+	    ndeps = (uintptr_t) depend[1];
+	    size_t nout = (uintptr_t) depend[2];
+	    size_t nmutexinoutset = (uintptr_t) depend[3];
+	    size_t nin = (uintptr_t) depend[4];
+	    size_t nnormal = nout + nmutexinoutset + nin;
+
+	    dependence = (typeof (dependence)) gomp_malloc(ndeps * sizeof(ompt_dependence_t));
+
+	    for (size_t i = 0; i < nout; i++) {
+	      dependence[i].variable.ptr = depend[5 + i];
+	      dependence[i].dependence_type = ompt_dependence_type_inout;
+	    }
+	    for (size_t i = nout; i < nout + nmutexinoutset; i++) {
+	      dependence[i].variable.ptr = depend[5 + i];
+	      dependence[i].dependence_type = ompt_dependence_type_mutexinoutset;
+	    }
+	    for (size_t i = nout + nmutexinoutset; i < nnormal; i++) {
+	      dependence[i].variable.ptr = depend[5 + i];
+	      dependence[i].dependence_type = ompt_dependence_type_in;
+	    }
+	    for (size_t i = nnormal; i < ndeps; i++) {
+	      dependence[i].variable.ptr = depend[5 + i];
+	      switch((uintptr_t)depend[5 + i + 1]) {
+		case GOMP_DEPEND_OUT:
+		  dependence[i].dependence_type = ompt_dependence_type_out;
+		  break;
+		case GOMP_DEPEND_INOUT:
+		  dependence[i].dependence_type = ompt_dependence_type_inout;
+		  break;
+	      	case GOMP_DEPEND_MUTEXINOUTSET:
+		  dependence[i].dependence_type = ompt_dependence_type_mutexinoutset;
+		  break;
+	      	case GOMP_DEPEND_IN:
+		  dependence[i].dependence_type = ompt_dependence_type_in;
+		  break;
+		case GOMP_DEPEND_INOUTSET:
+		  dependence[i].dependence_type = ompt_dependence_type_inoutset;
+		  break;
+	      	default:
+	      	  gomp_fatal ("unknown omp_depend_t dependence type %d",
+			      (int) (uintptr_t) depend[5 + i + 1]);
+	      }
+	    }
+	  }
+
+	  __gomp::ompt::emit_dependences ({
+	      .task_data = __gomp::ompt::task_data (task),
+	      .deps = dependence,
+	      .ndeps = ndeps,
+	    });
+	  free(dependence);
+      }
+
       if ((flags & GOMP_TASK_FLAG_DETACH) != 0)
 	{
 	  task->detach_team = team;
@@ -645,8 +903,12 @@ GOMP_task (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
       thr->task = parent;
       task->kind = GOMP_TASK_WAITING;
       task->fn = fn;
+      task->ompt.with ([&] (auto i)
+      {
+	i->arg_size = arg_size;
+	i->task_memory = arg;
+      });
       task->fn_data = arg;
-      task->final_task = (flags & GOMP_TASK_FLAG_FINAL) >> 1;
       gomp_mutex_lock (&team->task_lock);
       /* If parallel or taskgroup has been cancelled, don't start new
 	 tasks.  */
@@ -692,6 +954,7 @@ GOMP_task (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
 	     anything.  */
 	  if (__builtin_expect (fn == empty_task, 0))
 	    {
+	      gomp_ompt_task_complete (task);
 	      if (taskgroup)
 		taskgroup->num_children--;
 	      gomp_task_run_post_handle_depend_hash (task);
@@ -960,6 +1223,10 @@ gomp_create_target_task (struct gomp_device_descr *devicep,
   ttask->devicep = devicep;
   ttask->fn = fn;
   ttask->mapnum = mapnum;
+  ttask->ompt.with ([&] (auto i)
+  {
+    i->return_address = __gomp::ompt::thread_return_address (thr);
+  });
 
   ttask->offload_session = NULL;
   if (session_start_offset)
@@ -1009,6 +1276,94 @@ gomp_create_target_task (struct gomp_device_descr *devicep,
   task->fn = NULL;
   task->fn_data = ttask;
   task->final_task = 0;
+  task->ompt.with ([&] (auto i) { i->scheduling_parent = thr->task; });
+  __gomp::ompt::task_set_enter_frame_ptr (task->parent);
+  int kind = ompt_task_target;
+  if (task->untied)
+    kind |= ompt_task_untied;
+  if (task->final_task)
+    kind |= ompt_task_final;
+  __gomp::ompt::emit_task_create ({
+      .encountering_task = task->parent,
+      .new_task_data = __gomp::ompt::task_data (task),
+      .flags = kind,
+      .has_dependences = depend != NULL,
+      .codeptr_ra = __gomp::ompt::thread_return_address (thr),
+    });
+  __gomp::ompt::task_set_enter_frame_ptr (task->parent, nullptr);
+
+  if (__gomp::ompt::active_p () && depend != 0) {
+	  ompt_dependence_t *dependence;
+	  size_t ndeps = (uintptr_t) depend[0];
+	  if (ndeps) {
+	    // 4.x mode
+	    dependence = (typeof (dependence)) gomp_malloc(ndeps * sizeof(ompt_dependence_t));
+	    size_t nout = (uintptr_t) depend[1];
+	    for (size_t i = 0; i < nout; i++) {
+	      dependence[i].variable.ptr = depend[2 + i];
+	      dependence[i].dependence_type = depend[2 + i] ?
+	      	ompt_dependence_type_inout : ompt_dependence_type_inout_all_memory;
+	    }
+	    for (size_t i = nout; i < ndeps; i++) {
+	      dependence[i].variable.ptr = depend[2 + i];
+	      dependence[i].dependence_type = ompt_dependence_type_in;
+	    }
+	  } else {
+	    // 5.0 mode
+	    ndeps = (uintptr_t) depend[1];
+	    size_t nout = (uintptr_t) depend[2];
+	    size_t nmutexinoutset = (uintptr_t) depend[3];
+	    size_t nin = (uintptr_t) depend[4];
+	    size_t nnormal = nout + nmutexinoutset + nin;
+
+	    dependence = (typeof (dependence)) gomp_malloc(ndeps * sizeof(ompt_dependence_t));
+
+	    for (size_t i = 0; i < nout; i++) {
+	      dependence[i].variable.ptr = depend[5 + i];
+	      dependence[i].dependence_type = ompt_dependence_type_inout;
+	    }
+	    for (size_t i = nout; i < nout + nmutexinoutset; i++) {
+	      dependence[i].variable.ptr = depend[5 + i];
+	      dependence[i].dependence_type = ompt_dependence_type_mutexinoutset;
+	    }
+	    for (size_t i = nout + nmutexinoutset; i < nnormal; i++) {
+	      dependence[i].variable.ptr = depend[5 + i];
+	      dependence[i].dependence_type = ompt_dependence_type_in;
+	    }
+	    for (size_t i = nnormal; i < ndeps; i++) {
+	      dependence[i].variable.ptr = depend[5 + i];
+	      switch((uintptr_t)depend[5 + i + 1]) {
+		case GOMP_DEPEND_OUT:
+		  dependence[i].dependence_type = ompt_dependence_type_out;
+		  break;
+		case GOMP_DEPEND_INOUT:
+		  dependence[i].dependence_type = ompt_dependence_type_inout;
+		  break;
+	      	case GOMP_DEPEND_MUTEXINOUTSET:
+		  dependence[i].dependence_type = ompt_dependence_type_mutexinoutset;
+		  break;
+	      	case GOMP_DEPEND_IN:
+		  dependence[i].dependence_type = ompt_dependence_type_in;
+		  break;
+		case GOMP_DEPEND_INOUTSET:
+		  dependence[i].dependence_type = ompt_dependence_type_inoutset;
+		  break;
+	      	default:
+	      	  gomp_fatal ("unknown omp_depend_t dependence type %d",
+			      (int) (uintptr_t) depend[5 + i + 1]);
+	      }
+	    }
+	  }
+
+	  __gomp::ompt::emit_dependences ({
+	      .task_data = __gomp::ompt::task_data (task),
+	      .deps = dependence,
+	      .ndeps = ndeps,
+	    });
+	  free(dependence);
+  }
+  ttask->ompt.with ([&] (auto i) { i->target_data.ptr = NULL; });
+
   gomp_mutex_lock (&team->task_lock);
   /* If parallel or taskgroup has been cancelled, don't start new tasks.  */
   if (__builtin_expect (gomp_cancel_var, 0))
@@ -1058,6 +1413,11 @@ gomp_create_target_task (struct gomp_device_descr *devicep,
   if (devicep != NULL
       && (devicep->capabilities & GOMP_OFFLOAD_CAP_OPENMP_400))
     {
+      __gomp::ompt::emit_task_schedule ({
+	  .prior_task_data = __gomp::ompt::task_data (task->parent),
+	  .prior_task_status = ompt_task_switch,
+	  .next_task_data = __gomp::ompt::task_data (task),
+	});
       priority_queue_insert (PQ_CHILDREN, &parent->children_queue, task, 0,
 			     PRIORITY_INSERT_END,
 			     /*adjust_parent_depends_on=*/false,
@@ -1084,8 +1444,14 @@ gomp_create_target_task (struct gomp_device_descr *devicep,
 	 perform the requeuing here.  */
       if (ttask->state == GOMP_TARGET_TASK_FINISHED)
 	gomp_target_task_completion (team, task);
-      else
+      else {
 	ttask->state = GOMP_TARGET_TASK_RUNNING;
+	__gomp::ompt::emit_task_schedule ({
+	    .prior_task_data = __gomp::ompt::task_data (task),
+	    .prior_task_status = ompt_task_switch,
+	    .next_task_data = __gomp::ompt::task_data (task->parent),
+	  });
+      }
       gomp_mutex_unlock (&team->task_lock);
       return true;
     }
@@ -1635,14 +2001,15 @@ gomp_barrier_handle_tasks (gomp_barrier_state_t state)
       else if (team->task_count == 0
 	       && gomp_team_barrier_waiting_for_tasks (&team->barrier))
 	{
-	  gomp_team_barrier_done (&team->barrier, state);
-	  gomp_mutex_unlock (&team->task_lock);
-	  gomp_team_barrier_wake (&team->barrier, 0);
+	  // moved for ompt implementation
 	  if (to_free)
 	    {
 	      gomp_finish_task (to_free);
 	      free (to_free);
 	    }
+	  gomp_team_barrier_done (&team->barrier, state);
+	  gomp_mutex_unlock (&team->task_lock);
+	  gomp_team_barrier_wake (&team->barrier, 0);
 	  return;
 	}
       gomp_mutex_unlock (&team->task_lock);
@@ -1682,7 +2049,32 @@ gomp_barrier_handle_tasks (gomp_barrier_state_t state)
 		}
 	    }
 	  else
+	    {
+	      child_task->ompt.with ([&] (auto i)
+	      { i->scheduling_parent = task; });
+	      __gomp::ompt::emit_task_schedule ({
+		.prior_task_data = __gomp::ompt::task_data (task),
+		.prior_task_status = ompt_task_switch,
+		.next_task_data = __gomp::ompt::task_data (child_task),
+	      });
+	      __gomp::ompt::task_set_exit_frame_ptr (child_task);
+
+	      bool taskloop
+		= child_task->ompt.with ([] (auto i) { return i->taskloop; });
+	      if (taskloop)
+		{
+		  ompt_data_t instance = {.ptr = child_task->ompt.with (
+					    [] (auto i) { return &i->chunk; })};
+		  __gomp::ompt::emit_dispatch ({
+		    .task_data = __gomp::ompt::task_data (child_task),
+		    .kind = ompt_dispatch_taskloop_chunk,
+		    .instance = instance,
+		  });
+		}
+
 	    child_task->fn (child_task->fn_data);
+	    }
+	  gomp_ompt_task_complete (child_task);
 	  thr->task = task;
 	}
       else
@@ -1711,6 +2103,15 @@ gomp_barrier_handle_tasks (gomp_barrier_state_t state)
 	  gomp_clear_parent (&child_task->children_queue);
 	  gomp_task_run_post_remove_taskgroup (child_task);
 	  to_free = child_task;
+	  if (cancelled)
+	    {
+	      to_free->ompt.with ([] (auto i) { i->discarded = true; });
+	      __gomp::ompt::emit_cancel ({
+		.task_data = __gomp::ompt::task_data (to_free),
+		.flags = ompt_cancel_taskgroup | ompt_cancel_discarded_task,
+		.codeptr_ra = nullptr,
+	      });
+	    }
 	  if (!cancelled)
 	    team->task_running_count--;
 	  child_task = NULL;
@@ -1746,6 +2147,16 @@ GOMP_taskwait (void)
   struct gomp_taskwait taskwait;
   int do_wake = 0;
 
+  __gomp::ompt::set_return_addr_scope _;
+  __gomp::ompt::emit_sync_region ({
+      .kind = ompt_sync_region_taskwait,
+      .endpoint = ompt_scope_begin,
+    });
+  __gomp::ompt::emit_sync_region_wait ({
+      .kind = ompt_sync_region_taskwait,
+      .endpoint = ompt_scope_begin,
+    });
+
   /* The acquire barrier on load of task->children here synchronizes
      with the write of a NULL in gomp_task_run_post_remove_parent.  It is
      not necessary that we synchronize with other non-NULL writes at
@@ -1754,7 +2165,17 @@ GOMP_taskwait (void)
      GOMP_taskwait.  */
   if (task == NULL
       || priority_queue_empty_p (&task->children_queue, MEMMODEL_ACQUIRE))
-    return;
+    {
+      __gomp::ompt::emit_sync_region_wait ({
+	  .kind = ompt_sync_region_taskwait,
+	  .endpoint = ompt_scope_end,
+	});
+      __gomp::ompt::emit_sync_region ({
+	  .kind = ompt_sync_region_taskwait,
+	  .endpoint = ompt_scope_end,
+	});
+      return;
+    }
 
   memset (&taskwait, 0, sizeof (taskwait));
   bool child_q = false;
@@ -1772,8 +2193,19 @@ GOMP_taskwait (void)
 	      gomp_finish_task (to_free);
 	      free (to_free);
 	    }
-	  if (destroy_taskwait)
+	  if (destroy_taskwait) {
 	    gomp_sem_destroy (&taskwait.taskwait_sem);
+	  }
+	  __gomp::ompt::emit_sync_region_wait ({
+	      .kind = ompt_sync_region_taskwait,
+	      .endpoint = ompt_scope_end,
+	      .parallel_data = __gomp::ompt::team_parallel_data (team),
+	    });
+	  __gomp::ompt::emit_sync_region ({
+	      .kind = ompt_sync_region_taskwait,
+	      .endpoint = ompt_scope_end,
+	      .parallel_data = __gomp::ompt::team_parallel_data (team),
+	    });
 	  return;
 	}
       struct gomp_task *next_task
@@ -1825,6 +2257,26 @@ GOMP_taskwait (void)
       if (child_task)
 	{
 	  thr->task = child_task;
+	  child_task->ompt.with ([&] (auto i) { i->scheduling_parent = task; });
+	  __gomp::ompt::emit_task_schedule ({
+	      .prior_task_data = __gomp::ompt::task_data (task),
+	      .prior_task_status = ompt_task_switch,
+	      .next_task_data = __gomp::ompt::task_data (child_task),
+	    });
+	  __gomp::ompt::task_set_exit_frame_ptr (child_task);
+
+	  bool taskloop
+	    = child_task->ompt.with ([] (auto i) { return i->taskloop; });
+	  if (taskloop)
+	    {
+	      ompt_data_t instance = {.ptr = child_task->ompt.with ([] (auto i)
+	      { return &i->chunk; })};
+	      __gomp::ompt::emit_dispatch ({
+		.task_data = __gomp::ompt::task_data (child_task),
+		.kind = ompt_dispatch_taskloop_chunk,
+		.instance = instance,
+	      });
+	    }
 	  if (__builtin_expect (child_task->fn == NULL, 0))
 	    {
 	      if (gomp_target_task_fn (child_task->fn_data))
@@ -1847,6 +2299,7 @@ GOMP_taskwait (void)
 	    }
 	  else
 	    child_task->fn (child_task->fn_data);
+	  gomp_ompt_task_complete (child_task);
 	  thr->task = task;
 	}
       else
@@ -1884,6 +2337,15 @@ GOMP_taskwait (void)
 	  gomp_task_run_post_remove_taskgroup (child_task);
 
 	  to_free = child_task;
+	  if (cancelled)
+	    {
+	      to_free->ompt.with ([] (auto i) { i->discarded = true; });
+	      __gomp::ompt::emit_cancel ({
+		.task_data = __gomp::ompt::task_data (to_free),
+		.flags = ompt_cancel_taskgroup | ompt_cancel_discarded_task,
+		.codeptr_ra = nullptr,
+	      });
+	    }
 	  child_task = NULL;
 	  team->task_count--;
 	  if (new_tasks > 1)
@@ -1906,6 +2368,85 @@ GOMP_taskwait_depend (void **depend)
   struct gomp_thread *thr = gomp_thread ();
   struct gomp_team *team = thr->ts.team;
 
+  ompt_data_t new_task_data = ompt_data_none;
+  __gomp::ompt::task_set_enter_frame_ptr (thr->task);
+  __gomp::ompt::emit_task_create ({
+      .encountering_task = thr->task,
+      .new_task_data = &new_task_data,
+      .flags = ompt_task_taskwait | ompt_task_undeferred,
+      .has_dependences = true,
+    });
+  __gomp::ompt::task_set_enter_frame_ptr (thr->task, nullptr);
+    if (__gomp::ompt::active_p ()) {
+      ompt_dependence_t *dependence;
+      size_t ndeps = (uintptr_t) depend[0];
+      if (ndeps) {
+	// 4.x mode
+	dependence = (typeof (dependence)) gomp_malloc(ndeps * sizeof(ompt_dependence_t));
+	size_t nout = (uintptr_t) depend[1];
+	for (size_t i = 0; i < nout; i++) {
+	  dependence[i].variable.ptr = depend[2 + i];
+	  dependence[i].dependence_type = depend[2 + i] ?
+	    ompt_dependence_type_inout : ompt_dependence_type_inout_all_memory;
+	}
+	for (size_t i = nout; i < ndeps; i++) {
+	  dependence[i].variable.ptr = depend[2 + i];
+	  dependence[i].dependence_type = ompt_dependence_type_in;
+	}
+      } else {
+	// 5.0 mode
+	ndeps = (uintptr_t) depend[1];
+	size_t nout = (uintptr_t) depend[2];
+	size_t nmutexinoutset = (uintptr_t) depend[3];
+	size_t nin = (uintptr_t) depend[4];
+	size_t nnormal = nout + nmutexinoutset + nin;
+
+	dependence = (typeof (dependence)) gomp_malloc(ndeps * sizeof(ompt_dependence_t));
+
+	for (size_t i = 0; i < nout; i++) {
+	  dependence[i].variable.ptr = depend[5 + i];
+	  dependence[i].dependence_type = ompt_dependence_type_inout;
+	}
+	for (size_t i = nout; i < nout + nmutexinoutset; i++) {
+	  dependence[i].variable.ptr = depend[5 + i];
+	  dependence[i].dependence_type = ompt_dependence_type_mutexinoutset;
+	}
+	for (size_t i = nout + nmutexinoutset; i < nnormal; i++) {
+	  dependence[i].variable.ptr = depend[5 + i];
+	  dependence[i].dependence_type = ompt_dependence_type_in;
+	}
+	for (size_t i = nnormal; i < ndeps; i++) {
+	  dependence[i].variable.ptr = depend[5 + i];
+	  switch((uintptr_t)depend[5 + i + 1]) {
+	    case GOMP_DEPEND_OUT:
+	      dependence[i].dependence_type = ompt_dependence_type_out;
+	      break;
+	    case GOMP_DEPEND_INOUT:
+	      dependence[i].dependence_type = ompt_dependence_type_inout;
+	      break;
+	    case GOMP_DEPEND_MUTEXINOUTSET:
+	      dependence[i].dependence_type = ompt_dependence_type_mutexinoutset;
+	      break;
+	    case GOMP_DEPEND_IN:
+	      dependence[i].dependence_type = ompt_dependence_type_in;
+	      break;
+	    case GOMP_DEPEND_INOUTSET:
+	      dependence[i].dependence_type = ompt_dependence_type_inoutset;
+	      break;
+	    default:
+	      gomp_fatal ("unknown omp_depend_t dependence type %d",
+			  (int) (uintptr_t) depend[5 + i + 1]);
+	  }
+	}
+      }
+
+      __gomp::ompt::emit_dependences ({
+	  .task_data = &new_task_data,
+	  .deps = dependence,
+	  .ndeps = ndeps,
+	});
+    }
+
   /* If parallel or taskgroup has been cancelled, return early.  */
   if (__builtin_expect (gomp_cancel_var, 0) && team)
     {
@@ -1921,9 +2462,16 @@ GOMP_taskwait_depend (void **depend)
 	    return;
 	}
     }
-
+  __gomp::ompt::set_return_addr_scope _ {thr};
   if (thr->task && thr->task->depend_hash)
     gomp_task_maybe_wait_for_dependencies (depend);
+
+  __gomp::ompt::emit_task_schedule ({
+      .prior_task_data = &new_task_data,
+      .prior_task_status = ompt_task_complete,
+      .next_task_data = __gomp::ompt::task_data (thr->task),
+    });
+  __gomp::ompt::task_set_enter_frame_ptr (thr->task, nullptr);
 }
 
 /* Called when encountering a taskwait directive with nowait and depend
@@ -2145,6 +2693,26 @@ gomp_task_maybe_wait_for_dependencies (void **depend)
       if (child_task)
 	{
 	  thr->task = child_task;
+	  child_task->ompt.with ([&] (auto i) { i->scheduling_parent = task; });
+	  __gomp::ompt::emit_task_schedule ({
+	      .prior_task_data = __gomp::ompt::task_data (task),
+	      .prior_task_status = ompt_task_switch,
+	      .next_task_data = __gomp::ompt::task_data (child_task),
+	    });
+	  __gomp::ompt::task_set_exit_frame_ptr (child_task);
+
+	  bool taskloop
+	    = child_task->ompt.with ([] (auto i) { return i->taskloop; });
+	  if (taskloop)
+	    {
+	      ompt_data_t instance = {.ptr = child_task->ompt.with ([] (auto i)
+	      { return &i->chunk; })};
+	      __gomp::ompt::emit_dispatch ({
+		.task_data = __gomp::ompt::task_data (child_task),
+		.kind = ompt_dispatch_taskloop_chunk,
+		.instance = instance,
+	      });
+	    }
 	  if (__builtin_expect (child_task->fn == NULL, 0))
 	    {
 	      if (gomp_target_task_fn (child_task->fn_data))
@@ -2167,6 +2735,7 @@ gomp_task_maybe_wait_for_dependencies (void **depend)
 	    }
 	  else
 	    child_task->fn (child_task->fn_data);
+	  gomp_ompt_task_complete (child_task);
 	  thr->task = task;
 	}
       else
@@ -2188,6 +2757,15 @@ gomp_task_maybe_wait_for_dependencies (void **depend)
 	  gomp_clear_parent (&child_task->children_queue);
 	  gomp_task_run_post_remove_taskgroup (child_task);
 	  to_free = child_task;
+	  if (cancelled)
+	    {
+	      to_free->ompt.with ([] (auto i) { i->discarded = true; });
+	      __gomp::ompt::emit_cancel ({
+		.task_data = __gomp::ompt::task_data (to_free),
+		.flags = ompt_cancel_taskgroup | ompt_cancel_discarded_task,
+		.codeptr_ra = nullptr,
+	      });
+	    }
 	  child_task = NULL;
 	  team->task_count--;
 	  if (new_tasks > 1)
@@ -2244,6 +2822,12 @@ GOMP_taskgroup_start (void)
   if (team == NULL)
     return;
   task->taskgroup = gomp_taskgroup_init (task->taskgroup);
+  __gomp::ompt::emit_sync_region ({
+      .kind = ompt_sync_region_taskgroup,
+      .endpoint = ompt_scope_begin,
+      .parallel_data = __gomp::ompt::team_parallel_data (team),
+      .task_data = __gomp::ompt::task_data (task),
+    });
 }
 
 void
@@ -2259,6 +2843,8 @@ GOMP_taskgroup_end (void)
 
   if (team == NULL)
     return;
+
+
   taskgroup = task->taskgroup;
   if (__builtin_expect (taskgroup == NULL, 0)
       && thr->ts.level == 0)
@@ -2268,10 +2854,35 @@ GOMP_taskgroup_end (void)
 	 is #pragma omp target nowait that creates an implicit
 	 team with a single thread.  In this case, we want to wait
 	 for all outstanding tasks in this team.  */
+      __gomp::ompt::emit_sync_region_wait ({
+	  .kind = ompt_sync_region_taskgroup,
+	  .endpoint = ompt_scope_begin,
+	  .parallel_data = __gomp::ompt::team_parallel_data (team),
+	  .task_data = __gomp::ompt::task_data (task),
+	});
       gomp_team_barrier_wait (&team->barrier);
+      __gomp::ompt::emit_sync_region_wait ({
+	  .kind = ompt_sync_region_taskgroup,
+	  .endpoint = ompt_scope_end,
+	  .parallel_data = __gomp::ompt::team_parallel_data (team),
+	  .task_data = __gomp::ompt::task_data (task),
+	});
+      __gomp::ompt::emit_sync_region ({
+	  .kind = ompt_sync_region_taskgroup,
+	  .endpoint = ompt_scope_end,
+	  .parallel_data = __gomp::ompt::team_parallel_data (team),
+	  .task_data = __gomp::ompt::task_data (task),
+	});
       return;
     }
 
+  __gomp::ompt::set_return_addr_scope _ {thr};
+  __gomp::ompt::emit_sync_region_wait ({
+      .kind = ompt_sync_region_taskgroup,
+      .endpoint = ompt_scope_begin,
+      .parallel_data = __gomp::ompt::team_parallel_data (team),
+      .task_data = __gomp::ompt::task_data (task),
+    });
   /* The acquire barrier on load of taskgroup->num_children here
      synchronizes with the write of 0 in gomp_task_run_post_remove_taskgroup.
      It is not necessary that we synchronize with other non-0 writes at
@@ -2354,6 +2965,27 @@ GOMP_taskgroup_end (void)
       if (child_task)
 	{
 	  thr->task = child_task;
+	  child_task->ompt.with ([&] (auto i) { i->scheduling_parent = task; });
+
+	  __gomp::ompt::emit_task_schedule ({
+	      .prior_task_data = __gomp::ompt::task_data (task),
+	      .prior_task_status = ompt_task_switch,
+	      .next_task_data = __gomp::ompt::task_data (child_task),
+	    });
+	  __gomp::ompt::task_set_exit_frame_ptr (child_task);
+
+	  bool taskloop
+	    = child_task->ompt.with ([] (auto i) { return i->taskloop; });
+	  if (taskloop)
+	    {
+	      ompt_data_t instance = {.ptr = child_task->ompt.with ([] (auto i)
+	      { return &i->chunk; })};
+	      __gomp::ompt::emit_dispatch ({
+		.task_data = __gomp::ompt::task_data (child_task),
+		.kind = ompt_dispatch_taskloop_chunk,
+		.instance = instance,
+	      });
+	    }
 	  if (__builtin_expect (child_task->fn == NULL, 0))
 	    {
 	      if (gomp_target_task_fn (child_task->fn_data))
@@ -2376,6 +3008,7 @@ GOMP_taskgroup_end (void)
 	    }
 	  else
 	    child_task->fn (child_task->fn_data);
+	  gomp_ompt_task_complete (child_task);
 	  thr->task = task;
 	}
       else
@@ -2403,6 +3036,15 @@ GOMP_taskgroup_end (void)
 	  gomp_clear_parent (&child_task->children_queue);
 	  gomp_task_run_post_remove_taskgroup (child_task);
 	  to_free = child_task;
+	  if (cancelled)
+	    {
+	      to_free->ompt.with ([] (auto i) { i->discarded = true; });
+	      __gomp::ompt::emit_cancel ({
+		.task_data = __gomp::ompt::task_data (to_free),
+		.flags = ompt_cancel_taskgroup | ompt_cancel_discarded_task,
+		.codeptr_ra = nullptr,
+	      });
+	    }
 	  child_task = NULL;
 	  team->task_count--;
 	  if (new_tasks > 1)
@@ -2416,6 +3058,18 @@ GOMP_taskgroup_end (void)
     }
 
  finish:
+  __gomp::ompt::emit_sync_region_wait ({
+      .kind = ompt_sync_region_taskgroup,
+      .endpoint = ompt_scope_end,
+      .parallel_data = __gomp::ompt::team_parallel_data (team),
+      .task_data = __gomp::ompt::task_data (task),
+    });
+  __gomp::ompt::emit_sync_region ({
+      .kind = ompt_sync_region_taskgroup,
+      .endpoint = ompt_scope_end,
+      .parallel_data = __gomp::ompt::team_parallel_data (team),
+      .task_data = __gomp::ompt::task_data (task),
+    });
   task->taskgroup = taskgroup->prev;
   gomp_sem_destroy (&taskgroup->taskgroup_sem);
   free (taskgroup);
@@ -2523,7 +3177,7 @@ gomp_reduction_register (uintptr_t *data, uintptr_t *old, uintptr_t *orig,
   d[5] = (uintptr_t) new_htab;
 }
 
-static void
+void
 gomp_create_artificial_team (void)
 {
   if (!FIRST_LANE_P)
@@ -2782,6 +3436,7 @@ ialias (omp_in_explicit_task)
 void
 omp_fulfill_event (omp_event_handle_t event)
 {
+  __gomp::ompt::set_return_addr_scope _;
   struct gomp_task *task = (struct gomp_task *) event;
   if (!task->deferred_p)
     {
@@ -2790,6 +3445,15 @@ omp_fulfill_event (omp_event_handle_t event)
 
       gomp_debug (0, "omp_fulfill_event: %p event for undeferred task\n",
 		  task);
+      if (__gomp::ompt::active_p ()) {
+	// Negative if a thread is waiting for the semaphore
+	ompt_task_status_t kind = gomp_sem_getcount(task->completion_sem) < 0 ? ompt_task_late_fulfill : ompt_task_early_fulfill;
+	__gomp::ompt::emit_task_schedule ({
+	    .prior_task_data = __gomp::ompt::task_data (task),
+	    .prior_task_status = kind,
+	    .next_task_data = nullptr,
+	  });
+      }
       gomp_sem_post (task->completion_sem);
       return;
     }
@@ -2807,6 +3471,11 @@ omp_fulfill_event (omp_event_handle_t event)
       gomp_debug (0,
 		  "omp_fulfill_event: %p event fulfilled for unfinished "
 		  "task\n", task);
+      __gomp::ompt::emit_task_schedule ({
+	  .prior_task_data = __gomp::ompt::task_data (task),
+	  .prior_task_status = ompt_task_early_fulfill,
+	  .next_task_data = nullptr,
+	});
       __atomic_store_n (&task->detach_team, NULL, MEMMODEL_RELAXED);
       gomp_mutex_unlock (&team->task_lock);
       return;
@@ -2814,6 +3483,13 @@ omp_fulfill_event (omp_event_handle_t event)
 
   gomp_debug (0, "omp_fulfill_event: %p event fulfilled for finished task\n",
 	      task);
+  __gomp::ompt::emit_task_schedule ({
+      .prior_task_data = __gomp::ompt::task_data (task),
+      .prior_task_status = ompt_task_late_fulfill,
+      .next_task_data = nullptr,
+    });
+  gomp_ompt_task_complete (task);
+
   size_t new_tasks = gomp_task_run_post_handle_depend (task, team);
   gomp_task_run_post_remove_parent (task);
   gomp_clear_parent (&task->children_queue);

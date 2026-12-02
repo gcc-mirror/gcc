@@ -27,6 +27,8 @@
    primitives.  This implementation uses atomic instructions and the futex
    syscall.  */
 
+#include "config.h"
+
 #include <string.h>
 #include <unistd.h>
 #include <sys/syscall.h>

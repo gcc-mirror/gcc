@@ -26,6 +26,8 @@
 /* This file handles the SCOPE construct with task reductions.  */
 
 #include "libgomp.h"
+#include <omp-tools.h>
+#include <ompt.h>
 #include <string.h>
 
 
@@ -44,6 +46,12 @@ void
 GOMP_scope_start (uintptr_t *reductions)
 {
   struct gomp_thread *thr = gomp_thread ();
+
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_scope,
+      .endpoint = ompt_scope_beginend,
+      .count = 1,
+    });
 
   gomp_workshare_taskgroup_start ();
   if (gomp_work_share_start (0))

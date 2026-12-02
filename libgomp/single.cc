@@ -26,6 +26,8 @@
 /* This file handles the SINGLE construct.  */
 
 #include "libgomp.h"
+#include "omp-tools.h"
+#include "ompt.h"
 
 
 /* This routine is called when first encountering a SINGLE construct that
@@ -41,7 +43,15 @@ GOMP_single_start (void)
   unsigned long single_count;
 
   if (__builtin_expect (team == NULL, 0))
-    return true;
+    {
+      __gomp::ompt::emit_work ({
+	  .work_type = ompt_work_single_executor,
+	  .endpoint = ompt_scope_beginend,
+	  .parallel_data = nullptr,
+	  .count = 1,
+	});
+      return true;
+    }
 
   /* In SIMT mode a gomp_thread is a whole wavefront: one lane counts the
      construct and competes for it, and only that lane can win.  In a nested
@@ -52,9 +62,18 @@ GOMP_single_start (void)
     return false;
 
   single_count = thr->ts.single_count++;
-  return __sync_bool_compare_and_swap (&team->single_count, single_count,
+  bool ret = __sync_bool_compare_and_swap (&team->single_count, single_count,
 				       single_count + 1L);
+  __gomp::ompt::emit_work ({
+      .work_type = ret ? ompt_work_single_executor : ompt_work_single_other,
+      .endpoint = ompt_scope_beginend,
+      .count = 1,
+    });
+
+  return ret;
+
 #else
+  __gomp::ompt::set_return_addr_scope _;
   bool ret = gomp_work_share_start (0);
   if (ret)
     gomp_work_share_init_done ();
@@ -68,13 +87,21 @@ GOMP_single_start (void)
 bool
 GOMP_single_start_with_end (void)
 {
-#ifdef HAVE_SYNC_BUILTINS
   struct gomp_thread *thr = gomp_thread ();
+#ifdef HAVE_SYNC_BUILTINS
   struct gomp_team *team = thr->ts.team;
   unsigned long single_count;
 
   if (__builtin_expect (team == NULL, 0))
-    return true;
+    {
+      __gomp::ompt::emit_work ({
+	  .work_type = ompt_work_single_executor,
+	  .endpoint = ompt_scope_begin,
+	  .parallel_data = nullptr,
+	  .count = 1,
+	});
+      return true;
+    }
 
   /* In SIMT mode a gomp_thread is a whole wavefront: one lane counts the
      construct and competes for it, and only that lane can win.  In a nested
@@ -85,9 +112,21 @@ GOMP_single_start_with_end (void)
     return false;
 
   single_count = thr->ts.single_count++;
-  return __sync_bool_compare_and_swap (&team->single_count, single_count,
+  bool ret = __sync_bool_compare_and_swap (&team->single_count, single_count,
 				       single_count + 1L);
+  if (__gomp::ompt::active_p ())
+    thr->task->ompt.with ([&] (auto i)
+    {
+      i->single_executor = ret;
+    });
+  __gomp::ompt::emit_work ({
+      .work_type = ret ? ompt_work_single_executor : ompt_work_single_other,
+      .endpoint = ompt_scope_begin,
+      .count = 1,
+    });
+  return ret;
 #else
+  __gomp::ompt::set_return_addr_scope _;
   bool ret = gomp_work_share_start (0);
   if (ret)
     gomp_work_share_init_done ();
@@ -100,7 +139,19 @@ GOMP_single_start_with_end (void)
 
 void
 GOMP_single_end (void)
-{}
+{
+  struct gomp_thread *thr = gomp_thread ();
+  bool single_executor
+    = __gomp::ompt::active_p ()
+	? thr->task->ompt.with ([] (auto i) { return i->single_executor; })
+	: false;
+  __gomp::ompt::emit_work ({
+      .work_type
+      = single_executor ? ompt_work_single_executor : ompt_work_single_other,
+      .endpoint = ompt_scope_end,
+      .count = 1,
+  });
+}
 
 /* This routine is called when first encountering a SINGLE construct that
    does have a COPYPRIVATE clause.  Returns NULL if this is the thread
@@ -110,6 +161,7 @@ GOMP_single_end (void)
 void *
 GOMP_single_copy_start (void)
 {
+  __gomp::ompt::set_return_addr_scope _;
   struct gomp_thread *thr = gomp_thread ();
 
   bool first;
@@ -119,14 +171,42 @@ GOMP_single_copy_start (void)
   
   if (first)
     {
+      struct gomp_team *team = thr->ts.team;
+      __gomp::ompt::emit_work ({
+	  .work_type = ompt_work_single_executor,
+	  .endpoint = ompt_scope_begin,
+	  .parallel_data = (team
+			    ? __gomp::ompt::team_parallel_data (team)
+			    : nullptr),
+	  .count = 1,
+	});
+
       gomp_work_share_init_done ();
       ret = NULL;
     }
   else
     {
+      struct gomp_team *team = thr->ts.team;
+      __gomp::ompt::emit_work ({
+	  .work_type = ompt_work_single_other,
+	  .endpoint = ompt_scope_begin,
+	  .parallel_data = (team
+			    ? __gomp::ompt::team_parallel_data (team)
+			    : nullptr),
+	  .count = 1,
+	});
+
       gomp_team_barrier_wait (&thr->ts.team->barrier);
 
       ret = thr->ts.work_share->copyprivate;
+      __gomp::ompt::emit_work ({
+	  .work_type = ompt_work_single_other,
+	  .endpoint = ompt_scope_end,
+	  .parallel_data = (team
+			    ? __gomp::ompt::team_parallel_data (team)
+			    : nullptr),
+	  .count = 1,
+	});
       gomp_work_share_end_nowait ();
     }
 
@@ -139,6 +219,7 @@ GOMP_single_copy_start (void)
 void
 GOMP_single_copy_end (void *data)
 {
+  __gomp::ompt::set_return_addr_scope _;
   struct gomp_thread *thr = gomp_thread ();
   struct gomp_team *team = thr->ts.team;
 
@@ -148,6 +229,12 @@ GOMP_single_copy_end (void *data)
       gomp_team_barrier_wait (&team->barrier);
     }
 
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_single_executor,
+      .endpoint = ompt_scope_end,
+      .parallel_data = team ? __gomp::ompt::team_parallel_data (team) : nullptr,
+      .count = 1,
+    });
   gomp_work_share_end_nowait ();
 }
 

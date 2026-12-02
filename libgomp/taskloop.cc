@@ -30,6 +30,10 @@
    false, then we must not delay in executing the task.  If UNTIED is true,
    then the task may be executed by any member of the team.  */
 
+#include "libgomp.h"
+#include "omp-tools.h"
+#include "ompt.h"
+
 void
 GOMP_taskloop (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
 	       long arg_size, long arg_align, unsigned flags,
@@ -203,6 +207,13 @@ GOMP_taskloop (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
 	}
     }
 
+    uint64_t logical_start = 0;
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_taskloop,
+      .endpoint = ompt_scope_begin,
+      .count = n,
+    });
+
   if (priority > gomp_max_task_priority_var)
     priority = gomp_max_task_priority_var;
 
@@ -232,6 +243,29 @@ GOMP_taskloop (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
 		  task[i].in_tied_task = thr->task->in_tied_task;
 		  task[i].taskgroup = thr->task->taskgroup;
 		}
+
+	      if (__gomp::ompt::active_p ())
+		{
+		  task[i].ompt.with ([&] (auto i)
+		  {
+		    i->scheduling_parent = thr->task;
+		  });
+		  __gomp::ompt::task_set_enter_frame_ptr (task[i].parent);
+		  __gomp::ompt::emit_task_create ({
+		    .encountering_task = task[i].parent,
+		    .new_task_data = __gomp::ompt::task_data (&task[i]),
+		    .flags
+		    = (ompt_task_explicit | (task[i].untied * ompt_task_untied)
+		       | (task[i].final_task * ompt_task_final)),
+		    .has_dependences = !!(flags & GOMP_TASK_FLAG_DEPEND),
+		  });
+		  __gomp::ompt::emit_task_schedule ({
+		      .prior_task_data = __gomp::ompt::task_data (task[i].parent),
+		      .prior_task_status = ompt_task_switch,
+		      .next_task_data = __gomp::ompt::task_data (&task[i]),
+		    });
+		  __gomp::ompt::task_set_exit_frame_ptr (&task[i]);
+		}
 	      thr->task = &task[i];
 	      cpyfn (arg, data);
 	      arg += arg_size;
@@ -245,6 +279,22 @@ GOMP_taskloop (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
 	      ((TYPE *)arg)[1] = start;
 	      if (i == nfirst)
 		task_step = nfirst_task_step;
+
+	      auto diff = uint64_t (((TYPE *)data)[0] < ((TYPE *)data)[1]
+				    ? ((TYPE *)data)[1] - ((TYPE *)data)[0]
+				    : ((TYPE *)data)[0] - ((TYPE *)data)[1]);
+	      uint64_t logical_step = step > 0 ? step : -step;
+	      ompt_dispatch_chunk_t chunk {
+		.start = logical_start,
+		.iterations = (diff + logical_step - 1) / logical_step,
+	      };
+	      __gomp::ompt::emit_dispatch ({
+		  // TODO: wrong?? (multiple instances)
+		  .task_data = __gomp::ompt::task_data (&task[i]),
+		  .kind = ompt_dispatch_taskloop_chunk,
+		  .instance = ompt_data_t { .ptr = &chunk }
+		});
+	      logical_start += chunk.iterations;
 	      fn (arg);
 	      arg += arg_size;
 	      if (!priority_queue_empty_p (&task[i].children_queue,
@@ -278,6 +328,45 @@ GOMP_taskloop (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
 	    ((TYPE *)data)[1] = start;
 	    if (i == nfirst)
 	      task_step = nfirst_task_step;
+
+	    if (__gomp::ompt::active_p ())
+	      {
+		task.ompt.with ([&] (auto i)
+		{
+		  i->scheduling_parent = thr->task;
+		});
+		__gomp::ompt::task_set_enter_frame_ptr (task.parent);
+		__gomp::ompt::emit_task_create ({
+		  .encountering_task = task.parent,
+		  .new_task_data = __gomp::ompt::task_data (&task),
+		  .flags
+		  = (ompt_task_explicit | (task.untied * ompt_task_untied)
+		     | (task.final_task * ompt_task_final)),
+		  .has_dependences = !!(flags & GOMP_TASK_FLAG_DEPEND),
+		});
+		__gomp::ompt::emit_task_schedule ({
+		    .prior_task_data = __gomp::ompt::task_data (task.parent),
+		    .prior_task_status = ompt_task_switch,
+		    .next_task_data = __gomp::ompt::task_data (&task),
+		  });
+		__gomp::ompt::task_set_exit_frame_ptr (&task);
+	      }
+
+	    auto diff = uint64_t (((TYPE *)data)[0] < ((TYPE *)data)[1]
+				  ? ((TYPE *)data)[1] - ((TYPE *)data)[0]
+				  : ((TYPE *)data)[0] - ((TYPE *)data)[1]);
+	    uint64_t logical_step = step > 0 ? step : -step;
+	    ompt_dispatch_chunk_t chunk {
+	      .start = logical_start,
+	      .iterations = (diff + logical_step - 1) / logical_step,
+	    };
+	    __gomp::ompt::emit_dispatch ({
+		// TODO: wrong?? (multiple instances)
+		.task_data = __gomp::ompt::task_data (&task),
+		.kind = ompt_dispatch_taskloop_chunk,
+		.instance = ompt_data_t { .ptr = &chunk }
+	      });
+	    logical_start += chunk.iterations;
 	    fn (data);
 	    if (!priority_queue_empty_p (&task.children_queue,
 					 MEMMODEL_RELAXED))
@@ -329,6 +418,32 @@ GOMP_taskloop (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
 	  task->fn = fn;
 	  task->fn_data = arg;
 	  task->final_task = (flags & GOMP_TASK_FLAG_FINAL) >> 1;
+	  if (__gomp::ompt::active_p ())
+	    {
+	      auto _
+		= __gomp::ompt::task_set_enter_frame_in_scope (task->parent);
+	      task->ompt.with ([&] (auto i) {
+		i->scheduling_parent = thr->task;
+		i->taskloop = true;
+	      });
+	      __gomp::ompt::emit_task_create ({
+		.encountering_task = task->parent,
+		.new_task_data = __gomp::ompt::task_data (task),
+		.flags = (ompt_task_explicit | (task->untied * ompt_task_untied)
+			  | (task->final_task * ompt_task_final)),
+		.has_dependences = !!(flags & GOMP_TASK_FLAG_DEPEND),
+	      });
+	      task->ompt.with ([&] (auto i) {
+		uint64_t diff
+		  = (uint64_t) (((TYPE *) arg)[0] < ((TYPE *) arg)[1]
+				  ? ((TYPE *) arg)[1] - ((TYPE *) arg)[0]
+				  : ((TYPE *) arg)[0] - ((TYPE *) arg)[1]);
+		uint64_t logical_step = (uint64_t) (step > 0 ? step : -step);
+		i->chunk.start = logical_start;
+		i->chunk.iterations = (diff + logical_step - 1) / logical_step;
+		logical_start += i->chunk.iterations;
+	      });
+	    }
 	}
       gomp_mutex_lock (&team->task_lock);
       /* If parallel or taskgroup has been cancelled, don't start new
@@ -345,6 +460,12 @@ GOMP_taskloop (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
 		  gomp_finish_task (tasks[i]);
 		  free (tasks[i]);
 		}
+	      __gomp::ompt::emit_work ({
+		  .work_type = ompt_work_taskloop,
+		  .endpoint = ompt_scope_end,
+		  .parallel_data = __gomp::ompt::team_parallel_data (team),
+		  .count = n,
+		});
 	      if ((flags & GOMP_TASK_FLAG_NOGROUP) == 0)
 		ialias_call (GOMP_taskgroup_end) ();
 	      return;
@@ -396,6 +517,12 @@ GOMP_taskloop (void (*fn) (void *), void *data, void (*cpyfn) (void *, void *),
       if (do_wake)
 	gomp_team_barrier_wake (&team->barrier, do_wake);
     }
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_taskloop,
+      .endpoint = ompt_scope_end,
+      .parallel_data = __gomp::ompt::team_parallel_data (team),
+      .count = n,
+    });
   if ((flags & GOMP_TASK_FLAG_NOGROUP) == 0)
     ialias_call (GOMP_taskgroup_end) ();
 }

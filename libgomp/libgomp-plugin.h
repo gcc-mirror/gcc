@@ -164,6 +164,29 @@ extern void GOMP_PLUGIN_fatal (const char *, ...)
 extern void GOMP_PLUGIN_target_rev (uint64_t, uint64_t, uint64_t, uint64_t,
 				    uint64_t, int, volatile int *, bool);
 
+/* OMPT callbacks dispatched by plugins.  */
+
+/* Called *synchronously* by the plugin during its GOMP_OFFLOAD_load_image.
+   Lets the OMPT tool, if any, know that we loaded some code.
+
+   FILENAME is owned by the plugin and lasts to the end of the call.  */
+extern void GOMP_PLUGIN_ompt_device_load (const char *filename,
+					  int64_t offset_in_file,
+					  void *vma_in_file,
+					  size_t bytes,
+					  void *host_addr,
+					  void *device_addr,
+					  uint64_t module_id);
+
+/* Called *synchronously* during GOMP_OFFLOAD_(async_)run to indicate that
+   a target region has been submitted to the device, and to inform the tool of
+   the real number of teams granted to the region.  */
+extern void GOMP_PLUGIN_ompt_target_submit_end (unsigned granted_num_teams);
+
+/* Called *synchronously* by the plugin during its GOMP_OFFLOAD_unload_image.
+   Lets the OMPT tool, if any, know that we unloaded some code.  */
+extern void GOMP_PLUGIN_ompt_device_unload (uint64_t module_id);
+
 /* Prototypes for functions implemented by libgomp plugins.  */
 extern const char *GOMP_OFFLOAD_get_name (void);
 extern const char *GOMP_OFFLOAD_get_uid (int);

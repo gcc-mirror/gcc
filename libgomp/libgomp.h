@@ -1687,6 +1687,7 @@ extern unsigned gomp_dynamic_max_threads (void);
 
 extern void gomp_init_task (struct gomp_task *, struct gomp_task *,
 			    struct gomp_task_icv *);
+extern void gomp_ompt_task_complete (struct gomp_task *);
 extern void gomp_end_task (void);
 extern void gomp_barrier_handle_tasks (gomp_barrier_state_t);
 extern void gomp_task_maybe_wait_for_dependencies (void **);
@@ -1700,12 +1701,8 @@ extern struct gomp_taskgroup *gomp_parallel_reduction_register (uintptr_t *,
 extern void gomp_workshare_taskgroup_start (void);
 extern void gomp_workshare_task_reduction_register (uintptr_t *, uintptr_t *);
 
-static void inline
-gomp_finish_task (struct gomp_task *task)
-{
-  if (__builtin_expect (task->depend_hash != NULL, 0))
-    free (task->depend_hash);
-}
+extern void gomp_finish_task(struct gomp_task *task);
+
 
 /* team.cc */
 
@@ -1716,6 +1713,7 @@ extern void gomp_team_start (void (*) (void *), void *, unsigned,
 extern void gomp_team_end (void);
 extern void gomp_free_thread (void *);
 extern int gomp_pause_host (void);
+extern void gomp_create_artificial_team (void);
 
 /* target.cc */
 
@@ -2119,13 +2117,13 @@ extern "C++"
 struct gomp_coalesce_buf;
 extern void gomp_copy_host2dev (struct gomp_device_descr *,
 				struct goacc_asyncqueue *, void *, const void *,
-				size_t, bool, struct gomp_coalesce_buf *);
+				size_t, bool, struct gomp_coalesce_buf *, bool);
 extern void gomp_copy_dev2host (struct gomp_device_descr *,
 				struct goacc_asyncqueue *, void *, const void *,
-				size_t);
+				size_t, bool);
 extern void gomp_copy_dev2dev (struct gomp_device_descr *,
 			       struct goacc_asyncqueue *, void *, const void *,
-			       size_t);
+			       size_t, bool);
 extern uintptr_t gomp_map_val (struct target_mem_desc *, void **, size_t);
 extern bool gomp_attach_pointer (struct gomp_device_descr *,
 				 struct goacc_asyncqueue *, splay_tree,

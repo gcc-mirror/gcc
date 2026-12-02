@@ -30,6 +30,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include "ompt.h"
 
 
 /* Allocate a new work share structure, preferably from current team's
@@ -263,6 +264,18 @@ gomp_work_share_end (void)
       return;
     }
 
+  __gomp::ompt::task_set_enter_frame_ptr (thr->task);
+  __gomp::ompt::emit_sync_region ({
+      .kind = ompt_sync_region_barrier_implicit_workshare,
+      .endpoint = ompt_scope_begin,
+      .codeptr_ra = __gomp::ompt::thread_return_address (thr),
+    });
+  __gomp::ompt::emit_sync_region_wait ({
+      .kind = ompt_sync_region_barrier_implicit_workshare,
+      .endpoint = ompt_scope_begin,
+      .codeptr_ra = __gomp::ompt::thread_return_address (thr),
+    });
+
   bstate = gomp_barrier_wait_start (&team->barrier);
 
   if (gomp_barrier_last_thread (bstate))
@@ -276,6 +289,18 @@ gomp_work_share_end (void)
 
   gomp_team_barrier_wait_end (&team->barrier, bstate);
   thr->ts.last_work_share = NULL;
+
+  __gomp::ompt::emit_sync_region_wait ({
+      .kind = ompt_sync_region_barrier_implicit_workshare,
+      .endpoint = ompt_scope_end,
+      .codeptr_ra = __gomp::ompt::thread_return_address (thr),
+    });
+  __gomp::ompt::emit_sync_region ({
+      .kind = ompt_sync_region_barrier_implicit_workshare,
+      .endpoint = ompt_scope_end,
+      .codeptr_ra = __gomp::ompt::thread_return_address (thr),
+    });
+  __gomp::ompt::task_set_enter_frame_ptr (thr->task, nullptr);
 }
 
 /* The current thread is done with its current work sharing construct.

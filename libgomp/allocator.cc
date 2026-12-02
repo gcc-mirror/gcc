@@ -1571,7 +1571,8 @@ gomp_map_omp_init_allocator (struct gomp_device_descr *devicep,
 
 	  /* Copy to device. This is now the device-side omp_allocator_data.  */
 	  gomp_copy_host2dev (devicep, aq, allocator_data_devaddr, &data,
-			      sizeof (struct omp_allocator_data), true, cbuf);
+			      sizeof (struct omp_allocator_data), true, cbuf,
+			      true);
 	}
       else
 	{

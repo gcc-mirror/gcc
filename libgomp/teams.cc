@@ -27,6 +27,11 @@
 
 #include "libgomp.h"
 #include <limits.h>
+#include <stdlib.h>
+#include "omp-tools.h"
+#include "ompt.h"
+
+#include <stdio.h>
 
 void
 GOMP_teams_reg (void (*fn) (void *), void *data, unsigned int num_teams,
@@ -47,8 +52,83 @@ GOMP_teams_reg (void (*fn) (void *), void *data, unsigned int num_teams,
   if (num_teams == 0)
     num_teams = gomp_nteams_var ? gomp_nteams_var : 3;
   thr->num_teams = num_teams - 1;
+#if LIBGOMP_OMPT_SUPPORT
+  struct gomp_task *encountering_task;
+  /* True if we need to restore the old team parallel data.  */
+  bool has_old_team = false;
+  ompt_data_t old_parallel_data;
+  if (__gomp::ompt::active_p ())
+    {
+      if (!thr->ts.team)
+	{
+	  /* Create new team for teams region.  */
+	  thr->ts.team = gomp_new_team (1);
+	  thr->ts.team->ompt->parallel_data.ptr = NULL;
+	}
+      else
+	{
+	  old_parallel_data = thr->ts.team->ompt->parallel_data;
+	  thr->ts.team->ompt->parallel_data.ptr = NULL;
+	  has_old_team = true;
+	}
+
+      __gomp::ompt::task_set_enter_frame_ptr (thr->task);
+      __gomp::ompt::emit_parallel_begin ({
+	  .encountering_task = thr->task,
+	  .requested_parallelism = thr->num_teams + 1,
+	  .flags = ompt_parallel_invoker_program | ompt_parallel_league,
+	});
+    }
+  encountering_task = thr->task;
+#endif
   for (thr->team_num = 0; thr->team_num < num_teams; thr->team_num++)
+    {
+#if LIBGOMP_OMPT_SUPPORT
+      gomp_task initial_task;
+      if (__gomp::ompt::active_p ())
+	{
+	  gomp_init_task (&initial_task, NULL, &encountering_task->icv);
+	  thr->task = &initial_task;
+	  __gomp::ompt::emit_implicit_task ({
+	      .endpoint = ompt_scope_begin,
+	      .actual_parallelism = thr->num_teams + 1,
+	      .index = thr->team_num,
+	      .flags = ompt_task_initial,
+	    });
+	}
+#endif
     fn (data);
+#if LIBGOMP_OMPT_SUPPORT
+    if (__gomp::ompt::active_p ())
+      {
+	__gomp::ompt::emit_implicit_task ({
+	    .endpoint = ompt_scope_end,
+	    .parallel_data = nullptr,
+	    .actual_parallelism = 0,
+	    .index = thr->team_num,
+	    .flags = ompt_task_initial,
+	  });
+	gomp_end_task ();
+      }
+#endif
+  }
+#if LIBGOMP_OMPT_SUPPORT
+  if (__gomp::ompt::active_p ())
+    {
+      thr->task = encountering_task;
+      __gomp::ompt::emit_parallel_end ({
+	  .encountering_task = thr->task,
+	  .flags = ompt_parallel_invoker_program | ompt_parallel_league,
+	});
+      __gomp::ompt::task_set_enter_frame_ptr (thr->task, nullptr);
+      if (has_old_team) {
+	thr->ts.team->ompt->parallel_data = old_parallel_data;
+      } else {
+	free(thr->ts.team);
+	thr->ts.team = NULL;
+      }
+    }
+#endif
   thr->num_teams = 0;
   thr->team_num = 0;
   if (thread_limit)
@@ -63,24 +143,33 @@ GOMP_teams_reg (void (*fn) (void *), void *data, unsigned int num_teams,
    number of iterations.  */
 
 _Complex int
-GOMP_distribute_static_worksharing (unsigned long long
-				    niter __attribute__ ((unused)))
+GOMP_distribute_static_worksharing (unsigned long long niter)
 {
   struct gomp_thread *thr = gomp_thread ();
   unsigned tid = thr->team_num;
   unsigned nteams = thr->num_teams + 1;
+
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_distribute,
+      .endpoint = ompt_scope_beginend,
+      .count = niter,
+    });
   return nteams + tid * 1I;
 }
 
 /* OMPT variant enabled by -fopenmp-ompt.  */
 
 _Complex int
-GOMP_distribute_static_worksharing_start (unsigned long long
-					  niter __attribute__ ((unused)))
+GOMP_distribute_static_worksharing_start (unsigned long long niter)
 {
   struct gomp_thread *thr = gomp_thread ();
   unsigned tid = thr->team_num;
   unsigned nteams = thr->num_teams + 1;
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_distribute,
+      .endpoint = ompt_scope_begin,
+      .count = niter,
+    });
   return nteams + tid * 1I;
 }
 
@@ -89,17 +178,35 @@ GOMP_distribute_static_worksharing_start (unsigned long long
    number of iterations in the chunk.  */
 
 void
-GOMP_distribute_static_worksharing_dispatch (unsigned long long start
-					     __attribute__ ((unused)),
-					     unsigned long long iterations
-					     __attribute__ ((unused)))
-{}
+GOMP_distribute_static_worksharing_dispatch (unsigned long long start,
+					     unsigned long long iterations)
+{
+  if (__gomp::ompt::active_p ())
+    {
+      ompt_dispatch_chunk_t chunk;
+      ompt_data_t instance;
+      instance.ptr = &chunk;
+      chunk.start = start;
+      chunk.iterations = iterations;
+
+      __gomp::ompt::emit_dispatch ({
+	  .kind = ompt_dispatch_distribute_chunk,
+	  .instance = instance,
+	});
+    }
+}
 
 /* Stub for OMPT callback enabled by -fopenmp-ompt.  */
 
 void
 GOMP_distribute_static_worksharing_end (void)
-{}
+{
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_distribute,
+      .endpoint = ompt_scope_end,
+      .count = 0,
+    });
+}
 
 int
 omp_get_num_teams (void)

@@ -27,6 +27,8 @@
 
 #include "libgomp.h"
 #include <string.h>
+#include "omp-tools.h"
+#include "ompt.h"
 
 
 ialias_redirect (GOMP_taskgroup_reduction_register)
@@ -71,7 +73,7 @@ gomp_sections_init (struct gomp_work_share *ws, unsigned count)
 }
 
 /* This routine is called when first encountering a sections construct
-   that is not bound directly to a parallel construct.  The first thread 
+   that is not bound directly to a parallel construct.  The first thread
    that arrives will create the work-share construct; subsequent threads
    will see the construct exists and allocate work from it.
 
@@ -226,6 +228,17 @@ GOMP_sections_next (void)
   gomp_mutex_unlock (&thr->ts.work_share->lock);
 #endif
 
+  if (__gomp::ompt::active_p () && ret)
+    {
+      ompt_data_t instance;
+      instance.ptr = __builtin_return_address (0);
+
+      __gomp::ompt::emit_dispatch ({
+	  .kind = ompt_dispatch_section,
+	  .instance = instance,
+	});
+    }
+
   return ret;
 }
 
@@ -240,6 +253,8 @@ GOMP_parallel_sections_start (void (*fn) (void *), void *data,
 
   num_threads = gomp_resolve_num_threads (num_threads, count);
   team = gomp_new_team (num_threads);
+  team->set_work_kind (ompt_work_sections);
+
   if (FIRST_LANE_P)
     gomp_sections_init (&team->work_shares[0], count);
   gomp_team_start (fn, data, num_threads, 0, team, NULL);
@@ -256,10 +271,22 @@ void
 GOMP_parallel_sections (void (*fn) (void *), void *data,
 			unsigned num_threads, unsigned count, unsigned flags)
 {
-  struct gomp_team *team;
-
+  struct gomp_thread *thr = gomp_thread ();
+  unsigned threads_requested
+    = num_threads > 0 ? num_threads : gomp_icv (false)->nthreads_var;
   num_threads = gomp_resolve_num_threads (num_threads, count);
-  team = gomp_new_team (num_threads);
+  struct gomp_team *team = gomp_new_team (num_threads);
+
+  __gomp::ompt::task_set_enter_frame_ptr (thr->task);
+  __gomp::ompt::emit_parallel_begin ({
+    .encountering_task = thr->task,
+    .parallel_data = __gomp::ompt::team_parallel_data (team),
+    .requested_parallelism = threads_requested,
+    .flags = ompt_parallel_invoker_program | ompt_parallel_team,
+  });
+
+  team->set_master_return_address ();
+  team->set_work_kind (ompt_work_sections);
   if (FIRST_LANE_P)
     gomp_sections_init (&team->work_shares[0], count);
   gomp_team_start (fn, data, num_threads, flags, team, NULL);
@@ -268,6 +295,23 @@ GOMP_parallel_sections (void (*fn) (void *), void *data,
   if (GOMP_SIMT_LANE_TEAMS_P (gomp_thread ()->ts.level))
     gomp_iter_simt_lanes_init (gomp_thread ()->ts.work_share, 1, count + 1L);
 #endif
+
+  __gomp::ompt::task_set_exit_frame_ptr (thr->task);
+  auto parallel_data = __gomp::ompt::team_parallel_data (team);
+  __gomp::ompt::emit_implicit_task ({
+    .endpoint = ompt_scope_begin,
+    .parallel_data = parallel_data,
+    .actual_parallelism = num_threads,
+    .index = thr->ts.team_id,
+    .flags = ompt_task_implicit,
+  });
+  __gomp::ompt::emit_work ({
+    .work_type = ompt_work_sections,
+    .endpoint = ompt_scope_begin,
+    .parallel_data = parallel_data,
+    .count = count,
+  });
+
   LAUNCH_MASTER_THREAD (fn, data);
   GOMP_parallel_end ();
 }
@@ -279,6 +323,14 @@ GOMP_parallel_sections (void (*fn) (void *), void *data,
 void
 GOMP_sections_end (void)
 {
+  auto thr = gomp_thread ();
+  __gomp::ompt::set_return_addr_scope _ {thr};
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_sections,
+      .endpoint = ompt_scope_end,
+      .count = 0,
+      .codeptr_ra = __gomp::ompt::thread_return_address (thr),
+    });
   gomp_work_share_end ();
 }
 
@@ -291,5 +343,13 @@ GOMP_sections_end_cancel (void)
 void
 GOMP_sections_end_nowait (void)
 {
+  auto thr = gomp_thread ();
+  __gomp::ompt::set_return_addr_scope _ {thr};
+  __gomp::ompt::emit_work ({
+      .work_type = ompt_work_sections,
+      .endpoint = ompt_scope_end,
+      .count = 0,
+      .codeptr_ra = __gomp::ompt::thread_return_address (thr),
+    });
   gomp_work_share_end_nowait ();
 }

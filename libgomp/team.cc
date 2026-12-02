@@ -33,6 +33,29 @@
 #include <stdlib.h>
 #include <string.h>
 
+static void
+gomp_free_pool_helper (void *thread_pool)
+{
+  struct gomp_thread *thr = gomp_thread ();
+  struct gomp_thread_pool *pool
+    = (struct gomp_thread_pool *) thread_pool;
+  gomp_simple_barrier_wait_last (&pool->threads_dock);
+  gomp_sem_destroy (&thr->release);
+  thr->thread_pool = NULL;
+  thr->task = NULL;
+#ifdef LIBGOMP_USE_PTHREADS
+  pthread_detach (pthread_self ());
+  pthread_exit (NULL);
+#elif defined(__nvptx__)
+  asm ("exit;");
+#elif defined(__AMDGCN__)
+  asm ("s_endpgm");
+#else
+#error gomp_free_pool_helper must terminate the thread
+#endif
+}
+
+
 #ifdef LIBGOMP_USE_PTHREADS
 pthread_attr_t gomp_thread_attr;
 
@@ -63,6 +86,23 @@ struct gomp_thread_start_data
   bool nested;
   pthread_t handle;
 };
+
+/* Similar to gomp_free_pool_helper, but don't detach itself,
+   gomp_pause_host will pthread_join those threads.  */
+
+static void
+gomp_pause_pool_helper (void *thread_pool)
+{
+  struct gomp_thread *thr = gomp_thread ();
+  struct gomp_thread_pool *pool
+    = (struct gomp_thread_pool *) thread_pool;
+  gomp_simple_barrier_wait_last (&pool->threads_dock);
+  __gomp::ompt::emit_thread_end ({});
+  gomp_sem_destroy (&thr->release);
+  thr->thread_pool = NULL;
+  thr->task = NULL;
+  pthread_exit (NULL);
+}
 
 
 /* This function is a pthread_create entry point.  This contains the idle
@@ -100,6 +140,14 @@ gomp_thread_start (void *xdata)
 #if !(defined HAVE_TLS || defined USE_EMUTLS)
   pthread_setspecific (gomp_tls_key, thr);
 #endif
+#if LIBGOMP_OMPT_SUPPORT
+  if (__gomp::ompt::active_p ())
+    gomp_init_ompt_thread (&thr->ompt.get ());
+#endif
+  __gomp::ompt::emit_thread_begin ({
+      .thread_type = ompt_thread_worker,
+    });
+
 
   thr->ts.team->ordered_release[thr->ts.team_id] = &thr->release;
 
@@ -113,8 +161,49 @@ gomp_thread_start (void *xdata)
 
       gomp_barrier_wait (&team->barrier);
 
+      __gomp::ompt::task_set_exit_frame_ptr (thr->task);
+      __gomp::ompt::emit_implicit_task ({
+	  .endpoint = ompt_scope_begin,
+	  .actual_parallelism = thr->ts.team->nthreads,
+	  .index = thr->ts.team_id,
+	  .flags = ompt_task_implicit,
+	});
+
+
       local_fn (local_data);
+      __gomp::ompt::task_set_exit_frame_ptr (thr->task, nullptr);
+      __gomp::ompt::emit_sync_region ({
+	  .kind = ompt_sync_region_barrier_implicit_parallel,
+	  .endpoint = ompt_scope_begin,
+	  .codeptr_ra = nullptr,
+	});
+      __gomp::ompt::emit_sync_region_wait ({
+	  .kind = ompt_sync_region_barrier_implicit_parallel,
+	  .endpoint = ompt_scope_begin,
+	  .codeptr_ra = nullptr,
+	});
+
       gomp_team_barrier_wait_final (&team->barrier);
+      __gomp::ompt::emit_sync_region_wait ({
+	  .kind = ompt_sync_region_barrier_implicit_parallel,
+	  .endpoint = ompt_scope_end,
+	  .parallel_data = nullptr,
+	  .codeptr_ra = nullptr,
+	});
+      __gomp::ompt::emit_sync_region ({
+	  .kind = ompt_sync_region_barrier_implicit_parallel,
+	  .endpoint = ompt_scope_end,
+	  .parallel_data = nullptr,
+	  .codeptr_ra = nullptr,
+	});
+      __gomp::ompt::emit_implicit_task ({
+	  .endpoint = ompt_scope_end,
+	  .parallel_data = nullptr,
+	  .actual_parallelism = 0,
+	  .index = thr->ts.team_id,
+	  .flags = ompt_task_implicit,
+	});
+
       gomp_finish_task (task);
       gomp_barrier_wait_last (&team->barrier);
     }
@@ -127,9 +216,62 @@ gomp_thread_start (void *xdata)
 	{
 	  struct gomp_team *team = thr->ts.team;
 	  struct gomp_task *task = thr->task;
+	  __gomp::ompt::task_set_exit_frame_ptr (thr->task);
+	  if (gomp_pause_pool_helper != local_fn
+	      && gomp_free_pool_helper != local_fn)
+	    {
+	      __gomp::ompt::emit_implicit_task ({
+		  .endpoint = ompt_scope_begin,
+		  .actual_parallelism = thr->ts.team->nthreads,
+		  .index = thr->ts.team_id,
+		  .flags = ompt_task_implicit,
+		});
+	      // Check if we are in worksharing mode
+	      struct gomp_work_share *ws = team->work_shares;
+	      auto kind = team->work_kind ();
+	      if (__gomp::ompt::active_p () && kind)
+		__gomp::ompt::emit_work ({
+		    .work_type = kind,
+		    .endpoint = ompt_scope_begin,
+		    .count = ws->iter_count (),
+		    .codeptr_ra = __gomp::ompt::team_master_return_address (team),
+		  });
+	    }
+
 
 	  local_fn (local_data);
+	  __gomp::ompt::task_set_exit_frame_ptr (thr->task, nullptr);
+	  __gomp::ompt::emit_sync_region ({
+	      .kind = ompt_sync_region_barrier_implicit_parallel,
+	      .endpoint = ompt_scope_begin,
+	      .codeptr_ra = nullptr,
+	    });
+	  __gomp::ompt::emit_sync_region_wait ({
+	      .kind = ompt_sync_region_barrier_implicit_parallel,
+	      .endpoint = ompt_scope_begin,
+	      .codeptr_ra = nullptr,
+	    });
 	  gomp_team_barrier_wait_final (&team->barrier);
+	  __gomp::ompt::emit_sync_region_wait ({
+	      .kind = ompt_sync_region_barrier_implicit_parallel,
+	      .endpoint = ompt_scope_end,
+	      .parallel_data = nullptr,
+	      .codeptr_ra = nullptr,
+	    });
+	  __gomp::ompt::emit_sync_region ({
+	      .kind = ompt_sync_region_barrier_implicit_parallel,
+	      .endpoint = ompt_scope_end,
+	      .parallel_data = nullptr,
+	      .codeptr_ra = nullptr,
+	    });
+	  __gomp::ompt::emit_implicit_task ({
+	      .endpoint = ompt_scope_end,
+	      .parallel_data = nullptr,
+	      .actual_parallelism = 0,
+	      .index = thr->ts.team_id,
+	      .flags = ompt_task_implicit,
+	    });
+
 	  gomp_finish_task (task);
 
 	  gomp_simple_barrier_wait (&pool->threads_dock);
@@ -140,6 +282,9 @@ gomp_thread_start (void *xdata)
 	}
       while (local_fn);
     }
+
+  __gomp::ompt::emit_thread_end ({});
+
 
   gomp_sem_destroy (&thr->release);
   pthread_detach (pthread_self ());
@@ -261,27 +406,6 @@ free_team (struct gomp_team *team)
   team_free (team);
 }
 
-static void
-gomp_free_pool_helper (void *thread_pool)
-{
-  struct gomp_thread *thr = gomp_thread ();
-  struct gomp_thread_pool *pool
-    = (struct gomp_thread_pool *) thread_pool;
-  gomp_simple_barrier_wait_last (&pool->threads_dock);
-  gomp_sem_destroy (&thr->release);
-  thr->thread_pool = NULL;
-  thr->task = NULL;
-#ifdef LIBGOMP_USE_PTHREADS
-  pthread_detach (pthread_self ());
-  pthread_exit (NULL);
-#elif defined(__nvptx__)
-  asm ("exit;");
-#elif defined(__AMDGCN__)
-  asm ("s_endpgm");
-#else
-#error gomp_free_pool_helper must terminate the thread
-#endif
-}
 
 /* Free a thread pool and release its threads. */
 
@@ -370,6 +494,12 @@ gomp_team_start (void (*fn) (void *), void *data, unsigned nthreads,
 	gomp_display_affinity_thread (gomp_thread_self (), &thr->ts,
 				      thr->place);
     }
+
+  if (__gomp::ompt::active_p ())
+    team->ompt.with ([&] (auto i)
+    {
+      i->parent_info = __gomp::ompt::cur_team_info (thr);
+    });
 
   /* Always save the previous state, even if this isn't a nested team.
      In particular, we should save any work share state from an outer
@@ -983,7 +1113,30 @@ gomp_team_end (void)
      As #pragma omp cancel parallel might get awaited count in
      team->barrier in a inconsistent state, we need to use a different
      counter here.  */
+  __gomp::ompt::task_set_exit_frame_ptr (thr->task, nullptr);
+  __gomp::ompt::emit_sync_region ({
+      .kind = ompt_sync_region_barrier_implicit_parallel,
+      .endpoint = ompt_scope_begin,
+      .codeptr_ra = __gomp::ompt::team_master_return_address (thr->ts.team),
+    });
+  __gomp::ompt::emit_sync_region_wait ({
+      .kind = ompt_sync_region_barrier_implicit_parallel,
+      .endpoint = ompt_scope_begin,
+      .codeptr_ra = __gomp::ompt::team_master_return_address (thr->ts.team),
+    });
   gomp_team_barrier_wait_final (&team->barrier);
+  __gomp::ompt::emit_sync_region_wait ({
+      .kind = ompt_sync_region_barrier_implicit_parallel,
+      .endpoint = ompt_scope_end,
+      .parallel_data = nullptr,
+      .codeptr_ra = __gomp::ompt::team_master_return_address (thr->ts.team),
+    });
+  __gomp::ompt::emit_sync_region ({
+      .kind = ompt_sync_region_barrier_implicit_parallel,
+      .endpoint = ompt_scope_end,
+      .parallel_data = nullptr,
+      .codeptr_ra = __gomp::ompt::team_master_return_address (thr->ts.team),
+    });
   if (__builtin_expect (team->team_cancelled, 0))
     {
       struct gomp_work_share *ws = team->work_shares_to_free;
@@ -1001,7 +1154,21 @@ gomp_team_end (void)
   else
     gomp_fini_work_share (thr->ts.work_share);
 
+  __gomp::ompt::emit_implicit_task ({
+      .endpoint = ompt_scope_end,
+      .parallel_data = nullptr,
+      .actual_parallelism = thr->ts.team->nthreads,
+      .index = thr->ts.team_id,
+      .flags = ompt_task_implicit,
+    });
+  __gomp::ompt::emit_parallel_end ({
+      .encountering_task = thr->task->parent,
+      .flags = ompt_parallel_invoker_program | ompt_parallel_team,
+      .codeptr_ra = __gomp::ompt::team_master_return_address (thr->ts.team),
+    });
+  gomp_ompt_task_complete(thr->task);
   gomp_end_task ();
+  __gomp::ompt::task_set_enter_frame_ptr (thr->task, nullptr);
   thr->ts = team->prev_ts;
 
   if (__builtin_expect (thr->ts.level != 0, 0))
@@ -1070,21 +1237,7 @@ team_destructor (void)
   pthread_key_delete (gomp_thread_destructor);
 }
 
-/* Similar to gomp_free_pool_helper, but don't detach itself,
-   gomp_pause_host will pthread_join those threads.  */
 
-static void
-gomp_pause_pool_helper (void *thread_pool)
-{
-  struct gomp_thread *thr = gomp_thread ();
-  struct gomp_thread_pool *pool
-    = (struct gomp_thread_pool *) thread_pool;
-  gomp_simple_barrier_wait_last (&pool->threads_dock);
-  gomp_sem_destroy (&thr->release);
-  thr->thread_pool = NULL;
-  thr->task = NULL;
-  pthread_exit (NULL);
-}
 
 /* Free a thread pool and release its threads.  Return non-zero on
    failure.  */

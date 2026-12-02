@@ -26,6 +26,8 @@
 /* This file contains helpers for the ATOMIC construct.  */
 
 #include "libgomp.h"
+#include "omp-tools.h"
+#include "ompt.h"
 
 /* This mutex is used when atomic operations don't exist for the target
    in the mode requested.  The result is not globally atomic, but works so
@@ -39,24 +41,46 @@ static gomp_mutex_t atomic_lock;
 void
 GOMP_atomic_start (void)
 {
+  __gomp::ompt::emit_mutex_acquire ({
+      .kind = ompt_mutex_atomic,
+      .hint = omp_sync_hint_none,
+      .impl = ompt_mutex_impl_futex,
+      .wait_id = ompt_wait_id_none,
+    });
   gomp_mutex_lock (&atomic_lock);
+  __gomp::ompt::emit_mutex_acquired ({
+      .kind = ompt_mutex_atomic,
+      .wait_id = ompt_wait_id_none,
+    });
 }
 
 void
 GOMP_atomic_end (void)
 {
   gomp_mutex_unlock (&atomic_lock);
+  __gomp::ompt::emit_mutex_released ({
+      .kind = ompt_mutex_atomic,
+      .wait_id = ompt_wait_id_none,
+    });
 }
 
 void
 GOMP_reduction_start (void)
 {
   gomp_mutex_lock (&atomic_lock);
+  __gomp::ompt::emit_reduction ({
+      .kind = ompt_sync_region_reduction,
+      .endpoint = ompt_scope_begin,
+    });
 }
 
 void
 GOMP_reduction_end (void)
 {
+  __gomp::ompt::emit_reduction ({
+      .kind = ompt_sync_region_reduction,
+      .endpoint = ompt_scope_end,
+    });
   gomp_mutex_unlock (&atomic_lock);
 }
 
