@@ -866,6 +866,7 @@ public:
   value_range (const value_range &);
   ~value_range ();
   void set_range_class (tree type);
+  static value_range_discriminator range_class (tree type);
   vrange& operator= (const vrange &);
   value_range& operator= (const value_range &);
   bool operator== (const value_range &r) const;
@@ -975,6 +976,20 @@ value_range::set_range_class (tree type)
   if (m_vrange)
     m_vrange->~vrange ();
   init (type);
+}
+
+// Return the range class of TYPE.
+
+inline value_range_discriminator
+value_range::range_class (tree type)
+{
+  if (irange::supports_p (type))
+    return VR_IRANGE;
+  if (prange::supports_p (type))
+    return VR_PRANGE;
+  if (frange::supports_p (type))
+    return VR_FRANGE;
+  return VR_UNKNOWN;
 }
 
 // Initialize object to an UNDEFINED range that can hold ranges of
@@ -2011,8 +2026,28 @@ range_compatible_p (tree type1, tree type2)
 {
   // types_compatible_p requires conversion in both directions to be useless.
   // GIMPLE only requires a cast one way in order to be compatible.
-  // Ranges really only need the sign and precision to be the same.
-  return (TYPE_PRECISION (type1) == TYPE_PRECISION (type2)
-	  && TYPE_SIGN (type1) == TYPE_SIGN (type2));
+  // Ranges really only need the sign and precision to be the same, but they
+  // do need to be the same range class.
+
+  // Same types are always fine.
+  if (type1 == type2)
+    return true;
+
+  // If sign or precision doesn't match, they are not compatible.
+  if (TYPE_PRECISION (type1) != TYPE_PRECISION (type2)
+      || TYPE_SIGN (type1) != TYPE_SIGN (type2))
+    return false;
+
+  // If the types have the same tree code, its a known match.
+  if (TREE_CODE (type1) == TREE_CODE (type2))
+    {
+      // Ensure machine mode of reals is the same as well.
+      if (TREE_CODE (type1) == REAL_TYPE)
+	return TYPE_MODE (type1) == TYPE_MODE (type2);
+      return true;
+    }
+
+  // Different types are compatible only if they have the same range class.
+  return value_range::range_class (type1) == value_range::range_class (type2);
 }
 #endif // GCC_VALUE_RANGE_H

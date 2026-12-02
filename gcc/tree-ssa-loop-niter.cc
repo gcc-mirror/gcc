@@ -5531,6 +5531,10 @@ loop_exits_before_overflow (tree base, tree step,
 		  extreme = upper_bound_in_type (type, type);
 		}
 	      extreme = fold_build2 (MINUS_EXPR, type, extreme, step);
+	      /* IF the two type do not match, LT_EXPR and GT_EXPR may not
+		 be valid.  ie, PTR < int_const.  */
+	      if (!types_compatible_p (type, TREE_TYPE (base)))
+		return false;
 	      e = fold_build2 (code, boolean_type_node, base, extreme);
 	      e = simplify_using_initial_conditions (loop, e);
 	      if (integer_zerop (e))
