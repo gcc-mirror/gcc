@@ -28,7 +28,7 @@ IMPLEMENTATION MODULE LongSysStorage ;
 
 FROM libc IMPORT malloc, free, realloc, memset, getenv, printf ;
 FROM Debug IMPORT Halt ;
-FROM SYSTEM IMPORT ADR ;
+FROM SYSTEM IMPORT ADR, SIZE, CSIZE_T ;
 
 IMPORT M2Diagnostic ;
 
@@ -44,60 +44,88 @@ VAR
    trace : BOOLEAN ;
 
 
-PROCEDURE ALLOCATE (VAR a: ADDRESS ; size: LONGCARD) ;
+(*
+   ALLOCATE - attempt to allocate memory from the heap.
+              NIL is returned in addr if ALLOCATE fails.
+*)
+
+PROCEDURE ALLOCATE (VAR addr: ADDRESS; size: LONGCARD) ;
+VAR
+   csize: CSIZE_T ;
 BEGIN
-   a := malloc (size) ;
-   IF a = NIL
+   csize := VAL (CSIZE_T, size) ;
+   IF VAL (LONGCARD, csize) = size
    THEN
-      Halt ('out of memory error',
-            __FILE__, __FUNCTION__, __LINE__)
-   END ;
-   IF enableTrace AND trace
-   THEN
-      printf ("<DEBUG-CALL> %d LongSysStorage.ALLOCATE (0x%x, %ld bytes)\n", callno, a, size) ;
-      printf ("<MEM-ALLOC> %ld %ld\n", a, size);
-      INC (callno)
-   END ;
-   M2Diagnostic.TotalHeapIncrLong (size)
+      addr := malloc (csize) ;
+      IF enableTrace AND trace
+      THEN
+         printf ("<DEBUG-CALL> %d LongSysStorage.ALLOCATE (%p, %llu bytes)\n", callno, addr, size)
+      END ;
+      IF addr # NIL
+      THEN
+         IF enableTrace AND trace
+         THEN
+            printf ("<MEM-ALLOC> %p %llu\n", addr, size);
+            INC (callno)
+         END ;
+         M2Diagnostic.TotalHeapIncrLong (size)
+      END
+   ELSE
+      IF enableTrace AND trace
+      THEN
+         printf ("<MEM-ALLOC> blocked as size exceeds CSIZE_T used in malloc\n");
+      END ;
+      (* Return NIL otherwise size will be truncated silently.  *)
+      addr := NIL
+   END
 END ALLOCATE ;
 
 
-PROCEDURE DEALLOCATE (VAR a: ADDRESS; size: LONGCARD);
+(*
+   DEALLOCATE - return size bytes to the heap.
+                The variable addr is set to NIL.
+*)
+
+PROCEDURE DEALLOCATE (VAR addr: ADDRESS; size: LONGCARD) ;
+VAR
+   csize: CSIZE_T ;
 BEGIN
    IF enableTrace AND trace
    THEN
-      printf ("<DEBUG-CALL> %d LongSysStorage.DEALLOCATE (0x%x, %ld bytes)\n", callno, a, size) ;
+      printf ("<DEBUG-CALL> %d LongSysStorage.DEALLOCATE (%p, %llu bytes)\n", callno, addr, size) ;
       INC (callno)
    END ;
-   IF enableZero AND zero
+   csize := VAL (CSIZE_T, size) ;
+   IF VAL (LONGCARD, csize) = size
    THEN
-      IF enableTrace AND trace
+      IF enableZero AND zero
       THEN
-         printf ("  memset (0x%x, 0, %ld bytes)\n", a, size)
+         IF enableTrace AND trace
+         THEN
+            printf ("  memset (%p, 0, %llu bytes)\n", addr, size)
+         END ;
+         IF memset (addr, 0, csize) # addr
+         THEN
+         END
       END ;
-      IF memset (a, 0, size) # a
+      IF enableDeallocation
       THEN
-         Halt ('memset should have returned the first parameter',
-               __FILE__, __FUNCTION__, __LINE__)
-      END
-   END ;
-   IF enableDeallocation
-   THEN
-      IF enableTrace AND trace
-      THEN
-         printf ("  free (0x%x)   %ld bytes\n", a, size) ;
-         printf ("<MEM-FREE> %ld %d\n", a, size);
+         IF enableTrace AND trace
+         THEN
+            printf ("  free (%p)   %llu bytes\n", addr, size) ;
+            printf ("<MEM-FREE> %p %llu\n", addr, size);
+         END ;
+         free (addr)
       END ;
-      free (a)
+      M2Diagnostic.TotalHeapDecrLong (size)
    END ;
-   M2Diagnostic.TotalHeapDecrLong (size) ;
-   a := NIL
+   addr := NIL
 END DEALLOCATE ;
 
 
 (*
-   REALLOCATE - attempts to reallocate storage. The address,
-                a, should either be NIL in which case ALLOCATE
+   REALLOCATE - attempts to reallocate storage. The address
+                addr should either be NIL in which case ALLOCATE
                 is called, or alternatively it should have already
                 been initialized by ALLOCATE. The allocated storage
                 is resized accordingly.
@@ -106,35 +134,50 @@ END DEALLOCATE ;
                 must track the reallocation differences and call
                 M2Diagnostic.TotalHeapIncr or M2Diagnostic.TotalHeapDecr
                 as appropriate.
+                If reallocate fails then addr is set to NIL
+                and the original data block is not deallocated.
+                It is expected that the caller will keep a copy of addr
+                and tidy up as appropriate.
 *)
 
-PROCEDURE REALLOCATE (VAR a: ADDRESS; size: LONGCARD) ;
+PROCEDURE REALLOCATE (VAR addr: ADDRESS; size: LONGCARD) ;
+VAR
+   csize: CSIZE_T ;
 BEGIN
-   IF a = NIL
+   IF enableTrace AND trace
    THEN
-      ALLOCATE (a, size)
+      printf ("<DEBUG-CALL> %d LongSysStorage.REALLOCATE (%p, %llu bytes)\n", callno, addr, size) ;
+      INC (callno)
+   END ;
+   IF addr = NIL
+   THEN
+      ALLOCATE (addr, size)
    ELSE
-      IF enableTrace AND trace
+      csize := VAL (CSIZE_T, size) ;
+      IF VAL (LONGCARD, csize) = size
       THEN
-         printf ("<DEBUG-CALL> %d LongSysStorage.REALLOCATE (0x%x, %ld bytes)\n",
-                 callno, a, size) ;
-         INC (callno)
-      END ;
-      IF enableTrace AND trace
-      THEN
-         printf ("  realloc (0x%x, %ld bytes)  ->  ", a, size) ;
-         printf ("<MEM-FREE> %ld %ld\n", a, size)
-      END ;
-      a := realloc (a, size) ;
-      IF a = NIL
-      THEN
-         Halt ('out of memory error',
-               __FILE__, __FUNCTION__, __LINE__)
-      END ;
-      IF enableTrace AND trace
-      THEN
-         printf ("<MEM-ALLOC> %ld %d\n", a, size) ;
-         printf ("  0x%x  %ld bytes\n", a, size)
+         IF enableTrace AND trace
+         THEN
+            printf ("  realloc (%p, %llu bytes)  ->  ", addr, size) ;
+            printf ("<MEM-FREE> %p %llu\n", addr, size)
+         END ;
+         addr := realloc (addr, csize) ;
+         IF enableTrace AND trace
+         THEN
+            IF addr = NIL
+            THEN
+               printf ("<MEM-ALLOC> failed and returned NIL\n")
+            ELSE
+               printf ("<MEM-ALLOC> %p %llu\n", addr, size) ;
+               printf ("  %p  %llu bytes\n", addr, size)
+            END
+         END
+      ELSE
+         addr := NIL ;
+         IF enableTrace AND trace
+         THEN
+            printf ("<MEM-ALLOC> blocked as size exceeds CSIZE_T\n")
+         END
       END
    END
 END REALLOCATE ;
@@ -142,29 +185,40 @@ END REALLOCATE ;
 
 PROCEDURE Available (size: LONGCARD) : BOOLEAN;
 VAR
-   a: ADDRESS ;
+   a    : ADDRESS ;
+   csize: CSIZE_T ;
 BEGIN
    IF enableTrace AND trace
    THEN
-      printf ("<DEBUG-CALL> %d LongSysStorage.Available (%ld bytes)\n",
+      printf ("<DEBUG-CALL> %d LongSysStorage.Available (%llu bytes)\n",
               callno, size) ;
       INC (callno)
    END ;
-   a := malloc (size) ;
-   IF a = NIL
+   csize := VAL (CSIZE_T, size) ;
+   IF VAL (LONGCARD, csize) = size
    THEN
-      IF enableTrace AND trace
+      a := malloc (csize) ;
+      IF a = NIL
       THEN
-         printf ("   no\n")
-      END ;
-      RETURN FALSE
+         IF enableTrace AND trace
+         THEN
+            printf ("   no\n")
+         END ;
+         RETURN FALSE
+      ELSE
+         IF enableTrace AND trace
+         THEN
+            printf ("   yes\n")
+         END ;
+         free (a) ;
+         RETURN TRUE
+      END
    ELSE
       IF enableTrace AND trace
       THEN
-         printf ("   yes\n")
+         printf ("   blocked as size exceeds CSIZE_T\n")
       END ;
-      free (a) ;
-      RETURN TRUE
+      RETURN FALSE
    END
 END Available ;
 
