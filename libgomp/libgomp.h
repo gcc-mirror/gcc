@@ -42,8 +42,13 @@
 #endif
 
 #include "config.h"
-#include <stdint.h>
+#include <cstdint>
 #include <limits.h>
+#include <type_traits>
+#include <concepts>
+#include <utility>
+#include <memory>
+#include <functional>
 
 /* Include omp.h by parts.  */
 #include "omp-lock.h"
@@ -90,6 +95,225 @@
 #ifdef HAVE_ATTRIBUTE_VISIBILITY
 # pragma GCC visibility push(hidden)
 #endif
+
+#define _LIBGOMP_OMPT_OPTIONAL 1
+#include "omp-tools.h"
+struct ompt_task_s {
+  ompt_frame_t frame;
+  ompt_data_t task_data;
+  struct gomp_task *scheduling_parent;
+  int arg_size;
+  void *task_memory;
+  bool discarded;
+  bool taskloop;
+  ompt_dispatch_chunk_t chunk;
+  /*
+   * Stores if task is the executor of a single region or not
+   * Only valid if compiled with -fopenmp-ompt from a single start to a single end
+   */
+  bool single_executor;
+  //int thread_num;
+};
+
+struct ompt_team_s {
+  ompt_data_t parallel_data;
+  void *master_return_address;
+  struct ompt_team_s *parent_info;
+  ompt_work_t work_kind;
+};
+
+/* Forward declaration, to avoid circular dep through ompt-emit-stubs.h.  */
+namespace attribute_hidden __gomp { namespace ompt
+{
+  struct target_submit_emi_pair_data;
+}} /* namespace __gomp::ompt */
+
+struct ompt_thread_s {
+  ompt_data_t thread_data;
+  /* true iff currently executing a target region */
+  bool target_region;
+  /* Pointer to task_data if executing a target task, NULL otherwise */
+  ompt_data_t *target_task_data;
+  /* Stores target_data of the currently executing target region */
+  ompt_data_t target_data;
+  /* The op id of the current execution */
+  ompt_id_t host_op_id;
+  /* Stored on runtime entry */
+  void *return_address;
+  ompt_state_t state;
+  ompt_wait_id_t wait_id;
+  int ompt_task_yielded;
+  /* information for the last parallel region invoked */
+  int parallel_flags;
+  struct ompt_team_s initial_team_info;
+
+  /* During GOMP_OFFLOAD_(un)load_image, device onto which images are being
+     (un)loaded.  */
+  struct gomp_device_descr *curr_device;
+  /* During GOMP_OFFLOAD(_async)_run, current target_submit_emi pair.  */
+  __gomp::ompt::target_submit_emi_pair_data *curr_emi;
+};
+
+struct ompt_target_task_s {
+  /* for copying thread target data */
+  ompt_data_t target_data;
+  /* The return address of the call that initially dispatched a target
+     task.  This will be used as codeptr_ra   */
+  void *return_address;
+};
+
+struct ompt_workshare_s
+{
+  union {
+    /* The start of the work share */
+    long start;
+    unsigned long long start_ull;
+  };
+};
+
+namespace attribute_hidden __gomp { namespace ompt
+{
+  /* True iff OMPT support is enabled.  */
+  constexpr bool OMPT_ENABLED =
+#if LIBGOMP_OMPT_SUPPORT
+    true
+#else
+    false
+#endif
+    ;
+
+  namespace helpers
+  {
+    struct empty {};
+
+    /* TODO(arsen): move elsewhere, preferably into the C++ standard :^).  */
+
+    template<typename T, bool Const, bool Volatile>
+    struct apply_cv
+    { using type = T; };
+
+    template<typename T>
+    struct apply_cv<T, true, false>
+    { using type = T const; };
+
+    template<typename T, bool Const>
+    struct apply_cv<T, Const, true>
+    { using type = typename apply_cv<T, Const, false>::type volatile; };
+
+    template<typename T, bool lvalue, bool rvalue>
+    struct apply_ref
+    {
+      static_assert(!lvalue && !rvalue);
+      using type = T;
+    };
+
+    template<typename T>
+    struct apply_ref<T, true, false>
+    { using type = T&; };
+
+    template<typename T>
+    struct apply_ref<T, false, true>
+    { using type = T&&; };
+
+
+    template<typename Like, typename T>
+    struct cv_like
+    {
+      static_assert(!std::is_reference_v<T>
+		    && !std::is_const_v<T>
+		    && !std::is_volatile_v<T>);
+      using non_ref_like = std::remove_reference_t<Like>;
+      using type = typename apply_cv<T,
+				     std::is_const_v<non_ref_like>,
+				     std::is_volatile_v<non_ref_like>>::type;
+    };
+
+    template<typename Like, typename T>
+    using cv_like_t = typename cv_like<Like, T>::type;
+
+    template<typename Like, typename T>
+    struct cvref_like
+    {
+      static_assert (!std::is_reference_v<T>
+		    && !std::is_const_v<T>
+		    && !std::is_volatile_v<T>);
+      using cv_applied = cv_like_t<std::remove_reference_t<Like>, T>;
+      using type = typename apply_ref<cv_applied,
+				      std::is_lvalue_reference_v<Like>,
+				      std::is_rvalue_reference_v<Like>>::type;
+    };
+
+    template<typename Like, typename T>
+    using cvref_like_t = typename cvref_like<Like, T>::type;
+
+    template<typename T, typename U>
+    requires std::derived_from<std::remove_cvref_t<U>, T>
+    [[nodiscard]] constexpr cvref_like_t<U&&, T>
+    base_cast (U&& t) noexcept
+    { return t; }
+  } /* namespace helpers  */
+
+  /* Stores InfoType when Enabled, otherwise empty.  Provides a helper called
+     'with' for accessing value when present.  */
+  template<typename InfoType, bool Enabled = OMPT_ENABLED>
+  class maybe_storage
+  {
+    using store = std::conditional_t<Enabled, InfoType, helpers::empty>;
+    [[no_unique_address]] store m_store;
+
+  public:
+    /* Call FN on the object stored here, if any, and return its result.  If no
+       obbject is stored, returns a value-initialized result.
+
+       The latter behavior is particularly handy for returning pointers,
+       optionals, etc.  */
+    template<
+      typename Fn,
+      typename Self,
+      typename Store = helpers::cv_like_t<Self, InfoType>
+      >
+    requires std::invocable<Fn, Store *>
+    auto
+    with (this Self &self, Fn &&fn)
+    {
+      using Res = std::invoke_result_t<Fn, Store *>;
+      static_assert (std::is_void_v<Res> || std::is_default_constructible_v<Res>,
+		     "'with' arg must return void or a default-constructible"
+		     "value, so that 'with' can provide a fallback");
+      if constexpr (Enabled)
+	return std::invoke (std::forward<Fn> (fn),
+			    std::addressof
+			    (helpers::base_cast<maybe_storage> (self)
+			     .m_store));
+      else
+	return Res ();
+    }
+
+    template<typename Fn, typename Self>
+    void with (this const Self &&, Fn &&) = delete;
+
+    /* Get contained info.  */
+    template<typename Self>
+    auto &&
+    get (this Self &&self) noexcept requires Enabled
+    { return (helpers::base_cast<maybe_storage>
+	      (std::forward<Self> (self))).m_store; }
+
+    template<typename Self>
+    auto &&
+    operator* (this Self &&self) noexcept requires Enabled
+    { return (helpers::base_cast<maybe_storage>
+	      (std::forward<Self> (self))).get (); }
+
+    const InfoType *
+    operator-> () const noexcept requires Enabled
+    { return std::addressof (m_store); }
+
+    InfoType *
+    operator-> () noexcept requires Enabled
+    { return std::addressof (m_store); }
+  };
+}} /* namespace __gomp::ompt */
 
 /* If we were a C++ library, we'd get this from <std/atomic>.  */
 enum memmodel
@@ -277,6 +501,7 @@ enum gomp_schedule_type
   GFS_DYNAMIC,
   GFS_GUIDED,
   GFS_AUTO,
+  GFS_SECTIONS,
   GFS_MONOTONIC = 0x80000000U
 };
 
@@ -343,7 +568,8 @@ struct gomp_doacross_work_share
 struct gomp_work_share_1st_cacheline
 {
   enum gomp_schedule_type sched;
-  int mode;
+  short mode;
+  short loop_type;
   union {
     struct {
       long chunk_size, end, incr;
@@ -365,10 +591,23 @@ struct gomp_work_share
 {
   /* This member records the SCHEDULE clause to be used for this construct.
      The user specification of "runtime" will already have been resolved.
-     If this is a SECTIONS construct, this value will always be DYNAMIC.  */
+     If this is a SECTIONS construct, this value will always be SECTIONS.  */
   enum gomp_schedule_type sched;
 
-  int mode;
+  short mode;
+
+  enum loop_type : short
+  {
+    /* Indicates that this work share uses 'long' for iteration (end, incr,
+       etc.)  */
+    loop_l,
+    /* indicates that this work share uses 'unsigned long long' for iteration
+       (end, incr, etc.)  */
+    loop_ull,
+  };
+
+  /* Whether this work share is for an unsigned long long or long loop.  */
+  loop_type type;
 
   union {
     struct {
@@ -475,6 +714,31 @@ struct gomp_work_share
   /* If only few threads are in the team, ordered_team_ids can point
      to this array which fills the padding at the end of this struct.  */
   unsigned inline_ordered_team_ids[0];
+
+  [[no_unique_address]] __gomp::ompt::maybe_storage<ompt_workshare_s> ompt;
+
+  /* If OMPT is enabled, returns number of iterations of this loop.  */
+  uint64_t
+  iter_count () const
+  {
+    return ompt.with ([&] (auto i) -> uint64_t
+    {
+      switch (type)
+	{
+	default:
+	  __builtin_unreachable ();
+	case loop_l:
+	  return ((labs (this->end - i->start) + labs (this->incr) - 1)
+		  / labs (this->incr));
+	case loop_ull:
+	  if (__builtin_expect (this->mode & 2, 0))
+	    return ((i->start_ull - this->end_ull - this->incr_ull - 1)
+		    / -this->incr_ull);
+	  return ((this->end_ull - i->start_ull + this->incr_ull - 1)
+		  / this->incr_ull);
+	}
+    });
+  }
 };
 
 extern char gomp_workshare_struct_check1
@@ -809,12 +1073,27 @@ struct gomp_task
   void *fn_data;
   enum gomp_task_kind kind;
   bool in_tied_task;
+  bool untied;
   bool final_task;
   bool copy_ctors_done;
   /* Set for undeferred tasks with unsatisfied dependencies which
      block further execution of their parent until the dependencies
      are satisfied.  */
   bool parent_depends_on;
+
+  [[no_unique_address]] __gomp::ompt::maybe_storage<ompt_task_s> ompt;
+
+  gomp_task *
+  scheduling_parent ()
+  { return this->ompt.with ([] (auto i) { return i->scheduling_parent; }); }
+
+  void
+  set_scheduling_parent (gomp_task *sched_parent)
+  {
+    this->ompt.with ([&] (auto i)
+    { i->scheduling_parent = sched_parent; });
+  }
+
   /* Dependencies provided and/or needed for this task.  DEPEND_COUNT
      is the number of items available.  */
   struct gomp_task_depend_entry depend[];
@@ -860,11 +1139,19 @@ struct gomp_target_task
   struct target_mem_desc *tgt;
   struct gomp_task *task;
   struct gomp_team *team;
+
+  [[no_unique_address]] __gomp::ompt::maybe_storage<ompt_target_task_s> ompt;
+
   /* Device-specific target arguments.  */
   void **args;
   /* Pointer to the offload session for this task.  */
   struct gomp_offload_session *offload_session;
   void *hostaddrs[];
+
+  /* Get return address at start of target region.  */
+  void *
+  dispatch_return_address ()
+  { return ompt.with ([] (auto i) { return i->return_address; }); }
 };
 
 #ifdef __AMDGCN__
@@ -982,6 +1269,31 @@ struct gomp_team
   struct gomp_thread_start_data thr_start_data;
 #endif
 
+  [[no_unique_address]] __gomp::ompt::maybe_storage<ompt_team_s> ompt;
+
+  void
+  set_master_return_address (void *return_addr = __builtin_return_address (0))
+  {
+    ompt.with ([&] (auto i)
+    {
+      i->master_return_address = return_addr;
+    });
+  }
+
+  ompt_work_t
+  work_kind () const
+  {
+    return ompt.with ([] (auto i)
+    { return i->work_kind; });
+  }
+
+  void
+  set_work_kind (ompt_work_t work_kind)
+  {
+    ompt.with ([&] (auto i)
+    { i->work_kind = work_kind; });
+  }
+
   /* This array contains structures for implicit tasks.  */
   struct gomp_task implicit_task[];
 };
@@ -1037,6 +1349,28 @@ struct gomp_thread
 #define GOMP_NEEDS_THREAD_HANDLE 1
   pthread_t handle;
 #endif
+
+  [[no_unique_address]] __gomp::ompt::maybe_storage<ompt_thread_s> ompt;
+
+  ompt_data_t *
+  target_task_data ()
+  { return ompt.with ([] (auto i) { return i->target_task_data; }); }
+
+  ompt_data_t *
+  target_data ()
+  { return ompt.with ([] (auto i) { return &i->target_data; }); }
+
+  ompt_id_t *
+  host_op_id ()
+  { return ompt.with ([] (auto i) { return &i->host_op_id; }); }
+
+  void
+  set_in_target_region (bool in_target_region)
+  { ompt.with ([&] (auto i) { i->target_region = in_target_region; }); }
+
+  void
+  set_current_target_emi (__gomp::ompt::target_submit_emi_pair_data *emi)
+  { ompt.with ([&] (auto i) { i->curr_emi = emi; }); }
 };
 
 #ifdef LIBGOMP_SIMT

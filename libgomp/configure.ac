@@ -17,11 +17,11 @@ AC_MSG_RESULT($enable_version_specific_runtime_libs)
 # We would like our source tree to be readonly. However when releases or
 # pre-releases are generated, the flex/bison generated files as well as the
 # various formats of manuals need to be included along with the rest of the
-# sources.  Therefore we have --enable-generated-files-in-srcdir to do 
+# sources.  Therefore we have --enable-generated-files-in-srcdir to do
 # just that.
 AC_MSG_CHECKING([for --enable-generated-files-in-srcdir])
 LIBGOMP_ENABLE(generated-files-in-srcdir, no, ,
-   [put copies of generated files in source dir intended for creating source 
+   [put copies of generated files in source dir intended for creating source
     tarballs for users without texinfo bison or flex.],
    permit yes|no)
 AC_MSG_RESULT($enable_generated_files_in_srcdir)
@@ -229,6 +229,19 @@ if test "x$enable_offload_defaulted" = xyes; then
   AC_DEFINE(OFFLOAD_DEFAULTED, 1,
     [Define to 1 to if -foffload is defaulted])
 fi
+
+AC_ARG_ENABLE([enable],
+  [AS_HELP_STRING([--enable-ompt], [enable OMPT support])])
+if test "x$libgomp_offloaded_only:$enable_ompt" = "xyes:yes"; then
+  AC_MSG_WARN([Cannot use OMPT on offloaded devices yet.])
+  enable_ompt=no
+fi
+if test "x$enable_ompt" = xyes; then
+  AC_DEFINE(LIBGOMP_OMPT_SUPPORT, 1,
+    [Define to enable ompt support])
+fi
+AM_CONDITIONAL([LIBGOMP_OMPT_SUPPORT], [test "x$enable_ompt" = xyes])
+
 
 AC_CHECK_SIZEOF([void *])
 

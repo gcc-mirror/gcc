@@ -100,11 +100,16 @@ gomp_loop_ull_init (struct gomp_work_share *ws, bool up, gomp_ull start,
 		    gomp_ull end, gomp_ull incr, enum gomp_schedule_type sched,
 		    gomp_ull chunk_size)
 {
+  ws->type = gomp_work_share::loop_ull;
   ws->sched = sched;
   ws->chunk_size_ull = chunk_size;
   /* Canonicalize loops that have zero iterations to ->next == ->end.  */
   ws->end_ull = ((up && start > end) || (!up && start < end))
 		? start : end;
+  ws->ompt.with ([&] (auto i)
+  {
+    i->start_ull = start;
+  });
   ws->incr_ull = incr;
   ws->next_ull = start;
   ws->mode = 0;

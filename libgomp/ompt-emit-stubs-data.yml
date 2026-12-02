@@ -1,0 +1,790 @@
+# Information needed to generate callback stubs for OMPT.
+# Copyright (C) 2026 Free Software Foundation, Inc.
+#
+# This file is part of the GNU Offloading and Multi Processing Library
+# (libgomp).
+#
+# Libgomp is free software; you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 3, or (at your option)
+# any later version.
+#
+# Libgomp is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+# more details.
+#
+# Under Section 7 of GPL version 3, you are granted additional
+# permissions described in the GCC Runtime Library Exception, version
+# 3.1, as published by the Free Software Foundation.
+#
+# You should have received a copy of the GNU General Public License and
+# a copy of the GCC Runtime Library Exception along with this program;
+# see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see
+# <http://www.gnu.org/licenses/>.
+
+# See generate_ompt_stubs.py for a description of the structure of this file.
+# Each top-level object is a CallbackData.
+
+---
+name: cancel
+data:
+- source:
+    name: task_data
+    type: ompt_data_t*
+  fields:
+  - name: task_id
+    type: ompt_id_t
+- source:
+    name: flags
+    type: int
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+# TODO(arsen): this one is special, needs to emit many records.
+name: dependences
+data:
+- source:
+    name: task_data
+    type: ompt_data_t*
+  fields:
+  - name: task_id
+    type: ompt_id_t
+- source:
+    name: deps
+    type: const ompt_dependence_t*
+  fields:
+  - name: dep
+    type: ompt_dependence_t
+- source:
+    name: ndeps
+    type: int
+
+
+---
+name: device_finalize
+has_trace_record: false
+data:
+- source:
+    name: device_num
+    type: int
+
+
+---
+name: device_initialize
+has_trace_record: false
+data:
+- source:
+    name: device_num
+    type: int
+- source:
+    name: type
+    type: const char*
+- source:
+    name: device
+    type: ompt_device_t*
+- source:
+    name: lookup
+    type: ompt_function_lookup_t
+- source:
+    name: documentation
+    type: const char*
+
+
+---
+name: device_load
+has_trace_record: false
+data:
+- source:
+    name: device_num
+    type: int
+- source:
+    name: filename
+    type: const char*
+- source:
+    name: offset_in_file
+    type: int64_t
+- source:
+    name: vma_in_file
+    type: void*
+- source:
+    name: bytes
+    type: size_t
+- source:
+    name: host_addr
+    type: void*
+- source:
+    name: device_addr
+    type: void*
+- source:
+    name: module_id
+    type: uint64_t
+
+
+---
+name: device_unload
+has_trace_record: false
+data:
+- source:
+    name: device_num
+    type: int
+- source:
+    name: module_id
+    type: uint64_t
+
+
+---
+name: dispatch
+data:
+- source:
+    name: parallel_data
+    type: ompt_data_t*
+  fields:
+  - name: parallel_id
+    type: ompt_id_t
+- source:
+    name: task_data
+    type: ompt_data_t*
+  fields:
+  - name: task_id
+    type: ompt_id_t
+- source:
+    name: kind
+    type: ompt_dispatch_t
+- source:
+    name: instance
+    type: ompt_data_t
+  fields:
+  - name: instance
+    type: ompt_id_t
+
+
+---
+name: error
+data:
+- source:
+    name: severity
+    type: ompt_severity_t
+- source:
+    name: message
+    type: const char*
+- source:
+    name: length
+    type: size_t
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: flush
+data:
+- source:
+    name: thread_data
+    type: ompt_data_t*
+  fields: []
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: implicit_task
+data:
+- source:
+    name: endpoint
+    type: ompt_scope_endpoint_t
+- source:
+    name: parallel_data
+    type: ompt_data_t*
+  fields:
+  - name: parallel_id
+    type: ompt_id_t
+- source:
+    name: task_data
+    type: ompt_data_t*
+  # Dispatched when initial and implicit tasks are generated and finished.
+  assign_id: true
+  fields:
+  - name: task_id
+    type: ompt_id_t
+- source:
+    name: actual_parallelism
+    type: unsigned int
+- source:
+    name: index
+    type: unsigned int
+- source:
+    name: flags
+    type: int
+  selector: FLAG
+
+
+---
+name: lock_destroy
+typedef_name: ompt_callback_mutex_t
+record_field_name: mutex
+data:
+- source:
+    name: kind
+    type: ompt_mutex_t
+  selector: VALUE
+- source:
+    name: wait_id
+    type: ompt_wait_id_t
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: lock_init
+typedef_name: ompt_callback_mutex_acquire_t
+record_field_name: mutex_acquire
+data:
+- source:
+    name: kind
+    type: ompt_mutex_t
+  selector: VALUE
+- source:
+    name: hint
+    type: unsigned int
+- source:
+    name: impl
+    type: unsigned int
+- source:
+    name: wait_id
+    type: ompt_wait_id_t
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: masked
+data:
+- source:
+    name: endpoint
+    type: ompt_scope_endpoint_t
+- source:
+    name: parallel_data
+    type: ompt_data_t*
+  fields:
+  - name: parallel_id
+    type: ompt_id_t
+- source:
+    name: task_data
+    type: ompt_data_t*
+  fields:
+  - name: task_id
+    type: ompt_id_t
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: mutex_acquired
+typedef_name: ompt_callback_mutex_t
+record_field_name: mutex
+data:
+- source:
+    name: kind
+    type: ompt_mutex_t
+  selector: VALUE
+- source:
+    name: wait_id
+    type: ompt_wait_id_t
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: mutex_acquire
+data:
+- source:
+    name: kind
+    type: ompt_mutex_t
+  selector: VALUE
+- source:
+    name: hint
+    type: unsigned int
+- source:
+    name: impl
+    type: unsigned int
+- source:
+    name: wait_id
+    type: ompt_wait_id_t
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: mutex_released
+typedef_name: ompt_callback_mutex_t
+record_field_name: mutex
+data:
+- source:
+    name: kind
+    type: ompt_mutex_t
+  selector: VALUE
+- source:
+    name: wait_id
+    type: ompt_wait_id_t
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: nest_lock
+data:
+- source:
+    name: endpoint
+    type: ompt_scope_endpoint_t
+- source:
+    name: wait_id
+    type: ompt_wait_id_t
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: parallel_begin
+data:
+- source:
+    name: encountering_task
+    type: gomp_task*
+  fields:
+  - name: encountering_task_id
+    type: ompt_id_t
+  args:
+  - name: encountering_task_data
+    type: ompt_data_t*
+  - name: encountering_task_frame
+    type: const ompt_frame_t*
+- source:
+    name: parallel_data
+    type: ompt_data_t*
+  # Dispatched when a parallel region begins and, thus, a new parallel_data
+  # binding is created.
+  assign_id: true
+  fields:
+  - name: parallel_id
+    type: ompt_id_t
+- source:
+    name: requested_parallelism
+    type: unsigned int
+- source:
+    name: flags
+    type: int
+  selector: FLAG
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: parallel_end
+data:
+- source:
+    name: parallel_data
+    type: ompt_data_t*
+  fields:
+  - name: parallel_id
+    type: ompt_id_t
+- source:
+    name: encountering_task
+    type: gomp_task*
+  fields:
+  - name: encountering_task_id
+    type: ompt_id_t
+  args:
+  - name: encountering_task_data
+    type: ompt_data_t*
+- source:
+    name: flags
+    type: int
+  selector: FLAG
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: reduction
+typedef_name: ompt_callback_sync_region_t
+record_field_name: sync_region
+data:
+- source:
+    name: kind
+    type: ompt_sync_region_t
+  selector: VALUE
+- source:
+    name: endpoint
+    type: ompt_scope_endpoint_t
+- source:
+    name: parallel_data
+    type: ompt_data_t*
+  fields:
+  - name: parallel_id
+    type: ompt_id_t
+- source:
+    name: task_data
+    type: ompt_data_t*
+  fields:
+  - name: task_id
+    type: ompt_id_t
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: sync_region
+data:
+- source:
+    name: kind
+    type: ompt_sync_region_t
+  selector: VALUE
+- source:
+    name: endpoint
+    type: ompt_scope_endpoint_t
+- source:
+    name: parallel_data
+    type: ompt_data_t*
+  fields:
+  - name: parallel_id
+    type: ompt_id_t
+- source:
+    name: task_data
+    type: ompt_data_t*
+  fields:
+  - name: task_id
+    type: ompt_id_t
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: sync_region_wait
+typedef_name: ompt_callback_sync_region_t
+record_field_name: sync_region
+data:
+- source:
+    name: kind
+    type: ompt_sync_region_t
+  selector: VALUE
+- source:
+    name: endpoint
+    type: ompt_scope_endpoint_t
+- source:
+    name: parallel_data
+    type: ompt_data_t*
+  fields:
+  - name: parallel_id
+    type: ompt_id_t
+- source:
+    name: task_data
+    type: ompt_data_t*
+  fields:
+  - name: task_id
+    type: ompt_id_t
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: task_create
+data:
+- source:
+    name: encountering_task
+    type: gomp_task*
+  fields:
+  - name: encountering_task_id
+    type: ompt_id_t
+  args:
+  - name: encountering_task_data
+    type: ompt_data_t*
+  - name: encountering_task_frame
+    type: const ompt_frame_t*
+- source:
+    name: new_task_data
+    type: ompt_data_t*
+  # Dispatched when new task regions are generated, thus new storage for task
+  # data needs initializing.
+  assign_id: true
+  fields:
+  - name: new_task_id
+    type: ompt_id_t
+- source:
+    name: flags
+    type: int
+- source:
+    name: has_dependences
+    type: int
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: task_dependence
+data:
+- source:
+    name: src_task_data
+    type: ompt_data_t*
+  fields:
+  - name: src_task_id
+    type: ompt_id_t
+- source:
+    name: sink_task_data
+    type: ompt_data_t*
+  fields:
+  - name: sink_task_id
+    type: ompt_id_t
+
+
+---
+name: task_schedule
+data:
+- source:
+    name: prior_task_data
+    type: ompt_data_t*
+  fields:
+  - name: prior_task_id
+    type: ompt_id_t
+- source:
+    name: prior_task_status
+    type: ompt_task_status_t
+- source:
+    name: next_task_data
+    type: ompt_data_t*
+  fields:
+  - name: next_task_id
+    type: ompt_id_t
+
+
+---
+name: thread_begin
+data:
+- source:
+    name: thread_type
+    type: ompt_thread_t
+- source:
+    name: thread_data
+    type: ompt_data_t*
+  fields: []
+
+
+---
+name: thread_end
+has_trace_record: false
+data:
+- source:
+    name: thread_data
+    type: ompt_data_t*
+
+
+---
+name: work
+data:
+- source:
+    name: work_type
+    type: ompt_work_t
+  selector: VALUE
+- source:
+    name: endpoint
+    type: ompt_scope_endpoint_t
+- source:
+    name: parallel_data
+    type: ompt_data_t*
+  fields:
+  - name: parallel_id
+    type: ompt_id_t
+- source:
+    name: task_data
+    type: ompt_data_t*
+  fields:
+  - name: task_id
+    type: ompt_id_t
+- source:
+    name: count
+    type: uint64_t
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+# The _emi callbacks are special.  Their 'emit_' functions are hand-written,
+# but their information is still used to generate accompanying state.
+---
+name: target_data_op_emi
+special: true
+data:
+- source:
+    name: endpoint
+    type: ompt_scope_endpoint_t
+  fields: []
+- source:
+    name: target_task_data
+    type: ompt_data_t*
+  fields: []
+- source:
+    name: target_data
+    type: ompt_data_t*
+  fields: []
+- source:
+    name: host_op_id
+    type: ompt_id_t*
+  fields:
+  - name: host_op_id
+    type: ompt_id_t
+- source:
+    name: optype
+    type: ompt_target_data_op_t
+  selector: TARGET_DATA_OP
+- source:
+    name: dev1_addr
+    type: void*
+- source:
+    name: dev1_device_num
+    type: int
+- source:
+    name: dev2_addr
+    type: void*
+- source:
+    name: dev2_device_num
+    type: int
+- source:
+    name: bytes
+    type: size_t
+- source:
+    name: end_time
+    type: ompt_device_time_t
+  args: []
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: target_emi
+special: true
+data:
+- source:
+    name: kind
+    type: ompt_target_t
+  selector: VALUE
+- source:
+    name: endpoint
+    type: ompt_scope_endpoint_t
+- source:
+    name: device_num
+    type: int
+- source:
+    name: task_data
+    type: ompt_data_t*
+  fields:
+  - name: task_id
+    type: ompt_id_t
+- source:
+    name: target_task_data
+    type: ompt_data_t*
+  fields: []
+- source:
+    name: target_data
+    type: ompt_data_t*
+  fields:
+  - name: target_id
+    type: ompt_id_t
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: target_map_emi
+special: true
+data:
+- source:
+    name: target_data
+    type: ompt_data_t*
+  fields:
+  - name: target_id
+    type: ompt_id_t
+- source:
+    name: nitems
+    type: unsigned int
+- source:
+    name: host_addr
+    type: void**
+- source:
+    name: device_addr
+    type: void**
+- source:
+    name: bytes
+    type: size_t*
+- source:
+    name: mapping_flags
+    type: unsigned int*
+- source:
+    name: codeptr_ra
+    type: const void*
+
+
+---
+name: target_submit_emi
+special: true
+data:
+- source:
+    name: endpoint
+    type: ompt_scope_endpoint_t
+  fields: []
+- source:
+    name: target_data
+    type: ompt_data_t*
+  fields: []
+- source:
+    name: host_op_id
+    type: ompt_id_t*
+  fields:
+  - name: host_op_id
+    type: ompt_id_t
+- source:
+    name: requested_num_teams
+    type: unsigned int
+- source:
+    name: granted_num_teams
+    type: unsigned int
+  args: []
+- source:
+    name: end_time
+    type: ompt_device_time_t
+  args: []
+
+---
+name: control_tool
+special: true
+data:
+- source:
+    name: command
+    type: uint64_t
+- source:
+    name: modifier
+    type: uint64_t
+- source:
+    name: arg
+    type: void*
+  fields: []
+- source:
+    name: codeptr_ra
+    type: const void*

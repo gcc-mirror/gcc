@@ -79,6 +79,10 @@ libgomp_la_SOURCES = alloc.cc atomic.cc barrier.cc critical.cc env.cc error.cc \
 	target-indirect.cc target-cxa-dso-dtor.cc \
 	oacc-profiling-acc_register_library.cc
 
+if LIBGOMP_OMPT_SUPPORT
+libgomp_la_SOURCES += ompt.cc
+endif
+
 include $(top_srcdir)/plugin/Makefrag.am
 
 if USE_FORTRAN
@@ -87,6 +91,9 @@ endif
 
 nodist_noinst_HEADERS = libgomp_f.h
 nodist_libsubinclude_HEADERS = omp.h openacc.h acc_prof.h
+if LIBGOMP_OMPT_SUPPORT
+nodist_libsubinclude_HEADERS += omp-tools.h
+endif
 
 if USE_FORTRAN
 nodist_finclude_HEADERS = omp_lib.h omp_lib.f90 omp_lib.mod omp_lib_kinds.mod \
@@ -158,6 +165,14 @@ stamp-build-info: libgomp.texi
 
 CLEANFILES = $(STAMP_GENINSRC) $(STAMP_BUILD_INFO)
 MAINTAINERCLEANFILES = $(srcdir)/libgomp.info
+
+# Helper target, to rebuild ompt-emit-stubs.h
+.PHONY: regenerate-emit-stubs
+regenerate-emit-stubs:
+	python3 $(top_srcdir)/gen-emit-stubs.py $(top_srcdir) \
+		$(top_srcdir)/ompt-emit-stubs-data.yml \
+		> ompt-emit-stubs.h.t
+	mv ompt-emit-stubs.h.t $(top_srcdir)/ompt-emit-stubs.h
 
 # target overrides
 -include $(tmake_file)

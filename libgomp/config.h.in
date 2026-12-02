@@ -139,6 +139,9 @@
 /* Define to 1 if building libgomp for a offload host */
 #undef LIBGOMP_OFFLOAD_HOST
 
+/* Define to enable ompt support */
+#undef LIBGOMP_OMPT_SUPPORT
+
 /* Define to 1 if libgomp should use POSIX threads. */
 #undef LIBGOMP_USE_PTHREADS
 

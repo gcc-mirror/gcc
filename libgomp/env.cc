@@ -62,6 +62,8 @@
 #endif
 #endif /* LIBGOMP_OFFLOADED_ONLY */
 
+#include "ompt.h"
+
 #include "secure_getenv.h"
 #include "environ.h"
 #include "spincount.h"
@@ -131,7 +133,10 @@ int goacc_device_num;
 int goacc_default_dims[GOMP_DIM_MAX];
 int gomp_reverse_offload_threads = 8;  /* Reasonable default.  */
 
+
 #ifndef LIBGOMP_OFFLOADED_ONLY
+/* TODO do something else?  */
+bool __gomp::ompt::active = false;
 
 static int wait_policy = -1;
 static unsigned long stacksize = GOMP_DEFAULT_STACKSIZE;
@@ -2587,6 +2592,9 @@ initialize_env (void)
   goacc_runtime_initialize ();
 
   goacc_profiling_initialize ();
+
+  if (__gomp::ompt::OMPT_ENABLED)
+    gomp_ompt_init ();
 }
 
 

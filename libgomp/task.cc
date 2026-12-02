@@ -62,6 +62,28 @@ htab_eq (hash_entry_type x, hash_entry_type y)
 
 /* Create a new task data structure.  */
 
+static void
+gomp_ompt_init_task (struct gomp_task *task)
+{
+  /* TODO(arsen): should be using a constructor now  */
+  task->ompt.with ([&] (auto task_info)
+  {
+    task_info->frame.enter_frame.ptr = NULL;
+    task_info->frame.exit_frame.ptr = NULL;
+    task_info->frame.enter_frame_flags = ompt_frame_cfa|ompt_frame_runtime;
+    task_info->frame.exit_frame_flags = ompt_frame_cfa|ompt_frame_runtime;
+    task_info->task_data.ptr = NULL;
+    task_info->scheduling_parent = NULL;
+    task_info->arg_size = 0;
+    task_info->task_memory = NULL;
+    task_info->discarded = false;
+    task_info->taskloop = false;
+    task_info->chunk.start = 0;
+    task_info->chunk.iterations = 0;
+    task_info->single_executor = false;
+  });
+}
+
 void
 gomp_init_task (struct gomp_task *task, struct gomp_task *parent_task,
 		struct gomp_task_icv *prev_icv)
@@ -87,9 +109,11 @@ gomp_init_task (struct gomp_task *task, struct gomp_task *parent_task,
   task->icv = *prev_icv;
   task->kind = GOMP_TASK_IMPLICIT;
   task->in_tied_task = false;
+  task->untied = false;
   task->final_task = false;
   task->copy_ctors_done = false;
   task->parent_depends_on = false;
+  gomp_ompt_init_task(task);
 }
 
 /* Clean up a task, after completing it.  */

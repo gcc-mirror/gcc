@@ -676,6 +676,8 @@ offload_additional_options
 offload_targets
 offload_plugins
 DL_LIBS
+LIBGOMP_OMPT_SUPPORT_FALSE
+LIBGOMP_OMPT_SUPPORT_TRUE
 libtool_VERSION
 ac_ct_FC
 FCFLAGS
@@ -834,6 +836,7 @@ with_gnu_ld
 enable_libtool_lock
 enable_darwin_at_rpath
 enable_maintainer_mode
+enable_enable
 enable_linux_futex
 enable_tls
 enable_symvers
@@ -1495,6 +1498,7 @@ Optional Features:
   --enable-maintainer-mode
                           enable make rules and dependencies not useful (and
                           sometimes confusing) to the casual installer
+  --enable-ompt           enable OMPT support
   --enable-linux-futex    use the Linux futex system call [default=default]
   --enable-tls            Use thread-local storage [default=yes]
   --enable-symvers=STYLE  enables symbol versioning of the shared library
@@ -12376,7 +12380,7 @@ else
   lt_dlunknown=0; lt_dlno_uscore=1; lt_dlneed_uscore=2
   lt_status=$lt_dlunknown
   cat > conftest.$ac_ext <<_LT_EOF
-#line 12379 "configure"
+#line 12383 "configure"
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H
@@ -12482,7 +12486,7 @@ else
   lt_dlunknown=0; lt_dlno_uscore=1; lt_dlneed_uscore=2
   lt_status=$lt_dlunknown
   cat > conftest.$ac_ext <<_LT_EOF
-#line 12485 "configure"
+#line 12489 "configure"
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H
@@ -19094,6 +19098,31 @@ $as_echo "#define OFFLOAD_DEFAULTED 1" >>confdefs.h
 
 fi
 
+# Check whether --enable-enable was given.
+if test "${enable_enable+set}" = set; then :
+  enableval=$enable_enable;
+fi
+
+if test "x$libgomp_offloaded_only:$enable_ompt" = "xyes:yes"; then
+  { $as_echo "$as_me:${as_lineno-$LINENO}: WARNING: Cannot use OMPT on offloaded devices yet." >&5
+$as_echo "$as_me: WARNING: Cannot use OMPT on offloaded devices yet." >&2;}
+  enable_ompt=no
+fi
+if test "x$enable_ompt" = xyes; then
+
+$as_echo "#define LIBGOMP_OMPT_SUPPORT 1" >>confdefs.h
+
+fi
+ if test "x$enable_ompt" = xyes; then
+  LIBGOMP_OMPT_SUPPORT_TRUE=
+  LIBGOMP_OMPT_SUPPORT_FALSE='#'
+else
+  LIBGOMP_OMPT_SUPPORT_TRUE='#'
+  LIBGOMP_OMPT_SUPPORT_FALSE=
+fi
+
+
+
 # The cast to long int works around a bug in the HP C Compiler
 # version HP92453-01 B.11.11.23709.GP, which incorrectly rejects
 # declarations like `int a3[[(sizeof (unsigned char)) >= 0]];'.
@@ -21241,6 +21270,10 @@ Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${MAINTAINER_MODE_TRUE}" && test -z "${MAINTAINER_MODE_FALSE}"; then
   as_fn_error $? "conditional \"MAINTAINER_MODE\" was never defined.
+Usually this means the macro was only invoked conditionally." "$LINENO" 5
+fi
+if test -z "${LIBGOMP_OMPT_SUPPORT_TRUE}" && test -z "${LIBGOMP_OMPT_SUPPORT_FALSE}"; then
+  as_fn_error $? "conditional \"LIBGOMP_OMPT_SUPPORT\" was never defined.
 Usually this means the macro was only invoked conditionally." "$LINENO" 5
 fi
 if test -z "${PLUGIN_NVPTX_TRUE}" && test -z "${PLUGIN_NVPTX_FALSE}"; then

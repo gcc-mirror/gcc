@@ -27,6 +27,8 @@
    creation and termination.  */
 
 #include "libgomp.h"
+#include "omp-tools.h"
+#include "ompt.h"
 #include "pool.h"
 #include <stdlib.h>
 #include <string.h>
@@ -235,6 +237,11 @@ gomp_new_team (unsigned nthreads)
   team->team_cancelled = 0;
 
   team->task_detach_count = 0;
+
+#if LIBGOMP_OMPT_SUPPORT
+  if (__gomp::ompt::active_p ())
+    gomp_init_ompt_team (&team->ompt.get ());
+#endif
 
   return team;
 }

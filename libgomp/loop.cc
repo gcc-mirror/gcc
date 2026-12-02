@@ -89,11 +89,16 @@ static inline void
 gomp_loop_init (struct gomp_work_share *ws, long start, long end, long incr,
 		enum gomp_schedule_type sched, long chunk_size)
 {
+  ws->type = gomp_work_share::loop_l;
   ws->sched = sched;
   ws->chunk_size = chunk_size;
   /* Canonicalize loops that have zero iterations to ->next == ->end.  */
   ws->end = ((incr > 0 && start > end) || (incr < 0 && start < end))
 	    ? start : end;
+  ws->ompt.with ([&] (auto i)
+  {
+    i->start = start;
+  });
   ws->incr = incr;
   ws->next = start;
 #ifdef LIBGOMP_SIMT

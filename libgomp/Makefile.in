@@ -118,9 +118,11 @@ POST_UNINSTALL = :
 build_triplet = @build@
 host_triplet = @host@
 target_triplet = @target@
-@PLUGIN_NVPTX_TRUE@am__append_1 = libgomp-plugin-nvptx.la
-@PLUGIN_GCN_TRUE@am__append_2 = libgomp-plugin-gcn.la
-@USE_FORTRAN_TRUE@am__append_3 = openacc.f90
+@LIBGOMP_OMPT_SUPPORT_TRUE@am__append_1 = ompt.cc
+@PLUGIN_NVPTX_TRUE@am__append_2 = libgomp-plugin-nvptx.la
+@PLUGIN_GCN_TRUE@am__append_3 = libgomp-plugin-gcn.la
+@USE_FORTRAN_TRUE@am__append_4 = openacc.f90
+@LIBGOMP_OMPT_SUPPORT_TRUE@am__append_5 = omp-tools.h
 subdir = .
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
 am__aclocal_m4_deps = $(top_srcdir)/../config/acx.m4 \
@@ -201,7 +203,8 @@ libgomp_plugin_nvptx_la_OBJECTS =  \
 	$(am_libgomp_plugin_nvptx_la_OBJECTS)
 @PLUGIN_NVPTX_TRUE@am_libgomp_plugin_nvptx_la_rpath = -rpath \
 @PLUGIN_NVPTX_TRUE@	$(toolexeclibdir)
-@USE_FORTRAN_TRUE@am__objects_1 = openacc.lo
+@LIBGOMP_OMPT_SUPPORT_TRUE@am__objects_1 = ompt.lo
+@USE_FORTRAN_TRUE@am__objects_2 = openacc.lo
 am_libgomp_la_OBJECTS = alloc.lo atomic.lo barrier.lo critical.lo \
 	env.lo error.lo icv.lo icv-device.lo iter.lo iter_ull.lo \
 	loop.lo loop_ull.lo ordered.lo parallel.lo scope.lo \
@@ -213,7 +216,7 @@ am_libgomp_la_OBJECTS = alloc.lo atomic.lo barrier.lo critical.lo \
 	affinity-fmt.lo teams.lo allocator.lo simple-allocator.lo \
 	oacc-profiling.lo oacc-target.lo target-indirect.lo \
 	target-cxa-dso-dtor.lo oacc-profiling-acc_register_library.lo \
-	$(am__objects_1)
+	$(am__objects_1) $(am__objects_2)
 libgomp_la_OBJECTS = $(am_libgomp_la_OBJECTS)
 AM_V_P = $(am__v_P_@AM_V@)
 am__v_P_ = $(am__v_P_@AM_DEFAULT_V@)
@@ -546,7 +549,7 @@ AM_CFLAGS = $(XCFLAGS)
 AM_CXXFLAGS = $(XCFLAGS) -std=gnu++23 -nostdlib++ -fno-exceptions \
 	-fno-rtti
 AM_LDFLAGS = $(XLDFLAGS) $(SECTION_LDFLAGS) $(OPT_LDFLAGS)
-toolexeclib_LTLIBRARIES = libgomp.la $(am__append_1) $(am__append_2)
+toolexeclib_LTLIBRARIES = libgomp.la $(am__append_2) $(am__append_3)
 nodist_toolexeclib_HEADERS = libgomp.spec
 
 # -Wc is only a libtool option.
@@ -579,7 +582,7 @@ libgomp_la_SOURCES = alloc.cc atomic.cc barrier.cc critical.cc env.cc \
 	affinity-fmt.cc teams.cc allocator.cc simple-allocator.cc \
 	oacc-profiling.cc oacc-target.cc target-indirect.cc \
 	target-cxa-dso-dtor.cc oacc-profiling-acc_register_library.cc \
-	$(am__append_3)
+	$(am__append_1) $(am__append_4)
 
 # Nvidia PTX OpenACC plugin.
 @PLUGIN_NVPTX_TRUE@libgomp_plugin_nvptx_version_info = -version-info $(libtool_VERSION)
@@ -629,7 +632,8 @@ libgomp_plugin_LINK = $(LIBTOOL) \
 	$(CCLD) $(AM_CFLAGS) $(CFLAGS) $(AM_LDFLAGS) $(LTLDFLAGS) -o $@
 
 nodist_noinst_HEADERS = libgomp_f.h
-nodist_libsubinclude_HEADERS = omp.h openacc.h acc_prof.h
+nodist_libsubinclude_HEADERS = omp.h openacc.h acc_prof.h \
+	$(am__append_5)
 @USE_FORTRAN_TRUE@nodist_finclude_HEADERS = omp_lib.h omp_lib.f90 omp_lib.mod omp_lib_kinds.mod \
 @USE_FORTRAN_TRUE@	openacc_lib.h openacc.f90 openacc.mod openacc_kinds.mod
 
@@ -820,6 +824,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/oacc-profiling-acc_register_library.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/oacc-profiling.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/oacc-target.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/ompt.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/ordered.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/parallel.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/priority_queue.Plo@am__quote@
@@ -1471,6 +1476,14 @@ libgomp.info: $(STAMP_BUILD_INFO)
 stamp-build-info: libgomp.texi
 	$(MAKEINFO) $(AM_MAKEINFOFLAGS) $(MAKEINFOFLAGS) -I $(srcdir) -o libgomp.info $(srcdir)/libgomp.texi
 	@touch $@
+
+# Helper target, to rebuild ompt-emit-stubs.h
+.PHONY: regenerate-emit-stubs
+regenerate-emit-stubs:
+	python3 $(top_srcdir)/gen-emit-stubs.py $(top_srcdir) \
+		$(top_srcdir)/ompt-emit-stubs-data.yml \
+		> ompt-emit-stubs.h.t
+	mv ompt-emit-stubs.h.t $(top_srcdir)/ompt-emit-stubs.h
 
 # target overrides
 -include $(tmake_file)

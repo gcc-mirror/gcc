@@ -178,6 +178,7 @@ OMP_5.0 {
 	omp_pause_resource_;
 	omp_pause_resource_all;
 	omp_pause_resource_all_;
+  	ompt_start_tool;
 } OMP_4.5;
 
 OMP_5.0.1 {

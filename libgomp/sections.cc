@@ -36,9 +36,14 @@ ialias_redirect (GOMP_taskgroup_reduction_register)
 static inline void
 gomp_sections_init (struct gomp_work_share *ws, unsigned count)
 {
-  ws->sched = GFS_DYNAMIC;
+  ws->type = gomp_work_share::loop_l;
+  ws->sched = GFS_SECTIONS;
   ws->chunk_size = 1;
   ws->end = count + 1L;
+  ws->ompt.with ([] (auto i)
+  {
+    i->start = 1;
+  });
   ws->incr = 1;
   ws->next = 1;
 #ifdef LIBGOMP_SIMT

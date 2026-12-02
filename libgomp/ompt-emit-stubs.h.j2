@@ -1,0 +1,730 @@
+/* OMPT callback dispatch functions.  -*- C++ -*-
+   Copyright (C) 2026 Free Software Foundation, Inc.
+
+   This file is part of the GNU Offloading and Multi Processing Library
+   (libgomp).
+
+   Libgomp is free software; you can redistribute it and/or modify it
+   under the terms of the GNU General Public License as published by
+   the Free Software Foundation; either version 3, or (at your option)
+   any later version.
+
+   Libgomp is distributed in the hope that it will be useful, but WITHOUT ANY
+   WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+   FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
+   more details.
+
+   Under Section 7 of GPL version 3, you are granted additional
+   permissions described in the GCC Runtime Library Exception, version
+   3.1, as published by the Free Software Foundation.
+
+   You should have received a copy of the GNU General Public License and
+   a copy of the GCC Runtime Library Exception along with this program;
+   see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see
+   <http://www.gnu.org/licenses/>.  */
+
+/* DO NOT EDIT THIS HEADER, EDIT THE CORRESPONDING .yml OR .h.j2 INSTEAD!  */
+
+#ifndef LIBGOMP_OMPT_CALLBACK_DISPATCH_H
+#define LIBGOMP_OMPT_CALLBACK_DISPATCH_H
+
+#include <atomic>
+#include <cassert>
+#include <cstdint>
+#include <utility>
+
+#include "libgomp.h"
+#include "omp-tools.h"
+#include "omp.h"
+#include "ompt.h"
+
+namespace attribute_hidden __gomp { namespace ompt
+{
+  /* True iff we should emit trace records instead of callbacks.  */
+  constexpr bool DO_TRACING =
+#ifdef LIBGOMP_OFFLOADED_ONLY
+    true
+#else
+    false
+#endif
+    ;
+
+  /* Actual callback functions for each callback.  Host-only, and only
+     modifiable during tool initialization.  */
+  struct callback_functions
+  {
+# for cb in callbacks:
+    /*{{ cb.typedef_name }}*/ /*{{ cb.name }}*/ = nullptr;
+#   if cb.name.endswith("_emi")
+#   set cbname = cb.name.removesuffix("_emi")
+#   set tdname = cb.typedef_name.removesuffix("_emi_t") + "_t"
+    /* As above, for older versions of OpenMP.  */
+    /*{{ tdname }}*/ /*{{ cbname }}*/ = nullptr;
+#   endif
+# endfor
+
+    /* Set callback for CALLBACK to CBFUN.  Returns true iff CALLBACK is
+       known and was set.  */
+    bool
+    set_callback (ompt_callbacks_t callback, ompt_callback_t cbfun)
+    {
+      switch (callback)
+	{
+# for cb in callbacks:
+	case ompt_callback_/*{{ cb.name }}*/:
+	  this->/*{{ cb.name }}*/ = reinterpret_cast</*{{ cb.typedef_name }}*/> (cbfun);
+	  return true;
+#   if cb.name.endswith("_emi")
+#   set cbname = cb.name.removesuffix("_emi")
+#   set tdname = cb.typedef_name.removesuffix("_emi_t") + "_t"
+	case ompt_callback_/*{{ cbname }}*/:
+	  this->/*{{ cbname }}*/ = reinterpret_cast</*{{ tdname }}*/> (cbfun);
+	  this->/*{{ cb.name }}*/ = nullptr;
+	  return true;
+#   endif
+# endfor
+	default:
+	  return false;
+	}
+    }
+
+    /* Return current callback for CALLBACK, or nullptr if none or invalid.  */
+    ompt_callback_t
+    get_callback_for (ompt_callbacks_t callback)
+    {
+      switch (callback)
+	{
+# for cb in callbacks:
+	case ompt_callback_/*{{ cb.name }}*/:
+	  return reinterpret_cast<ompt_callback_t> (this->/*{{ cb.name }}*/);
+# endfor
+	default:
+	  return nullptr;
+	}
+    }
+  };
+
+  /* State of the selector events.  Like callback_functions, only on the host
+     and only modifiable during tool init.  */
+  struct selector_state
+  {
+# for cb in callbacks if cb.selector is not none:
+    /* Selector for /*{{ cb.name }}*/. */
+    std::uint64_t selected_/*{{ cb.name }}*/ = 0;
+#   if cb.selector.selector != "TARGET_DATA_OP"
+
+    bool
+    /*{{ cb.name }}*/_selected_p (/*{{ cb.selector.source.type }}*/ selection) const
+    {/*{# This is incorrect #}*/
+#     if cb.selector.selector == "FLAG":
+      auto desired_bit = std::uint64_t (selection);
+#     elif cb.selector.selector == "VALUE":
+      auto desired_bit = UINT64_C (1) << (selection - 1);
+#     else
+      /*{{ 0/Selected_selector_shape_unhandled }}*/
+#     endif
+      return (selected_/*{{ cb.name }}*/ & desired_bit) == desired_bit;
+    }
+
+    void
+    /*{{ cb.name }}*/_select (/*{{ cb.selector.source.type }}*/ selection)
+    {
+#     if cb.selector.selector == "FLAG":
+      auto desired_bit = std::uint64_t (selection);
+#     elif cb.selector.selector == "VALUE":
+      auto desired_bit = UINT64_C (1) << (selection - 1);
+#     else
+      /*{{ 0/Selected_selector_shape_unhandled_2 }}*/
+#     endif
+      selected_/*{{ cb.name }}*/ |= desired_bit;
+    }
+
+    void
+    /*{{ cb.name }}*/_deselect (/*{{ cb.selector.source.type }}*/ selection)
+    {
+#     if cb.selector.selector == "FLAG":
+      // TODO(arsen): needs to match *exact* selected flags, not just any flag.
+      auto desired_bit = std::uint64_t (selection);
+#     elif cb.selector.selector == "VALUE":
+      auto desired_bit = UINT64_C (1) << (selection - 1);
+#     else
+      /*{{ 0/Selected_selector_shape_unhandled_3 }}*/
+#     endif
+      selected_/*{{ cb.name }}*/ &= ~desired_bit;
+    }
+#   else
+    //# TARGET_DATA_OP specific below
+    std::uint64_t selected_/*{{ cb.name }}*/_impl_specific = 0;
+
+    bool
+    /*{{ cb.name }}*/_selected_p (/*{{ cb.selector.source.type }}*/ selection) const
+    {
+      auto gen_select = selection & ~ompt_target_data_implementation_specific;
+      auto desired_bit = UINT64_C (1) << (gen_select - 1);
+      if (selection & ompt_target_data_implementation_specific)
+	return ((selected_/*{{ cb.name }}*/_impl_specific & desired_bit)
+		== desired_bit);
+      else
+	return (selected_/*{{ cb.name }}*/ & desired_bit) == desired_bit;
+    }
+
+    void
+    /*{{ cb.name }}*/_select (/*{{ cb.selector.source.type }}*/ selection)
+    {
+      auto gen_select = selection & ~ompt_target_data_implementation_specific;
+      auto desired_bit = UINT64_C (1) << (gen_select - 1);
+      if (selection & ompt_target_data_implementation_specific)
+	selected_/*{{ cb.name }}*/_impl_specific |= desired_bit;
+      else
+	selected_/*{{ cb.name }}*/ |= desired_bit;
+    }
+
+    void
+    /*{{ cb.name }}*/_deselect (/*{{ cb.selector.source.type }}*/ selection)
+    {
+      auto gen_select = selection & ~ompt_target_data_implementation_specific;
+      auto desired_bit = UINT64_C (1) << (gen_select - 1);
+      if (selection & ompt_target_data_implementation_specific)
+	selected_/*{{ cb.name }}*/_impl_specific &= ~desired_bit;
+      else
+	selected_/*{{ cb.name }}*/ &= ~desired_bit;
+    }
+#   endif
+# endfor
+
+    /* Helper function to handle (de)selecting any bit.  For implementing
+       set_selective_callback.
+
+       Returns true iff the CALLBACK was known.  */
+    bool
+    set_selective_callback (ompt_callbacks_t callback, uint64_t selection,
+			    bool enabled)
+    {
+      switch (callback)
+	{
+# for cb in callbacks if cb.selector is not none:
+	case ompt_callback_/*{{ cb.name }}*/:
+	  if (enabled)
+	    (this->/*{{ cb.name }}*/_select
+	     (static_cast</*{{ cb.selector.source.type }}*/> (selection)));
+	  else
+	    (this->/*{{ cb.name }}*/_deselect
+	     (static_cast</*{{ cb.selector.source.type }}*/> (selection)));
+	  return true;
+# endfor
+	default:
+	  return false;
+	}
+    }
+
+    /* Helper function to handle (de)selecting all bits for a selector.  For
+       implementing set_callback (which needs to set/clear all bits).
+
+       Returns true iff the CALLBACK was known.  */
+    bool
+    set_all_selective_callback (ompt_callbacks_t callback, bool enabled)
+    {
+      switch (callback)
+	{
+# for cb in callbacks if cb.selector is not none:
+	case ompt_callback_/*{{ cb.name }}*/:
+	  selected_/*{{ cb.name }}*/ = enabled * ~UINT64_C (0);
+	  return true;
+# endfor
+	default:
+	  return false;
+	}
+    }
+  };
+
+#ifndef LIBGOMP_OFFLOADED_ONLY
+  inline selector_state &
+  get_selector_state ()
+  {
+    extern selector_state sel_stubs;
+    return sel_stubs;
+  }
+
+  inline callback_functions &
+  get_callback_functions ()
+  {
+    extern callback_functions cb_funs;
+    return cb_funs;
+  }
+#else
+  callback_functions &get_callback_functions ();
+  selector_state &get_selector_state ();
+#endif
+
+  /* TODO(arsen): an ID generator exists already.  */
+  inline std::atomic<ompt_id_t> id_generator = 0;
+  inline ompt_id_t assign_id ()
+  { return id_generator.fetch_add (1, std::memory_order_relaxed) + 1; }
+
+  /* Store a unique ID into DATA, if not a null pointer, and no ID is stored
+     there.  TODO(arsen): check if this even needs to be atomic.  */
+  inline void
+  try_assign_id (ompt_data_t *data)
+  {
+    if (!data)
+      return;
+
+    /* Using __atomic because the actual ompt_data_t storage is not
+       _Atomic/std::atomic.  */
+    uint64_t old_id;
+    __atomic_load (&data->value, &old_id, __ATOMIC_RELAXED);
+    if (old_id)
+      /* ID already set.  */
+      return;
+    uint64_t new_id = assign_id ();
+    __atomic_compare_exchange (&data->value, &old_id, &new_id, false,
+			       __ATOMIC_RELAXED, __ATOMIC_RELAXED);
+  }
+
+  /* Return task ID for TASK, or ompt_id_none if !TASK.  */
+  inline ompt_id_t
+  get_gomp_task_id (const gomp_task *task)
+  {
+    if (!task)
+      return ompt_id_none;
+
+    return task->ompt.with ([] (auto i)
+    {
+      return i->task_data.value;
+    });
+  }
+
+  /* Return ID stored in DATA, or ompt_id_none if !DATA.  */
+  inline ompt_id_t
+  get_id_from_data (const ompt_data_t *data)
+  { return data ? data->value : ompt_id_none; }
+
+  namespace args
+  {
+    template<typename T>
+    struct required_field
+    {
+      T v;
+
+      constexpr
+      required_field (T v)
+	: v (std::move (v))
+      {}
+    };
+  } /* namespace args */
+
+# for cb in callbacks if not cb.special:
+  namespace args
+  {
+    struct /*{{ cb.name }}*/_args
+    {
+#   for datum in cb.data:
+#     if datum.default_value is not none:
+      /*{{ datum.source.type }}*/ /*{{ datum.source.name }}*/ = /*{{ datum.default_value }}*/;
+#     else
+      required_field</*{{ datum.source.type }}*/> /*{{ datum.source.name }}*/;
+#     endif
+#   endfor
+    };
+  } /* namespace args */
+
+  [[gnu::always_inline]] inline void
+  emit_/*{{ cb.name }}*/ (args::/*{{ cb.name }}*/_args a)
+  {
+    if constexpr (!OMPT_ENABLED)
+      /* Do nothing.  */;
+    else if constexpr (!DO_TRACING)
+      {
+	/* Host.  */
+	auto cb = get_callback_functions ()./*{{ cb.name }}*/;
+	if (!cb)
+	  return;
+
+#   for datum in cb.data if datum.selector:
+	/* Check whether the selector argument matches our selection.  */
+	if (!get_selector_state ()
+	    ./*{{ cb.name }}*/_selected_p (/*{{ datum.source_expr() }}*/))
+	  return;
+#   endfor
+
+	cb (
+#     for datum in cb.data:
+#       set outer = loop
+#       for out_arg in datum.args
+	    /*{{ out_arg.value_expr(datum.source_expr()) }}*/
+	    /*{%- if not (outer.last and loop.last) %}*/,/*{% endif %}*/
+#       endfor
+#     endfor
+	   );
+      }
+#   if cb.has_trace_record:
+    else
+      /* No tracing support yet.  */;
+#   endif
+  }
+# endfor
+
+  /* The _emi callbacks are implemented separately, since each is slightly
+     special in its own way.  In particular, most of them write traces on the
+     host.
+
+     We don't bother marking them always_inline since call overhead on the host
+     is not significant, and these never fire on the device.  */
+
+  /* For paired _emi target callbacks, i.e. target_data_op_emi and
+     target_submit_emi, carries the data necessary for emitting the end
+     callback that was collected on the start callback.  That's currently the
+     operation start time. */
+  struct emi_pair_data
+  {
+    ompt_device_time_t start_time;
+  };
+
+  /* Handle emitting a target_data_op_emi or target_data_op, for the start of
+     an operation.  ENDPOINT most be begin or beginend.  In the latter case, do
+     not call emit_target_data_op_emi_end.  */
+  inline emi_pair_data
+  emit_target_data_op_emi_begin (ompt_scope_endpoint_t endpoint,
+				 ompt_data_t *target_task_data,
+				 ompt_data_t *target_data,
+				 ompt_id_t *host_op_id,
+				 /* Selector.  */
+				 ompt_target_data_op_t optype,
+				 void *src_addr,
+				 int src_device_num,
+				 void *dest_addr,
+				 int dest_device_num,
+				 size_t bytes,
+				 const void *codeptr_ra)
+  {
+    assert (endpoint == ompt_scope_begin || endpoint == ompt_scope_beginend);
+    if constexpr (OMPT_ENABLED)
+      {
+	auto start_time = /* TODO device time */ 0U;
+	auto id_assigned = false;
+	auto &cbs = get_callback_functions ();
+
+	/* First, try target_data_op_emi, which will let the tool assign an ID.
+	   If deselected, we'll need to assign the ID.
+
+	   If target_data_op_emi is not present at all, but target_data_op is,
+	   we can't consult the selector, and we need to always assign the ID
+	   ourselves. */
+
+	if (auto cb = cbs.target_data_op_emi)
+	  {
+	    if (get_selector_state ().target_data_op_emi_selected_p (optype))
+	      {
+		cb (endpoint,
+		    target_task_data,
+		    target_data,
+		    host_op_id,
+		    optype,
+		    src_addr,
+		    src_device_num,
+		    dest_addr,
+		    dest_device_num,
+		    bytes,
+		    codeptr_ra);
+		id_assigned = true;
+	      }
+	  }
+	else if (auto cb = cbs.target_data_op)
+	  {
+	    *host_op_id = assign_id ();
+	    id_assigned = true;
+
+	    if (optype & ompt_target_data_implementation_specific)
+	      /* This callback is not called for impl-specific ops.  */;
+	    else if (optype == ompt_target_data_delete
+		     || optype == ompt_target_data_delete_async
+		     || optype == ompt_target_data_associate
+		     || optype == ompt_target_data_disassociate)
+	      /* These events on their begin(end) endpoints can be translated
+		 into calls to the old callback.  */
+	      cb (/* ???(arsen): I copied this out of the old
+		     ompt_callback_target_data_op_emi_wrapper but I see no way
+		     in which it is initialized if neither target or target_emi
+		     are set.  */
+		  target_data->value,
+		  *host_op_id,
+		  optype,
+		  src_addr,
+		  src_device_num,
+		  dest_addr,
+		  dest_device_num,
+		  bytes,
+		  codeptr_ra);
+	  }
+
+	if (!id_assigned)
+	  *host_op_id = assign_id ();
+
+	return {
+	  .start_time = start_time,
+	};
+      }
+    else
+      return { 0 };
+  }
+
+  /* Handle emitting a target_data_op_emi or target_data_op, for the end of
+     an operation.  */
+  inline void
+  emit_target_data_op_emi_end (emi_pair_data pair_data,
+			       ompt_data_t *target_task_data,
+			       ompt_data_t *target_data,
+			       ompt_id_t *host_op_id,
+			       /* Selector.  */
+			       ompt_target_data_op_t optype,
+			       void *src_addr,
+			       int src_device_num,
+			       void *dest_addr,
+			       int dest_device_num,
+			       size_t bytes,
+			       const void *codeptr_ra)
+  {
+    if constexpr (OMPT_ENABLED)
+      {
+	auto &cbs = get_callback_functions ();
+	if (auto cb = cbs.target_data_op_emi)
+	  {
+	    if (get_selector_state ().target_data_op_emi_selected_p (optype))
+	      cb (ompt_scope_end,
+		  target_task_data,
+		  target_data,
+		  host_op_id,
+		  optype,
+		  src_addr,
+		  src_device_num,
+		  dest_addr,
+		  dest_device_num,
+		  bytes,
+		  codeptr_ra);
+
+	    return;
+	  }
+
+	if (auto cb = cbs.target_data_op)
+	  {
+	    if (optype & ompt_target_data_implementation_specific)
+	      /* This callback is not called for impl-specific ops.  */
+	      return;
+
+	    /* Translate to old names.  */
+	    auto optype_compat = optype;
+	    switch (optype)
+	      {
+	      case ompt_target_data_transfer:
+	      case ompt_target_data_memset:
+	      case ompt_target_data_transfer_rect:
+		if (src_device_num == omp_initial_device && dest_device_num != omp_initial_device)
+		  optype_compat = ompt_target_data_transfer_to_device;
+		else
+		  optype_compat = ompt_target_data_transfer_from_device;
+		break;
+	      case ompt_target_data_transfer_async:
+	      case ompt_target_data_memset_async:
+	      case ompt_target_data_transfer_rect_async:
+		if (src_device_num == omp_initial_device && dest_device_num != omp_initial_device)
+		  optype_compat = ompt_target_data_transfer_to_device_async;
+		else
+		  optype_compat = ompt_target_data_transfer_from_device_async;
+		break;
+	      default:
+		break;
+	      }
+
+	    switch (optype_compat)
+	      {
+	      case ompt_target_data_alloc:
+	      case ompt_target_data_alloc_async:
+	      case ompt_target_data_transfer_to_device:
+	      case ompt_target_data_transfer_to_device_async:
+	      case ompt_target_data_transfer_from_device:
+	      case ompt_target_data_transfer_from_device_async:
+		cb (/* Same applies as above.  */
+		    target_data->value,
+		    *host_op_id,
+		    optype_compat,
+		    src_addr,
+		    src_device_num,
+		    dest_addr,
+		    dest_device_num,
+		    bytes,
+		    codeptr_ra);
+		break;
+	      default:
+		break;
+	      }
+	  }
+      }
+  }
+
+  inline void
+  emit_target_emi (/* Selector.  */
+		   ompt_target_t kind,
+		   ompt_scope_endpoint_t endpoint,
+		   int device_num,
+		   ompt_data_t *task_data,
+		   ompt_data_t *target_task_data,
+		   ompt_data_t *target_data,
+		   const void *codeptr_ra)
+  {
+    if (!OMPT_ENABLED)
+      /* Do nothing.  */;
+    else if constexpr (!DO_TRACING)
+      {
+	/* Clear target data on begin.  */
+	if (endpoint == ompt_scope_begin)
+	  *target_data = ompt_data_none;
+
+	auto &cbs = get_callback_functions ();
+	if (auto cb = cbs.target_emi)
+	  {
+	    if (get_selector_state ().target_emi_selected_p (kind))
+	      cb (kind,
+		  endpoint,
+		  device_num,
+		  task_data,
+		  target_task_data,
+		  target_data,
+		  codeptr_ra);
+	    else
+	      /* Fallback, assign value for ID.  N.B. if this is the end
+		 endpoint, this call must have already happened for the start
+		 endpoint, so an ID must already be assigned.  */
+	      if (endpoint == ompt_scope_begin)
+		target_data->value = assign_id ();
+	  }
+	else if (auto cb = cbs.target)
+	  {
+	    if (endpoint == ompt_scope_begin)
+	      target_data->value = assign_id ();
+
+	    cb (kind,
+		endpoint,
+		device_num,
+		task_data,
+		target_data->value,
+		codeptr_ra);
+	  }
+	else if (endpoint == ompt_scope_begin)
+	  /* Neither callback ran, so we need to assign an ID ourselves.  */
+	  target_data->value = assign_id ();
+
+	/* Clear target data on end, too.  */
+	if (endpoint == ompt_scope_end)
+	  *target_data = ompt_data_none;
+      }
+
+    /* Set target_region also.  */
+    gomp_thread ()->set_in_target_region (endpoint == ompt_scope_begin);
+  }
+
+  inline void
+  emit_target_map_emi (int dest_device_num,
+
+		       ompt_data_t *target_data,
+		       unsigned int nitems,
+		       void **host_addr,
+		       void **device_addr,
+		       size_t *bytes,
+		       unsigned int *mapping_flags,
+		       const void *codeptr_ra)
+  {
+    if constexpr (OMPT_ENABLED)
+      {
+	auto &cbs = get_callback_functions ();
+	if (auto cb = cbs.target_map_emi)
+	  cb (target_data,
+	      nitems,
+	      host_addr,
+	      device_addr,
+	      bytes,
+	      mapping_flags,
+	      codeptr_ra);
+	else if (auto cb = cbs.target_map)
+	  cb (target_data->value,
+	      nitems,
+	      host_addr,
+	      device_addr,
+	      bytes,
+	      mapping_flags,
+	      codeptr_ra);
+      }
+  }
+
+  struct target_submit_emi_pair_data
+  {
+    ompt_device_time_t start_time;
+
+    ompt_data_t *target_data;
+    ompt_id_t *host_op_id;
+    unsigned int requested_num_teams;
+    int dest_device_num;
+  };
+
+  /* Unlike all the other emit functions, never emits a trace record.  See
+     trace_target_submit_emi below: it should be called on the device early to
+     write the actual granted number of teams and so on.  */
+  inline target_submit_emi_pair_data
+  emit_target_submit_emi_begin (int dest_device_num,
+
+				ompt_data_t *target_data,
+				ompt_id_t *host_op_id,
+				unsigned int requested_num_teams)
+  {
+    if constexpr (OMPT_ENABLED)
+      {
+	auto start_time = /* TODO device time */ 0U;
+	auto &cbs = get_callback_functions ();
+	if (auto cb = cbs.target_submit_emi)
+	  cb (ompt_scope_begin, target_data, host_op_id, requested_num_teams);
+	else
+	  {
+	    *host_op_id = assign_id ();
+	    if (auto cb = cbs.target_submit)
+	      cb (target_data->value,
+		  *host_op_id,
+		  requested_num_teams);
+	  }
+
+	return {
+	  .start_time = start_time,
+	  .target_data = target_data,
+	  .host_op_id = host_op_id,
+	  .requested_num_teams = requested_num_teams,
+	  .dest_device_num = dest_device_num,
+	};
+      }
+    else
+      return { 0 };
+  }
+
+  inline void
+  emit_target_submit_emi_end (const target_submit_emi_pair_data &pair_data,
+			      unsigned int granted_num_teams)
+  {
+    if constexpr (OMPT_ENABLED)
+      {
+	auto &cbs = get_callback_functions ();
+	if (auto cb = cbs.target_submit_emi)
+	  cb (ompt_scope_end,
+	      pair_data.target_data,
+	      pair_data.host_op_id,
+	      pair_data.requested_num_teams);
+	else if (auto cb = cbs.target_submit)
+	  cb (pair_data.target_data->value,
+	      *pair_data.host_op_id,
+	      pair_data.requested_num_teams);
+      }
+  }
+
+}} /* namespace gomp::ompt */
+
+#endif /* LIBGOMP_OMPT_CALLBACK_DISPATCH_H */
+
+// Local/*{# Result #}*/ Variables:
+// buffer-read-only: t
+// End:
