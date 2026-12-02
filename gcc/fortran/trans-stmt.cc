@@ -5937,8 +5937,9 @@ tree gfc_trans_do_concurrent (gfc_code * code)
   if (code->ext.concur.forall_iterator == NULL)
     return gfc_trans_do_concurrent_iteration (code);
 
-  if (gfc_dc_omp_lowering (code) != GFC_DC_OMP_NONE)
-    return gfc_trans_omp_do_concurrent (code);
+  enum gfc_dc_to_omp kind = gfc_dc_omp_lowering (code);
+  if (kind != GFC_DC_OMP_NONE)
+    return gfc_trans_omp_do_concurrent (code, kind);
 
   return gfc_trans_forall_1 (code, NULL);
 }

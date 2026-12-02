@@ -560,7 +560,7 @@ Set the default real kind to an 16 byte wide type.
 
 fdo-concurrent-to-openmp=
 Fortran RejectNegative Joined Enum(gfc_dc_to_omp) Var(flag_do_concurrent_to_openmp) Init(GFC_DC_OMP_NONE)
--fdo-concurrent-to-openmp=<none|host>	Lower DO CONCURRENT constructs to OpenMP loops.
+-fdo-concurrent-to-openmp=<none|host|device>	Lower DO CONCURRENT constructs to OpenMP loops.
 
 Enum
 Name(gfc_dc_to_omp) Type(enum gfc_dc_to_omp) UnknownError(Unrecognized option: %qs)
@@ -570,6 +570,9 @@ Enum(gfc_dc_to_omp) String(none) Value(GFC_DC_OMP_NONE)
 
 EnumValue
 Enum(gfc_dc_to_omp) String(host) Value(GFC_DC_OMP_HOST)
+
+EnumValue
+Enum(gfc_dc_to_omp) String(device) Value(GFC_DC_OMP_DEVICE)
 
 fdollar-ok
 Fortran Var(flag_dollar_ok)

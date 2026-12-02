@@ -466,7 +466,8 @@ enum gfc_fcoarray
 enum gfc_dc_to_omp
 {
   GFC_DC_OMP_NONE = 0,
-  GFC_DC_OMP_HOST
+  GFC_DC_OMP_HOST,
+  GFC_DC_OMP_DEVICE
 };
 
 

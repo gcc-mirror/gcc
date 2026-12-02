@@ -193,7 +193,7 @@ and warnings}.
 -fcheck-array-temporaries
 -fcheck=<all|array-temps|bits|bounds|do|mem|pointer|recursion>
 -fcoarray=<none|single|shared|lib>
--fdo-concurrent-to-openmp=<none|host>
+-fdo-concurrent-to-openmp=<none|host|device>
 -fexternal-blas -fexternal-blas64 -ff2c
 -ffrontend-loop-interchange -ffrontend-optimize
 -finit-character=@var{n} -finit-integer=@var{n} -finit-local-zero
@@ -1889,6 +1889,29 @@ thread, and afterwards has the value from the iteration that defined it
 last.  A construct whose body references such a variable before
 defining it, as an accumulation without a @code{REDUCE} locality spec
 does, is translated serially.
+
+@item @samp{device}
+Translate @code{DO CONCURRENT} constructs into OpenMP @code{target teams
+distribute parallel do simd} loops that run on the default device, or on
+the host when no device is available, see @option{-foffload}.  Variables
+are mapped implicitly as OpenMP prescribes, apart from scalars that the
+body defines in place, such as @code{SHARED} variables, which are mapped
+@code{tofrom}, and variables that the body does not define, which are
+mapped @code{to} rather than @code{tofrom}.  Enclosing constructs in an
+@code{!$omp target data} region keeps their arrays on the device between
+them.  A construct that cannot be offloaded is translated as with
+@samp{host}; this applies to a construct in a @code{PURE},
+@code{ELEMENTAL} or @code{declare target} procedure, which may itself run
+on the device, to one that references a procedure, an assumed-size
+array, a pointer, a polymorphic variable, a variable of derived type
+with allocatable or pointer components, a @code{declare target}
+variable other than a @code{link} one, or @code{REAL} or @code{COMPLEX}
+data of kind 10 or 16, to one that reduces an @code{INTEGER} or
+@code{UNSIGNED} scalar of kind 1 or 2 with @code{+}, @code{IAND},
+@code{IOR} or @code{IEOR}, and to one in which only some
+iterations define a variable of unspecified locality.  A procedure
+containing a construct translated this way must not be called in a
+@code{target} region.
 @end table
 
 The standard permits the iterations of a @code{DO CONCURRENT} construct
