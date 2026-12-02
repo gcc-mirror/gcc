@@ -1,3 +1,11 @@
+2026-12-01  Hongyu Wang  <hongyu.wang@intel.com>
+
+	Backported from master:
+	2026-12-01  Hongyu Wang  <hongyu.wang@intel.com>
+
+	PR target/129020
+	* gcc.target/i386/pr129020.c: New test.
+
 2026-11-25  Jeff Law  <jeffreyalaw@gmail.com>
 
 	Backported from master:
