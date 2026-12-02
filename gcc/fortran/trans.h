@@ -1013,6 +1013,9 @@ extern GTY(()) tree gfor_fndecl_sr_kind;
 extern GTY(()) tree gfor_fndecl_ieee_procedure_entry;
 extern GTY(()) tree gfor_fndecl_ieee_procedure_exit;
 
+/* OpenMP runtime routine used by the DO CONCURRENT lowering.  */
+extern GTY(()) tree gfor_fndecl_omp_target_is_present;
+
 /* RANDOM_INIT.  */
 extern GTY(()) tree gfor_fndecl_random_init;
 extern GTY(()) tree gfor_fndecl_caf_random_init;

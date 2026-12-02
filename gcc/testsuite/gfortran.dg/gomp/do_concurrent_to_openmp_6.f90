@@ -94,7 +94,7 @@ end subroutine read_only
 ! { dg-final { scan-tree-dump-times "#pragma omp simd" 8 "original" } }
 ! { dg-final { scan-tree-dump-times "collapse\\(2\\)" 3 "original" } }
 ! { dg-final { scan-tree-dump "target map\\(tofrom:\\*flag\\)" "original" } }
-! { dg-final { scan-tree-dump "map\\(tofrom:\\*s\\) map\\(alloc:s \\\[pointer assign, bias: 0\\\]\\)\n" "original" } }
+! { dg-final { scan-tree-dump "map\\(tofrom:\\*s\\) map\\(alloc:s \\\[pointer assign, bias: 0\\\]\\) if\\(\[^\n\r\]*\\)\n" "original" } }
 ! { dg-final { scan-tree-dump "target map\\(to:\\*a\\) map\\(alloc:a \\\[pointer assign, bias: 0\\\]\\) map\\(tofrom:t\\)" "original" } }
 ! { dg-final { scan-tree-dump "target map\\(to:\[^\n\r\]*x\\.0\[^\n\r\]* map\\(to:\\*y\\) map\\(alloc:y \\\[pointer assign, bias: 0\\\]\\) map\\(to:\\*str\\)" "original" } }
 ! { dg-final { scan-tree-dump "distribute lastprivate\\(t\\)" "original" } }

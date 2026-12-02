@@ -53,6 +53,7 @@ along with GCC; see the file COPYING3.  If not see
 #undef GCC_DIAG_STYLE
 #define GCC_DIAG_STYLE __gcc_tdiag__
 #include "diagnostic-core.h"
+#include "diagnostic.h"  /* For global_dc.  */
 #undef GCC_DIAG_STYLE
 #define GCC_DIAG_STYLE __gcc_gfc__
 #include "attribs.h"
@@ -12037,20 +12038,24 @@ dc_scan_code (gfc_code **cp, int *, void *data)
 
 
 /* True if the implicit or explicit mapping of SYM to a device is known to
-   work.  An assumed-size array cannot be mapped implicitly, a declare
-   target variable other than a link one has a copy on the device that a
-   map does not reach, and the others would need a deep or
+   work.  An assumed-size array cannot be mapped implicitly, nor can an
+   assumed-rank one that may be associated with one, a variable that
+   shares storage would get a copy of its own, a declare target one other
+   than a link one, and a groupprivate one, has a copy on the device that
+   a map does not reach, and the others would need a deep or
    pointer-attaching map.  */
 
 static bool
 dc_device_var_ok (gfc_symbol *sym)
 {
-  if ((sym->as && sym->as->type == AS_ASSUMED_SIZE)
+  if ((sym->as && (sym->as->type == AS_ASSUMED_SIZE
+		   || sym->as->type == AS_ASSUMED_RANK))
       || sym->attr.pointer || sym->attr.proc_pointer
       || sym->attr.cray_pointer || sym->attr.cray_pointee
       || sym->attr.codimension || sym->attr.threadprivate
-      || sym->attr.in_common
+      || sym->attr.in_common || sym->attr.in_equivalence
       || (sym->attr.omp_declare_target && sym->attr.flavor == FL_VARIABLE)
+      || sym->attr.omp_declare_target_local || sym->attr.omp_groupprivate
       || sym->ts.type == BT_CLASS || sym->ts.type == BT_ASSUMED
       || (sym->ts.type == BT_CHARACTER && sym->ts.deferred))
     return false;
@@ -13237,21 +13242,18 @@ dc_retarget_cycle (gfc_code *c, gfc_code *from, gfc_code *to)
 }
 
 
-/* Return a condition that the DO CONCURRENT construct CODE has
-   iterations, adding the evaluation of its limits and steps to BLOCK.
-   Evaluating them again is harmless, as they may reference only pure
-   procedures (F2018 C1139).  */
+/* Evaluate the concurrent-limits and concurrent-steps of the DO
+   CONCURRENT construct CODE into BLOCK, before the construct
+   (F2018 11.1.7.4.2), and push their values to VALS, three per
+   concurrent-control.  */
 
-static tree
-dc_has_iterations (gfc_code *code, stmtblock_t *block)
+static void
+dc_eval_limits (gfc_code *code, vec<tree> *vals, stmtblock_t *block)
 {
-  tree cond = boolean_true_node;
-
   for (gfc_forall_iterator *fa = code->ext.concur.forall_iterator;
        fa; fa = fa->next)
     {
       tree type = gfc_typenode_for_spec (&fa->var->symtree->n.sym->ts);
-      tree val[3];
       gfc_expr *e[3] = { fa->start, fa->end, fa->stride };
 
       for (int i = 0; i < 3; i++)
@@ -13260,10 +13262,53 @@ dc_has_iterations (gfc_code *code, stmtblock_t *block)
 	  gfc_init_se (&se, NULL);
 	  gfc_conv_expr_val (&se, e[i]);
 	  gfc_add_block_to_block (block, &se.pre);
-	  val[i] = gfc_evaluate_now (fold_convert (type, se.expr), block);
+	  vals->safe_push (gfc_evaluate_now (fold_convert (type, se.expr),
+					     block));
 	  gfc_add_block_to_block (block, &se.post);
 	}
+    }
+}
 
+
+/* An expression for VAL, the value of the concurrent-limit or
+   concurrent-step E, that a temporary symbol holds, or E if VAL is a
+   constant.  A new expression is pushed to MADE.  */
+
+static gfc_expr *
+dc_limit_expr (gfc_expr *e, tree val, vec<gfc_expr *> *made)
+{
+  if (CONSTANT_CLASS_P (val))
+    return e;
+
+  gfc_symbol *sym = gfc_new_symbol ("dc_limit", NULL);
+  sym->ts = e->ts;
+  sym->attr.flavor = FL_VARIABLE;
+  sym->attr.referenced = 1;
+  sym->attr.temporary = 1;
+  sym->backend_decl = val;
+
+  gfc_symtree *root = NULL;
+  gfc_symtree *st = gfc_new_symtree (&root, sym->name);
+  st->n.sym = sym;
+  gfc_expr *v = gfc_get_variable_expr (st);
+  v->where = e->where;
+  made->safe_push (v);
+  return v;
+}
+
+
+/* Return a condition that the DO CONCURRENT construct whose limits and
+   steps dc_eval_limits evaluated to VALS has iterations.  */
+
+static tree
+dc_has_iterations (vec<tree> &vals)
+{
+  tree cond = boolean_true_node;
+
+  for (unsigned k = 0; k < vals.length (); k += 3)
+    {
+      tree *val = &vals[k];
+      tree type = TREE_TYPE (val[0]);
       tree up = fold_build2_loc (input_location, LE_EXPR, logical_type_node,
 				 val[0], val[1]);
       tree down = fold_build2_loc (input_location, GE_EXPR,
@@ -13277,6 +13322,227 @@ dc_has_iterations (gfc_code *code, stmtblock_t *block)
     }
 
   return cond;
+}
+
+
+/* Fewest iterations for which an offloaded construct runs on the device
+   when its data is not there.  */
+
+static const unsigned dc_device_min_iterations = 32;
+
+
+/* A condition that is true if the DO CONCURRENT construct whose limits
+   and steps dc_eval_limits evaluated to VALS has at least LIMIT
+   iterations.  Partial counts are evaluated into BLOCK.  */
+
+static tree
+dc_min_iterations (vec<tree> &vals, unsigned limit, stmtblock_t *block)
+{
+  tree itype = gfc_array_index_type;
+  tree lim = build_int_cst (itype, limit);
+  tree total = build_int_cst (itype, 1);
+
+  for (unsigned k = 0; k < vals.length (); k += 3)
+    {
+      tree *val = &vals[k];
+      tree type = TREE_TYPE (val[0]);
+      tree utype = unsigned_type_for (type);
+
+      /* The number of steps, computed without overflow.  */
+      tree pos = fold_build2 (GT_EXPR, logical_type_node, val[2],
+			      build_zero_cst (type));
+      tree start = fold_convert (utype, val[0]);
+      tree end = fold_convert (utype, val[1]);
+      tree step = fold_convert (utype, val[2]);
+      tree nonempty
+	= fold_build3 (COND_EXPR, logical_type_node, pos,
+		       fold_build2 (LE_EXPR, logical_type_node, val[0], val[1]),
+		       fold_build2 (GE_EXPR, logical_type_node, val[0],
+				    val[1]));
+      tree span = fold_build3 (COND_EXPR, utype, pos,
+			       fold_build2 (MINUS_EXPR, utype, end, start),
+			       fold_build2 (MINUS_EXPR, utype, start, end));
+      step = fold_build3 (COND_EXPR, utype, pos, step,
+			  fold_build1 (NEGATE_EXPR, utype, step));
+      tree steps = fold_build2 (TRUNC_DIV_EXPR, utype, span, step);
+      steps = fold_build2 (MIN_EXPR, utype, steps,
+			   build_int_cst (utype, limit - 1));
+      tree count = fold_build2 (PLUS_EXPR, itype,
+				fold_convert (itype, steps),
+				build_int_cst (itype, 1));
+      count = fold_build3 (COND_EXPR, itype, nonempty, count,
+			   build_zero_cst (itype));
+      total = fold_build2 (MIN_EXPR, itype,
+			   fold_build2 (MULT_EXPR, itype, total, count), lim);
+      total = gfc_evaluate_now (total, block);
+    }
+
+  return fold_build2 (GE_EXPR, logical_type_node, total, lim);
+}
+
+
+/* The variables of a DO CONCURRENT construct that a target construct for
+   it would map, in the order of their first appearance.  */
+
+struct dc_mapped_vars
+{
+  dc_scan *scan;
+  hash_set<gfc_symbol *> seen;
+  /* The symtrees of the first references, which name a renamed
+     use-associated variable by its local name.  */
+  auto_vec<gfc_symtree *> vars;
+  /* A variable whose presence is not checked is referenced.  */
+  bool unchecked;
+};
+
+static void
+dc_add_mapped_var (dc_mapped_vars *m, gfc_symtree *st)
+{
+  if (!m->seen.add (st->n.sym))
+    m->vars.safe_push (st);
+}
+
+static int
+dc_mapped_var_r (gfc_expr **ep, int *, void *data)
+{
+  dc_mapped_vars *m = (dc_mapped_vars *) data;
+  if ((*ep)->expr_type == EXPR_VARIABLE)
+    {
+      gfc_symbol *sym = (*ep)->symtree->n.sym;
+      if (sym->attr.flavor == FL_VARIABLE && !dc_locality_known (m->scan, sym))
+	{
+	  /* A firstprivate scalar is not mapped.  */
+	  if (m->scan->defined.contains (sym)
+	      || sym->attr.omp_declare_target
+	      || dc_mapped_implicitly (sym))
+	    dc_add_mapped_var (m, (*ep)->symtree);
+	}
+      else if (sym->attr.flavor == FL_PROCEDURE)
+	/* The result of the function, referenced by its name.  */
+	m->unchecked = true;
+    }
+  return 0;
+}
+
+/* A condition that is true if a variable that the DO CONCURRENT construct
+   CODE, scanned into SCAN, would map is present on the default device;
+   the addresses are evaluated into BLOCK.  A construct that calls a
+   procedure may reach declare target variables through it, so for it
+   the condition is true.  */
+
+static tree
+dc_any_present (gfc_code *code, dc_scan *scan, stmtblock_t *block)
+{
+  if (scan->calls)
+    return logical_true_node;
+
+  dc_mapped_vars m;
+  m.scan = scan;
+  m.unchecked = false;
+  static const int mapped[] = { LOCALITY_SHARED, LOCALITY_REDUCE,
+				LOCALITY_LOCAL_INIT };
+  for (int i : mapped)
+    for (gfc_expr_list *el = code->ext.concur.locality[i]; el; el = el->next)
+      if (el->expr->expr_type == EXPR_VARIABLE)
+	dc_add_mapped_var (&m, el->expr->symtree);
+  if (code->expr1)
+    gfc_expr_walker (&code->expr1, dc_mapped_var_r, &m);
+  gfc_code_walker (&code->block->next, gfc_dummy_code_callback,
+		   dc_mapped_var_r, &m);
+  if (m.unchecked)
+    return logical_true_node;
+
+  tree cond = NULL_TREE;
+  for (gfc_symtree *st : m.vars)
+    {
+      gfc_symbol *sym = st->n.sym;
+      gfc_expr *e = gfc_get_variable_expr (st);
+      /* For the locus of a bounds check.  */
+      e->where = code->loc;
+      gfc_se se;
+      gfc_init_se (&se, NULL);
+      tree addr;
+      if (e->rank)
+	{
+	  gfc_conv_expr_descriptor (&se, e);
+	  addr = gfc_conv_descriptor_data_get (se.expr);
+	}
+      else
+	{
+	  gfc_conv_expr_reference (&se, e);
+	  addr = se.expr;
+	}
+      gfc_free_expr (e);
+
+      tree tmp = gfc_create_var (const_ptr_type_node, "dc_addr");
+      stmtblock_t inner;
+      gfc_init_block (&inner);
+      gfc_add_block_to_block (&inner, &se.pre);
+      gfc_add_modify (&inner, tmp, fold_convert (const_ptr_type_node, addr));
+      gfc_add_block_to_block (&inner, &se.post);
+      tree set = gfc_finish_block (&inner);
+      if (sym->attr.dummy && sym->attr.optional)
+	set = build3_v (COND_EXPR, gfc_conv_expr_present (sym), set,
+			build2_v (MODIFY_EXPR, tmp,
+				  build_zero_cst (const_ptr_type_node)));
+      gfc_add_expr_to_block (block, set);
+
+      /* omp_default_device (OpenMP 6.0, 3.8.1).  */
+      tree c = build_call_expr_loc (input_location,
+				    gfor_fndecl_omp_target_is_present, 2,
+				    tmp, build_int_cst (integer_type_node, -5));
+      c = fold_build2 (NE_EXPR, logical_type_node, c, integer_zero_node);
+      cond = (cond ? fold_build2 (TRUTH_ORIF_EXPR, logical_type_node, cond, c)
+	      : c);
+    }
+
+  if (!cond)
+    return logical_false_node;
+
+  /* On the initial device, omp_target_is_present is always true.  */
+  tree dev = build_call_expr_loc (input_location,
+				  builtin_decl_explicit
+				    (BUILT_IN_OMP_GET_DEFAULT_DEVICE), 0);
+  tree host = build_call_expr_loc (input_location,
+				   builtin_decl_explicit
+				     (BUILT_IN_OMP_GET_INITIAL_DEVICE), 0);
+  return fold_build2 (TRUTH_ANDIF_EXPR, logical_type_node,
+		      fold_build2 (NE_EXPR, logical_type_node, dev, host),
+		      cond);
+}
+
+
+static tree
+dc_add_if_r (tree *tp, int *walk_subtrees, void *data)
+{
+  tree t = *tp;
+  if (TREE_CODE (t) == OMP_TARGET || TREE_CODE (t) == OMP_PARALLEL)
+    {
+      tree c = build_omp_clause (EXPR_LOCATION (t), OMP_CLAUSE_IF);
+      OMP_CLAUSE_IF_MODIFIER (c) = ERROR_MARK;
+      OMP_CLAUSE_IF_EXPR (c) = (tree) data;
+      tree *cp = (TREE_CODE (t) == OMP_TARGET ? &OMP_TARGET_CLAUSES (t)
+		  : &OMP_PARALLEL_CLAUSES (t));
+      while (*cp)
+	cp = &OMP_CLAUSE_CHAIN (*cp);
+      *cp = c;
+    }
+  else if (TYPE_P (t) || DECL_P (t) || CONSTANT_CLASS_P (t))
+    *walk_subtrees = 0;
+  return NULL_TREE;
+}
+
+/* Add an if clause with condition COND, evaluated into BLOCK, to the
+   target and parallel constructs in STMT, so that, where it is false, the
+   loop runs in the encountering thread.  */
+
+static void
+dc_add_if (tree stmt, tree cond, stmtblock_t *block)
+{
+  if (integer_nonzerop (cond))
+    return;
+  cond = gfc_evaluate_now (cond, block);
+  walk_tree_without_duplicates (&stmt, dc_add_if_r, cond);
 }
 
 
@@ -13299,6 +13565,10 @@ dc_trans_omp (gfc_code *code, bool device)
 
   gfc_start_block (&block);
 
+  auto_vec<tree> limits;
+  auto_vec<gfc_expr *> limit_exprs;
+  dc_eval_limits (code, &limits, &block);
+
   /* An index-name has the scope of the construct (F2018 19.4), so give
      each one a fresh decl, as the serial lowering does.  */
   gfc_saved_var *saved = XALLOCAVEC (gfc_saved_var, collapse);
@@ -13312,20 +13582,23 @@ dc_trans_omp (gfc_code *code, bool device)
   /* Build the chain of EXEC_DO nodes, one per concurrent-control, that
      the collapse walk expects.  As in the serial lowering, the last
      control is the outermost loop; index_interchange orders the controls
-     for that.  The iterators alias expressions owned by CODE; only the
-     synthesized nodes are freed below.  */
+     for that.  The iterators alias expressions owned by CODE, except
+     those in LIMIT_EXPRS; only those and the synthesized nodes are freed
+     below.  */
   auto_vec<gfc_forall_iterator *> controls;
   for (fa = code->ext.concur.forall_iterator; fa; fa = fa->next)
-    controls.safe_insert (0, fa);
-  for (gfc_forall_iterator *ctl : controls)
+    controls.safe_push (fa);
+  for (int k = collapse - 1; k >= 0; k--)
     {
+      gfc_forall_iterator *ctl = controls[k];
       gfc_code *d = gfc_get_code (EXEC_DO);
       gfc_iterator *it = gfc_get_iterator ();
 
       it->var = ctl->var;
-      it->start = ctl->start;
-      it->end = ctl->end;
-      it->step = ctl->stride;
+      it->start = dc_limit_expr (ctl->start, limits[3 * k], &limit_exprs);
+      it->end = dc_limit_expr (ctl->end, limits[3 * k + 1], &limit_exprs);
+      it->step = dc_limit_expr (ctl->stride, limits[3 * k + 2],
+				&limit_exprs);
       it->annot = ctl->annot;
 
       d->loc = code->loc;
@@ -13373,13 +13646,27 @@ dc_trans_omp (gfc_code *code, bool device)
 	= (enum omp_requires) (omp_requires_mask
 			       | int (OMP_REQUIRES_TARGET_USED));
 
+      /* Run a construct with few iterations on the host, where it is
+	 faster, unless its data is on the device.  */
+      tree enough = dc_min_iterations (limits, dc_device_min_iterations,
+				       &block);
+      if (!integer_nonzerop (enough))
+	dc_add_if (stmt,
+		   fold_build2 (TRUTH_ORIF_EXPR, logical_type_node, enough,
+				dc_any_present (code, &scan, &block)),
+		   &block);
+
       /* See dc_build_clauses.  */
       if (par->ext.omp_clauses->lists[OMP_LIST_LASTPRIVATE])
-	stmt = build3_v (COND_EXPR, dc_has_iterations (code, &block), stmt,
+	stmt = build3_v (COND_EXPR, dc_has_iterations (limits), stmt,
 			 build_empty_stmt (input_location));
     }
   else
-    stmt = gfc_trans_omp_parallel_do_simd (par, NULL, NULL);
+    {
+      stmt = gfc_trans_omp_parallel_do_simd (par, NULL, NULL);
+      /* A single iteration gains nothing from a team of threads.  */
+      dc_add_if (stmt, dc_min_iterations (limits, 2, &block), &block);
+    }
   gfc_omp_construct_depth--;
   gfc_add_expr_to_block (&block, stmt);
 
@@ -13399,6 +13686,13 @@ dc_trans_omp (gfc_code *code, bool device)
       free (d);
     }
   free (iter);
+  for (gfc_expr *e : limit_exprs)
+    {
+      gfc_symtree *st = e->symtree;
+      gfc_free_expr (e);
+      free (st->n.sym);
+      free (st);
+    }
 
   return gfc_finish_block (&block);
 }
@@ -13431,8 +13725,11 @@ dc_reset_code_decls (gfc_code **c, int *, void *)
     {
       gfc_namespace *ns = (*c)->ext.block.ns;
       dc_reset_symtree (ns->sym_root, ns);
+      /* The decl of a static entity, which keeps its decl, may use a
+	 constant length.  */
       for (gfc_charlen *cl = ns->cl_list; cl; cl = cl->next)
-	cl->backend_decl = NULL_TREE;
+	if (cl->backend_decl && TREE_CODE (cl->backend_decl) != INTEGER_CST)
+	  cl->backend_decl = NULL_TREE;
       ns->proc_name->tlink = NULL;
     }
   return 0;
@@ -13469,6 +13766,25 @@ dc_save_code_attrs (gfc_code **c, int *, void *data)
   return 0;
 }
 
+/* The length of a CHARACTER expression and its decl, which translating
+   the expression may set.  */
+
+struct dc_saved_cl
+{
+  gfc_charlen *cl;
+  tree decl;
+};
+
+static int
+dc_save_expr_cl (gfc_expr **ep, int *, void *data)
+{
+  gfc_expr *e = *ep;
+  if (e->ts.type == BT_CHARACTER && e->ts.u.cl)
+    ((vec<dc_saved_cl> *) data)->safe_push ({ e->ts.u.cl,
+					      e->ts.u.cl->backend_decl });
+  return 0;
+}
+
 /* Clear the decls that translating the body of CODE gave its labels and
    the automatic entities of its BLOCK and ASSOCIATE constructs, so that
    it can be translated again.  */
@@ -13493,17 +13809,32 @@ gfc_trans_omp_do_concurrent (gfc_code *code, enum gfc_dc_to_omp kind)
   /* A target construct must not be encountered in a target region
      (OpenMP 5.2, 13.8), so where the procedure runs on the device, run
      the loop there as on the host.  The condition, device={kind(host)},
-     resolves to a constant in each compiler.  */
+     resolves to a constant in each compiler, which removes the other
+     branch also without optimization.  */
   auto_vec<dc_saved_attr> saved;
+  auto_vec<dc_saved_cl> saved_cls;
   gfc_code_walker (&code->block->next, dc_save_code_attrs, dc_ignore_expr,
 		   &saved);
+  gfc_code_walker (&code->block->next, gfc_dummy_code_callback,
+		   dc_save_expr_cl, &saved_cls);
+  if (code->expr1)
+    gfc_expr_walker (&code->expr1, dc_save_expr_cl, &saved_cls);
   tree device = dc_trans_omp (code, true);
   /* trans_associate_var clears the ALLOCATABLE attribute of an associate
      name that it allocates.  */
   for (dc_saved_attr &s : saved)
     s.sym->attr = s.attr;
+  /* The decl of a static entity, which keeps its decl, may use a constant
+     length.  */
+  for (dc_saved_cl &s : saved_cls)
+    if (!s.cl->backend_decl || TREE_CODE (s.cl->backend_decl) != INTEGER_CST)
+      s.cl->backend_decl = s.decl;
   dc_reset_body_decls (code);
+  /* The second translation would repeat the warnings of the first.  */
+  bool inhibit = global_dc->m_inhibit_warnings;
+  global_dc->m_inhibit_warnings = true;
   tree host = dc_trans_omp (code, false);
+  global_dc->m_inhibit_warnings = inhibit;
   tree cond = build2 (OMP_TARGET_DEVICE_MATCHES, integer_type_node,
 		      build_int_cst (integer_type_node,
 				     (int) OMP_TRAIT_DEVICE_KIND),

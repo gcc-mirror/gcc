@@ -34,7 +34,7 @@ program main
   use consts
   implicit none
   integer, parameter :: n = 4096
-  integer :: i, j
+  integer :: i, j, w(4)
   real :: a(n), b(n), s
   logical :: flag
 
@@ -65,6 +65,20 @@ program main
   do j = 1, n
      if (b(j) /= 2.0 * real(j)) stop 4
   end do
+
+  ! Too few iterations to offload, but the LOCAL_INIT data is on the
+  ! device.
+  w = 0
+  !$omp target data map(tofrom: w)
+  !$omp target
+  w = 5
+  !$omp end target
+  b = -1.0
+  do concurrent (i = 1:10) local_init(w)
+     b(i) = w(1) + i
+  end do
+  !$omp end target data
+  if (any (b(1:10) /= [(5.0 + i, i = 1, 10)])) stop 7
 
   a = 1.0
   call use_consts (a, [(2.0, i = 1, n)], 1.0, 'abc', pair (0.5, 0.0), &

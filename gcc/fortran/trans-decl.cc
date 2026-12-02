@@ -129,6 +129,9 @@ tree gfor_fndecl_system_clock8;
 tree gfor_fndecl_ieee_procedure_entry;
 tree gfor_fndecl_ieee_procedure_exit;
 
+/* OpenMP runtime routine used by the DO CONCURRENT lowering.  */
+tree gfor_fndecl_omp_target_is_present;
+
 /* Coarray run-time library function decls.  */
 tree gfor_fndecl_caf_init;
 tree gfor_fndecl_caf_finalize;
@@ -4323,6 +4326,11 @@ gfc_build_builtin_function_decls (void)
     ppvoid_type_node, ppvoid_type_node);
   DECL_PURE_P (gfor_fndecl_associated) = 1;
   TREE_NOTHROW (gfor_fndecl_associated) = 1;
+
+  if (flag_openmp)
+    gfor_fndecl_omp_target_is_present = gfc_build_library_function_decl (
+	get_identifier ("omp_target_is_present"), integer_type_node, 2,
+	const_ptr_type_node, integer_type_node);
 
   /* Coarray library calls.  */
   if (flag_coarray == GFC_FCOARRAY_LIB)
