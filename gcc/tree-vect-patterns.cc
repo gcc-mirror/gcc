@@ -3524,6 +3524,13 @@ vect_recog_mulhs_pattern (vec_info *vinfo,
       (target_precision, TYPE_UNSIGNED (new_type));
 
   unsigned mult_precision = TYPE_PRECISION (new_type);
+
+  /* The internal functions return the high half of the full product of
+     two MULT_PRECISION-bit values.  That is the shifted result only if
+     the product is computed in a type of exactly twice that width.  */
+  if (TYPE_PRECISION (lhs_type) != 2 * mult_precision)
+    return NULL;
+
   internal_fn ifn;
   /* Check that the scaling factor is expected.  Instead of
      target_precision, we should use the one that we actually
