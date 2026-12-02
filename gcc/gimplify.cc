@@ -7957,6 +7957,18 @@ gimplify_asm_expr (tree *expr_p, gimple_seq *pre_p, gimple_seq *post_p)
 	  is_inout = false;
 	}
 
+      if (constraint != oconstraints[i])
+	{
+	  /* The constraint has been canonicalized, e.g., "r=" into "=r" or
+	     "+r" into "=r" in case of an in/out operand.  Use the canonical
+	     form from now on since otherwise we warn about
+	     "output constraint '=' for operand ... is not at the beginning"
+	     multiple times.  */
+	  TREE_PURPOSE (link) = unshare_expr (TREE_PURPOSE (link));
+	  TREE_VALUE (TREE_PURPOSE (link))
+	    = build_string (constraint_len, constraint);
+	}
+
       /* If we can't make copies, we can only accept memory.
 	 Similarly for VLAs.  */
       tree outtype = TREE_TYPE (TREE_VALUE (link));
@@ -8033,12 +8045,7 @@ gimplify_asm_expr (tree *expr_p, gimple_seq *pre_p, gimple_seq *post_p)
 	  tree input;
 	  /* Buffer big enough to format a 32-bit UINT_MAX into.  */
 	  char buf[11];
-
-	  /* Turn the in/out constraint into an output constraint.  */
 	  char *p = xstrdup (constraint);
-	  p[0] = '=';
-	  TREE_PURPOSE (link) = unshare_expr (TREE_PURPOSE (link));
-	  TREE_VALUE (TREE_PURPOSE (link)) = build_string (constraint_len, p);
 
 	  /* And add a matching input constraint.  */
 	  if (allows_reg)

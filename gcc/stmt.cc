@@ -280,7 +280,7 @@ parse_output_constraint (const char **constraint_p, int operand_num,
 
   /* Allow the `=' or `+' to not be at the beginning of the string,
      since it wasn't explicitly documented that way, and there is a
-     large body of code that puts it last.  Swap the character to
+     large body of code that puts it last.  Move the character to
      the front, so as not to uglify any place else.  */
   p = strchr (constraint, '=');
   if (!p)
@@ -309,14 +309,14 @@ parse_output_constraint (const char **constraint_p, int operand_num,
 		 "is not at the beginning",
 		 *p, operand_num);
 
-      /* Make a copy of the constraint.  */
+      /* Make a copy of the constraint with the `=' or `+' removed and
+	 prepend an `='.  The remaining characters keep their order which is
+	 important for, e.g., multiple alternatives and hard register
+	 constraints.  */
       buf = XALLOCAVEC (char, c_len + 1);
-      strcpy (buf, constraint);
-      /* Swap the first character and the `=' or `+'.  */
-      buf[p - constraint] = buf[0];
-      /* Make sure the first character is an `='.  (Until we do this,
-	 it might be a `+'.)  */
       buf[0] = '=';
+      memcpy (buf + 1, constraint, p - constraint);
+      strcpy (buf + 1 + (p - constraint), p + 1);
       /* Replace the constraint with the canonicalized string.  */
       *constraint_p = ggc_alloc_string (buf, c_len);
       constraint = *constraint_p;
