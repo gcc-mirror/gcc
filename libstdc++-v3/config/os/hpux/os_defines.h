@@ -72,7 +72,9 @@ namespace std
 #endif
   }
 } // namespace std
-#endif // __cplusplus
+using std::strtoll;
+using std::strtoull;
+#endif // __cplusplus >= 201103L
 
 // HPUX on IA64 requires vtable to be 64 bit aligned even at 32 bit
 // mode.  We need to pad the vtable structure to achieve this.
