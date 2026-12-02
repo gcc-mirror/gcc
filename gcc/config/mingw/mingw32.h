@@ -91,24 +91,27 @@ along with GCC; see the file COPYING3.  If not see
 #undef NATIVE_SYSTEM_HEADER_COMPONENT
 #define NATIVE_SYSTEM_HEADER_COMPONENT "MINGW"
 
+#define MINGW32_CPP_SPEC \
+  "%{posix:-D_POSIX_SOURCE} %{mthreads:-D_MT} " \
+  "%{" SPEC_PTHREAD1 ":-D_REENTRANT} " \
+  "%{mcrtdll=crtdll*:-U__MSVCRT__ -D__CRTDLL__} " \
+  "%{mcrtdll=msvcrt10*:-D__MSVCRT_VERSION__=0x100} " \
+  "%{mcrtdll=msvcrt20*:-D__MSVCRT_VERSION__=0x200} " \
+  "%{mcrtdll=msvcrt40*:-D__MSVCRT_VERSION__=0x400} " \
+  "%{mcrtdll=msvcr40*:-D__MSVCRT_VERSION__=0x400} " \
+  "%{mcrtdll=msvcrtd*:-D__MSVCRT_VERSION__=0x600} " \
+  "%{mcrtdll=msvcrt-os*:-D__MSVCRT_VERSION__=0x700} " \
+  "%{mcrtdll=msvcr70*:-D__MSVCRT_VERSION__=0x700} " \
+  "%{mcrtdll=msvcr71*:-D__MSVCRT_VERSION__=0x701} " \
+  "%{mcrtdll=msvcr80*:-D__MSVCRT_VERSION__=0x800} " \
+  "%{mcrtdll=msvcr90*:-D__MSVCRT_VERSION__=0x900} " \
+  "%{mcrtdll=msvcr100*:-D__MSVCRT_VERSION__=0xA00} " \
+  "%{mcrtdll=msvcr110*:-D__MSVCRT_VERSION__=0xB00} " \
+  "%{mcrtdll=msvcr120*:-D__MSVCRT_VERSION__=0xC00} " \
+  "%{mcrtdll=ucrt*:-D_UCRT} "
+
 #undef CPP_SPEC
-#define CPP_SPEC "%{posix:-D_POSIX_SOURCE} %{mthreads:-D_MT} " \
-		 "%{" SPEC_PTHREAD1 ":-D_REENTRANT} " \
-		 "%{mcrtdll=crtdll*:-U__MSVCRT__ -D__CRTDLL__} " \
-		 "%{mcrtdll=msvcrt10*:-D__MSVCRT_VERSION__=0x100} " \
-		 "%{mcrtdll=msvcrt20*:-D__MSVCRT_VERSION__=0x200} " \
-		 "%{mcrtdll=msvcrt40*:-D__MSVCRT_VERSION__=0x400} " \
-		 "%{mcrtdll=msvcr40*:-D__MSVCRT_VERSION__=0x400} " \
-		 "%{mcrtdll=msvcrtd*:-D__MSVCRT_VERSION__=0x600} " \
-		 "%{mcrtdll=msvcrt-os*:-D__MSVCRT_VERSION__=0x700} " \
-		 "%{mcrtdll=msvcr70*:-D__MSVCRT_VERSION__=0x700} " \
-		 "%{mcrtdll=msvcr71*:-D__MSVCRT_VERSION__=0x701} " \
-		 "%{mcrtdll=msvcr80*:-D__MSVCRT_VERSION__=0x800} " \
-		 "%{mcrtdll=msvcr90*:-D__MSVCRT_VERSION__=0x900} " \
-		 "%{mcrtdll=msvcr100*:-D__MSVCRT_VERSION__=0xA00} " \
-		 "%{mcrtdll=msvcr110*:-D__MSVCRT_VERSION__=0xB00} " \
-		 "%{mcrtdll=msvcr120*:-D__MSVCRT_VERSION__=0xC00} " \
-		 "%{mcrtdll=ucrt*:-D_UCRT} "
+#define CPP_SPEC MINGW32_CPP_SPEC
 
 /* For Windows applications, include more libraries, but always include
    kernel32.  */
