@@ -5933,9 +5933,27 @@ gfc_trans_do_concurrent_iteration (gfc_code *code)
 tree gfc_trans_do_concurrent (gfc_code * code)
 {
   /* A construct without concurrent-controls is one iteration of a
-     construct lowered to OpenMP by gfc_trans_omp_do_concurrent.  */
+     construct lowered to OpenMP by gfc_trans_omp_do_concurrent, which
+     evaluates the mask in the iteration.  */
   if (code->ext.concur.forall_iterator == NULL)
-    return gfc_trans_do_concurrent_iteration (code);
+    {
+      tree body = gfc_trans_do_concurrent_iteration (code);
+      if (!code->expr1)
+	return body;
+
+      stmtblock_t block;
+      gfc_se se;
+      gfc_init_block (&block);
+      gfc_init_se (&se, NULL);
+      gfc_conv_expr_val (&se, code->expr1);
+      gfc_add_block_to_block (&block, &se.pre);
+      tree tmp = build3_v (COND_EXPR,
+			   fold_convert (logical_type_node, se.expr), body,
+			   build_empty_stmt (input_location));
+      gfc_add_expr_to_block (&block, tmp);
+      gfc_add_block_to_block (&block, &se.post);
+      return gfc_finish_block (&block);
+    }
 
   enum gfc_dc_to_omp kind = gfc_dc_omp_lowering (code);
   if (kind != GFC_DC_OMP_NONE)

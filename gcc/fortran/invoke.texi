@@ -1896,7 +1896,10 @@ locality that the body defines as a whole gets a private copy in each
 thread, and afterwards has the value from the iteration that defined it
 last.  A construct whose body references such a variable before
 defining it, as an accumulation without a @code{REDUCE} locality spec
-does, is translated serially.
+does, is translated serially.  The mask of a construct is evaluated at
+the start of each iteration; a construct whose body defines a variable
+that its mask references, or whose mask references a procedure other
+than an intrinsic one, is translated serially.
 
 @item @samp{device}
 Translate @code{DO CONCURRENT} constructs into OpenMP @code{target teams

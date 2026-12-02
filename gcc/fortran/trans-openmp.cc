@@ -11065,8 +11065,10 @@ enum dc_why
   DC_WHY_STATIC_LOCAL,
   DC_WHY_LABEL_ASSIGN,
   DC_WHY_UNTRACKED_DEF,
+  DC_WHY_ELEMENTAL_DEF,
   DC_WHY_DYNAMIC_CALL,
   DC_WHY_SHARED_PART,
+  DC_WHY_MASK,
   DC_WHY_REF_BEFORE_DEF,
   DC_WHY_NOT_PRIVATIZABLE,
   DC_WHY_DEVICE_PROC,
@@ -11100,24 +11102,78 @@ dc_note (dc_reason *r, enum dc_why why, gfc_symbol *sym, locus *where)
 }
 
 
+/* A definition of a part of variable SYM: designator E, of whose
+   references those before END select the part.  */
+
+struct dc_part
+{
+  gfc_symbol *sym;
+  gfc_expr *e;
+  gfc_ref *end;
+};
+
+
+/* Variable VAR, which a subscript of the part definition DEF
+   references.  */
+
+struct dc_part_var
+{
+  gfc_symbol *var;
+  gfc_expr *def;
+};
+
+
+/* How the body uses a variable of which it defines parts.  SHARED_DEF
+   defines a part that another iteration may also define.  PLAIN: such a
+   definition is not an assignment whose value references the part.
+   DEFINED: a definition precedes the code being walked.  REF_AFTER_DEF:
+   a reference follows a definition.  UNSAFE_DEF: a definition is not an
+   assignment statement outside loops.  FIXED: such a part does not
+   depend on an index-name.  */
+
+struct dc_part_use
+{
+  gfc_expr *shared_def;
+  bool plain, defined, ref_after_def, unsafe_def, fixed;
+};
+
+
+/* A subscript EXPR of dimension DIM of reference REF of a designator,
+   counted from the start of its references, that has a different value
+   for each value of index-name ORIGIN.  */
+
+struct dc_pin
+{
+  int ref, dim;
+  gfc_expr *expr;
+  gfc_symbol *origin;
+};
+
+
 /* State of the walk over the body of a DO CONCURRENT construct.  */
 
 struct dc_scan
 {
   gfc_code *dc;
   /* Index-names of DC, and scalar integer variables that every
-     definition in the body sets from members of this set.  */
+     definition in the body sets to the same expression, which has a
+     different value for each value of one index-name.  INDEX_ORIGIN
+     maps each member to that index-name.  */
   hash_set<gfc_symbol *> index_syms;
-  /* Candidates for INDEX_SYMS found by this walk, and variables that a
-     definition sets otherwise.  */
+  hash_map<gfc_symbol *, gfc_symbol *> index_origin;
+  /* Candidates for INDEX_SYMS found by this walk with the expression
+     that defines each, and variables that a definition sets otherwise.  */
   auto_vec<gfc_symbol *> index_defs;
+  hash_map<gfc_symbol *, gfc_expr *> index_value;
   hash_set<gfc_symbol *> nonindex_defs;
   /* Scopes of BLOCK constructs inside DC.  */
   hash_set<gfc_namespace *> inner;
   /* Designators that the body defines without referencing them.  */
   hash_set<gfc_expr *> defs;
-  /* Variables of which the body defines a part or the whole.  */
+  /* Variables of which the body defines a part or the whole, and whether
+     another name may reach what one definition defines.  */
   hash_set<gfc_symbol *> defined;
+  bool alias_def;
   /* Uses of variables of unspecified locality, and the variables in the
      order of their first use.  */
   hash_map<gfc_symbol *, dc_use> uses;
@@ -11126,6 +11182,9 @@ struct dc_scan
      every path from the start of the iteration, in the order added.  */
   hash_set<gfc_symbol *> dom;
   auto_vec<gfc_symbol *> dom_order;
+  /* The length of DOM_ORDER at the start of the innermost block around
+     the code being walked.  */
+  unsigned body_mark;
   /* Whole variables that the statement being walked defines.  */
   auto_vec<gfc_symbol *> pending;
   /* Number of constructs around the code being walked whose body an
@@ -11137,9 +11196,28 @@ struct dc_scan
   bool branch_here, branched;
   /* Number of EXIT statements from constructs other than loops.  */
   int exits;
-  /* The body defines a part of a variable that does not depend on
-     INDEX_SYMS.  */
+  /* The body defines a part of a variable that another iteration may
+     also define.  */
   bool unindexed_def;
+  /* The definitions of parts that each iteration selects for itself, the
+     variable that may share storage with another of which the body
+     defines such parts, and the variables that the subscripts selecting
+     them reference, which the body must not define.  */
+  auto_vec<dc_part> part_owns;
+  gfc_symbol *alias_part;
+  auto_vec<dc_part_var> part_vars;
+  /* Uses of the variables of which the body defines parts, in the order
+     of their first definition, and those that the statement being walked
+     defines.  */
+  hash_map<gfc_symbol *, dc_part_use> part_uses;
+  auto_vec<gfc_symbol *> part_order;
+  auto_vec<gfc_symbol *> part_pending;
+  /* Number of loops around the code being walked, and whether a label
+     precedes it.  */
+  int loop_depth;
+  bool label_seen;
+  /* The value of the assignment statement being walked.  */
+  gfc_expr *assign_value;
   /* Scalars of which the body defines parts.  */
   hash_set<gfc_symbol *> part_def_seen;
   auto_vec<gfc_symbol *> part_defs;
@@ -11168,6 +11246,152 @@ dc_ignore_expr (gfc_expr **, int *, void *)
 }
 
 
+/* State of a walk that collects the variables of an expression.  */
+
+struct dc_invariant_walk
+{
+  dc_scan *scan;
+  auto_vec<gfc_symbol *, 4> vars;
+};
+
+
+static int
+dc_variant_ref (gfc_expr **ep, int *, void *data)
+{
+  dc_invariant_walk *w = (dc_invariant_walk *) data;
+  gfc_expr *e = *ep;
+
+  if ((e->expr_type == EXPR_FUNCTION && !e->value.function.isym)
+      || e->expr_type == EXPR_COMPCALL || e->expr_type == EXPR_PPC)
+    return 1;
+  if (e->expr_type == EXPR_VARIABLE)
+    {
+      if (w->scan->index_syms.contains (e->symtree->n.sym))
+	return 1;
+      w->vars.safe_push (e->symtree->n.sym);
+    }
+  return 0;
+}
+
+
+/* True if E has the same value in every iteration, provided that the
+   body does not define the variables it references, which are then
+   appended to VARS if that is not NULL.  */
+
+static bool
+dc_invariant_expr (dc_scan *scan, gfc_expr *e, vec<gfc_symbol *> *vars)
+{
+  dc_invariant_walk w;
+  w.scan = scan;
+  if (gfc_expr_walker (&e, dc_variant_ref, &w) != 0)
+    return false;
+  if (vars)
+    vars->safe_splice (w.vars);
+  return true;
+}
+
+
+static bool
+dc_nonzero_constant (gfc_expr *e)
+{
+  e = gfc_discard_nops (e);
+  return (e->expr_type == EXPR_CONSTANT && e->ts.type == BT_INTEGER
+	  && mpz_sgn (e->value.integer) != 0);
+}
+
+
+/* The index-name for each value of which integer expression E has a
+   different value, or NULL: E is a member of INDEX_SYMS, possibly
+   negated, plus or minus an expression that is the same in every
+   iteration, or times a nonzero constant.  Append the variables of those
+   other operands to VARS if it is not NULL.  */
+
+static gfc_symbol *
+dc_distinct_index (dc_scan *scan, gfc_expr *e, vec<gfc_symbol *> *vars)
+{
+  e = gfc_discard_nops (e);
+  if (e == NULL || e->ts.type != BT_INTEGER)
+    return NULL;
+
+  if (e->expr_type == EXPR_VARIABLE)
+    {
+      gfc_symbol **origin
+	= e->ref ? NULL : scan->index_origin.get (e->symtree->n.sym);
+      return origin ? *origin : NULL;
+    }
+
+  if (e->expr_type != EXPR_OP)
+    return NULL;
+
+  gfc_expr *op1 = e->value.op.op1, *op2 = e->value.op.op2;
+  gfc_symbol *origin;
+  switch (e->value.op.op)
+    {
+    case INTRINSIC_UMINUS:
+      return dc_distinct_index (scan, op1, vars);
+
+    case INTRINSIC_PLUS:
+    case INTRINSIC_MINUS:
+      for (int k = 0; k < 2; k++)
+	{
+	  auto_vec<gfc_symbol *, 4> v;
+	  if ((origin = dc_distinct_index (scan, k ? op2 : op1, &v))
+	      && dc_invariant_expr (scan, k ? op1 : op2, &v))
+	    {
+	      if (vars)
+		vars->safe_splice (v);
+	      return origin;
+	    }
+	}
+      return NULL;
+
+    case INTRINSIC_TIMES:
+      if (dc_nonzero_constant (op2))
+	return dc_distinct_index (scan, op1, vars);
+      if (dc_nonzero_constant (op1))
+	return dc_distinct_index (scan, op2, vars);
+      return NULL;
+
+    default:
+      return NULL;
+    }
+}
+
+
+/* Append to PINS the subscripts of designator E, in references before
+   END, that select a single element with a different index for each
+   value of an index-name, and to VARS the variables they reference.  */
+
+static void
+dc_designator_pins (dc_scan *scan, gfc_expr *e, gfc_ref *end,
+		    vec<dc_pin> *pins, vec<gfc_symbol *> *vars)
+{
+  int n = 0;
+  for (gfc_ref *r = e->ref; r != end; r = r->next, n++)
+    if (r->type == REF_ARRAY
+	&& (r->u.ar.type == AR_ELEMENT || r->u.ar.type == AR_SECTION))
+      for (int d = 0; d < r->u.ar.dimen; d++)
+	{
+	  gfc_expr *s = r->u.ar.start[d];
+	  if (r->u.ar.type == AR_SECTION
+	      && r->u.ar.dimen_type[d] != DIMEN_ELEMENT
+	      && (r->u.ar.dimen_type[d] != DIMEN_RANGE
+		  || !s || !r->u.ar.end[d]
+		  || gfc_dep_compare_expr (s, r->u.ar.end[d]) != 0))
+	    continue;
+	  if (gfc_symbol *origin = dc_distinct_index (scan, s, vars))
+	    pins->safe_push ({n, d, s, origin});
+	}
+    else if (r->type == REF_SUBSTRING && r->u.ss.start && r->u.ss.end
+	     && gfc_dep_compare_expr (r->u.ss.start, r->u.ss.end) == 0)
+      {
+	if (gfc_symbol *origin = dc_distinct_index (scan, r->u.ss.start,
+						    vars))
+	  pins->safe_push ({n, 0, r->u.ss.start, origin});
+      }
+}
+
+
 static int
 dc_index_ref (gfc_expr **e, int *, void *data)
 {
@@ -11178,37 +11402,55 @@ dc_index_ref (gfc_expr **e, int *, void *data)
 }
 
 
-/* True if expression E references a member of INDEX_SYMS.  */
+/* True if a subscript or substring bound of designator E references a
+   member of INDEX_SYMS.  */
 
 static bool
-dc_indexed_expr (dc_scan *scan, gfc_expr *e)
+dc_index_dependent (dc_scan *scan, gfc_expr *e)
 {
-  return e && gfc_expr_walker (&e, dc_index_ref, scan) != 0;
+  for (gfc_ref *r = e->ref; r; r = r->next)
+    if (r->type == REF_ARRAY)
+      {
+	for (int i = 0; i < r->u.ar.dimen; i++)
+	  for (gfc_expr *x : { r->u.ar.start[i], r->u.ar.end[i],
+			       r->u.ar.stride[i] })
+	    if (x && gfc_expr_walker (&x, dc_index_ref, scan))
+	      return true;
+      }
+    else if (r->type == REF_SUBSTRING)
+      for (gfc_expr *x : { r->u.ss.start, r->u.ss.end })
+	if (x && gfc_expr_walker (&x, dc_index_ref, scan))
+	  return true;
+
+  return false;
 }
 
 
-/* True if a subscript or substring bound of designator E, in a reference
-   before END, references a member of INDEX_SYMS.  */
+/* True if evaluating E references the value of designator TARGET: E is
+   TARGET, or an operand of E or an argument of an elemental intrinsic
+   function in E references it.  */
 
 static bool
-dc_indexed_designator (dc_scan *scan, gfc_expr *e, gfc_ref *end = NULL)
+dc_value_refs (gfc_expr *e, gfc_expr *target)
 {
-  for (gfc_ref *r = e->ref; r != end; r = r->next)
-    if (r->type == REF_ARRAY
-	&& (r->u.ar.type == AR_ELEMENT || r->u.ar.type == AR_SECTION))
-      {
-	for (int i = 0; i < r->u.ar.dimen; i++)
-	  if (dc_indexed_expr (scan, r->u.ar.start[i])
-	      || dc_indexed_expr (scan, r->u.ar.end[i])
-	      || dc_indexed_expr (scan, r->u.ar.stride[i]))
+  if (e == NULL)
+    return false;
+  switch (e->expr_type)
+    {
+    case EXPR_VARIABLE:
+      return gfc_dep_compare_expr (e, target) == 0;
+    case EXPR_OP:
+      return (dc_value_refs (e->value.op.op1, target)
+	      || dc_value_refs (e->value.op.op2, target));
+    case EXPR_FUNCTION:
+      if (e->value.function.isym && e->value.function.isym->elemental)
+	for (gfc_actual_arglist *a = e->value.function.actual; a; a = a->next)
+	  if (dc_value_refs (a->expr, target))
 	    return true;
-      }
-    else if (r->type == REF_SUBSTRING
-	     && (dc_indexed_expr (scan, r->u.ss.start)
-		 || dc_indexed_expr (scan, r->u.ss.end)))
-      return true;
-
-  return false;
+      return false;
+    default:
+      return false;
+    }
 }
 
 
@@ -11236,6 +11478,134 @@ dc_assoc_base (gfc_symbol *sym)
 }
 
 
+/* True if SYM is not an associate name, or is one of the whole variable
+   that dc_assoc_base gives, whose bounds it then has.  */
+
+static bool
+dc_whole_assoc (gfc_symbol *sym)
+{
+  while (sym->assoc && sym->assoc->target
+	 && sym->assoc->target->expr_type == EXPR_VARIABLE)
+    {
+      if (!dc_whole_designator (sym->assoc->target))
+	return false;
+      sym = sym->assoc->target->symtree->n.sym;
+    }
+  return true;
+}
+
+
+/* True if another name in the body may reach the storage of variable SYM
+   that designator E selects.  */
+
+static bool
+dc_may_alias (gfc_symbol *sym, gfc_expr *e)
+{
+  symbol_attribute attr = gfc_expr_attr (e);
+  return (sym->attr.pointer || sym->attr.target || attr.pointer
+	  || attr.target || sym->attr.in_equivalence
+	  || sym->attr.cray_pointee);
+}
+
+
+/* True if no name other than SYM, of which designator E defines a part,
+   reaches the storage that E selects, also in a procedure that the body
+   calls.  */
+
+static bool
+dc_unaliased_local (gfc_symbol *sym, gfc_expr *e)
+{
+  return !(dc_may_alias (sym, e) || sym->attr.in_common
+	   || sym->attr.use_assoc || sym->attr.used_in_submodule
+	   || sym->module);
+}
+
+
+/* True if, for each index-name, PINS and OTHER, the subscripts of two
+   designators of a variable, have one at the same position that is the
+   same expression.  Then the parts that they select in different
+   iterations differ.  */
+
+static bool
+dc_common_pins (dc_scan *scan, vec<dc_pin> &pins, vec<dc_pin> &other)
+{
+  for (gfc_forall_iterator *fa = scan->dc->ext.concur.forall_iterator;
+       fa; fa = fa->next)
+    {
+      bool common = false;
+      for (dc_pin &p : pins)
+	for (dc_pin &q : other)
+	  common |= (p.origin == fa->var->symtree->n.sym
+		     && q.origin == p.origin && p.ref == q.ref
+		     && p.dim == q.dim
+		     && gfc_dep_compare_expr (p.expr, q.expr) == 0);
+      if (!common)
+	return false;
+    }
+  return true;
+}
+
+
+/* True if designator E, in its references before END, selects a part of
+   its variable that no other iteration defines: an element for each
+   index-name, which the other definitions of parts of the variable
+   select at the same positions.  Only one variable that may share
+   storage with another may have such parts defined.  */
+
+static bool
+dc_own_part (dc_scan *scan, gfc_expr *e, gfc_ref *end)
+{
+  auto_vec<dc_pin, 4> pins;
+  auto_vec<gfc_symbol *, 4> vars;
+  dc_designator_pins (scan, e, end, &pins, &vars);
+  if (!dc_common_pins (scan, pins, pins))
+    return false;
+
+  gfc_symbol *sym = e->symtree->n.sym;
+  gfc_symbol *base = dc_assoc_base (sym);
+  for (dc_part &p : scan->part_owns)
+    if (dc_assoc_base (p.sym) == base)
+      {
+	/* Subscripts through two names select the same parts only if both
+	   have the bounds of the variable.  */
+	if (p.sym != sym && (!dc_whole_assoc (p.sym) || !dc_whole_assoc (sym)))
+	  return false;
+	auto_vec<dc_pin, 4> other;
+	dc_designator_pins (scan, p.e, p.end, &other, NULL);
+	if (!dc_common_pins (scan, pins, other))
+	  return false;
+      }
+
+  if (dc_may_alias (base, e))
+    {
+      if (scan->alias_part && scan->alias_part != base)
+	return false;
+      scan->alias_part = base;
+    }
+
+  for (gfc_symbol *var : vars)
+    scan->part_vars.safe_push ({var, e});
+  scan->part_owns.safe_push ({sym, e, end});
+  return true;
+}
+
+
+/* True if SYM appears in the locality spec of type TYPE of the
+   construct.  */
+
+static bool
+dc_in_locality (dc_scan *scan, gfc_symbol *sym, int type)
+{
+  for (gfc_expr_list *el = scan->dc->ext.concur.locality[type];
+       el; el = el->next)
+    if (el->expr->expr_type == EXPR_VARIABLE
+	&& el->expr->symtree->n.sym == sym)
+      return true;
+
+  return false;
+}
+
+
 /* True if the scoping or a locality spec of the construct decides the
    locality of SYM.  */
 
@@ -11251,11 +11621,8 @@ dc_locality_known (dc_scan *scan, gfc_symbol *sym)
     return true;
 
   for (int i = 0; i < LOCALITY_NUM; i++)
-    for (gfc_expr_list *el = scan->dc->ext.concur.locality[i];
-	 el; el = el->next)
-      if (el->expr->expr_type == EXPR_VARIABLE
-	  && el->expr->symtree->n.sym == sym)
-	return true;
+    if (dc_in_locality (scan, sym, i))
+      return true;
 
   return false;
 }
@@ -11327,7 +11694,9 @@ dc_use_of (dc_scan *scan, gfc_symbol *sym)
 
 enum dc_def_kind
 {
-  /* An assignment, or an INTENT(OUT) actual argument.  */
+  /* An assignment statement.  */
+  DC_DEF_ASSIGN,
+  /* Another definition, such as an INTENT(OUT) actual argument.  */
   DC_DEF,
   /* An INTENT(INOUT) actual argument, which also references the value.  */
   DC_DEF_REF,
@@ -11359,7 +11728,11 @@ dc_scan_def (dc_scan *scan, gfc_expr *e, enum dc_def_kind kind)
       return;
     }
 
+  gfc_symbol *base = dc_assoc_base (sym);
   scan->defined.add (sym);
+  scan->defined.add (base);
+  if (dc_may_alias (base, e))
+    scan->alias_def = true;
   if (kind != DC_DEF_REF)
     scan->defs.add (e);
 
@@ -11384,16 +11757,31 @@ dc_scan_def (dc_scan *scan, gfc_expr *e, enum dc_def_kind kind)
 
   if (!whole)
     {
-      /* A part that depends on an index-name is defined by its own
-	 iteration; any other part may be shared between iterations.  */
-      if (!dc_indexed_designator (scan, e, spec))
+      bool existed;
+      dc_part_use &pu = scan->part_uses.get_or_insert (base, &existed);
+      if (!existed)
+	scan->part_order.safe_push (base);
+      scan->part_pending.safe_push (base);
+      if (kind != DC_DEF_ASSIGN || scan->loop_depth)
+	pu.unsafe_def = true;
+      /* A part that each iteration selects for itself is defined by that
+	 iteration only; any other part may be shared between
+	 iterations.  */
+      if (!dc_own_part (scan, e, spec))
 	{
-	  scan->unindexed_def = true;
-	  dc_note (&scan->host_why, DC_WHY_SHARED_PART, sym, &e->where);
+	  if (!pu.shared_def)
+	    pu.shared_def = e;
+	  /* A part that no index-name selects is most often an accumulator
+	     that lacks a REDUCE locality spec.  */
+	  if (!dc_index_dependent (scan, e))
+	    pu.fixed = true;
+	  else if (kind != DC_DEF_ASSIGN
+		   || !dc_value_refs (scan->assign_value, e))
+	    pu.plain = true;
 	}
-      else if (e->rank == 0 && !sym->attr.dimension
-	       && !scan->part_def_seen.add (sym))
-	scan->part_defs.safe_push (sym);
+      else if (e->rank == 0 && !base->attr.dimension
+	       && !scan->part_def_seen.add (base))
+	scan->part_defs.safe_push (base);
       return;
     }
 
@@ -11423,11 +11811,25 @@ dc_scan_index_def (dc_scan *scan, gfc_expr *e, gfc_expr *value)
 
   gfc_symbol *sym = e->symtree->n.sym;
 
+  /* A reference to a LOCAL_INIT variable may see its value from before
+     the construct.  */
   if (sym->ts.type != BT_INTEGER || e->rank != 0 || !value
-      || !dc_indexed_expr (scan, value))
+      || !dc_distinct_index (scan, value, NULL)
+      || dc_in_locality (scan, sym, LOCALITY_LOCAL_INIT))
+    {
+      scan->nonindex_defs.add (sym);
+      return;
+    }
+
+  bool existed;
+  gfc_expr *&first = scan->index_value.get_or_insert (sym, &existed);
+  if (!existed)
+    {
+      first = value;
+      scan->index_defs.safe_push (sym);
+    }
+  else if (gfc_dep_compare_expr (first, value) != 0)
     scan->nonindex_defs.add (sym);
-  else
-    scan->index_defs.safe_push (sym);
 }
 
 
@@ -11445,6 +11847,12 @@ dc_scan_call (dc_scan *scan, gfc_symbol *sym, locus *where)
     {
       scan->internal_calls = true;
       dc_note (&scan->device_why, DC_WHY_DEVICE_CALL, sym, where);
+      /* It may reference the variables of the host.  */
+      for (gfc_symbol *s : scan->part_order)
+	{
+	  dc_part_use *pu = scan->part_uses.get (s);
+	  pu->ref_after_def |= pu->defined;
+	}
     }
   else if (!sym->attr.intrinsic)
     {
@@ -11497,6 +11905,18 @@ dc_scan_call_args (dc_scan *scan, gfc_code *code)
 		       intent == INTENT_OUT ? DC_DEF : DC_DEF_REF);
 	  dc_scan_index_def (scan, a->expr, NULL);
 	}
+      /* lastprivate(conditional:) sees the clobber that
+	 gfc_conv_procedure_call stores to an INTENT(OUT) actual argument,
+	 but an elemental call gets none.  */
+      if (intent == INTENT_OUT && proc->attr.elemental
+	  && a->expr->expr_type == EXPR_VARIABLE && a->expr->rank == 0
+	  && dc_whole_designator (a->expr)
+	  && !dc_locality_known (scan, a->expr->symtree->n.sym))
+	{
+	  scan->ok = false;
+	  dc_note (&scan->host_why, DC_WHY_ELEMENTAL_DEF,
+		   a->expr->symtree->n.sym, &a->expr->where);
+	}
     }
 }
 
@@ -11534,17 +11954,26 @@ dc_scan_code (gfc_code **cp, int *, void *data)
 	dc_scan_def (scan, a->target, DC_DEF_UNTRACKED);
       break;
 
+    case EXEC_DO_CONCURRENT:
+    case EXEC_FORALL:
+      /* An index-name without a type-spec shares the symbol of a variable
+	 outside the construct, but not its value.  */
+      for (gfc_forall_iterator *fa = c->ext.concur.forall_iterator;
+	   fa; fa = fa->next)
+	dc_scan_index_def (scan, fa->var, NULL);
+      break;
+
     case EXEC_ASSIGN:
-      dc_scan_def (scan, c->expr1, DC_DEF);
+      scan->assign_value = c->expr2;
+      dc_scan_def (scan, c->expr1, DC_DEF_ASSIGN);
+      scan->assign_value = NULL;
       dc_scan_index_def (scan, c->expr1, c->expr2);
       break;
 
     case EXEC_DO:
+      /* The DO variable takes several values in one iteration.  */
       dc_scan_def (scan, c->ext.iterator->var, DC_DEF);
-      dc_scan_index_def (scan, c->ext.iterator->var,
-			 (dc_indexed_expr (scan, c->ext.iterator->start)
-			  && dc_indexed_expr (scan, c->ext.iterator->end))
-			 ? c->ext.iterator->start : NULL);
+      dc_scan_index_def (scan, c->ext.iterator->var, NULL);
       break;
 
     case EXEC_CALL:
@@ -11712,6 +12141,9 @@ dc_scan_expr (gfc_expr **ep, int *, void *data)
 	if (var && dc_assoc_base (sym) != sym)
 	  scan->assoc_bases.add (dc_assoc_base (sym));
 	scan->cray_ref |= var && sym->attr.cray_pointee;
+	if (var && !scan->defs.contains (e))
+	  if (dc_part_use *pu = scan->part_uses.get (dc_assoc_base (sym)))
+	    pu->ref_after_def |= pu->defined;
 	if (var && !dc_device_var_ok (sym))
 	  {
 	    scan->device_bad = true;
@@ -11738,9 +12170,10 @@ dc_scan_expr (gfc_expr **ep, int *, void *data)
    firstprivate and lastprivate(conditional:) semantics.  Without calls to
    procedures that can see it, a local variable is accessed only through
    the body.  A copy would not share the storage of a COMMON or
-   EQUIVALENCE member.  Nor would another name of the variable in the body
-   see the copy: a pointer to a TARGET, an associate name established
-   outside the construct, or a Cray pointee.  */
+   EQUIVALENCE member, or of the selector of an associate name.  Nor
+   would another name of the variable in the body see the copy: a pointer
+   to a TARGET, an associate name established outside the construct, or
+   a Cray pointee.  */
 
 static bool
 dc_privatizable (dc_scan *scan, gfc_symbol *sym)
@@ -11750,6 +12183,7 @@ dc_privatizable (dc_scan *scan, gfc_symbol *sym)
       || sym->attr.optional || sym->attr.threadprivate
       || sym->attr.cray_pointee || sym->attr.function
       || sym->attr.in_common || sym->attr.in_equivalence
+      || sym->attr.associate_var
       || (sym->ts.type != BT_INTEGER && sym->ts.type != BT_REAL
 	  && sym->ts.type != BT_COMPLEX && sym->ts.type != BT_LOGICAL))
     return false;
@@ -11788,9 +12222,14 @@ dc_scan_stmt (dc_scan *scan, gfc_code *c)
   bool block = c->op == EXEC_BLOCK || c->op == EXEC_CHANGE_TEAM;
   auto_vec<gfc_code *, 4> bodies;
 
-  /* A label may be reached by a branch that skips definitions.  */
+  /* A label may be reached by a branch that skips definitions, or that
+     repeats references after them, but only from inside its block
+     (F2018 11.1.1).  */
   if (c->here)
-    scan->dom.empty ();
+    {
+      dc_dom_restore (scan, scan->body_mark);
+      scan->label_seen = true;
+    }
 
   if (block)
     {
@@ -11825,26 +12264,40 @@ dc_scan_stmt (dc_scan *scan, gfc_code *c)
       if (!scan->dom.add (sym))
 	scan->dom_order.safe_push (sym);
     }
+  for (gfc_symbol *sym : scan->part_pending)
+    scan->part_uses.get (sym)->defined = true;
+  scan->part_pending.truncate (0);
   scan->branched |= scan->branch_here;
 
   if (block)
     {
       /* An EXIT from the block skips the definitions after it.  */
       unsigned mark = scan->dom_order.length ();
+      unsigned outer_mark = scan->body_mark;
       int exits = scan->exits;
-      if (!dc_scan_list (scan, ns_code))
+      scan->body_mark = mark;
+      bool ok = dc_scan_list (scan, ns_code);
+      scan->body_mark = outer_mark;
+      if (!ok)
 	return false;
       if (scan->exits != exits)
 	dc_dom_restore (scan, mark);
       return true;
     }
 
+  bool loop = (c->op == EXEC_DO || c->op == EXEC_DO_WHILE
+	       || c->op == EXEC_DO_CONCURRENT || c->op == EXEC_FORALL);
   for (gfc_code *body : bodies)
     {
       unsigned mark = scan->dom_order.length ();
+      unsigned outer_mark = scan->body_mark;
+      scan->body_mark = mark;
       scan->cond_depth++;
+      scan->loop_depth += loop;
       bool ok = dc_scan_list (scan, body);
+      scan->loop_depth -= loop;
       scan->cond_depth--;
+      scan->body_mark = outer_mark;
       dc_dom_restore (scan, mark);
       if (!ok)
 	return false;
@@ -11867,8 +12320,66 @@ dc_scan_list (dc_scan *scan, gfc_code *list)
 }
 
 
+static int
+dc_mask_conflict (gfc_expr **ep, int *, void *data)
+{
+  dc_scan *scan = (dc_scan *) data;
+  gfc_expr *e = *ep;
+
+  if (e->expr_type == EXPR_FUNCTION && !e->value.function.isym)
+    return 1;
+  if (e->expr_type == EXPR_COMPCALL || e->expr_type == EXPR_PPC)
+    return 1;
+  if (e->expr_type != EXPR_VARIABLE)
+    return 0;
+
+  gfc_symbol *sym = e->symtree->n.sym;
+  /* A procedure actual argument may be called.  */
+  if (sym->attr.flavor == FL_PROCEDURE && !dc_result_var (sym))
+    return 1;
+
+  /* The body may define the variable through another name, and a Cray
+     pointee may share storage with any variable.  */
+  gfc_symbol *base = dc_assoc_base (sym);
+  if (scan->alias_def && dc_may_alias (base, e))
+    return 1;
+  for (gfc_symbol *d : scan->defined)
+    {
+      gfc_symbol *dbase = dc_assoc_base (d);
+      if (dbase == base || base->attr.cray_pointee
+	  || dbase->attr.cray_pointee)
+	return 1;
+    }
+
+  /* In the body, the name denotes the construct entity.  */
+  static const int specs[] = { LOCALITY_LOCAL, LOCALITY_LOCAL_INIT,
+			       LOCALITY_REDUCE };
+  for (int i : specs)
+    for (gfc_expr_list *el = scan->dc->ext.concur.locality[i];
+	 el; el = el->next)
+      if (el->expr->expr_type == EXPR_VARIABLE
+	  && el->expr->symtree->n.sym == sym)
+	return 1;
+
+  return 0;
+}
+
+
+/* True if the mask of the DO CONCURRENT construct whose body SCAN
+   describes may be evaluated at the start of each iteration.  The mask
+   is evaluated for all index values before the body executes (F2018
+   11.1.7.4.2), so the body must not define what the mask references.  */
+
+static bool
+dc_mask_inline_ok (dc_scan *scan)
+{
+  return gfc_expr_walker (&scan->dc->expr1, dc_mask_conflict, scan) == 0;
+}
+
+
 /* Walk the body of the DO CONCURRENT construct CODE into SCAN, and return
-   whether its variables of unspecified locality can be handled.  */
+   whether its variables of unspecified locality and its mask can be
+   handled.  */
 
 static bool
 dc_scan_body (gfc_code *code, dc_scan *scan)
@@ -11876,7 +12387,11 @@ dc_scan_body (gfc_code *code, dc_scan *scan)
   scan->dc = code;
   for (gfc_forall_iterator *fa = code->ext.concur.forall_iterator;
        fa; fa = fa->next)
-    scan->index_syms.add (fa->var->symtree->n.sym);
+    {
+      gfc_symbol *sym = fa->var->symtree->n.sym;
+      scan->index_syms.add (sym);
+      scan->index_origin.put (sym, sym);
+    }
 
   /* Each walk adds the variables that the previous one found to be set
      from INDEX_SYMS only, until none are added.  */
@@ -11887,10 +12402,12 @@ dc_scan_body (gfc_code *code, dc_scan *scan)
       scan->inner.empty ();
       scan->defs.empty ();
       scan->defined.empty ();
+      scan->alias_def = false;
       scan->uses.empty ();
       scan->order.truncate (0);
       scan->dom.empty ();
       scan->dom_order.truncate (0);
+      scan->body_mark = 0;
       scan->cond_depth = 0;
       scan->branched = scan->calls = scan->internal_calls = false;
       scan->exits = 0;
@@ -11901,22 +12418,113 @@ dc_scan_body (gfc_code *code, dc_scan *scan)
       scan->host_why.why = scan->device_why.why = DC_WHY_NONE;
       scan->part_def_seen.empty ();
       scan->part_defs.truncate (0);
+      scan->index_value.empty ();
+      scan->part_owns.truncate (0);
+      scan->alias_part = NULL;
+      scan->part_vars.truncate (0);
+      scan->part_uses.empty ();
+      scan->part_order.truncate (0);
+      scan->part_pending.truncate (0);
+      scan->loop_depth = 0;
+      scan->label_seen = false;
+      scan->assign_value = NULL;
       scan->ok = true;
+
+      /* The mask is evaluated before the body, which only some
+	 iterations then execute.  */
+      if (code->expr1)
+	{
+	  gfc_expr_walker (&code->expr1, dc_scan_expr, scan);
+	  scan->cond_depth = 1;
+	}
 
       if (!dc_scan_list (scan, code->block->next))
 	return false;
 
       bool grew = false;
       for (gfc_symbol *sym : scan->index_defs)
-	if (!scan->nonindex_defs.contains (sym)
-	    && !scan->index_syms.add (sym))
+	{
+	  if (scan->nonindex_defs.contains (sym)
+	      || scan->index_syms.contains (sym))
+	    continue;
+	  /* An operand that the body defines may repeat a value.  */
+	  auto_vec<gfc_symbol *, 4> vars;
+	  gfc_symbol *origin
+	    = dc_distinct_index (scan, *scan->index_value.get (sym), &vars);
+	  bool varies = false;
+	  for (gfc_symbol *var : vars)
+	    varies |= scan->defined.contains (var);
+	  if (!origin || varies)
+	    continue;
+	  scan->index_syms.add (sym);
+	  scan->index_origin.put (sym, origin);
 	  grew = true;
+	}
       if (!grew)
 	break;
     }
 
+  /* A subscript operand that the body defines may select the same
+     element in two iterations.  */
+  for (dc_part_var &pv : scan->part_vars)
+    if (scan->defined.contains (pv.var))
+      {
+	dc_part_use *pu
+	  = scan->part_uses.get (dc_assoc_base (pv.def->symtree->n.sym));
+	if (!pu->shared_def)
+	  pu->shared_def = pv.def;
+	pu->plain = true;
+      }
+
+  /* Another iteration may define a part that this one defines, which is
+     visible only if this iteration then references it (F2018 11.1.7.5).
+     An assignment whose value references the part references it first,
+     so then no other iteration defines it.  After any other definition
+     of such a part, the walk must see every reference, which a Cray
+     pointee may hide, and see each definition run at most once and before
+     every reference.  */
+  for (gfc_symbol *sym : scan->part_order)
+    {
+      dc_part_use *pu = scan->part_uses.get (sym);
+      if (pu->shared_def
+	  && (pu->fixed || !dc_unaliased_local (sym, pu->shared_def)
+	      || scan->cray_ref
+	      || (pu->plain && (pu->ref_after_def || pu->unsafe_def
+				|| scan->label_seen))))
+	{
+	  scan->unindexed_def = true;
+	  dc_note (&scan->host_why, DC_WHY_SHARED_PART,
+		   pu->shared_def->symtree->n.sym, &pu->shared_def->where);
+	  break;
+	}
+    }
+
+  /* A Cray pointee may share storage with any variable, so if it has parts
+     that each iteration selects for itself, no other variable may.  */
+  dc_part *pointee = NULL;
+  for (dc_part &p : scan->part_owns)
+    if (dc_assoc_base (p.sym)->attr.cray_pointee)
+      pointee = &p;
+  if (pointee)
+    for (dc_part &p : scan->part_owns)
+      if (dc_assoc_base (p.sym) != dc_assoc_base (pointee->sym))
+	{
+	  scan->unindexed_def = true;
+	  dc_note (&scan->host_why, DC_WHY_SHARED_PART, pointee->sym,
+		   &pointee->e->where);
+	  break;
+	}
+
   if (scan->unindexed_def)
     return false;
+
+  /* A reference in the mask precedes every definition in the body, so
+     check the mask first.  */
+  if (code->expr1 && !dc_mask_inline_ok (scan))
+    {
+      dc_note (&scan->host_why, DC_WHY_MASK, NULL, &code->loc);
+      return false;
+    }
 
   /* An iteration that references a variable before defining it may only
      do so if no other iteration defines it (F2018 11.1.7.5).  A reference
@@ -12071,14 +12679,24 @@ dc_warn (dc_reason *r, bool device)
       gfc_warning (opt, "Allocation, pointer assignment or association of "
 		   "%qs at %L keeps DO CONCURRENT serial", name, &r->where);
       break;
+    case DC_WHY_ELEMENTAL_DEF:
+      gfc_warning (opt, "Definition of %qs by the elemental call at %L "
+		   "keeps DO CONCURRENT serial; consider a LOCAL locality "
+		   "spec", name, &r->where);
+      break;
     case DC_WHY_DYNAMIC_CALL:
       gfc_warning (opt, "Call through a procedure pointer or binding at %L "
 		   "keeps DO CONCURRENT serial", &r->where);
       break;
     case DC_WHY_SHARED_PART:
-      gfc_warning (opt, "Definition of %qs at %L, not indexed by an "
-		   "index-name, keeps DO CONCURRENT serial; consider a LOCAL "
-		   "locality spec", name, &r->where);
+      gfc_warning (opt, "Definition of %qs at %L, which another iteration "
+		   "may also define, keeps DO CONCURRENT serial; consider a "
+		   "LOCAL locality spec", name, &r->where);
+      break;
+    case DC_WHY_MASK:
+      gfc_warning (opt, "DO CONCURRENT at %L stays serial because its body "
+		   "defines a variable that its mask references, or the mask "
+		   "references a procedure", &r->where);
       break;
     case DC_WHY_REF_BEFORE_DEF:
       gfc_warning (opt, "DO CONCURRENT at %L references %qs before every "
@@ -12343,13 +12961,6 @@ gfc_dc_omp_lowering (gfc_code *code)
       || gfc_omp_construct_depth > 0
       || code->ext.concur.forall_iterator == NULL)
     return GFC_DC_OMP_NONE;
-
-  if (code->expr1)
-    {
-      gfc_warning (OPT_Wdo_concurrent_to_openmp, "DO CONCURRENT at %L with "
-		   "a mask stays serial", &code->loc);
-      return GFC_DC_OMP_NONE;
-    }
 
   if (!dc_locality_ok (code))
     {
@@ -12701,10 +13312,11 @@ gfc_trans_omp_do_concurrent (gfc_code *code, enum gfc_dc_to_omp kind)
     }
 
   /* The innermost loop runs one iteration of CODE: a DO CONCURRENT
-     without concurrent-controls that shares CODE's body and locality
-     specs, and that a CYCLE of CODE targets meanwhile.  */
+     without concurrent-controls that shares CODE's mask, body and
+     locality specs, and that a CYCLE of CODE targets meanwhile.  */
   iter = gfc_get_code (EXEC_DO_CONCURRENT);
   iter->loc = code->loc;
+  iter->expr1 = code->expr1;
   iter->block = code->block;
   memcpy (iter->ext.concur.locality, code->ext.concur.locality,
 	  sizeof (iter->ext.concur.locality));

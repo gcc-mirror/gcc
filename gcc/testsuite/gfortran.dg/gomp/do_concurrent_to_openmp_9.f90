@@ -30,8 +30,8 @@ subroutine reasons (a, b, n, s, idx, p)
   real, pointer :: p(:)
   real, allocatable :: w(:)
 
-  do concurrent (i = 1:n, a(i) > 0.0) ! { dg-warning "with a mask stays serial" }
-     b(i) = a(i)
+  do concurrent (i = 1:n-1, a(i+1) > 0.0) ! { dg-warning "stays serial because its body defines a variable that its mask references" }
+     a(i) = -a(i)
   end do
 
   do concurrent (i = 1:n)
@@ -39,7 +39,7 @@ subroutine reasons (a, b, n, s, idx, p)
   end do
 
   do concurrent (i = 1:n)
-     tmp(1) = a(i) ! { dg-warning "Definition of 'tmp' at .1., not indexed by an index-name, keeps DO CONCURRENT serial" }
+     tmp(1) = a(i) ! { dg-warning "Definition of 'tmp' at .1., which another iteration may also define, keeps DO CONCURRENT serial" }
      b(i) = tmp(1)
   end do
 
