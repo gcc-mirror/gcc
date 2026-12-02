@@ -4548,7 +4548,10 @@ vect_analyze_slp_reduc_chain (loop_vec_info vinfo,
     }
   while (!is_a <gphi *> (STMT_VINFO_STMT (next_stmt)));
   if (fail)
-    return false;
+    {
+      scalar_stmts.release ();
+      return false;
+    }
 
   /* When the SSA def chain through reduc-idx does not form a natural
      reduction chain try to linearize an associative operation manually.  */
@@ -5213,6 +5216,10 @@ vect_analyze_slp_instance (vec_info *vinfo,
 			   unsigned max_tree_size, unsigned *limit,
 			   bool force_single_lane)
 {
+  /* If there's no budget left bail out before allocating the lane list.  */
+  if (*limit == 0)
+    return false;
+
   vec<stmt_vec_info> scalar_stmts;
 
   if (is_a <bb_vec_info> (vinfo))
@@ -5233,10 +5240,6 @@ vect_analyze_slp_instance (vec_info *vinfo,
   vec<tree> remain = vNULL;
 
   /* Build the tree for the SLP instance.  */
-
-  /* If there's no budget left bail out early.  */
-  if (*limit == 0)
-    return false;
 
   if (dump_enabled_p ())
     {
