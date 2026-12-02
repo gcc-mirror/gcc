@@ -322,8 +322,8 @@ __riscv_sm4ks (uint32_t rs1, uint32_t rs2, const int bs)
 }
 
 #else
-#define __riscv_sm4ed(x, y, bs) __builtin_riscv_sm4ed(x, y, bs);
-#define __riscv_sm4ks(x, y, bs) __builtin_riscv_sm4ks(x, y, bs);
+#define __riscv_sm4ed(x, y, bs) __builtin_riscv_sm4ed (x, y, bs)
+#define __riscv_sm4ks(x, y, bs) __builtin_riscv_sm4ks (x, y, bs)
 #endif
 
 #endif // __riscv_zksed
