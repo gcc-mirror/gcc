@@ -17,7 +17,7 @@ contains
     integer, intent(in) :: n
     real, intent(inout) :: a(n)
     integer :: i
-    do concurrent (i = 1:n) ! { dg-warning "runs on the host because procedure 'in_pure' may itself run on the device" }
+    do concurrent (i = 1:n)
        a(i) = a(i) * 2.0
     end do
   end subroutine in_pure

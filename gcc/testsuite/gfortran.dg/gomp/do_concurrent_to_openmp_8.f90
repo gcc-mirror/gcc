@@ -4,7 +4,8 @@
 !
 ! An offloaded DO CONCURRENT may call a declare target procedure, which
 ! is available on the device; one that calls any other procedure runs on
-! the host.
+! the host.  A declare target procedure may call the others, so each also
+! has a version for the device.
 
 module m
   implicit none
@@ -50,4 +51,5 @@ subroutine calls_host_only (a, b, n)
 end subroutine calls_host_only
 
 ! { dg-final { scan-tree-dump-times "#pragma omp target" 1 "original" } }
-! { dg-final { scan-tree-dump-times "#pragma omp parallel" 2 "original" } }
+! { dg-final { scan-tree-dump-times "if \\(OMP_TARGET_DEVICE_MATCHES <0, host\\)> != 0\\)" 1 "original" } }
+! { dg-final { scan-tree-dump-times "#pragma omp parallel" 3 "original" } }

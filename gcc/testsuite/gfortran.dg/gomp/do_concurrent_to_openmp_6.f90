@@ -88,6 +88,7 @@ end subroutine read_only
 
 ! { dg-final { scan-tree-dump-times "#pragma omp target" 9 "original" } }
 ! { dg-final { scan-tree-dump-times "#pragma omp target data" 1 "original" } }
+! { dg-final { scan-tree-dump-not "OMP_TARGET_DEVICE_MATCHES" "original" } }
 ! { dg-final { scan-tree-dump-times "#pragma omp teams" 8 "original" } }
 ! { dg-final { scan-tree-dump-times "#pragma omp distribute" 8 "original" } }
 ! { dg-final { scan-tree-dump-times "#pragma omp simd" 8 "original" } }

@@ -1910,20 +1910,22 @@ body defines in place, such as @code{SHARED} variables, which are mapped
 @code{tofrom}, and variables that the body does not define, which are
 mapped @code{to} rather than @code{tofrom}.  Enclosing constructs in an
 @code{!$omp target data} region keeps their arrays on the device between
-them.  A construct that cannot be offloaded is translated as with
-@samp{host}; this applies to a construct in a @code{PURE},
-@code{ELEMENTAL} or @code{declare target} procedure, which may itself run
-on the device, to one that references a procedure other than an
-intrinsic or @code{declare target} procedure, an assumed-size array, a
-pointer, a polymorphic variable, a variable of derived type with
-allocatable or pointer components, a @code{declare target} variable
-other than a @code{link} one, or @code{REAL} or @code{COMPLEX} data of
-kind 10 or 16, to one that reduces an @code{INTEGER} or @code{UNSIGNED}
-scalar of kind 1 or 2 with @code{+}, @code{IAND}, @code{IOR} or
-@code{IEOR}, and to one in which only some iterations
-define a variable of unspecified locality.  A procedure
-containing a construct translated this way must not be called in a
-@code{target} region.
+them.  A construct in a procedure that may itself run on the device is
+offloaded only when the procedure runs on the host, and otherwise runs
+as with @samp{host}.  Such procedures are @code{PURE}, @code{ELEMENTAL}
+and @code{declare target} procedures, and in a file with a @code{target}
+construct that runs code on the device, a @code{declare target}
+procedure or OpenACC directives, any procedure, which the compiler may
+make @code{declare target} implicitly.  A construct that cannot be
+offloaded is translated as with @samp{host}; this applies to one that
+references a procedure other than an intrinsic or @code{declare target}
+procedure, an assumed-size array, a pointer, a polymorphic variable, a
+variable of derived type with allocatable or pointer components, a
+@code{declare target} variable other than a @code{link} one, or
+@code{REAL} or @code{COMPLEX} data of kind 10 or 16, to one that reduces
+an @code{INTEGER} or @code{UNSIGNED} scalar of kind 1 or 2 with
+@code{+}, @code{IAND}, @code{IOR} or @code{IEOR}, and to one
+in which only some iterations define a variable of unspecified locality.
 @end table
 
 The standard permits the iterations of a @code{DO CONCURRENT} construct

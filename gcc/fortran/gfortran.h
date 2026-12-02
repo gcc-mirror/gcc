@@ -2526,6 +2526,8 @@ typedef struct gfc_namespace
   /* OpenMP requires. */
   unsigned omp_requires:8;
   unsigned omp_target_seen:1;
+  /* Set to 1 if a construct of the program unit runs code on a device.  */
+  unsigned omp_offload_seen:1;
 
   /* Set to 1 if this is an implicit OMP structured block.  */
   unsigned omp_structured_block:1;

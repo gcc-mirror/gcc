@@ -1472,6 +1472,13 @@ decode_omp_directive (void)
 	    prog_unit = prog_unit->parent;
 	  }
 	  prog_unit->omp_target_seen = true;
+	if (ret != ST_OMP_DECLARE_TARGET
+	    && ret != ST_OMP_INTEROP
+	    && ret != ST_OMP_TARGET_DATA
+	    && ret != ST_OMP_TARGET_ENTER_DATA
+	    && ret != ST_OMP_TARGET_EXIT_DATA
+	    && ret != ST_OMP_TARGET_UPDATE)
+	  prog_unit->omp_offload_seen = true;
 	break;
       }
     case ST_OMP_ALLOCATE_EXEC:

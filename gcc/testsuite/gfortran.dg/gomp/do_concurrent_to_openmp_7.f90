@@ -7,10 +7,8 @@
 ! variable defined by some iterations needs, is not allowed on DISTRIBUTE;
 ! a called procedure would have to be available on the device; an
 ! assumed-size array cannot be mapped implicitly, nor a pointer without
-! attaching it; and in a PURE procedure, which may itself be compiled for
-! the device, a nested target construct would not run its body.  A
-! definition after a GOTO or after an EXIT from a BLOCK construct may be
-! skipped, so it is conditional too.
+! attaching it.  A definition after a GOTO or after an EXIT from a BLOCK
+! construct may be skipped, so it is conditional too.
 
 module m
   implicit none
@@ -19,15 +17,6 @@ contains
     real, intent(in) :: x
     f = x + 1.0
   end function f
-
-  pure subroutine in_pure (a, n)
-    integer, intent(in) :: n
-    real, intent(inout) :: a(n)
-    integer :: i
-    do concurrent (i = 1:n)
-       a(i) = a(i) * 2.0
-    end do
-  end subroutine in_pure
 end module m
 
 subroutine conditional_def (a, n, key, idx)
@@ -87,4 +76,4 @@ subroutine skipped_by_exit (a, n, x)
 end subroutine skipped_by_exit
 
 ! { dg-final { scan-tree-dump-not "#pragma omp target" "original" } }
-! { dg-final { scan-tree-dump-times "#pragma omp parallel" 7 "original" } }
+! { dg-final { scan-tree-dump-times "#pragma omp parallel" 6 "original" } }

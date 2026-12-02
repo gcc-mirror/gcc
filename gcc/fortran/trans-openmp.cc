@@ -11071,7 +11071,6 @@ enum dc_why
   DC_WHY_MASK,
   DC_WHY_REF_BEFORE_DEF,
   DC_WHY_NOT_PRIVATIZABLE,
-  DC_WHY_DEVICE_PROC,
   DC_WHY_DEVICE_CALL,
   DC_WHY_DEVICE_VAR,
   DC_WHY_DEVICE_TYPE,
@@ -12550,6 +12549,59 @@ dc_scan_body (gfc_code *code, dc_scan *scan)
 }
 
 
+/* True if a procedure in the list of sibling namespaces NS, or one that
+   it contains, is a declare target procedure.  */
+
+static bool
+dc_declare_target_proc (gfc_namespace *ns)
+{
+  for (; ns; ns = ns->sibling)
+    if ((ns->proc_name && ns->proc_name->attr.flavor == FL_PROCEDURE
+	 && ns->proc_name->attr.omp_declare_target)
+	|| dc_declare_target_proc (ns->contained))
+      return true;
+  return false;
+}
+
+
+/* True if code in the file may make any of its procedures run on the
+   device: the middle end makes a procedure that a target region or a
+   declare target procedure calls declare target implicitly, and an
+   OpenACC compute construct or routine can do the same.  */
+
+static bool
+dc_file_offloads (void)
+{
+  if (flag_openacc)
+    return true;
+  for (gfc_namespace *ns = gfc_global_ns_list; ns; ns = ns->sibling)
+    if (ns->omp_offload_seen)
+      return true;
+  return dc_declare_target_proc (gfc_global_ns_list);
+}
+
+
+/* The procedure containing the current construct if it may itself run on
+   the device, or NULL: a PURE, ELEMENTAL or declare target procedure, or
+   any procedure if dc_file_offloads.  */
+
+static gfc_symbol *
+dc_maybe_device_proc (void)
+{
+  gfc_symbol *proc = NULL;
+  for (gfc_namespace *ns = gfc_current_ns; ns && !proc; ns = ns->parent)
+    if (ns->proc_name && ns->proc_name->attr.flavor == FL_PROCEDURE)
+      proc = ns->proc_name;
+
+  if (proc
+      && (proc->attr.pure || proc->attr.implicit_pure
+	  || proc->attr.elemental || proc->attr.omp_declare_target
+	  || dc_file_offloads ()))
+    return proc;
+  return NULL;
+}
+
+
 /* The first variable of the REDUCE locality specs LIST that is an
    INTEGER or UNSIGNED scalar of fewer than four bytes with operation +,
    IAND, IOR or IEOR, or NULL.  Such a reduction is combined with an
@@ -12585,31 +12637,13 @@ dc_narrow_atomic_reduce (gfc_expr_list *list)
 
 
 /* True if the DO CONCURRENT construct whose body SCAN describes can be
-   offloaded.  A PURE, ELEMENTAL or declare target procedure may itself
-   run on the device, where a nested target construct does not run its
-   body (libgomp/config/gcn/target.c), so constructs in it run on the
-   host; and a procedure that the body calls must be a declare target
+   offloaded.  A procedure that the body calls must be a declare target
    procedure, to be available on the device.  Conditional lastprivate is
    not allowed on DISTRIBUTE.  */
 
 static bool
 dc_device_ok (dc_scan *scan)
 {
-  gfc_symbol *proc = NULL;
-  for (gfc_namespace *ns = gfc_current_ns; ns && !proc; ns = ns->parent)
-    if (ns->proc_name && ns->proc_name->attr.flavor == FL_PROCEDURE)
-      proc = ns->proc_name;
-
-  if (proc
-      && (proc->attr.pure || proc->attr.implicit_pure
-	  || proc->attr.elemental || proc->attr.omp_declare_target))
-    {
-      scan->device_why.why = DC_WHY_NONE;
-      dc_note (&scan->device_why, DC_WHY_DEVICE_PROC, proc,
-	       &scan->dc->loc);
-      return false;
-    }
-
   if (scan->device_bad || scan->host_calls || scan->internal_calls)
     return false;
 
@@ -12707,11 +12741,6 @@ dc_warn (dc_reason *r, bool device)
       gfc_warning (opt, "DO CONCURRENT at %L defines %qs, which cannot be "
 		   "given a private copy, so it stays serial; consider a "
 		   "LOCAL locality spec", &r->where, name);
-      break;
-    case DC_WHY_DEVICE_PROC:
-      gfc_warning (opt, "DO CONCURRENT at %L runs on the host because "
-		   "procedure %qs may itself run on the device", &r->where,
-		   name);
       break;
     case DC_WHY_DEVICE_CALL:
       if (name)
@@ -13252,10 +13281,10 @@ dc_has_iterations (gfc_code *code, stmtblock_t *block)
 
 
 /* Translate the DO CONCURRENT construct CODE into an OpenMP loop on the
-   host, or on a device if KIND is GFC_DC_OMP_DEVICE.  */
+   host, or on a device if DEVICE.  */
 
-tree
-gfc_trans_omp_do_concurrent (gfc_code *code, enum gfc_dc_to_omp kind)
+static tree
+dc_trans_omp (gfc_code *code, bool device)
 {
   gfc_forall_iterator *fa;
   gfc_code *par, *iter, *inner = NULL, *first = NULL;
@@ -13326,7 +13355,6 @@ gfc_trans_omp_do_concurrent (gfc_code *code, enum gfc_dc_to_omp kind)
   /* 'parallel do simd': the SIMD part keeps the vectorization that the
      serial lowering gets from its implicit IVDEP annotation.  On a
      device, the same under 'target teams distribute'.  */
-  bool device = kind == GFC_DC_OMP_DEVICE;
   gfc_exec_op op = (device ? EXEC_OMP_TARGET_TEAMS_DISTRIBUTE_PARALLEL_DO_SIMD
 		    : EXEC_OMP_PARALLEL_DO_SIMD);
 
@@ -13373,4 +13401,116 @@ gfc_trans_omp_do_concurrent (gfc_code *code, enum gfc_dc_to_omp kind)
   free (iter);
 
   return gfc_finish_block (&block);
+}
+
+
+static void
+dc_reset_symtree (gfc_symtree *st, gfc_namespace *ns)
+{
+  if (!st)
+    return;
+  dc_reset_symtree (st->left, ns);
+  dc_reset_symtree (st->right, ns);
+
+  gfc_symbol *sym = st->n.sym;
+  if (!sym || sym->ns != ns)
+    return;
+  if (sym->backend_decl && !TREE_STATIC (sym->backend_decl))
+    sym->backend_decl = NULL_TREE;
+  /* gfc_defer_symbol_init queues a symbol only once.  */
+  sym->tlink = NULL;
+}
+
+static int
+dc_reset_code_decls (gfc_code **c, int *, void *)
+{
+  if ((*c)->here)
+    (*c)->here->backend_decl = NULL_TREE;
+
+  if ((*c)->op == EXEC_BLOCK)
+    {
+      gfc_namespace *ns = (*c)->ext.block.ns;
+      dc_reset_symtree (ns->sym_root, ns);
+      for (gfc_charlen *cl = ns->cl_list; cl; cl = cl->next)
+	cl->backend_decl = NULL_TREE;
+      ns->proc_name->tlink = NULL;
+    }
+  return 0;
+}
+
+/* An entity of a BLOCK or ASSOCIATE construct and its attributes, which
+   translating the construct may change.  */
+
+struct dc_saved_attr
+{
+  gfc_symbol *sym;
+  symbol_attribute attr;
+};
+
+static void
+dc_save_symtree (gfc_symtree *st, gfc_namespace *ns,
+		 vec<dc_saved_attr> *saved)
+{
+  if (!st)
+    return;
+  dc_save_symtree (st->left, ns, saved);
+  dc_save_symtree (st->right, ns, saved);
+
+  if (st->n.sym && st->n.sym->ns == ns)
+    saved->safe_push ({ st->n.sym, st->n.sym->attr });
+}
+
+static int
+dc_save_code_attrs (gfc_code **c, int *, void *data)
+{
+  if ((*c)->op == EXEC_BLOCK)
+    dc_save_symtree ((*c)->ext.block.ns->sym_root, (*c)->ext.block.ns,
+		     (vec<dc_saved_attr> *) data);
+  return 0;
+}
+
+/* Clear the decls that translating the body of CODE gave its labels and
+   the automatic entities of its BLOCK and ASSOCIATE constructs, so that
+   it can be translated again.  */
+
+static void
+dc_reset_body_decls (gfc_code *code)
+{
+  gfc_code_walker (&code->block->next, dc_reset_code_decls, dc_ignore_expr,
+		   NULL);
+}
+
+
+/* Translate the DO CONCURRENT construct CODE into an OpenMP loop on the
+   host, or on a device if KIND is GFC_DC_OMP_DEVICE.  */
+
+tree
+gfc_trans_omp_do_concurrent (gfc_code *code, enum gfc_dc_to_omp kind)
+{
+  if (kind != GFC_DC_OMP_DEVICE || !dc_maybe_device_proc ())
+    return dc_trans_omp (code, kind == GFC_DC_OMP_DEVICE);
+
+  /* A target construct must not be encountered in a target region
+     (OpenMP 5.2, 13.8), so where the procedure runs on the device, run
+     the loop there as on the host.  The condition, device={kind(host)},
+     resolves to a constant in each compiler.  */
+  auto_vec<dc_saved_attr> saved;
+  gfc_code_walker (&code->block->next, dc_save_code_attrs, dc_ignore_expr,
+		   &saved);
+  tree device = dc_trans_omp (code, true);
+  /* trans_associate_var clears the ALLOCATABLE attribute of an associate
+     name that it allocates.  */
+  for (dc_saved_attr &s : saved)
+    s.sym->attr = s.attr;
+  dc_reset_body_decls (code);
+  tree host = dc_trans_omp (code, false);
+  tree cond = build2 (OMP_TARGET_DEVICE_MATCHES, integer_type_node,
+		      build_int_cst (integer_type_node,
+				     (int) OMP_TRAIT_DEVICE_KIND),
+		      make_trait_property (OMP_TP_NAMELIST_NODE,
+					   get_identifier ("host"),
+					   NULL_TREE));
+  cond = build2_loc (input_location, NE_EXPR, logical_type_node, cond,
+		     integer_zero_node);
+  return build3_v (COND_EXPR, cond, device, host);
 }
