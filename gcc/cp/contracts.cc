@@ -1283,6 +1283,9 @@ copy_contracts (tree fndecl, contract_match_kind remap_kind = cmk_all)
   return copy_contracts_list (contracts, fndecl, remap_kind);
 }
 
+static void remap_dummy_this (tree, tree *);
+static void remap_retval (tree, tree);
+
 /* Add the contract statement CONTRACT to the current block if valid.  */
 
 static bool
@@ -1311,7 +1314,10 @@ apply_preconditions (tree fndecl)
   {
     if (tree contract_copy = copy_contracts (fndecl, cmk_pre))
       for (tree contract : tree_vec_range (contract_copy))
-	emit_contract_statement (contract);
+	{
+	  remap_dummy_this (fndecl, &CONTRACT_CONDITION (contract));
+	  emit_contract_statement (contract);
+	}
   }
 }
 
@@ -1326,7 +1332,11 @@ apply_postconditions (tree fndecl)
     {
       if (tree contract_copy = copy_contracts (fndecl, cmk_post))
 	for (tree contract : tree_vec_range (contract_copy))
-	  emit_contract_statement (contract);
+	  {
+	    remap_dummy_this (fndecl, &CONTRACT_CONDITION (contract));
+	    remap_retval (fndecl, contract);
+	    emit_contract_statement (contract);
+	  }
     }
 }
 
@@ -2227,7 +2237,14 @@ remap_and_emit_conditions (tree fn, tree condfn, tree_code code)
       {
 	contract = copy_node (contract);
 	if (CONTRACT_CONDITION (contract) != error_mark_node)
-	  remap_contract (fn, condfn, contract, /*duplicate_p=*/false);
+	  {
+	    remap_contract (fn, condfn, contract, /*duplicate_p=*/false);
+	    remap_dummy_this (condfn, &CONTRACT_CONDITION (contract));
+	    /* No call to remap_retval, the postcondition identifier is handled
+	       in remap_contract; in an outlined condition the return value is
+	       a parameter rather than in DECL_RESULT.  But remap_dummy_this
+	       works normally, 'this' is still the start of DECL_ARGUMENTS.  */
+	  }
 	emit_contract_statement (contract);
       }
 }
@@ -2896,7 +2913,9 @@ remap_dummy_this_1 (tree *tp, int *, void *data)
 static void
 remap_dummy_this (tree fndecl, tree *expr)
 {
-  walk_tree (expr, remap_dummy_this_1, fndecl, NULL);
+  if (!DECL_IOBJ_MEMBER_FUNCTION_P (fndecl))
+    return;
+  cp_walk_tree (expr, remap_dummy_this_1, fndecl, NULL);
 }
 
 /* Replace uses of user's placeholder var with the actual return value.  */
@@ -2924,11 +2943,17 @@ remap_retval_1 (tree *here, int *do_subtree, void *d)
 static void
 remap_retval (tree fndecl, tree contract)
 {
+  tree var = POSTCONDITION_IDENTIFIER (contract);
+  if (!var || var == error_mark_node)
+    return;
+  if (CONTRACT_CONDITION (contract) == error_mark_node)
+    return;
   struct replace_tree data;
-  data.from = POSTCONDITION_IDENTIFIER (contract);
+  data.from = var;
   gcc_checking_assert (DECL_RESULT (fndecl));
   data.to = DECL_RESULT (fndecl);
-  walk_tree (&CONTRACT_CONDITION (contract), remap_retval_1, &data, NULL);
+  cp_walk_tree (&CONTRACT_CONDITION (contract), remap_retval_1, &data, NULL);
+  POSTCONDITION_IDENTIFIER (contract) = NULL_TREE;
 }
 
 
