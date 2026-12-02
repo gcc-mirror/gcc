@@ -1999,6 +1999,11 @@ vect_get_datarefs_in_loop (loop_p loop,
 	    (loop_form_info.number_of_iterations))
 	  record_nowrap_assumptions = false;
 
+	/* Don't record assumptions for nested loops until we can
+	   express assumptions WRT outer loop and their niter.  */
+	if (loop->inner)
+	  record_nowrap_assumptions = false;
+
 	opt_result res = vect_find_stmt_data_reference
 	  (loop, stmt, datarefs, NULL, 0, record_nowrap_assumptions);
 	if (!res)
