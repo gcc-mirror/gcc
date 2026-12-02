@@ -46,6 +46,7 @@
 #include "targhooks.h"
 #include "expr.h"
 #include "optabs.h"
+#include "expmed.h"
 #include "tm-constrs.h"
 #include "rtx-vector-builder.h"
 #include "predict.h"
@@ -3113,6 +3114,81 @@ expand_vec_cmp (rtx target, rtx_code code, rtx op0, rtx op1, rtx mask,
       rtx ops[] = {target, mask, els, cmp, op0, op1};
       emit_vlmax_insn (icode, COMPARE_OP_MU, ops);
     }
+}
+
+/* Expand DEST = (truncate (ashift (zero_extend SRC) AMOUNT)), where the
+   shift is done in a mode with four times the element width of SRC and
+   DEST has twice its element width, as a widening shift.  AMOUNT is a
+   scalar register, a CONST_INT, a duplicate constant vector, or a vector
+   with the element width of SRC or of the shift.
+
+   vwsll only uses the low log2 (2 * SEW) bits of the shift amount,
+   whereas the shift in the wider mode is well defined for amounts up to
+   4 * SEW - 1 and makes all of DEST's bits zero for amounts of 2 * SEW
+   and more.  Clear the lanes of SRC whose amount is in that range before
+   the vwsll, which keeps the fixup in SRC's narrower mode.  */
+
+void
+expand_vwsll_trunc (rtx dest, rtx src, rtx amount)
+{
+  machine_mode mode = GET_MODE (dest);
+  machine_mode narrow_mode = GET_MODE (src);
+  unsigned HOST_WIDE_INT limit = 2 * GET_MODE_UNIT_BITSIZE (narrow_mode);
+
+  rtx elt = amount;
+  if (CONST_INT_P (amount) || const_vec_duplicate_p (amount, &elt))
+    {
+      if (UINTVAL (elt) >= limit)
+	emit_move_insn (dest, CONST0_RTX (mode));
+      else
+	{
+	  rtx ops[] = {dest, src, elt};
+	  emit_vlmax_insn (code_for_pred_vwsll_scalar (mode), BINARY_OP, ops);
+	}
+      return;
+    }
+
+  rtx cleared = gen_reg_rtx (narrow_mode);
+  if (!VECTOR_MODE_P (GET_MODE (amount)))
+    {
+      /* KEEP is all ones if AMOUNT < LIMIT and zero otherwise.  An
+	 amount wider than Pmode (DImode on rv32) is compared through its
+	 low part: the wide shift is undefined for amounts that do not fit
+	 in it, and a DImode comparison would need a branch.  */
+      rtx cmp_amount = amount;
+      if (GET_MODE_UNIT_BITSIZE (GET_MODE (amount)) > BITS_PER_WORD)
+	cmp_amount = gen_lowpart (Pmode, amount);
+      rtx keep = emit_store_flag_force (NULL_RTX, LTU, cmp_amount,
+					GEN_INT (limit),
+					GET_MODE (cmp_amount), 1, -1);
+      rtx and_ops[] = {cleared, src,
+		       gen_lowpart (GET_MODE_INNER (narrow_mode), keep)};
+      emit_vlmax_insn (code_for_pred_scalar (AND, narrow_mode), BINARY_OP,
+		       and_ops);
+      rtx ops[] = {dest, cleared, gen_lowpart (Pmode, amount)};
+      emit_vlmax_insn (code_for_pred_vwsll_scalar (mode), BINARY_OP, ops);
+      return;
+    }
+
+  /* An amount in the mode of the shift is exact in SRC's mode, since
+     amounts of 4 * SEW and more are undefined.  */
+  if (GET_MODE (amount) != narrow_mode)
+    {
+      rtx narrow_amount = gen_reg_rtx (narrow_mode);
+      convert_move (narrow_amount, amount, 1);
+      amount = narrow_amount;
+    }
+
+  rtx too_big = gen_reg_rtx (get_mask_mode (narrow_mode));
+  rtx max_amount = GEN_INT (limit - 1);
+  rtx cmp = gen_rtx_GTU (GET_MODE (too_big), amount, max_amount);
+  rtx cmp_ops[] = {too_big, cmp, amount, max_amount};
+  emit_vlmax_insn (code_for_pred_cmp_scalar (narrow_mode), COMPARE_OP,
+		   cmp_ops);
+  rtx merge_ops[] = {cleared, src, CONST0_RTX (narrow_mode), too_big};
+  emit_vlmax_insn (code_for_pred_merge (narrow_mode), MERGE_OP, merge_ops);
+  rtx ops[] = {dest, cleared, amount};
+  emit_vlmax_insn (code_for_pred_vwsll (mode), BINARY_OP, ops);
 }
 
 /* Expand an RVV floating-point comparison:
