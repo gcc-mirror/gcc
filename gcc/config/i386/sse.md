@@ -2661,17 +2661,17 @@
   [(set_attr "isa" "noavx,noavx,avx,avx")])
 
 (define_insn_and_split "*nabs<mode>2"
-  [(set (match_operand:VF 0 "register_operand" "=x,x,v,v")
-	(neg:VF
-	  (abs:VF
-	    (match_operand:VF 1 "vector_operand" "0,xBm,v,m"))))
-   (use (unspec:VF [(match_operand:VF 2 "vector_operand" "xBm,0,vm,v")]
-		   UNSPEC_NEG_MASK))]
+  [(set (match_operand:VFB 0 "register_operand" "=x,x,v,v")
+	(neg:VFB
+	  (abs:VFB
+	    (match_operand:VFB 1 "vector_operand" "0,xBm,v,m"))))
+   (use (unspec:VFB [(match_operand:VFB 2 "vector_operand" "xBm,0,vm,v")]
+		    UNSPEC_NEG_MASK))]
   "TARGET_SSE"
   "#"
   "&& reload_completed"
   [(set (match_dup 0)
-	(ior:VF (match_dup 1) (match_dup 2)))]
+	(ior:VFB (match_dup 1) (match_dup 2)))]
 {
   if (TARGET_AVX)
     {
