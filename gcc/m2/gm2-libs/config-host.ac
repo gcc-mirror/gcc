@@ -28,6 +28,11 @@
 AC_INIT(ASCII.def, 1.9.5)
 AC_CONFIG_HEADERS([gm2-libs-host.h:gm2-libs-host.h.in])
 
+dnl Add guards to the generated header.
+AH_TOP([#ifndef GM2_LIBS_HOST_H
+#define GM2_LIBS_HOST_H])dnl
+AH_BOTTOM([#endif])dnl
+
 # Checks for programs.
 
 # Checks for libraries.
