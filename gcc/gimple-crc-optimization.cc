@@ -1293,7 +1293,10 @@ crc_optimization::optimize_crc_loop (class loop *loop, gphi *output_crc)
 
   /* Alter the exit condition of the loop to always exit.  */
   gcond* loop_exit_cond = get_loop_exit_condition (m_crc_loop);
-  gimple_cond_make_false (loop_exit_cond);
+  if (single_exit (m_crc_loop)->flags & EDGE_TRUE_VALUE)
+    gimple_cond_make_true (loop_exit_cond);
+  else
+    gimple_cond_make_false (loop_exit_cond);
   update_stmt (loop_exit_cond);
   return true;
 }
