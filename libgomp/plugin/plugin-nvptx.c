@@ -926,7 +926,7 @@ nvptx_exec (void (*fn), unsigned *dims, void *targ_mem_desc,
 	       the vector-length conservatively, by ignoring
 	       gomp_openacc_dims[GOMP_DIM_VECTOR].  TODO: actually handle
 	       it.  */
-	    int vectors = 0;
+	    unsigned vectors = 0;
 	    /* TODO: limit gomp_openacc_dims[GOMP_DIM_WORKER] such that that
 	       gomp_openacc_dims[GOMP_DIM_WORKER] * actual_vectors does not
 	       exceed targ_fn->max_threads_per_block. */
@@ -956,9 +956,9 @@ nvptx_exec (void (*fn), unsigned *dims, void *targ_mem_desc,
 
 	    if (workers == 0)
 	      {
-		int actual_vectors = (default_dim_p[GOMP_DIM_VECTOR]
-				      ? vectors
-				      : dims[GOMP_DIM_VECTOR]);
+		unsigned actual_vectors = (default_dim_p[GOMP_DIM_VECTOR]
+					   ? vectors
+					   : dims[GOMP_DIM_VECTOR]);
 		workers = blocks / actual_vectors;
 		workers = MAX (workers, 1);
 		/* If we need a per-worker barrier ... .  */
