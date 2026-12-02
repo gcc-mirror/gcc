@@ -655,8 +655,8 @@ static bool support_cpu_devices;
 
 /* Runtime dimension overrides.  Zero indicates default.  */
 
-static int override_x_dim = 0;
-static int override_z_dim = 0;
+static uint32_t override_x_dim = 0;
+static uint32_t override_z_dim = 0;
 
 /* }}}  */
 /* {{{ Debug & Diagnostic  */
@@ -2553,8 +2553,8 @@ run_kernel (struct gomp_offload_session *session,
 
   /* Do not allow the dimensions to be overridden when running
      constructors or destructors.  */
-  int override_x = kernel->kind == KIND_UNKNOWN ? 0 : override_x_dim;
-  int override_z = kernel->kind == KIND_UNKNOWN ? 0 : override_z_dim;
+  uint32_t override_x = kernel->kind == KIND_UNKNOWN ? 0 : override_x_dim;
+  uint32_t override_z = kernel->kind == KIND_UNKNOWN ? 0 : override_z_dim;
 
   hsa_kernel_dispatch_packet_t *packet;
   packet = ((hsa_kernel_dispatch_packet_t *) command_q->base_address)
