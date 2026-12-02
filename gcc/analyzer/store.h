@@ -708,7 +708,7 @@ private:
 class store
 {
 public:
-  typedef hash_map <const region *, binding_cluster *> cluster_map_t;
+  typedef hash_map <const cluster_region *, binding_cluster *> cluster_map_t;
 
   store (symbolic::node_manager &node_mgr);
   store (const store &other);
@@ -778,12 +778,13 @@ public:
   void purge_cluster (const region *base_reg);
 
   template <typename T>
-  void for_each_cluster (void (*cb) (const region *base_reg, T user_data),
+  void for_each_cluster (void (*cb) (const cluster_region &cluster_reg,
+				     T user_data),
 			 T user_data) const
   {
     for (cluster_map_t::iterator iter = m_cluster_map.begin ();
 	 iter != m_cluster_map.end (); ++iter)
-      cb ((*iter).first, user_data);
+      cb (*(*iter).first, user_data);
   }
 
   static bool can_merge_p (const store *store_a, const store *store_b,
@@ -800,7 +801,7 @@ public:
 			   const gimple &stmt,
 			   const conjured_purge &p);
 
-  bool escaped_p (const region *reg) const;
+  bool escaped_p (const cluster_region &reg) const;
 
   void get_representative_path_vars (const region_model *model,
 				     value_set *visited,

@@ -965,11 +965,11 @@ store::store (const store &other)
        iter != other.m_cluster_map.end ();
        ++iter)
     {
-      const region *reg = (*iter).first;
-      gcc_assert (reg);
+      const cluster_region *cluster_reg = (*iter).first;
+      gcc_assert (cluster_reg);
       binding_cluster *c = (*iter).second;
       gcc_assert (c);
-      m_cluster_map.put (reg, new binding_cluster (*c));
+      m_cluster_map.put (cluster_reg, new binding_cluster (*c));
     }
 }
 
@@ -1001,11 +1001,11 @@ store::operator= (const store &other)
        iter != other.m_cluster_map.end ();
        ++iter)
     {
-      const region *reg = (*iter).first;
-      gcc_assert (reg);
+      const cluster_region *cluster_reg = (*iter).first;
+      gcc_assert (cluster_reg);
       binding_cluster *c = (*iter).second;
       gcc_assert (c);
-      m_cluster_map.put (reg, new binding_cluster (*c));
+      m_cluster_map.put (cluster_reg, new binding_cluster (*c));
     }
   return *this;
 }
@@ -1025,10 +1025,10 @@ store::operator== (const store &other) const
        iter != m_cluster_map.end ();
        ++iter)
     {
-      const region *reg = (*iter).first;
+      const cluster_region *cluster_reg = (*iter).first;
       binding_cluster *c = (*iter).second;
       binding_cluster **other_slot
-	= const_cast <cluster_map_t &> (other.m_cluster_map).get (reg);
+	= const_cast <cluster_map_t &> (other.m_cluster_map).get (cluster_reg);
       if (other_slot == nullptr)
 	return false;
       if (*c != **other_slot)
@@ -1113,7 +1113,7 @@ store::to_json () const
   for (cluster_map_t::iterator iter = m_cluster_map.begin ();
        iter != m_cluster_map.end (); ++iter)
     {
-      const region *base_reg = (*iter).first;
+      const cluster_region *base_reg = (*iter).first;
       base_regions.safe_push (base_reg);
     }
   base_regions.qsort (region::cmp_ptr_ptr);
@@ -1139,7 +1139,8 @@ store::to_json () const
 	  if (base_reg->get_parent_region () != parent_reg)
 	    continue;
 	  binding_cluster *cluster
-	    = *const_cast<cluster_map_t &> (m_cluster_map).get (base_reg);
+	    = *const_cast<cluster_map_t &> (m_cluster_map).get
+		 (base_reg->get_cluster_region ());
 	  label_text base_reg_desc = base_reg->get_desc ();
 	  clusters_in_parent_reg_obj->set (base_reg_desc.get (),
 					   cluster->to_json ());
@@ -1170,7 +1171,7 @@ store::make_dump_widget (symbolic::node_dump_state &nds) const
   for (cluster_map_t::iterator iter = m_cluster_map.begin ();
        iter != m_cluster_map.end (); ++iter)
     {
-      const region *base_reg = (*iter).first;
+      const cluster_region *base_reg = (*iter).first;
       base_regions.safe_push (base_reg);
     }
   base_regions.qsort (region::cmp_ptr_ptr);
@@ -1205,7 +1206,8 @@ store::make_dump_widget (symbolic::node_dump_state &nds) const
 	  if (base_reg->get_parent_region () != parent_reg)
 	    continue;
 	  binding_cluster *cluster
-	    = *const_cast<cluster_map_t &> (m_cluster_map).get (base_reg);
+	    = *const_cast<cluster_map_t &> (m_cluster_map).get
+		 (base_reg->get_cluster_region ());
 	  parent_reg_widget->add_child
 	    (cluster->make_dump_widget (nds));
 	}
@@ -1220,8 +1222,10 @@ store::get_bits (const symbolic::memory_range &mem_range,
 		 baseline_state bs) const
 {
   const region &base_reg = mem_range.get_base_region ();
+  auto *cluster_reg = base_reg.get_cluster_region ();
+  gcc_assert (cluster_reg == &base_reg);
   binding_cluster **cluster_slot
-    = const_cast <cluster_map_t &> (m_cluster_map).get (&base_reg);
+    = const_cast <cluster_map_t &> (m_cluster_map).get (cluster_reg);
   if (!cluster_slot)
     {
       auto &baseline = get_implicit_contents (base_reg, bs);
@@ -1235,8 +1239,10 @@ const symbolic::bit_contents &
 store::get_bit_contents (const region &base_reg,
 			 baseline_state bs) const
 {
+  auto *cluster_reg = base_reg.get_base_region ();
+  gcc_assert (cluster_reg == &base_reg);
   binding_cluster **cluster_slot
-    = const_cast <cluster_map_t &> (m_cluster_map).get (&base_reg);
+    = const_cast <cluster_map_t &> (m_cluster_map).get (cluster_reg);
   if (!cluster_slot)
     {
       auto &bc = get_implicit_contents (base_reg, bs);
@@ -1737,16 +1743,16 @@ store::clobber_region (const region *reg,
 		       baseline_state bs,
 		       region_model_manager &rmm)
 {
-  const region *base_reg = reg->get_base_region ();
-  binding_cluster **slot = m_cluster_map.get (base_reg);
+  const cluster_region *cluster_reg = reg->get_base_region ();
+  binding_cluster **slot = m_cluster_map.get (cluster_reg);
   if (!slot)
     return;
   binding_cluster *cluster = *slot;
 
-  if (reg == base_reg)
+  if (reg == cluster_reg)
     {
       delete cluster;
-      m_cluster_map.remove (base_reg);
+      m_cluster_map.remove (cluster_reg);
     }
   else
     {
@@ -1760,7 +1766,7 @@ store::clobber_region (const region *reg,
       if (cluster->redundant_p (*this, bs))
 	{
 	  delete cluster;
-	  m_cluster_map.remove (base_reg);
+	  m_cluster_map.remove (cluster_reg);
 	}
     }
 }
@@ -1770,14 +1776,14 @@ store::clobber_region (const region *reg,
 void
 store::purge_region (const region *reg)
 {
-  const region *base_reg = reg->get_base_region ();
-  gcc_assert (reg == base_reg);
-  binding_cluster **slot = m_cluster_map.get (base_reg);
+  const cluster_region *cluster_reg = reg->get_cluster_region ();
+  gcc_assert (reg == cluster_reg);
+  binding_cluster **slot = m_cluster_map.get (cluster_reg);
   if (!slot)
     return;
   binding_cluster *cluster = *slot;
   delete cluster;
-  m_cluster_map.remove (base_reg);
+  m_cluster_map.remove (cluster_reg);
 }
 
 /* Mark REG as having unknown content.  */
@@ -1812,7 +1818,7 @@ store::purge_state_involving (const symbolic::node &node)
   auto_vec <const region *> base_regs_to_purge;
   for (auto iter : m_cluster_map)
     {
-      const region *base_reg = iter.first;
+      const cluster_region *base_reg = iter.first;
       if (base_reg->involves_p (node))
 	base_regs_to_purge.safe_push (base_reg);
       else
@@ -1832,9 +1838,11 @@ const binding_cluster *
 store::get_cluster (const region *base_reg) const
 {
   gcc_assert (base_reg);
-  gcc_assert (base_reg->get_base_region () == base_reg);
+  auto *cluster_reg = base_reg->get_base_region ();
+  gcc_assert (cluster_reg == base_reg);
+
   if (binding_cluster **slot
-	= const_cast <cluster_map_t &> (m_cluster_map).get (base_reg))
+	= const_cast <cluster_map_t &> (m_cluster_map).get (cluster_reg))
     return *slot;
   else
     return nullptr;
@@ -1846,8 +1854,10 @@ binding_cluster *
 store::get_cluster (const region *base_reg)
 {
   gcc_assert (base_reg);
-  gcc_assert (base_reg->get_base_region () == base_reg);
-  if (binding_cluster **slot = m_cluster_map.get (base_reg))
+  auto *cluster_reg = base_reg->get_base_region ();
+  gcc_assert (cluster_reg == base_reg);
+
+  if (binding_cluster **slot = m_cluster_map.get (cluster_reg))
     return *slot;
   else
     return nullptr;
@@ -1860,7 +1870,8 @@ store::get_or_create_cluster (const region *base_reg,
 			      baseline_state bs)
 {
   gcc_assert (base_reg);
-  gcc_assert (base_reg->get_base_region () == base_reg);
+  auto *cluster_reg = base_reg->get_base_region ();
+  gcc_assert (cluster_reg == base_reg);
 
   /* We shouldn't create clusters for dereferencing an UNKNOWN ptr.  */
   gcc_assert (!base_reg->symbolic_for_unknown_ptr_p ());
@@ -1868,13 +1879,13 @@ store::get_or_create_cluster (const region *base_reg,
   /* We shouldn't create clusters for base regions that aren't trackable.  */
   gcc_assert (base_reg->tracked_p ());
 
-  if (binding_cluster **slot = m_cluster_map.get (base_reg))
+  if (binding_cluster **slot = m_cluster_map.get (cluster_reg))
     return *slot;
 
-  auto &baseline = get_implicit_contents (*base_reg, bs);
+  auto &baseline = get_implicit_contents (*cluster_reg, bs);
   binding_cluster *cluster
-    = new binding_cluster (m_node_mgr, *base_reg->get_base_region (), baseline);
-  m_cluster_map.put (base_reg, cluster);
+    = new binding_cluster (m_node_mgr, *cluster_reg, baseline);
+  m_cluster_map.put (cluster_reg, cluster);
 
   return cluster;
 }
@@ -1886,13 +1897,14 @@ store::get_or_create_cluster (const region *base_reg,
 void
 store::purge_cluster (const region *base_reg)
 {
-  gcc_assert (base_reg->get_base_region () == base_reg);
-  binding_cluster **slot = m_cluster_map.get (base_reg);
+  auto *cluster_reg = base_reg->get_cluster_region ();
+  gcc_assert (cluster_reg == base_reg);
+  binding_cluster **slot = m_cluster_map.get (cluster_reg);
   if (!slot)
     return;
   binding_cluster *cluster = *slot;
   delete cluster;
-  m_cluster_map.remove (base_reg);
+  m_cluster_map.remove (cluster_reg);
 }
 
 /* Attempt to merge STORE_A and STORE_B into OUT_STORE.
@@ -1911,13 +1923,13 @@ store::can_merge_p (const store *store_a, const store *store_b,
   for (cluster_map_t::iterator iter_a = store_a->m_cluster_map.begin ();
        iter_a != store_a->m_cluster_map.end (); ++iter_a)
     {
-      const region *base_reg_a = (*iter_a).first;
+      const cluster_region *base_reg_a = (*iter_a).first;
       base_regions.add (base_reg_a);
     }
   for (cluster_map_t::iterator iter_b = store_b->m_cluster_map.begin ();
        iter_b != store_b->m_cluster_map.end (); ++iter_b)
     {
-      const region *base_reg_b = (*iter_b).first;
+      const cluster_region *base_reg_b = (*iter_b).first;
       base_regions.add (base_reg_b);
     }
 
@@ -2002,21 +2014,18 @@ store::mark_region_as_conjured (const region &base_reg,
   cluster->mark_region_as_conjured (stmt, p);
 }
 
-/* Return true if a non-const pointer to BASE_REG (or something within it)
+/* Return true if a non-const pointer to CLUSTER_REG (or something within it)
    has escaped to code outside of the TU being analyzed.  */
 
 bool
-store::escaped_p (const region *base_reg) const
+store::escaped_p (const cluster_region &cluster_reg) const
 {
-  gcc_assert (base_reg);
-  gcc_assert (base_reg->get_base_region () == base_reg);
-
   /* "errno" can always be modified by external code.  */
-  if (base_reg->get_kind () == RK_ERRNO)
+  if (cluster_reg.get_kind () == RK_ERRNO)
     return true;
 
   if (binding_cluster **cluster_slot
-      = const_cast <cluster_map_t &>(m_cluster_map).get (base_reg))
+      = const_cast <cluster_map_t &>(m_cluster_map).get (&cluster_reg))
     return (*cluster_slot)->escaped_p ();
   return false;
 }
@@ -2037,7 +2046,7 @@ store::get_representative_path_vars (const region_model *model,
   for (cluster_map_t::iterator iter = m_cluster_map.begin ();
        iter != m_cluster_map.end (); ++iter)
     {
-      const region *base_reg = (*iter).first;
+      const cluster_region *base_reg = (*iter).first;
       binding_cluster *cluster = (*iter).second;
       cluster->get_representative_path_vars (model, visited, base_reg, sval,
 					     logger,
@@ -2119,7 +2128,7 @@ store::loop_replay_fixup (const store *other_store,
   for (cluster_map_t::iterator iter = other_store->m_cluster_map.begin ();
        iter != other_store->m_cluster_map.end (); ++iter)
     {
-      const region *base_reg = (*iter).first;
+      const cluster_region *base_reg = (*iter).first;
       binding_cluster *cluster = (*iter).second;
 
       if (needs_loop_replay_fixup_p (*cluster->m_contents))

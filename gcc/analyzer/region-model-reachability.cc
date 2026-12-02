@@ -56,48 +56,48 @@ reachable_regions::reachable_regions (region_model *model)
 /* Callback called for each cluster when initializing this object.  */
 
 void
-reachable_regions::init_cluster_cb (const region *base_reg,
+reachable_regions::init_cluster_cb (const cluster_region &cluster_reg,
 				    reachable_regions *this_ptr)
 {
-  this_ptr->init_cluster (base_reg);
+  this_ptr->init_cluster (cluster_reg);
 }
 
 /* Called for each cluster when initializing this object.  */
 void
-reachable_regions::init_cluster (const region *base_reg)
+reachable_regions::init_cluster (const cluster_region &cluster_reg)
 {
   /* Mark any globals as mutable (and traverse what they point to).  */
-  if (base_reg->get_memory_space () == memory_space::globals)
-    add (base_reg, true);
+  if (cluster_reg.get_memory_space () == memory_space::globals)
+    add (&cluster_reg, true);
 
   /* Mark any clusters that already escaped in previous unknown calls
      as mutable (and traverse what they currently point to).  */
-  if (m_store->escaped_p (base_reg))
-    add (base_reg, true);
+  if (m_store->escaped_p (cluster_reg))
+    add (&cluster_reg, true);
 
-  if (const symbolic_region *sym_reg = base_reg->dyn_cast_symbolic_region ())
+  if (const symbolic_region *sym_reg = cluster_reg.dyn_cast_symbolic_region ())
     {
       const svalue *ptr = sym_reg->get_pointer ();
       symbolic::liveness_context liveness_ctxt (value_set (), *m_model);
       if (ptr->implicitly_live_p (liveness_ctxt))
-	add (base_reg, true);
+	add (&cluster_reg, true);
       switch (ptr->get_kind ())
 	{
 	default:
 	  break;
 	case SK_INITIAL:
 	  {
-	    /* If BASE_REG is *INIT_VAL(REG) for some other REG, see if REG is
-	       unbound and untouched.  If so, then add BASE_REG as a root.  */
+	    /* If CLUSTER_REG is *INIT_VAL(REG) for some other REG, see if REG is
+	       unbound and untouched.  If so, then add CLUSTER_REG as a root.  */
 	    const initial_svalue *init_sval
 	      = as_a <const initial_svalue *> (ptr);
 	    const region *init_sval_reg = init_sval->get_region ();
-	    const region *other_base_reg = init_sval_reg->get_base_region ();
+	    const region *other_cluster_reg = init_sval_reg->get_cluster_region ();
 	    const binding_cluster *other_cluster
-	      = m_store->get_cluster (other_base_reg);
+	      = m_store->get_cluster (other_cluster_reg);
 	    if (other_cluster == nullptr
 		|| !other_cluster->touched_p ())
-	      add (base_reg, true);
+	      add (&cluster_reg, true);
 	  }
 	  break;
 
@@ -106,7 +106,7 @@ reachable_regions::init_cluster (const region *base_reg)
 	    /* If this cluster is due to dereferencing an unknown pointer,
 	       any values written through the pointer could still
 	       be live.  */
-	    add (base_reg, true);
+	    add (&cluster_reg, true);
 	  }
 	  break;
 	}

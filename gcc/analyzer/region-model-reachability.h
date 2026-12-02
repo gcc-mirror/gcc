@@ -38,11 +38,11 @@ public:
   reachable_regions (region_model *model);
 
   /* Callback called for each cluster when initializing this object.  */
-  static void init_cluster_cb (const region *base_reg,
+  static void init_cluster_cb (const cluster_region &cluster_reg,
 			       reachable_regions *this_ptr);
 
   /* Called for each cluster when initializing this object.  */
-  void init_cluster (const region *base_reg);
+  void init_cluster (const cluster_region &cluster_reg);
 
   /* Lazily mark the cluster containing REG as being reachable, recursively
      adding clusters reachable from REG's cluster.  */

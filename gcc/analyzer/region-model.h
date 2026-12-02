@@ -525,7 +525,7 @@ class region_model
 			    unsigned HOST_WIDE_INT *out = nullptr) const;
 
   void get_regions_for_current_frame (auto_vec<const decl_region *> *out) const;
-  static void append_regions_cb (const region *base_reg,
+  static void append_regions_cb (const cluster_region &cluster_reg,
 				 struct append_regions_cb_data *data);
 
   const svalue *get_store_value (const region *reg,

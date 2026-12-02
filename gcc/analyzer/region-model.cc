@@ -6636,12 +6636,12 @@ get_regions_for_current_frame (auto_vec<const decl_region *> *out) const
 /* Implementation detail of get_regions_for_current_frame.  */
 
 void
-region_model::append_regions_cb (const region *base_reg,
+region_model::append_regions_cb (const cluster_region &cluster_reg,
 				 append_regions_cb_data *cb_data)
 {
-  if (base_reg->get_parent_region () != cb_data->model->m_current_frame)
+  if (cluster_reg.get_parent_region () != cb_data->model->m_current_frame)
     return;
-  if (const decl_region *decl_reg = base_reg->dyn_cast_decl_region ())
+  if (const decl_region *decl_reg = cluster_reg.dyn_cast_decl_region ())
     cb_data->out->safe_push (decl_reg);
 }
 
