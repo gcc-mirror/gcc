@@ -18775,7 +18775,7 @@ module_state::write_location (bytes_out &sec, location_t loc)
 		hwm = mid;
 	    }
 	  offset = loc - MAP_START_LOCATION (info->src);
-	  if (offset > info->src->n_tokens)
+	  if (offset >= info->src->n_tokens)
 	    info = nullptr;
 	}
 
@@ -18836,7 +18836,7 @@ module_state::write_location (bytes_out &sec, location_t loc)
 		hwm = mid;
 	    }
 	  offset = loc - MAP_START_LOCATION (info->src) - info->offset;
-	  if (offset > info->span)
+	  if (offset >= info->span)
 	    info = nullptr;
 	}
 
