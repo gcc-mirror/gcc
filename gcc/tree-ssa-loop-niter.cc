@@ -925,10 +925,14 @@ number_of_iterations_ne_max (mpz_t bnd, bool no_overflow, tree c, tree s,
       exit_must_be_taken = true;
     }
 
-  /* If the induction variable can overflow, the number of iterations is at
-     most the period of the control variable (or infinite, but in that case
-     the whole # of iterations analysis will fail).  */
-  if (!no_overflow)
+  /* If the induction variable can overflow, or if we do not know that the
+     exit is taken before it would, the number of iterations is at most the
+     period of the control variable.  In the latter case the final value need
+     not be reached by walking there from the initial value; the number of
+     iterations is computed modulo the period of the control variable (or the
+     loop is infinite, but in that case the whole # of iterations analysis
+     will fail).  */
+  if (!no_overflow || !exit_must_be_taken)
     {
       max = wi::mask <widest_int> (TYPE_PRECISION (type)
 				   - wi::ctz (wi::to_wide (s)), false);
