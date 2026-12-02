@@ -3687,16 +3687,19 @@ users:
   DCO:
   - luolongjuna@gmail.com
 - sn: Luo
-  cn: Xiong Hu Luo
+  cn: Xionghu Luo
   email:
   - luoxhu@gcc.gnu.org
+  - yinyuefengyi@gmail.com
   roles:
   - WriteAfter
   account: luoxhu
-  inactive: true
   inactive_email:
   - luoxhu@linux.ibm.com
   - luoxhu@linux.vnet.ibm.com
+  DCO:
+  - luoxhu@gcc.gnu.org
+  - yinyuefengyi@gmail.com
 - sn: Lv
   cn: Bin Bin Lv
   email:
