@@ -6127,9 +6127,11 @@ combine_simplify_rtx (rtx x, machine_mode op0_mode, bool in_dest, bool in_cond)
 	  && is_a <scalar_int_mode> (mode, &int_mode)
 	  && CONST_INT_P (XEXP (x, 1))
 	  && CONST_INT_P (XEXP (XEXP (x, 0), 1))
-	  && INTVAL (XEXP (x, 1)) == -INTVAL (XEXP (XEXP (x, 0), 1))
-	  && ((i = exact_log2 (UINTVAL (XEXP (XEXP (x, 0), 1)))) >= 0
-	      || (i = exact_log2 (UINTVAL (XEXP (x, 1)))) >= 0)
+	  && UINTVAL (XEXP (x, 1)) == -UINTVAL (XEXP (XEXP (x, 0), 1))
+	  && ((INTVAL (XEXP (XEXP (x, 0), 1)) > 0
+	       && (i = exact_log2 (UINTVAL (XEXP (XEXP (x, 0), 1)))) >= 0)
+	      || (INTVAL (XEXP (x, 1)) > 0
+		  && (i = exact_log2 (UINTVAL (XEXP (x, 1)))) >= 0))
 	  && HWI_COMPUTABLE_MODE_P (int_mode)
 	  && ((GET_CODE (XEXP (XEXP (x, 0), 0)) == AND
 	       && CONST_INT_P (XEXP (XEXP (XEXP (x, 0), 0), 1))
@@ -6238,6 +6240,7 @@ combine_simplify_rtx (rtx x, machine_mode op0_mode, bool in_dest, bool in_cond)
 	 its first operand is a shift.  */
       if (is_a <scalar_int_mode> (mode, &int_mode)
 	  && CONST_INT_P (XEXP (x, 1))
+	  && INTVAL (XEXP (x, 1)) > 0
 	  && (i = exact_log2 (UINTVAL (XEXP (x, 1)))) >= 0
 	  && (GET_CODE (XEXP (x, 0)) == ASHIFT
 	      || GET_CODE (XEXP (x, 0)) == LSHIFTRT
@@ -10803,6 +10806,7 @@ simplify_shift_const_1 (enum rtx_code code, machine_mode result_mode,
 	     is cheaper.  But it is still better on those machines to
 	     merge two shifts into one.  */
 	  if (CONST_INT_P (XEXP (varop, 1))
+	      && INTVAL (XEXP (varop, 1)) > 0
 	      && (log2 = exact_log2 (UINTVAL (XEXP (varop, 1)))) >= 0)
 	    {
 	      rtx log2_rtx = gen_int_shift_amount (GET_MODE (varop), log2);
@@ -10815,6 +10819,7 @@ simplify_shift_const_1 (enum rtx_code code, machine_mode result_mode,
 	case UDIV:
 	  /* Similar, for when divides are cheaper.  */
 	  if (CONST_INT_P (XEXP (varop, 1))
+	      && INTVAL (XEXP (varop, 1)) > 0
 	      && (log2 = exact_log2 (UINTVAL (XEXP (varop, 1)))) >= 0)
 	    {
 	      rtx log2_rtx = gen_int_shift_amount (GET_MODE (varop), log2);
