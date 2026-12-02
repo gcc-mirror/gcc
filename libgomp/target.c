@@ -6826,7 +6826,7 @@ gomp_target_init (void)
 	next = strchr (cur, ',');
 
 	prefix_len = strlen (prefix);
-	cur_len = next ? next - cur : strlen (cur);
+	cur_len = next ? (size_t) (next - cur) : strlen (cur);
 	suffix_len = strlen (suffix);
 
 	plugin_name = (char *) malloc (prefix_len + cur_len + suffix_len + 1);
