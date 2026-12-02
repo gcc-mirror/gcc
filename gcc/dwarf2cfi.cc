@@ -892,6 +892,7 @@ def_cfa_0 (dw_cfa_location *old_cfa, dw_cfa_location *new_cfa)
       && new_cfa->reg.span == 1
       && !new_cfa->indirect
       && !old_cfa->indirect
+      && old_cfa->offset.is_constant ()
       && new_cfa->offset.is_constant (&const_offset))
     {
       /* Construct a "DW_CFA_def_cfa_offset <offset>" instruction, indicating
