@@ -1880,7 +1880,10 @@ Translate @code{DO CONCURRENT} constructs serially.  (Default)
 Translate @code{DO CONCURRENT} constructs into OpenMP @code{parallel do
 simd} loops that run on multiple host threads.  The number of threads is
 controlled by the usual OpenMP mechanisms, such as the
-@env{OMP_NUM_THREADS} environment variable.
+@env{OMP_NUM_THREADS} environment variable.  Variables with
+@code{LOCAL} or @code{LOCAL_INIT} locality are local to each iteration,
+@code{SHARED} variables are shared, and @code{REDUCE} specifiers become
+OpenMP reductions.
 @end table
 
 The standard permits the iterations of a @code{DO CONCURRENT} construct

@@ -11089,12 +11089,23 @@ dc_indexed_designator (dc_scan *scan, gfc_expr *e)
 }
 
 
-/* True if SYM is local to each iteration of the construct.  */
+/* True if the scoping or a locality spec of the construct decides the
+   locality of SYM.  */
 
 static bool
-dc_construct_local (dc_scan *scan, gfc_symbol *sym)
+dc_locality_known (dc_scan *scan, gfc_symbol *sym)
 {
-  return scan->inner.contains (sym->ns) && sym->attr.save == SAVE_NONE;
+  if (scan->inner.contains (sym->ns) && sym->attr.save == SAVE_NONE)
+    return true;
+
+  for (int i = 0; i < LOCALITY_NUM; i++)
+    for (gfc_expr_list *el = scan->dc->ext.concur.locality[i];
+	 el; el = el->next)
+      if (el->expr->expr_type == EXPR_VARIABLE
+	  && el->expr->symtree->n.sym == sym)
+	return true;
+
+  return false;
 }
 
 
@@ -11127,7 +11138,7 @@ static void
 dc_scan_def (dc_scan *scan, gfc_expr *e)
 {
   if (e->expr_type != EXPR_VARIABLE
-      || dc_construct_local (scan, e->symtree->n.sym))
+      || dc_locality_known (scan, e->symtree->n.sym))
     return;
 
   if (!dc_indexed_designator (scan, e))
@@ -11363,6 +11374,32 @@ dc_threadprivate_ref (gfc_code *code)
 }
 
 
+/* True if the OpenMP clauses that dc_build_clauses makes of the SHARED
+   and REDUCE locality specs of the DO CONCURRENT construct CODE are valid.
+   An associate name, a Cray pointee or a threadprivate variable cannot
+   appear in them, and a character variable or a pointer in a reduction.  */
+
+static bool
+dc_locality_ok (gfc_code *code)
+{
+  static const int listed[] = { LOCALITY_SHARED, LOCALITY_REDUCE };
+  for (int i : listed)
+    for (gfc_expr_list *el = code->ext.concur.locality[i]; el; el = el->next)
+      {
+	if (el->expr->expr_type != EXPR_VARIABLE)
+	  continue;
+	gfc_symbol *sym = el->expr->symtree->n.sym;
+	if (sym->attr.associate_var || sym->attr.cray_pointee
+	    || sym->attr.threadprivate
+	    || (i == LOCALITY_REDUCE
+		&& (sym->attr.pointer || sym->ts.type == BT_CHARACTER)))
+	  return false;
+      }
+
+  return true;
+}
+
+
 /* Return how the DO CONCURRENT construct CODE is lowered to OpenMP;
    GFC_DC_OMP_NONE keeps the serial lowering.  */
 
@@ -11374,12 +11411,9 @@ gfc_dc_omp_lowering (gfc_code *code)
   if (flag_do_concurrent_to_openmp == GFC_DC_OMP_NONE
       || gfc_omp_construct_depth > 0
       || code->ext.concur.forall_iterator == NULL
-      || code->expr1)
+      || code->expr1
+      || !dc_locality_ok (code))
     return GFC_DC_OMP_NONE;
-
-  for (int i = 0; i < LOCALITY_NUM; i++)
-    if (code->ext.concur.locality[i])
-      return GFC_DC_OMP_NONE;
 
   if (dc_threadprivate_ref (code))
     return GFC_DC_OMP_NONE;
@@ -11402,9 +11436,91 @@ gfc_dc_omp_lowering (gfc_code *code)
 }
 
 
+/* Convert a locality-spec list of variables into an OpenMP namelist.  */
+
+static gfc_omp_namelist *
+dc_namelist_from_locality (gfc_expr_list *list)
+{
+  gfc_omp_namelist *head = NULL, **tail = &head;
+
+  for (; list; list = list->next)
+    {
+      gfc_omp_namelist *n = gfc_get_omp_namelist ();
+
+      n->sym = list->expr->symtree->n.sym;
+      n->where = list->expr->where;
+      *tail = n;
+      tail = &n->next;
+    }
+
+  return head;
+}
+
+
+/* Map the reduce-operation OP of a REDUCE locality spec to OpenMP.  */
+
+static gfc_omp_reduction_op
+dc_reduction_op (gfc_expr *op)
+{
+  if (op->expr_type == EXPR_OP)
+    switch (op->value.op.op)
+      {
+      case INTRINSIC_PLUS: return OMP_REDUCTION_PLUS;
+      case INTRINSIC_TIMES: return OMP_REDUCTION_TIMES;
+      case INTRINSIC_AND: return OMP_REDUCTION_AND;
+      case INTRINSIC_OR: return OMP_REDUCTION_OR;
+      case INTRINSIC_EQV: return OMP_REDUCTION_EQV;
+      case INTRINSIC_NEQV: return OMP_REDUCTION_NEQV;
+      default: gcc_unreachable ();
+      }
+
+  switch (op->value.function.isym->id)
+    {
+    case GFC_ISYM_MIN: return OMP_REDUCTION_MIN;
+    case GFC_ISYM_MAX: return OMP_REDUCTION_MAX;
+    case GFC_ISYM_IAND: return OMP_REDUCTION_IAND;
+    case GFC_ISYM_IOR: return OMP_REDUCTION_IOR;
+    case GFC_ISYM_IEOR: return OMP_REDUCTION_IEOR;
+    default: gcc_unreachable ();
+    }
+}
+
+
+/* Convert the REDUCE locality specs LIST into an OpenMP reduction
+   namelist.  Each reduce-operation in LIST precedes its variables.  */
+
+static gfc_omp_namelist *
+dc_namelist_from_reduce (gfc_expr_list *list)
+{
+  gfc_omp_namelist *head = NULL, **tail = &head;
+  gfc_omp_reduction_op op = OMP_REDUCTION_NONE;
+
+  for (; list; list = list->next)
+    {
+      if (list->expr->expr_type != EXPR_VARIABLE)
+	{
+	  op = dc_reduction_op (list->expr);
+	  continue;
+	}
+
+      gfc_omp_namelist *n = gfc_get_omp_namelist ();
+
+      n->sym = list->expr->symtree->n.sym;
+      n->where = list->expr->where;
+      n->u.reduction_op = op;
+      *tail = n;
+      tail = &n->next;
+    }
+
+  return head;
+}
+
+
 /* Build the gfc_omp_clauses of the OpenMP loop for CODE.  F2018 C1123
    forbids a concurrent-limit or concurrent-step from referencing an
-   index-name of the same construct, so the nest is rectangular.  */
+   index-name of the same construct, so the nest is rectangular.  LOCAL
+   and LOCAL_INIT need no clause: gfc_trans_do_concurrent_iteration
+   declares those variables inside the loop body.  */
 
 static gfc_omp_clauses *
 dc_build_clauses (gfc_code *code, int collapse)
@@ -11414,6 +11530,10 @@ dc_build_clauses (gfc_code *code, int collapse)
   clauses->collapse = collapse;
   clauses->default_sharing = OMP_DEFAULT_SHARED;
   clauses->loc = code->loc;
+  clauses->lists[OMP_LIST_SHARED]
+    = dc_namelist_from_locality (code->ext.concur.locality[LOCALITY_SHARED]);
+  clauses->lists[OMP_LIST_REDUCTION]
+    = dc_namelist_from_reduce (code->ext.concur.locality[LOCALITY_REDUCE]);
 
   return clauses;
 }
