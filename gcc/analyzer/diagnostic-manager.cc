@@ -799,7 +799,8 @@ saved_diagnostic::dump_as_dot_node (pretty_printer *pp) const
 {
   dump_dot_id (pp);
   pp_printf (pp,
-	     " [shape=none,margin=0,style=filled,fillcolor=\"red\",label=\"");
+	     (" [shape=none,margin=0,style=filled,fillcolor=\"red\","
+	      "fontname=\"Monospace\",label=\""));
   pp_write_text_to_stream (pp);
 
   /* Node label.  */
