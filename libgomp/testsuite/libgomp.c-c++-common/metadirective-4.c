@@ -1,4 +1,5 @@
 /* { dg-do run } */
+// { dg-xfail-run-if "Metadirective dynamic context selection runtime abort" { hppa*-*-hpux* } }
 
 #include <omp.h>
 

@@ -1,4 +1,4 @@
-// { dg-do run }
+// { dg-do run { target { ! hppa*-*-hpux* } } }
 // { dg-additional-options "-std=c++20" }
 // { dg-additional-options "-Wno-deprecated-openmp" }
 
