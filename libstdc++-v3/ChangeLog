@@ -1,3 +1,14 @@
+2026-12-01  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	PR libstdc++/129197
+	* include/std/type_traits (std::__unpack_tuple_like): Remove
+	and inline the defition into uses.
+	(std::__unpack_tuple_like_v, std::__noexcept_unpack_tuple_like_v):
+	Replace __unpack_tuple_like<...>::value with
+	__unpack_tuple_like_impl<...>.value.
+	(std::apply_result, std::is_applicable): Inline __unpack_tuple_like
+	definition.
+
 2026-11-30  John David Anglin  <danglin@gcc.gnu.org>
 
 	PR libstdc++/128817

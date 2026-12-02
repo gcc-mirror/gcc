@@ -1,3 +1,7 @@
+2026-12-01  Jose E. Marchesi  <jemarch@gnu.org>
+
+	* libtool-version: Bump SONAME to 3:0:0.
+
 2026-11-10  Pietro Monteiro  <pietro@sociotechnical.xyz>
 
 	PR bootstrap/103459

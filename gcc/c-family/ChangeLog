@@ -1,3 +1,16 @@
+2026-12-01  Joseph Myers  <josmyers@redhat.com>
+
+	PR c/96570
+	* c-attribs.cc (handle_no_implicit_truncation_attribute): New
+	function.
+	(c_common_gnu_attributes): Add no_implicit_truncation.
+	* c-warn.cc (conversion_warning): Handle -Wconversion-attribute
+	warnings for narrowing conversion from type with
+	no_implicit_truncation attribute.
+	(warnings_for_convert_and_check): Warn for widening conversion
+	to type with no_implicit_truncation attribute.
+	* c.opt (Wconversion-attribute): New option.
+
 2026-11-26  Jakub Jelinek  <jakub@redhat.com>
 
 	PR middle-end/128459

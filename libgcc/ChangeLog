@@ -1,3 +1,13 @@
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/_dpd_dd_to_hf.c (force_convert): Replace type
+	_Decimal32 by _Decimal64.  Use TFtype instead of DFtype as
+	return type.
+	(__dpd_truncddhf): Likewise for the intermediate variable.
+	* config/s390/_dpd_sd_to_hf.c (force_convert): Use DFtype
+	instead of SFtype as return type.
+	(__dpd_truncsdhf): Likewise for the intermediate variable.
+
 2026-11-25  Evgeny Karpov  <evgeny.karpov@arm.com>
 
 	* config.host: Update.

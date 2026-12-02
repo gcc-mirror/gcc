@@ -1,3 +1,586 @@
+2026-12-01  Milan Tripkovic  <Milan.Tripkovic@rt-rk.com>
+
+	PR target/126803
+	* config/riscv/riscv.cc (riscv_comp_type_attributes): New function.
+	TARGET_COMP_TYPE_ATTRIBUTES: Define.
+
+2026-12-01  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR tree-optimization/128519
+	* tree-scalar-evolution.cc (derive_simple_iv_with_niters):
+	Extend step according to the inner type.
+
+2026-12-01  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	* config/riscv/riscv-vector-costs.cc (vec_perm_op_cost): New
+	function to cost and LMUL-scale gather-like ops.
+	(slp_node_perms): New function to get aux data from an SLP node.
+	(costs::vec_perm_cost): New member function to reconstruct
+	permute costs.
+	(costs::add_stmt_cost): Call vec_perm_cost.
+	* config/riscv/riscv-vector-costs.h: Declare vec_perm_cost.
+
+2026-12-01  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	* config/riscv/riscv-protos.h (enum vec_perm_op_type): New enum
+	to distinguish permute operations.
+	(struct vec_perm_op): New struct to hold permute operation and
+	mode.
+	(expand_vec_perm_const): Add parameter for vector of permute
+	ops.
+	* config/riscv/riscv-v.cc (struct expand_vec_perm_d): Ditto.
+	(shuffle_merge_patterns): Record permute type.
+	(shuffle_consecutive_patterns): Likewise.
+	(shuffle_interleave_even_odd_patterns): Likewise.
+	(shuffle_compress_patterns): Likewise.
+	(shuffle_slide_patterns): Likewise.
+	(shuffle_extract_patterns): Likewise.
+	(shuffle_interleave_patterns): Likewise.
+	(shuffle_even_odd_patterns): Likewise.
+	(shuffle_decompress_patterns): Likewise.
+	(shuffle_bswap_pattern): Likewise.
+	(shuffle_off_by_one_patterns): Likewise.
+	(shuffle_series_patterns): Likewise.
+	(shuffle_generic_patterns): Likewise.
+	(expand_vec_perm_const): Likewise.
+
+2026-12-01  Sam James  <sam@gentoo.org>
+
+	* config.in: Regenerate.
+	* configure: Regenerate.
+
+2026-12-01  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR ipa/109112
+	* ipa-strub.cc (compute_strub_mode): Return STRUB_CALLABLE for
+	assume functions.
+	(strub_inlinable_to_p): Return true if CALLER is an assume
+	function.
+	(verify_strub): Skip assume functions.
+
+2026-12-01  Tamar Christina  <tamar.christina@arm.com>
+
+	PR tree-optimization/128599
+	* tree-vect-data-refs.cc (vect_get_misalign_offset): New.
+	(vect_dr_misalign_for_aligned_access): Take loop_vinfo and use the
+	inverse of vect_get_misalign_offset.
+	(vect_update_misalignment_for_peel): Take and pass loop_vinfo.
+	(vector_alignment_reachable_p): Take loop_vinfo.  Use the backward
+	access offset and target alignment to check peeling reachability.
+	(vect_get_peeling_misalignment): New.
+	(vect_get_peeling_costs_all_drs): Use vect_get_misalign_offset and
+	vect_get_peeling_misalignment.
+	(vect_peeling_supportable): Likewise.  Use the backward access offset
+	when checking current misalignment.
+	(vect_enhance_data_refs_alignment): Use the shared misalignment
+	helpers.  Check the full speculative backward read span and reject
+	unaligned spans when neither peeling nor versioning is applied.
+	* tree-vect-loop-manip.cc (get_misalign_in_elems): Use
+	vect_get_misalign_offset.
+	(vect_create_cond_for_align_checks): Likewise.
+	* tree-vect-stmts.cc (get_negative_load_store_type): Check alignment
+	of the full speculative backward read span.
+	(get_load_store_type): Likewise, including the gap-load alignment
+	check, while preserving the individual load's misalignment.
+	(vectorizable_load): Limit alignment facts for individual speculative
+	loads to their vector size.
+	* tree-vectorizer.h (vect_get_misalign_offset): Declare.
+
+2026-12-01  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129196
+	* tree-vect-data-refs.cc (vect_preserves_scalar_order_p):
+	Handle gather/scatter stmts properly.
+
+2026-12-01  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	* configure: Regenerate.
+	* configure.ac: Disable win32-registry by default.
+	* doc/install.texi: Update.
+
+2026-12-01  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/102024
+	* config/i386/i386.cc (enum psabi_change)
+	<PSABI_ZERO_WIDTH_BITFIELD_UNION>: New.
+	(inform_psabi_change): Handle PSABI_ZERO_WIDTH_BITFIELD_UNION.
+	(classify_argument): Ignore a zero-width bit-field member of a
+	union.
+
+2026-12-01  Joseph Myers  <josmyers@redhat.com>
+
+	PR c/96570
+	* doc/extend.texi (no_implicit_truncation): New attribute.
+	* doc/invoke.texi (-Wno-conversion-attribute): New option.
+
+2026-12-01  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR lto/128330
+	* cfgexpand.cc (stack_protect_classify_type): Require an
+	INTEGER_TYPE of char precision for a character array.
+
+2026-12-01  Richard Ball  <Richard.Ball@arm.com>
+
+	* config/aarch64/aarch64-acle-builtins.h
+	(TYPES_neon_cvt, TYPES_neon_cvt_fp16, TYPES_neon_cvt_rounding,
+	TYPES_neon_cvtd_n, TYPES_neon_cvtd_scalar,
+	TYPES_neon_cvtd_rounding_scalar, TYPES_neon_cvts_rounding_scalar,
+	TYPES_neon_cvt_narrow, TYPES_neon_cvt_narrow_fp16,
+	TYPES_neon_cvtx_narrow, TYPES_neon_cvtbf16_narrow,
+	TYPES_neon_cvtbf16_widen, neon_cvt, neon_cvt_fp16,
+	neon_cvt_rounding, neon_cvt_rounding_fp16, neon_cvtd_n,
+	neon_cvts_n, neon_cvtd_scalar, neon_cvtd_rounding_scalar,
+	neon_cvts_scalar, neon_cvts_rounding_scalar, neon_cvt_widen,
+	neon_cvt_widen_fp16, neon_cvt_narrow, neon_cvt_narrow_fp16,
+	neon_cvtx_narrow, neon_cvtbf16_narrow,
+	neon_cvtbf16_widen): New Shapes.
+	* config/aarch64/aarch64-neon-builtins-base.cc
+	(enum class neon_cvt_kind): Add neon_cvt_kind enum.
+	(CVT_MODE): Add macro helper for lookup table.
+	(struct neon_cvt_mode_codes): Struct for Lookup table.
+	(get_neon_cvt_icode): Function helper for Lookup table.
+	(build_64bit_cvt): Function to handle 64 bit conversions.
+	(class gimple_cvt): New intrinsic handler.
+	(class gimple_cvt_scalar): Likewise.
+	(class gimple_cvt_n): Likewise.
+	(NEON_FUNCTION): New functions.
+	* config/aarch64/aarch64-neon-builtins-base.def
+	(vcvt, vcvtq, vcvta, vcvtaq, vcvtp, vcvtpq, vcvtm, vcvtmq, vcvtn, vcvtnq,
+	vcvtd, vcvts, vcvtad, vcvtas, vcvtmd, vcvtms, vcvtpd, vcvtps, vcvtnd, vcvtns,
+	vcvt_n, vcvtq_n, vcvtd_n, vcvts_n, vcvt_high, vcvtx, vcvtx_high, vcvtxd, vcvtq_high,
+	vcvtq_low): New functions.
+	* config/aarch64/aarch64-simd.md
+	(<FCVT_F2FIXED:fcvt_fixed_insn><VHSDF:mode>3): Replaced.
+	(@fcvt<FCVT_F2FIXED:fcvt_fixed_suffix><VHSDF:mode>3): Add support for @.
+	(<FCVT_FIXED2F:fcvt_fixed_insn><VDQ_HSDI:mode>3): Replaced.
+	(@<FCVT_FIXED2F:fcvt_fixed_prefix>cvtf<VDQ_HSDI:mode>3): Add support for @.
+	* config/aarch64/aarch64.md
+	(<FCVT_F2FIXED:fcvt_fixed_insn><GPF:mode>3): Replaced.
+	(@fcvt<FCVT_F2FIXED:fcvt_fixed_suffix><GPF:mode>3): Add support for @.
+	(<FCVT_FIXED2F:fcvt_fixed_insn><GPI:mode>3): Replaced
+	(@<FCVT_FIXED2F:fcvt_fixed_prefix>cvtf<GPI:mode>3): Add support for @.
+	* config/aarch64/arm_neon.h
+	(vcvtx_f32_f64, vcvtx_high_f32_f64, vcvtxd_f32_f64, vcvt_f16_f3
+	vcvt_high_f16_f32, vcvt_f32_f64, vcvt_high_f32_f64, vcvt_f32_f16, vcvt_f64_f32,
+	vcvt_high_f32_f16, vcvt_high_f64_f32, vcvtd_n_f64_s64, vcvtd_n_f64_u64,
+	vcvts_n_f32_s32, vcvts_n_f32_u32, vcvt_n_f32_s32, vcvt_n_f32_u32,
+	vcvt_n_f64_s64, vcvt_n_f64_u64, vcvtq_n_f32_s32, vcvtq_n_f32_u32,
+	vcvtq_n_f64_s64, vcvtq_n_f64_u64, vcvtd_n_s64_f64, vcvtd_n_u64_f64,
+	vcvts_n_s32_f32, vcvts_n_u32_f32, vcvt_n_s32_f32, vcvt_n_u32_f32,
+	vcvt_n_s64_f64, vcvt_n_u64_f64, vcvtq_n_s32_f32, vcvtq_n_u32_f32,
+	vcvtq_n_s64_f64, vcvtq_n_u64_f64, vcvtd_f64_s64, vcvtd_f64_u64,
+	vcvts_f32_s32, vcvts_f32_u32, vcvt_f32_s32, vcvt_f32_u32, vcvt_f64_s64,
+	vcvt_f64_u64, vcvtq_f32_s32, vcvtq_f32_u32, vcvtq_f64_s64,
+	vcvtq_f64_u64, vcvtd_s64_f64, vcvtd_s32_f64, vcvtd_u64_f64,
+	vcvtd_u32_f64, vcvts_s32_f32, vcvts_s64_f32, vcvts_u32_f32,
+	vcvts_u64_f32, vcvt_s32_f32, vcvt_u32_f32, vcvtq_s32_f32,
+	vcvtq_u32_f32, vcvt_s64_f64, vcvt_u64_f64, vcvtq_s64_f64,
+	vcvtq_u64_f64, vcvtad_s64_f64, vcvtad_s32_f64, vcvtad_u64_f64,
+	vcvtad_u32_f64, vcvtas_s32_f32, vcvtas_s64_f32, vcvtas_u32_f32,
+	vcvtas_u64_f32, vcvta_s32_f32, vcvta_u32_f32, vcvtaq_s32_f32,
+	vcvtaq_u32_f32, vcvta_s64_f64, vcvta_u64_f64, vcvtaq_s64_f64,
+	vcvtaq_u64_f64, vcvtmd_s64_f64, vcvtmd_s32_f64, vcvtmd_u64_f64,
+	vcvtmd_u32_f64, vcvtms_s32_f32, vcvtms_s64_f32, vcvtms_u32_f32,
+	vcvtms_u64_f32, vcvtm_s32_f32, vcvtm_u32_f32, vcvtmq_s32_f32,
+	vcvtmq_u32_f32, vcvtm_s64_f64, vcvtm_u64_f64, vcvtmq_s64_f64,
+	vcvtmq_u64_f64, vcvtnd_s64_f64, vcvtnd_s32_f64, vcvtnd_u64_f64,
+	vcvtnd_u32_f64, vcvtns_s32_f32, vcvtns_s64_f32, vcvtns_u32_f32,
+	vcvtns_u64_f32, vcvtn_s32_f32, vcvtn_u32_f32, vcvtnq_s32_f32,
+	vcvtnq_u32_f32, vcvtn_s64_f64, vcvtn_u64_f64, vcvtnq_s64_f64,
+	vcvtnq_u64_f64, vcvtpd_s64_f64, vcvtpd_s32_f64, vcvtpd_u64_f64,
+	vcvtpd_u32_f64, vcvtps_s32_f32, vcvtps_s64_f32, vcvtps_u32_f32,
+	vcvtps_u64_f32, vcvtp_s32_f32, vcvtp_u32_f32, vcvtpq_s32_f32,
+	vcvtpq_u32_f32, vcvtp_s64_f64, vcvtp_u64_f64, vcvtpq_s64_f64,
+	vcvtpq_u64_f64, vcvt_f16_s16, vcvtq_f16_s16, vcvt_f16_u16,
+	vcvtq_f16_u16, vcvt_s16_f16, vcvtq_s16_f16, vcvt_u16_f16,
+	vcvtq_u16_f16, vcvta_s16_f16, vcvtaq_s16_f16, vcvta_u16_f16,
+	vcvtaq_u16_f16, vcvtm_s16_f16, vcvtmq_s16_f16, vcvtm_u16_f16,
+	vcvtmq_u16_f16, vcvtn_s16_f16, vcvtnq_s16_f16, vcvtn_u16_f16,
+	vcvtnq_u16_f16, vcvtp_s16_f16, vcvtpq_s16_f16, vcvtp_u16_f16,
+	vcvtpq_u16_f16, vcvt_n_f16_s16, vcvtq_n_f16_s16, vcvt_n_f16_u16,
+	vcvtq_n_f16_u16, vcvt_n_s16_f16, vcvtq_n_s16_f16, vcvt_n_u16_f16,
+	vcvtq_n_u16_f16, vcvt_f32_bf16, vcvtq_low_f32_bf16,
+	vcvtq_high_f32_bf16, vcvt_bf16_f32, vcvtq_low_bf16_f32,
+	vcvtq_high_bf16_f32): Removed.
+	* config/aarch64/iterators.md (zs): New iterator for FCVT patterns.
+	(s): Likewise.
+
+2026-12-01  Andrew Stubbs  <ams@baylibre.com>
+
+	PR target/128978
+	* config/gcn/gcn-valu.md (@dpp_distribute_odd<mode>): Use
+	UNSPEC_MOV_DPP_DISTRIBUTE_ODD.
+	(cml_negop2, cml_even, cml_odd): New code attributes.
+	(cml<addsub_as><mode>4): Put operand 3 first in the RTL template.
+	Use fma<mode>4_negop2 for cmls, and choose the even and odd lane
+	operations with cml_even and cml_odd.
+
+2026-12-01  Vojtěch Káně  <vojta001@vkane.cz>
+
+	* sreal.h (sreal::max): Fix typo in comment.  'minimum' ->
+	'maximum'.
+
+2026-12-01  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	* config/riscv/riscv-v.cc (get_coalesced_mode): New.
+	(prepare_coalesced_vec_perm): Ditto.
+	(class coalesced_vec_perm_cache): Ditto.
+	(try_shuffle): Ditto.
+	(expand_vec_perm_const_1): Try coalesced patterns when
+	potentially beneficial.
+
+2026-12-01  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/127745
+	* tree-sra.cc (mode_preserves_value_bits_p): New function.
+	(access_bits_copied_through_p): Likewise.
+	(analyze_access_subtree): Use a bitwise type for replacements of
+	scalar accesses whose data is copied in between aggregates and the
+	mode of which cannot transfer bits, or do not create them if no
+	suitable bitwise type exists.
+
+2026-12-01  Shreesh Adiga  <16567adigashreesh@gmail.com>
+
+	* config/aarch64/aarch64.cc (aarch64_crc_constants_gen): New
+	function.
+	(aarch64_expand_crc_using_pmull): Added support for 64-bit CRCs.
+	(aarch64_expand_reversed_crc_using_pmull): Likewise.
+	* config/aarch64/aarch64.md (crc_rev<ALLI:mode><ALLX:mode>4):
+	Renamed ALLX to ALLI_2 to allow 64-bit CRC.
+	(crc_rev<ALLI:mode><ALLI_2:mode>4): Likewise.
+	(crc<ALLI:mode><ALLX:mode>4): Likewise.
+	(crc<ALLI:mode><ALLI_2:mode>4): Likewise.
+	* config/aarch64/iterators.md: Added new mode iterator ALLI_2
+	which duplicates ALLI.
+
+2026-12-01  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128919
+	* tree-ssa-strlen.cc (member_address_p): New function.
+	(get_maxbound): Use it to limit the narrowing to member addresses.
+	(get_range_strlen_dynamic): Pass SRC to get_maxbound instead of
+	the pointer of the strinfo.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.md (*mov<mode>_64 for DD_DF): Set
+	relative_long for stgrl.
+	(movhf): Add attribute relative_long and set it for lhrl and
+	sthrl.
+	(prefetch): Don't set relative_long for alternative 0.
+	* config/s390/vector.md (mov<mode> for V_16, V_32, V_64): Set
+	relative_long for the RIL alternatives.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.md (*tstdi_sign): Use a sign extend instead
+	of a paradoxical subreg and two shifts.  Handle alternatives in
+	the output template correctly by using an @.
+	(*cmpint_sign_cc): Use a sign extend instead of a paradoxical
+	subreg and two shifts.
+	(*negdi2_sign_cc): Ditto.
+	(*absdi2_sign_cc): Ditto.
+	(*negabsdi2_sign_cc): Ditto.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/predicates.md (s390_alc_comparison): Remove
+	CCSmode and CCSRmode cases.
+	(s390_slb_comparison): Ditto.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.md (*andc_split_<mode>): Use
+	can_create_pseudo_p () instead of !reload_completed in the insn
+	condition.
+	(*brx_stage1_<DSI:mode>): Add can_create_pseudo_p () to the insn
+	condition.  Change split condition to "&& 1".
+	* config/s390/vector.md (*smaxv2df3_vx): Add
+	can_create_pseudo_p () to the insn condition.
+	(*sminv2df3_vx): Ditto.
+	(*vec_cmpeq<mode><mode>_nocc_emu): Add can_create_pseudo_p () to
+	the insn condition.  Change split condition to "&& 1".
+	(*vec_cmpgt<mode><mode>_nocc_emu): Ditto.
+	(*vec_cmpgtu<mode><mode>_nocc_emu): Ditto.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.cc (s390_canonicalize_comparison): Use
+	simplify_gen_unary and simplify_gen_binary.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.cc (s390_expand_movmem): Use Pmode instead of
+	GET_MODE (len) for address comparison.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.cc (expand_perm_with_merge): Fix merge tables
+	for *_swap.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390-builtins.def (s390_vec_ctd_s64,
+	s390_vec_ctd_u64, s390_vec_ctsl, s390_vec_ctul): Use O2_U5 for
+	the scale operand.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390-c.cc (s390_cpu_cpp_builtins_internal): Undefine
+	__vector instead of __vector__ when zvector is disabled.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390-c.cc (s390_expand_overloaded_builtin): Convert
+	the arguments of vec_load_pair to the element type of the result.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.cc (s390_gimple_fold_builtin): Replace a
+	vperm call without an LHS with a nop, unlink/release vdef, and
+	pass false for update_eh_info in gsi_replace.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.cc (s390_handle_string_attribute): Return
+	after diagnosing a non-string argument.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/vx-builtins.md (vec_packsu_u<mode>): Use fresh
+	pseudos instead of overwriting input operands.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.md
+	(*trunc_sidi_and_subreg_lshrt<clobbercc_or_nocc>): Require that
+	the mask does not overlap bits wrapped around by the rotate.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.cc (s390_extzv_shift_ok): Fix off-by-one error
+	for a non-negative rotate count.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.md (*fixuns_trunc<mode><toint>2_z13): Use
+	<TOINT> instead of DI for the rounding mode unspec and operand 2.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.md (*r<noxa>sbg_<mode>_srl_bitmask): Pass a
+	negative rotate count to s390_extzv_shift_ok.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.cc (s390_canonicalize_comparison): Fix mask
+	for unsigned comparison <= 2.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.cc (s390_canonicalize_comparison): Do not
+	remove UNSPEC_CC_TO_INT for CCRAWmode if the constant is not in
+	range 0..3, or for CCZmode if it is not zero.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.md (*sethighpartsi, *sethighpartdi_64): Add
+	condition that the byte mask is in the range 1..15.
+	(*pre_z10_extzv<mode>, *pre_z10_extv<mode>): Set mode of operand
+	2 to DSI.  Limit size to 32 bits.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/2964.h: Update pipeline description.
+	* config/s390/2964.md: Ditto.
+	* config/s390/3906.h: Ditto.
+	* config/s390/3906.md: Ditto.
+	* config/s390/3931.h: Ditto.
+	* config/s390/3931.md: Ditto.
+	* config/s390/8561.h: Ditto.
+	* config/s390/8561.md: Ditto.
+	* config/s390/9175.h: Ditto.
+	* config/s390/9175.md: Ditto.
+	* config/s390/s390.md (mnemonic): Update attribute.
+	* config/s390/vector.md (@vec_vfees<mode>): Update attribute
+	mnemonic.
+	(vec_vfenes<mode>): Ditto.
+	* config/s390/vx-builtins.md (vfeez<mode>): Remove trailing "s"
+	from mnemonic and trailing mask ",2".
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/vector.md (*vec_tf_to_v1tf_fpr): Delegate an FPR
+	pair store to *movtf_64.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390-builtins.def (vclfnhs): Add B_VX dependency.
+	(vclfnls): Ditto.
+	(vcrnfs): Ditto.
+	(vcfn): Ditto.
+	(vcnf): Ditto.
+	* config/s390/s390.cc (s390_expand_builtin): Error out for NNPA
+	builtins if built for a non-NNPA target.  Likewise, for bdepg
+	and bextg and z17.
+	* config/s390/vx-builtins.md (vclfnhs_v8hi): Add TARGET_VX.
+	(vclfnls_v8hi): Ditto.
+	(vcrnfs_v8hi): Ditto.
+	(vcfn_v8hi): Ditto.
+	(vcnf_v8hi): Ditto.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/s390.cc (s390_rtx_costs): Replace src by dst.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/vecintrin.h (vec_any_nan): Fix typo.
+	(vec_any_numeric): Ditto.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* config/s390/2097.md (z10_ftruncdd): Match type ftruncdd
+	instead of ftruncsd.
+	* config/s390/constraints.md: Fix comment.
+	* config/s390/s390.cc (legitimize_pic_address): Add
+	parentheses for clarity.
+	(s390_canonicalize_comparison): Rewrite
+	gen_rtx_CONST_INT (VOIDmode, x) into GEN_INT (x).
+	(s390_expand_tbegin): Ditto.
+	(s390_select_ccmode): Remove unnecessary parentheses.
+	(s300_set_up_by_prologue): Rename into ...
+	(s390_set_up_by_prologue): ... this.
+	(TARGET_SET_UP_BY_PROLOGUE): Refer to the renamed version.
+	(TARGET_SCALAR_MODE_SUPPORTED_P): Remove duplicate definition.
+	(s390_option_override_internal): Replace TARGET_Z13 by
+	TARGET_Z13_P (opts).
+	(s390_canonicalize_comparison): Fix comment.
+	(s390_asm_output_function_label): Fix spelling.
+	(s390_function_arg): Fix comment.
+	(save_fpr): Fix <.
+	(s390_output_indirect_thunk_function): Fix <=.
+	(s390_adjust_loops): Fix typo.
+	(*abs<mode>2_cc): Fix DI into DSI.
+	(*nxor<mode>_cc): Fix pattern.
+	* config/s390/s390.h (DATA_ABI_ALIGNMENT): Add parentheses.
+	* config/s390/s390.md (UNSPEC_TDC_SIGNBIT_HF): Remove.
+	(nBFP,nDFP,DSF,DFDI,SFSI): Rename second DD into SD.
+	(TE): Remove.
+	(*setmem_long): Replace <modesize> by 8.
+	(*setmem_long_and): Ditto.
+	(*tls_load_64): Use op_type RXY.
+	(*zero_extendhi<mode>2_z10): Swap op_type for alternative 0 and
+	1.
+	(*brxg_64bit): Fix attribute length.
+	(*brx_64bit): Ditto.
+	(*popcountdi_z15_cc): Fix rhs of second set.
+	(*cmpdi_ccs_sign): Restrict alternative 2 to z10.
+	(*cmpdi_ccs_signhi_rl): Remove SI mode.
+	(fT0): Add entries for modes TD and DD.
+	* config/s390/s390-builtins.def (B_VXE3): Undefine prior
+	definition.
+	(B_Z17): Ditto.
+	* config/s390/subst.md (SUBST): Remove.
+	(DSI_VI): Remove.
+	* config/s390/vector.md: Fix typo.
+	(mov<mode>): Change op_type for alternative 0 to RR, and
+	alternative 24 to RRE.
+	(VT_VXE3): Remove.
+	(VICMP_HW_OP2): Remove.
+	(reduc_<reduc_fminmax_name>_scal_v2df): Change condition to
+	TARGET_VXE.
+	* config/s390/vx-builtins.md (vec_cmph<mode>_cc): Fix typo and
+	align producer and consumer CC mode.
+
+2026-12-01  Sun, Qin  <qin.sun@intel.com>
+
+	PR target/128327
+	* config/i386/i386-expand.cc (ix86_expand_setcc_zext): New function.
+	(ix86_expand_doubleword_lt): Ditto.
+	(ix86_expand_int_spaceship_doubleword): Ditto.
+	(ix86_expand_int_spaceship): Call it for double-word modes.  Use
+	ix86_expand_setcc_zext.
+	(ix86_expand_fp_spaceship): Use ix86_expand_setcc_zext.
+	* config/i386/i386.md (general_spaceship_operand): New mode attribute.
+	(spaceship<mode>4): Use SWIDWI mode iterator.  Use
+	<general_spaceship_operand> for operand 2.
+
+2026-12-01  Magnus Lindholm  <linmag7@gmail.com>
+
+	PR target/129154
+	* config/alpha/alpha.cc (alpha_file_start): Reset
+	alpha_next_sequence_number for each assembly file.
+
+2026-12-01  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/128626
+	* tree-vect-data-refs.cc (vect_analyze_data_ref_dependence):
+	Only apply TBAA disambiguation when the read precedes the write,
+	scalar order is preserved, and accesses are not nested in an inner
+	loop.
+
+2026-12-01  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR ipa/109112
+	* callback-info.cc (callback_call_arg_summary): Remove.
+	* callback-info.h (callback_call_arg_summary): Likewise.
+	* ipa-param-manipulation.cc (ipa_param_adjustments::modify_call):
+	Map callee parameter indices to call argument indices before
+	looking them up in the edge modification index_map and
+	pass_through_map.  Count old_nargs, orig_nargs and kept in call
+	arguments.  Do not copy trailing arguments for callback edges.
+	Reserve space for the assume body address in vargs.
+	(ipa_param_body_adjustments::modify_call_stmt): Record call
+	argument indices in pass_through_map for callback calls too.
+
+2026-12-01  Dominic P  <gcc@gcc.dp11.uk>
+
+	* ipa-prop.cc (ipa_analyze_virtual_call_uses): Use == in the
+	otr_type assert.
+
+2026-12-01  Dominic P  <gcc@gcc.dp11.uk>
+
+	* cgraph.cc (cgraph_node::verify_node): Do not require an IPA
+	count for the indirect call count check.  Set error_found for the
+	callback edge checks.
+
+2026-12-01  Michael Meissner  <meissner@linux.ibm.com>
+
+	* config/rs6000/rs6000.opt.urls (-mfloat): Add switch.
+
+2026-12-01  Jeevitha Palanisamy  <jeevitha@linux.ibm.com>
+
+	PR target/128705
+	* config/rs6000/rs6000.md (peephole2 for zero_extend:DI of QHSI
+	memory to TI): Preserve the original memory mode when constructing
+	the memory operand.
+
+2026-12-01  Hongyu Wang  <hongyu.wang@intel.com>
+
+	PR target/129020
+	* config/i386/sse.md (*andnot<mode>3): Use vpandn[dq] for an
+	EGPR memory operand.
+
+2026-12-01  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129059
+	* config/riscv/riscv.cc (riscv_use_by_pieces_infrastructure_p): Honor
+	the memcpy threshold for MOVE_BY_PIECES.
+
+2026-12-01  Dominic P  <gcc@gcc.dp11.uk>
+
+	* match.pd ((unsigned) x > M ? ((-x) >> (prec - 1)) & M : x)
+	((unsigned) x > M ? ((~x) >> (prec - 1)) & M : x): New
+	simplification for both spellings of the sign splat.
+
+2026-12-01  David Malcolm  <dmalcolm@redhat.com>
+
+	PR diagnostics/127594
+	* diagnostics/digraphs-to-dot.h (converter::~converter): Make
+	virtual.
+	* diagnostics/markup.cc (text::lower): Drop name of unused param.
+
 2026-12-01  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
 
 	PR tree-optimization/129147

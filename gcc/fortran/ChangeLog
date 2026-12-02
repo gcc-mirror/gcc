@@ -1,3 +1,112 @@
+2026-12-01  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/128682
+	* trans-array.cc (gfc_conv_expr_descriptor): For an array-valued
+	function of type character, the scalarizer already resolved the
+	string length.  There is no need to attempt to rederive it.
+
+2026-12-01  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128771
+	* class.cc (pdt_len_component): Rename to...
+	(gfc_pdt_len_component): ...this and make it extern.
+	(comp_is_finalizable, generate_finalization_wrapper): Adjust
+	calls.
+	* decl.cc (gfc_get_pdt_instance): Remove the charlens created
+	while building the instance from the undo list once it is
+	committed.
+	* gfortran.h (gfc_pdt_len_component): Declare.
+	* trans-decl.cc (gfc_get_symbol_decl): Give module variables of
+	PDT type a static initializer unless the type has storage that
+	depends on LEN parameters.
+
+2026-12-01  Paul Thomas  <pault@gcc.gnu.org>
+
+	PR fortran/82173
+	* trans-decl.cc (gfc_trans_deferred_vars): The requirements for
+	PDT component allocation is either the symbol having a spec
+	list or the type having PDT components.
+
+2026-12-01  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/122521
+	PR fortran/127384
+	* trans-descriptor.cc (gfc_set_descriptor_from_scalar_class): Add an
+	initialization of the element length with the size from the class
+	descriptor, and for CHARACTER dynamic types the string length.
+
+2026-12-01  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/122521
+	* trans-descriptor.cc (gfc_set_descriptor_from_scalar): Replace
+	inline code with call to set_descriptor_from_scalar.
+
+2026-12-01  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/122521
+	* trans-descriptor.cc (gfc_set_descriptor_from_scalar): Pass element
+	type to gfc_get_dtype_rank_type without redundantly unwrapping any
+	pointer type from it.
+	* trans-types.cc (gfc_get_dtype_rank_type): Also unwrap any
+	REFERENCE_TYPE.
+
+2026-12-01  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/122521
+	* trans-descriptor.cc (gfc_set_descriptor_from_scalar_class,
+	gfc_set_descriptor_from_scalar): Factor common code...
+	(set_descriptor_from_scalar): ... to this new function.
+
+2026-12-01  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/122521
+	* trans-descriptor.cc (is_polymorphic_ref): Add argument valptr_ref.
+	Set it to the value pointer reference found during the walk, if such
+	a reference was found.  Otherwise set it to a new reference to the
+	_data field of the class container reference.
+	(gfc_set_descriptor_from_scalar_class): Add a valptr_ref variable
+	and pass it to is_polymorphic_ref.  Don't check the input reference
+	type and don't create a new reference to the _data from the input.
+	Directly use the reference returned by is_polymorphic_ref instead.
+
+2026-12-01  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/122521
+	* trans-descriptor.cc (is_polymorphic_ref): New helper.
+	(gfc_set_descriptor_from_scalar_class): Find the class descriptor
+	ref and always pass its type to build the dtype value from.
+
+2026-12-01  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/122521
+	* trans-descriptor.cc: (gfc_set_descriptor_from_scalar_class): Don't
+	add a reference to the _data component if the base reference hasn't
+	class container type.
+
+2026-12-01  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/122521
+	* trans-descriptor.h (gfc_set_descriptor_from_scalar_class,
+	gfc_set_descriptor_from_scalar): Remove expression argument.
+	* trans-descriptor.cc (gfc_set_descriptor_from_scalar_class,
+	gfc_set_descriptor_from_scalar): Ditto.  Explicitly unwrap element
+	type if it's pointer-typed.  Use gfc_get_dtype_rank_type instead of
+	gfc_get_dtype.  Remove scalar descriptor type creation.
+	* trans-expr.cc (gfc_conv_derived_to_class,
+	gfc_conv_class_to_class): Update callers.
+
+2026-12-01  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/122521
+	* trans-descriptor.cc (gfc_build_dtype_constructor): Accept NULL
+	size argument.  Don't build any initialization of the elem_len field
+	if size is NULL.
+	* trans-types.cc (get_class_declared_type): New function.
+	(gfc_get_dtype_rank_type): Clear the size by default.  If the type
+	is a class container type, use the data target type to guess the
+	size, and don't set any size if it is void as in the scalar
+	unlimited polymorphic case.
+
 2026-11-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR fortran/129176

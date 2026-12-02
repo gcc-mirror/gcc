@@ -1,3 +1,13 @@
+2026-12-01  Joseph Myers  <josmyers@redhat.com>
+
+	PR c/96570
+	* c-typeck.cc (c_maybe_no_implicit_truncation): New function.
+	(c_common_type): Preserve no_implicit_truncation attribute when
+	both types are integer types.
+	(build_binary_op): Warn for widening conversion to
+	no_implicit_truncation type in comparisons.  Disable warning for
+	such conversion in arithmetic.
+
 2026-11-30  Oleg Tolmatcev  <oleg.tolmatcev@gmail.com>
 
 	PR c/127932

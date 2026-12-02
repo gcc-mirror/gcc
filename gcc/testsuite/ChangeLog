@@ -1,3 +1,377 @@
+2026-12-01  Sendao Yan  <yansendao@126.com>
+
+	PR c++/129187
+	* g++.dg/modules/auto-10.h: New test.
+	* g++.dg/modules/auto-10_a.C: New test.
+	* g++.dg/modules/auto-10_b.C: New test.
+
+2026-12-01  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/128682
+	* gfortran.dg/transpose_char_function.f90: New test.
+
+2026-12-01  Milan Tripkovic  <Milan.Tripkovic@rt-rk.com>
+
+	PR target/126803
+	* g++.target/riscv/pr126803.C: New test.
+
+2026-12-01  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR tree-optimization/128519
+	* gcc.dg/pr128519.c: New test.
+
+2026-12-01  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	* gcc.dg/vect/costmodel/riscv/rvv/pr113112-5.c: Adjust test
+	expectation.
+	* gcc.dg/vect/costmodel/riscv/rvv/vec-perm-cost-1.c: New test.
+	* gcc.dg/vect/costmodel/riscv/rvv/vec-perm-cost-2.c: New test.
+	* gcc.dg/vect/costmodel/riscv/rvv/vec-perm-cost-3.c: New test.
+	* gcc.dg/vect/costmodel/riscv/rvv/vec-perm-cost-4.c: New test.
+
+2026-12-01  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128771
+	* gfortran.dg/pr128771.f90: New test.
+	* gfortran.dg/pr128771_2.f90: New test.
+	* gfortran.dg/pr128771_3.f90: New test.
+
+2026-12-01  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR analyzer/129095
+	* gcc.dg/analyzer/fd-socket-pr129095.c: Add
+	dg-require-effective-target sockets.
+
+2026-12-01  Uros Bizjak  <ubizjak@gmail.com>
+
+	* gcc.target/i386/pr108724.c: Fix scan-assembler-not pattern.
+
+2026-12-01  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR ipa/109112
+	* c-c++-common/strub-assume-1.c: New test.
+	* c-c++-common/strub-assume-2.c: New test.
+	* c-c++-common/strub-assume-3.c: New test.
+	* c-c++-common/strub-assume-4.c: New test.
+
+2026-12-01  Tamar Christina  <tamar.christina@arm.com>
+
+	PR tree-optimization/128599
+	* gcc.dg/vect/vect-early-break-pr128599-1.c: New test.
+	* gcc.dg/vect/vect-early-break-pr128599-2.c: Likewise.
+	* gcc.dg/vect/vect-early-break-pr128599-3.c: Likewise.
+	* gcc.dg/vect/vect-early-break-pr128599-4.c: Likewise.
+	* gcc.dg/vect/vect-early-break-pr128599-5.c: Likewise.
+	* gcc.dg/vect/vect-early-break-pr128599-6.c: Likewise.
+	* gcc.dg/vect/vect-early-break-pr128599-7.c: Likewise.
+	* gcc.dg/vect/vect-early-break-pr128599-8.c: Likewise.
+	* gcc.dg/vect/vect-early-break-pr128599-9.c: Likewise.
+
+2026-12-01  Paul Thomas  <pault@gcc.gnu.org>
+
+	PR fortran/82173
+	* gfortran.dg/pdt_bug17a.f90: New test.
+
+2026-12-01  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129196
+	* gcc.dg/vect/vect-pr129196.c: New testcase.
+
+2026-12-01  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/102024
+	* gcc.target/i386/pr102024-2.c: New test.
+	* gcc.target/i386/pr102024-3.c: Ditto.
+	* g++.target/i386/pr102024-1.C: Ditto.
+
+2026-12-01  Joseph Myers  <josmyers@redhat.com>
+
+	PR c/96570
+	* c-c++-common/no_implicit_truncation-1.c:
+	c-c++-common/no_implicit_truncation-2.c,
+	c-c++-common/no_implicit_truncation-3.c,
+	gcc.dg/no_implicit_truncation-bitint-1.c: New tests.
+	* c-c++-common/no_implicit_truncation-2.c: New file.
+	* c-c++-common/no_implicit_truncation-3.c: New file.
+	* gcc.dg/no_implicit_truncation-bitint-1.c: New file.
+
+2026-12-01  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR lto/128330
+	* g++.dg/fstack-protector-char8.C: Expect std::byte arrays to be
+	unprotected.
+	* gcc.dg/fstack-protector-bitint.c: Expect _BitInt(8) arrays to be
+	unprotected.
+
+2026-12-01  Richard Ball  <Richard.Ball@arm.com>
+
+	* gcc.target/aarch64/advsimd-intrinsics/bfcvtn-nobf16.c: Changed Error message.
+	* gcc.target/aarch64/float_truncate_zero.c: Add +fp16.
+	* gcc.target/aarch64/neon/vcvt.c: New test.
+	* gcc.target/aarch64/neon/vcvt_highlo.c: New test.
+	* gcc.target/aarch64/neon/vcvt_n.c: New test.
+	* gcc.target/aarch64/neon/vcvta.c: New test.
+	* gcc.target/aarch64/neon/vcvtd.c: New test.
+	* gcc.target/aarch64/neon/vcvtds_n.c: New test.
+	* gcc.target/aarch64/neon/vcvtm.c: New test.
+	* gcc.target/aarch64/neon/vcvtn.c: New test.
+	* gcc.target/aarch64/neon/vcvtp.c: New test.
+	* gcc.target/aarch64/neon/vcvts.c: New test.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* lib/target-supports.exp (check_effective_target_amdgcn_simt):
+	New.
+
+2026-12-01  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/122521
+	PR fortran/127384
+	* gfortran.dg/sizeof_8.f90: New test.
+	* gfortran.dg/sizeof_9.f90: New test.
+
+2026-12-01  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/122521
+	* gfortran.dg/char_associated_2.f90: New test.
+
+2026-12-01  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/122521
+	* gfortran.dg/assumed_rank_27.f90: New test.
+
+2026-12-01  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/122521
+	* gfortran.dg/assumed_rank_26.f90: New test.
+
+2026-12-01  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/122521
+	* gfortran.dg/sizeof_7.f90: New test.
+
+2026-12-01  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	* gcc.target/riscv/rvv/autovec/pr126550-2.c: Update expectation.
+	* gcc.target/riscv/rvv/autovec/vls-vlmax/shuffle-interleave-evenodd-2x-run.c: New test.
+	* gcc.target/riscv/rvv/autovec/vls-vlmax/shuffle-interleave-evenodd-2x-xxtvarith-run.c:
+	New test.
+	* gcc.target/riscv/rvv/autovec/vls-vlmax/shuffle-interleave-evenodd-2x-xxtvarith.c:
+	New test.
+	* gcc.target/riscv/rvv/autovec/vls-vlmax/shuffle-interleave-evenodd-2x.c: New test.
+
+2026-12-01  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/127745
+	* gcc.target/i386/sra-x87-1.c: New test.
+	* gcc.target/i386/sra-x87-2.c: New test.
+	* gcc.target/i386/sra-x87-3.c: New test.
+	* gcc.target/i386/sra-x87-4.c: New test.
+	* gcc.target/i386/sra-x87-5.c: New test.
+	* gcc.target/i386/sra-x87-6.c: New test.
+	* gcc.target/i386/sra-x87-7.c: New test.
+	* gcc.target/i386/sra-x87-8.c: New test.
+
+2026-12-01  Shreesh Adiga  <16567adigashreesh@gmail.com>
+
+	* gcc.target/aarch64/crc-34-pmul.c: New test.
+	* gcc.target/aarch64/crc-35-pmul.c: New test.
+	* gcc.target/aarch64/crc-36-pmul.c: New test.
+	* gcc.target/aarch64/crc-37-pmul.c: New test.
+	* gcc.target/aarch64/crc-38-pmul.c: New test.
+	* gcc.target/aarch64/crc-39-pmul.c: New test.
+	* gcc.target/aarch64/crc-40-pmul.c: New test.
+	* gcc.target/aarch64/crc-41-pmul.c: New test.
+
+2026-12-01  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128919
+	* gcc.dg/pr128919.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/vector/move-relative-long-1.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/absdi2-sign-1.c: New test.
+	* gcc.target/s390/absdi2-sign-cc-1.c: New test.
+	* gcc.target/s390/cmpint-sign-cc-1.c: New test.
+	* gcc.target/s390/negabsdi2-sign-1.c: New test.
+	* gcc.target/s390/negabsdi2-sign-cc-1.c: New test.
+	* gcc.target/s390/negdi2-sign-cc-1.c: New test.
+	* gcc.target/s390/tstdi-sign-1.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/canonicalize-comparison-3.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/vector/vec-perm-merge-2.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/zvector/vec-ctd-ctsl-ctul-1.c: New test.
+	* gcc.target/s390/zvector/vec-ctd-ctsl-ctul-2.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/zvector/vector-macro-pop-1.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/zvector/vec_load_pair-1.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/zvector/vec_perm-2.c: New test.
+	* gcc.target/s390/zvector/vec_perm-3.c: New test.
+	* g++.target/s390/vec_perm-1.C: New test.
+	* g++.target/s390/vec_perm-2.C: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/nobp-attr-nonstring.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/zvector/vec-packsu-u-1.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/fixuns-trunc-1.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/rxsbg-rosbg-1.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/canonicalize-comparison-2.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/canonicalize-comparison-1.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/vector/long-double-v1tf-store-z13.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/float16-11.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/builtin-bdepg-bextg-1.c: New test.
+	* gcc.target/s390/builtin-nnpa-1.c: New test.
+	* gcc.target/s390/builtin-nnpa-2.c: New test.
+
+2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.target/s390/vector/vec-any-all-nan-numeric-1.c: New test.
+
+2026-12-01  Sun, Qin  <qin.sun@intel.com>
+
+	PR target/128327
+	* gcc.target/i386/spaceship-dwi-1.c: New test.
+	* gcc.target/i386/spaceship-dwi-2.c: Ditto.
+	* gcc.target/i386/spaceship-dwi-3.c: Ditto.
+	* gcc.target/i386/spaceship-dwi-4.c: Ditto.
+	* gcc.target/i386/spaceship-dwi-5.c: Ditto.
+	* gcc.target/i386/spaceship-dwi-6.c: Ditto.
+	* gcc.target/i386/spaceship-dwi-7.c: Ditto.
+	* gcc.target/i386/spaceship-dwi-8.c: Ditto.
+	* gcc.target/i386/spaceship-dwi-9.c: Ditto.
+
+2026-12-01  Magnus Lindholm  <linmag7@gmail.com>
+
+	* jit.dg/test-alpha-reloc-sequence.c: New test.
+
+2026-12-01  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/128626
+	* gcc.dg/vect/pr128626-1.c: New testcase.
+	* gcc.dg/vect/pr128626-2.c: Likewise.
+
+2026-12-01  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR ipa/109112
+	* g++.dg/ipa/ipa-sra-assume-4.C: New test.
+	* g++.dg/ipa/ipa-sra-assume-5.C: New test.
+	* g++.dg/ipa/ipa-sra-assume-6.C: New test.
+	* g++.dg/ipa/ipa-sra-assume-7.C: New test.
+
+2026-12-01  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	* c-c++-common/analyzer/allocation-size-same-width-1.c: New
+	test.
+
+2026-12-01  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	* c-c++-common/analyzer/out-of-bounds-diagram-pr110928.c: Restore
+	expected over-read warning and diagram pruning.
+	* c-c++-common/analyzer/out-of-bounds-vla-signed-size-1.c: New
+	test.
+
+2026-12-01  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	* c-c++-common/analyzer/realloc-symbolic-alias-1.c: New test.
+
+2026-12-01  Jeevitha Palanisamy  <jeevitha@linux.ibm.com>
+
+	PR target/128705
+	* gcc.target/powerpc/pr128705.c: New test.
+
+2026-12-01  Hongyu Wang  <hongyu.wang@intel.com>
+
+	PR target/129020
+	* gcc.target/i386/pr129020.c: New test.
+
+2026-12-01  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129059
+	* gcc.target/riscv/cpymem-pieces-threshold.c: New test.
+	* gcc.target/riscv/rvv/base/cpymem-small-threshold-strict.c: Likewise.
+
+2026-12-01  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/tree-ssa/clip-canon-1.c: New test.
+	* gcc.dg/tree-ssa/clip-canon-2.c: New test.
+	* gcc.dg/tree-ssa/clip-canon-3.c: New test.
+	* gcc.dg/tree-ssa/clip-canon-4.c: New test.
+	* gcc.dg/tree-ssa/clip-canon-5.c: New test.
+	* gcc.dg/tree-ssa/clip-canon-6.c: New test.
+	* gcc.dg/tree-ssa/clip-canon-7.c: New test.
+	* gcc.dg/tree-ssa/clip-canon-8.c: New test.
+	* gcc.dg/tree-ssa/clip-canon-9.c: New test.
+	* gcc.dg/tree-ssa/clip-canon-10.c: New test.
+	* gcc.dg/tree-ssa/clip-canon-11.c: New test.
+	* gcc.dg/tree-ssa/clip-canon-12.c: New test.
+	* gcc.dg/tree-ssa/clip-canon-13.c: New test.
+
+2026-12-01  Dominic P  <gcc@gcc.dp11.uk>
+
+	* c-c++-common/analyzer/errno-math-1.c: New test.
+
+2026-12-01  David Malcolm  <dmalcolm@redhat.com>
+
+	PR analyzer/129095
+	* gcc.dg/analyzer/fd-listen.c: Add expected text about return
+	value from mesage_detail to expected failure event message.
+	* gcc.dg/analyzer/fd-pr108633.c: Likewise.
+	* gcc.dg/analyzer/fd-socket-pr129095.c: New test.
+	* gcc.dg/analyzer/fd-stream-socket.c: Add expected text about
+	return value from mesage_detail to expected failure event message.
+	* gcc.dg/analyzer/mkostemp-1.c: Likewise.
+	* gcc.dg/analyzer/pipe-1.c: Likewise.
+	* gcc.dg/analyzer/pipe2-1.c: Likewise.
+
+2026-12-01  David Malcolm  <dmalcolm@redhat.com>
+
+	* gcc.dg/analyzer/free-1.c: New test.
+
 2026-12-01  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
 
 	PR tree-optimization/129147

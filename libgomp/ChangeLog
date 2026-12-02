@@ -1,3 +1,403 @@
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* Makefile.am (AM_CFLAGS): Add '-Wc++-compat'.
+	* Makefile.in: Regenerate.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* affinity-fmt.c (gomp_set_affinity_format, gomp_display_hostname)
+	(omp_display_affinity, gomp_display_affinity_thread): Address
+	implicit conversion from 'void *' for 'malloc' and friends.
+	* alloc_cache.h (alloc_cache_add_taken_node): Likewise.
+	* allocator.c (GOMP_add_alloc, gomp_init_libnuma)
+	(gomp_init_memkind, omp_init_allocator): Likewise.
+	* critical.c (GOMP_critical_name_start): Likewise.
+	* env.c (parse_unsigned_long_list, parse_bind_var)
+	(parse_allocator): Likewise.
+	* fortran.c (gomp_init_lock__30, gomp_init_nest_lock__30)
+	(gomp_init_lock__25, gomp_init_nest_lock__25)
+	(omp_display_affinity_, omp_capture_affinity_)
+	(omp_get_device_from_uid_): Likewise.
+	* libgomp.h (team_malloc): Likewise.
+	* loop.c (GOMP_loop_start): Likewise.
+	* loop_ull.c (GOMP_loop_ull_start): Likewise.
+	* oacc-async.c (lookup_goacc_asyncqueue): Likewise.
+	* oacc-init.c (goacc_new_thread): Likewise.
+	* oacc-profiling.c (goacc_profiling_initialize)
+	(acc_prof_register): Likewise.
+	* ordered.c (gomp_doacross_init, gomp_doacross_ull_init):
+	Likewise.
+	* priority_queue.h (priority_tree_insert): Likewise.
+	* sections.c (GOMP_sections2_start): Likewise.
+	* simple-allocator.c (gomp_simple_alloc_init_context)
+	(gomp_simple_alloc_register_memory, gomp_simple_alloc)
+	(gomp_simple_realloc): Likewise.
+	* target.c (gomp_attach_pointer, gomp_map_vars_internal)
+	(gomp_load_image_to_device, GOMP_offload_register_ver)
+	(num_offload_images, gomp_target_rev, omp_target_associate_ptr)
+	(gomp_get_uid_for_device, gomp_target_init, gomp_target_init):
+	Likewise.
+	* task.c (gomp_task_handle_depend, GOMP_task)
+	(gomp_create_target_task, gomp_taskgroup_init): Likewise.
+	* taskloop.c (GOMP_taskloop): Likewise.
+	* team.c (gomp_new_team, gomp_team_start, gomp_pause_host)
+	(gomp_new_icv): Likewise.
+	* work.c (alloc_work_share, gomp_init_work_share)
+	(gomp_work_share_start): Likewise.
+	* config/gcn/team.c (gomp_gcn_enter_kernel): Likewise.
+	* config/linux/affinity.c (gomp_affinity_alloc)
+	(gomp_affinity_init_level): Likewise.
+	* config/linux/numa.c (gomp_get_numa_distance): Likewise.
+	* config/nvptx/team.c (gomp_nvptx_main): Likewise.
+	* config/posix/pool.h (gomp_get_thread_pool): Likewise.
+	* config/rtems/pool.h (gomp_get_thread_pool_reservoir)
+	(gomp_get_own_thread_pool): Likewise.
+	* config/rtems/proc.c (allocate_thread_pool_reservoirs)
+	(allocate_thread_pool_reservoir): Likewise.
+	* plugin/plugin-gcn.c (get_executable_symbol_name)
+	(init_hsa_context, configure_ephemeral_memories)
+	(init_kernel_properties, hsa_memory_copy_wrapper)
+	(GOMP_OFFLOAD_get_uid, GOMP_OFFLOAD_load_image)
+	(GOMP_OFFLOAD_memset, GOMP_OFFLOAD_openacc_async_construct)
+	(GOMP_OFFLOAD_openacc_create_thread_data): Likewise.
+	* plugin/plugin-nvptx.c (nvptx_init, nvptx_open_device)
+	(nvptx_free, nvptx_do_global_cdtors, GOMP_OFFLOAD_load_image)
+	(GOMP_OFFLOAD_openacc_create_thread_data)
+	(nvptx_goacc_asyncqueue_construct)
+	(GOMP_OFFLOAD_openacc_async_queue_callback): Likewise.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-gcn.c (console_output):
+	'#pragma GCC diagnostic warning "-Wc++-compat"' for
+	'struct printf_data'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-gcn.c (dump_hsa_agent_info, get_cu_count)
+	(GOMP_OFFLOAD_get_uid, GOMP_OFFLOAD_get_numa_node): Address enum
+	conversion to 'hsa_agent_info_t'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-gcn.c (allocate_session_kernargs, run_kernel):
+	Address implicit conversion to 'struct kernargs *'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-gcn.c (execute_queue_entry): Address implicit
+	conversion to 'struct goacc_asyncqueue *'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-nvptx.c (GOMP_OFFLOAD_run): Address implicit
+	conversion to 'struct targ_fn_descriptor *'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-nvptx.c (GOMP_OFFLOAD_interop): Address implicit
+	conversion to 'struct ptx_device *'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* basic-allocator.c (basic_alloc_init, basic_alloc_alloc)
+	(basic_alloc_calloc, basic_alloc_free, basic_alloc_realloc):
+	Address implicit conversion to 'char *'.
+	* config/gcn/allocator.c (gcn_memspace_alloc, gcn_memspace_calloc)
+	(gcn_memspace_free, gcn_memspace_realloc): Adjust.
+	* config/nvptx/allocator.c (nvptx_memspace_alloc)
+	(nvptx_memspace_calloc, nvptx_memspace_free)
+	(nvptx_memspace_realloc): Likewise, for symmetry.
+	* config/nvptx/team.c (gomp_nvptx_main): Likewise, for symmetry.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* libgomp-plugin.h (gomp_simple_alloc_register_memory): Address
+	implicit conversion to 'char *'.
+	* simple-allocator.c (gomp_simple_alloc_register_memory): Adjust.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-nvptx.c (GOMP_OFFLOAD_interop): Address implicit
+	conversion to 'CUstream'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-nvptx.c (CUDA_CALL_ERET, CUDA_CALL_ASSERT):
+	Address enum conversion to 'CUresult'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* config/nvptx/atomic.c (__sync_val_compare_and_swap_16): Address
+	implicit conversion to 'volatile __int128 *'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* config/gcn/team.c (gomp_gcn_enter_kernel): Address implicit
+	conversion to 'hsa_kernel_dispatch_packet_t *'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* oacc-profiling.c (_goacc_profiling_setup_p): Address enum
+	conversion to 'acc_device_t'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* oacc-profiling.c (_goacc_profiling_setup_p): Address enum
+	conversion to 'acc_event_t'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* oacc-init.c (get_property_any): Address enum conversion to
+	'enum goacc_property'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* libgomp.h (gomp_thread): Address implicit conversion to
+	'struct gomp_thread *'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* oacc-init.c (goacc_destroy_thread): Address implicit conversion
+	to 'struct goacc_thread *'.
+	* oacc-int.h (goacc_thread): Likewise.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* oacc-init.c (resolve_device): Address increment of enumeration
+	value.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-gcn.c (GOMP_OFFLOAD_openacc_async_destruct):
+	Address jump skips variable initialization.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-gcn.c (GOMP_OFFLOAD_memset): Address jump skips
+	variable initialization.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-gcn.c (create_and_finalize_hsa_program): Address
+	jump skips variable initialization.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* oacc-mem.c (goacc_enter_exit_data_internal): Address jump skips
+	variable initialization.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* oacc-parallel.c (GOACC_update): Address jump skips variable
+	initialization.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* oacc-parallel.c (GOACC_parallel_keyed): Address jump skips
+	variable initialization.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* config/linux/numa.c (gomp_get_numa_distance): Address jump skips
+	variable initialization.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* oacc-parallel.c (GOACC_parallel_keyed): Address implicit
+	conversion to 'void (*)(void *)'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* oacc-profiling.c (goacc_profiling_initialize): Address implicit
+	conversion for 'dlsym'.
+	* plugin/plugin-gcn.c (init_hsa_runtime_functions)
+	(init_hip_runtime_functions): Likewise.
+	* plugin/plugin-nvptx.c (init_cuda_lib): Likewise.
+	* target.c (gomp_load_plugin_for_device): Likewise.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* target.c (omp_target_memcpy_async_helper)
+	(omp_target_memcpy_rect_async_helper)
+	(omp_target_memset_async_helper): Address implicit conversion to
+	'omp_target_memcpy_data *', 'omp_target_memcpy_rect_data *',
+	'omp_target_memset_data *', respectively.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* target.c (device_for_page_locked): Address implicit conversion
+	to 'struct gomp_device_descr *'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* target.c (gomp_map_vars_internal, gomp_target_rev)
+	(gomp_exit_data): Address switch jumps over variable
+	initialization.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* target.c (GOMP_offload_register_ver): Address enum conversion to
+	'enum offload_target_type'.
+	(GOMP_offload_unregister_ver): Likewise, for symmetry.
+	* libgomp-plugin.h (GOMP_OFFLOAD_get_type): Return
+	'enum offload_target_type'.
+	* oacc-host.c (host_get_type): Adjust.
+	* plugin/plugin-gcn.c (GOMP_OFFLOAD_get_type): Likewise.
+	* plugin/plugin-nvptx.c (GOMP_OFFLOAD_get_type): Likewise.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* target.c (goacc_map_vars): Address enum conversion to
+	'enum gomp_map_vars_kind'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* target.c (gomp_add_map, gomp_merge_iterator_maps): Address
+	implicit conversion to 'uintptr_t *'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* fortran.c (omp_get_gprivate_limit_): Address enum conversion to
+	'omp_access_t'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* fortran.c (omp_pause_resource_, omp_pause_resource_all_):
+	Address enum conversion to 'omp_pause_resource_t'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* target.c (get_gomp_offload_icvs): Address identifier 'new'
+	conflicts with C++ keyword.
+	* config/linux/futex_waitv/bar.c (gomp_assert_and_increment_flag)
+	(gomp_assert_and_increment_cancel_flag)
+	(gomp_team_barrier_wait_cancel_end_impl): Likewise.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* team.c (gomp_team_end): Address implicit conversion to
+	'struct gomp_work_share *'.
+	* work.c (gomp_work_share_start): Likewise.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* team.c (gomp_new_team): Address implicit conversion to
+	'gomp_sem_t **'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* team.c (gomp_thread_start): Address implicit conversion to
+	'struct gomp_thread_start_data *'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* task.c (gomp_create_target_task): Address implicit conversion to
+	'struct gomp_offload_session *'.
+	* libgomp.h (gomp_offload_session_new): Likewise.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* icv.c (omp_get_proc_bind): Address enum conversion to
+	'omp_proc_bind_t'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* fortran.c (omp_set_schedule_, omp_set_schedule_8_): Address enum
+	conversion to 'omp_sched_t'.
+	* icv.c (omp_get_schedule): Likewise.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* env.c (parse_schedule): Address enum conversion to
+	'enum gomp_schedule_type'.
+	* icv.c (omp_set_schedule): Likewise.
+	* loop.c (GOMP_loop_start, GOMP_loop_ordered_start)
+	(GOMP_loop_doacross_start, GOMP_parallel_loop_runtime_start)
+	(GOMP_parallel_loop_runtime)
+	(GOMP_parallel_loop_nonmonotonic_runtime)
+	(GOMP_parallel_loop_maybe_nonmonotonic_runtime): Likewise.
+	* loop_ull.c (GOMP_loop_ull_start, GOMP_loop_ull_ordered_start)
+	(GOMP_loop_ull_doacross_start): Likewise.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* env.c (parse_target_offload): Address enum conversion to
+	'enum gomp_target_offload_t'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* allocator.c (gomp_init_allocator_data): Address enum conversion
+	to 'omp_allocator_handle_t'.
+	* env.c (cleanup_env): Likewise.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* env.c (parse_allocator): Address implicit conversion to
+	'omp_memspace_handle_t'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* critical.c (GOMP_critical_name_start, GOMP_critical_name_end):
+	Address implicit conversion to 'gomp_mutex_t *'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* env.c (initialize_env): Address that converting an array
+	compound literal to a pointer leads to a dangling pointer in C++.
+	* config/bsd/proc.c (get_num_procs): Likewise.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* allocator.c (struct omp_allocator_data::memkind): Address enum
+	conversion to 'enum gomp_numa_memkind_kind'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* task.c (priority_queue_move_task_first): Address enum conversion
+	to 'enum memmodel'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* env.c (struct envvar, struct host_envvar): Address enum
+	conversion to 'enum gomp_icvs'.
+	* libgomp.h (enum gomp_icvs): Make 'uint8_t'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-gcn.c (generic_isa_code): Address enum conversion
+	to 'gcn_isa'.
+	(EF_AMDGPU_MACH_AMDGCN_NONE): Move into...
+	(EF_AMDGPU_MACH): ... here as a new enum value.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-gcn.c (isa_code): Address enum conversion to
+	'gcn_isa'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* config/accel/target-indirect.h (GOMP_INDIRECT_ADDR_MAP): Make
+	'uint64_t *'.
+	* config/accel/target-indirect.c (GOMP_INDIRECT_ADDR_MAP)
+	(build_indirect_map): Adjust.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* libgomp.h [!LIBGOMP_USE_PTHREADS] (gomp_thread_handle)
+	(gomp_thread_self): Address empty struct has size 0 in C, size 1
+	in C++.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* allocator.c (gomp_init_allocator_data): Use 'omp_null_allocator'
+	instead of '0'.
+
+2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* target.c (gomp_target_rev): Streamline
+	'calculate_firstprivate_requirements' call.
+
 2026-11-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR fortran/129176

@@ -1,3 +1,8 @@
+2026-12-01  Gaius Mulley  <gaiusmod2@gmail.com>
+
+	* configure: Regenerate.
+	* configure.ac (libtool_VERSION): Assign to 22:0:0.
+
 2026-11-10  Pietro Monteiro  <pietro@sociotechnical.xyz>
 
 	PR bootstrap/103459

@@ -1,3 +1,162 @@
+2026-12-01  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	* constraint-manager.cc
+	(constraint_manager::get_any_constant_for_bit_vector): New.
+	* constraint-manager.h
+	(constraint_manager::get_any_constant_for_bit_vector): New decl.
+	* region-model.cc
+	(size_visitor::visit_svalue_from_bit_vector): Fall back to a
+	constant for another integral view of the same bit vector.
+	* region.cc (same_width_integral_view_p): New.
+	(region::get_subregions_for_bit_range): Use it, returning a cast
+	region for a same-width integral view.
+
+2026-12-01  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	* region-model.cc (region_model::eval_condition): Use
+	types_compatible_p when deciding whether to unwrap casts.
+
+2026-12-01  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	* symbolic-bit-vectors.cc
+	(bit_vector::derived_from_initial_value_p): Handle
+	bit_vector_from_ubc reading from baseline bit contents.
+
+2026-12-01  Dominic P  <gcc@gcc.dp11.uk>
+
+	* region-model.cc: Include "attr-fnspec.h".
+	(region_model::on_call_pre): Handle calls whose fnspec says that
+	they write only errno.
+
+2026-12-01  David Malcolm  <dmalcolm@redhat.com>
+
+	* access-diagram.cc (boundaries::boundaries): Drop
+	initialization of unused field m_base_reg.
+	(boundaries::m_base_reg): Drop unused field.
+	(access_diagram_impl::find_boundaries): Update for above.
+	* call-summary.cc (call_summary_replay::impl_bits_from_bytes):
+	Drop name of unused param.
+	* concrete-ranges.cc
+	(ana::concrete::range<ana::integer>::dump_to_pp): Force
+	instantiation.
+	* engine.cc (exploded_graph::process_node): Drop unused "pp".
+	(class enode_label): Drop extrinsic_state.
+	(exploded_graph::dump_exploded_nodes): Update for above change.
+	* program-state.cc (sm_state_map::validate): Drop unused "state".
+	* region-model.cc (region_model::check_memory_range_access): Update
+	for removal of unused "dir" param to check_memory_range_for_taint.
+	(region_model::mark_region_as_unknown): Update for removal
+	of unused baseline_state param of store::mark_region_as_unknown.
+	* region-model.h (region_model::check_memory_range_for_taint): Drop
+	"dir" param.
+	(region_model::check_memory_range_access): Likewise.
+	* region.cc (memory_space_region::dump_to_pp): Drop name of unused
+	param.
+	(bit_range_region::maybe_get_byte_size): Implement.
+	(bit_range_region::maybe_get_byte_offset_relative_to_parent):
+	Implement.
+	* sm-taint.cc (region_model::check_memory_range_for_taint): Drop
+	unused "dir" param.
+	(region_model::check_memory_range_for_taint): Update for above
+	change.
+	(region_model::check_region_for_taint): Drop "dir" param.
+	* store.cc (get_string_for_baseline_state): Drop unused duplicate
+	of symbolic-node.cc's baseline_state_to_str.
+	(store::bits_live_p): Drop unused "base_reg".
+	(store::mark_region_as_unknown): Drop unused param "bs".
+	* store.h (store::mark_region_as_unknown): Likewise for decl.
+	* symbolic-bit-contents.cc (untracked_bit_contents::bits_live_p):
+	Drop name of unused param.
+	(baseline_bit_contents::poison_any_pointers_to_descendents):
+	Likewise.
+	(baseline_bit_contents::for_each_value): Likewise.
+	(conjured_bit_contents::poison_any_pointers_to_descendents):
+	Likewise.
+	(concrete_bit_overlay::accept_node_visitor): Drop unused
+	"bit_range".
+	* symbolic-bit-vectors.cc (class hexdumper): Drop unused field
+	m_x_bit_range.
+	(bit_vector_from_svalue::maybe_print_for_user): Drop name of
+	unused param.
+
+2026-12-01  David Malcolm  <dmalcolm@redhat.com>
+
+	PR analyzer/129095
+	* call-info.cc: Include "intl.h".
+	(succeed_or_fail_call_info::print_desc): Call get_message_detail
+	and use it where appropriate to append information in parentheses.
+	(succeed_or_fail_call_info::get_string_for_message_detail): New.
+	* call-info.h (succeed_or_fail_call_info::message_detail): New
+	enum.
+	(succeed_or_fail_call_info::get_message_detail): New vfunc.
+	(succeed_or_fail_call_info::get_string_for_message_detail): New
+	decl.
+	* kf.cc (kf_mktemp_family::failure::get_message_detail): New.
+	(kf_mktemp_family::success::get_message_detail): New.
+	* sm-fd.cc (kf_socket::get_message_detail): New.
+	(kf_bind::get_message_detail): New.
+	(kf_listen::get_message_detail): New.
+	(kf_accept::get_message_detail): New.
+	(kf_connect::get_message_detail): New.
+	(kf_isatty::get_message_detail): New.
+	(kf_pipe::failure::get_message_detail): New.
+	(kf_pipe::success::get_message_detail): New.
+
+2026-12-01  David Malcolm  <dmalcolm@redhat.com>
+
+	* kf.cc (kf_strtok::kf_strtok): Use get_private_region rather
+	than get_root_region for m_private_reg.
+	* region-model-manager.cc
+	(region_model_manager::region_model_manager): Initialize new
+	fields m_read_only_region and m_private_region.
+	(region_model_manager::get_region_for_string): Use
+	m_read_only_region for parent, rather than m_root_region, so that
+	region uses memory_space::read_only_data.
+	* region-model-manager.h
+	(region_model_manager::get_private_region): New accessor.
+	(region_model_manager::m_read_only_region): New field.
+	(region_model_manager::m_private_region): New field.
+	* region.cc (symbolic_region::symbolic_region): Use
+	calc_memory_space rather than using the parent memory_space.
+	(symbolic_region::calc_memory_space): New.
+	* region.h (cluster_region::cluster_region): New overload allowing
+	for a specific memory_space, rather than the parents.
+	(symbolic_region::calc_memory_space): New decl.
+
+2026-12-01  David Malcolm  <dmalcolm@redhat.com>
+
+	* ana-state-to-diagnostic-state.cc
+	(analyzer_state_graph::create_state_nodes_for_binding_cluster):
+	Update for replacement of binding_cluster::get_base_region with
+	binding_cluster::get_region.
+	* kf-analyzer.cc (kf_analyzer_dump_escaped::impl_call_pre):
+	Likewise.
+	* store.cc (binding_cluster::binding_cluster): Rename param
+	"base_region" to "cluster_reg", and convert from "const region *"
+	to "const cluster_region &".  Drop now-redundant assertions that
+	it is non-null and a base region.
+	(binding_cluster::binding_cluster): Update copy ctor for field
+	renaming.
+	(binding_cluster::operator=): Update for changes to field.
+	(binding_cluster::symbolic_p): Likewise.
+	(binding_cluster::make_dump_widget): Likewise.
+	(binding_cluster::can_merge_p): Likewise.
+	(binding_cluster::make_unknown_relative_to): Likewise.
+	(binding_cluster::mark_region_as_conjured): Likewise.
+	(binding_cluster::escaped_p): Likewise.
+	(binding_cluster::redundant_p): Likewise.
+	(store::get_or_create_cluster): Use get_base_region on base_reg
+	to ensure we pass a cluster_region to binding_cluster's ctor.
+	* store.h (class binding_cluster): Update leading comment.
+	(binding_cluster::binding_cluster): Rename param "base_region" to
+	"cluster_reg", and convert from "const region *" to
+	"const cluster_region &".
+	(binding_cluster::get_base_region): Replace with...
+	(binding_cluster::get_region): ...this.
+	(binding_cluster::m_base_region): Rename to...
+	(binding_cluster::m_cluster_reg): ...this, and convert from
+	"const region *" to "const cluster_region &".
+
 2026-11-25  David Malcolm  <dmalcolm@redhat.com>
 
 	* ana-state-to-diagnostic-state.cc

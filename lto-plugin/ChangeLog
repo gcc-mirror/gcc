@@ -1,3 +1,10 @@
+2026-12-01  Oleg Tolmatcev  <oleg.tolmatcev@gmail.com>
+
+	PR other/108644
+	* lto-plugin.c (__USE_MINGW_ANSI_STDIO): Define on mingw.
+	(PRI_LL): Remove.
+	(dump_symtab, process_symtab, process_symtab_extension): Use %llx.
+
 2026-06-29  Pietro Monteiro  <pietro@sociotechnical.xyz>
 
 	PR bootstrap/103459
