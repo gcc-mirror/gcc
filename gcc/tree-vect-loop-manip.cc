@@ -3498,6 +3498,14 @@ vect_do_peeling (loop_vec_info loop_vinfo, tree niters, tree nitersm1,
   unsigned int lowest_vf = constant_lower_bound (vf);
   /* Prolog loop may be skipped.  */
   bool skip_prolog = (prolog_peeling != 0);
+
+  /* A peeled early-break loop tests its counted exit once without running
+     the body, so full vectors need one more scalar iteration.  */
+  auto min_niters = bound_prolog + bound_epilog;
+  if (LOOP_VINFO_EARLY_BREAKS_VECT_PEELED (loop_vinfo)
+      && !LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo))
+    min_niters += 1;
+
   /* Skip this loop to epilog when there are not enough iterations to enter this
      vectorized loop.  If true we should perform runtime checks on the NITERS
      to check whether we should skip the current vectorized loop.  If we know
@@ -3513,8 +3521,7 @@ vect_do_peeling (loop_vec_info loop_vinfo, tree niters, tree nitersm1,
   bool skip_vector = false;
   if (!uncounted_p)
     skip_vector = (LOOP_VINFO_NITERS_KNOWN_P (loop_vinfo)
-		   ? maybe_lt (LOOP_VINFO_INT_NITERS (loop_vinfo),
-			       bound_prolog + bound_epilog)
+		   ? maybe_lt (LOOP_VINFO_INT_NITERS (loop_vinfo), min_niters)
 		   : (!LOOP_VINFO_USE_VERSIONING_WITHOUT_PEELING (loop_vinfo)
 		      || vect_epilogues));
 
