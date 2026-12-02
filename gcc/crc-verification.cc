@@ -626,7 +626,7 @@ determine_index (tree data, bool is_shift_left)
   if (is_shift_left)
    /* This won't work correctly in the case when data's size is larger,
       but MSB is checked for the middle bit.  */
-    return tree_to_uhwi (TYPE_SIZE (TREE_TYPE (data))) - 1;
+    return TYPE_PRECISION (TREE_TYPE (data)) - 1;
   return 0;
 }
 

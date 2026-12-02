@@ -111,10 +111,10 @@ along with GCC; see the file COPYING3.  If not see
 
    // Now, we create the initial state and add the variables to it.
    state s;
-   s.declare_if_needed (x, tree_to_uhwi (TYPE_SIZE (TREE_TYPE (x))));
-   s.declare_if_needed (y, tree_to_uhwi (TYPE_SIZE (TREE_TYPE (y))));
-   s.declare_if_needed (d_2352, tree_to_uhwi (TYPE_SIZE (TREE_TYPE (d_2352))));
-   s.declare_if_needed (result, tree_to_uhwi (TYPE_SIZE (TREE_TYPE (result))));
+   s.declare_if_needed (x, element_precision (x));
+   s.declare_if_needed (y, element_precision (y));
+   s.declare_if_needed (d_2352, element_precision (d_2352));
+   s.declare_if_needed (result, element_precision (result));
 
    s.do_operation (BIT_AND_EXPR, x, y, result);
    s.do_operation (BIT_OR_EXPR, result, 9, result);
@@ -540,7 +540,7 @@ bool
 state::do_binary_operation (tree arg1, tree arg2, tree dest,
 			    binary_func bin_func)
 {
-  declare_if_needed (dest, tree_to_uhwi (TYPE_SIZE (TREE_TYPE (dest))));
+  declare_if_needed (dest, element_precision (dest));
   declare_if_needed (arg1, var_states.get (dest)->allocated ());
   declare_if_needed (arg2, var_states.get (dest)->allocated ());
 
@@ -863,7 +863,7 @@ state::complement_a_bit (value_bit *var)
 bool
 state::do_complement (tree arg, tree dest)
 {
-  declare_if_needed (dest, tree_to_uhwi (TYPE_SIZE (TREE_TYPE (dest))));
+  declare_if_needed (dest, element_precision (dest));
   declare_if_needed (arg, var_states.get (dest)->allocated ());
 
   /* Creating complement expressions for every bit the given argument
@@ -902,9 +902,9 @@ state::do_complement (tree arg, tree dest)
 bool
 state::do_assign (tree arg, tree dest)
 {
-  declare_if_needed (dest, tree_to_uhwi (TYPE_SIZE (TREE_TYPE (dest))));
+  declare_if_needed (dest, element_precision (dest));
   if (TREE_CODE (arg) != INTEGER_CST)
-    declare_if_needed (arg, tree_to_uhwi (TYPE_SIZE (TREE_TYPE (arg))));
+    declare_if_needed (arg, element_precision (arg));
   else
     declare_if_needed (arg, var_states.get (dest)->allocated ());
 
@@ -959,7 +959,7 @@ state::do_assign_pow2 (tree dest, unsigned pow)
 {
   value *dest_val = var_states.get (dest);
   unsigned dest_size = dest_val ? dest_val->allocated ()
-				: tree_to_uhwi (TYPE_SIZE (TREE_TYPE (dest)));
+				: TYPE_PRECISION (TREE_TYPE (dest));
   if (pow > dest_size)
     {
       if (dump_file && (dump_flags & TDF_DETAILS))
@@ -970,7 +970,7 @@ state::do_assign_pow2 (tree dest, unsigned pow)
 
   if (!dest_val)
     {
-      decl_var (dest, tree_to_uhwi (TYPE_SIZE (TREE_TYPE (dest))));
+      decl_var (dest, TYPE_PRECISION (TREE_TYPE (dest)));
       dest_val = var_states.get (dest);
     }
   else
@@ -2137,7 +2137,7 @@ state::create_lfsr (tree crc, value *polynomial, bool is_bit_forward)
 {
   /* Check size compatibility․  */
   unsigned HOST_WIDE_INT polynomial_length = polynomial->length ();
-  unsigned HOST_WIDE_INT crc_size = tree_to_uhwi (TYPE_SIZE (TREE_TYPE (crc)));
+  unsigned HOST_WIDE_INT crc_size = TYPE_PRECISION (TREE_TYPE (crc));
   if (crc_size < polynomial_length)
   {
     if (dump_file && (dump_flags & TDF_DETAILS))
