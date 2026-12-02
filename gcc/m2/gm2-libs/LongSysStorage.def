@@ -72,7 +72,7 @@ PROCEDURE REALLOCATE (VAR addr: ADDRESS; size: LONGCARD) ;
 
 
 (*
-   Available - returns TRUE if, size, bytes can be allocated.
+   Available - returns TRUE if size bytes can be allocated.
 *)
 
 PROCEDURE Available (size: LONGCARD) : BOOLEAN;

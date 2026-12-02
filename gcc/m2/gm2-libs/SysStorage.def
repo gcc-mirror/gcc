@@ -38,23 +38,23 @@ EXPORT QUALIFIED ALLOCATE, DEALLOCATE, REALLOCATE, Available, Init ;
 
 (*
    ALLOCATE - attempt to allocate memory from the heap.
-              NIL is returned in, a, if ALLOCATE fails.
+              NIL is returned in addr if ALLOCATE fails.
 *)
 
-PROCEDURE ALLOCATE (VAR a: ADDRESS ; size: CARDINAL) ;
+PROCEDURE ALLOCATE (VAR addr: ADDRESS; size: CARDINAL) ;
 
 
 (*
-   DEALLOCATE - return, size, bytes to the heap.
-                The variable, a, is set to NIL.
+   DEALLOCATE - return size bytes to the heap.
+                The variable addr is set to NIL.
 *)
 
-PROCEDURE DEALLOCATE (VAR a: ADDRESS ; size: CARDINAL) ;
+PROCEDURE DEALLOCATE (VAR addr: ADDRESS; size: CARDINAL) ;
 
 
 (*
-   REALLOCATE - attempts to reallocate storage. The address,
-                a, should either be NIL in which case ALLOCATE
+   REALLOCATE - attempts to reallocate storage. The address
+                addr should either be NIL in which case ALLOCATE
                 is called, or alternatively it should have already
                 been initialized by ALLOCATE. The allocated storage
                 is resized accordingly.
@@ -63,13 +63,17 @@ PROCEDURE DEALLOCATE (VAR a: ADDRESS ; size: CARDINAL) ;
                 must track the reallocation differences and call
                 M2Diagnostic.TotalHeapIncr or M2Diagnostic.TotalHeapDecr
                 as appropriate.
+                If reallocate fails then addr is set to NIL
+                and the original data block is not deallocated.
+                It is expected that the caller will keep a copy of addr
+                and tidy up as appropriate.
 *)
 
-PROCEDURE REALLOCATE (VAR a: ADDRESS; size: CARDINAL) ;
+PROCEDURE REALLOCATE (VAR addr: ADDRESS; size: CARDINAL) ;
 
 
 (*
-   Available - returns TRUE if, size, bytes can be allocated.
+   Available - returns TRUE if size bytes can be allocated.
 *)
 
 PROCEDURE Available (size: CARDINAL) : BOOLEAN;

@@ -44,60 +44,68 @@ VAR
    trace : BOOLEAN ;
 
 
-PROCEDURE ALLOCATE (VAR a: ADDRESS ; size: CARDINAL) ;
+(*
+   ALLOCATE - attempt to allocate memory from the heap.
+              NIL is returned in addr if ALLOCATE fails.
+*)
+
+PROCEDURE ALLOCATE (VAR addr: ADDRESS; size: CARDINAL) ;
 BEGIN
-   a := malloc (size) ;
-   IF a = NIL
+   addr := malloc (size) ;
+   IF addr # NIL
    THEN
-      Halt ('out of memory error',
-            __FILE__, __FUNCTION__, __LINE__)
-   END ;
-   IF enableTrace AND trace
-   THEN
-      printf ("<DEBUG-CALL> %d SysStorage.ALLOCATE (0x%x, %d bytes)\n", callno, a, size) ;
-      printf ("<MEM-ALLOC> %ld %d\n", a, size);
-      INC (callno)
-   END ;
-   M2Diagnostic.TotalHeapIncr (size)
+      IF enableTrace AND trace
+      THEN
+         printf ("<DEBUG-CALL> %d SysStorage.ALLOCATE (%p, %u bytes)\n",
+                 callno, addr, size) ;
+         printf ("<MEM-ALLOC> %p %u\n", addr, size);
+         INC (callno)
+      END ;
+      M2Diagnostic.TotalHeapIncr (size)
+   END
 END ALLOCATE ;
 
 
-PROCEDURE DEALLOCATE (VAR a: ADDRESS; size: CARDINAL);
+(*
+   DEALLOCATE - return size bytes to the heap.
+                The variable addr is set to NIL.
+*)
+
+PROCEDURE DEALLOCATE (VAR addr: ADDRESS; size: CARDINAL);
 BEGIN
    IF enableTrace AND trace
    THEN
-      printf ("<DEBUG-CALL> %d SysStorage.DEALLOCATE (0x%x, %d bytes)\n", callno, a, size) ;
+      printf ("<DEBUG-CALL> %d SysStorage.DEALLOCATE (%p, %u bytes)\n",
+              callno, addr, size) ;
       INC (callno)
    END ;
    IF enableZero AND zero
    THEN
       IF enableTrace AND trace
       THEN
-         printf ("  memset (0x%x, 0, %d bytes)\n", a, size)
+         printf ("  memset (%p, 0, %u bytes)\n", addr, size)
       END ;
-      IF memset (a, 0, size) # a
+      IF memset (addr, 0, size) # addr
       THEN
-         Halt ('memset should have returned the first parameter',
-               __FILE__, __FUNCTION__, __LINE__)
       END
    END ;
    IF enableDeallocation
    THEN
       IF enableTrace AND trace
       THEN
-         printf ("  free (0x%x)   %d bytes\n", a, size) ;
-         printf ("<MEM-FREE> %ld %d\n", a, size);
+         printf ("  free (%p)   %u bytes\n", addr, size) ;
+         printf ("<MEM-FREE> %p %u\n", addr, size);
       END ;
-      free (a)
+      free (addr)
    END ;
    M2Diagnostic.TotalHeapDecr (size) ;
-   a := NIL
+   addr := NIL
 END DEALLOCATE ;
 
 
 (*
-   REALLOCATE - attempts to reallocate storage. The address,
-                a, should either be NIL in which case ALLOCATE
+   REALLOCATE - attempts to reallocate storage. The address
+                addr should either be NIL in which case ALLOCATE
                 is called, or alternatively it should have already
                 been initialized by ALLOCATE. The allocated storage
                 is resized accordingly.
@@ -106,62 +114,72 @@ END DEALLOCATE ;
                 must track the reallocation differences and call
                 M2Diagnostic.TotalHeapIncr or M2Diagnostic.TotalHeapDecr
                 as appropriate.
+                If reallocate fails then addr is set to NIL
+                and the original data block is not deallocated.
+                It is expected that the caller will keep a copy of addr
+                and tidy up as appropriate.
 *)
 
-PROCEDURE REALLOCATE (VAR a: ADDRESS; size: CARDINAL) ;
+PROCEDURE REALLOCATE (VAR addr: ADDRESS; size: CARDINAL) ;
 BEGIN
-   IF a = NIL
+   IF enableTrace AND trace
    THEN
-      ALLOCATE (a, size)
+      printf ("<DEBUG-CALL> %d SysStorage.REALLOCATE (%p, %u bytes)\n",
+              callno, addr, size) ;
+      INC (callno)
+   END ;
+   IF addr = NIL
+   THEN
+      ALLOCATE (addr, size)
    ELSE
       IF enableTrace AND trace
       THEN
-         printf ("<DEBUG-CALL> %d SysStorage.REALLOCATE (0x%x, %d bytes)\n", callno, a, size) ;
-         INC (callno)
+         printf ("  realloc (%p, %u bytes)  ->  ", addr, size) ;
+         printf ("<MEM-FREE> %p %u\n", addr, size)
       END ;
+      addr := realloc (addr, size) ;
       IF enableTrace AND trace
       THEN
-         printf ("  realloc (0x%x, %d bytes)  ->  ", a, size) ;
-         printf ("<MEM-FREE> %ld %d\n", a, size)
-      END ;
-      a := realloc (a, size) ;
-      IF a = NIL
-      THEN
-         Halt ('out of memory error',
-               __FILE__, __FUNCTION__, __LINE__)
-      END ;
-      IF enableTrace AND trace
-      THEN
-         printf ("<MEM-ALLOC> %ld %d\n", a, size) ;
-         printf ("  0x%x  %d bytes\n", a, size)
+         IF addr = NIL
+         THEN
+            printf ("<MEM-ALLOC> failed and returned NIL\n")
+         ELSE
+            printf ("<MEM-ALLOC> %p %u\n", addr, size) ;
+            printf ("  %p  %u bytes\n", addr, size)
+         END
       END
    END
 END REALLOCATE ;
 
 
+(*
+   Available - returns TRUE if size bytes can be allocated.
+*)
+
 PROCEDURE Available (size: CARDINAL) : BOOLEAN;
 VAR
-   a: ADDRESS ;
+   addr: ADDRESS ;
 BEGIN
    IF enableTrace AND trace
    THEN
-      printf ("<DEBUG-CALL> %d SysStorage.Available (%d bytes)\n", callno, size) ;
+      printf ("<DEBUG-CALL> %d SysStorage.Available (%u bytes)\n",
+              callno, size) ;
       INC (callno)
    END ;
-   a := malloc (size) ;
-   IF a = NIL
+   addr := malloc (size) ;
+   IF addr = NIL
    THEN
       IF enableTrace AND trace
       THEN
-         printf ("   no\n", size)
+         printf ("   no\n")
       END ;
       RETURN FALSE
    ELSE
       IF enableTrace AND trace
       THEN
-         printf ("   yes\n", size)
+         printf ("   yes\n")
       END ;
-      free (a) ;
+      free (addr) ;
       RETURN TRUE
    END
 END Available ;

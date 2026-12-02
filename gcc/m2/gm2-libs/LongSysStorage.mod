@@ -183,9 +183,13 @@ BEGIN
 END REALLOCATE ;
 
 
+(*
+   Available - returns TRUE if size bytes can be allocated.
+*)
+
 PROCEDURE Available (size: LONGCARD) : BOOLEAN;
 VAR
-   a    : ADDRESS ;
+   addr : ADDRESS ;
    csize: CSIZE_T ;
 BEGIN
    IF enableTrace AND trace
@@ -197,8 +201,8 @@ BEGIN
    csize := VAL (CSIZE_T, size) ;
    IF VAL (LONGCARD, csize) = size
    THEN
-      a := malloc (csize) ;
-      IF a = NIL
+      addr := malloc (csize) ;
+      IF addr = NIL
       THEN
          IF enableTrace AND trace
          THEN
@@ -210,7 +214,7 @@ BEGIN
          THEN
             printf ("   yes\n")
          END ;
-         free (a) ;
+         free (addr) ;
          RETURN TRUE
       END
    ELSE
