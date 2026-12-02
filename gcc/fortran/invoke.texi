@@ -1883,7 +1883,12 @@ controlled by the usual OpenMP mechanisms, such as the
 @env{OMP_NUM_THREADS} environment variable.  Variables with
 @code{LOCAL} or @code{LOCAL_INIT} locality are local to each iteration,
 @code{SHARED} variables are shared, and @code{REDUCE} specifiers become
-OpenMP reductions.
+OpenMP reductions.  A scalar variable of intrinsic type with unspecified
+locality that the body defines as a whole gets a private copy in each
+thread, and afterwards has the value from the iteration that defined it
+last.  A construct whose body references such a variable before
+defining it, as an accumulation without a @code{REDUCE} locality spec
+does, is translated serially.
 @end table
 
 The standard permits the iterations of a @code{DO CONCURRENT} construct
