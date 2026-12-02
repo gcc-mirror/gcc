@@ -1902,14 +1902,15 @@ mapped @code{to} rather than @code{tofrom}.  Enclosing constructs in an
 them.  A construct that cannot be offloaded is translated as with
 @samp{host}; this applies to a construct in a @code{PURE},
 @code{ELEMENTAL} or @code{declare target} procedure, which may itself run
-on the device, to one that references a procedure, an assumed-size
-array, a pointer, a polymorphic variable, a variable of derived type
-with allocatable or pointer components, a @code{declare target}
-variable other than a @code{link} one, or @code{REAL} or @code{COMPLEX}
-data of kind 10 or 16, to one that reduces an @code{INTEGER} or
-@code{UNSIGNED} scalar of kind 1 or 2 with @code{+}, @code{IAND},
-@code{IOR} or @code{IEOR}, and to one in which only some
-iterations define a variable of unspecified locality.  A procedure
+on the device, to one that references a procedure other than an
+intrinsic or @code{declare target} procedure, an assumed-size array, a
+pointer, a polymorphic variable, a variable of derived type with
+allocatable or pointer components, a @code{declare target} variable
+other than a @code{link} one, or @code{REAL} or @code{COMPLEX} data of
+kind 10 or 16, to one that reduces an @code{INTEGER} or @code{UNSIGNED}
+scalar of kind 1 or 2 with @code{+}, @code{IAND}, @code{IOR} or
+@code{IEOR}, and to one in which only some iterations
+define a variable of unspecified locality.  A procedure
 containing a construct translated this way must not be called in a
 @code{target} region.
 @end table

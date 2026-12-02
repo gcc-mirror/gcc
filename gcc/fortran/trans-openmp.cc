@@ -11104,9 +11104,10 @@ struct dc_scan
   bool cray_ref;
   /* The body references a variable that offloading does not support.  */
   bool device_bad;
-  /* The body references a procedure other than an intrinsic one, and one
-     that can see the variables of the procedure containing DC.  */
-  bool calls, internal_calls;
+  /* The body references a procedure other than an intrinsic one, one
+     that can see the variables of the procedure containing DC, and one
+     other than an intrinsic or declare target procedure.  */
+  bool calls, internal_calls, host_calls;
   bool ok;
 };
 
@@ -11386,7 +11387,11 @@ dc_scan_call (dc_scan *scan, gfc_symbol *sym)
       || sym->attr.proc_pointer)
     scan->internal_calls = true;
   else if (!sym->attr.intrinsic)
-    scan->calls = true;
+    {
+      scan->calls = true;
+      if (!sym->attr.omp_declare_target)
+	scan->host_calls = true;
+    }
 }
 
 
@@ -11791,6 +11796,7 @@ dc_scan_body (gfc_code *code, dc_scan *scan)
       scan->cond_depth = 0;
       scan->branched = scan->calls = scan->internal_calls = false;
       scan->exits = 0;
+      scan->host_calls = false;
       scan->unindexed_def = scan->device_bad = false;
       scan->assoc_bases.empty ();
       scan->cray_ref = false;
@@ -11868,8 +11874,9 @@ dc_narrow_atomic_reduce (gfc_expr_list *list)
    offloaded.  A PURE, ELEMENTAL or declare target procedure may itself
    run on the device, where a nested target construct does not run its
    body (libgomp/config/gcn/target.c), so constructs in it run on the
-   host; and a procedure that the body calls would have to be available on
-   the device.  Conditional lastprivate is not allowed on DISTRIBUTE.  */
+   host; and a procedure that the body calls must be a declare target
+   procedure, to be available on the device.  Conditional lastprivate is
+   not allowed on DISTRIBUTE.  */
 
 static bool
 dc_device_ok (dc_scan *scan)
@@ -11884,7 +11891,7 @@ dc_device_ok (dc_scan *scan)
 	  || proc->attr.elemental || proc->attr.omp_declare_target))
     return false;
 
-  if (scan->device_bad || scan->calls || scan->internal_calls)
+  if (scan->device_bad || scan->host_calls || scan->internal_calls)
     return false;
 
   for (int i = 0; i < LOCALITY_NUM; i++)
