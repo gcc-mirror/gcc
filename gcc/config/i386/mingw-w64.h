@@ -28,7 +28,7 @@ along with GCC; see the file COPYING3.  If not see
 
 #undef REAL_LIBGCC_SPEC
 #define REAL_LIBGCC_SPEC \
-  "%{mthreads:-lmingwthrd} -lmingw32 \
+   "-lmingw32 \
    " SHARED_LIBGCC_SPEC " \
    -lmingwex %{!mcrtdll=*:-lmsvcrt} %{mcrtdll=*:-l%*} \
    -lkernel32 " MCFGTHREAD_SPEC

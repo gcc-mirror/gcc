@@ -25952,11 +25952,10 @@ specifies that the @code{dllimport} attribute should be ignored.
 
 @opindex mthreads
 @item -mthreads
-Support thread-safe exception handling on MinGW.  Programs that rely
-on thread-safe exception handling must compile and link all code with the
-@option{-mthreads} option.  When compiling, @option{-mthreads} defines
-@option{-D_MT}; when linking, it links in a special thread helper library
-@option{-lmingwthrd} which cleans up per-thread exception-handling data.
+This option was necessary on MinGW for thread-safe exception handling.  The
+support is now unconditional with no extra dependency, and @code{_MT} is
+always defined as with MSVC.  Therefore, this option is now deprecated and
+has no effect.
 
 @opindex municode
 @opindex mno-unicode
