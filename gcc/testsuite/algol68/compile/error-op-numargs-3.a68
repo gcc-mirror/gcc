@@ -1,5 +1,5 @@
 begin
-  op FOO = (real x) real: 1.11; { dg-error "number of operands" }
+  op FOO = (real x) real: 1.11;
   op BAR = real: 2.22; { dg-error "number of operands" }
 
   real y := FOO(0.0);
