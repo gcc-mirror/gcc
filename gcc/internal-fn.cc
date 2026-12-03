@@ -6545,7 +6545,7 @@ expand_BITCOMPRESS (internal_fn, gcall *stmt)
   rtx subtarget = target, tem = NULL_RTX;
   if (GET_CODE (target) == SUBREG && SUBREG_PROMOTED_VAR_P (target))
     subtarget = NULL_RTX;
-  if (prec1 == 1)
+  if (prec1 <= 1)
     {
       /* If mask operand has [0, 1] range, we can do just AND.  */
       tem = expand_binop (mode, and_optab, op0, op1, subtarget, 1, olw);
@@ -6757,7 +6757,7 @@ expand_BITEXPAND (internal_fn, gcall *stmt)
   rtx subtarget = target, tem = NULL_RTX;
   if (GET_CODE (target) == SUBREG && SUBREG_PROMOTED_VAR_P (target))
     subtarget = NULL_RTX;
-  if (prec1 == 1)
+  if (prec1 <= 1)
     {
       /* If mask operand has [0, 1] range, we can do just AND.  */
       tem = expand_binop (mode, and_optab, op0, op1, subtarget, 1, olw);
