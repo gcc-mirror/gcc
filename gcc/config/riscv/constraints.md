@@ -142,8 +142,7 @@
 
 (define_memory_constraint "A"
   "An address that is held in a general-purpose register."
-  (and (match_code "mem")
-       (match_test "GET_CODE(XEXP(op,0)) == REG")))
+  (match_operand 0 "riscv_atomic_memory_operand"))
 
 (define_constraint "B1"
   "Memory models that use a Zalasr load-acquire instruction."
@@ -406,7 +405,7 @@
   (and (match_code "const_int")
        (match_test "IN_RANGE (ival, 0, 3)")))
 
-(define_constraint "Q"
+(define_address_constraint "Q"
   "An address operand that is valid for a prefetch instruction"
   (match_operand 0 "prefetch_operand"))
 

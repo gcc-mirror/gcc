@@ -53,9 +53,10 @@
 
 ;; MIPS specific or Standard RISCV Extension
 (define_predicate "prefetch_operand"
-  (if_then_else (match_test "TARGET_XMIPSCBOP")
-      (match_operand 0 "mips_prefetch_operand")
-      (match_operand 0 "zicbop_prefetch_operand")))
+  (and (match_operand 0 "address_operand")
+       (if_then_else (match_test "TARGET_XMIPSCBOP")
+	   (match_operand 0 "mips_prefetch_operand")
+	   (match_operand 0 "zicbop_prefetch_operand"))))
 
 (define_predicate "lui_operand"
   (and (match_code "const_int")
@@ -806,5 +807,5 @@
 	   (match_test "IN_RANGE (INTVAL (op), 1, 64)")))
 
 (define_predicate "riscv_atomic_memory_operand"
-  (and (match_code "mem")
+  (and (match_operand 0 "memory_operand")
        (match_test "register_operand (XEXP (op, 0), Pmode)")))
