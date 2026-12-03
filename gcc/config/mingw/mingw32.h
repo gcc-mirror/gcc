@@ -42,13 +42,13 @@ along with GCC; see the file COPYING3.  If not see
 #define DEFINE_THREAD_MODEL
 #endif
 
-/* See i386/crtdll.h for an alternative definition. _INTEGRAL_MAX_BITS
-   is for compatibility with native compiler.  */
+/* _INTEGRAL_MAX_BITS and _MT are for compatibility with native compiler.  */
 #define EXTRA_OS_CPP_BUILTINS()					\
   do								\
     {								\
       builtin_define ("__MSVCRT__");				\
-      builtin_define ("__MINGW32__");			   	\
+      builtin_define ("__MINGW32__");				\
+      builtin_define ("_MT");					\
       builtin_define ("_WIN32");				\
       builtin_define_std ("WIN32");				\
       builtin_define_std ("WINNT");				\
@@ -92,7 +92,7 @@ along with GCC; see the file COPYING3.  If not see
 #define NATIVE_SYSTEM_HEADER_COMPONENT "MINGW"
 
 #define MINGW32_CPP_SPEC \
-  "%{posix:-D_POSIX_SOURCE} %{mthreads:-D_MT} " \
+  "%{posix:-D_POSIX_SOURCE} " \
   "%{" SPEC_PTHREAD1 ":-D_REENTRANT} " \
   "%{mcrtdll=crtdll*:-U__MSVCRT__ -D__CRTDLL__} " \
   "%{mcrtdll=msvcrt10*:-D__MSVCRT_VERSION__=0x100} " \

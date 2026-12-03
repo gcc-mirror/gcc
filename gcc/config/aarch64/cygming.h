@@ -117,6 +117,7 @@ still needed for compilation.  */
     {									\
       builtin_define ("__MSVCRT__");					\
       builtin_define ("__MINGW32__");					\
+      builtin_define ("_MT");						\
       builtin_define ("_WIN32");					\
       builtin_define_std ("WIN32");					\
       builtin_define_std ("WINNT");					\
