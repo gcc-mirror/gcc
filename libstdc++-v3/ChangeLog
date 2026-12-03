@@ -1,3 +1,26 @@
+2026-12-02  John David Anglin  <danglin@gcc.gnu.org>
+
+	* testsuite/18_support/new_aligned_wrap.cc: Skip on hppa64-*-hpux*.
+	* testsuite/20_util/from_chars/4.cc: Define SKIP_LONG_DOUBLE on
+	hppa*-*-hpux*.
+	* testsuite/20_util/from_chars/8.cc: Likewise.
+	* testsuite/20_util/to_chars/float128_c++23.cc: Xfail run on
+	hppa*-*-hpux*.
+	* testsuite/22_locale/num_put/put/char/lwg4084.cc: Skip on
+	hppa64-*-hpux*.
+	* testsuite/27_io/basic_ofstream/open/char/noreplace.cc: Xfail run
+	on *-*-hpux*.
+	* testsuite/27_io/basic_ofstream/open/wchar_t/noreplace.cc: Likewise.
+	* testsuite/30_threads/semaphore/104928.cc: Add dg-timeout-factor 3
+	for hppa*-*-*.
+	* testsuite/30_threads/this_thread/113327.cc (main): Use std::exit on
+	__hpux__.
+
+2026-12-02  John David Anglin  <danglin@gcc.gnu.org>
+
+	* config/os/hpux/os_defines.h (strtoll, strtoull): Declare in global
+	namespace for C++.
+
 2026-12-01  Tomasz Kamiński  <tkaminsk@redhat.com>
 
 	PR libstdc++/129197

@@ -1,3 +1,50 @@
+2026-12-02  David Malcolm  <dmalcolm@redhat.com>
+
+	* diagnostic-manager.cc (saved_diagnostic::dump_as_dot_node): Use
+	a monospace font, since state dumps can contain ASCII art.
+
+2026-12-02  David Malcolm  <dmalcolm@redhat.com>
+
+	* region-model-reachability.cc
+	(reachable_regions::init_cluster_cb): Strengthen type of param
+	from "const region *" to "const cluster_region &" and rename from
+	"base_reg" to "cluster_reg".
+	(reachable_regions::init_cluster): Likewise.
+	* region-model-reachability.h (reachable_regions::init_cluster_cb):
+	Likewise for decl.
+	(reachable_regions::init_cluster): Likewise.
+	* region-model.cc (region_model::append_regions_cb): Likewise.
+	* region-model.h (region_model::append_regions_cb): Likewise for
+	decl.
+	* store.cc (store::store): Strengthen type of "reg" from region
+	to cluster_region and rename to "cluster_reg".
+	(store::operator=): Likewise.
+	(store::operator==): Likewise.
+	(store::to_json): Update for m_cluster_map key becoming a
+	cluster_region.
+	(store::make_dump_widget): Likewise.
+	(store::get_bits): Likewise.
+	(store::get_bit_contents): Likewise.
+	(store::clobber_region): Likewise, renaming from "base_reg" to
+	"cluster_reg".
+	(store::purge_region): Likewise.
+	(store::purge_state_involving): Likewise.
+	(store::get_cluster): Likewise.
+	(store::get_or_create_cluster): Likewise.
+	(store::purge_cluster): Likewise.
+	(store::can_merge_p): Likewise.
+	(store::escaped_p): Strengthen type of param from "const region *"
+	to "const cluster_region &" and rename from "base_reg" to
+	"cluster_reg".
+	(store::get_representative_path_vars): Update for m_cluster_map key
+	becoming a cluster_region.
+	(store::loop_replay_fixup): Likewise.
+	* store.h (store::cluster_map_t): Convert key from "const region *"
+	to "const cluster_region *".
+	(store::for_each_cluster): Convert callback param from
+	"const region *" to "const cluster_region &".
+	(store::escaped_p): Likewise for param.
+
 2026-12-01  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
 
 	* constraint-manager.cc

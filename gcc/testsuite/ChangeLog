@@ -1,3 +1,140 @@
+2026-12-02  John David Anglin  <danglin@gcc.gnu.org>
+
+	PR middle-end/128865
+	* g++.dg/gomp/allocate-16.C: Restrict dg-ice to checking builds and
+	prune confused-by-earlier-errors message.
+	* gcc.dg/bitint-151.c: Require effective-target bitint.
+	* gfortran.dg/coarray/end_team_stat_2.f90: Add dg-timeout-factor 3
+	for hppa*-*-*.
+
+2026-12-02  Matt Turner  <mattst88@gmail.com>
+
+	PR target/128966
+	* gcc.target/ia64/pr128966.c: New test.
+	* gcc.target/ia64/pr128966-2.c: New test.
+
+2026-12-02  Andrew MacLeod  <amacleod@redhat.com>
+
+	PR tree-optimization/128983
+	* gcc.dg/pr128983.c: New.
+
+2026-12-02  Tamar Christina  <tamar.christina@arm.com>
+
+	PR tree-optimization/129241
+	* gcc.dg/vect/vect-early-break_152-pr129241.c: New test.
+
+2026-12-02  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	PR target/129189
+	* gcc.dg/rtl/x86_64/pr129189.c: New test.
+	* gcc.dg/torture/pr129189.c: Likewise.
+	* gcc.target/i386/pr129189-1.c: Likewise.
+	* gcc.target/i386/pr129189-2.c: Likewise.
+	* gcc.target/i386/pr129189-3.c: Likewise.
+	* gcc.target/i386/pr129189-4.c: Likewise.
+
+2026-12-02  Jakub Jelinek  <jakub@redhat.com>
+
+	PR rtl-optimization/129010
+	* gcc.dg/pr129010.c: New test.
+
+2026-12-02  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR target/118339
+	* gcc.target/aarch64/mv-error13.c: New test.
+	* gcc.target/aarch64/mvc-warning2.c: Likewise.
+	* g++.target/aarch64/mv-error13.C: Likewise.
+	* g++.target/aarch64/mvc-warning2.C: Likewise.
+
+2026-12-02  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/aarch64/approx_nosimd_1.c: New test.
+	* gcc.target/aarch64/approx_nosimd_2.c: Likewise.
+	* gcc.target/aarch64/sme/approx_1.c: Likewise.
+
+2026-12-02  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/aarch64/sve/acle/general/dup_lane_1.c: New test.
+
+2026-12-02  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/128459
+	* gcc.target/powerpc/builtin-bitcompressg-1.c: New test.
+	* gcc.target/powerpc/builtin-bitcompressg-2.c: New test.
+	* gcc.target/powerpc/builtin-bitexpandg-1.c: New test.
+	* gcc.target/powerpc/builtin-bitexpandg-2.c: New test.
+
+2026-12-02  Jakub Jelinek  <jakub@redhat.com>
+
+	PR rtl-optimization/129169
+	* gcc.dg/torture/pr129169.c: New test.
+
+2026-12-02  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gcc.dg/asm-hard-reg-10.c: New test.
+
+2026-12-02  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/116787
+	PR target/128923
+	* gcc.target/i386/pr128923.c: New test.
+	* gcc.target/i386/pr128923-2.c: New test.
+	* g++.target/i386/pr128923.C: New test.
+	* g++.target/i386/pr128923-run.C: New test.
+
+2026-12-02  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/115683
+	PR target/128923
+	* gcc.target/i386/sse-movcc-ifcvt-1.c: New test.
+	* gcc.dg/rtl/x86_64/sse-movcc-ifcvt-minmax.c: New test.
+
+2026-12-02  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/115517
+	PR target/115683
+	PR target/128923
+	* gcc.target/i386/pr88540.c: Remove xfail.
+	* gcc.target/i386/minmax-13.c: New test.
+	* gcc.target/i386/minmax-14.c: New test.
+	* gcc.target/i386/minmax-15.c: New test.
+	* gcc.target/i386/minmax-16.c: New test.
+
+2026-12-02  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* gcc.target/aarch64/neon/vqadd.c (test_vqaddb_s8, test_vqaddb_u8,
+	test_vqaddh_s16, test_vqaddh_u16): Update test with new
+	instruction sequence.
+	* gcc.target/aarch64/neon/vqsub.c (test_vqsubb_s8, test_vqsubb_u8,
+	test_vqsubh_s16, test_vqsubh_u16): Likewise.
+	* gcc.target/aarch64/saturating_arithmetic_1.c: Likewise.
+	* gcc.target/aarch64/saturating_arithmetic_2.c: Likewise. Drop
+	xfail on the now-passing usub test.
+	* gcc.target/aarch64/saturating-arithmetic-signed.c (sadd32, ssub32,
+	sadd64, ssub64): Likewise.
+	(sadd8, ssub8, sadd16, ssub16): New functions.
+	* gcc.target/aarch64/scalar_intrinsics.c (test_vqaddh_s16,
+	test_vqaddb_s8, test_vqsubh_s16, test_vqsubb_s8): Modify to take
+	vector arguments to continue generating NEON instructions.
+
+2026-12-02  Guo Jie  <guojie@loongson.cn>
+
+	* gcc.target/loongarch/vector/lasx/sat-sub.c: New test.
+	* gcc.target/loongarch/vector/lsx/sat-sub.c: New test.
+
+2026-12-02  Guo Jie  <guojie@loongson.cn>
+
+	* gcc.target/loongarch/la64/sdiv-pow2.c: New test.
+
+2026-12-02  Gaius Mulley  <gaiusmod2@gmail.com>
+
+	PR modula2/127794
+	* gm2/pim/run/pass/testlargestore.mod: New test.
+
+2026-12-02  Zhongyao Chen  <chen.zhongyao@zte.com.cn>
+
+	* gcc.target/riscv/rvv/autovec/dyn-lmul-conv-unroll-1.c: New test.
+
 2026-12-01  Sendao Yan  <yansendao@126.com>
 
 	PR c++/129187

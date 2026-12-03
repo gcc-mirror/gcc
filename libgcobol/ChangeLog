@@ -1,3 +1,9 @@
+2026-12-02  Richard Biener  <rguenther@suse.de>
+
+	PR cobol/129173
+	* configure.ac (LIBGCOBOL_VERSION): Bump to 3:0:0.
+	* configure: Re-generate.
+
 2026-11-20  Robert Dubner  <rdubner@symas.com>
 
 	* libgcobol.cc (is_alpha_a_number): Bug fix; calculate offset

@@ -1,3 +1,31 @@
+2026-12-02  Gaius Mulley  <gaiusmod2@gmail.com>
+
+	PR modula2/127794
+	* gm2-libs/LongSysStorage.def (Available): Correct comment.
+	* gm2-libs/LongSysStorage.mod (Available): Replace variable a with addr.
+	* gm2-libs/SysStorage.def (ALLOCATE): Rename parameter
+	a to addr.
+	(DEALLOCATE): Ditto.
+	(REALLOCATE): Ditto.
+	(Available): Correct comment.
+	* gm2-libs/SysStorage.mod: Rewrite.
+
+2026-12-02  Pietro Monteiro  <pietro@sociotechnical.xyz>
+
+	* gm2-libs/config-host: Regenerate.
+	* gm2-libs/config-host.ac: Add guards to the generated header.
+	* gm2-libs/gm2-libs-host.h.in: Regenerate.
+
+2026-12-02  Gaius Mulley  <gaiusmod2@gmail.com>
+
+	PR modula2/127794
+	* gm2-libs/LongSysStorage.def (ALLOCATE): Rename parameter
+	a to addr.
+	(DEALLOCATE): Ditto.
+	(REALLOCATE): Ditto.
+	* gm2-libs/LongSysStorage.mod: Rewrite to check for size
+	overflowing CSIZE_T.
+
 2026-11-27  Gaius Mulley  <gaiusmod2@gmail.com>
 
 	PR modula2/128891

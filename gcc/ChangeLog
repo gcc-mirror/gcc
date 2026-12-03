@@ -1,3 +1,290 @@
+2026-12-02  Matt Turner  <mattst88@gmail.com>
+
+	PR target/128966
+	* config/ia64/ia64.cc (ia64_can_change_mode_class): Reject mode
+	changes between RFmode and other modes in FR registers.
+
+2026-12-02  Andrew MacLeod  <amacleod@redhat.com>
+
+	PR tree-optimization/128983
+	* range-op.cc (range_operator::fold_range): If the number of pairs
+	exceed the limit, downscale to 3 pairs each.
+
+2026-12-02  Richard Earnshaw  <rearnsha@arm.com>
+
+	PR target/128995
+	* config/arm/arm.cc (gen_const_stm_seq): New argument unique_regs.
+	If true, don't permit two regs to overlap.
+	* config/arm/arm-protos.h (gen_const_stm_seq): Update prototype.
+	* config/arm/ldmstm.md (peep2 patterns for stm of constants): Update
+	callers.
+	* config/arm/ldrdstrd.md (peep2 for strd of constants): Ensure the
+	two MOV instructions write distinct registers.
+
+2026-12-02  Tamar Christina  <tamar.christina@arm.com>
+
+	PR tree-optimization/129241
+	* tree-vect-loop-manip.cc (vect_do_peeling): Account for the
+	header-only iteration when deciding whether to guard a full-vector
+	peeled early-break loop.
+
+2026-12-02  Dominic P  <gcc@gcc.dp11.uk>
+
+	* cfgrtl.cc (update_br_prob_note): Use remove_note.
+
+2026-12-02  Dominic P  <gcc@gcc.dp11.uk>
+
+	* bitmap.cc (bitmap_count_unique_bits): Count the elements left in
+	either bitmap after the other one ends.
+	(test_bitmap_count_unique_bits): New selftest.
+	(bitmap_cc_tests): Call it.
+
+2026-12-02  Andrew MacLeod  <amacleod@redhat.com>
+
+	PR tree-optimization/128996
+	* gimple-range-gori.cc (gori_compute::compute_operand1_range): If
+	the range was not refined further, return FALSE.
+	(gori_compute::compute_operand2_range): Likewise.
+
+2026-12-02  Andrew MacLeod  <amacleod@redhat.com>
+
+	PR tree-optimization/128996
+	* tree-ssa-dom.cc (set_global_ranges_from_unreachable_edges): Calc
+	all exports first, then set their global ranges.
+	* tree-vrp.cc (remove_unreachable::handle_early): Likewise.
+
+2026-12-02  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	PR target/129189
+	* config/i386/i386-expand.cc (ix86_absneg_mask_unspec): New.
+	(ix86_expand_fp_absneg_operator): Use it.
+	(ix86_expand_copysign): Likewise.
+	* config/i386/i386.cc (ix86_insn_cost): Look through
+	UNSPEC_ABS_MASK and UNSPEC_NEG_MASK in a USE.
+	* config/i386/i386.md (UNSPEC_ABS_MASK, UNSPEC_NEG_MASK): New.
+	(absneg_mask): New code attribute.
+	(*<code>tf2_1, *<code>hf2_1, *<code><mode>2_1): Wrap the mask
+	operand of the USE in <absneg_mask>.
+	(*nabstf2_1, *nabs<mode>2_1): Wrap the mask operand of the USE
+	in UNSPEC_NEG_MASK.
+	(absneg splitter to SSE logic): Likewise with <absneg_mask>.
+	(*abstf2_neg_mask, *abshf2_neg_mask, *abs<mode>2_neg_mask): New
+	define_insn_and_split.
+	* config/i386/mmx.md (*mmx_<code>v2sf2, *mmx_<code><mode>): Wrap
+	the mask operand of the USE in <absneg_mask>.
+	(*mmx_nabsv2sf2, *mmx_nabs<mode>2): Likewise with UNSPEC_NEG_MASK.
+	(*mmx_absv2sf2_neg_mask, *mmx_abs<mode>2_neg_mask): New
+	define_insn_and_split.
+	* config/i386/sse.md (*<code><mode>2): Wrap the mask operand of
+	the USE in <absneg_mask>.
+	(*nabs<mode>2): Likewise with UNSPEC_NEG_MASK.
+	(*abs<mode>2_neg_mask): New define_insn_and_split.
+
+2026-12-02  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR target/118339
+	* config/aarch64/aarch64.cc (aarch64_parse_fmv_features): Always
+	track the feature mask, to detect duplicate features.  Do not strip
+	an invalid argument value.
+
+2026-12-02  Dominic P  <gcc@gcc.dp11.uk>
+
+	* config/aarch64/aarch64.cc (aarch64_emit_approx_sqrt): Fail for
+	non-SVE modes if !TARGET_SIMD.
+	(aarch64_emit_approx_div): Likewise, instead of failing for all
+	vector modes.
+
+2026-12-02  Dominic P  <gcc@gcc.dp11.uk>
+
+	* config/aarch64/aarch64-sve-builtins-base.cc
+	(svdup_lane_impl::expand): Check the unsigned index against the
+	number of elements that DUP can index, rather than scaling it first.
+	(svdupq_lane_impl::expand): Use UINTVAL when doubling the index.
+
+2026-12-02  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/128459
+	* config/rs6000/rs6000.md (bitexpanddi3, bitcompressdi3): New
+	expanders.
+
+2026-12-02  Jakub Jelinek  <jakub@redhat.com>
+
+	PR rtl-optimization/129169
+	* combine.cc (combine_simplify_rtx, simplify_shift_const_1):
+	Don't use exact_log2 on CONST_INTs with MSB set.
+
+2026-12-02  Kito Cheng  <kito.cheng@sifive.com>
+
+	* config/riscv/xiangshan.md: Split the xiangshan automaton into
+	xiangshan_jmp, xiangshan_alu, xiangshan_mdu, xiangshan_fma,
+	xiangshan_fmisc, xiangshan_ld and xiangshan_st.
+
+2026-12-02  Kito Cheng  <kito.cheng@sifive.com>
+
+	* config/riscv/tt-ascalon-d8.md: Split the tt_ascalon_d8
+	automaton into tt_ascalon_d8_decode, tt_ascalon_d8_lsu,
+	tt_ascalon_d8_fxu, tt_ascalon_d8_fpu, tt_ascalon_d8_vec and
+	tt_ascalon_xg_fp64.
+
+2026-12-02  Francois-Xavier Coudert  <fxcoudert@gcc.gnu.org>
+
+	* config/aarch64/aarch64-cores.def (AARCH64_CORE): Add Apple M6
+	core.
+	* config/aarch64/aarch64-tune.md: Regenerate.
+	* doc/invoke.texi: Add apple-m6 core to the ones listed
+	for arch and tune selections.
+
+2026-12-02  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	* gimplify.cc (gimplify_asm_expr): Store the canonicalized output
+	constraint back into the operand.  Do not overwrite the first
+	character of in/out constraints anymore since this was already
+	done by parse_output_constraint.
+	* stmt.cc (parse_output_constraint): Move '=' to the front
+	instead of swapping it with the first character.
+
+2026-12-02  Tamar Christina  <tamar.christina@arm.com>
+
+	* tree-vect-slp.cc (vect_analyze_slp_instance): Check the discovery
+	budget before allocating scalar_stmts.
+	(vect_analyze_slp_reduc_chain): Release stmts on fail.
+
+2026-12-02  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/116787
+	PR target/128923
+	* config/i386/mmx.md (vcond_mask_<mode><mmxintvecmodelower>): Use
+	MMXMODEI instead of MMXMODE124.
+	(vcond_mask_v2sfv2si): New expander.
+
+2026-12-02  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/115683
+	PR target/128923
+	* config/i386/i386.cc (ix86_sse_movcc_insn_p): New function.
+	(ix86_split_sse_movcc_for_cost): New function.
+	(ix86_noce_conversion_profitable_p): Cost UNSPEC_SSE_MOVCC by its
+	split form.  Remove the extra allowance for floating point
+	if-conversion without SSE4.1.
+
+2026-12-02  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/115517
+	PR target/115683
+	PR target/128923
+	* config/i386/i386.md (UNSPEC_SSE_MOVCC): New unspec.
+	(BLENDV_OR_MOVCC): New int iterator.
+	(blendv_or_movcc): New int attribute.
+	(*sse_movcc_logic<mode>): New define_insn_and_split.
+	(*ieee_max<mode>3_1): Rename to ...
+	(*ieee_max<mode>3_1<blendv_or_movcc>): ... this.  Also match
+	UNSPEC_SSE_MOVCC.
+	(*ieee_min<mode>3_1): Rename to ...
+	(*ieee_min<mode>3_1<blendv_or_movcc>): ... this.  Also match
+	UNSPEC_SSE_MOVCC.
+	* config/i386/sse.md (*minmax<mode>3_2): Rename to ...
+	(*minmax<mode>3_2<blendv_or_movcc>): ... this.  Also match
+	UNSPEC_SSE_MOVCC.
+	(*sse_movcc_logic<mode>): New define_insn_and_split.
+	* config/i386/i386-expand.cc (ix86_expand_sse_movcc): Emit
+	UNSPEC_SSE_MOVCC for FP modes instead of the logical sequence.
+	* config/i386/i386.cc (ix86_rtx_costs): Handle UNSPEC_SSE_MOVCC.
+	(ix86_unspec_may_trap_p): Likewise.
+
+2026-12-02  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/115683
+	PR target/128923
+	* config/i386/sse.md (*minmax<mode>3_2): Force operand 1 into a
+	register if it is not a vector_operand.
+	(*minmax<mode>3_3): Likewise for operand 2.
+
+2026-12-02  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/115683
+	PR target/128923
+	* config/i386/i386-expand.cc (ix86_expand_sse_movcc): Use
+	ix86_expand_sse_movcc_logic for the logical forms.
+	(ix86_expand_sse_movcc_logic): New function, split out from
+	ix86_expand_sse_movcc.
+	* config/i386/i386-protos.h (ix86_expand_sse_movcc_logic): Declare.
+
+2026-12-02  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* config/aarch64/aarch64-protos.h (aarch64_split_saturating_arith):
+	New declaration.
+	* config/aarch64/aarch64.cc (aarch64_split_saturating_arith): New
+	function.
+	* config/aarch64/aarch64.md (add<mode>3_compare0): Rename to ...
+	(@add<mode>3_compare0): ... this.
+	(*adds_shift_imm_<mode>): Rename to ...
+	(@adds_<optab>_imm_<mode>): ... this.
+	(*subs_shift_imm_<mode>): Rename to ...
+	(@subs_<optab>_imm_<mode>): ... this.
+	(sub<mode>3_compare1): Rename to...
+	(@sub<mode>3_compare1): ... this.
+	(sub<mode>3_compare1_imm): Rename to ...
+	(@sub<mode>3_compare1_imm): ... this.
+	* config/aarch64/aarch64-simd.md
+	(<su_optab>s<addsub><mode>3<vczle><vczbe>): Restrict the vector
+	pattern to VDQ_I, and use aarch64_split_saturating_arith in the
+	GPI one.
+	(aarch64_<su_optab>s<addsub><mode>3<vczle><vczbe>): Use
+	aarch64_split_saturating_arith.
+	(<su_optab>s<addsub><mode>3): New expanders for SHORT.
+	(aarch64_<su_optab>s<addsub><mode>3): New patterns for SHORT.
+	* config/aarch64/iterators.md (VSDQ_I_QI_HI): Delete unused
+	iterator.
+
+2026-12-02  Guo Jie  <guojie@loongson.cn>
+
+	* config/loongarch/lasx.md
+	(lasx_xvssub_s_<lasxfmt>): Renamed to ...
+	(sssub<mode>3): ... this.
+	(lasx_xvssub_u_<lasxfmt_u>): Renamed to ...
+	(ussub<mode>3): ... this.
+	* config/loongarch/loongarch-builtins.cc (CODE_FOR_lsx_vssub_b):
+	Point at the standard sssub/ussub instruction codes.
+	(CODE_FOR_lsx_vssub_h): Ditto.
+	(CODE_FOR_lsx_vssub_w): Ditto.
+	(CODE_FOR_lsx_vssub_d): Ditto.
+	(CODE_FOR_lsx_vssub_bu): Ditto.
+	(CODE_FOR_lsx_vssub_hu): Ditto.
+	(CODE_FOR_lsx_vssub_wu): Ditto.
+	(CODE_FOR_lsx_vssub_du): Ditto.
+	(CODE_FOR_lasx_xvssub_b): Ditto.
+	(CODE_FOR_lasx_xvssub_h): Ditto.
+	(CODE_FOR_lasx_xvssub_w): Ditto.
+	(CODE_FOR_lasx_xvssub_d): Ditto.
+	(CODE_FOR_lasx_xvssub_bu): Ditto.
+	(CODE_FOR_lasx_xvssub_hu): Ditto.
+	(CODE_FOR_lasx_xvssub_wu): Ditto.
+	(CODE_FOR_lasx_xvssub_du): Ditto.
+	* config/loongarch/lsx.md
+	(lsx_vssub_s_<lsxfmt>): Renamed to ...
+	(sssub<mode>3): ... this.
+	(lsx_vssub_u_<lsxfmt_u>): Renamed to ...
+	(ussub<mode>3): ... this.
+
+2026-12-02  Guo Jie  <guojie@loongson.cn>
+
+	* config/loongarch/loongarch.cc
+	(loongarch_find_reg_def_src): New function.
+	(loongarch_resolve_reg_def_src): New function.
+	(loongarch_try_expand_sdiv_pow2): New function.
+	(loongarch_expand_conditional_move): Simplify definition
+	lookup with loongarch_find_reg_def_src and optimize signed
+	division by a power of two.
+
+2026-12-02  Zhongyao Chen  <chen.zhongyao@zte.com.cn>
+
+	* config/riscv/riscv-vector-costs.cc (compute_nregs_for_mode):
+	Use suggested_unroll_factor when LOOP_VINFO_LENS is empty.
+	(estimated_base_vf): New helper.
+	(estimate_lmul): Use estimated_base_vf.
+	(costs::has_spills_p): Check unrolled loops for spills.
+	(costs::compare_lmul_to): Use estimated_base_vf.
+
 2026-12-01  Milan Tripkovic  <Milan.Tripkovic@rt-rk.com>
 
 	PR target/126803

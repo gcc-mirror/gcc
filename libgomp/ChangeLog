@@ -1,3 +1,14 @@
+2026-12-02  John David Anglin  <danglin@gcc.gnu.org>
+
+	* testsuite/libgomp.c++/target-std__bitset-concurrent.C (MAX):
+	Undefine before defining.
+	* testsuite/libgomp.c++/target-std__complex.C: Skip on
+	hppa*-*-hpux*.
+	* testsuite/libgomp.c++/target-std__numbers.C: Likewise.
+	* testsuite/libgomp.c-c++-common/metadirective-4.c: Xfail run on
+	hppa*-*-hpux*.
+	* testsuite/libgomp.fortran/metadirective-4.f90: Likewise.
+
 2026-12-01  Thomas Schwinge  <tschwinge@baylibre.com>
 
 	* Makefile.am (AM_CFLAGS): Add '-Wc++-compat'.
