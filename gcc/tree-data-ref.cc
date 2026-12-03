@@ -1538,7 +1538,7 @@ free_data_ref (data_reference_p dr)
 struct data_reference *
 create_data_ref (edge nest, loop_p loop, tree memref, gimple *stmt,
 		 bool is_read, bool is_conditional_in_stmt,
-		 bool record_nowrap_assumptions)
+		 bool record_nowrap_bound)
 {
   struct data_reference *dr;
 
@@ -1555,12 +1555,19 @@ create_data_ref (edge nest, loop_p loop, tree memref, gimple *stmt,
   DR_IS_READ (dr) = is_read;
   DR_IS_CONDITIONAL_IN_STMT (dr) = is_conditional_in_stmt;
 
-  tree nowrap_bound = NULL_TREE;
   dr_analyze_innermost (&DR_INNERMOST (dr), memref,
-			nest != NULL ? loop : NULL, stmt,
-			record_nowrap_assumptions ? &nowrap_bound : nullptr);
+			nest != NULL ? loop : NULL, stmt, nullptr);
+
+  tree nowrap_bound = NULL_TREE;
+  bool need_nowrap_bound = false;
+  if (!DR_STEP (dr) && record_nowrap_bound)
+    {
+      dr_analyze_innermost (&DR_INNERMOST (dr), memref,
+			    nest != NULL ? loop : NULL, stmt, &nowrap_bound);
+      need_nowrap_bound = DR_STEP (dr) != NULL;
+    }
   dr_analyze_indices (&dr->indices, DR_REF (dr), nest, loop,
-		      record_nowrap_assumptions ? &nowrap_bound : nullptr);
+		      need_nowrap_bound ? &nowrap_bound : nullptr);
   dr_analyze_alias (dr);
 
   if (nowrap_bound)

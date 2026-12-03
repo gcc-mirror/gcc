@@ -1447,11 +1447,6 @@ convert_affine_scev (class loop *loop, tree type,
 	happen.  */
   must_check_src_overflow = TYPE_PRECISION (ct) < TYPE_PRECISION (type);
 
-  /* MUST_CHECK_SRC_OVERFLOW implies chrec_convert_aggressive later
-     which can prove "no wrap" without assumptions.  */
-  if (!must_check_src_overflow)
-    nowrap_bound = NULL;
-
   enforce_overflow_semantics = (use_overflow_semantics
 				&& nowrap_type_p (type));
   if (enforce_overflow_semantics)

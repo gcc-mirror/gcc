@@ -5381,7 +5381,7 @@ vect_find_stmt_data_reference (loop_p loop, gimple *stmt,
       struct data_reference *newdr
 	= create_data_ref (NULL, loop_containing_stmt (stmt), DR_REF (dr), stmt,
 			   DR_IS_READ (dr), DR_IS_CONDITIONAL_IN_STMT (dr),
-			   true);
+			   record_nowrap_assumptions_p);
       if (DR_BASE_ADDRESS (newdr)
 	  && DR_OFFSET (newdr)
 	  && DR_INIT (newdr)
