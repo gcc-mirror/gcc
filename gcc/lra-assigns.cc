@@ -648,9 +648,14 @@ find_hard_regno_for_1 (int regno, int *cost, int try_only_hard_regno,
 
 	  const HARD_REG_SET *allowed
 	    = lra_get_dependent_filter (filter->id, filter->mode,
+					filter->subreg_byte,
+					filter->subreg_mode,
 					(unsigned int) partner_regno,
-					filter->partner_mode, filter->is_ref);
-	  conflict_set |= ~*allowed;
+					filter->partner_mode,
+					filter->partner_subreg_byte,
+					filter->partner_subreg_mode,
+					filter->is_ref);
+	  impossible_start_hard_regs |= ~*allowed;
 	}
     }
 

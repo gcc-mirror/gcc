@@ -2251,22 +2251,27 @@ struct dependent_filter_cache_hasher
   : free_ptr_hash <dependent_filter_entry>
 {
   static inline hashval_t hash (const dependent_filter_entry *e)
-  {
-    hashval_t h = (hashval_t) e->id;
-    h = iterative_hash_hashval_t ((hashval_t) e->mode, h);
-    h = iterative_hash_hashval_t ((hashval_t) e->partner_mode, h);
-    h = iterative_hash_hashval_t (e->partner_regno, h);
-    h = iterative_hash_hashval_t ((hashval_t) e->is_ref, h);
-    return h;
-  }
+    {
+      hashval_t h = (hashval_t) e->id;
+      h = iterative_hash_hashval_t ((hashval_t) e->mode, h);
+      h = iterative_hash_hashval_t ((hashval_t) e->subreg_mode, h);
+      h = iterative_hash_hashval_t ((hashval_t) e->subreg_byte.coeffs[0], h);
+      h = iterative_hash_hashval_t ((hashval_t) e->partner_mode, h);
+      h = iterative_hash_hashval_t (e->partner_regno, h);
+      h = iterative_hash_hashval_t ((hashval_t) e->is_ref, h);
+      return h;
+    }
+
   static inline bool equal (const dependent_filter_entry *a,
 			    const dependent_filter_entry *b)
-  {
-    return (a->id == b->id && a->mode == b->mode
-	    && a->partner_mode == b->partner_mode
-	    && a->partner_regno == b->partner_regno
-	    && a->is_ref == b->is_ref);
-  }
+    {
+      return (a->id == b->id && a->mode == b->mode
+	      && a->subreg_mode == b->subreg_mode
+	      && known_eq (a->subreg_byte, b->subreg_byte)
+	      && a->partner_mode == b->partner_mode
+	      && a->partner_regno == b->partner_regno
+	      && a->is_ref == b->is_ref);
+    }
 };
 
 static hash_table<dependent_filter_cache_hasher> *dependent_filter_htab;
@@ -2308,15 +2313,42 @@ lra_reset_dependent_filters (void)
    a hash table if it doesn't already exist in it.  */
 
 const HARD_REG_SET *
-lra_get_dependent_filter (int id, machine_mode mode,
-			  unsigned int partner_regno,
-			  machine_mode partner_mode, bool is_ref)
+lra_get_dependent_filter (int id, machine_mode mode, poly_int64 subreg_byte,
+			  machine_mode subreg_mode, unsigned int partner_regno,
+			  machine_mode partner_mode,
+			  poly_int64 partner_subreg_byte,
+			  machine_mode partner_subreg_mode, bool is_ref)
 {
+  /* Resolve a subreg in the partner if necessary.  */
+  if (known_ge (partner_subreg_byte, 0)
+      && partner_regno != INVALID_REGNUM)
+    {
+      if (!targetm.hard_regno_mode_ok (partner_regno, partner_subreg_mode))
+	partner_regno = INVALID_REGNUM;
+      else
+	{
+	  int prno = simplify_subreg_regno
+	    (partner_regno, partner_subreg_mode, partner_subreg_byte,
+	     partner_mode, true);
+
+	  /* If we cannot resolve the subreg here, assume that it needs to be
+	     reloaded later and treat it as unassigned.  */
+	  if (prno < 0)
+	    partner_regno = INVALID_REGNUM;
+	  else
+	    partner_regno = prno;
+	}
+    }
+
   dependent_filter_entry key;
   key.id = id;
   key.mode = mode;
-  key.partner_mode = partner_mode;
+  key.subreg_byte = subreg_byte;
+  key.subreg_mode = subreg_mode;
   key.partner_regno = partner_regno;
+  key.partner_mode = partner_mode;
+  key.partner_subreg_mode = VOIDmode;
+  key.partner_subreg_byte = -1;
   key.is_ref = is_ref;
 
   dependent_filter_entry **slot
@@ -2327,23 +2359,63 @@ lra_get_dependent_filter (int id, machine_mode mode,
   auto *e = XCNEW (dependent_filter_entry);
   e->id = id;
   e->mode = mode;
-  e->partner_mode = partner_mode;
+  e->subreg_byte = subreg_byte;
+  e->subreg_mode = subreg_mode;
   e->partner_regno = partner_regno;
+  e->partner_mode = partner_mode;
+  e->partner_subreg_mode = VOIDmode;
+  e->partner_subreg_byte = -1;
   e->is_ref = is_ref;
+
+  /* If we're the reference operand and the partner (the constrained op)
+     is not determined yet, allow everything.  This corresponds to
+     the !ANY_P case below.  */
+  if (is_ref && partner_regno == INVALID_REGNUM)
+    {
+      SET_HARD_REG_SET (e->allowed);
+      *slot = e;
+      return &e->allowed;
+    }
+
+  bool any_p = false;
 
   /* ??? Should we restrict ourselves to a register class here?  */
   for (unsigned regno = 0; regno < FIRST_PSEUDO_REGISTER; ++regno)
     {
       bool ok;
+
+      /* Resolve own subreg if necessary.  */
+      int rno = regno;
+      if (known_ge (subreg_byte, 0))
+	{
+	  /* Check if a subreg of mode SUBREG_MODE is valid for REGNO.  */
+	  if (!targetm.hard_regno_mode_ok (regno, subreg_mode))
+	    continue;
+
+	  rno = simplify_subreg_regno
+	    (regno, subreg_mode, subreg_byte, mode, true);
+	}
+
+      if (rno < 0)
+	continue;
+
+      any_p = true;
+
       if (is_ref)
-	ok = eval_dependent_filter (id, partner_regno, partner_mode,
-				    regno, mode);
+	ok = eval_dependent_filter
+	  (id, partner_regno, partner_mode, rno, mode);
       else
-	ok = eval_dependent_filter (id, regno, mode,
-				    partner_regno, partner_mode);
+	ok = eval_dependent_filter
+	  (id, rno, mode, partner_regno, partner_mode);
       if (ok)
 	SET_HARD_REG_BIT (e->allowed, regno);
     }
+
+  /* If we had a subreg that wouldn't simplify down to a regno, assume that
+     we need to reload later and allow everything.  */
+  if (!any_p)
+    SET_HARD_REG_SET (e->allowed);
+
   *slot = e;
   return &e->allowed;
 }
@@ -2355,8 +2427,10 @@ lra_get_dependent_filter (int id, machine_mode mode,
 
 void
 lra_add_dependent_filter (int regno, int id, machine_mode mode,
+			  poly_int64 subreg_byte, machine_mode subreg_mode,
 			  int partner_regno, machine_mode partner_mode,
-			  bool is_ref)
+			  poly_int64 partner_subreg_byte,
+			  machine_mode partner_subreg_mode, bool is_ref)
 {
   /* Only meaningful for pseudo partners.  */
   if (partner_regno < FIRST_PSEUDO_REGISTER)
@@ -2371,6 +2445,10 @@ lra_add_dependent_filter (int regno, int id, machine_mode mode,
     if (filter->id == id
 	&& filter->partner_regno == (unsigned int) partner_regno
 	&& filter->mode == mode && filter->partner_mode == partner_mode
+	&& known_eq (filter->subreg_byte, subreg_byte)
+	&& filter->subreg_mode == subreg_mode
+	&& known_eq (filter->partner_subreg_byte, partner_subreg_byte)
+	&& filter->partner_subreg_mode == partner_subreg_mode
 	&& filter->is_ref == is_ref)
       return;
 
@@ -2381,6 +2459,10 @@ lra_add_dependent_filter (int regno, int id, machine_mode mode,
   new_filter.partner_mode = partner_mode;
   new_filter.partner_regno = (unsigned int) partner_regno;
   new_filter.is_ref = is_ref;
+  new_filter.subreg_byte = subreg_byte;
+  new_filter.subreg_mode = subreg_mode;
+  new_filter.partner_subreg_byte = partner_subreg_byte;
+  new_filter.partner_subreg_mode = partner_subreg_mode;
   filters.safe_push (new_filter);
 }
 
@@ -2403,7 +2485,15 @@ get_dependent_filter (constraint_num cn, machine_mode mode)
 
   rtx ref_op = *curr_id->operand_loc[ref_opno];
 
-  rtx inner = SUBREG_P (ref_op) ? SUBREG_REG (ref_op) : ref_op;
+  poly_int64 ref_subreg_byte = -1;
+  machine_mode ref_subreg_mode = VOIDmode;
+  rtx inner = ref_op;
+  if (SUBREG_P (ref_op))
+    {
+      ref_subreg_byte = SUBREG_BYTE (ref_op);
+      inner = SUBREG_REG (ref_op);
+      ref_subreg_mode = GET_MODE (inner);
+    }
 
   if (!REG_P (inner))
     return nullptr;
@@ -2419,24 +2509,15 @@ get_dependent_filter (constraint_num cn, machine_mode mode)
 	 an "all choices legal" filter that might later
 	 "change its mind" once there is a fixed reference.  */
       if (ref_regno < 0)
-	return lra_get_dependent_filter (id, mode, INVALID_REGNUM,
-					 GET_MODE (ref_op), false);
+	return lra_get_dependent_filter (id, mode, -1, VOIDmode,
+					 INVALID_REGNUM, GET_MODE (ref_op),
+					 ref_subreg_byte, ref_subreg_mode,
+					 false);
     }
 
-  /* For a subreg, get the actual regno.  */
-  if (SUBREG_P (ref_op))
-    {
-      int subreg_regno = simplify_subreg_regno
-	(ref_regno, GET_MODE (inner), SUBREG_BYTE (ref_op),
-	 GET_MODE (ref_op), true);
-      /* The subreg should always map to a hard regno here.  */
-      gcc_assert (subreg_regno >= 0);
-
-      ref_regno = subreg_regno;
-    }
-
-  return lra_get_dependent_filter (id, mode, ref_regno, GET_MODE (ref_op),
-				   false);
+  return lra_get_dependent_filter (id, mode, -1, VOIDmode,
+				   ref_regno, GET_MODE (ref_op),
+				   ref_subreg_byte, ref_subreg_mode, false);
 }
 
 /* Go through all operands and their constraints, looking for a dependent
@@ -2451,6 +2532,14 @@ process_dependent_filters (void)
   for (int i = 0; i < n_operands; i++)
     {
       rtx op = *curr_id->operand_loc[i];
+      poly_int64 subreg_byte = -1;
+      machine_mode subreg_mode = VOIDmode;
+      if (SUBREG_P (op))
+	{
+	  subreg_byte = SUBREG_BYTE (op);
+	  op = SUBREG_REG (op);
+	  subreg_mode = GET_MODE (op);
+	}
       if (!REG_P (op) || HARD_REGISTER_P (op))
 	continue;
       const char *constraint
@@ -2470,14 +2559,27 @@ process_dependent_filters (void)
 	  if (ref_opno < 0 || ref_opno >= n_operands)
 	    continue;
 	  rtx ref_op = *curr_id->operand_loc[ref_opno];
+
+	  machine_mode ref_mode = GET_MODE (ref_op);
+	  poly_int64 ref_subreg_byte = -1;
+	  machine_mode ref_subreg_mode = VOIDmode;
+	  if (SUBREG_P (ref_op))
+	    {
+	      ref_subreg_byte = SUBREG_BYTE (ref_op);
+	      ref_op = SUBREG_REG (ref_op);
+	      ref_subreg_mode = GET_MODE (ref_op);
+	    }
 	  if (!REG_P (ref_op) || HARD_REGISTER_P (ref_op))
 	    continue;
 	  machine_mode mode = curr_operand_mode[i];
 	  lra_add_dependent_filter (REGNO (op), id, mode,
-				    REGNO (ref_op), GET_MODE (ref_op),
-				    false);
-	  lra_add_dependent_filter (REGNO (ref_op), id, GET_MODE (ref_op),
-				    REGNO (op), mode, true);
+				    subreg_byte, subreg_mode,
+				    REGNO (ref_op), ref_mode,
+				    ref_subreg_byte, ref_subreg_mode, false);
+	  lra_add_dependent_filter (REGNO (ref_op), id, ref_mode,
+				    ref_subreg_byte, ref_subreg_mode,
+				    REGNO (op), mode,
+				    subreg_byte, subreg_mode, true);
 	}
     }
 }

@@ -15,5 +15,5 @@ DEF_GROUP_OVERLAP_BINARY_2(
   vwmulsu_vv,
   LOOP_DUAL_WIDEN_BINARY_BODY_SU_X8)
 
-/* { dg-final { scan-assembler-times {vwmulsu\.vv\s+v8,v10,v6([^0-9]|$)} 1 } } */
+/* { dg-final { scan-assembler-times {vwmulsu\.vv\s+v8,v10,v4([^0-9]|$)} 1 } } */
 /* { dg-final { scan-assembler-times {vwmulsu\.vv\s+v28,v30,v24([^0-9]|$)} 1 } } */

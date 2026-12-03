@@ -34,8 +34,12 @@ struct dependent_filter
 {
   int id;
   machine_mode mode;
+  machine_mode subreg_mode;
+  poly_int64 subreg_byte;
   unsigned int partner_regno;
   machine_mode partner_mode;
+  machine_mode partner_subreg_mode;
+  poly_int64 partner_subreg_byte;
   bool is_ref;
 };
 

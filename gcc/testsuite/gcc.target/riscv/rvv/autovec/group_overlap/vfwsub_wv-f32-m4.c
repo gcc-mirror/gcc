@@ -16,5 +16,5 @@ DEF_GROUP_OVERLAP_BINARY_0(
 
 /* The narrow source has EMUL == 4, thus the widened destination register
    group may overlap it in the highest-numbered part.  */
-/* { dg-final { scan-assembler-times {vfwsub\.wv\s+v16,v0,v20([^0-9]|$)} 1 } } */
+/* { dg-final { scan-assembler-times {vfwsub\.wv\s+v24,v8,v28([^0-9]|$)} 1 } } */
 /* { dg-final { scan-assembler-times {vfwsub\.wv\s+v8,v8,v28([^0-9]|$)} 1 } } */

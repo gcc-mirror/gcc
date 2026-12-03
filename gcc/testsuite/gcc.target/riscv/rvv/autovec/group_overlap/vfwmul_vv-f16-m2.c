@@ -13,5 +13,5 @@ DEF_GROUP_OVERLAP_BINARY_1(
   vfwmul_vv,
   LOOP_DUAL_WIDEN_BINARY_BODY_X8)
 
-/* { dg-final { scan-assembler-times {vfwmul\.vv\s+v8,v10,v6([^0-9]|$)} 1 } } */
+/* { dg-final { scan-assembler-times {vfwmul\.vv\s+v8,v10,v4([^0-9]|$)} 1 } } */
 /* { dg-final { scan-assembler-times {vfwmul\.vv\s+v28,v30,v24([^0-9]|$)} 1 } } */

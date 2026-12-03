@@ -892,8 +892,10 @@ copy_dependent_filters (ira_allocno_t dst, ira_allocno_t src)
        filter;
        filter = filter->next)
     ira_add_dependent_filter (dst, filter->id, filter->mode,
+			      filter->subreg_byte, filter->subreg_mode,
 			      filter->ref_allocno, filter->ref_hard_regno,
-			      filter->ref_mode);
+			      filter->ref_mode, filter->ref_subreg_byte,
+			      filter->ref_subreg_mode);
 }
 
 /* Create and return the cap representing allocno A in the

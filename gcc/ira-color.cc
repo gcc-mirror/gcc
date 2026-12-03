@@ -73,8 +73,11 @@ ira_dependent_filter (ira_allocno_t a)
 	}
       const HARD_REG_SET *filter
 	= lra_get_dependent_filter (dep_filter->id, dep_filter->mode,
+				    dep_filter->subreg_byte,
+				    dep_filter->subreg_mode,
 				    ref_regno, dep_filter->ref_mode,
-				    false);
+				    dep_filter->ref_subreg_byte,
+				    dep_filter->ref_subreg_mode, false);
       allowed &= *filter;
     }
   return allowed;

@@ -4488,10 +4488,9 @@ The filter function will then be called with the current regno and mode
 of the operand the constraint refers to, as well as ref_regno and ref_mode
 of the operand @var{opno} the filter depends on additionally.
 
-Note that either of the regnos can be INVALID_REGNUM to indicate that the
-register allocator hasn't yet allocated a hard reg.  For certain kinds
-of filters it is still possible to reject regnos, even if the ref_regno is
-unknown.
+Note that ref_regno can be INVALID_REGNUM to indicate that the register
+allocator hasn't yet allocated a hard reg.  For certain kinds of filters
+it is still possible to reject regnos, even if the ref_regno is unknown.
 
 As such dependent filters are dynamic and cannot be precomputed, it is
 advisable to use them very sparingly.  Register allocation is a very

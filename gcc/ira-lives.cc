@@ -1155,8 +1155,11 @@ process_register_constraint_filters ()
 
 void
 ira_add_dependent_filter (ira_allocno_t a, int id,
-			  machine_mode mode, ira_allocno_t ref_allocno,
-			  unsigned int ref_hard_regno, machine_mode ref_mode)
+			  machine_mode mode, poly_int64 subreg_byte,
+			  machine_mode subreg_mode, ira_allocno_t ref_allocno,
+			  unsigned int ref_hard_regno, machine_mode ref_mode,
+			  poly_int64 ref_subreg_byte,
+			  machine_mode ref_subreg_mode)
 {
   /* Check if we already have the filter that should be added.
      This is a linear search and the assumption is that we'll never
@@ -1167,7 +1170,11 @@ ira_add_dependent_filter (ira_allocno_t a, int id,
        filter = filter->next)
     if (filter->id == id
 	&& filter->ref_allocno == ref_allocno
+	&& known_eq (filter->subreg_byte, subreg_byte)
+	&& filter->subreg_mode == subreg_mode
 	&& filter->ref_hard_regno == ref_hard_regno
+	&& known_eq (filter->ref_subreg_byte, ref_subreg_byte)
+	&& filter->ref_subreg_mode == ref_subreg_mode
 	&& filter->mode == mode
 	&& filter->ref_mode == ref_mode)
       return;
@@ -1177,6 +1184,10 @@ ira_add_dependent_filter (ira_allocno_t a, int id,
   filter->id = id;
   filter->ref_allocno = ref_allocno;
   filter->ref_hard_regno = ref_hard_regno;
+  filter->subreg_byte = subreg_byte;
+  filter->subreg_mode = subreg_mode;
+  filter->ref_subreg_byte = ref_subreg_byte;
+  filter->ref_subreg_mode = ref_subreg_mode;
   filter->mode = mode;
   filter->ref_mode = ref_mode;
   filter->next = ALLOCNO_DEPENDENT_FILTERS (a);
@@ -1196,6 +1207,15 @@ process_dependent_filters ()
   for (int opno = 0; opno < recog_data.n_operands; ++opno)
     {
       rtx op = recog_data.operand[opno];
+      machine_mode mode = GET_MODE (op);
+      poly_int64 subreg_byte = -1;
+      machine_mode subreg_mode = VOIDmode;
+      if (SUBREG_P (op))
+	{
+	  subreg_byte = SUBREG_BYTE (op);
+	  op = SUBREG_REG (op);
+	  subreg_mode = GET_MODE (op);
+	}
       if (!REG_P (op) || HARD_REGISTER_P (op))
 	continue;
 
@@ -1224,6 +1244,15 @@ process_dependent_filters ()
 	      if (ref_opno < 0 || ref_opno >= recog_data.n_operands)
 		continue;
 	      rtx ref_op = recog_data.operand[ref_opno];
+	      machine_mode ref_mode = GET_MODE (ref_op);
+	      poly_int64 ref_subreg_byte = -1;
+	      machine_mode ref_subreg_mode = VOIDmode;
+	      if (SUBREG_P (ref_op))
+		{
+		  ref_subreg_byte = SUBREG_BYTE (ref_op);
+		  ref_op = SUBREG_REG (ref_op);
+		  ref_subreg_mode = GET_MODE (ref_op);
+		}
 	      if (!REG_P (ref_op))
 		continue;
 
@@ -1234,9 +1263,9 @@ process_dependent_filters ()
 	      else
 		ref_a = ira_curr_regno_allocno_map[REGNO (ref_op)];
 
-	      ira_add_dependent_filter (a, id, GET_MODE (op),
-					ref_a, ref_hard_regno,
-					GET_MODE (ref_op));
+	      ira_add_dependent_filter (a, id, mode, subreg_byte, subreg_mode,
+					ref_a, ref_hard_regno, ref_mode,
+					ref_subreg_byte, ref_subreg_mode);
 	    }
 	}
     }
