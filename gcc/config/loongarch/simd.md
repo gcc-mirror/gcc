@@ -50,6 +50,16 @@
 (define_mode_iterator IVEC_HB [(ILSX_HB "ISA_HAS_LSX")
 			       (ILASX_HB "ISA_HAS_LASX")])
 
+;; Sources of widening sum reductions, grouped by the number of source
+;; elements that contribute to one accumulator element.  The accumulator
+;; element is two, four or eight times as wide as the source element.
+(define_mode_iterator IVEC_WS_2 [(V16QI "ISA_HAS_LSX") (V32QI "ISA_HAS_LASX")
+				 (V8HI "ISA_HAS_LSX") (V16HI "ISA_HAS_LASX")
+				 (V4SI "ISA_HAS_LSX") (V8SI "ISA_HAS_LASX")])
+(define_mode_iterator IVEC_WS_4 [(V16QI "ISA_HAS_LSX") (V32QI "ISA_HAS_LASX")
+				 (V8HI "ISA_HAS_LSX") (V16HI "ISA_HAS_LASX")])
+(define_mode_iterator IVEC_WS_8 [(V16QI "ISA_HAS_LSX") (V32QI "ISA_HAS_LASX")])
+
 ;; All modes longer than a byte
 (define_mode_iterator VEC_DWH [(LSX_DWH "ISA_HAS_LSX")
 			       (LASX_DWH "ISA_HAS_LASX")])
@@ -117,6 +127,9 @@
 
 (define_mode_attr wvec_quarter [(V8HI "v2di") (V16HI "v4di")
 				(V16QI "v4si") (V32QI "v8si")])
+
+(define_mode_attr WVEC_OCT [(V16QI "V2DI") (V32QI "V4DI")])
+(define_mode_attr wvec_oct [(V16QI "v2di") (V32QI "v4di")])
 
 ;; Integer vector modes with the same length and unit size as a mode.
 (define_mode_attr VIMODE [(V2DI "V2DI") (V4SI "V4SI")
@@ -985,6 +998,47 @@
   else
     emit_insn (gen_add<wvec_quarter>3 (
 		 op[0], force_reg (<WVEC_QUARTER>mode, sum), op[3]));
+  DONE;
+})
+
+;; Widening sum reductions, implementing the reduc_widen_ssum and
+;; reduc_widen_usum optabs.  OPERANDS[0] and OPERANDS[2] hold the
+;; accumulator, whose elements are twice, four times or eight times as wide
+;; as the source elements in OPERANDS[1] and correspondingly fewer in
+;; number.  LoongArch has no accumulating form of vhaddw, so the pairwise
+;; widening sum is accumulated into temporaries and merged with a single
+;; vector add.
+
+(define_expand "reduc_widen_<su>sum<wvec_half><mode>3"
+  [(match_operand:<WVEC_HALF> 0 "register_operand" "=f")
+   (match_operand:IVEC_WS_2 1 "register_operand" "f")
+   (match_operand:<WVEC_HALF> 2 "register_operand" "f")
+   (any_extend (const_int 0))]
+  ""
+{
+  loongarch_expand_reduc_widen_sum (operands, <CODE> == ZERO_EXTEND);
+  DONE;
+})
+
+(define_expand "reduc_widen_<su>sum<wvec_quarter><mode>3"
+  [(match_operand:<WVEC_QUARTER> 0 "register_operand" "=f")
+   (match_operand:IVEC_WS_4 1 "register_operand" "f")
+   (match_operand:<WVEC_QUARTER> 2 "register_operand" "f")
+   (any_extend (const_int 0))]
+  ""
+{
+  loongarch_expand_reduc_widen_sum (operands, <CODE> == ZERO_EXTEND);
+  DONE;
+})
+
+(define_expand "reduc_widen_<su>sum<wvec_oct><mode>3"
+  [(match_operand:<WVEC_OCT> 0 "register_operand" "=f")
+   (match_operand:IVEC_WS_8 1 "register_operand" "f")
+   (match_operand:<WVEC_OCT> 2 "register_operand" "f")
+   (any_extend (const_int 0))]
+  ""
+{
+  loongarch_expand_reduc_widen_sum (operands, <CODE> == ZERO_EXTEND);
   DONE;
 })
 

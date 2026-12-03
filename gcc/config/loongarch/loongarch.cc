@@ -10400,6 +10400,77 @@ loongarch_expand_vector_reduc (rtx (*fn) (rtx, rtx, rtx), rtx dest, rtx in)
     }
 }
 
+/* Emit a pairwise widening sum computing
+
+     DST[i] = extend (SRC[2 * i]) + extend (SRC[2 * i + 1]),
+
+   where DST has half as many elements as SRC, each element twice as wide.
+   UNSIGNED_P selects zero extension of the source elements.  Return DST.  */
+
+static rtx
+loongarch_emit_widen_pair_sum (rtx src, bool unsigned_p)
+{
+  machine_mode dst_mode;
+  rtx_insn *(*gen) (rtx, rtx, rtx);
+
+  switch (GET_MODE (src))
+    {
+    case E_V16QImode:
+      dst_mode = V8HImode;
+      gen = (unsigned_p ? gen_lsx_vhaddw_hu_bu : gen_lsx_vhaddw_h_b);
+      break;
+    case E_V8HImode:
+      dst_mode = V4SImode;
+      gen = (unsigned_p ? gen_lsx_vhaddw_wu_hu : gen_lsx_vhaddw_w_h);
+      break;
+    case E_V4SImode:
+      dst_mode = V2DImode;
+      gen = (unsigned_p ? gen_lsx_vhaddw_du_wu : gen_lsx_vhaddw_d_w);
+      break;
+    case E_V32QImode:
+      dst_mode = V16HImode;
+      gen = (unsigned_p ? gen_lasx_xvhaddw_hu_bu : gen_lasx_xvhaddw_h_b);
+      break;
+    case E_V16HImode:
+      dst_mode = V8SImode;
+      gen = (unsigned_p ? gen_lasx_xvhaddw_wu_hu : gen_lasx_xvhaddw_w_h);
+      break;
+    case E_V8SImode:
+      dst_mode = V4DImode;
+      gen = (unsigned_p ? gen_lasx_xvhaddw_du_wu : gen_lasx_xvhaddw_d_w);
+      break;
+    default:
+      gcc_unreachable ();
+    }
+
+  rtx dst = gen_reg_rtx (dst_mode);
+  emit_insn (gen (dst, src, src));
+  return dst;
+}
+
+/* Expand a widening sum reduction, implementing the reduc_widen_ssum and
+   reduc_widen_usum optabs.  OPERANDS[0] (the accumulator, whose elements are
+   wider than the source elements) is set to OPERANDS[2] plus the sum of the
+   elements of OPERANDS[1] widened to the accumulator's element width.  The
+   source has two, four or eight times as many elements as the accumulator,
+   depending on the widths involved.
+   UNSIGNED_P selects zero extension of the source elements.  */
+
+void
+loongarch_expand_reduc_widen_sum (rtx *operands, bool unsigned_p)
+{
+  machine_mode acc_mode = GET_MODE (operands[0]);
+  rtx src = operands[1];
+
+  do
+    src = loongarch_emit_widen_pair_sum (src, unsigned_p);
+  while (GET_MODE (src) != acc_mode);
+
+  rtx_insn *add = gen_add3_insn (operands[0], operands[2], src);
+  gcc_assert (add != NULL);
+  emit_insn (add);
+}
+
 /* Expand an integral vector unpack operation.  */
 
 void
