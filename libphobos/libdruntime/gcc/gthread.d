@@ -108,19 +108,9 @@ else static if (GNU_Thread_Model == ThreadModel.Win32)
     enum GTHREAD_ONCE_INIT = __gthread_once_t(0, -1);
     alias __gthread_key_t = c_ulong;
 
-    version (MinGW)
-    {
-        // Mingw runtime >= v0.3 provides a magic variable that is set to nonzero
-        // if -mthreads option was specified, or 0 otherwise.
-        extern __gshared int _CRT_MT;
-    }
-
     extern (D) int __gthread_active_p()
     {
-        version (MinGW)
-            return _CRT_MT;
-        else
-            return 1;
+        return 1;
     }
 }
 else

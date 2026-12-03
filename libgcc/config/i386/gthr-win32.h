@@ -397,21 +397,13 @@ typedef struct {
 
 #if defined (_WIN32) && !defined(__CYGWIN__)
 #define MINGW32_SUPPORTS_MT_EH 1
-/* Mingw runtime >= v0.3 provides a magic variable that is set to nonzero
-   if -mthreads option was specified, or 0 otherwise. This is to get around
-   the lack of weak symbols in PE-COFF.  */
-extern int _CRT_MT;
 extern int __mingwthr_key_dtor (unsigned long, void (*) (void *));
 #endif /* _WIN32 && !__CYGWIN__ */
 
 __GTHREAD_INLINE int
 __gthread_active_p (void)
 {
-#ifdef MINGW32_SUPPORTS_MT_EH
-  return _CRT_MT;
-#else
   return 1;
-#endif
 }
 
 extern int __gthr_win32_create (__gthread_t *, void *(*) (void*), void *);
