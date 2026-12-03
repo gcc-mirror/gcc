@@ -505,6 +505,21 @@ static rtx gen_lowpart_or_truncate (machine_mode, rtx);
 
 static const struct rtl_hooks combine_rtl_hooks = RTL_HOOKS_INITIALIZER;
 
+/* The hooks for simplifying the CC user of a comparison in simplify_set:
+   the general ones, except for combine's gen_lowpart hooks.  reg_stat
+   describes the registers at the insn being combined, which can be stale
+   at the CC user.  */
+#undef RTL_HOOKS_REG_NONZERO_REG_BITS
+#define RTL_HOOKS_REG_NONZERO_REG_BITS     reg_nonzero_bits_general
+
+#undef RTL_HOOKS_REG_NUM_SIGN_BIT_COPIES
+#define RTL_HOOKS_REG_NUM_SIGN_BIT_COPIES  reg_num_sign_bit_copies_general
+
+#undef RTL_HOOKS_REG_TRUNCATED_TO_MODE
+#define RTL_HOOKS_REG_TRUNCATED_TO_MODE    reg_truncated_to_mode_general
+
+static const struct rtl_hooks cc_user_rtl_hooks = RTL_HOOKS_INITIALIZER;
+
 
 /* Convenience wrapper for the canonicalize_comparison target hook.
    Target hooks cannot use enum rtx_code.  */
@@ -6952,22 +6967,35 @@ simplify_set (rtx x)
 	}
       else
 	{
+	  /* Substitute the constant into the CC user and simplify it.  Use
+	     simplify_replace_rtx, which folds an extension of the comparison
+	     while the mode of its operand is still known; a ZERO_EXTEND must
+	     not be given a CONST_INT.  Do not use subst, and do not let the
+	     simplifications ask reg_stat about registers: both describe the
+	     registers at SUBST_INSN, which can be stale at OTHER_INSN.  So use
+	     cc_user_rtl_hooks, which keep only combine's gen_lowpart hooks;
+	     those neither emit insns nor widen MEMs.  */
 	  rtx pat = PATTERN (other_insn);
-	  undobuf.other_insn = other_insn;
-	  SUBST (*cc_use, tmp);
+	  rtx new_pat;
+	  {
+	    temporary_rtl_hooks saved_hooks (cc_user_rtl_hooks);
+	    new_pat = simplify_replace_rtx (pat, *cc_use, tmp);
+	  }
 
-	  /* Attempt to simplify CC user.  */
-	  if (GET_CODE (pat) == SET)
+	  /* simplify_replace_rtx keeps a SUBREG that it cannot simplify, and
+	     with it the comparison.  Then OTHER_INSN still reads DEST, so keep
+	     X and handle the comparison as if it had not folded.  */
+	  if (!reg_referenced_p (dest, new_pat))
 	    {
-	      rtx new_rtx = simplify_rtx (SET_SRC (pat));
-	      if (new_rtx != NULL_RTX)
-		SUBST (SET_SRC (pat), new_rtx);
-	    }
+	      undobuf.other_insn = other_insn;
+	      SUBST (PATTERN (other_insn), new_pat);
 
-	  /* Convert X into a no-op move.  */
-	  SUBST (SET_DEST (x), pc_rtx);
-	  SUBST (SET_SRC (x), pc_rtx);
-	  return x;
+	      /* Convert X into a no-op move.  */
+	      SUBST (SET_DEST (x), pc_rtx);
+	      SUBST (SET_SRC (x), pc_rtx);
+	      return x;
+	    }
+	  new_code = old_code;
 	}
 
       /* Simplify our comparison, if possible.  */
