@@ -189,6 +189,9 @@ LangUrlSuffix_Fortran(gfortran/Error-and-Warning-Options.html#index-Wexternal-ar
 Wextra
 UrlSuffix(gcc/Warning-Options.html#index-Wextra) LangUrlSuffix_D(gdc/Warnings.html#index-Wextra) LangUrlSuffix_Fortran(gfortran/Error-and-Warning-Options.html#index-Wextra)
 
+Wformat-width
+LangUrlSuffix_Fortran(gfortran/Error-and-Warning-Options.html#index-Wformat-width)
+
 Wfrontend-loop-interchange
 LangUrlSuffix_Fortran(gfortran/Error-and-Warning-Options.html#index-Wfrontend-loop-interchange)
 

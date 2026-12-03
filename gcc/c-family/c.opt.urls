@@ -424,6 +424,9 @@ UrlSuffix(gcc/Warning-Options.html#index-Wconstant-logical-operand)
 Wconversion
 UrlSuffix(gcc/Warning-Options.html#index-Wconversion) LangUrlSuffix_Fortran(gfortran/Error-and-Warning-Options.html#index-Wconversion)
 
+Wconversion-attribute
+UrlSuffix(gcc/Warning-Options.html#index-Wconversion-attribute)
+
 Wconversion-null
 UrlSuffix(gcc/C_002b_002b-Dialect-Options.html#index-Wconversion-null)
 
