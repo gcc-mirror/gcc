@@ -118,7 +118,7 @@ enum region_kind
    .   extern int arr[10];
    .   void foo ()
    .   {
-   .      int .p = (int .)malloc (sizeof (int));
+   .      int *p = (int *)malloc (sizeof (int));
    .      [...etc...].
 
    the *object* hierarchy, in terms of the ancestry expressed by the
