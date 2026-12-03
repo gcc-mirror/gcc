@@ -608,12 +608,21 @@ get_equiv_with_elimination (rtx x, rtx_insn *insn)
   return res;
 }
 
-/* Record invariant INVARIANT_RTX as an equivalence of REG.  */
+/* Record invariant INVARIANT_RTX as an equivalence of REG.  The equivalence is
+   used instead of spilling pseudo REG when it gets no hard register, which
+   avoids a stack slot and therefore a change of the elimination offsets.
+
+   Do not do this when spill slots are not shared as every lra_spill pass
+   allocates **fresh** slots, so the frame grows, offsets are changed and can
+   be reloaded for targets with small address displacement.  This can result in
+   LRA cycling (see PR 128174).  */
 static void
 add_invariant (rtx reg, rtx invariant_rtx)
 {
   int regno = REGNO (reg);
 
+  if (! flag_ira_share_spill_slots)
+    return;
   ira_expand_reg_equiv ();
   ira_reg_equiv[regno].defined_p = true;
   ira_reg_equiv[regno].profitable_p = true;
@@ -621,6 +630,12 @@ add_invariant (rtx reg, rtx invariant_rtx)
     ira_reg_equiv[regno].constant = copy_rtx (invariant_rtx);
   else
     ira_reg_equiv[regno].invariant = copy_rtx (invariant_rtx);
+  if (lra_dump_file != NULL)
+    {
+      fprintf (lra_dump_file, "    Add r%d invariant: ", regno);
+      dump_value_slim (lra_dump_file, invariant_rtx, 0);
+      fprintf (lra_dump_file, "\n");
+    }
 }
 
 /* Set up curr_operand_mode.  */
