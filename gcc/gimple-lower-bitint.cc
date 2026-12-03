@@ -7967,6 +7967,7 @@ gimple_lower_bitint (void)
   bool has_large_huge = false;
   unsigned int ret = 0, first_large_huge = ~0U;
   bool edge_insertions = false;
+  bool need_vops_update = false;
   for (; i < num_ssa_names; ++i)
     {
       tree s = ssa_name (i);
@@ -8248,6 +8249,8 @@ gimple_lower_bitint (void)
 		   || gimple_call_internal_p (stmt, IFN_BITEXPAND))
 	    {
 	      first_large_huge = 0;
+	      if (gimple_call_internal_p (stmt, IFN_BITEXPAND))
+		need_vops_update = true;
 	      lower_bitcompress_bitexpand (stmt);
 	    }
 	  else if (SSA_NAME_OCCURS_IN_ABNORMAL_PHI (s)
@@ -8333,6 +8336,8 @@ gimple_lower_bitint (void)
 	    }
 	}
     }
+  if (need_vops_update)
+    update_ssa (TODO_update_ssa_only_virtuals);
 
   auto maybe_optimize_ssa_name
     = [&has_large_huge, &has_large_huge_parm_result, &large_huge,
