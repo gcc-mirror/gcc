@@ -1140,7 +1140,7 @@ combine_instructions (rtx_insn *f, unsigned int nregs)
   combine_extras = 0;
   combine_successes = 0;
 
-  rtl_hooks = combine_rtl_hooks;
+  temporary_rtl_hooks hooks (combine_rtl_hooks);
 
   reg_stat.safe_grow_cleared (nregs, true);
 
@@ -1467,7 +1467,6 @@ retry:
   statistics_counter_event (cfun, "successes", combine_successes);
 
   nonzero_sign_valid = 0;
-  rtl_hooks = general_rtl_hooks;
 
   /* Make recognizer allow volatile MEMs again.  */
   init_recog ();

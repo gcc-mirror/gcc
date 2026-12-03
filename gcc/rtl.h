@@ -4744,6 +4744,28 @@ extern struct rtl_hooks rtl_hooks;
 /* ... but then it has to restore these.  */
 extern const struct rtl_hooks general_rtl_hooks;
 
+/* Install HOOKS as rtl_hooks for the lifetime of the object, and restore
+   the previous rtl_hooks when it is destroyed.  */
+class temporary_rtl_hooks
+{
+public:
+  explicit temporary_rtl_hooks (const struct rtl_hooks &hooks)
+    : m_saved (rtl_hooks)
+  {
+    rtl_hooks = hooks;
+  }
+  ~temporary_rtl_hooks ()
+  {
+    rtl_hooks = m_saved;
+  }
+
+  temporary_rtl_hooks (const temporary_rtl_hooks &) = delete;
+  temporary_rtl_hooks &operator= (const temporary_rtl_hooks &) = delete;
+
+private:
+  struct rtl_hooks m_saved;
+};
+
 /* Keep this for the nonce.  */
 #define gen_lowpart rtl_hooks.gen_lowpart
 

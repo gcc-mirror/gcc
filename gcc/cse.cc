@@ -6922,7 +6922,7 @@ cse_main (rtx_insn *f ATTRIBUTE_UNUSED, int nregs)
   recorded_label_ref = false;
   ebb_data.path_size = 0;
   ebb_data.nsets = 0;
-  rtl_hooks = cse_rtl_hooks;
+  temporary_rtl_hooks hooks (cse_rtl_hooks);
 
   init_recog ();
   init_alias_analysis ();
@@ -7089,7 +7089,6 @@ cse_main (rtx_insn *f ATTRIBUTE_UNUSED, int nregs)
   free (ebb_data.path);
   sbitmap_free (cse_visited_basic_blocks);
   free (rc_order);
-  rtl_hooks = general_rtl_hooks;
 
   if (cse_jumps_altered || recorded_label_ref)
     return 2;
