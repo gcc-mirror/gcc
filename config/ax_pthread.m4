@@ -145,7 +145,7 @@ ax_pthread_flags="pthreads none -Kthread -pthread -pthreads -mthreads pthread --
 #      -D_REENTRANT too), HP C (must be checked before -lpthread, which
 #      is present but should not be used directly; and before -mthreads,
 #      because the compiler interprets this as "-mt" + "-hreads")
-# -mthreads: Mingw32/gcc, Lynx/gcc
+# -mthreads: Lynx/gcc
 # pthread: Linux, etcetera
 # --thread-safe: KAI C++
 # pthread-config: use pthread-config program (for GNU Pth library)

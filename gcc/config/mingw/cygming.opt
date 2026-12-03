@@ -32,7 +32,7 @@ Ignore dllimport for functions.
 
 mthreads
 Target RejectNegative
-Use Mingw-specific thread support.
+This option is now deprecated and has no effect.
 
 mwin32
 Target

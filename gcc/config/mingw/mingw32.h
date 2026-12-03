@@ -264,13 +264,6 @@ do {						         \
 #undef WINT_TYPE
 #define WINT_TYPE "short unsigned int"
 
-/* mingw32 uses the  -mthreads option to enable thread support.  */
-#undef GOMP_SELF_SPECS
-#define GOMP_SELF_SPECS "%{fopenacc|fopenmp|%:gt(%{ftree-parallelize-loops=*:%*} 1): " \
-			"-mthreads -pthread}"
-#undef GTM_SELF_SPECS
-#define GTM_SELF_SPECS "%{fgnu-tm:-mthreads -pthread}"
-
 /* mingw32 atexit function is safe to use in shared libraries.  Use it
    to register C++ static destructors.  */
 #define TARGET_CXX_USE_ATEXIT_FOR_CXA_ATEXIT hook_bool_void_true
