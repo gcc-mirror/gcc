@@ -1,3 +1,10 @@
+2026-12-02  Dipesh Sharma  <Dipesh.Sharma@amd.com>
+	    Venkataramanan Kumar  <Venkataramanan.Kumar@amd.com>
+
+	* config/i386/x86-tune-costs.h (znver4_cost): Increase branch
+	mispredict scale from COSTS_N_INSNS (2) to COSTS_N_INSNS (2) + 3.
+	(znver5_cost): Likewise.
+
 2026-12-01  Hongyu Wang  <hongyu.wang@intel.com>
 
 	Backported from master:
