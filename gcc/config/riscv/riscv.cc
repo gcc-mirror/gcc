@@ -12147,6 +12147,45 @@ riscv_memory_move_cost (machine_mode mode, reg_class_t rclass, bool in)
 	  + memory_move_secondary_cost (mode, rclass, in));
 }
 
+/* Implement TARGET_CALLEE_SAVE_COST.  Charge the minimum positive marginal
+   cost for a scalar save or restore that can complete a macro-fused pair.  */
+
+static int
+riscv_callee_save_cost (spill_cost_type type, unsigned int regno,
+			machine_mode mode, unsigned int nregs, int mem_cost,
+			const HARD_REG_SET &allocated, bool existing_spills_p)
+{
+  int cost = default_callee_save_cost (type, regno, mode, nregs, mem_cost,
+				       allocated, existing_spills_p);
+  bool gpr_p = GP_REG_P (regno);
+  if (nregs != 1 || TARGET_SAVE_RESTORE || TARGET_ZCMP || TARGET_XTHEADMEMPAIR
+      || (!gpr_p && !FP_REG_P (regno)) || cfun->machine->naked_p
+      || cfun->machine->interrupt_handler_p || crtl->saves_all_registers
+      || crtl->calls_eh_return || crtl->abi->id () != RISCV_CC_BASE)
+    return cost;
+
+  /* Macro-fusion can use either address order and saves no code size.  */
+  auto pair_mask = (gpr_p
+		    ? RISCV_FUSE_LDST_PAIR_INC | RISCV_FUSE_LDST_PAIR_DEC
+		    : RISCV_FUSE_FLDFST_PAIR_INC | RISCV_FUSE_FLDFST_PAIR_DEC);
+  if (optimize_function_for_size_p (cfun)
+      || !(riscv_get_fusible_ops () & pair_mask))
+    return cost;
+
+  /* Count known prologue saves as well as IRA's allocations.  */
+  auto saved = allocated | (crtl->asm_clobbers & ~call_used_or_fixed_regs);
+  if (frame_pointer_needed)
+    SET_HARD_REG_BIT (saved, HARD_FRAME_POINTER_REGNUM);
+  if (!crtl->is_leaf || df_regs_ever_live_p (RETURN_ADDR_REGNUM)
+      || cfun->machine->far_jump_used
+      || (frame_pointer_needed && !TARGET_OMIT_LEAF_FRAME_POINTER))
+    SET_HARD_REG_BIT (saved, RETURN_ADDR_REGNUM);
+  auto rclass = gpr_p ? GR_REGS : FP_REGS;
+  auto nsaved = hard_reg_set_popcount (saved & reg_class_contents[rclass]);
+  /* An odd count leaves one save to pair, subject to shrink-wrapping.  */
+  return (nsaved & 1) ? 1 : cost;
+}
+
 /* Return the number of instructions that can be issued per cycle.  */
 
 static int
@@ -17638,6 +17677,8 @@ riscv_memtag_tag_bitsize ()
 #define TARGET_REGISTER_MOVE_COST riscv_register_move_cost
 #undef TARGET_MEMORY_MOVE_COST
 #define TARGET_MEMORY_MOVE_COST riscv_memory_move_cost
+#undef TARGET_CALLEE_SAVE_COST
+#define TARGET_CALLEE_SAVE_COST riscv_callee_save_cost
 #undef TARGET_RTX_COSTS
 #define TARGET_RTX_COSTS riscv_rtx_costs
 #undef TARGET_ADDRESS_COST
