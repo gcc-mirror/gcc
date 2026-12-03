@@ -7243,6 +7243,7 @@ die_checksum (dw_die_ref die, struct md5_ctx *ctx, int *mark)
 #define CHECKSUM_STRING(FOO) md5_process_bytes ((FOO), strlen (FOO) + 1, ctx)
 #define CHECKSUM_SLEB128(FOO) checksum_sleb128 ((FOO), ctx)
 #define CHECKSUM_ULEB128(FOO) checksum_uleb128 ((FOO), ctx)
+#define CHECKSUM_UNSIGNED_SLEB128(FOO) checksum_unsigned_sleb128 ((FOO), ctx)
 #define CHECKSUM_ATTR(FOO) \
   if (FOO) attr_checksum_ordered (die->die_tag, (FOO), ctx, mark)
 
@@ -7286,6 +7287,24 @@ checksum_uleb128 (unsigned HOST_WIDE_INT value, struct md5_ctx *ctx)
     }
 }
 
+/* Calculate the checksum of an unsigned number in signed LEB128 format.  */
+
+static void
+checksum_unsigned_sleb128 (unsigned HOST_WIDE_INT value, struct md5_ctx *ctx)
+{
+  while (1)
+    {
+      unsigned char byte = (value & 0x7f);
+      value >>= 7;
+      bool more = value != 0 || (byte & 0x40) != 0;
+      if (more)
+	byte |= 0x80;
+      CHECKSUM (byte);
+      if (!more)
+	break;
+    }
+}
+
 /* Checksum the context of the DIE.  This adds the names of any
    surrounding namespaces or structures to the checksum.  */
 
@@ -7298,7 +7317,8 @@ checksum_die_context (dw_die_ref die, struct md5_ctx *ctx)
 
   if (tag != DW_TAG_namespace
       && tag != DW_TAG_structure_type
-      && tag != DW_TAG_class_type)
+      && tag != DW_TAG_class_type
+      && tag != DW_TAG_union_type)
     return;
 
   name = get_AT_string (die, DW_AT_name);
@@ -7326,7 +7346,7 @@ loc_checksum_ordered (dw_loc_descr_ref loc, struct md5_ctx *ctx)
   if (loc->dw_loc_opc == DW_OP_plus_uconst && loc->dw_loc_next == NULL)
     {
       CHECKSUM_ULEB128 (DW_FORM_sdata);
-      CHECKSUM_SLEB128 ((HOST_WIDE_INT) loc->dw_loc_oprnd1.v.val_unsigned);
+      CHECKSUM_UNSIGNED_SLEB128 (loc->dw_loc_oprnd1.v.val_unsigned);
       return;
     }
 
@@ -7428,7 +7448,7 @@ attr_checksum_ordered (enum dwarf_tag tag, dw_attr_node *at,
     case dw_val_class_unsigned_const:
     case dw_val_class_unsigned_const_implicit:
       CHECKSUM_ULEB128 (DW_FORM_sdata);
-      CHECKSUM_SLEB128 ((int) at->dw_attr_val.v.val_unsigned);
+      CHECKSUM_UNSIGNED_SLEB128 (at->dw_attr_val.v.val_unsigned);
       break;
 
     case dw_val_class_const_double:
@@ -7523,9 +7543,11 @@ struct checksum_attributes
   dw_attr_node *at_bit_stride;
   dw_attr_node *at_byte_size;
   dw_attr_node *at_byte_stride;
+  dw_attr_node *at_const_expr;
   dw_attr_node *at_const_value;
   dw_attr_node *at_containing_type;
   dw_attr_node *at_count;
+  dw_attr_node *at_data_bit_offset;
   dw_attr_node *at_data_location;
   dw_attr_node *at_data_member_location;
   dw_attr_node *at_decimal_scale;
@@ -7537,6 +7559,7 @@ struct checksum_attributes
   dw_attr_node *at_discr_value;
   dw_attr_node *at_encoding;
   dw_attr_node *at_endianity;
+  dw_attr_node *at_enum_class;
   dw_attr_node *at_explicit;
   dw_attr_node *at_is_optional;
   dw_attr_node *at_location;
@@ -7617,6 +7640,9 @@ collect_checksum_attributes (struct checksum_attributes *attrs, dw_die_ref die)
         case DW_AT_byte_stride:
           attrs->at_byte_stride = a;
           break;
+	case DW_AT_const_expr:
+	  attrs->at_const_expr = a;
+	  break;
         case DW_AT_const_value:
           attrs->at_const_value = a;
           break;
@@ -7626,6 +7652,9 @@ collect_checksum_attributes (struct checksum_attributes *attrs, dw_die_ref die)
         case DW_AT_count:
           attrs->at_count = a;
           break;
+	case DW_AT_data_bit_offset:
+	  attrs->at_data_bit_offset = a;
+	  break;
         case DW_AT_data_location:
           attrs->at_data_location = a;
           break;
@@ -7659,6 +7688,9 @@ collect_checksum_attributes (struct checksum_attributes *attrs, dw_die_ref die)
         case DW_AT_endianity:
           attrs->at_endianity = a;
           break;
+	case DW_AT_enum_class:
+	  attrs->at_enum_class = a;
+	  break;
         case DW_AT_explicit:
           attrs->at_explicit = a;
           break;
@@ -7759,9 +7791,11 @@ die_checksum_ordered (dw_die_ref die, struct md5_ctx *ctx, int *mark)
   CHECKSUM_ATTR (attrs.at_bit_stride);
   CHECKSUM_ATTR (attrs.at_byte_size);
   CHECKSUM_ATTR (attrs.at_byte_stride);
+  CHECKSUM_ATTR (attrs.at_const_expr);
   CHECKSUM_ATTR (attrs.at_const_value);
   CHECKSUM_ATTR (attrs.at_containing_type);
   CHECKSUM_ATTR (attrs.at_count);
+  CHECKSUM_ATTR (attrs.at_data_bit_offset);
   CHECKSUM_ATTR (attrs.at_data_location);
   CHECKSUM_ATTR (attrs.at_data_member_location);
   CHECKSUM_ATTR (attrs.at_decimal_scale);
@@ -7773,6 +7807,7 @@ die_checksum_ordered (dw_die_ref die, struct md5_ctx *ctx, int *mark)
   CHECKSUM_ATTR (attrs.at_discr_value);
   CHECKSUM_ATTR (attrs.at_encoding);
   CHECKSUM_ATTR (attrs.at_endianity);
+  CHECKSUM_ATTR (attrs.at_enum_class);
   CHECKSUM_ATTR (attrs.at_explicit);
   CHECKSUM_ATTR (attrs.at_is_optional);
   CHECKSUM_ATTR (attrs.at_location);
@@ -7844,6 +7879,7 @@ die_odr_checksum (int tag, const char *name, md5_ctx *ctx)
 #undef CHECKSUM_ATTR
 #undef CHECKSUM_LEB128
 #undef CHECKSUM_ULEB128
+#undef CHECKSUM_UNSIGNED_SLEB128
 
 /* Generate the type signature for DIE.  This is computed by generating an
    MD5 checksum over the DIE's tag, its relevant attributes, and its
