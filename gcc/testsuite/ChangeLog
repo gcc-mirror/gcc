@@ -1,3 +1,19 @@
+2026-12-02  Igor Shevlyakov  <igor@tachyum.com>
+
+	Backported from master:
+	2026-10-27  Igor Shevlyakov  <igor@tachyum.com>
+
+	* gcc.dg/torture/pr128080.c: Skip at -O0.
+
+2026-12-02  Igor Shevlyakov  <igor@tachyum.com>
+
+	Backported from master:
+	2026-10-24  Igor Shevlyakov  <igor@tachyum.com>
+
+	PR tree-optimization/128080
+	* gcc.dg/torture/pr128080.c: New test.
+	* gcc.dg/torture/pr128080-2.c: New test.
+
 2026-12-01  Hongyu Wang  <hongyu.wang@intel.com>
 
 	Backported from master:
