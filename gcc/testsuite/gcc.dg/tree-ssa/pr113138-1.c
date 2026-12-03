@@ -130,119 +130,51 @@ _Bool ge_ul_sep(unsigned long long v_ge_ul_sep) {
 /* { dg-final { scan-tree-dump-not "~" "optimized" } } */
 
 /* Each function reduces to exactly the expected sign test.  */
-/* { dg-final { scan-tree-dump-times {v_lt_si_\d+\(D\) < 0;} 1 "optimized" } }
- */
-/* { dg-final { scan-tree-dump-times {v_lt_si_swap_\d+\(D\) >= 0;} 1 "optimized"
- * } } */
-/* { dg-final { scan-tree-dump-times {v_lt_si_sep_\d+\(D\) < 0;} 1 "optimized" }
- * } */
-/* { dg-final { scan-tree-dump-times {v_le_si_\d+\(D\) < 0;} 1 "optimized" } }
- */
-/* { dg-final { scan-tree-dump-times {v_le_si_swap_\d+\(D\) >= 0;} 1 "optimized"
- * } } */
-/* { dg-final { scan-tree-dump-times {v_le_si_sep_\d+\(D\) < 0;} 1 "optimized" }
- * } */
-/* { dg-final { scan-tree-dump-times {v_gt_si_\d+\(D\) >= 0;} 1 "optimized" } }
- */
-/* { dg-final { scan-tree-dump-times {v_gt_si_swap_\d+\(D\) < 0;} 1 "optimized"
- * } } */
-/* { dg-final { scan-tree-dump-times {v_gt_si_sep_\d+\(D\) >= 0;} 1 "optimized"
- * } } */
-/* { dg-final { scan-tree-dump-times {v_ge_si_\d+\(D\) >= 0;} 1 "optimized" } }
- */
-/* { dg-final { scan-tree-dump-times {v_ge_si_swap_\d+\(D\) < 0;} 1 "optimized"
- * } } */
-/* { dg-final { scan-tree-dump-times {v_ge_si_sep_\d+\(D\) >= 0;} 1 "optimized"
- * } } */
-/* { dg-final { scan-tree-dump-times {= \(signed int\) v_lt_ui_\d+\(D\);\s+_\d+
- * = (?:v_lt_ui\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed int\)
- * v_lt_ui_swap_\d+\(D\);\s+_\d+ = (?:v_lt_ui_swap\.\d+_\d+|_\d+) < 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed int\)
- * v_lt_ui_sep_\d+\(D\);\s+_\d+ = (?:v_lt_ui_sep\.\d+_\d+|_\d+) >= 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed int\) v_le_ui_\d+\(D\);\s+_\d+
- * = (?:v_le_ui\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed int\)
- * v_le_ui_swap_\d+\(D\);\s+_\d+ = (?:v_le_ui_swap\.\d+_\d+|_\d+) < 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed int\)
- * v_le_ui_sep_\d+\(D\);\s+_\d+ = (?:v_le_ui_sep\.\d+_\d+|_\d+) >= 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed int\) v_gt_ui_\d+\(D\);\s+_\d+
- * = (?:v_gt_ui\.\d+_\d+|_\d+) < 0;} 1 "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed int\)
- * v_gt_ui_swap_\d+\(D\);\s+_\d+ = (?:v_gt_ui_swap\.\d+_\d+|_\d+) >= 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed int\)
- * v_gt_ui_sep_\d+\(D\);\s+_\d+ = (?:v_gt_ui_sep\.\d+_\d+|_\d+) < 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed int\) v_ge_ui_\d+\(D\);\s+_\d+
- * = (?:v_ge_ui\.\d+_\d+|_\d+) < 0;} 1 "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed int\)
- * v_ge_ui_swap_\d+\(D\);\s+_\d+ = (?:v_ge_ui_swap\.\d+_\d+|_\d+) >= 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed int\)
- * v_ge_ui_sep_\d+\(D\);\s+_\d+ = (?:v_ge_ui_sep\.\d+_\d+|_\d+) < 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {v_lt_sl_\d+\(D\) < 0;} 1 "optimized" } }
- */
-/* { dg-final { scan-tree-dump-times {v_lt_sl_swap_\d+\(D\) >= 0;} 1 "optimized"
- * } } */
-/* { dg-final { scan-tree-dump-times {v_lt_sl_sep_\d+\(D\) < 0;} 1 "optimized" }
- * } */
-/* { dg-final { scan-tree-dump-times {v_le_sl_\d+\(D\) < 0;} 1 "optimized" } }
- */
-/* { dg-final { scan-tree-dump-times {v_le_sl_swap_\d+\(D\) >= 0;} 1 "optimized"
- * } } */
-/* { dg-final { scan-tree-dump-times {v_le_sl_sep_\d+\(D\) < 0;} 1 "optimized" }
- * } */
-/* { dg-final { scan-tree-dump-times {v_gt_sl_\d+\(D\) >= 0;} 1 "optimized" } }
- */
-/* { dg-final { scan-tree-dump-times {v_gt_sl_swap_\d+\(D\) < 0;} 1 "optimized"
- * } } */
-/* { dg-final { scan-tree-dump-times {v_gt_sl_sep_\d+\(D\) >= 0;} 1 "optimized"
- * } } */
-/* { dg-final { scan-tree-dump-times {v_ge_sl_\d+\(D\) >= 0;} 1 "optimized" } }
- */
-/* { dg-final { scan-tree-dump-times {v_ge_sl_swap_\d+\(D\) < 0;} 1 "optimized"
- * } } */
-/* { dg-final { scan-tree-dump-times {v_ge_sl_sep_\d+\(D\) >= 0;} 1 "optimized"
- * } } */
-/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\)
- * v_lt_ul_\d+\(D\);\s+_\d+ = (?:v_lt_ul\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } }
- */
-/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\)
- * v_lt_ul_swap_\d+\(D\);\s+_\d+ = (?:v_lt_ul_swap\.\d+_\d+|_\d+) < 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\)
- * v_lt_ul_sep_\d+\(D\);\s+_\d+ = (?:v_lt_ul_sep\.\d+_\d+|_\d+) >= 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\)
- * v_le_ul_\d+\(D\);\s+_\d+ = (?:v_le_ul\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } }
- */
-/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\)
- * v_le_ul_swap_\d+\(D\);\s+_\d+ = (?:v_le_ul_swap\.\d+_\d+|_\d+) < 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\)
- * v_le_ul_sep_\d+\(D\);\s+_\d+ = (?:v_le_ul_sep\.\d+_\d+|_\d+) >= 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\)
- * v_gt_ul_\d+\(D\);\s+_\d+ = (?:v_gt_ul\.\d+_\d+|_\d+) < 0;} 1 "optimized" } }
- */
-/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\)
- * v_gt_ul_swap_\d+\(D\);\s+_\d+ = (?:v_gt_ul_swap\.\d+_\d+|_\d+) >= 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\)
- * v_gt_ul_sep_\d+\(D\);\s+_\d+ = (?:v_gt_ul_sep\.\d+_\d+|_\d+) < 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\)
- * v_ge_ul_\d+\(D\);\s+_\d+ = (?:v_ge_ul\.\d+_\d+|_\d+) < 0;} 1 "optimized" } }
- */
-/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\)
- * v_ge_ul_swap_\d+\(D\);\s+_\d+ = (?:v_ge_ul_swap\.\d+_\d+|_\d+) >= 0;} 1
- * "optimized" } } */
-/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\)
- * v_ge_ul_sep_\d+\(D\);\s+_\d+ = (?:v_ge_ul_sep\.\d+_\d+|_\d+) < 0;} 1
- * "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_lt_si_\d+\(D\) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_lt_si_swap_\d+\(D\) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_lt_si_sep_\d+\(D\) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_le_si_\d+\(D\) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_le_si_swap_\d+\(D\) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_le_si_sep_\d+\(D\) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_gt_si_\d+\(D\) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_gt_si_swap_\d+\(D\) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_gt_si_sep_\d+\(D\) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_ge_si_\d+\(D\) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_ge_si_swap_\d+\(D\) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_ge_si_sep_\d+\(D\) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed int\) v_lt_ui_\d+\(D\);\s+_\d+ = (?:v_lt_ui\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed int\) v_lt_ui_swap_\d+\(D\);\s+_\d+ = (?:v_lt_ui_swap\.\d+_\d+|_\d+) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed int\) v_lt_ui_sep_\d+\(D\);\s+_\d+ = (?:v_lt_ui_sep\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed int\) v_le_ui_\d+\(D\);\s+_\d+ = (?:v_le_ui\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed int\) v_le_ui_swap_\d+\(D\);\s+_\d+ = (?:v_le_ui_swap\.\d+_\d+|_\d+) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed int\) v_le_ui_sep_\d+\(D\);\s+_\d+ = (?:v_le_ui_sep\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed int\) v_gt_ui_\d+\(D\);\s+_\d+ = (?:v_gt_ui\.\d+_\d+|_\d+) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed int\) v_gt_ui_swap_\d+\(D\);\s+_\d+ = (?:v_gt_ui_swap\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed int\) v_gt_ui_sep_\d+\(D\);\s+_\d+ = (?:v_gt_ui_sep\.\d+_\d+|_\d+) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed int\) v_ge_ui_\d+\(D\);\s+_\d+ = (?:v_ge_ui\.\d+_\d+|_\d+) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed int\) v_ge_ui_swap_\d+\(D\);\s+_\d+ = (?:v_ge_ui_swap\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed int\) v_ge_ui_sep_\d+\(D\);\s+_\d+ = (?:v_ge_ui_sep\.\d+_\d+|_\d+) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_lt_sl_\d+\(D\) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_lt_sl_swap_\d+\(D\) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_lt_sl_sep_\d+\(D\) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_le_sl_\d+\(D\) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_le_sl_swap_\d+\(D\) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_le_sl_sep_\d+\(D\) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_gt_sl_\d+\(D\) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_gt_sl_swap_\d+\(D\) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_gt_sl_sep_\d+\(D\) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_ge_sl_\d+\(D\) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_ge_sl_swap_\d+\(D\) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {v_ge_sl_sep_\d+\(D\) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\) v_lt_ul_\d+\(D\);\s+_\d+ = (?:v_lt_ul\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\) v_lt_ul_swap_\d+\(D\);\s+_\d+ = (?:v_lt_ul_swap\.\d+_\d+|_\d+) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\) v_lt_ul_sep_\d+\(D\);\s+_\d+ = (?:v_lt_ul_sep\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\) v_le_ul_\d+\(D\);\s+_\d+ = (?:v_le_ul\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\) v_le_ul_swap_\d+\(D\);\s+_\d+ = (?:v_le_ul_swap\.\d+_\d+|_\d+) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\) v_le_ul_sep_\d+\(D\);\s+_\d+ = (?:v_le_ul_sep\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\) v_gt_ul_\d+\(D\);\s+_\d+ = (?:v_gt_ul\.\d+_\d+|_\d+) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\) v_gt_ul_swap_\d+\(D\);\s+_\d+ = (?:v_gt_ul_swap\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\) v_gt_ul_sep_\d+\(D\);\s+_\d+ = (?:v_gt_ul_sep\.\d+_\d+|_\d+) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\) v_ge_ul_\d+\(D\);\s+_\d+ = (?:v_ge_ul\.\d+_\d+|_\d+) < 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\) v_ge_ul_swap_\d+\(D\);\s+_\d+ = (?:v_ge_ul_swap\.\d+_\d+|_\d+) >= 0;} 1 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {= \(signed long(?: long)?\) v_ge_ul_sep_\d+\(D\);\s+_\d+ = (?:v_ge_ul_sep\.\d+_\d+|_\d+) < 0;} 1 "optimized" } } */
