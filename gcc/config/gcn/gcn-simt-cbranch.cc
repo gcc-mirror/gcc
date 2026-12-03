@@ -403,6 +403,324 @@ simplify_join_blocks (function *fn)
   simplify_join_blocks (fn);
 }
 
+/* Helpers for make_cfg_reducible.  */
+
+/* Find the strongly connected components of the subgraph of the CFG of FN
+   induced by the blocks in REGION (Tarjan's algorithm, iteratively), and
+   push each one that contains a cycle onto SCCS.  The caller must free the
+   bitmaps.  */
+
+static void
+find_cyclic_sccs (function *fn, const_bitmap region, vec<bitmap> &sccs)
+{
+  unsigned n = last_basic_block_for_fn (fn);
+  auto_vec<unsigned> index, lowlink;
+  index.safe_grow_cleared (n);
+  lowlink.safe_grow_cleared (n);
+  auto_bitmap on_stack;
+  auto_vec<basic_block> stack;
+  auto_vec<std::pair<basic_block, unsigned> > work;
+  unsigned counter = 0;
+
+  unsigned i;
+  bitmap_iterator bi;
+  EXECUTE_IF_SET_IN_BITMAP (region, 0, i, bi)
+    {
+      if (index[i])
+	continue;
+
+      basic_block root = BASIC_BLOCK_FOR_FN (fn, i);
+      index[i] = lowlink[i] = ++counter;
+      stack.safe_push (root);
+      bitmap_set_bit (on_stack, i);
+      work.safe_push (std::make_pair (root, 0u));
+
+      while (!work.is_empty ())
+	{
+	  basic_block bb = work.last ().first;
+	  unsigned ix = work.last ().second;
+
+	  if (ix < EDGE_COUNT (bb->succs))
+	    {
+	      work.last ().second++;
+	      edge e = EDGE_SUCC (bb, ix);
+	      unsigned s = e->dest->index;
+	      if ((e->flags & EDGE_FAKE) || !bitmap_bit_p (region, s))
+		continue;
+	      if (!index[s])
+		{
+		  index[s] = lowlink[s] = ++counter;
+		  stack.safe_push (e->dest);
+		  bitmap_set_bit (on_stack, s);
+		  work.safe_push (std::make_pair (e->dest, 0u));
+		}
+	      else if (bitmap_bit_p (on_stack, s))
+		lowlink[bb->index] = MIN (lowlink[bb->index], index[s]);
+	      continue;
+	    }
+
+	  work.pop ();
+	  if (!work.is_empty ())
+	    {
+	      unsigned p = work.last ().first->index;
+	      lowlink[p] = MIN (lowlink[p], lowlink[bb->index]);
+	    }
+
+	  if (lowlink[bb->index] != index[bb->index])
+	    continue;
+
+	  /* BB is the root of an SCC; pop it off the stack.  */
+	  bitmap scc = BITMAP_ALLOC (NULL);
+	  basic_block x;
+	  do
+	    {
+	      x = stack.pop ();
+	      bitmap_clear_bit (on_stack, x->index);
+	      bitmap_set_bit (scc, x->index);
+	    }
+	  while (x != bb);
+
+	  if (!bitmap_single_bit_set_p (scc) || find_edge (bb, bb))
+	    sccs.safe_push (scc);
+	  else
+	    BITMAP_FREE (scc);
+	}
+    }
+}
+
+/* Set REGION to the blocks of SCC that are reachable from ENTRY without
+   passing through HEADER.  */
+
+static void
+irreducible_entry_region (basic_block entry, basic_block header,
+			  const_bitmap scc, bitmap region)
+{
+  bitmap_clear (region);
+  auto_vec<basic_block> worklist;
+  bitmap_set_bit (region, entry->index);
+  worklist.safe_push (entry);
+  while (!worklist.is_empty ())
+    {
+      basic_block bb = worklist.pop ();
+      for (edge e : bb->succs)
+	{
+	  basic_block dest = e->dest;
+	  if (dest != header
+	      && !(e->flags & EDGE_FAKE)
+	      && bitmap_bit_p (scc, dest->index)
+	      && bitmap_set_bit (region, dest->index))
+	    worklist.safe_push (dest);
+	}
+    }
+  gcc_checking_assert (!bitmap_bit_p (region, header->index));
+}
+
+static bool split_irreducible_sccs (function *, const_bitmap, bool *);
+
+/* SCC is a strongly connected component of the CFG.  If it has more than one
+   entry block, then it is (part of) an irreducible loop: choose one of the
+   entries to be the loop header, and make one of the others a non-entry by
+   duplicating the part of the SCC that is reachable from it without passing
+   through the header, and redirecting the incoming edges from outside the
+   SCC to the copy.  The copy is entered only from outside the SCC, so it is
+   not part of the loop, and flows into the loop via the header.
+
+   X  Y            X       Y
+   |  |            |       |
+   A<>B     >      A<->B   B'  <- copy of B
+                   ^       |
+                   `-------'
+
+   If SCC has a single entry then it is a reducible loop, but there may be
+   irreducible loops nested inside, so recurse on the SCC without its
+   header.
+
+   Only one block is split at a time, so the caller should repeat until there
+   is nothing left to do.  Return true if the CFG was modified.  Set *FAILED
+   if the duplication was not possible.  */
+
+static bool
+split_irreducible_scc (function *fn, const_bitmap scc, bool *failed)
+{
+  /* Find the entry blocks.  */
+  auto_vec<basic_block> entries;
+  basic_block fn_entry_succ = NULL;
+  unsigned i;
+  bitmap_iterator bi;
+  EXECUTE_IF_SET_IN_BITMAP (scc, 0, i, bi)
+    {
+      basic_block bb = BASIC_BLOCK_FOR_FN (fn, i);
+      for (edge e : bb->preds)
+	if (!(e->flags & EDGE_FAKE)
+	    && !bitmap_bit_p (scc, e->src->index))
+	  {
+	    entries.safe_push (bb);
+	    if (e->src == ENTRY_BLOCK_PTR_FOR_FN (fn))
+	      fn_entry_succ = bb;
+	    break;
+	  }
+    }
+
+  /* A cycle that is not reachable at all.  Ignore it.  */
+  if (entries.is_empty ())
+    return false;
+
+  if (entries.length () == 1)
+    {
+      /* A natural loop.  Look for irreducible loops nested within.  */
+      auto_bitmap body;
+      bitmap_copy (body, scc);
+      bitmap_clear_bit (body, entries[0]->index);
+      return split_irreducible_sccs (fn, body, failed);
+    }
+
+  /* Choose the header that minimizes the number of blocks duplicated.
+     We can't redirect the edge from the function entry block, so if that's
+     one of the entries then it has to be the header.  */
+  auto_bitmap region;
+  basic_block header = NULL;
+  unsigned best_cost = UINT_MAX;
+  for (basic_block h : entries)
+    {
+      if (fn_entry_succ && h != fn_entry_succ)
+	continue;
+
+      unsigned cost = 0;
+      for (basic_block e : entries)
+	if (e != h)
+	  {
+	    irreducible_entry_region (e, h, scc, region);
+	    cost += bitmap_count_bits (region);
+	  }
+      if (cost < best_cost)
+	{
+	  best_cost = cost;
+	  header = h;
+	}
+    }
+
+  /* Split off the first of the other entries.  */
+  basic_block entry = entries[0] != header ? entries[0] : entries[1];
+  irreducible_entry_region (entry, header, scc, region);
+
+  auto_vec<basic_block> bbs;
+  EXECUTE_IF_SET_IN_BITMAP (region, 0, i, bi)
+    bbs.safe_push (BASIC_BLOCK_FOR_FN (fn, i));
+
+  if (!can_copy_bbs_p (bbs.address (), bbs.length ()))
+    {
+      *failed = true;
+      return false;
+    }
+
+  /* Note the edges coming into ENTRY from outside the SCC, before the copy
+     adds more incoming edges.  */
+  auto_vec<edge> incoming;
+  for (edge e : entry->preds)
+    if (!(e->flags & EDGE_FAKE)
+	&& !bitmap_bit_p (scc, e->src->index))
+      incoming.safe_push (e);
+
+  if (dump_file)
+    {
+      fprintf (dump_file, "Irreducible loop with header bb %d: duplicating"
+	       " %u blocks to remove entry bb %d:",
+	       header->index, bbs.length (), entry->index);
+      for (basic_block bb : bbs)
+	fprintf (dump_file, " %d", bb->index);
+      fprintf (dump_file, "\n");
+    }
+
+  auto_vec<basic_block> new_bbs;
+  new_bbs.safe_grow (bbs.length ());
+  initialize_original_copy_tables ();
+  copy_bbs (bbs.address (), bbs.length (), new_bbs.address (), NULL, 0, NULL,
+	    NULL, EXIT_BLOCK_PTR_FOR_FN (fn)->prev_bb, false);
+  basic_block entry_copy = get_bb_copy (entry);
+  free_original_copy_tables ();
+
+  for (edge e : incoming)
+    redirect_edge_and_branch_force (e, entry_copy);
+
+  return true;
+}
+
+/* Look for irreducible loops within REGION, and split one block, as described
+   for split_irreducible_scc.  Return true if the CFG was modified.  Set
+   *FAILED if a necessary duplication was not possible.  */
+
+static bool
+split_irreducible_sccs (function *fn, const_bitmap region, bool *failed)
+{
+  auto_vec<bitmap> sccs;
+  find_cyclic_sccs (fn, region, sccs);
+
+  bool changed = false;
+  for (bitmap scc : sccs)
+    {
+      if (!changed && !*failed)
+	changed = split_irreducible_scc (fn, scc, failed);
+      BITMAP_FREE (scc);
+    }
+  return changed;
+}
+
+/* Transform the CFG so that it is reducible, i.e. every loop has a single
+   entry block (its header), by duplicating blocks ("node splitting").
+
+   The SIMT transformation linearizes each loop and accumulates the masks for
+   its exits, which are initialized on entry to the loop.  This is only valid
+   if all the paths into a loop pass through the loop header.  Irreducible
+   control flow (e.g. from "goto" into the middle of a loop) must be
+   transformed into an equivalent reducible CFG first.
+
+   Return true if this was not possible, in which case an error has already
+   been reported.  */
+
+static bool
+make_cfg_reducible (function *fn)
+{
+  /* Node splitting can, in theory, cause exponential code growth, so give
+     up if things get out of hand.  */
+  unsigned max_blocks = 8 * n_basic_blocks_for_fn (fn) + 100;
+
+  auto_bitmap all_blocks;
+  basic_block bb;
+  bool changed = false;
+  while (1)
+    {
+      bitmap_clear (all_blocks);
+      FOR_EACH_BB_FN (bb, fn)
+	bitmap_set_bit (all_blocks, bb->index);
+
+      bool failed = false;
+      if (!split_irreducible_sccs (fn, all_blocks, &failed))
+	{
+	  if (failed)
+	    {
+	      sorry ("irreducible control flow that cannot be duplicated is"
+		     " not supported with %<-msimt%>");
+	      return true;
+	    }
+	  break;
+	}
+      changed = true;
+
+      if ((unsigned) n_basic_blocks_for_fn (fn) > max_blocks)
+	{
+	  sorry ("irreducible control flow is too complex for %<-msimt%>");
+	  return true;
+	}
+    }
+
+  if (changed)
+    {
+      free_dominance_info (CDI_DOMINATORS);
+      free_dominance_info (CDI_POST_DOMINATORS);
+    }
+  return false;
+}
+
 /* Helpers for unify_joining_back_edges.  */
 
 static bool
@@ -1935,8 +2253,10 @@ simt_cbranch_state::insert_short_cut_branches ()
 
       if (!JUMP_P (final_insn))
 	{
-	  emit_jump_insn_after (gen_jump (block_label (loop->start)),
-				final_insn);
+	  rtx_code_label *label = block_label (loop->start);
+	  rtx_insn *jump = emit_jump_insn_after (gen_jump (label), final_insn);
+	  JUMP_LABEL (jump) = label;
+	  LABEL_NUSES (label)++;
 	  emit_barrier_after_bb (final_bb);
 	}
     }
@@ -2023,6 +2343,10 @@ unsigned int
 pass_gcn_simt_cbranch::execute (function *fn)
 {
   if (reject_unsupported_edges (fn))
+    return 0;
+
+  /* The loop analysis assumes that every loop has a single entry.  */
+  if (make_cfg_reducible (fn))
     return 0;
 
   /* Insert some extra blocks and edges to make the dependencies clearer.  */
