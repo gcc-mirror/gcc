@@ -211,6 +211,140 @@ us_max (int length)
     }
 }
 
+/* HP-UX's strtod family predates C99 and does not accept the
+   hexadecimal-significand form (0x1.8p3).  */
+
+#if defined(__hpux__)
+#define GFC_STRTOD_NEEDS_HEX_FALLBACK 1
+#endif
+
+#ifdef GFC_STRTOD_NEEDS_HEX_FALLBACK
+
+/* True if BUFFER, optionally signed, begins with a hexadecimal-
+   significand prefix ("0X" or "0x").  */
+
+static bool
+is_hex_float (const char *buffer)
+{
+  if (*buffer == '+' || *buffer == '-')
+    buffer++;
+  return buffer[0] == '0' && (buffer[1] == 'x' || buffer[1] == 'X');
+}
+
+
+/* Parse a hexadecimal floating-point literal.  */
+
+static long double
+hex_strtold (const char *buffer, char **endptr)
+{
+  const char *p = buffer;
+  long double mantissa = 0.0L;
+  int negative = 0;
+  int hex_cnt_after = 0;
+  int exponent = 0;
+  bool seen_digit = false;
+  bool exp_negative = false;
+  bool seen_exp_digit = false;
+  bool have_point = false;
+
+  *endptr = (char *) buffer;
+
+  if (*p == '+' || *p == '-')
+    negative = (*p++ == '-');
+
+  if (p[0] != '0' || (p[1] != 'x' && p[1] != 'X'))
+    return 0.0L;
+  p += 2;
+
+  for (; ; p++)
+    {
+      int d;
+
+      if (*p >= '0' && *p <= '9')
+	d = *p - '0';
+      else if (*p >= 'a' && *p <= 'f')
+	d = *p - 'a' + 10;
+      else if (*p >= 'A' && *p <= 'F')
+	d = *p - 'A' + 10;
+      else if (*p == '.' && !have_point)
+	{
+	  have_point = true;
+	  continue;
+	}
+      else
+	break;
+
+      mantissa = mantissa * 16.0L + (long double) d;
+      seen_digit = true;
+      if (have_point)
+	hex_cnt_after++;
+    }
+
+  if (!seen_digit || (*p != 'p' && *p != 'P'))
+    return 0.0L;
+  p++;
+
+  if (*p == '+' || *p == '-')
+    exp_negative = (*p++ == '-');
+
+  for (; *p >= '0' && *p <= '9'; p++)
+    {
+      seen_exp_digit = true;
+      /* Put a limit on this.  */
+      if (exponent < 1000000)
+	exponent = exponent * 10 + (*p - '0');
+    }
+
+  if (!seen_exp_digit)
+    return 0.0L;
+
+  mantissa = scalbnl (mantissa, (exp_negative ? -exponent : exponent)
+				  - hex_cnt_after * 4);
+
+  *endptr = (char *) p;
+  return negative ? -mantissa : mantissa;
+}
+
+
+/* Parse the hexadecimal literal in BUFFER and store it in DEST
+   according to LENGTH.  */
+
+static void
+hex_convert_real (st_parameter_dt *dtp, void *dest, const char *buffer,
+		  int length, char **endptr)
+{
+  long double val = hex_strtold (buffer, endptr);
+
+  switch (length)
+    {
+    case 4:
+      *((GFC_REAL_4 *) dest) = (GFC_REAL_4) val;
+      break;
+
+    case 8:
+      *((GFC_REAL_8 *) dest) = (GFC_REAL_8) val;
+      break;
+
+#if defined(HAVE_GFC_REAL_10)
+    case 10:
+      *((GFC_REAL_10 *) dest) = (GFC_REAL_10) val;
+      break;
+#endif
+
+#if defined(HAVE_GFC_REAL_16) && !defined(GFC_REAL_16_IS_FLOAT128)
+    case 16:
+      *((GFC_REAL_16 *) dest) = (GFC_REAL_16) val;
+      break;
+#endif
+
+    default:
+      internal_error (&dtp->common, "Unsupported real kind during IO");
+    }
+}
+
+#endif /* GFC_STRTOD_NEEDS_HEX_FALLBACK */
+
+
 /* convert_real()-- Convert a character representation of a floating
    point number to the machine number.  Returns nonzero if there is an
    invalid input.  Note: many architectures (e.g. IA-64, HP-PA)
@@ -239,6 +373,14 @@ convert_real (st_parameter_dt *dtp, void *dest, const char *buffer, int length)
 
   old_round_mode = get_fpu_rounding_mode();
   set_fpu_rounding_mode (round_mode);
+
+#ifdef GFC_STRTOD_NEEDS_HEX_FALLBACK
+  if (is_hex_float (buffer))
+    {
+      hex_convert_real (dtp, dest, buffer, length, &endptr);
+      goto done;
+    }
+#endif
 
   switch (length)
     {
@@ -293,6 +435,9 @@ convert_real (st_parameter_dt *dtp, void *dest, const char *buffer, int length)
       internal_error (&dtp->common, "Unsupported real kind during IO");
     }
 
+#ifdef GFC_STRTOD_NEEDS_HEX_FALLBACK
+ done:
+#endif
   set_fpu_rounding_mode (old_round_mode);
 
   if (buffer == endptr)
