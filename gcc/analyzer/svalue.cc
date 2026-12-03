@@ -1027,6 +1027,11 @@ constant_svalue::maybe_get_value_range_1 (value_range &out) const
   if (!type_can_have_value_range_p (get_type ()))
     return false;
 
+  /* Reject NaN.  */
+  if (TREE_CODE (m_cst_expr) == REAL_CST
+      && REAL_VALUE_ISNAN (TREE_REAL_CST (m_cst_expr)))
+    return false;
+
   out = value_range (m_cst_expr, m_cst_expr);
   return true;
 }
