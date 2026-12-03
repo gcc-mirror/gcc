@@ -342,13 +342,23 @@ init_offset_limit (void)
 
 /* Bytes at end of the object with SZ from offset OFFSET.  If WHOLESIZE is not
    NULL_TREE, use it to get the net offset of the pointer, which should always
-   be positive and hence, be within OFFSET_LIMIT for valid offsets.  */
+   be positive and hence, be within OFFSET_LIMIT for valid offsets.
+
+   If PWHOLESIZE is not NULL, set it to the whole size to record for the
+   resulting pointer: WHOLESIZE (or SZ if WHOLESIZE is NULL_TREE) as long as
+   the net offset is within the whole object, and zero once it is past its end
+   or before its start.  A pointer that has left its object has no bytes left
+   and the distance it has moved out is not recorded, so a later negative
+   offset must not bring it back into the object.  */
 
 static tree
 size_for_offset (tree sz, tree offset, tree wholesize = NULL_TREE,
-		 bool strict = true)
+		 bool strict = true, tree *pwholesize = NULL)
 {
   gcc_checking_assert (types_compatible_p (TREE_TYPE (sz), sizetype));
+
+  if (pwholesize)
+    *pwholesize = wholesize ? wholesize : sz;
 
   /* For negative offsets, if we have a distinct WHOLESIZE, use it to get a net
      offset from the whole object.  */
@@ -386,11 +396,21 @@ size_for_offset (tree sz, tree offset, tree wholesize = NULL_TREE,
       if (compare_tree_int (offset, offset_limit) > 0)
 	{
 	  if (strict)
-	    return size_zero_node;
+	    {
+	      if (pwholesize)
+		*pwholesize = size_zero_node;
+	      return size_zero_node;
+	    }
 	  else
 	    return sz;
 	}
     }
+
+  if (pwholesize)
+    *pwholesize = fold_build3 (COND_EXPR, sizetype,
+			       fold_build2 (LE_EXPR, boolean_type_node,
+					    offset, sz),
+			       *pwholesize, size_zero_node);
 
   return size_binop (MINUS_EXPR, size_binop (MAX_EXPR, sz, offset), offset);
 }
@@ -643,7 +663,8 @@ addr_object_size (struct object_size_info *osi, const_tree ptr,
 	    sz = wholesize = size_unknown (object_size_type);
 	}
       if (!size_unknown_p (sz, object_size_type))
-	sz = size_for_offset (sz, TREE_OPERAND (pt_var, 1), wholesize);
+	sz = size_for_offset (sz, TREE_OPERAND (pt_var, 1), wholesize, true,
+			      &wholesize);
 
       if (!size_unknown_p (sz, object_size_type)
 	  && (TREE_CODE (sz) != INTEGER_CST
@@ -1658,7 +1679,7 @@ plus_stmt_object_size (struct object_size_info *osi, tree var, gimple *stmt)
 	       || pos_offset)
 	bytes = size_for_offset (bytes, op1, wholesize,
 				 ((object_size_type & OST_DYNAMIC)
-				  || pos_offset));
+				  || pos_offset), &wholesize);
       /* In the static case, with a negative offset, the best estimate for
 	 minimum size is size_unknown but for maximum size, the wholesize is a
 	 better estimate than size_unknown.  */
