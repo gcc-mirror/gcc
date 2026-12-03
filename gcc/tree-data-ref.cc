@@ -5644,7 +5644,7 @@ build_classic_dist_vector (struct data_dependence_relation *ddr,
    cases that dist is unable to represent.  */
 
 static inline enum data_dependence_direction
-dir_from_dist (int dist)
+dir_from_dist (lambda_int dist)
 {
   if (dist > 0)
     return dir_positive;

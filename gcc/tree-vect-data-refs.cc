@@ -413,11 +413,12 @@ vect_analyze_data_ref_dependence (struct data_dependence_relation *ddr,
 
   FOR_EACH_VEC_ELT (DDR_DIST_VECTS (ddr), i, dist_v)
     {
-      int dist = dist_v[loop_depth];
+      HOST_WIDE_INT dist = dist_v[loop_depth];
 
       if (dump_enabled_p ())
 	dump_printf_loc (MSG_NOTE, vect_location,
-                         "dependence distance  = %d.\n", dist);
+			 "dependence distance  = " HOST_WIDE_INT_PRINT_DEC
+			 ".\n", dist);
 
       /* A data reference trivially depends on itself within the same
 	 iteration.  */
@@ -494,14 +495,18 @@ vect_analyze_data_ref_dependence (struct data_dependence_relation *ddr,
 	  /* Record a negative dependence distance to later limit the
 	     amount of stmt copying / unrolling we can perform.
 	     Only need to handle read-after-write dependence.  */
-	  if (DR_IS_READ (drb)
-	      && (STMT_VINFO_MIN_NEG_DIST (stmtinfo_b) == 0
-		  || STMT_VINFO_MIN_NEG_DIST (stmtinfo_b) > (unsigned)dist))
-	    STMT_VINFO_MIN_NEG_DIST (stmtinfo_b) = dist;
+	  if (DR_IS_READ (drb))
+	    {
+	      unsigned int neg_dist = MIN ((unsigned HOST_WIDE_INT) dist,
+					   UINT_MAX);
+	      if (STMT_VINFO_MIN_NEG_DIST (stmtinfo_b) == 0
+		  || STMT_VINFO_MIN_NEG_DIST (stmtinfo_b) > neg_dist)
+		STMT_VINFO_MIN_NEG_DIST (stmtinfo_b) = neg_dist;
+	    }
 	  continue;
 	}
 
-      unsigned int abs_dist = abs (dist);
+      unsigned HOST_WIDE_INT abs_dist = absu_hwi (dist);
       if (abs_dist >= 2 && abs_dist < *max_vf)
 	{
 	  /* The dependence distance requires reduction of the maximal
