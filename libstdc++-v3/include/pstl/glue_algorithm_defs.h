@@ -16,8 +16,8 @@
 #ifndef _ONEDPL_GLUE_ALGORITHM_DEFS_H
 #define _ONEDPL_GLUE_ALGORITHM_DEFS_H
 
-#include <functional>
-#include <iterator>
+#include <bits/stl_pair.h>
+#include <bits/stl_iterator_base_types.h>
 
 #include "execution_defs.h"
 

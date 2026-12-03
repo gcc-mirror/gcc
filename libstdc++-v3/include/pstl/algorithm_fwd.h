@@ -16,7 +16,7 @@
 #ifndef _ONEDPL_ALGORITHM_FWD_H
 #define _ONEDPL_ALGORITHM_FWD_H
 
-#include <utility>
+#include <bits/stl_pair.h>
 #include "iterator_defs.h"
 
 namespace std::__onedpl

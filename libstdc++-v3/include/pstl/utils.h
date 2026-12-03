@@ -22,8 +22,6 @@
 #include <new>
 #include <tuple>
 #include <utility>
-#include <limits>
-#include <climits> // for CHAR_BIT
 #include <iterator>
 #include <functional>
 #include <type_traits>
@@ -619,7 +617,7 @@ __dpl_bit_floor(_Tp __x) noexcept
     return ::std::bit_floor(__x);
 #elif _ONEDPL_BACKEND_SYCL
     // Use the count-leading-zeros function
-    return _Tp{1} << (sizeof(_Tp) * CHAR_BIT - sycl::clz(__x) - 1);
+    return _Tp{1} << (sizeof(_Tp) * __CHAR_BIT__ - sycl::clz(__x) - 1);
 #else
     // Fill all the lower bits with 1s
     __x |= (__x >> 1);
@@ -629,7 +627,7 @@ __dpl_bit_floor(_Tp __x) noexcept
     if constexpr (sizeof(_Tp) > 2) __x |= (__x >> 16);
     if constexpr (sizeof(_Tp) > 4) __x |= (__x >> 32);
     __x += 1; // Now it equals to the next greater power of 2, or 0 in case of wraparound
-    return (__x == 0) ? _Tp{1} << (sizeof(_Tp) * CHAR_BIT - 1) : __x >> 1;
+    return (__x == 0) ? _Tp{1} << (sizeof(_Tp) * __CHAR_BIT__ - 1) : __x >> 1;
 #endif
 }
 
@@ -733,7 +731,7 @@ __order_preserving_cast(_Int __val)
     using _UInt = std::make_unsigned_t<_Int>;
     // mask: 100..0 for ascending, 011..1 for descending
     constexpr _UInt __mask =
-        (__is_ascending) ? _UInt(1) << std::numeric_limits<_Int>::digits : std::numeric_limits<_UInt>::max() >> 1;
+        (__is_ascending) ? _UInt(1) << __gnu_cxx::__int_traits<_Int>::digits : __gnu_cxx::__int_traits<_UInt>::__max >> 1;
     return __val ^ __mask;
 }
 
@@ -742,7 +740,7 @@ __uint_for_size_t<sizeof(_Float)>
 __order_preserving_cast(_Float __val)
 {
     using _UInt = __uint_for_size_t<sizeof(_Float)>;
-    constexpr int __bits = std::numeric_limits<_UInt>::digits;
+    constexpr int __bits = __gnu_cxx::__int_traits<_UInt>::digits;
     constexpr _UInt __sign_mask = _UInt(1) << (__bits - 1);
     constexpr _UInt __magnitude_mask = _UInt(__sign_mask - 1);
 
@@ -753,7 +751,7 @@ __order_preserving_cast(_Float __val)
     _UInt __uint_val = __dpl_bit_cast<_UInt>(__val);
     _UInt __mask;
     if constexpr (__is_ascending)
-        __mask = ((__uint_val & __sign_mask) == 0) ? __sign_mask : std::numeric_limits<_UInt>::max();
+        __mask = ((__uint_val & __sign_mask) == 0) ? __sign_mask : __gnu_cxx::__int_traits<_UInt>::__max;
     else
         __mask = ((__uint_val & __sign_mask) == 0) ? __magnitude_mask : _UInt(0);
     return __uint_val ^ __mask;

@@ -18,8 +18,11 @@
 
 #include "onedpl_config.h"
 
-#include <utility>    // for  std::forward
-#include <functional> // for std::greater, std::less
+#include <bits/move.h>         // for std::forward
+#include <bits/stl_function.h> // for std::greater, std::less
+
+// FIXME: identity is not a reserved name in C++17
+// FIXME: minimum and maximum are not reserved names in any C++ standard.
 
 namespace std::__onedpl
 {

@@ -16,9 +16,10 @@
 #ifndef _ONEDPL_GLUE_ALGORITHM_IMPL_H
 #define _ONEDPL_GLUE_ALGORITHM_IMPL_H
 
-#include <functional>
-#include <algorithm> // std::sort, std::stable_sort
-#include <limits>
+#include <bits/stl_algo.h>                // std::sort, std::stable_sort
+#include <bits/stl_function.h>            // std::equal_to
+#include <bits/stl_iterator_base_funcs.h> // std::distance
+#include <bits/stl_pair.h>
 
 #include "execution_defs.h"
 
@@ -600,7 +601,7 @@ rotate_copy(_ExecutionPolicy&& __exec, _ForwardIterator1 __first, _ForwardIterat
 
     return __onedpl::__internal::__pattern_rotate_copy(__dispatch_tag, std::forward<_ExecutionPolicy>(__exec),
                                                           __first, __middle, __last, __result,
-                                                          std::numeric_limits<std::size_t>::max());
+                                                          __SIZE_MAX__);
 }
 
 // [alg.partitions]

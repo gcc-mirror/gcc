@@ -16,7 +16,7 @@
 #ifndef _ONEDPL_ITERATOR_DEFS_H
 #define _ONEDPL_ITERATOR_DEFS_H
 
-#include <iterator>
+#include <bits/stl_iterator_base_types.h> // iterator traits and category tags
 #include <type_traits>
 #include "utils.h"
 

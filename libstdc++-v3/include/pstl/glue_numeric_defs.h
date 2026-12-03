@@ -16,7 +16,7 @@
 #ifndef _ONEDPL_GLUE_NUMERIC_DEFS_H
 #define _ONEDPL_GLUE_NUMERIC_DEFS_H
 
-#include <iterator>
+#include <bits/stl_iterator_base_types.h> // iterator_traits
 
 #include "execution_defs.h"
 #if _ONEDPL_BACKEND_SYCL
