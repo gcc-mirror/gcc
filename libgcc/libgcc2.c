@@ -378,11 +378,16 @@ __mulvDI3 (DWtype u, DWtype v)
 
 
 /* Unless shift functions are defined with full ANSI prototypes,
-   parameter b will be promoted to int if shift_count_type is smaller than an int.  */
+   parameter b will be promoted to int if shift_count_type is smaller than an int.
+
+   Always truncate the shift count b to the width of the double-word type,
+   since callers may rely on shift operations truncating it when
+   SHIFT_COUNT_TRUNCATED is nonzero.  */
 #ifdef L_lshrdi3
 DWtype
 __lshrdi3 (DWtype u, shift_count_type b)
 {
+  b &= 2 * W_TYPE_SIZE - 1;
   if (b == 0)
     return u;
 
@@ -411,6 +416,7 @@ __lshrdi3 (DWtype u, shift_count_type b)
 DWtype
 __ashldi3 (DWtype u, shift_count_type b)
 {
+  b &= 2 * W_TYPE_SIZE - 1;
   if (b == 0)
     return u;
 
@@ -439,6 +445,7 @@ __ashldi3 (DWtype u, shift_count_type b)
 DWtype
 __ashrdi3 (DWtype u, shift_count_type b)
 {
+  b &= 2 * W_TYPE_SIZE - 1;
   if (b == 0)
     return u;
 
