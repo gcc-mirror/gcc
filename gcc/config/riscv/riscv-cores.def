@@ -79,6 +79,48 @@ RISCV_TUNE_PARAM(autoprefetcher_model, riscv_tune::autoprefetcher,
 
 #undef RISCV_TUNE_PARAM
 
+/* Macro-op fusion pairs, used by riscv_fusion_pairs in riscv-protos.h.
+
+      RISCV_FUSION(NAME, MASK)
+
+   A pair of instructions that the core can fuse.  A tune info lists
+   riscv_tune::fusion::NAME in riscv_tune::fuse.  MASK is its
+   riscv_fusion_pairs value, which takes the next bit.  */
+
+#ifndef RISCV_FUSION
+#define RISCV_FUSION(NAME, MASK)
+#endif
+
+RISCV_FUSION(zextw, RISCV_FUSE_ZEXTW)
+RISCV_FUSION(zexth, RISCV_FUSE_ZEXTH)
+RISCV_FUSION(zextws, RISCV_FUSE_ZEXTWS)
+RISCV_FUSION(ldindexed, RISCV_FUSE_LDINDEXED)
+RISCV_FUSION(lui_addi, RISCV_FUSE_LUI_ADDI)
+RISCV_FUSION(auipc_addi, RISCV_FUSE_AUIPC_ADDI)
+RISCV_FUSION(lui_ld, RISCV_FUSE_LUI_LD)
+RISCV_FUSION(auipc_ld, RISCV_FUSE_AUIPC_LD)
+RISCV_FUSION(ldpreincrement, RISCV_FUSE_LDPREINCREMENT)
+RISCV_FUSION(aligned_std, RISCV_FUSE_ALIGNED_STD)
+RISCV_FUSION(bfext, RISCV_FUSE_BFEXT)
+RISCV_FUSION(expanded_ld, RISCV_FUSE_EXPANDED_LD)
+RISCV_FUSION(b_alui, RISCV_FUSE_B_ALUI)
+RISCV_FUSION(sub_seqz, RISCV_FUSE_SUB_SEQZ)
+RISCV_FUSION(add_st, RISCV_FUSE_ADD_ST)
+RISCV_FUSION(add_andi, RISCV_FUSE_ADD_ANDI)
+RISCV_FUSION(andi_add, RISCV_FUSE_ANDI_ADD)
+RISCV_FUSION(logic_logic, RISCV_FUSE_LOGIC_LOGIC)
+RISCV_FUSION(slli_srli, RISCV_FUSE_SLLI_SRLI)
+RISCV_FUSION(srli_add, RISCV_FUSE_SRLI_ADD)
+RISCV_FUSION(preindex_st, RISCV_FUSE_PREINDEX_ST)
+RISCV_FUSION(postindex_ld, RISCV_FUSE_POSTINDEX_LD)
+RISCV_FUSION(postindex_st, RISCV_FUSE_POSTINDEX_ST)
+RISCV_FUSION(ldst_pair_inc, RISCV_FUSE_LDST_PAIR_INC)
+RISCV_FUSION(ldst_pair_dec, RISCV_FUSE_LDST_PAIR_DEC)
+RISCV_FUSION(fldfst_pair_inc, RISCV_FUSE_FLDFST_PAIR_INC)
+RISCV_FUSION(fldfst_pair_dec, RISCV_FUSE_FLDFST_PAIR_DEC)
+
+#undef RISCV_FUSION
+
 #ifndef RISCV_TUNE
 #define RISCV_TUNE(TUNE_NAME, PIPELINE_MODEL, TUNE_INFO)
 #endif

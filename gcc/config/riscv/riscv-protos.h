@@ -889,36 +889,23 @@ extern bool riscv_expand_strlen (rtx, rtx, rtx, rtx);
 extern bool riscv_expand_setmem (rtx, rtx, rtx, bool);
 
 /* Routines implemented in riscv-fusion.cc.  */
+namespace riscv_tune {
+
+/* Macro-op fusion pairs, see RISCV_FUSION in riscv-cores.def.  */
+enum class fusion
+{
+#define RISCV_FUSION(NAME, MASK) NAME,
+#include "riscv-cores.def"
+};
+
+} // namespace riscv_tune
+
 enum riscv_fusion_pairs
 {
   RISCV_FUSE_NOTHING = 0,
-  RISCV_FUSE_ZEXTW = HOST_WIDE_INT_1U << 0,
-  RISCV_FUSE_ZEXTH = HOST_WIDE_INT_1U << 1,
-  RISCV_FUSE_ZEXTWS = HOST_WIDE_INT_1U << 2,
-  RISCV_FUSE_LDINDEXED = HOST_WIDE_INT_1U << 3,
-  RISCV_FUSE_LUI_ADDI = HOST_WIDE_INT_1U << 4,
-  RISCV_FUSE_AUIPC_ADDI = HOST_WIDE_INT_1U << 5,
-  RISCV_FUSE_LUI_LD = HOST_WIDE_INT_1U << 6,
-  RISCV_FUSE_AUIPC_LD = HOST_WIDE_INT_1U << 7,
-  RISCV_FUSE_LDPREINCREMENT = HOST_WIDE_INT_1U << 8,
-  RISCV_FUSE_ALIGNED_STD = HOST_WIDE_INT_1U << 9,
-  RISCV_FUSE_BFEXT = HOST_WIDE_INT_1U << 10,
-  RISCV_FUSE_EXPANDED_LD = HOST_WIDE_INT_1U << 11,
-  RISCV_FUSE_B_ALUI = HOST_WIDE_INT_1U << 12,
-  RISCV_FUSE_SUB_SEQZ = HOST_WIDE_INT_1U << 13,
-  RISCV_FUSE_ADD_ST = HOST_WIDE_INT_1U << 14,
-  RISCV_FUSE_ADD_ANDI = HOST_WIDE_INT_1U << 15,
-  RISCV_FUSE_ANDI_ADD = HOST_WIDE_INT_1U << 16,
-  RISCV_FUSE_LOGIC_LOGIC = HOST_WIDE_INT_1U << 17,
-  RISCV_FUSE_SLLI_SRLI = HOST_WIDE_INT_1U << 18,
-  RISCV_FUSE_SRLI_ADD = HOST_WIDE_INT_1U << 19,
-  RISCV_FUSE_PREINDEX_ST = HOST_WIDE_INT_1U << 20,
-  RISCV_FUSE_POSTINDEX_LD = HOST_WIDE_INT_1U << 21,
-  RISCV_FUSE_POSTINDEX_ST = HOST_WIDE_INT_1U << 22,
-  RISCV_FUSE_LDST_PAIR_INC = HOST_WIDE_INT_1U << 23,
-  RISCV_FUSE_LDST_PAIR_DEC = HOST_WIDE_INT_1U << 24,
-  RISCV_FUSE_FLDFST_PAIR_INC = HOST_WIDE_INT_1U << 25,
-  RISCV_FUSE_FLDFST_PAIR_DEC = HOST_WIDE_INT_1U << 26,
+#define RISCV_FUSION(NAME, MASK)					\
+  MASK = HOST_WIDE_INT_1U << static_cast<int> (riscv_tune::fusion::NAME),
+#include "riscv-cores.def"
 };
 
 extern bool riscv_macro_fusion_p (void);

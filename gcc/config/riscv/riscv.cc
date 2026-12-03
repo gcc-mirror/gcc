@@ -316,15 +316,15 @@ private:
   uint64_t m_bits;
 };
 
-/* The pairs that macro-op fusion handles, e.g. fuse ({RISCV_FUSE_ZEXTW}).  */
+/* The pairs that macro-op fusion handles, e.g. fuse ({fusion::zextw}).  */
 struct fuse
 {
   unsigned HOST_WIDE_INT value;
 
-  constexpr fuse (std::initializer_list<riscv_fusion_pairs> list) : value (0)
+  constexpr fuse (std::initializer_list<fusion> list) : value (0)
   {
-    for (riscv_fusion_pairs op : list)
-      value |= op;
+    for (fusion op : list)
+      value |= HOST_WIDE_INT_1U << static_cast<int> (op);
   }
 };
 
@@ -346,6 +346,7 @@ enum class autoprefetcher
 } // namespace riscv_tune
 
 using riscv_tune::feature;
+using riscv_tune::fusion;
 
 /* Tuning parameters of a core: the costs of various operations, then the
    options listed in riscv-cores.def.  */
@@ -640,7 +641,7 @@ static constexpr struct riscv_tune_param sifive_p400_tune_info = {
   riscv_tune::features ({feature::has_ras,
 			 feature::use_zero_stride_load,
 			 feature::prefer_agnostic}),
-  riscv_tune::fuse ({RISCV_FUSE_LUI_ADDI, RISCV_FUSE_AUIPC_ADDI}),
+  riscv_tune::fuse ({fusion::lui_addi, fusion::auipc_addi}),
   riscv_tune::vec_costs (&generic_vector_cost),
 };
 
@@ -658,7 +659,7 @@ static constexpr struct riscv_tune_param sifive_p600_tune_info = {
   riscv_tune::features ({feature::has_ras,
 			 feature::use_zero_stride_load,
 			 feature::prefer_agnostic}),
-  riscv_tune::fuse ({RISCV_FUSE_LUI_ADDI, RISCV_FUSE_AUIPC_ADDI}),
+  riscv_tune::fuse ({fusion::lui_addi, fusion::auipc_addi}),
   riscv_tune::vec_costs (&generic_vector_cost),
 };
 
@@ -675,7 +676,7 @@ static constexpr struct riscv_tune_param sifive_p550_tune_info = {
   4,						/* fmv_cost */
   riscv_tune::features ({feature::has_ras,
 			 feature::use_zero_stride_load}),
-  riscv_tune::fuse ({RISCV_FUSE_LUI_ADDI, RISCV_FUSE_AUIPC_ADDI}),
+  riscv_tune::fuse ({fusion::lui_addi, fusion::auipc_addi}),
 };
 
 /* Costs to use when optimizing for SiFive P870-D.  */
@@ -692,7 +693,7 @@ static constexpr struct riscv_tune_param sifive_p870_tune_info = {
   riscv_tune::features ({feature::overlap_op_by_pieces,
 			 feature::use_zero_stride_load,
 			 feature::prefer_agnostic}),
-  riscv_tune::fuse ({RISCV_FUSE_LUI_ADDI, RISCV_FUSE_AUIPC_ADDI}),
+  riscv_tune::fuse ({fusion::lui_addi, fusion::auipc_addi}),
   riscv_tune::vec_costs (&generic_vector_cost),
 };
 
@@ -725,7 +726,7 @@ static constexpr struct riscv_tune_param xiangshan_nanhu_tune_info = {
   riscv_tune::features ({feature::has_ras,
 			 feature::use_zero_stride_load,
 			 feature::prefer_agnostic}),
-  riscv_tune::fuse ({RISCV_FUSE_ZEXTW, RISCV_FUSE_ZEXTH}),
+  riscv_tune::fuse ({fusion::zextw, fusion::zexth}),
 };
 
 /* Costs to use when optimizing for a generic ooo profile.  */
@@ -811,14 +812,13 @@ static constexpr struct riscv_tune_param xt_c9501_tune_info = {
 			 feature::has_ras,
 			 feature::use_zero_stride_load,
 			 feature::prefer_agnostic}),
-  riscv_tune::fuse ({RISCV_FUSE_LUI_ADDI, RISCV_FUSE_AUIPC_ADDI,
-		     RISCV_FUSE_SUB_SEQZ, RISCV_FUSE_ADD_ANDI,
-		     RISCV_FUSE_LDINDEXED, RISCV_FUSE_ADD_ST,
-		     RISCV_FUSE_ANDI_ADD, RISCV_FUSE_LOGIC_LOGIC,
-		     RISCV_FUSE_SLLI_SRLI, RISCV_FUSE_SRLI_ADD,
-		     RISCV_FUSE_LDPREINCREMENT, RISCV_FUSE_PREINDEX_ST,
-		     RISCV_FUSE_POSTINDEX_LD, RISCV_FUSE_POSTINDEX_ST,
-		     RISCV_FUSE_LDST_PAIR_INC, RISCV_FUSE_LDST_PAIR_DEC}),
+  riscv_tune::fuse ({fusion::lui_addi, fusion::auipc_addi, fusion::sub_seqz,
+		     fusion::add_andi, fusion::ldindexed, fusion::add_st,
+		     fusion::andi_add, fusion::logic_logic, fusion::slli_srli,
+		     fusion::srli_add, fusion::ldpreincrement,
+		     fusion::preindex_st, fusion::postindex_ld,
+		     fusion::postindex_st, fusion::ldst_pair_inc,
+		     fusion::ldst_pair_dec}),
   riscv_tune::vec_costs (&xt_c9501_vector_cost),
   riscv_tune::function_align ("32"),
   riscv_tune::jump_align ("8"),
