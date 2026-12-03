@@ -1,6 +1,6 @@
 /* { dg-do compile } */
 /* { dg-options "-O2 -march=armv9.5-a" } */
-/* { dg-final { check-function-bodies "**" "" "" } } */
+/* { dg-final { check-function-bodies "**" "" "" { target le } } } */
 
 #define vect16 __attribute__((vector_size(16)))
 

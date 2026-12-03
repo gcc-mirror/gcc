@@ -1401,16 +1401,16 @@
 	    (match_operand:SI 2 "immediate_operand" "i,i,i")))]
   "TARGET_SIMD && exact_log2 (INTVAL (operands[2])) >= 0"
   {
-    int elt = exact_log2 (INTVAL (operands[2]));
+    int elt = ENDIAN_LANE_N (<nunits>, exact_log2 (INTVAL (operands[2])));
     switch (which_alternative)
       {
       case 0:
 	operands[2] = GEN_INT (elt * <elem_bits>);
 	return "bfi\t%w0, %w1, %2, <elem_bits>";
       case 1:
-	return "ins\t%0.<Vetype>[%p2], %1.<Vetype>[0]";
+	return "ins\t%0.<Vetype>[%[ENDIAN_LANE_MASK:0,2]], %1.<Vetype>[0]";
       case 2:
-	return "ld1\t{%0.<Vetype>}[%p2], %1";
+	return "ld1\t{%0.<Vetype>}[%[ENDIAN_LANE_MASK:0,2]], %1";
       default:
 	gcc_unreachable ();
       }
