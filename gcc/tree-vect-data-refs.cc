@@ -322,8 +322,15 @@ vect_analyze_data_ref_dependence (struct data_dependence_relation *ddr,
   if (DDR_ARE_DEPENDENT (ddr) == chrec_known)
     return opt_result::success ();
 
+  if (DR_IS_READ (dra) && DR_IS_READ (drb))
+    return opt_result::success ();
+
+  /* The self-dependence of a data reference is only relevant when it is
+     a write nested in the inner loop of an outer-loop vectorized loop
+     nest, since then its scalar instances from different outer loop
+     iterations can be reordered.  */
   if (dra == drb
-      || (DR_IS_READ (dra) && DR_IS_READ (drb)))
+      && !nested_in_vect_loop_p (loop, stmtinfo_a))
     return opt_result::success ();
 
   /* We do not have to consider dependences between accesses that belong
@@ -411,6 +418,11 @@ vect_analyze_data_ref_dependence (struct data_dependence_relation *ddr,
       if (dump_enabled_p ())
 	dump_printf_loc (MSG_NOTE, vect_location,
                          "dependence distance  = %d.\n", dist);
+
+      /* A data reference trivially depends on itself within the same
+	 iteration.  */
+      if (dist == 0 && dra == drb)
+	continue;
 
       if (dist == 0)
 	{
@@ -828,6 +840,33 @@ vect_analyze_data_ref_dependences (loop_vec_info loop_vinfo,
 					  LOOP_VINFO_LOOP_NEST (loop_vinfo),
 					  false);
       gcc_assert (res);
+
+      /* When doing outer-loop vectorization the scalar instances of a
+	 write in the inner loop from different outer loop iterations
+	 are executed in lock-step, so we have to consider the
+	 self-dependence of such writes as well.  For example in
+	   for (i = 0; i < n; i++)
+	     for (j = 0; j < m; j++)
+	       p[i + j] = ...;
+	 the store has a dependence with distance vector (1, -1).
+	 We do not pass compute_self_and_rr = true to compute_all_dependences
+	 above since that also computes the self-dependences of all reads
+	 and the dependences between all pairs of reads which are never
+	 relevant, making the cost quadratic in the number of reads.  */
+      class loop *loop = LOOP_VINFO_LOOP (loop_vinfo);
+      if (loop->inner)
+	{
+	  data_reference_p dr;
+	  FOR_EACH_VEC_ELT (LOOP_VINFO_DATAREFS (loop_vinfo), i, dr)
+	    if (DR_IS_WRITE (dr)
+		&& flow_bb_inside_loop_p (loop->inner, gimple_bb (DR_STMT (dr))))
+	      {
+		ddr = initialize_data_dependence_relation
+			(dr, dr, LOOP_VINFO_LOOP_NEST (loop_vinfo).to_vec_legacy ());
+		LOOP_VINFO_DDRS (loop_vinfo).safe_push (ddr);
+		compute_affine_dependence (ddr, loop);
+	      }
+	}
     }
 
   LOOP_VINFO_NO_DATA_DEPENDENCIES (loop_vinfo) = true;
