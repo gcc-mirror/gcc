@@ -14973,6 +14973,10 @@ riscv_builtin_vectorization_cost (enum vect_cost_for_stmt type_of_cost,
       return common_costs->scalar_to_vec_cost;
 
     case unaligned_load:
+      /* Byte vectors are always aligned.  */
+      if (riscv_vector_mode_p (mode)
+	  && GET_MODE_UNIT_SIZE (mode) == 1)
+	return common_costs->align_load_cost;
       /* Only element misalignment is really unaligned.  */
       if (riscv_vector_mode_p (mode)
 	  && (misalign == DR_MISALIGNMENT_UNKNOWN
@@ -14984,6 +14988,9 @@ riscv_builtin_vectorization_cost (enum vect_cost_for_stmt type_of_cost,
       return common_costs->gather_load_cost;
 
     case unaligned_store:
+      if (riscv_vector_mode_p (mode)
+	  && GET_MODE_UNIT_SIZE (mode) == 1)
+	return common_costs->align_store_cost;
       if (riscv_vector_mode_p (mode)
 	  && (misalign == DR_MISALIGNMENT_UNKNOWN
 	      ? !TARGET_VECTOR_MISALIGN_SUPPORTED

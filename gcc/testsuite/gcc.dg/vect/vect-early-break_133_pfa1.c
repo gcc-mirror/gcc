@@ -16,4 +16,4 @@ char * find(int n, char c)
 }
 
 /* { dg-final { scan-tree-dump "LOOP VECTORIZED" "vect" } } */
-/* { dg-final { scan-tree-dump "Alignment of access forced using peeling" "vect" } } */
+/* { dg-final { scan-tree-dump "Alignment of access forced using peeling" "vect" { xfail riscv*-*-* } } } */
