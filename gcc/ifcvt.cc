@@ -1430,13 +1430,13 @@ noce_splat_to_const (machine_mode mode, rtx temp, HOST_WIDE_INT val,
   rtx shift_right = gen_rtx_LSHIFTRT (mode, temp, GEN_INT (rshift_count));
   bool speed_p = optimize_insn_for_speed_p ();
 
-  if (exact_log2 (val + 1) >= 0
+  if (exact_log2 (val + HOST_WIDE_INT_1U) >= 0
       && (rtx_cost (shift_right, mode, SET, 1, speed_p)
 	  < rtx_cost (and_form, mode, SET, 1, speed_p)))
     return expand_simple_binop (mode, LSHIFTRT, temp, GEN_INT (rshift_count),
 				target, false, OPTAB_WIDEN);
 
-  if (exact_log2 (~val + 1) >= 0
+  if (exact_log2 (~val + HOST_WIDE_INT_1U) >= 0
       && (rtx_cost (shift_left, mode, SET, 1, speed_p)
 	  < rtx_cost (and_form, mode, SET, 1, speed_p)))
     return expand_simple_binop (mode, ASHIFT, temp, GEN_INT (ctz_hwi (val)),
