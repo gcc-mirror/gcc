@@ -35,6 +35,7 @@
 #define __cpp_attributes 200809L		// { dg-error "'__cpp_attributes' redefined" "" { target c++20 } }
 #define __cpp_auto_cast 202110L			// { dg-error "'__cpp_auto_cast' redefined" "" { target c++23 } }
 #define __cpp_binary_literals 201304L		// { dg-error "'__cpp_binary_literals' redefined" "" { target c++20 } }
+#define __cpp_break_label 202611L		// { dg-error "'__cpp_break_label' redefined" "" { target c++29 } }
 #define __cpp_capture_star_this 201603L		// { dg-error "'__cpp_capture_star_this' redefined" "" { target c++20 } }
 #define __cpp_char8_t 202207L			// { dg-error "'__cpp_char8_t' redefined" "" { target c++20 } }
 #define __cpp_concepts 202002L			// { dg-error "'__cpp_concepts' redefined" "" { target c++20 } }

@@ -3765,11 +3765,20 @@ coro_build_add_if_not_cond_break (tree cond)
   finish_if_stmt (if_stmt);
 }
 
+struct replace_continue_data
+{
+  tree name;
+  tree label;
+  bool in_nested_loop;
+  hash_set<tree> *pset;
+};
+
 /* Tree walk callback to replace continue statements with goto label.  */
 static tree
 replace_continue (tree *stmt, int *do_subtree, void *d)
 {
   tree expr = *stmt;
+  replace_continue_data *data = (replace_continue_data *) d;
   if (TREE_CODE (expr) == CLEANUP_POINT_EXPR)
     expr = TREE_OPERAND (expr, 0);
   if (CONVERT_EXPR_P (expr) && VOID_TYPE_P (TREE_TYPE (expr)))
@@ -3784,14 +3793,16 @@ replace_continue (tree *stmt, int *do_subtree, void *d)
       default: return NULL_TREE;
 
       case CONTINUE_STMT:
-	{
-	  tree *label = (tree *)d;
-	  location_t loc = EXPR_LOCATION (expr);
-	  /* re-write a continue to goto label.  */
-	  *stmt = build_stmt (loc, GOTO_EXPR, *label);
-	  *do_subtree = 0;
-	  return NULL_TREE;
-	}
+	if ((CONTINUE_NAME (expr) == NULL_TREE && !data->in_nested_loop)
+	    || CONTINUE_NAME (expr) == data->name)
+	  {
+	    tree label = data->label;
+	    location_t loc = EXPR_LOCATION (expr);
+	    /* re-write a continue to goto label.  */
+	    *stmt = build_stmt (loc, GOTO_EXPR, label);
+	    *do_subtree = 0;
+	  }
+	return NULL_TREE;
 
       /* Statements that do not require recursion.  */
       case DECL_EXPR:
@@ -3799,11 +3810,35 @@ replace_continue (tree *stmt, int *do_subtree, void *d)
       case GOTO_EXPR:
       case LABEL_EXPR:
       case CASE_LABEL_EXPR:
-      case ASM_EXPR:
-      /* These must break recursion.  */
+	*do_subtree = 0;
+	return NULL_TREE;
+
       case FOR_STMT:
       case WHILE_STMT:
       case DO_STMT:
+	if (data->name && data->in_nested_loop)
+	  return NULL_TREE;
+	for (int i = 0; i < TREE_OPERAND_LENGTH (expr); ++i)
+	  {
+	    if (&TREE_OPERAND (expr, i) == (TREE_CODE (expr) == FOR_STMT
+					    ? &FOR_BODY (expr)
+					    : TREE_CODE (expr) == WHILE_STMT
+					    ? &WHILE_BODY (expr)
+					    : &DO_BODY (expr)))
+	      {
+		if (data->name)
+		  {
+		    data->in_nested_loop = true;
+		    cp_walk_tree (&TREE_OPERAND (expr, i), replace_continue,
+				  d, data->pset);
+		    data->in_nested_loop = false;
+		  }
+		/* Otherwise don't walk the nested loop body at all.  */
+	      }
+	    else
+	      cp_walk_tree (&TREE_OPERAND (expr, i), replace_continue,
+			    d, data->pset);
+	  }
 	*do_subtree = 0;
 	return NULL_TREE;
     }
@@ -3980,8 +4015,11 @@ await_statement_walker (tree *stmt, int *do_subtree, void *d)
 		FOR_BODY (for_stmt) = pop_stmt_list (insert_list);
 		/* rewrite continue statements to goto label.  */
 		hash_set<tree> visited_continue;
+		replace_continue_data d = { FOR_NAME (for_stmt), it_expr_label,
+					    false, &visited_continue };
 		if ((res = cp_walk_tree (&FOR_BODY (for_stmt),
-		     replace_continue, &it_expr_label, &visited_continue)))
+					 replace_continue, &d,
+					 &visited_continue)))
 		  return res;
 	      }
 

@@ -1829,7 +1829,8 @@ begin_range_for_stmt (tree scope, tree init)
   begin_maybe_infinite_loop (boolean_false_node);
 
   tree r = build_stmt (input_location, RANGE_FOR_STMT, NULL_TREE, NULL_TREE,
-		       NULL_TREE, NULL_TREE, NULL_TREE, NULL_TREE);
+		       NULL_TREE, NULL_TREE, NULL_TREE, NULL_TREE,
+		       NULL_TREE);
 
   if (scope == NULL_TREE)
     {

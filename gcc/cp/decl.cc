@@ -255,6 +255,14 @@ struct GTY((for_user)) named_label_entry {
      backward jumps across vacuous initializers.  */
   vec<named_label_bck_direct_goto, va_gc> *direct_goto;
 
+  /* Locus of &&label if addressed is set or the copy of the first
+     goto label otherwise.  */
+  location_t goto_locus;
+
+  /* If ambiguous is set, this is the locus of the second LABEL_DECL with the
+     same name.  */
+  location_t other_label_locus;
+
   /* True if we've seen &&label.  Apparently we can't use TREE_ADDRESSABLE for
      this, it has a more specific meaning for LABEL_DECL.  */
   bool addressed : 1;
@@ -273,6 +281,11 @@ struct GTY((for_user)) named_label_entry {
   /* True if bad_decls chain contains any decl_jump_unsafe decls
      (rather than just decl_instrument_init_bypass_p).  */
   bool has_bad_decls : 1;
+
+  /* Marks the case where multiple labels in the same function
+     have the same name in C++29 or later.  goto or && isn't allowed on
+     those.  */
+  bool ambiguous : 1;
 };
 
 #define named_labels cp_function_chain->x_named_labels
@@ -461,7 +474,8 @@ adjust_backward_gotos (tree *tp, int *walk_subtrees, void *data)
 	{
 	  named_label_entry *ent
 	    = lookup_label_1 (DECL_NAME (LABEL_EXPR_LABEL (t)), false);
-	  if (ent->direct_goto)
+	  if (ent->direct_goto
+	      && (!ent->ambiguous || ent->label_decl == LABEL_EXPR_LABEL (t)))
 	    {
 	      *tp = alloc_stmt_list ();
 	      append_to_statement_list_force (t, tp);
@@ -487,7 +501,9 @@ adjust_backward_gotos (tree *tp, int *walk_subtrees, void *data)
 	      named_label_entry *ent
 		= lookup_label_1 (DECL_NAME (LABEL_EXPR_LABEL (tsi_stmt (i))),
 				  false);
-	      if (ent->direct_goto)
+	      if (ent->direct_goto
+		  && (!ent->ambiguous
+		      || ent->label_decl == LABEL_EXPR_LABEL (tsi_stmt (i))))
 		adjust_backward_goto (ent, i);
 	    }
 	break;
@@ -548,8 +564,15 @@ pop_labels (tree block)
   while (labels.length ())
     {
       tree label = labels.pop ();
+      tree last = label;
 
-      DECL_CHAIN (label) = BLOCK_VARS (block);
+      while (DECL_CHAIN (last))
+	{
+	  check_label_used (DECL_CHAIN (last));
+	  last = DECL_CHAIN (last);
+	}
+
+      DECL_CHAIN (last) = BLOCK_VARS (block);
       BLOCK_VARS (block) = label;
 
       check_label_used (label);
@@ -3973,7 +3996,48 @@ tree
 lookup_label (tree id)
 {
   named_label_entry *ent = lookup_label_1 (id, false);
-  return ent ? ent->label_decl : NULL_TREE;
+  if (ent && ent->label_decl)
+    {
+      if (LABEL_DECL_IN_TEMPLATE_FOR_P (ent->label_decl))
+	{
+	  auto_diagnostic_group d;
+	  error ("reference to a label %qD inside of "
+		 "%<template for%> body", ent->label_decl);
+	  inform (DECL_SOURCE_LOCATION (ent->label_decl),
+		  "definition of the label");
+	}
+      else if (ent->ambiguous)
+	{
+	  auto_diagnostic_group d;
+	  error ("reference to an ambiguous label %qD", ent->label_decl);
+	  inform (DECL_SOURCE_LOCATION (ent->label_decl),
+		  "definition of the first label");
+	  inform (ent->other_label_locus,
+		  "definition of the second label");
+	}
+      return ent->label_decl;
+    }
+  return NULL_TREE;
+}
+
+/* Look for a label named ID in the current function and return it if it
+   exists (or has just been referenced in some forward goto or &&label),
+   otherwise return NULL.  Don't report any errors.  */
+
+tree
+maybe_lookup_label (tree id)
+{
+  auto_cond_timevar tv (TV_NAME_LOOKUP);
+
+  if (current_function_decl == NULL_TREE || !named_labels)
+    return NULL_TREE;
+
+  hashval_t hash = IDENTIFIER_HASH_VALUE (id);
+  named_label_entry **slot
+    = named_labels->find_slot_with_hash (id, hash, NO_INSERT);
+  if (slot != NULL)
+    return (*slot)->label_decl;
+  return NULL_TREE;
 }
 
 /* Remember that we've seen &&ID.  */
@@ -3982,7 +4046,11 @@ void
 mark_label_addressed (tree id)
 {
   named_label_entry *ent = lookup_label_1 (id, false);
-  ent->addressed = true;
+  if (!ent->addressed)
+    {
+      ent->addressed = true;
+      ent->goto_locus = input_location;
+    }
 }
 
 tree
@@ -4498,6 +4566,9 @@ check_goto_1 (named_label_entry *ent, tree *declp)
   tree decl = ent->label_decl;
   bool computed = declp == NULL;
 
+  if (ent->goto_locus == UNKNOWN_LOCATION)
+    ent->goto_locus = input_location;
+
   /* If the label hasn't been defined yet, defer checking.  */
   if (! DECL_INITIAL (decl))
     {
@@ -4747,8 +4818,36 @@ define_label (location_t location, tree name)
 
   if (DECL_INITIAL (decl) != NULL_TREE)
     {
-      error ("duplicate label %qD", decl);
-      return error_mark_node;
+      if (cxx_dialect <= cxx26 || C_DECLARED_LABEL_FLAG (decl))
+	{
+	  error ("duplicate label %qD", decl);
+	  return error_mark_node;
+	}
+      /* For C++29 and later, allow duplicate labels, but reject
+	 goto or && on those.  Don't allow duplicate labels when
+	 __label__ extension is used though.  */
+      if (!ent->ambiguous)
+	{
+	  if (ent->goto_locus != UNKNOWN_LOCATION
+	      && !LABEL_DECL_IN_TEMPLATE_FOR_P (decl))
+	    {
+	      auto_diagnostic_group d;
+	      error_at (ent->goto_locus,
+			"reference to an ambiguous label %qD", decl);
+	      inform (DECL_SOURCE_LOCATION (decl),
+		      "definition of the first label");
+	      inform (location, "definition of the second label");
+	    }
+	  ent->other_label_locus = location;
+	  ent->ambiguous = 1;
+	}
+      decl = build_decl (location, LABEL_DECL, name, void_type_node);
+      DECL_CONTEXT (decl) = current_function_decl;
+      SET_DECL_MODE (decl, VOIDmode);
+      DECL_INITIAL (decl) = error_mark_node;
+      DECL_CHAIN (decl) = DECL_CHAIN (ent->label_decl);
+      DECL_CHAIN (ent->label_decl) = decl;
+      return decl;
     }
   else
     {
@@ -4756,6 +4855,20 @@ define_label (location_t location, tree name)
       DECL_INITIAL (decl) = error_mark_node;
       /* Say where in the source.  */
       DECL_SOURCE_LOCATION (decl) = location;
+
+      if (in_expansion_stmt)
+	{
+	  if (ent->goto_locus != UNKNOWN_LOCATION)
+	    {
+	      auto_diagnostic_group d;
+	      error_at (ent->goto_locus,
+			"reference to a label %qD inside of "
+			"%<template for%> body", decl);
+	      inform (location,
+		      "definition of the label");
+	    }
+	  LABEL_DECL_IN_TEMPLATE_FOR_P (decl) = 1;
+	}
 
       ent->binding_level = current_binding_level;
       ent->names_in_scope = current_binding_level->names;

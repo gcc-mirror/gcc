@@ -9394,6 +9394,9 @@ cxx_eval_statement_list (const constexpr_ctx *ctx, tree t,
   return r;
 }
 
+static tree merge_jump_target (location_t, const constexpr_ctx *, tree,
+			       bool *, tree *, tree);
+
 /* Evaluate a LOOP_EXPR for side-effects.  Handles break and return
    semantics; continue semantics are covered by cxx_eval_statement_list.  */
 
@@ -9404,6 +9407,7 @@ cxx_eval_loop_expr (const constexpr_ctx *ctx, tree t,
 {
   tree body, cond = NULL_TREE, expr = NULL_TREE;
   tree cond_prep = NULL_TREE, cond_cleanup = NULL_TREE;
+  tree name = NULL_TREE;
   unsigned cond_cleanup_depth = 0;
   int count = 0;
   switch (TREE_CODE (t))
@@ -9414,12 +9418,14 @@ cxx_eval_loop_expr (const constexpr_ctx *ctx, tree t,
     case DO_STMT:
       body = DO_BODY (t);
       cond = DO_COND (t);
+      name = DO_NAME (t);
       break;
     case WHILE_STMT:
       body = WHILE_BODY (t);
       cond = WHILE_COND (t);
       cond_prep = WHILE_COND_PREP (t);
       cond_cleanup = WHILE_COND_CLEANUP (t);
+      name = WHILE_NAME (t);
       count = -1;
       break;
     case FOR_STMT:
@@ -9433,6 +9439,7 @@ cxx_eval_loop_expr (const constexpr_ctx *ctx, tree t,
       expr = FOR_EXPR (t);
       cond_prep = FOR_COND_PREP (t);
       cond_cleanup = FOR_COND_CLEANUP (t);
+      name = FOR_NAME (t);
       count = -1;
       break;
     default:
@@ -9455,9 +9462,12 @@ cxx_eval_loop_expr (const constexpr_ctx *ctx, tree t,
 	    s = CLEANUP_BODY (s);
 	  }
 	tree c;
+	tree jmp_target = NULL_TREE;
 	FOR_EACH_VEC_ELT_REVERSE (cleanups, i, c)
 	  cxx_eval_constant_expression (ctx, c, vc_discard, non_constant_p,
-					overflow_p, jump_target);
+					overflow_p, &jmp_target);
+	merge_jump_target (cp_expr_loc_or_input_loc (t), ctx, NULL_TREE,
+			   non_constant_p, jump_target, jmp_target);
       }
     if (cond_prep)
       for (tree decl = BIND_EXPR_VARS (cond_prep);
@@ -9474,12 +9484,23 @@ cxx_eval_loop_expr (const constexpr_ctx *ctx, tree t,
 					  jump_target);
 	  if (breaks (jump_target))
 	    {
-	      *jump_target = NULL_TREE;
+	      if (TREE_CODE (*jump_target) != BREAK_STMT
+		  || BREAK_NAME (*jump_target) == NULL_TREE
+		  || BREAK_NAME (*jump_target) == name)
+		*jump_target = NULL_TREE;
 	      break;
 	    }
 
 	  if (TREE_CODE (t) != LOOP_EXPR && continues (jump_target))
-	    *jump_target = NULL_TREE;
+	    {
+	      if (TREE_CODE (*jump_target) != LABEL_DECL
+		  && (TREE_CODE (*jump_target) != CONTINUE_STMT
+		      || CONTINUE_NAME (*jump_target) == NULL_TREE
+		      || CONTINUE_NAME (*jump_target) == name))
+		*jump_target = NULL_TREE;
+	      else
+		break;
+	    }
 
 	  if (expr)
 	    cxx_eval_constant_expression (ctx, expr, vc_discard,
@@ -9638,6 +9659,8 @@ cxx_eval_switch_expr (const constexpr_ctx *ctx, tree t,
 
   tree body
     = TREE_CODE (t) == SWITCH_STMT ? SWITCH_STMT_BODY (t) : SWITCH_BODY (t);
+  tree name
+    = TREE_CODE (t) == SWITCH_STMT ? SWITCH_STMT_NAME (t) : NULL_TREE;
   constexpr_ctx new_ctx = *ctx;
   constexpr_switch_state css = css_default_not_seen;
   new_ctx.css_state = &css;
@@ -9652,8 +9675,15 @@ cxx_eval_switch_expr (const constexpr_ctx *ctx, tree t,
       cxx_eval_constant_expression (&new_ctx, body, vc_discard,
 				    non_constant_p, overflow_p, jump_target);
     }
-  if (breaks (jump_target) || switches (jump_target))
+  if (switches (jump_target))
     *jump_target = NULL_TREE;
+  else if (breaks (jump_target))
+    {
+      if (TREE_CODE (*jump_target) != BREAK_STMT
+	  || BREAK_NAME (*jump_target) == NULL_TREE
+	  || BREAK_NAME (*jump_target) == name)
+	*jump_target = NULL_TREE;
+    }
   return NULL_TREE;
 }
 
@@ -12577,11 +12607,29 @@ check_for_return_continue (tree *tp, int *walk_subtrees, void *data)
       return t;
 
     case CONTINUE_STMT:
+      if (CONTINUE_NAME (t))
+	{
+	  /* For CONTINUE_STMT with CONTINUE_NAME set could_throw.  While
+	     those cannot throw, there could be possibly many such statements
+	     and we don't track precisely in potential_constant_expression_1
+	     which named loops or switches are more outer, so we wouldn't
+	     know what to propagate to the caller as the outermost
+	     break or continue.  */
+	  d->could_throw = true;
+	  break;
+	}
       if (d->continue_stmt == NULL_TREE)
 	d->continue_stmt = t;
       break;
 
     case BREAK_STMT:
+      if (BREAK_NAME (t))
+	{
+	  /* For BREAK_STMT with BREAK_NAME set could_throw.  See above
+	     comment about CONTINUE_STMT.  */
+	  d->could_throw = true;
+	  break;
+	}
       if (d->break_stmt == NULL_TREE)
 	d->break_stmt = t;
       break;
@@ -13149,7 +13197,14 @@ potential_constant_expression_1 (tree t, bool want_rval, bool strict, bool now,
 	return false;
       if (!RECUR (DO_BODY (t), any))
 	return false;
-      if (breaks (jump_target) || continues (jump_target))
+      if ((breaks (jump_target)
+	   && (TREE_CODE (*jump_target) != BREAK_STMT
+	       || BREAK_NAME (*jump_target) == NULL_TREE
+	       || BREAK_NAME (*jump_target) == DO_NAME (t)))
+	  || (continues (jump_target)
+	      && (TREE_CODE (*jump_target) != CONTINUE_STMT
+		  || CONTINUE_NAME (*jump_target) == NULL_TREE
+		  || CONTINUE_NAME (*jump_target) == DO_NAME (t))))
 	*jump_target = NULL_TREE;
       return true;
 
@@ -13189,7 +13244,14 @@ potential_constant_expression_1 (tree t, bool want_rval, bool strict, bool now,
 	return false;
       if (!RECUR (FOR_COND_CLEANUP (t), any))
 	return false;
-      if (breaks (jump_target) || continues (jump_target))
+      if ((breaks (jump_target)
+	   && (TREE_CODE (*jump_target) != BREAK_STMT
+	       || BREAK_NAME (*jump_target) == NULL_TREE
+	       || BREAK_NAME (*jump_target) == FOR_NAME (t)))
+	  || (continues (jump_target)
+	      && (TREE_CODE (*jump_target) != CONTINUE_STMT
+		  || CONTINUE_NAME (*jump_target) == NULL_TREE
+		  || CONTINUE_NAME (*jump_target) == FOR_NAME (t))))
 	*jump_target = NULL_TREE;
       return true;
 
@@ -13200,7 +13262,14 @@ potential_constant_expression_1 (tree t, bool want_rval, bool strict, bool now,
 	return false;
       if (!RECUR (RANGE_FOR_BODY (t), any))
 	return false;
-      if (breaks (jump_target) || continues (jump_target))
+      if ((breaks (jump_target)
+	   && (TREE_CODE (*jump_target) != BREAK_STMT
+	       || BREAK_NAME (*jump_target) == NULL_TREE
+	       || BREAK_NAME (*jump_target) == RANGE_FOR_NAME (t)))
+	  || (continues (jump_target)
+	      && (TREE_CODE (*jump_target) != CONTINUE_STMT
+		  || CONTINUE_NAME (*jump_target) == NULL_TREE
+		  || CONTINUE_NAME (*jump_target) == RANGE_FOR_NAME (t))))
 	*jump_target = NULL_TREE;
       return true;
 
@@ -13232,7 +13301,14 @@ potential_constant_expression_1 (tree t, bool want_rval, bool strict, bool now,
 	return false;
       if (!RECUR (WHILE_COND_CLEANUP (t), any))
 	return false;
-      if (breaks (jump_target) || continues (jump_target))
+      if ((breaks (jump_target)
+	   && (TREE_CODE (*jump_target) != BREAK_STMT
+	       || BREAK_NAME (*jump_target) == NULL_TREE
+	       || BREAK_NAME (*jump_target) == WHILE_NAME (t)))
+	  || (continues (jump_target)
+	      && (TREE_CODE (*jump_target) != CONTINUE_STMT
+		  || CONTINUE_NAME (*jump_target) == NULL_TREE
+		  || CONTINUE_NAME (*jump_target) == WHILE_NAME (t))))
 	*jump_target = NULL_TREE;
       return true;
 

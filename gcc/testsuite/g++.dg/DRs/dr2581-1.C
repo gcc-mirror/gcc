@@ -34,6 +34,7 @@
 #undef __cpp_attributes			// { dg-warning "undefining '__cpp_attributes'" "" { target c++20 } }
 #undef __cpp_auto_cast			// { dg-warning "undefining '__cpp_auto_cast'" "" { target c++23 } }
 #undef __cpp_binary_literals		// { dg-warning "undefining '__cpp_binary_literals'" "" { target c++20 } }
+#undef __cpp_break_label		// { dg-warning "undefining '__cpp_break_label'" "" { target c++29 } }
 #undef __cpp_capture_star_this		// { dg-warning "undefining '__cpp_capture_star_this'" "" { target c++20 } }
 #undef __cpp_char8_t			// { dg-warning "undefining '__cpp_char8_t'" "" { target c++20 } }
 #undef __cpp_concepts			// { dg-warning "undefining '__cpp_concepts'" "" { target c++20 } }

@@ -1139,6 +1139,7 @@ c_cpp_builtins (cpp_reader *pfile)
 	  cpp_define (pfile, "__cpp_pp_embed=202606L");
 	  cpp_define (pfile, "__cpp_designated_initializers=202606L");
 	  cpp_define (pfile, "__cpp_0o_octals=202611L");
+	  cpp_define (pfile, "__cpp_break_label=202611L");
 	}
       if (flag_concepts && cxx_dialect > cxx14)
 	{

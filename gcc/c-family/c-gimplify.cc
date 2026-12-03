@@ -804,6 +804,11 @@ c_genericize (tree fndecl)
       restore_bc_state (&save_state);
       pop_cfun ();
     }
+  else
+    {
+      delete bc_hash_map;
+      bc_hash_map = NULL;
+    }
 
   if (warn_duplicated_branches)
     walk_tree_without_duplicates (&DECL_SAVED_TREE (fndecl),

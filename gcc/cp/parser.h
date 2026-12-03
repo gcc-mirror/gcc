@@ -338,13 +338,16 @@ struct GTY(()) cp_parser {
      IN_OMP_FOR if parsing OpenMP loop, IN_EXPANSION_STMT if parsing an
      expansion-statement.  If parsing a switch statement,
      this is bitwise ORed with IN_SWITCH_STMT, unless parsing an
-     iteration-statement, OpenMP block or loop within that switch.  */
+     iteration-statement, OpenMP block or loop within that switch.
+     If the innermost iteration/switch statement is named, IN_NAMED_STMT
+     is additionally bitwise ORed into it.  */
 #define IN_SWITCH_STMT		1
 #define IN_ITERATION_STMT	2
 #define IN_OMP_BLOCK		4
 #define IN_OMP_FOR		8
 #define IN_IF_STMT	       16
 #define IN_EXPANSION_STMT      32
+#define IN_NAMED_STMT	       64
   unsigned char in_statement;
 
   /* TRUE if we are presently parsing the body of a switch statement.
@@ -470,6 +473,33 @@ struct GTY(()) cp_parser {
      constructs that still need to be registered with their base functions.  */
   vec<omp_begin_declare_variant_map_entry, va_gc> *
     omp_begin_declare_variant_map;
+
+  /* Vector of loop names with LABEL_DECL_LOOP_NAME or LABEL_DECL_SWITCH_NAME
+     marked LABEL_DECL as the last and canonical for each loop or switch.
+     In C++29 after some loop names are pushed into this vector all encountered
+     nested labels are pushed here during parsing of the labeled statements.
+     In such case, such statements either don't have any LABEL_DECL_LOOP_NAME
+     or LABEL_DECL_SWITCH_NAME termination or have a terminator with both
+     of those flags set at the same time, both with the meaning that
+     that label and those before it without any of those flags name some
+     enclosing labeled statement but aren't actually naming an iteration,
+     expansion or switch statement.  */
+  vec<tree, va_gc> *loop_names;
+
+  /* Hash map mapping IDENTIFIER_NODEs to TREE_LISTs if LOOP_NAMES
+     vector becomes too long.  The IDENTIFIER_NODE is DECL_NAME of some
+     LABEL_DECL, TREE_PURPOSE of the TREE_LIST is a particular LABEL_DECL
+     whose DECL_NAME is the corresponding IDENTIFIER_NODE.  TREE_VALUE
+     is the corresponding canonical loop/switch name LABEL_DECL if
+     it has LABEL_DECL_LOOP_NAME or LABEL_DECL_SWITCH_NAME (but not both)
+     flags set.  In C++29 it can also be void_node or some random LABEL_DECL
+     with both LABEL_DECL_LOOP_NAME and LABEL_DECL_SWITCH_NAME flags set,
+     either of those meaning that TREE_PURPOSE label labels some outer
+     statement which is not a loop/switch.  TREE_CHAIN is the previous
+     TREE_LIST if any, to which the hash map should be changed when
+     the corresponding TREE_PURPOSE LABEL_DECL is no longer labeling
+     a containing statement.  */
+  hash_map <tree, tree> *loop_names_hash;
 };
 
 /* In parser.cc  */

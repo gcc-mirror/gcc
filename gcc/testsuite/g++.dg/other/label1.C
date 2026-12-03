@@ -2,6 +2,6 @@
 
 void foo()
 {
-    L: L: ; // { dg-error "duplicate label" }
+    L: L: ; // { dg-error "duplicate label" "" { target c++26_down } }
 }
 

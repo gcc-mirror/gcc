@@ -20093,6 +20093,8 @@ tsubst_stmt (tree t, tree args, tsubst_flags_t complain, tree in_decl)
       finish_for_cond (tmp, stmt, false, 0, false);
       tmp = RECUR (FOR_EXPR (t));
       finish_for_expr (tmp, stmt);
+      if (FOR_NAME (t))
+	FOR_NAME (stmt) = retrieve_local_specialization (FOR_NAME (t));
       {
 	bool prev = note_iteration_stmt_body_start ();
 	RECUR (FOR_BODY (t));
@@ -20131,6 +20133,9 @@ tsubst_stmt (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 				      unroll);
 	if (processing_template_decl)
 	  {
+	    if (RANGE_FOR_NAME (t))
+	      RANGE_FOR_NAME (stmt)
+		= retrieve_local_specialization (RANGE_FOR_NAME (t));
 	    RANGE_FOR_IVDEP (stmt) = RANGE_FOR_IVDEP (t);
 	    RANGE_FOR_UNROLL (stmt) = unroll;
 	    RANGE_FOR_NOVECTOR (stmt) = RANGE_FOR_NOVECTOR (t);
@@ -20139,9 +20144,15 @@ tsubst_stmt (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 	      cp_finish_decomp (decl, decomp);
 	  }
 	else
-	  stmt = cp_convert_range_for (stmt, decl, expr, decomp,
-				       RANGE_FOR_IVDEP (t), unroll,
-				       RANGE_FOR_NOVECTOR (t));
+	  {
+	    if (RANGE_FOR_NAME (t))
+	      FOR_NAME (stmt)
+		= retrieve_local_specialization (RANGE_FOR_NAME (t));
+
+	    stmt = cp_convert_range_for (stmt, decl, expr, decomp,
+					 RANGE_FOR_IVDEP (t), unroll,
+					 RANGE_FOR_NOVECTOR (t));
+	  }
 
 	bool prev = note_iteration_stmt_body_start ();
         RECUR (RANGE_FOR_BODY (t));
@@ -20154,6 +20165,8 @@ tsubst_stmt (tree t, tree args, tsubst_flags_t complain, tree in_decl)
       stmt = begin_while_stmt ();
       tmp = RECUR (WHILE_COND (t));
       finish_while_stmt_cond (tmp, stmt, false, 0, false);
+      if (WHILE_NAME (t))
+	WHILE_NAME (stmt) = retrieve_local_specialization (WHILE_NAME (t));
       {
 	bool prev = note_iteration_stmt_body_start ();
 	RECUR (WHILE_BODY (t));
@@ -20164,6 +20177,8 @@ tsubst_stmt (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 
     case DO_STMT:
       stmt = begin_do_stmt ();
+      if (DO_NAME (t))
+	DO_NAME (stmt) = retrieve_local_specialization (DO_NAME (t));
       {
 	bool prev = note_iteration_stmt_body_start ();
 	RECUR (DO_BODY (t));
@@ -20178,11 +20193,15 @@ tsubst_stmt (tree t, tree args, tsubst_flags_t complain, tree in_decl)
       {
 	tree init;
 	stmt = build_stmt (EXPR_LOCATION (t), TEMPLATE_FOR_STMT, NULL_TREE,
-			   NULL_TREE, NULL_TREE, NULL_TREE, NULL_TREE);
+			   NULL_TREE, NULL_TREE, NULL_TREE, NULL_TREE,
+			   NULL_TREE);
 	TEMPLATE_FOR_SCOPE (stmt) = begin_template_for_scope (&init);
 	TEMPLATE_FOR_INIT_STMT (stmt) = init;
 	RECUR (TEMPLATE_FOR_INIT_STMT (t));
 	TEMPLATE_FOR_EXPR (stmt) = RECUR (TEMPLATE_FOR_EXPR (t));
+	if (TEMPLATE_FOR_NAME (t))
+	  TEMPLATE_FOR_NAME (stmt)
+	    = retrieve_local_specialization (TEMPLATE_FOR_NAME (t));
 	if (processing_template_decl)
 	  {
 	    tree orig_decl = TEMPLATE_FOR_DECL (t);
@@ -20321,19 +20340,37 @@ tsubst_stmt (tree t, tree args, tsubst_flags_t complain, tree in_decl)
       break;
 
     case BREAK_STMT:
-      finish_break_stmt ();
+      stmt = finish_break_stmt ();
+      if (BREAK_NAME (t) && TREE_CODE (stmt) == BREAK_STMT)
+	{
+	  BREAK_NAME (stmt) = retrieve_local_specialization (BREAK_NAME (t));
+	  if (BREAK_NAME (stmt) == NULL_TREE)
+	    BREAK_NAME (stmt) = BREAK_NAME (t);
+	}
       break;
 
     case CONTINUE_STMT:
-      finish_continue_stmt ();
+      stmt = finish_continue_stmt ();
+      if (CONTINUE_NAME (t))
+	{
+	  CONTINUE_NAME (stmt)
+	    = retrieve_local_specialization (CONTINUE_NAME (t));
+	  if (CONTINUE_NAME (stmt) == NULL_TREE)
+	    CONTINUE_NAME (stmt) = CONTINUE_NAME (t);
+	}
       break;
 
     case SWITCH_STMT:
       stmt = begin_switch_stmt ();
       tmp = RECUR (SWITCH_STMT_COND (t));
       finish_switch_cond (tmp, stmt);
+      if (SWITCH_STMT_NAME (t))
+	SWITCH_STMT_NAME (stmt)
+	  = retrieve_local_specialization (SWITCH_STMT_NAME (t));
       RECUR (SWITCH_STMT_BODY (t));
       finish_switch_stmt (stmt);
+      if (SWITCH_STMT_NAME (t))
+	SWITCH_STMT_NO_BREAK_P (stmt) = 0;
       break;
 
     case CASE_LABEL_EXPR:
@@ -20359,7 +20396,16 @@ tsubst_stmt (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 	if (TREE_CODE (label) == LABEL_DECL)
 	  {
 	    FALLTHROUGH_LABEL_P (label) = FALLTHROUGH_LABEL_P (decl);
+	    TREE_USED (label) |= TREE_USED (decl);
 	    copy_warning (label, decl);
+	    if (LABEL_DECL_LOOP_NAME (decl) || LABEL_DECL_SWITCH_NAME (decl))
+	      {
+		LABEL_DECL_LOOP_NAME (label) = LABEL_DECL_LOOP_NAME (decl);
+		LABEL_DECL_SWITCH_NAME (label) = LABEL_DECL_SWITCH_NAME (decl);
+		register_local_specialization (label, decl);
+	      }
+	    LABEL_DECL_IN_TEMPLATE_FOR_P (label)
+	      = LABEL_DECL_IN_TEMPLATE_FOR_P (decl);
 	  }
 	if (DECL_ATTRIBUTES (decl) != NULL_TREE)
 	  cplus_decl_attributes (&label, DECL_ATTRIBUTES (decl), 0);
@@ -33727,18 +33773,23 @@ add_mergeable_specialization (bool decl_p, spec_entry *elt, tree decl,
 
 struct expansion_stmt_bc
 {
+  tree name;
   tree break_label;
   tree continue_label;
+  tree break_name;
   hash_set<tree> *pset;
   location_t loc;
   bool in_switch;
+  bool in_loop;
 };
 
 /* Helper function for finish_expansion_stmt.  Find BREAK_STMT (not
    nested inside of other WHILE_STMT, FOR_STMT, DO_STMT, TEMPLATE_FOR_STMT
    or SWITCH_STMT) or CONTINUE_STMT (not nested inside those except
    perhaps SWITCH_STMT) and replace them with GOTO_EXPR to lazily created
-   label.  */
+   label.  If the expansion statement has TEMPLATE_FOR_NAME, also
+   walk the bodies of loops or nested switches and handle there
+   BREAK_STMT and CONTINUE_STMT with matching BREAK_NAME or CONTINUE_NAME.  */
 
 static tree
 expansion_stmt_find_bc_r (tree *tp, int *walk_subtrees, void *data)
@@ -33753,6 +33804,14 @@ expansion_stmt_find_bc_r (tree *tp, int *walk_subtrees, void *data)
 	if (&TREE_OPERAND (t, i) != &WHILE_BODY (t))
 	  cp_walk_tree (&TREE_OPERAND (t, i), expansion_stmt_find_bc_r,
 			data, bc_data->pset);
+      if (bc_data->name)
+	{
+	  bool save_in_loop = bc_data->in_loop;
+	  bc_data->in_loop = true;
+	  cp_walk_tree (&WHILE_BODY (t), expansion_stmt_find_bc_r,
+			data, bc_data->pset);
+	  bc_data->in_loop = save_in_loop;
+	}
       break;
     case FOR_STMT:
       *walk_subtrees = 0;
@@ -33760,6 +33819,14 @@ expansion_stmt_find_bc_r (tree *tp, int *walk_subtrees, void *data)
 	if (&TREE_OPERAND (t, i) != &FOR_BODY (t))
 	  cp_walk_tree (&TREE_OPERAND (t, i), expansion_stmt_find_bc_r,
 			data, bc_data->pset);
+      if (bc_data->name)
+	{
+	  bool save_in_loop = bc_data->in_loop;
+	  bc_data->in_loop = true;
+	  cp_walk_tree (&FOR_BODY (t), expansion_stmt_find_bc_r,
+			data, bc_data->pset);
+	  bc_data->in_loop = save_in_loop;
+	}
       break;
     case DO_STMT:
       *walk_subtrees = 0;
@@ -33767,6 +33834,14 @@ expansion_stmt_find_bc_r (tree *tp, int *walk_subtrees, void *data)
 	if (&TREE_OPERAND (t, i) != &DO_BODY (t))
 	  cp_walk_tree (&TREE_OPERAND (t, i), expansion_stmt_find_bc_r,
 			data, bc_data->pset);
+      if (bc_data->name)
+	{
+	  bool save_in_loop = bc_data->in_loop;
+	  bc_data->in_loop = true;
+	  cp_walk_tree (&DO_BODY (t), expansion_stmt_find_bc_r,
+			data, bc_data->pset);
+	  bc_data->in_loop = save_in_loop;
+	}
       break;
     case TEMPLATE_FOR_STMT:
       *walk_subtrees = 0;
@@ -33774,35 +33849,67 @@ expansion_stmt_find_bc_r (tree *tp, int *walk_subtrees, void *data)
 	if (&TREE_OPERAND (t, i) != &TEMPLATE_FOR_BODY (t))
 	  cp_walk_tree (&TREE_OPERAND (t, i), expansion_stmt_find_bc_r,
 			data, bc_data->pset);
+      if (bc_data->name)
+	{
+	  bool save_in_loop = bc_data->in_loop;
+	  bc_data->in_loop = true;
+	  cp_walk_tree (&TEMPLATE_FOR_BODY (t), expansion_stmt_find_bc_r,
+			data, bc_data->pset);
+	  bc_data->in_loop = save_in_loop;
+	}
       break;
     case SWITCH_STMT:
-      if (!bc_data->in_switch)
+      if (!bc_data->in_switch || bc_data->name)
 	{
 	  *walk_subtrees = 0;
 	  for (int i = 0; i < TREE_CODE_LENGTH (SWITCH_STMT); ++i)
 	    if (&TREE_OPERAND (t, i) != &SWITCH_STMT_BODY (t))
 	      cp_walk_tree (&TREE_OPERAND (t, i), expansion_stmt_find_bc_r,
 			    data, bc_data->pset);
+	  bool save_in_switch = bc_data->in_switch;
 	  bc_data->in_switch = true;
 	  cp_walk_tree (&SWITCH_STMT_BODY (t), expansion_stmt_find_bc_r,
 			data, bc_data->pset);
-	  bc_data->in_switch = false;
+	  bc_data->in_switch = save_in_switch;
 	}
       break;
     case BREAK_STMT:
-      if (!bc_data->in_switch)
+      if (BREAK_NAME (t))
 	{
-	  if (!bc_data->break_label)
-	    {
-	      bc_data->break_label = create_artificial_label (bc_data->loc);
-	      TREE_USED (bc_data->break_label) = 1;
-	      LABEL_DECL_BREAK (bc_data->break_label) = true;
-	    }
-	  *tp = build1_loc (EXPR_LOCATION (t), GOTO_EXPR, void_type_node,
-			    bc_data->break_label);
+	  if (BREAK_NAME (t) != bc_data->name)
+	    break;
 	}
+      else if (bc_data->in_switch || bc_data->in_loop)
+	break;
+      if (bc_data->in_switch || bc_data->in_loop)
+	{
+	  if (!bc_data->break_name)
+	    {
+	      bc_data->break_name = create_artificial_label (bc_data->loc);
+	      TREE_USED (bc_data->break_name) = 1;
+	      LABEL_DECL_LOOP_NAME (bc_data->break_name) = 1;
+	    }
+	  *tp = build_stmt (EXPR_LOCATION (t), BREAK_STMT,
+			    bc_data->break_name);
+	  break;
+	}
+      if (!bc_data->break_label)
+	{
+	  bc_data->break_label = create_artificial_label (bc_data->loc);
+	  TREE_USED (bc_data->break_label) = 1;
+	  LABEL_DECL_BREAK (bc_data->break_label) = true;
+	}
+      *tp = build1_loc (EXPR_LOCATION (t), GOTO_EXPR, void_type_node,
+			bc_data->break_label);
       break;
     case CONTINUE_STMT:
+      if (CONTINUE_NAME (t))
+	{
+	  if (CONTINUE_NAME (t) != bc_data->name)
+	    break;
+	}
+      else if (bc_data->in_loop)
+	break;
       if (!bc_data->continue_label)
 	{
 	  bc_data->continue_label = create_artificial_label (bc_data->loc);
@@ -33973,7 +34080,9 @@ finish_expansion_stmt (tree expansion_stmt, tree args,
     }
 
   tree stmt_list = push_stmt_list ();
-  expansion_stmt_bc bc_data = { NULL_TREE, NULL_TREE, NULL, loc, false };
+  expansion_stmt_bc bc_data = { TEMPLATE_FOR_NAME (expansion_stmt), NULL_TREE,
+				NULL_TREE, NULL_TREE, NULL, loc, false,
+				false };
 
   for (unsigned HOST_WIDE_INT i = 0; i < n; ++i)
     {
@@ -34171,17 +34280,18 @@ finish_expansion_stmt (tree expansion_stmt, tree args,
 			      bc_data.continue_label));
 	}
     }
-  if (bc_data.break_label)
+  if (bc_data.break_label || bc_data.break_name)
     {
       /* If break; is seen, wrap all the expansion stmt bodies in
 	 a single artificial do ... while (0); statement, so that
 	 constant evaluation handles break; correctly.  */
       tree do_stmt
-	= build_stmt (loc, DO_STMT, NULL_TREE, NULL_TREE, NULL_TREE);
+	= build_stmt (loc, DO_STMT, NULL_TREE, NULL_TREE, bc_data.break_name);
       DO_COND (do_stmt) = boolean_false_node;
       DO_BODY (do_stmt) = pop_stmt_list (stmt_list);
       add_stmt (do_stmt);
-      add_stmt (build1 (LABEL_EXPR, void_type_node, bc_data.break_label));
+      if (bc_data.break_label)
+	add_stmt (build1 (LABEL_EXPR, void_type_node, bc_data.break_label));
     }
   else
     add_stmt (pop_stmt_list (stmt_list));

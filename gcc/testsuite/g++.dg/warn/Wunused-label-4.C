@@ -7,7 +7,7 @@ do_something ()
 {
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-label"
-start:
+start: // { dg-bogus "defined but not used" }
   if constexpr(B)
     goto start;
 #pragma GCC diagnostic pop
@@ -16,7 +16,7 @@ start:
 template<bool B> void
 do_something2 ()
 {
-start: // { dg-warning "defined but not used" }
+start: // { dg-bogus "defined but not used" }
   if constexpr(B)
     goto start;
 }

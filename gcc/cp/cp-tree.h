@@ -580,21 +580,26 @@ extern GTY(()) tree cp_global_trees[CPTI_MAX];
       DECL_CONSTRAINT_VAR_P (in a PARM_DECL)
       DECL_INSTANTIATING_NSDMI_P (in a FIELD_DECL)
       USING_DECL_UNRELATED_P (in USING_DECL)
+      LABEL_DECL_LOOP_NAME (in LABEL_DECL)
    3: DECL_IN_AGGR_P.
+      LABEL_DECL_IN_TEMPLATE_FOR_P (in LABEL_DECL)
    4: DECL_C_BIT_FIELD (in a FIELD_DECL)
       DECL_ANON_UNION_VAR_P (in a VAR_DECL)
       DECL_SELF_REFERENCE_P (in a TYPE_DECL)
       DECL_INVALID_OVERRIDER_P (in a FUNCTION_DECL)
       DECL_UNINSTANIATED_TEMPLATE_FRIEND_P (in TEMPLATE_DECL)
       parm_used_in_post_p (in PARM_DECL)
+      LABEL_DECL_SWITCH_NAME (in LABEL_DECL)
    5: DECL_INTERFACE_KNOWN.
    6: DECL_THIS_STATIC (in VAR_DECL, FUNCTION_DECL or PARM_DECL)
       DECL_FIELD_IS_BASE (in FIELD_DECL)
       TYPE_DECL_ALIAS_P (in TYPE_DECL)
+      LABEL_DECL_LOOP_SWITCH_NAME_VALID (in LABEL_DECL)
    7: DECL_THUNK_P (in a member FUNCTION_DECL)
       DECL_NORMAL_CAPTURE_P (in FIELD_DECL)
       DECL_DECLARED_CONSTINIT_P (in VAR_DECL)
       TYPE_DECL_FOR_LINKAGE_PURPOSES_P (in TYPE_DECL)
+      LABEL_DECL_LOOP_SWITCH_NAME_USED (in LABEL_DECL)
    8: DECL_DECLARED_CONSTEXPR_P (in VAR_DECL, FUNCTION_DECL)
       DECL_CONTRACT_CAPTURE_P (in FIELD_DECL)
 
@@ -4065,6 +4070,32 @@ struct GTY(()) lang_decl {
 #define TYPE_DECL_OPAQUE_ALIAS_P(NODE) \
   TREE_LANG_FLAG_0 (TYPE_DECL_CHECK (NODE))
 
+/* For LABEL_DECLs marks canonical name of a loop.  If both this and
+   LABEL_DECL_SWITCH_NAME flags are set at the same time, it temporarily
+   terminates a list of LABEL_DECLs in parser->loop_names vector which
+   don't name an iteration, expansion or switch statement but are followed
+   or at some point were followed by labels naming soime iteration, expansion
+   or switch statement.  */
+#define LABEL_DECL_LOOP_NAME(EXP) DECL_LANG_FLAG_2 (LABEL_DECL_CHECK (EXP))
+
+/* For LABEL_DECLs marks canonical name of a switch.  If both this and
+   LABEL_DECL_LOOP_NAME flags are set, see above.  */
+#define LABEL_DECL_SWITCH_NAME(EXP) DECL_LANG_FLAG_4 (LABEL_DECL_CHECK (EXP))
+
+/* For LABEL_DECLs marks canonical name of a loop or switch being
+   valid for use in break identifier or continue identifier statements.  */
+#define LABEL_DECL_LOOP_SWITCH_NAME_VALID(EXP) \
+  DECL_LANG_FLAG_6 (LABEL_DECL_CHECK (EXP))
+
+/* For LABEL_DECLs marks canonical loop or switch names which were actually
+   used in one or more break identifier or continue identifier statements.  */
+#define LABEL_DECL_LOOP_SWITCH_NAME_USED(EXP) \
+  DECL_LANG_FLAG_7 (LABEL_DECL_CHECK (EXP))
+
+/* For LABEL_DECLs marks a label defined in template for body.  */
+#define LABEL_DECL_IN_TEMPLATE_FOR_P(EXP) \
+  DECL_LANG_FLAG_3 (LABEL_DECL_CHECK (EXP))
+
 /* If non-NULL for a VAR_DECL, FUNCTION_DECL, TYPE_DECL, TEMPLATE_DECL,
    or CONCEPT_DECL, the entity is either a template specialization (if
    DECL_USE_TEMPLATE is nonzero) or the abstract instance of the
@@ -5975,6 +6006,7 @@ decl_template_parm_check (const_tree t, const char *f, int l, const char *fn)
 #define RANGE_FOR_SCOPE(NODE)	TREE_OPERAND (RANGE_FOR_STMT_CHECK (NODE), 3)
 #define RANGE_FOR_UNROLL(NODE)	TREE_OPERAND (RANGE_FOR_STMT_CHECK (NODE), 4)
 #define RANGE_FOR_INIT_STMT(NODE) TREE_OPERAND (RANGE_FOR_STMT_CHECK (NODE), 5)
+#define RANGE_FOR_NAME(NODE)	TREE_OPERAND (RANGE_FOR_STMT_CHECK (NODE), 6)
 #define RANGE_FOR_IVDEP(NODE)	TREE_LANG_FLAG_6 (RANGE_FOR_STMT_CHECK (NODE))
 #define RANGE_FOR_NOVECTOR(NODE) TREE_LANG_FLAG_5 (RANGE_FOR_STMT_CHECK (NODE))
 
@@ -5990,6 +6022,8 @@ decl_template_parm_check (const_tree t, const char *f, int l, const char *fn)
   TREE_OPERAND (TEMPLATE_FOR_STMT_CHECK (NODE), 3)
 #define TEMPLATE_FOR_INIT_STMT(NODE) \
   TREE_OPERAND (TEMPLATE_FOR_STMT_CHECK (NODE), 4)
+#define TEMPLATE_FOR_NAME(NODE) \
+  TREE_OPERAND (TEMPLATE_FOR_STMT_CHECK (NODE), 5)
 
 /* STMT_EXPR accessor.  */
 #define STMT_EXPR_STMT(NODE)	TREE_OPERAND (STMT_EXPR_CHECK (NODE), 0)
@@ -7628,6 +7662,7 @@ extern void merge_decl_arguments		(tree, tree, bool, bool, bool);
 extern tree duplicate_decls			(tree, tree,
 						 bool hiding = false,
 						 bool was_hidden = false);
+extern tree maybe_lookup_label			(tree);
 extern void mark_label_addressed		(tree);
 extern tree declare_local_label			(tree);
 extern tree define_label			(location_t, tree);
