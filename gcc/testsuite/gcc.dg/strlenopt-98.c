@@ -7,6 +7,16 @@
 
 #define NOIPA __attribute__ ((noipa))
 
+#if defined(__hpux__)
+extern void *memchr (const void *, int, size_t);
+NOIPA size_t
+strnlen (const char *s, size_t n)
+{
+  const char *p = (const char *) memchr (s, '\0', n);
+  return p ? (size_t) (p - s) : n;
+}
+#endif
+
 NOIPA size_t
 f (const char *s)
 {
