@@ -29,6 +29,56 @@
    The TUNE_INFO is the detail cost model for this core, represented as an
    identifier, reference to riscv.cc.  */
 
+/* Tuning features and parameters, used by riscv_tune_param in riscv.cc.
+
+      RISCV_TUNE_FEATURE(NAME)
+
+   A boolean tuning feature.  A tune info enables it by listing
+   riscv_tune::feature::NAME in riscv_tune::features;
+   riscv_tune_param::NAME () tells whether it is enabled.
+
+      RISCV_TUNE_PARAM(NAME, TYPE, DEFAULT)
+
+   A tuning parameter, the riscv_tune_param member NAME of type TYPE.  A tune
+   info sets it with riscv_tune::NAME (value); otherwise it is DEFAULT.  */
+
+#ifndef RISCV_TUNE_FEATURE
+#define RISCV_TUNE_FEATURE(NAME)
+#endif
+
+RISCV_TUNE_FEATURE(use_divmod_expansion)
+/* Whether this tune assumes return-address-stack prediction.  */
+RISCV_TUNE_FEATURE(has_ras)
+RISCV_TUNE_FEATURE(overlap_op_by_pieces)
+RISCV_TUNE_FEATURE(use_zero_stride_load)
+RISCV_TUNE_FEATURE(speculative_sched_vsetvl)
+RISCV_TUNE_FEATURE(prefer_agnostic)
+
+#undef RISCV_TUNE_FEATURE
+
+#ifndef RISCV_TUNE_PARAM
+#define RISCV_TUNE_PARAM(NAME, TYPE, DEFAULT)
+#endif
+
+RISCV_TUNE_PARAM(vec_costs, const struct cpu_vector_cost *, NULL)
+RISCV_TUNE_PARAM(function_align, const char *, NULL)
+RISCV_TUNE_PARAM(jump_align, const char *, NULL)
+RISCV_TUNE_PARAM(loop_align, const char *, NULL)
+RISCV_TUNE_PARAM(case_values_threshold, unsigned short, 0)
+RISCV_TUNE_PARAM(int_reassoc_width, unsigned short, 1)
+RISCV_TUNE_PARAM(fp_reassoc_width, unsigned short, 1)
+RISCV_TUNE_PARAM(vec_reassoc_width, unsigned short, 1)
+RISCV_TUNE_PARAM(small_loop_unroll_ninsns, unsigned int, 4)
+RISCV_TUNE_PARAM(small_loop_unroll_factor, unsigned int, 2)
+/* Scalar and vector units used for vector costing.  Zero disables the
+   scaling.  */
+RISCV_TUNE_PARAM(scalar_units, unsigned short, 0)
+RISCV_TUNE_PARAM(vector_units, unsigned short, 0)
+RISCV_TUNE_PARAM(autoprefetcher_model, riscv_tune::autoprefetcher,
+		 riscv_tune::autoprefetcher::off)
+
+#undef RISCV_TUNE_PARAM
+
 #ifndef RISCV_TUNE
 #define RISCV_TUNE(TUNE_NAME, PIPELINE_MODEL, TUNE_INFO)
 #endif
