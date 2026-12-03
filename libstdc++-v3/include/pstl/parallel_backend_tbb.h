@@ -511,9 +511,9 @@ class __root_task
     tbb::task* _M_task;
 
   public:
-    template <typename... Args>
-    __root_task(Args&&... args)
-        : _M_task{new (tbb::task::allocate_root()) __func_task<_Func>{_Func(std::forward<Args>(args)...)}}
+    template <typename... _Args>
+    __root_task(_Args&&... __args)
+        : _M_task{new (tbb::task::allocate_root()) __func_task<_Func>{_Func(std::forward<_Args>(__args)...)}}
     {
     }
 
@@ -709,11 +709,11 @@ class __root_task : public __task
     tbb::task_group_context _M_context{};
 
   public:
-    template <typename... Args>
-    __root_task(Args&&... args) : _M_wait_object{1}
+    template <typename... _Args>
+    __root_task(_Args&&... __args) : _M_wait_object{1}
     {
         tbb::detail::d1::small_object_allocator __alloc{};
-        _M_func_task = __alloc.new_object<__func_task<_Func>>(_Func(std::forward<Args>(args)...));
+        _M_func_task = __alloc.new_object<__func_task<_Func>>(_Func(std::forward<_Args>(__args)...));
         _M_func_task->_M_allocator = __alloc;
         _M_func_task->_M_parent = this;
         _M_refcount.store(1, std::memory_order_relaxed);

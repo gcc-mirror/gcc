@@ -129,6 +129,9 @@
 #define token (
 #define value_t (
 
+#define maximum {
+#define minimum {
+
 #if __cplusplus < 201103L
 #define mutex  (
 #define uses_allocator  (
@@ -137,6 +140,8 @@
 #if __cplusplus < 201402L
 // <complex> defines operator""il
 #define il  (
+// <functional> defines std::less<>::is_transparent etc.
+#define is_transparent {
 #endif
 
 #if __cplusplus < 201703L
@@ -149,6 +154,8 @@
 
 #if __cplusplus < 202002L
 #define ranges (
+#define iterator_concept {
+#define identity {
 #endif
 
 // These clash with newlib so don't use them.
@@ -181,6 +188,7 @@
 #define InIter			InIter is not a reserved name
 
 #define Alloc			Alloc is not a reserved name
+#define Args			Args is not a reserved name
 #define BinaryFunction1		BinaryFunction1 is not a reserved name
 #define BinaryFunction2		BinaryFunction2 is not a reserved name
 #define BinaryOperation		BinaryOperation is not a reserved name
@@ -225,6 +233,7 @@
 #define Proj2			Proj2 is not a reserved name
 #define Ptr			Ptr is not a reserved name
 #define Reference		Reference is not a reserved name
+#define Rest			Rest is not a reserved name
 #define Rg			Rg is not a reserved name
 #define Rs			Rs is not a reserved name
 #define Seq			Seq is not a reserved name
@@ -234,9 +243,11 @@
 #define Size			Size is not a reserved name
 #define String			String is not a reserved name
 #define Tp			Tp is not a reserved name
+#define Ts			Ts is not a reserved name
 #define TQual			TQual is not a reserved name
 #define Traits			Traits is not a reserved name
 #define Type			Type is not a reserved name
+#define Types			Types is not a reserved name
 #define UQual			UQual is not a reserved name
 #define Value			Value is not a reserved name
 #define ValueT			ValueT is not a reserved name
