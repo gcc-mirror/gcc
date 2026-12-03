@@ -359,20 +359,20 @@ exploded_graph::find_previous_entry_to (function *top_of_stack_fun,
   return nullptr;
 }
 
-/* Given BASE_REG within ENCLOSING_FRAME (such as a function parameter),
+/* Given CLUSTER_REG within ENCLOSING_FRAME (such as a function parameter),
    remap it to the equivalent region within EQUIV_PREV_FRAME.
 
    For example, given param "n" within frame "foo@3", and equiv prev frame
    "foo@1", remap it to param "n" within frame "foo@1".  */
 
-static const region *
-remap_enclosing_frame (const region *base_reg,
+static const cluster_region *
+remap_enclosing_frame (const cluster_region *cluster_reg,
 		       const frame_region *enclosing_frame,
 		       const frame_region *equiv_prev_frame,
 		       region_model_manager *mgr)
 {
-  gcc_assert (base_reg->get_parent_region () == enclosing_frame);
-  switch (base_reg->get_kind ())
+  gcc_assert (cluster_reg->get_parent_region () == enclosing_frame);
+  switch (cluster_reg->get_kind ())
     {
     default:
       /* We should only encounter params and varargs at the topmost
@@ -381,13 +381,13 @@ remap_enclosing_frame (const region *base_reg,
 
     case RK_VAR_ARG:
       {
-	const var_arg_region *var_arg_reg = (const var_arg_region *)base_reg;
+	const var_arg_region *var_arg_reg = (const var_arg_region *)cluster_reg;
 	return mgr->get_var_arg_region (equiv_prev_frame,
 					var_arg_reg->get_index ());
       }
     case RK_DECL:
       {
-	const decl_region *decl_reg = (const decl_region *)base_reg;
+	const decl_region *decl_reg = (const decl_region *)cluster_reg;
 	return equiv_prev_frame->get_region_for_local (mgr,
 						       decl_reg->get_decl (),
 						       nullptr);
@@ -446,18 +446,18 @@ contains_unknown_p (const symbolic::node &node)
 }
 
 /* Subroutine of sufficiently_different_p.  Compare the store bindings
-   for BASE_REG within NEW_ENTRY_ENODE and PREV_ENTRY_ENODE.
+   for CLUSTER_REG within NEW_ENTRY_ENODE and PREV_ENTRY_ENODE.
 
    Return true if the state of NEW_ENTRY_ENODE is sufficiently different
-   from PREV_ENTRY_ENODE within BASE_REG to suggest that some variant is
+   from PREV_ENTRY_ENODE within CLUSTER_REG to suggest that some variant is
    being modified, and thus the recursion isn't infinite.
 
-   Return false if the states for BASE_REG are effectively the same.  */
+   Return false if the states for CLUSTER_REG are effectively the same.  */
 
 static bool
 sufficiently_different_region_binding_p (exploded_node *new_entry_enode,
 					 exploded_node *prev_entry_enode,
-					 const region *base_reg)
+					 const cluster_region &cluster_reg)
 {
   /* Compare the stores of the two enodes.  */
   const region_model &new_model
@@ -465,9 +465,9 @@ sufficiently_different_region_binding_p (exploded_node *new_entry_enode,
   const region_model &prev_model
     = *prev_entry_enode->get_state ().m_region_model;
 
-  /* Get the contents of BASE_REG within the new frame.  */
+  /* Get the contents of CLUSTER_REG within the new frame.  */
   const symbolic::bit_contents &new_contents
-    = new_model.get_bit_contents (*base_reg);
+    = new_model.get_bit_contents (cluster_reg);
 
   /* If any part of the contents is UNKNOWN (e.g. due to hitting
      complexity limits) assume that it differs from the previous
@@ -479,7 +479,7 @@ sufficiently_different_region_binding_p (exploded_node *new_entry_enode,
   const symbolic::bit_contents *prev_contents;
 
   if (const frame_region *enclosing_frame
-      = base_reg->maybe_get_frame_region ())
+      = cluster_reg.maybe_get_frame_region ())
     {
       /* We have a binding within a frame in the new entry enode.  */
 
@@ -487,7 +487,7 @@ sufficiently_different_region_binding_p (exploded_node *new_entry_enode,
 	 to the recursion.  */
       const int old_stack_depth = prev_entry_enode->get_stack_depth ();
       if (enclosing_frame->get_stack_depth () < old_stack_depth)
-	prev_contents = &prev_model.get_bit_contents (*base_reg);
+	prev_contents = &prev_model.get_bit_contents (cluster_reg);
       else
 	{
 	  /* Ignore bindings within frames below the new entry node.  */
@@ -503,16 +503,17 @@ sufficiently_different_region_binding_p (exploded_node *new_entry_enode,
 	     of the parameter.  */
 	  const frame_region *equiv_prev_frame
 	    = prev_model.get_current_frame ();
-	  const region *equiv_prev_base_reg
-	    = remap_enclosing_frame (base_reg,
+	  const cluster_region *equiv_prev_cluster_reg
+	    = remap_enclosing_frame (&cluster_reg,
 				     enclosing_frame,
 				     equiv_prev_frame,
 				     new_model.get_manager ());
-	  prev_contents = &prev_model.get_bit_contents (*equiv_prev_base_reg);
+	  prev_contents
+	    = &prev_model.get_bit_contents (*equiv_prev_cluster_reg);
 	}
     }
   else
-    prev_contents = &prev_model.get_bit_contents (*base_reg);
+    prev_contents = &prev_model.get_bit_contents (cluster_reg);
 
 
   /* If the prev_sval contains UNKNOWN (e.g. due to hitting complexity limits)
@@ -598,10 +599,10 @@ sufficiently_different_p (exploded_node *new_entry_enode,
 
   for (auto kv : new_store)
     {
-      const region *base_reg = kv.first;
+      const cluster_region *cluster_reg = kv.first;
       if (sufficiently_different_region_binding_p (new_entry_enode,
 						   prev_entry_enode,
-						   base_reg))
+						   *cluster_reg))
 	return true;
     }
 

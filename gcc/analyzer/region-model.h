@@ -536,7 +536,7 @@ class region_model
 		  region_model_context *ctxt) const;
 
   const symbolic::bit_contents &
-  get_bit_contents (const region &base_reg) const;
+  get_bit_contents (const cluster_region &cluster_reg) const;
 
   void
   set_bit_contents_raw (const region &base_reg,

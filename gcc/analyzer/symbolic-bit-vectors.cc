@@ -2368,7 +2368,7 @@ const bit_vector &
 bit_vector_manager::
 make_baseline_bit_vector (baseline_key k)
 {
-  gcc_assert (k.m_base_reg->can_have_initial_svalue_p ());
+  gcc_assert (k.m_cluster_reg->can_have_initial_svalue_p ());
 
   auto &rmm = m_node_mgr.get_svalue_manager ();
   const svalue *sval = nullptr;
@@ -2378,11 +2378,11 @@ make_baseline_bit_vector (baseline_key k)
       gcc_unreachable ();
 
     case baseline_state::main:
-      sval = k.m_base_reg->get_initial_value_at_main (&rmm);
+      sval = k.m_cluster_reg->get_initial_value_at_main (&rmm);
       break;
 
     case baseline_state::after_main:
-      sval = rmm.get_or_create_initial_value (k.m_base_reg);
+      sval = rmm.get_or_create_initial_value (k.m_cluster_reg);
       break;
     }
 
@@ -2392,10 +2392,10 @@ make_baseline_bit_vector (baseline_key k)
 
 const bit_vector &
 bit_vector_manager::
-get_baseline_bit_vector (const region &base_reg,
+get_baseline_bit_vector (const cluster_region &cluster_reg,
 			 baseline_state bs)
 {
-  baseline_key k {&base_reg, bs};
+  baseline_key k {&cluster_reg, bs};
   auto iter = m_baseline_map.find (k);
   if (iter != m_baseline_map.end ())
     return iter->second;

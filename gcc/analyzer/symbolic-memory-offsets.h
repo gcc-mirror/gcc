@@ -1,4 +1,4 @@
-/* A (base_region, symbolic bit offset) pair for representing
+/* A (cluster_region, symbolic bit offset) pair for representing
    where a region starts in memory.
    Copyright (C) 2026 Free Software Foundation, Inc.
    Contributed by David Malcolm <dmalcolm@redhat.com>.
@@ -27,7 +27,7 @@ along with GCC; see the file COPYING3.  If not see
 namespace ana {
 namespace symbolic {
 
-/* A (base_region, symbolic bit offset) pair for representing
+/* A (cluster_region, symbolic bit offset) pair for representing
    where a region starts in memory.
    Note that these have a granularity of *bits*.  */
 
@@ -36,9 +36,9 @@ class memory_offset
 public:
   using symbolic_bit_offset = symbolic::scalar<integer_with_unit<units::bit>>;
 
-  memory_offset (const region &base_reg,
+  memory_offset (const cluster_region &cluster_reg,
 		 const symbolic_bit_offset &bit_offset)
-  : m_base_reg (base_reg),
+  : m_cluster_reg (cluster_reg),
     m_bit_offset (bit_offset)
   {
   }
@@ -48,7 +48,7 @@ public:
   bool
   operator== (const memory_offset &other) const
   {
-    return (&m_base_reg == &other.m_base_reg
+    return (&m_cluster_reg == &other.m_cluster_reg
 	    && &m_bit_offset == &other.m_bit_offset);
   }
 
@@ -78,14 +78,18 @@ public:
   std::unique_ptr<json::object>
   to_json () const;
 
-  const region &
-  get_base_region () const { return m_base_reg; }
+  /* Deprecated (poor terminology); use get_cluster_region instead.  */
+  const cluster_region &
+  get_base_region () const { return m_cluster_reg; }
+
+  const cluster_region &
+  get_cluster_region () const { return m_cluster_reg; }
 
   const symbolic_bit_offset &
   get_bit_offset () const { return m_bit_offset; }
 
 private:
-  const region &m_base_reg;
+  const cluster_region &m_cluster_reg;
   const symbolic_bit_offset &m_bit_offset;
 };
 

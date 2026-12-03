@@ -270,8 +270,12 @@ public:
   const symbolic::pointer &
   get_symbolic_pointer () const { return m_ptr; }
 
-  const region &
-  get_base_region () const { return m_ptr.get_base_region (); }
+  /* Deprecated (poor terminology); use get_cluster_region instead.  */
+  const cluster_region &
+  get_base_region () const { return m_ptr.get_cluster_region (); }
+
+  const cluster_region &
+  get_cluster_region () const { return m_ptr.get_cluster_region (); }
 
   const symbolic_byte_offset &
   get_byte_offset () const { return m_ptr.get_byte_offset (); }

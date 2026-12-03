@@ -557,7 +557,7 @@ symbolic::memory_offset
 region::calc_memory_offset (symbolic::node_manager &mgr) const
 {
   const region *iter_region = this;
-  const region *base_region = nullptr;
+  const cluster_region *cluster_reg = nullptr;
 
   auto &bit_mgr = mgr.get_scalars ().get_bits ();
   const symbolic::scalar<integer_with_unit<units::bit>> *accum_bit_offset
@@ -593,7 +593,7 @@ region::calc_memory_offset (symbolic::node_manager &mgr) const
 	    if (auto *sym_ptr
 		  = sym_reg->get_pointer ()->maybe_get_symbolic_pointer ())
 	      {
-		base_region = &sym_ptr->get_base_region ();
+		cluster_reg = &sym_ptr->get_cluster_region ();
 		iter_region = nullptr;
 		accum_bit_offset
 		  = &(*accum_bit_offset
@@ -604,15 +604,19 @@ region::calc_memory_offset (symbolic::node_manager &mgr) const
 	  /* Fall through.  */
 
 	default:
-	  base_region = iter_region;
+	  /* We should only hit this for cluster_regions; we
+	     shouldn't be attempting to calculate offsets for
+	     regions such as memory_space_region.  */
+	  cluster_reg = iter_region->get_cluster_region ();
+	  gcc_assert (cluster_reg == iter_region);
 	  iter_region = nullptr;
 	  break;
 	}
     }
 
-  gcc_assert (base_region);
+  gcc_assert (cluster_reg);
 
-  return symbolic::memory_offset (*base_region, *accum_bit_offset);
+  return symbolic::memory_offset (*cluster_reg, *accum_bit_offset);
 }
 
 /* Get the symbolic::memory_range for this region.  */
@@ -639,7 +643,7 @@ symbolic::pointer
 region::calc_pointer (symbolic::node_manager &mgr) const
 {
   const region *iter_region = this;
-  const region *base_region = nullptr;
+  const cluster_region *cluster_reg = nullptr;
 
   auto &byte_mgr = mgr.get_scalars ().get_bytes ();
   const symbolic::pointer::symbolic_byte_offset *accum_byte_offset
@@ -674,7 +678,7 @@ region::calc_pointer (symbolic::node_manager &mgr) const
 	      = as_a<const symbolic_region *> (iter_region);
 	    if (auto *sym_ptr = sym_reg->get_pointer ()->maybe_get_symbolic_pointer ())
 	      {
-		base_region = &sym_ptr->get_base_region ();
+		cluster_reg = &sym_ptr->get_cluster_region ();
 		iter_region = nullptr;
 		accum_byte_offset
 		  = &(*accum_byte_offset + sym_ptr->get_byte_offset ());
@@ -684,15 +688,19 @@ region::calc_pointer (symbolic::node_manager &mgr) const
 	  /* Fall through.  */
 
 	default:
-	  base_region = iter_region;
+	  /* We should only hit this for cluster_regions; we
+	     shouldn't be attempting to calculate pointers to
+	     regions such as memory_space_region.  */
+	  cluster_reg = iter_region->get_cluster_region ();
+	  gcc_assert (cluster_reg == iter_region);
 	  iter_region = nullptr;
 	  break;
 	}
     }
 
-  gcc_assert (base_region);
+  gcc_assert (cluster_reg);
 
-  return symbolic::pointer (*base_region,
+  return symbolic::pointer (*cluster_reg,
 			    *accum_byte_offset);
 }
 

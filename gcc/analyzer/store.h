@@ -667,7 +667,7 @@ public:
 
   void get_representative_path_vars (const region_model *model,
 				     value_set *visited,
-				     const region *base_reg,
+				     const cluster_region &cluster_reg,
 				     const svalue *sval,
 				     logger *logger,
 				     auto_vec<path_var> *out_pvs) const;
@@ -739,7 +739,7 @@ public:
 	    baseline_state bs) const;
 
   const symbolic::bit_contents &
-  get_bit_contents (const region &base_reg,
+  get_bit_contents (const cluster_region &cluster_reg,
 		    baseline_state bs) const;
 
   bool called_unknown_fn_p () const { return m_called_unknown_fn; }
@@ -825,7 +825,7 @@ public:
 			    const store &summary);
   bool replay_call_summary_cluster (call_summary_replay &r,
 				    const store &summary,
-				    const region *base_reg);
+				    const cluster_region *base_reg);
   bool
   replay_call_summary_bit_contents (call_summary_replay &r,
 				    const store &summary,
@@ -841,12 +841,12 @@ public:
 	       const region_model &model) const;
 
   const symbolic::bit_contents &
-  get_implicit_contents (const region &base_reg,
+  get_implicit_contents (const cluster_region &cluster_reg,
 			 baseline_state bs) const;
 
 private:
   const symbolic::bit_contents &
-  get_baseline_contents (const region &base_reg,
+  get_baseline_contents (const cluster_region &cluster_reg,
 			 baseline_state bs) const;
 
   tristate eval_alias_1 (const region *base_reg_a,

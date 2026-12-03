@@ -171,7 +171,7 @@ public:
   virtual void
   get_representative_path_vars (const region_model *model,
 				value_set *visited,
-				const region *base_reg,
+				const cluster_region &cluster_reg,
 				const svalue *sval,
 				tree desired_type,
 				logger *logger,
@@ -287,7 +287,7 @@ public:
   void
   get_representative_path_vars (const region_model *model,
 				value_set *visited,
-				const region *base_reg,
+				const cluster_region &cluster_reg,
 				const svalue *sval,
 				tree desired_type,
 				logger *logger,
@@ -368,7 +368,7 @@ public:
   void
   get_representative_path_vars (const region_model *model,
 				value_set *visited,
-				const region *base_reg,
+				const cluster_region &cluster_reg,
 				const svalue *sval,
 				tree desired_type,
 				logger *logger,
@@ -446,7 +446,7 @@ public:
   void
   get_representative_path_vars (const region_model *model,
 				value_set *visited,
-				const region *base_reg,
+				const cluster_region &cluster_reg,
 				const svalue *sval,
 				tree desired_type,
 				logger *logger,
@@ -488,7 +488,7 @@ public:
   void
   get_representative_path_vars (const region_model *model,
 				value_set *visited,
-				const region *base_reg,
+				const cluster_region &cluster_reg,
 				const svalue *sval,
 				tree desired_type,
 				logger *logger,
@@ -802,7 +802,7 @@ public:
   void
   get_representative_path_vars (const region_model *model,
 				value_set *visited,
-				const region *base_reg,
+				const cluster_region &cluster_reg,
 				const svalue *sval,
 				tree desired_type,
 				logger *logger,
@@ -937,7 +937,7 @@ public:
   void
   get_representative_path_vars (const region_model *model,
 				value_set *visited,
-				const region *base_reg,
+				const cluster_region &cluster_reg,
 				const svalue *sval,
 				tree desired_type,
 				logger *logger,
@@ -1027,7 +1027,7 @@ public:
   void
   get_representative_path_vars (const region_model *model,
 				value_set *visited,
-				const region *base_reg,
+				const cluster_region &cluster_reg,
 				const svalue *sval,
 				tree desired_type,
 				logger *logger,
@@ -1108,7 +1108,7 @@ public:
   get_bit_contents_for_constant (tree tree_cst);
 
   const bit_contents &
-  get_baseline_contents (const region &base_reg,
+  get_baseline_contents (const cluster_region &cluster_reg,
 			 baseline_state bs);
 
   const bit_contents &

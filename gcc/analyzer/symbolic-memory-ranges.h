@@ -1,4 +1,4 @@
-/* A (base_region, symbolic bit range) pair.
+/* A (cluster_region, symbolic bit range) pair.
    Copyright (C) 2026 Free Software Foundation, Inc.
    Contributed by David Malcolm <dmalcolm@redhat.com>.
 
@@ -27,15 +27,15 @@ along with GCC; see the file COPYING3.  If not see
 namespace ana {
 namespace symbolic {
 
-/* A (base_region, symbolic bit range) pair.
+/* A (cluster_region, symbolic bit range) pair.
    Note that the range has a granularity of *bits*.  */
 
 class memory_range
 {
 public:
-  memory_range (const region &base_reg,
+  memory_range (const cluster_region &cluster_reg,
 		symbolic_bit_range bit_range)
-  : m_base_reg (base_reg),
+  : m_cluster_reg (cluster_reg),
     m_bit_range (bit_range)
   {
   }
@@ -48,7 +48,7 @@ public:
   bool
   operator== (const memory_range &other) const
   {
-    return (&m_base_reg == &other.m_base_reg
+    return (&m_cluster_reg == &other.m_cluster_reg
 	    && m_bit_range == other.m_bit_range);
   }
 
@@ -58,8 +58,12 @@ public:
   std::unique_ptr<json::object>
   to_json () const;
 
-  const region &
-  get_base_region () const { return m_base_reg; }
+  /* Deprecated (poor terminology); use get_cluster_region instead.  */
+  const cluster_region &
+  get_base_region () const { return m_cluster_reg; }
+
+  const cluster_region &
+  get_cluster_region () const { return m_cluster_reg; }
 
   symbolic_bit_range
   get_bit_range () const { return m_bit_range; }
@@ -74,7 +78,7 @@ public:
   get_size () const { return m_bit_range.get_size (); }
 
 private:
-  const region &m_base_reg;
+  const cluster_region &m_cluster_reg;
   symbolic_bit_range m_bit_range;
 };
 

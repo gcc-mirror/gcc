@@ -40,7 +40,7 @@ namespace symbolic {
 bool
 baseline_key::operator< (const baseline_key &other) const
 {
-  if (int c = node::cmp (*m_base_reg, *other.m_base_reg))
+  if (int c = node::cmp (*m_cluster_reg, *other.m_cluster_reg))
     return c < 0;
   return m_baseline_state < other.m_baseline_state;
 }
@@ -277,7 +277,7 @@ void
 uninit_contents::
 get_representative_path_vars (const region_model *,
 			      value_set *,
-			      const region *,
+			      const cluster_region &,
 			      const svalue *,
 			      tree,
 			      logger *,
@@ -391,7 +391,7 @@ void
 untracked_bit_contents::
 get_representative_path_vars (const region_model *,
 			      value_set *,
-			      const region *,
+			      const cluster_region &,
 			      const svalue *,
 			      tree,
 			      logger *,
@@ -596,7 +596,7 @@ void
 zero_contents::
 get_representative_path_vars (const region_model *,
 			      value_set *,
-			      const region *,
+			      const cluster_region &,
 			      const svalue *,
 			      tree,
 			      logger *,
@@ -656,13 +656,13 @@ bits_live_p (const symbolic::bit_vector_from_ubc &bv_from_ubc) const
 }
 
 /* Identify when SVAL is a cropping from this unfoldable_bit_contents,
-   reporting it to OUT_PVS as the appropriate subregion of BASE_REG.  */
+   reporting it to OUT_PVS as the appropriate subregion of CLUSTER_REG.  */
 
 void
 unfoldable_bit_contents::
 get_representative_path_vars (const region_model *model,
 			      value_set *visited,
-			      const region *base_reg,
+			      const cluster_region &cluster_reg,
 			      const svalue *sval,
 			      tree desired_type,
 			      logger *logger,
@@ -680,7 +680,7 @@ get_representative_path_vars (const region_model *model,
   if (&from_bc->get_bit_contents () != this)
     return;
 
-  symbolic::memory_range mem_range (*base_reg, from_bc->get_bit_range ());
+  symbolic::memory_range mem_range (cluster_reg, from_bc->get_bit_range ());
   auto *subreg = model->maybe_get_region_for_mem_range (mem_range,
 							desired_type,
 							logger);
@@ -700,7 +700,7 @@ get_representative_path_vars (const region_model *model,
 
 baseline_bit_contents::
 baseline_bit_contents (node_manager &node_mgr, const baseline_key &bk)
-: symbolic::unfoldable_bit_contents (complexity (bk.m_base_reg), node_mgr),
+: symbolic::unfoldable_bit_contents (complexity (bk.m_cluster_reg), node_mgr),
   m_baseline_key (bk)
 {
   gcc_assert (!m_baseline_key.region_has_meaningful_size_p (node_mgr));
@@ -716,14 +716,14 @@ void
 baseline_bit_contents::add_dump_widget_children (text_art::tree_widget &w,
 						 node_dump_state &nds) const
 {
-  w.add_child (m_baseline_key.m_base_reg->make_dump_widget (nds, "base_reg"));
+  w.add_child (m_baseline_key.m_cluster_reg->make_dump_widget (nds, "cluster_reg"));
 }
 
 void
 baseline_bit_contents::accept_node_visitor (node_visitor &v) const
 {
   if (v.visit_bit_contents (*this))
-    m_baseline_key.m_base_reg->accept_node_visitor (v);
+    m_baseline_key.m_cluster_reg->accept_node_visitor (v);
 }
 
 std::unique_ptr<json::object>
@@ -745,7 +745,7 @@ baseline_bit_contents::
 poison_any_pointers_to_descendents (const region *reg,
 				    enum poison_kind) const
 {
-  if (reg == m_baseline_key.m_base_reg)
+  if (reg == m_baseline_key.m_cluster_reg)
     {
       // TODO
     }
@@ -1216,7 +1216,7 @@ void
 concrete_bit_overlay::
 get_representative_path_vars (const region_model *model,
 			      value_set *visited,
-			      const region *base_reg,
+			      const cluster_region &cluster_reg,
 			      const svalue *sval,
 			      tree desired_type,
 			      logger *logger,
@@ -1230,14 +1230,14 @@ get_representative_path_vars (const region_model *model,
 
       if (bit_vector_matches_sval_p (bv, *sval))
 	{
-	  /* Found SVAL at bit_range relative to BASE_REG.
+	  /* Found SVAL at bit_range relative to CLUSTER_REG.
 	     Try to convert that to a subregion, and from there
 	     to a path_var.  */
 	  auto_vec<const region *> sub_regions;
-	  base_reg->get_subregions_for_bit_range (model->get_manager (),
-						  bit_range,
-						  desired_type,
-						  &sub_regions);
+	  cluster_reg.get_subregions_for_bit_range (model->get_manager (),
+						    bit_range,
+						    desired_type,
+						    &sub_regions);
 	  for (auto reg : sub_regions)
 	    if (path_var pv
 		= model->get_representative_path_var (reg,
@@ -1257,10 +1257,10 @@ static bool
 should_poison_sym_ptr_p (const symbolic::pointer &sym_ptr,
 			 const region &bad_ancestor_reg)
 {
-  const region &base_reg = sym_ptr.get_base_region ();
-  if (!base_reg.descendent_of_p (&bad_ancestor_reg))
+  const region &cluster_reg = sym_ptr.get_cluster_region ();
+  if (!cluster_reg.descendent_of_p (&bad_ancestor_reg))
     return false;
-  if (&base_reg == &bad_ancestor_reg
+  if (&cluster_reg == &bad_ancestor_reg
       && sym_ptr.get_byte_offset ().is_zero_p ())
     return false;
   return true;
@@ -2072,7 +2072,7 @@ void
 symbolic_bit_overlay::
 get_representative_path_vars (const region_model *model,
 			      value_set *visited,
-			      const region *base_reg,
+			      const cluster_region &cluster_reg,
 			      const svalue *sval,
 			      tree desired_type,
 			      logger *logger,
@@ -2086,10 +2086,10 @@ get_representative_path_vars (const region_model *model,
 
       if (bit_vector_matches_sval_p (bv, *sval))
 	{
-	  /* Found SVAL at bit_range relative to BASE_REG.
+	  /* Found SVAL at bit_range relative to CLUSTER_REG.
 	     Try to convert that to a subregion, and from there
 	     to a path_var.  */
-	  symbolic::memory_range mem_range (*base_reg,
+	  symbolic::memory_range mem_range (cluster_reg,
 					    bit_range);
 	  if (auto *reg = model->maybe_get_region_for_mem_range
 			    (mem_range,
@@ -2283,7 +2283,7 @@ void
 offset_bit_contents::
 get_representative_path_vars (const region_model *,
 			      value_set *,
-			      const region *,
+			      const cluster_region &,
 			      const svalue *,
 			      tree,
 			      logger *,
@@ -2533,7 +2533,7 @@ bool
 baseline_key::
 region_has_meaningful_size_p (symbolic::node_manager &node_mgr) const
 {
-  if (m_base_reg->get_kind () == RK_SYMBOLIC)
+  if (m_cluster_reg->get_kind () == RK_SYMBOLIC)
     {
       /* We don't know the size of the underlying region:
 	 "T *ptr" could be just one T, but could be an array
@@ -2542,7 +2542,7 @@ region_has_meaningful_size_p (symbolic::node_manager &node_mgr) const
     }
 
   auto &bit_mgr = node_mgr.get_scalars ().get_bits ();
-  if (m_base_reg->maybe_get_bit_size (bit_mgr))
+  if (m_cluster_reg->maybe_get_bit_size (bit_mgr))
     return true;
 
   return false;
@@ -2552,7 +2552,7 @@ std::unique_ptr<json::object>
 baseline_key::to_json () const
 {
   auto obj = std::make_unique<json::object> ();
-  obj->set ("base_reg", m_base_reg->to_json ());
+  obj->set ("cluster_reg", m_cluster_reg->to_json ());
   obj->set_string ("baseline_state", baseline_state_to_str (m_baseline_state));
   return obj;
 }
@@ -2560,7 +2560,7 @@ baseline_key::to_json () const
 const bit_contents &
 bit_contents_manager::make_baseline_contents (baseline_key k)
 {
-  if (!k.m_base_reg->can_have_initial_svalue_p ())
+  if (!k.m_cluster_reg->can_have_initial_svalue_p ())
     return get_uninitialized ();
 
   auto &rmm = m_node_mgr.get_svalue_manager ();
@@ -2571,9 +2571,9 @@ bit_contents_manager::make_baseline_contents (baseline_key k)
 
     case baseline_state::main:
       {
-	if (auto *decl_reg = k.m_base_reg->dyn_cast_decl_region ())
+	if (auto *decl_reg = k.m_cluster_reg->dyn_cast_decl_region ())
 	  {
-	    /* Attempt to get the initializer value for base_reg as a
+	    /* Attempt to get the initializer value for cluster_reg as a
 	       bit_contents.  */
 	    if (auto *bc = decl_reg->maybe_get_bit_contents_for_initializer (&rmm))
 	      return *bc;
@@ -2592,7 +2592,7 @@ bit_contents_manager::make_baseline_contents (baseline_key k)
       auto &bv_mgr = m_node_mgr.get_bit_vector_manager ();
       auto &bit_mgr = m_node_mgr.get_scalars ().get_bits ();
       auto &baseline_bv
-	= bv_mgr.get_baseline_bit_vector (*k.m_base_reg,
+	= bv_mgr.get_baseline_bit_vector (*k.m_cluster_reg,
 					  k.m_baseline_state);
       return (get_uninitialized ()
 	      .set_bits (symbolic_bit_range (bit_mgr.get_concrete (0_bits),
@@ -2613,16 +2613,16 @@ bit_contents_manager::make_baseline_contents (baseline_key k)
 
 const bit_contents &
 bit_contents_manager::
-get_baseline_contents (const region &base_reg,
+get_baseline_contents (const cluster_region &cluster_reg,
 		       baseline_state bs)
 {
   /* Read-only var decls don't change,
      so always use baseline_state::main for them.  */
-  if (tree decl = base_reg.maybe_get_decl ())
+  if (tree decl = cluster_reg.maybe_get_decl ())
     if (VAR_P (decl) && TREE_READONLY (decl))
       bs = baseline_state::main;
 
-  baseline_key k {&base_reg, bs};
+  baseline_key k {&cluster_reg, bs};
   auto iter = m_baseline_contents.find (k);
   if (iter != m_baseline_contents.end ())
     return iter->second;

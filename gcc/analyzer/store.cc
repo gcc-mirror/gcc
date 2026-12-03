@@ -906,16 +906,17 @@ append_pathvar_with_type (path_var pv,
   out_pvs->safe_push (pv);
 }
 
-/* Find representative path_vars for SVAL within this binding of BASE_REG,
+/* Find representative path_vars for SVAL within this binding of CLUSTER_REG,
    appending the results to OUT_PVS.  */
 
 void
-binding_cluster::get_representative_path_vars (const region_model *model,
-					       value_set *visited,
-					       const region *base_reg,
-					       const svalue *sval,
-					       logger *logger,
-					       auto_vec<path_var> *out_pvs)
+binding_cluster::
+get_representative_path_vars (const region_model *model,
+			      value_set *visited,
+			      const cluster_region &cluster_reg,
+			      const svalue *sval,
+			      logger *logger,
+			      auto_vec<path_var> *out_pvs)
   const
 {
   tree desired_type = sval->get_type ();
@@ -923,7 +924,7 @@ binding_cluster::get_representative_path_vars (const region_model *model,
 
   m_contents->get_representative_path_vars (model,
 					    visited,
-					    base_reg,
+					    cluster_reg,
 					    sval,
 					    desired_type,
 					    logger,
@@ -1221,14 +1222,12 @@ const symbolic::bit_vector &
 store::get_bits (const symbolic::memory_range &mem_range,
 		 baseline_state bs) const
 {
-  const region &base_reg = mem_range.get_base_region ();
-  auto *cluster_reg = base_reg.get_cluster_region ();
-  gcc_assert (cluster_reg == &base_reg);
+  const cluster_region &cluster_reg = mem_range.get_cluster_region ();
   binding_cluster **cluster_slot
-    = const_cast <cluster_map_t &> (m_cluster_map).get (cluster_reg);
+    = const_cast <cluster_map_t &> (m_cluster_map).get (&cluster_reg);
   if (!cluster_slot)
     {
-      auto &baseline = get_implicit_contents (base_reg, bs);
+      auto &baseline = get_implicit_contents (cluster_reg, bs);
       return baseline.get_bits (mem_range.get_bit_range ());
     }
 
@@ -1236,16 +1235,14 @@ store::get_bits (const symbolic::memory_range &mem_range,
 }
 
 const symbolic::bit_contents &
-store::get_bit_contents (const region &base_reg,
+store::get_bit_contents (const cluster_region &cluster_reg,
 			 baseline_state bs) const
 {
-  auto *cluster_reg = base_reg.get_base_region ();
-  gcc_assert (cluster_reg == &base_reg);
   binding_cluster **cluster_slot
-    = const_cast <cluster_map_t &> (m_cluster_map).get (cluster_reg);
+    = const_cast <cluster_map_t &> (m_cluster_map).get (&cluster_reg);
   if (!cluster_slot)
     {
-      auto &bc = get_implicit_contents (base_reg, bs);
+      auto &bc = get_implicit_contents (cluster_reg, bs);
       return bc;
     }
 
@@ -1271,7 +1268,7 @@ store::set_bits (const symbolic::memory_range &mem_range,
   logger *logger = model.get_manager ()->get_logger ();
   LOG_SCOPE (logger);
 
-  const region *lhs_base_reg = &mem_range.get_base_region ();
+  const cluster_region *lhs_base_reg = &mem_range.get_base_region ();
   binding_cluster *lhs_cluster;
   if (lhs_base_reg->symbolic_for_unknown_ptr_p ())
     {
@@ -1661,36 +1658,36 @@ store::eval_alias_1 (const region *base_reg_a,
 
 
 const symbolic::bit_contents &
-store::get_baseline_contents (const region &base_reg,
+store::get_baseline_contents (const cluster_region &cluster_reg,
 			      baseline_state bs) const
 {
   auto &mgr = m_node_mgr.get_bit_contents_manager ();
-  return mgr.get_baseline_contents (base_reg, bs);
+  return mgr.get_baseline_contents (cluster_reg, bs);
 }
 
-/* Get the bit_contents for BASE_REG at BS, for use when BASE_REG
+/* Get the bit_contents for CLUSTER_REG at BS, for use when CLUSTER_REG
    does not have a binding_cluster (and is thus currently having
    its contents modelled implicitly).  */
 
 const symbolic::bit_contents &
-store::get_implicit_contents (const region &base_reg,
+store::get_implicit_contents (const cluster_region &cluster_reg,
 			      baseline_state bs) const
 {
   if (m_called_unknown_fn
-      && base_reg.get_memory_space () == memory_space::globals)
-    if (tree decl = base_reg.maybe_get_decl ())
+      && cluster_reg.get_memory_space () == memory_space::globals)
+    if (tree decl = cluster_reg.maybe_get_decl ())
       if (TREE_PUBLIC (decl) && !TREE_READONLY (decl))
 	{
 	  auto &bc_mgr = m_node_mgr.get_bit_contents_manager ();
 	  return bc_mgr.get_untracked ({});
 	}
-  if (base_reg.symbolic_for_unknown_ptr_p ())
+  if (cluster_reg.symbolic_for_unknown_ptr_p ())
     {
       auto &bc_mgr = m_node_mgr.get_bit_contents_manager ();
       return bc_mgr.get_untracked ({});
     }
 
-  return get_baseline_contents (base_reg, bs);
+  return get_baseline_contents (cluster_reg, bs);
 }
 
 /* Record all of the values in MAYBE_LIVE_VALUES as being possibly live.  */
@@ -1720,8 +1717,9 @@ store::bits_live_p (const symbolic::bit_vector_from_ubc &bv_from_ubc,
     {
       /* Are the bits implicitly live due to the region
 	 being untouched?  */
-      const region *base_reg = baseline_bc->get_baseline_key ().m_base_reg;
-      symbolic::memory_range mem_range (*base_reg,
+      const cluster_region *cluster_reg
+	= baseline_bc->get_baseline_key ().m_cluster_reg;
+      symbolic::memory_range mem_range (*cluster_reg,
 					bv_from_ubc.get_bit_range ());
       if (&get_bits (mem_range, model.get_baseline_state ()) == &bv_from_ubc)
 	return true;
@@ -2046,9 +2044,9 @@ store::get_representative_path_vars (const region_model *model,
   for (cluster_map_t::iterator iter = m_cluster_map.begin ();
        iter != m_cluster_map.end (); ++iter)
     {
-      const cluster_region *base_reg = (*iter).first;
+      const cluster_region *cluster_reg = (*iter).first;
       binding_cluster *cluster = (*iter).second;
-      cluster->get_representative_path_vars (model, visited, base_reg, sval,
+      cluster->get_representative_path_vars (model, visited, *cluster_reg, sval,
 					     logger,
 					     out_pvs);
     }
@@ -2157,10 +2155,9 @@ store::replay_call_summary (call_summary_replay &r,
 					 r.get_ctxt ()));
     }
 
-  auto_vec<const region *> keys (summary.m_cluster_map.elements ());
+  symbolic::node_set<cluster_region> keys;
   for (auto kv : summary.m_cluster_map)
-    keys.quick_push (kv.first);
-  keys.qsort (region::cmp_ptr_ptr);
+    keys.insert (kv.first);
   for (auto base_reg : keys)
     if (!replay_call_summary_cluster (r, summary, base_reg))
       return false;
@@ -2174,7 +2171,7 @@ store::replay_call_summary (call_summary_replay &r,
 bool
 store::replay_call_summary_cluster (call_summary_replay &r,
 				    const store &summary,
-				    const region *summary_base_reg)
+				    const cluster_region *summary_base_reg)
 {
   const call_details &cd = r.get_call_details ();
   region_model_manager *reg_mgr = r.get_manager ();
@@ -2233,7 +2230,7 @@ store::replay_call_summary_cluster (call_summary_replay &r,
     case RK_SYMBOLIC:
       {
 	const symbolic_region *summary_symbolic_reg
-	  = as_a <const symbolic_region *> (summary_base_reg);
+	  = static_cast<const symbolic_region *> (summary_base_reg);
 	const svalue *summary_ptr_sval = summary_symbolic_reg->get_pointer ();
 	const svalue *caller_ptr_sval
 	  = r.convert_svalue_from_summary (summary_ptr_sval);
@@ -2247,7 +2244,8 @@ store::replay_call_summary_cluster (call_summary_replay &r,
 	  = summary.get_bit_contents (*summary_symbolic_reg,
 				      r.get_caller_model ()->get_baseline_state ());
 	if (auto *baseline_bc = summary_bits.dyn_cast_baseline_bit_contents ())
-	  if (baseline_bc->get_baseline_key ().m_base_reg == summary_base_reg)
+	  if (baseline_bc->get_baseline_key ().m_cluster_reg
+	      == summary_base_reg)
 	    {
 	      /* The summary's bit contents is just the baseline for
 		 summary_base_reg; we don't need to write anything.  */
@@ -2275,7 +2273,8 @@ store::replay_call_summary_cluster (call_summary_replay &r,
 	  = summary.get_bit_contents (*summary_base_reg,
 				      r.get_caller_model ()->get_baseline_state ());
 	if (auto *baseline_bc = summary_bits.dyn_cast_baseline_bit_contents ())
-	  if (baseline_bc->get_baseline_key ().m_base_reg == summary_base_reg)
+	  if (baseline_bc->get_baseline_key ().m_cluster_reg
+	      == summary_base_reg)
 	    {
 	      /* The summary's bit contents is just the baseline for
 		 summary_base_reg; we don't need to write anything.  */

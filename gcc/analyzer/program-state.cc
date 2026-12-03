@@ -477,7 +477,7 @@ get_any_inherited_state_of_bit_vector (const symbolic::bit_vector &bv,
 	if (auto *baseline_bc = ubc.dyn_cast_baseline_bit_contents ())
 	  {
 	    auto &bkey = baseline_bc->get_baseline_key ();
-	    const region *reg = bkey.m_base_reg;
+	    const region *reg = bkey.m_cluster_reg;
 	    const svalue *reg_ptr = rmm.get_ptr_svalue (NULL_TREE, reg);
 	    state_machine::state_t parent_state
 	      = get_state (reg_ptr, ext_state);

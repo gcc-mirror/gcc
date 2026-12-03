@@ -1,4 +1,4 @@
-/* A (base_region, symbolic byte offset) pair.
+/* A (cluster_region, symbolic byte offset) pair.
    Copyright (C) 2026 Free Software Foundation, Inc.
    Contributed by David Malcolm <dmalcolm@redhat.com>.
 
@@ -26,7 +26,7 @@ along with GCC; see the file COPYING3.  If not see
 namespace ana {
 namespace symbolic {
 
-/* A (base_region, symbolic byte offset) pair.
+/* A (cluster_region, symbolic byte offset) pair.
    Note that these have a granularity of *bytes*.  */
 
 class pointer
@@ -34,9 +34,9 @@ class pointer
 public:
   using symbolic_byte_offset = symbolic::scalar<integer_with_unit<units::byte>>;
 
-  pointer (const region &base_reg,
+  pointer (const cluster_region &cluster_reg,
 	   const symbolic_byte_offset &byte_offset)
-  : m_base_reg (base_reg),
+  : m_cluster_reg (cluster_reg),
     m_byte_offset (byte_offset)
   {
   }
@@ -46,7 +46,7 @@ public:
   bool
   operator== (const pointer &other) const
   {
-    return (&m_base_reg == &other.m_base_reg
+    return (&m_cluster_reg == &other.m_cluster_reg
 	    && &m_byte_offset == &other.m_byte_offset);
   }
 
@@ -76,8 +76,12 @@ public:
   std::unique_ptr<json::object>
   to_json () const;
 
-  const region &
-  get_base_region () const { return m_base_reg; }
+  /* Deprecated (poor terminology); use get_cluster_region instead.  */
+  const cluster_region &
+  get_base_region () const { return m_cluster_reg; }
+
+  const cluster_region &
+  get_cluster_region () const { return m_cluster_reg; }
 
   const symbolic_byte_offset &
   get_byte_offset () const { return m_byte_offset; }
@@ -89,7 +93,7 @@ public:
 		  const region_model &model);
 
 private:
-  const region &m_base_reg;
+  const cluster_region &m_cluster_reg;
   const symbolic_byte_offset &m_byte_offset;
 };
 

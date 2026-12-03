@@ -1326,7 +1326,7 @@ public:
   get_svalue_manager () const { return m_node_mgr.get_svalue_manager (); }
 
   const bit_vector &
-  get_baseline_bit_vector (const region &base_reg,
+  get_baseline_bit_vector (const cluster_region &cluster_reg,
 			   baseline_state bs);
 
   const bit_vector *

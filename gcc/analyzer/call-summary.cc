@@ -242,13 +242,17 @@ call_summary_replay::convert_svalue_from_summary_1 (const svalue *summary_sval)
 	  = convert_region_from_summary (&summary_sym_ptr.get_base_region ());
 	if (!caller_base_reg)
 	  return nullptr;
+	const cluster_region *caller_cluster_reg
+	  = caller_base_reg->get_cluster_region ();
+	if (caller_cluster_reg != caller_base_reg)
+	  return nullptr;
 	auto *caller_byte_offset
 	  = convert_scalar_from_summary (summary_sym_ptr.get_byte_offset ());
 	if (!caller_byte_offset)
 	  return nullptr;
 	region_model_manager *mgr = get_manager ();
 	return mgr->get_ptr_svalue (summary_sval->get_type (),
-				    symbolic::pointer (*caller_base_reg,
+				    symbolic::pointer (*caller_cluster_reg,
 						       *caller_byte_offset));
       }
       break;
@@ -689,7 +693,7 @@ convert_bit_contents_from_summary (const symbolic::bit_contents &summary_bc)
 
 	auto &summary_baseline_key = summary_baseline.get_baseline_key ();
 	auto *caller_reg
-	  = convert_region_from_summary (summary_baseline_key.m_base_reg);
+	  = convert_region_from_summary (summary_baseline_key.m_cluster_reg);
 	if (!caller_reg)
 	  return nullptr;
 

@@ -1,4 +1,4 @@
-/* A (base_region, symbolic bit range) pair.
+/* A (cluster_region, symbolic bit range) pair.
    Copyright (C) 2026 Free Software Foundation, Inc.
    Contributed by David Malcolm <dmalcolm@redhat.com>.
 
@@ -34,7 +34,7 @@ namespace symbolic {
 
 memory_range::memory_range (pointer sym_ptr,
 			    const symbolic_byte_size &num_bytes)
-: m_base_reg (sym_ptr.get_base_region ()),
+: m_cluster_reg (sym_ptr.get_cluster_region ()),
   m_bit_range (bits_from_bytes (symbolic_byte_range (sym_ptr.get_byte_offset (),
 						     num_bytes)))
 {
@@ -52,7 +52,7 @@ memory_range::make_dump_widget (symbolic::node_dump_state &nds) const
   using text_art::tree_widget;
   std::unique_ptr<tree_widget> widget
     (tree_widget::from_fmt (nds, nullptr, "Memory Range"));
-  widget->add_child (m_base_reg.make_dump_widget (nds, "base region"));
+  widget->add_child (m_cluster_reg.make_dump_widget (nds, "cluster region"));
   widget->add_child (m_bit_range.make_dump_widget (nds, "bit range"));
   return widget;
 }
@@ -61,7 +61,7 @@ std::unique_ptr<json::object>
 memory_range::to_json () const
 {
   auto obj = std::make_unique<json::object> ();
-  obj->set ("base_reg", m_base_reg.to_json ());
+  obj->set ("cluster_reg", m_cluster_reg.to_json ());
   obj->set ("bit_range", m_bit_range.to_json ());
   return obj;
 }
@@ -78,10 +78,10 @@ namespace selftest {
 
 (gdb) call memory_range.dump()
 Memory Range
-├─ base region: (635): ‘struct coord’: symbolic_region: %<*%>
+├─ cluster region: (635): ‘struct coord’: symbolic_region: %<*%>
 │  ├─ m_sval_ptr: (630): ‘struct coord *’: pointer_svalue:
 │  │  ╰─ Pointer
-│  │     ├─ base region: (583): alloca_region
+│  │     ├─ cluster region: (583): alloca_region
 │  │     │  ╰─ parent: (520): frame_region(‘test_29c’, index: 0, depth: 1)
 │  │     │     ╰─ parent: (1): stack region
 │  │     │        ╰─ parent: (0): root region
@@ -94,7 +94,7 @@ Memory Range
 Presumably we should fold this to:
 
 Memory Range
-├─ base region: (583): alloca_region
+├─ cluster region: (583): alloca_region
 │  ╰─ parent: (520): frame_region(‘test_29c’, index: 0, depth: 1)
 │     ╰─ parent: (1): stack region
 │        ╰─ parent: (0): root region
@@ -103,9 +103,9 @@ Memory Range
    ╰─ size: (528): scalar<bits>: 64
 
 i.e.
-  memory_range (SYMBOLIC(POINTER(BASE_REG, OFFSET), (START, SIZE)))
+  memory_range (SYMBOLIC(POINTER(CLUSTER_REG, OFFSET), (START, SIZE)))
 should fold to:
-  memory_range (BASE_REG, (START + OFFSET, SIZE))
+  memory_range (CLUSTER_REG, (START + OFFSET, SIZE))
 */
 
 static void

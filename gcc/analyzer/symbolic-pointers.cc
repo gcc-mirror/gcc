@@ -1,4 +1,4 @@
-/* A (base_region, symbolic byte offset) pair.
+/* A (cluster_region, symbolic byte offset) pair.
    Copyright (C) 2026 Free Software Foundation, Inc.
    Contributed by David Malcolm <dmalcolm@redhat.com>.
 
@@ -45,7 +45,7 @@ pointer::make_dump_widget (symbolic::node_dump_state &nds) const
   using text_art::tree_widget;
   std::unique_ptr<tree_widget> widget
     (tree_widget::from_fmt (nds, nullptr, "Pointer"));
-  widget->add_child (m_base_reg.make_dump_widget (nds, "base region"));
+  widget->add_child (m_cluster_reg.make_dump_widget (nds, "cluster region"));
   widget->add_child (m_byte_offset.make_dump_widget (nds, "byte offset"));
   return widget;
 }
@@ -53,7 +53,7 @@ pointer::make_dump_widget (symbolic::node_dump_state &nds) const
 void
 pointer::accept_node_visitor (symbolic::node_visitor &v) const
 {
-  m_base_reg.accept_node_visitor (v);
+  m_cluster_reg.accept_node_visitor (v);
   m_byte_offset.accept_node_visitor (v);
 }
 
@@ -61,7 +61,7 @@ std::unique_ptr<json::object>
 pointer::to_json () const
 {
   auto obj = std::make_unique<json::object> ();
-  obj->set ("base_reg", m_base_reg.to_json ());
+  obj->set ("cluster_reg", m_cluster_reg.to_json ());
   obj->set ("byte_offset", m_byte_offset.to_json ());
   return obj;
 }
@@ -69,7 +69,7 @@ pointer::to_json () const
 int
 pointer::cmp (const pointer &other) const
 {
-  if (int c = symbolic::node::cmp (m_base_reg, other.m_base_reg))
+  if (int c = symbolic::node::cmp (m_cluster_reg, other.m_cluster_reg))
     return c;
   return symbolic::node::cmp (m_byte_offset, other.m_byte_offset);
 }
@@ -82,7 +82,7 @@ pointer::non_null_p () const
 {
   if (!zero_offset_p ())
     return true;
-  return m_base_reg.non_null_p ();
+  return m_cluster_reg.non_null_p ();
 }
 
 /* Compare byte offsets OFFSET_A and OFFSET_B.  */
@@ -111,9 +111,9 @@ pointer::eval_condition (const pointer &lhs,
 			 const region_model &model)
 {
   /* Try to determine if they're the same base region.  */
-  const tristate same_base_region
-    = model.get_store ()->eval_alias (&lhs.get_base_region (),
-				      &rhs.get_base_region (),
+  const tristate same_cluster_region
+    = model.get_store ()->eval_alias (&lhs.get_cluster_region (),
+				      &rhs.get_cluster_region (),
 				      model);
 
   /* Try to determine if they're the same offset relative to their
@@ -125,7 +125,7 @@ pointer::eval_condition (const pointer &lhs,
 				   model);
 
   /* With that, we might know if they're equal/non-equal.  */
-  const tristate equality = same_base_region.and_(same_byte_offset);
+  const tristate equality = same_cluster_region.and_(same_byte_offset);
 
   switch (op)
     {
@@ -142,7 +142,7 @@ pointer::eval_condition (const pointer &lhs,
     case LE_EXPR:
       if (equality.is_true ())
 	return tristate (true);
-      else if (same_base_region.is_true ())
+      else if (same_cluster_region.is_true ())
 	return eval_byte_offset_comparison (lhs.get_byte_offset (),
 					    op,
 					    rhs.get_byte_offset (),
@@ -154,7 +154,7 @@ pointer::eval_condition (const pointer &lhs,
     case LT_EXPR:
       if (equality.is_true ())
 	return tristate (false);
-      else if (same_base_region.is_true ())
+      else if (same_cluster_region.is_true ())
 	return eval_byte_offset_comparison (lhs.get_byte_offset (),
 					    op,
 					    rhs.get_byte_offset (),

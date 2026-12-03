@@ -554,12 +554,12 @@ private:
   void *m_user_data;
 };
 
-/* A (base region, baseline_state) pair for identifying a
+/* A (cluster_region, baseline_state) pair for identifying a
    baseline bit_contents or baseline bit_vector.  */
 
 struct baseline_key
 {
-  const region *m_base_reg;
+  const cluster_region *m_cluster_reg;
   baseline_state m_baseline_state;
 
   bool

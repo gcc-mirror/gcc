@@ -3150,13 +3150,13 @@ region_model::get_store_bits (const symbolic::memory_range &mem_range,
   return m_store.get_bits (mem_range, get_baseline_state ());
 }
 
-/* Get the bit_contents of BASE_REG.
+/* Get the bit_contents of CLUSTER_REG.
    No access checking is performed.  */
 
 const symbolic::bit_contents &
-region_model::get_bit_contents (const region &base_reg) const
+region_model::get_bit_contents (const cluster_region &cluster_reg) const
 {
-  return get_store ()->get_bit_contents (base_reg, get_baseline_state ());
+  return get_store ()->get_bit_contents (cluster_reg, get_baseline_state ());
 }
 
 /* Set the bit_contents of BASE_REG.
@@ -5282,14 +5282,15 @@ region_model::get_representative_path_var_1 (const svalue *sval,
 	  {
 	    /* Are the bits implicitly live due to the region
 	       being untouched?  */
-	    const region *base_reg = baseline_bc->get_baseline_key ().m_base_reg;
-	    symbolic::memory_range mem_range (*base_reg,
+	    const cluster_region *cluster_reg
+	      = baseline_bc->get_baseline_key ().m_cluster_reg;
+	    symbolic::memory_range mem_range (*cluster_reg,
 					      bv_from_ubc->get_bit_range ());
 	    if (&m_store.get_bits (mem_range, get_baseline_state ())
 		== bv_from_ubc)
 		if (const region *reg
 		      = maybe_get_subregion_for_symbolic_bit_range
-			  (*base_reg,
+			  (*cluster_reg,
 			   sval->get_type (),
 			   bv_from_ubc->get_bit_range ()))
 		  if (path_var result = get_representative_path_var (reg,
@@ -9745,12 +9746,14 @@ test_maybe_get_region_for_mem_range ()
   auto &byte_mgr = node_mgr.get_scalars ().get_bytes ();
   region_model model (node_mgr);
 
-  const region *base_reg = model.get_lvalue (c, nullptr);
+  const region *reg = model.get_lvalue (c, nullptr);
+  const cluster_region *cluster_reg = reg->get_cluster_region ();
+  ASSERT_SAME_SYMBOLIC_NODE (reg, cluster_reg);
 
   // Fully concrete case
   {
     symbolic::memory_range mem_range
-      (*base_reg,
+      (*cluster_reg,
        symbolic_from_concrete (concrete_bit_range (16_bits, 8_bits),
 			       bit_mgr));
     auto *subreg = model.maybe_get_region_for_mem_range (mem_range, NULL_TREE);
@@ -9766,7 +9769,7 @@ test_maybe_get_region_for_mem_range ()
       (node_mgr.alloc_node_id (), size_type_node, "sval");
     auto &num_bytes = byte_mgr.get_scalar_from_svalue (sval);
     symbolic::memory_range mem_range
-      (*base_reg,
+      (*cluster_reg,
        symbolic_bit_range (bits_from_bytes (num_bytes),
 			   bit_mgr.get_concrete (8_bits)));
     auto *subreg = model.maybe_get_region_for_mem_range (mem_range, NULL_TREE);
