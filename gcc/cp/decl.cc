@@ -6153,8 +6153,6 @@ cp_make_fname_decl (location_t loc, tree id, int type_dep)
 
   SET_DECL_VALUE_EXPR (decl, init);
   DECL_HAS_VALUE_EXPR_P (decl) = 1;
-  /* For decl_constant_var_p.  */
-  DECL_INITIALIZED_BY_CONSTANT_EXPRESSION_P (decl) = 1;
 
   if (current_function_decl)
     {

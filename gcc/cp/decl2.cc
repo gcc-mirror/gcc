@@ -5353,9 +5353,12 @@ decl_constant_var_p (tree decl)
      a constant expression until we instantiate its initializer.  Even
      in the case of a constexpr variable, we can't treat it as a
      constant until its initializer is complete in case it's used in
-     its own initializer.  */
+     its own initializer.  Since DECL_INITIALIZED_BY_CONSTANT_EXPRESSION_P
+     is set before the initializer is processed (in cp_finish_decl), we
+     also check DECL_INITIAL.  */
   maybe_instantiate_decl (decl);
-  return DECL_INITIALIZED_BY_CONSTANT_EXPRESSION_P (decl);
+  return (DECL_INITIAL (decl)
+	  && DECL_INITIALIZED_BY_CONSTANT_EXPRESSION_P (decl));
 }
 
 /* Returns true if DECL could be a symbolic constant variable, depending on
