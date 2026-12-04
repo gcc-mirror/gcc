@@ -1,0 +1,6 @@
+{ dg-options "-std=algol68" }
+begin
+   ISNAN ( 1.0 ); { dg-error "indicant ISNAN has not been declared properly" }
+   ISINF ( 1.0 ) { dg-error "indicant ISINF has not been declared properly" }
+end
+

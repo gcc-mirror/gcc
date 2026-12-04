@@ -3531,6 +3531,18 @@ towards negative infinity.
 An alias for operator @B{entier}.  @xref{Real operators}.
 @end deftypefn
 
+@subsection Checking for NaN and inifinities
+
+@deftypefn Operator {} {@B{ISNAN}} {= (@B{l} @B{real} a) @B{bool} }
+@deftypefnx Operator {} {@B{ISNAN}} {= (@B{word} @B{real} a) @B{bool} }
+Monadic operator that yields true when @code{a} is NaN (IEEE 754 notation for mathematically undefined values).
+@end deftypefn
+
+@deftypefn Operator {} {@B{ISINF}} {= (@B{l} @B{real} a) @B{bool} }
+@deftypefnx Operator {} {@B{ISINF}} {= (@B{word} @B{real} a) @B{bool} }
+Monadic operator yielding true whenever @code{a} represents +infinity or -infinity.
+@end deftypefn
+
 @node Extended math procedures
 @section Extended math procedures
 
@@ -3539,6 +3551,21 @@ An alias for operator @B{entier}.  @xref{Real operators}.
 @deftypefn Procedure {} {@B{log}} {= (@B{l} @B{real} a, b) @B{l} @B{real}}
 @deftypefnx Procedure {} {@B{log}} {= (@B{word} @B{real} a, b) @B{word} @B{real}}
 Procedure that calculates the base ten logarithm of the given arguments.
+@end deftypefn
+
+@node Extended Complex operators
+@section Extended Complex operators
+
+@subsection Checking for NaN and inifinities
+
+@deftypefn Operator {} {@B{ISNAN}} {= (@B{l} @B{compl} a) @B{bool} }
+@deftypefnx Operator {} {@B{ISNAN}} {= (@B{word} @B{compl} a) @B{bool} }
+Monadic operator that yields true when @code{a} is NaN (IEEE 754 notation for mathematically undefined values).  Complex values are NaN if either of their real or imaginary components are NaN.
+@end deftypefn
+
+@deftypefn Operator {} {@B{ISINF}} {= (@B{l} @B{compl} a) @B{bool} }
+@deftypefnx Operator {} {@B{ISINF}} {= (@B{word} @B{compl} a) @B{bool} }
+Monadic operator yielding true whenever @code{a} represents +infinity or -infinity.  Complex values are are infinite if either their real or imaginary components are infinite.
 @end deftypefn
 
 @node POSIX prelude

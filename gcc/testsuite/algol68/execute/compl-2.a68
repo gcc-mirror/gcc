@@ -1,0 +1,70 @@
+begin real eps = 1e-6;
+      long real epsl = long 1e-13;
+      long long real epsll = long long 1e-13;
+
+      compl zero, z;
+      compl z3_true, zm3_true, z14_true, zm14_true;
+      long compl zerol, zl;
+      long compl z3l_true, zm3l_true, z14l_true, zm14l_true;
+
+      long long compl zeroll, zll;
+      long long compl z3ll_true, zm3ll_true, z14ll_true, zm14ll_true;
+
+      zero := compl (0.0, 0.0);
+      zerol := long compl (long 0.0, long 0.0);
+      zeroll := long long compl (long long 0.0, long long 0.0);
+
+      assert(zero**0 = compl (1.0, 0.0));
+      assert(zero**3 = compl (0.0, 0.0));
+
+      assert(ISNAN (zero**-4));
+      assert(zerol**0 = long compl (long 1.0, long 0.0));
+      assert(zerol**3 = long compl (long 0.0, long 0.0));
+      assert(ISNAN (zerol**-4));
+
+      assert(zeroll**0 = long long compl (long long 1.0, long long 0.0));
+      assert(zeroll**3 = long long compl (long long 0.0, long long 0.0));
+      assert(ISNAN (zeroll**-4));
+
+                        { sqrt(pi)                           ln(2) }
+      z          := compl (1.772453850905516, 0.693147180559945);
+      z3_true    := compl (3.013585612736274, 6.199733618921876);
+      zm3_true   := compl (0.063419347404952,  -0.130470180948190);
+      z14_true   := compl (3.967944811398150e+03, -7.151534439415600e+03);
+      zm14_true  := compl (5.932130814451802e-05, 1.069164008955106e-04);
+
+      zl          := long compl (long 1.772453850905516, long 0.693147180559945);
+      z3l_true    := long compl (long 3.013585612736274, long 6.199733618921876);
+      zm3l_true   := long compl (long 0.063419347404952, - long 0.130470180948190);
+      z14l_true   := long compl (long 3.967944811398150e+03, - long 7.151534439415600e+03);
+      zm14l_true  := long compl (long 5.932130814451802e-05, long 1.069164008955106e-04);
+
+      zll          := long long compl (long long 1.772453850905516, long long 0.693147180559945);
+      z3ll_true    := long long compl (long long 3.013585612736274, long long 6.199733618921876);
+      zm3ll_true   := long long compl (long long 0.063419347404952, - long long 0.130470180948190);
+      z14ll_true   := long long compl (long long 3.967944811398150e+03, - long long 7.151534439415600e+03);
+      zm14ll_true  := long long compl (long long 5.932130814451802e-05, long long 1.069164008955106e-04);
+
+      assert(z**0 = compl (1.0, 0.0));
+      assert(z**1 = z);
+      assert(Abs(z**3 - z3_true)/Abs(z3_true) < eps);
+      assert(Abs(z**-3 - zm3_true)/Abs(zm3_true) < eps);
+      assert(Abs(z**14 - z14_true)/Abs(z14_true) < eps);
+      assert(Abs(z**-14 - zm14_true)/Abs(zm14_true) < eps);
+
+      assert(zl**0 = long compl (long 1.0, long 0.0));
+      assert(zl**1 = zl);
+      assert(Abs(zl**3 - z3l_true)/Abs(z3l_true) < epsl);
+      assert(Abs(zl**-3 - zm3l_true)/Abs(zm3l_true) < epsl);
+      assert(Abs(zl**14 - z14l_true)/Abs(z14l_true) < epsl);
+      assert(Abs(zl**-14 - zm14l_true)/Abs(zm14l_true) < epsl);
+
+      assert(zll**0 = long long compl (long long 1.0, long long 0.0));
+      assert(zll**1 = zll);
+      assert(Abs(zll**3 - z3ll_true)/Abs(z3ll_true) < epsll);
+      assert(Abs(zll**-3 - zm3ll_true)/Abs(zm3ll_true) < epsll);
+      assert(Abs(zll**14 - z14ll_true)/Abs(z14ll_true) < epsll);
+      assert(Abs(zll**-14 - zm14ll_true)/Abs(zm14ll_true) < epsll);
+
+      skip
+end

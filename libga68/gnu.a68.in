@@ -27,9 +27,20 @@ module GNU =
 def
     { GNU68-2026-004-fixed-sized-modes }
 
+    {iter L {} {long} {long long} }
+
+    { Operations for identifying NaN (not a number) and Inf (infinities). }
+    pub op ISNAN = ({L} real x) bool: (x=x | false | true);
+    pub op ISINF = ({L} real x) bool:
+       ( x = {L} 1.0 / {L} 0.0 OR x = - {L} 1.0 / {L} 0.0 | true | false);
+    pub op ISNAN = ({L} compl x) bool: (ISNAN re'x OR ISNAN im'x);
+    pub op ISINF = ({L} compl x) bool: (ISINF re'x OR ISINF im'x);
+    {reti}
+
     {iter L  {} {word}}
     {iter K  {} {WORDEN}}
     {iter L_ {} {word_}}
+
     pub op = = ({L} compl a,b) bool: (re'a = re'b AND im'a = im'b);
     pub op EQ = ({L} compl a,b) bool: a = b;
 
@@ -80,6 +91,36 @@ def
             else -{L_}arctan(zr/zi) + {L_}pi/{L} 2*{K} SIGN zi
             fi
        fi;
+
+    pub op ** = ({L} compl z, int n) {L} compl:
+        { Handle special cases for z at origin. }
+        if z = {L} compl ({L} 0.0, {L} 0.0)
+        then if n = 0
+           then ({L} 1.0, {L} 0.0)
+           elif n < 0
+           then { Return NaN. }
+                ({L} 0.0 / {L} 0.0, {L} 0.0 / {L} 0.0)
+           else
+                ({L} 0.0, {L} 0.0)
+           fi
+        else
+             int nn := Abs n;
+             {L} compl z_pow_2 := z;
+             {L} compl z_out := ({L} 1.0, {L} 0.0);
+
+             while nn > 0
+             do
+                if nn Mod 2 = 1
+                then z_out := z_out*z_pow2
+                fi;
+
+                { We want z_pow2 := z_pow2*z_pow2; next line is fast to calculate this. }
+                z_pow2 := (re'z_pow2 * re'z_pow2 - im'z_pow2 * im'z_pow2,
+                          {L} 2.0 * re'z_pow2 * im'z_pow2);
+                nn := nn % 2
+             od;
+             (n < 0 | {L} compl ({L} 1.0, {L} 0.0)/z_out | z_out)
+        fi;
     {reti}
 
     skip
