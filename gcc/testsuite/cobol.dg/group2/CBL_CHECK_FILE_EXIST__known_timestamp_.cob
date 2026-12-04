@@ -1,6 +1,6 @@
       *> Do not edit this generated file.  See README.txt
       *> { dg-do run }
-       *> { dg-options "-dialect mf" }
+       *> { dg-options "-dialect mf -Wno-errno" }
 
         copy "cblproto.cpy".
         identification division.

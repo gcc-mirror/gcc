@@ -1,6 +1,6 @@
       *> Do not edit this generated file.  See README.txt
       *> { dg-do run }
-       *> { dg-options "-dialect mf" }
+       *> { dg-options "-dialect mf -Wno-errno" }
        *> { dg-output-file "group2/CBL_GET_PROGRAM_INFO__get_program_name_-_functions_0_and_2_.out" }
 
         copy "cblproto.cpy".
