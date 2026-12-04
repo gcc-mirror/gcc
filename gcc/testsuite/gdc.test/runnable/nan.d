@@ -61,11 +61,16 @@ void test2(T)()
     }
     const pa = (cast(ubyte*) &a)[0 .. size];
 
-    // the highest 2 bits of the mantissa should be set, everything else zero
+    version (HPPA)
+        enum qnan_msb = false;
+    else
+        enum qnan_msb = true;
+
+    // Check exponent LSB and quiet NaN bit encoding.
     assert(bittst(pa, mant_dig - 1));
-    assert(bittst(pa, mant_dig - 2));
+    assert(bittst(pa, mant_dig - 2) == qnan_msb);
     foreach(p; 0..mant_dig - 2)
-        assert(!bittst(pa, p));
+        assert(bittst(pa, p) != qnan_msb);
 }
 
 bool test()
