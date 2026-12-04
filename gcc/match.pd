@@ -9037,7 +9037,12 @@ x == ~x is impossible, so le/ge behave like lt/gt. */
  (simplify
   (cmp (float@2 @0) REAL_CST@1)
    (if (SCALAR_FLOAT_TYPE_P (TREE_TYPE (@1))
-	&& ! DECIMAL_FLOAT_TYPE_P (TREE_TYPE (@1)))
+	&& ! DECIMAL_FLOAT_TYPE_P (TREE_TYPE (@1))
+	/* Punt for potential non-default rounding modes on
+	   IBM double double, what happens at runtime can
+	   be very different from what the compiler assumes.  */
+	&& ! (MODE_COMPOSITE_P (TYPE_MODE (TREE_TYPE (@1)))
+	      && flag_rounding_math))
     (with
      {
        tree itype = TREE_TYPE (@0);
