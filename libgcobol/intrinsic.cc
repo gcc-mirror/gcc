@@ -5230,7 +5230,19 @@ floating_format_tester( char const * const f,
                         char const * const f_end)
   {
   // This routine operates in ASCII space
+
+  // retval will be incremented by one before return, so -1 will become zero,
+  // meaning the value is okay.
   int retval = -1;
+  char ch_mantissa_zeroes = ascii_0;
+  char ch_exponent_char   = NULLCH;
+  char ch_exponent_zeroes = ascii_0;
+  char ch_mantissa_sign   = NULLCH;
+  char ch_exponent_sign   = NULLCH;
+  int  mantissa_digits    = 0;
+  int  exponent_digits    = 0;
+
+  constexpr int MAXIMUM_EXPONENT_DIGITS = 4;
 
   enum
     {
@@ -5251,6 +5263,9 @@ floating_format_tester( char const * const f,
     switch(state)
       {
       case SPACE1:
+        /* These are the characters at the very left edge of the input.  The
+           possible valid characters here are spaces, plus, minus, a digit, or
+           the decimal seperator.  */
         if( ch == ascii_space )
           {
           // Just keep looking
@@ -5259,11 +5274,16 @@ floating_format_tester( char const * const f,
         if(    ch == ascii_minus
             || ch == ascii_plus)
           {
+          ch_mantissa_sign = ch;
           state = SPACE2;
           break;
           }
         if( ch >= ascii_0 && ch <= ascii_9 )
           {
+          /* This starts a string of mantissa digits before a possible decimal
+             separator.  */
+          ch_mantissa_zeroes |= ch;
+          mantissa_digits += 1;
           state = DIGITS1;
           break;
           }
@@ -5272,22 +5292,28 @@ floating_format_tester( char const * const f,
           state = DIGITS2;
           break;
           }
-        // Disallowed character
+        /*  This is a disallowed character.  Flag the location.  */
         retval = index;
         break;
 
       case SPACE2:
+        /* We are in the string of characters following the plus/minus in the
+           mantisaa.  Valid characters here are spaces, a digit, or a decimal
+           separator.  */
         if( ch == ascii_space )
           {
           break;
           }
         if( ch >= ascii_0 && ch <= ascii_9 )
           {
+          ch_mantissa_zeroes |= ch;
+          mantissa_digits += 1;
           state = DIGITS1;
           break;
           }
         if( ch == __gg__decimal_point )
           {
+          // Switch to the mantissa digits to the right of the separator.
           state = DIGITS2;
           break;
           }
@@ -5295,35 +5321,59 @@ floating_format_tester( char const * const f,
         break;
 
       case DIGITS1:
+        /* We are in the mantissa digits to the left of a possible decimal
+           separator.  Valid characters here are more digits the decimal
+           separator, and a space.  */
         if( ch >= ascii_0 && ch <= ascii_9 )
           {
+          // This is another digit; just keep looking.
+          ch_mantissa_zeroes |= ch;
+          mantissa_digits += 1;
           break;
           }
         if( ch == __gg__decimal_point )
           {
+          // Switch to the mantissa digits to the right of the separator.
           state = DIGITS2;
           break;
           }
+
         if( ch == ascii_space )
           {
           state = SPACE3;
           break;
           }
+
         retval = index;
         break;
 
       case DIGITS2:
+        /* We are in the mantissa digits to the right of a decimal separator.
+           Valid characters at this point are more digits, spaces, and the E/e
+           that starts an exponent.  */
         if( ch >= ascii_0 && ch <= ascii_9 )
           {
+          // This is another digit; just keep looking.
+          ch_mantissa_zeroes |= ch;
+          mantissa_digits += 1;
           break;
           }
         if( ch == ascii_space )
           {
+          // Switch to checking spaces to the right of the mantissa.
           state = SPACE3;
           break;
           }
         if( ch == ascii_E || ch == ascii_e )
           {
+          // We are entering the exponent.
+          if( ch_mantissa_zeroes == ascii_0 && ch_mantissa_sign == ascii_minus)
+            {
+            /* Entering the exponent with a mantissa of zeroes with a minus
+               sign is an error.  */
+            retval = index;
+            }
+          ch_exponent_char = ch;
           state = SPACE4;
           break;
           }
@@ -5331,17 +5381,22 @@ floating_format_tester( char const * const f,
         break;
 
       case SPACE3:
+        /* These are possible spaces that live between the mantissa and the
+           start of an exponent.  Valid characters here are more spaces or an
+           E/e.  */
         if( ch == ascii_space )
           {
           break;
           }
-        if( ch >= ascii_0 && ch <= ascii_9 )
-          {
-          retval = index;
-          break;
-          }
         if( ch == ascii_E || ch == ascii_e )
           {
+          if( ch_mantissa_zeroes == ascii_0 && ch_mantissa_sign == ascii_minus)
+            {
+            /* Entering the exponent with a mantissa of zeroes with a minus
+               sign is an error.  */
+            retval = index;
+            }
+          ch_exponent_char = ch;
           state = SPACE4;
           break;
           }
@@ -5349,17 +5404,34 @@ floating_format_tester( char const * const f,
         break;
 
       case SPACE4:
+        /* These are possible spaces between an exponent-starting E/e and the
+           possible sign of the exponent.  Valid characters are more spaces,
+           a sign, or a digit.  */
         if( ch == ascii_space )
           {
+          // Keep eating spaces.
           break;
           }
         if( ch == ascii_minus || ch == ascii_plus )
           {
+          if( ch == ascii_minus && ch_mantissa_zeroes == ascii_0 )
+            {
+            // When mantissa is zero, the exponent sign can't be negative
+            retval = index;
+            }
+          ch_exponent_sign = ch;
           state = SPACE5;
           break;
           }
         if( ch >= ascii_0 && ch <= ascii_9 )
           {
+          ch_exponent_zeroes |= ch;
+          exponent_digits += 1;
+          if( ch_mantissa_zeroes == ascii_0 && ch != ascii_0 )
+            {
+            // If the mantissa is zero, the exponent has to be zero.
+            retval = index;
+            }
           state = DIGITS3;
           break;
           }
@@ -5367,12 +5439,21 @@ floating_format_tester( char const * const f,
         break;
 
       case SPACE5:
+        /* These are possible spaces between an exponent sign and the exponent
+           digits.  Valid characters here are more spaces and a digit.  */
         if( ch == ascii_space )
           {
           break;
           }
         if( ch >= ascii_0 && ch <= ascii_9 )
           {
+          ch_exponent_zeroes |= ch;
+          exponent_digits += 1;
+          if( ch_mantissa_zeroes == ascii_0 && ch != ascii_0 )
+            {
+            // If the mantissa is zero, the exponent has to be zero.
+            retval = index;
+            }
           state = DIGITS3;
           break;
           }
@@ -5380,8 +5461,22 @@ floating_format_tester( char const * const f,
         break;
 
       case DIGITS3:
+        /* These are the digits of the exponent.  Valid characters here are
+           more digits (up to the maximum of four) and a space.  */
         if( ch >= ascii_0 && ch <= ascii_9 )
           {
+          ch_exponent_zeroes |= ch;
+          exponent_digits += 1;
+          if( exponent_digits > MAXIMUM_EXPONENT_DIGITS )
+            {
+            // There is a limit to the number of exponent digits.
+            retval = index;
+            }
+          if( ch_mantissa_zeroes == ascii_0 && ch != ascii_0 )
+            {
+            // If the mantissa is zero, the exponent has to be zero.
+            retval = index;
+            }
           break;
           }
         if( ch == ascii_space )
@@ -5393,6 +5488,8 @@ floating_format_tester( char const * const f,
         break;
 
       case SPACE6:
+      /* These are spaces following the digits of the exponent.  The only valid
+         characters here are more spaces.  */
       if( ch == ascii_space )
         {
         break;
@@ -5408,6 +5505,35 @@ floating_format_tester( char const * const f,
     index += 1;
     }
 
+  if( retval == -1 && mantissa_digits == 0 && exponent_digits == 0 )
+    {
+    /* This means the length was zero, or it was all spaces, or it was some
+       other kind of sneaky construction, like '+'.  */
+    retval = index;
+    }
+
+  if( retval == -1 && ch_mantissa_zeroes == ascii_0 )
+    {
+    if( ch_exponent_zeroes != ascii_0 )
+      {
+      // When the mantissa is zero, the exponent has to be zero
+      retval = index;
+      }
+    if( ch_mantissa_sign == ascii_minus || ch_exponent_sign == ascii_minus )
+      {
+      // When the mantissa is zero, the signs have to be positive.
+      retval = index;
+      }
+    }
+
+  if( retval == -1 )
+    {
+    if( ch_exponent_char && exponent_digits == 0 )
+      {
+      retval = index;
+      }
+    }
+  
   retval += 1;
   return retval;
   }
