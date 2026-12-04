@@ -120,7 +120,7 @@ function insert_remove_pass(line, fnname,	arg3, i)
   new_line = new_line ")" postfix;
   if (!pass_lines[pass_name, pass_num])
     {
-      print "ERROR: Can't locate instance of the pass mentioned in " fnname;
+      print "#error \"Can't locate instance of the pass mentioned in " fnname "(" pass_name ", " pass_num ", ...)\"";
       return 1;
     }
   return 0;
