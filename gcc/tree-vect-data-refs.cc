@@ -1846,8 +1846,7 @@ vector_alignment_reachable_p (loop_vec_info loop_vinfo, dr_vec_info *dr_info)
      only if natural alignment is reachable through peeling.  */
   if (misalignment != DR_MISALIGNMENT_UNKNOWN && misalignment != 0)
     {
-      HOST_WIDE_INT elmsize =
-		int_cst_value (TYPE_SIZE_UNIT (TREE_TYPE (vectype)));
+      auto elmsize = tree_to_uhwi (TYPE_SIZE_UNIT (TREE_TYPE (vectype)));
       if (dump_enabled_p ())
 	{
 	  dump_printf_loc (MSG_NOTE, vect_location,

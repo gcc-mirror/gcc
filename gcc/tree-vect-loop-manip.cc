@@ -2666,8 +2666,7 @@ get_misalign_in_elems (gimple **seq, loop_vec_info loop_vinfo)
 					  build_int_cst (type, 1));
     }
 
-  HOST_WIDE_INT elem_size
-    = int_cst_value (TYPE_SIZE_UNIT (TREE_TYPE (vectype)));
+  auto elem_size = tree_to_uhwi (TYPE_SIZE_UNIT (TREE_TYPE (vectype)));
   tree elem_size_log = build_int_cst (type, exact_log2 (elem_size));
 
   /* Create:  misalign_in_bytes = addr & (target_align - 1).  */
@@ -2744,8 +2743,7 @@ vect_gen_prolog_loop_niters (loop_vec_info loop_vinfo,
     {
       tree misalign_in_elems = get_misalign_in_elems (&stmts, loop_vinfo);
       tree type = TREE_TYPE (misalign_in_elems);
-      HOST_WIDE_INT elem_size
-	= int_cst_value (TYPE_SIZE_UNIT (TREE_TYPE (vectype)));
+      auto elem_size = tree_to_uhwi (TYPE_SIZE_UNIT (TREE_TYPE (vectype)));
       /* We only do prolog peeling if the target alignment is known at compile
          time.  */
       poly_uint64 align_in_elems =
