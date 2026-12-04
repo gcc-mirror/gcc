@@ -231,30 +231,8 @@ extern bool vsetvl_insn_p (rtx_insn *);
 extern bool riscv_expand_block_compare (rtx, rtx, rtx, rtx);
 extern bool riscv_expand_block_move (rtx, rtx, rtx, bool);
 
-/* Features of a CPU that are not part of its ISA string.  */
-enum riscv_cpu_feature
-{
-  /* Misaligned scalar memory accesses work and are fast.  */
-  RISCV_CPU_UNALIGNED_SCALAR_MEM = 1 << 0,
-  /* Element-misaligned vector memory accesses work and are fast.  */
-  RISCV_CPU_UNALIGNED_VECTOR_MEM = 1 << 1
-};
-
-/* Information about one CPU we know about.  */
-struct riscv_cpu_info {
-  /* This CPU's canonical name.  */
-  const char *name;
-
-  /* Default arch for this CPU, could be NULL if no default arch.  */
-  const char *arch;
-
-  /* Which automaton to use for tuning.  */
-  const char *tune;
-
-  /* Mask of riscv_cpu_feature.  */
-  unsigned features;
-};
-
+/* See riscv-cores.h.  */
+struct riscv_cpu_info;
 extern const riscv_cpu_info *riscv_find_cpu (const char *);
 
 /* Common vector costs in any kind of vectorization (e.g VLA and VLS).  */

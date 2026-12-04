@@ -28,7 +28,8 @@
    is not given.
 
    Every erratum needs a -mfix-NAME option in riscv.opt.  The cores that
-   have the erratum are listed in riscv-cores.def with RISCV_CORE_ERRATUM.
+   have the erratum list it in the errata option of RISCV_CORE in
+   riscv-cores.def.
 
    An erratum that has more than one name can also use:
 

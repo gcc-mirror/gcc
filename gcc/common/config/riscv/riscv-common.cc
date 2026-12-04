@@ -36,6 +36,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "diagnostic-core.h"
 #include "config/riscv/riscv-protos.h"
 #include "config/riscv/riscv-subset.h"
+#include "config/riscv/riscv-cores.h"
 
 #ifdef  TARGET_BIG_ENDIAN_DEFAULT
 #undef  TARGET_DEFAULT_TARGET_FLAGS
@@ -296,13 +297,19 @@ static const riscv_cpu_alias_info riscv_cpu_alias_table[] =
     {NULL, NULL}
 };
 
-static const riscv_cpu_info riscv_cpu_tables[] =
+using riscv_cpu::feature;
+using riscv_cpu::features;
+using riscv_cpu::erratum;
+using riscv_cpu::errata;
+using riscv_cpu::vendor;
+using riscv_cpu::ids;
+
+static constexpr riscv_cpu_info riscv_cpu_tables[] =
 {
-#define RISCV_CORE(CORE_NAME, ARCH, TUNE, FEATURES, MVENDORID, MARCHID, \
-		   MIMPID) \
-    {CORE_NAME, ARCH, TUNE, FEATURES},
+#define RISCV_CORE(...) \
+    riscv_cpu_info (__VA_ARGS__),
 #include "../../../config/riscv/riscv-cores.def"
-    {NULL, NULL, NULL, 0}
+    riscv_cpu_info (NULL, NULL, NULL)
 };
 
 static const char *riscv_tunes[] =

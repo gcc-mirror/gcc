@@ -29,9 +29,9 @@ along with GCC; see the file COPYING3.  If not see
 #ifdef __linux__
 #include <sched.h>
 #include "common/config/riscv/riscv-hwprobe.h"
+#include "riscv-cores.h"
 
-/* Read for UNKNOWN_ID alone; the core table itself is built further down.  */
-#include "riscv-cores.def"
+#define UNKNOWN_ID riscv_cpu::unknown_id
 
 #ifndef __NR_getcpu
 #define __NR_getcpu 168
@@ -65,6 +65,11 @@ struct riscv_cpuid
   constexpr riscv_cpuid (riscv_core_id_t vendor, riscv_core_id_t arch,
 			 riscv_core_id_t impl)
     : mvendorid (vendor), marchid (arch), mimpid (impl)
+  {
+  }
+
+  constexpr riscv_cpuid (const riscv_cpu::ids &regs)
+    : mvendorid (regs.mvendorid), marchid (regs.marchid), mimpid (regs.mimpid)
   {
   }
 
@@ -105,16 +110,24 @@ riscv_cpuid::match (const struct riscv_cpuid &other) const
 
 struct riscv_core_id
 {
+  constexpr riscv_core_id (const riscv_cpu_info &cpu)
+    : name (cpu.name), id (cpu.ids)
+  {
+  }
+
   const char *name;
   struct riscv_cpuid id;
 };
 
-static const struct riscv_core_id riscv_core_ids[] = {
-#define RISCV_CORE(CORE_NAME, ARCH, MICRO_ARCH, FEATURES, MVENDORID, MARCHID, \
-		   MIMPID) \
-  { CORE_NAME, { (riscv_core_id_t) (MVENDORID),				\
-		 (riscv_core_id_t) (MARCHID),				\
-		 (riscv_core_id_t) (MIMPID) } },
+using riscv_cpu::feature;
+using riscv_cpu::features;
+using riscv_cpu::erratum;
+using riscv_cpu::errata;
+using riscv_cpu::vendor;
+using riscv_cpu::ids;
+
+static constexpr struct riscv_core_id riscv_core_ids[] = {
+#define RISCV_CORE(...) riscv_core_id (riscv_cpu_info (__VA_ARGS__)),
 #include "riscv-cores.def"
 };
 

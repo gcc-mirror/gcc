@@ -87,6 +87,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "target-def.h"
 #include "riscv-vector-costs.h"
 #include "riscv-subset.h"
+#include "riscv-cores.h"
 
 /* Target variants that support full conditional move.  */
 #define	TARGET_COND_MOV						\
@@ -1290,10 +1291,10 @@ riscv_cpu_errata (const char *cpu_string)
     return 0;
 
   unsigned HOST_WIDE_INT errata = 0;
-#define RISCV_CORE_ERRATUM(CORE_NAME, ERRATUM)		\
-  if (strcmp (cpu->name, CORE_NAME) == 0)		\
-    errata |= RISCV_ERRATUM_MASK (ERRATUM);
-#include "riscv-cores.def"
+#define RISCV_ERRATUM(ID, NAME, VAR)				\
+  if (cpu->errata.test (riscv_cpu::erratum::ID))		\
+    errata |= RISCV_ERRATUM_MASK (ID);
+#include "riscv-errata.def"
   return errata;
 }
 
@@ -1345,14 +1346,14 @@ riscv_resolve_errata (const T *opts)
   return errata;
 }
 
-/* Return the mask of riscv_cpu_feature of the processor named by
-   -mcpu=CPU_STRING.  CPU_STRING may be NULL.  */
+/* Return true if the processor named by -mcpu=CPU_STRING has feature F.
+   CPU_STRING may be NULL.  */
 
-static unsigned
-riscv_cpu_features (const char *cpu_string)
+static bool
+riscv_cpu_has_feature_p (const char *cpu_string, riscv_cpu::feature f)
 {
   const riscv_cpu_info *cpu = cpu_string ? riscv_find_cpu (cpu_string) : NULL;
-  return cpu ? cpu->features : 0;
+  return cpu && cpu->features.test (f);
 }
 
 /* Return true if unaligned vector memory accesses may be generated.
@@ -1367,8 +1368,8 @@ riscv_vector_unaligned_access_allowed_p (int vector_strict_align,
   if (vector_strict_align != -1)
     return vector_strict_align == 0;
 
-  return (riscv_cpu_features (cpu_string)
-	  & RISCV_CPU_UNALIGNED_VECTOR_MEM) != 0;
+  return riscv_cpu_has_feature_p (cpu_string,
+				  riscv_cpu::feature::unaligned_vector_mem);
 }
 
 /* Helper function for riscv_build_integer; arguments are as for
@@ -12795,8 +12796,8 @@ riscv_override_options_internal (struct gcc_options *opts)
      flag too, since OPTS may come from a target attribute or pragma that
      started from options where it was set.  */
   bool fast_unaligned_access_p
-    = (riscv_cpu_features (opts->x_riscv_cpu_string)
-       & RISCV_CPU_UNALIGNED_SCALAR_MEM) != 0;
+    = riscv_cpu_has_feature_p (opts->x_riscv_cpu_string,
+			       riscv_cpu::feature::unaligned_scalar_mem);
   if ((target_flags_explicit & MASK_STRICT_ALIGN) == 0)
     {
       if (fast_unaligned_access_p)

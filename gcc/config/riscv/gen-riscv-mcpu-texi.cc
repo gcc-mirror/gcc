@@ -26,8 +26,7 @@ main ()
 
   std::vector<std::string> coreNames;
 
-#define RISCV_CORE(CORE_NAME, ARCH, MICRO_ARCH, FEATURES, MVENDORID, MARCHID, \
-		   MIMPID) \
+#define RISCV_CORE(CORE_NAME, ...) \
   coreNames.push_back (CORE_NAME);
 #include "riscv-cores.def"
 #undef RISCV_CORE
