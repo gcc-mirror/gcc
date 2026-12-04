@@ -1,3 +1,7 @@
+2026-12-03  Jakub Jelinek  <jakub@redhat.com>
+
+	* lang.opt.urls: Regenerate.
+
 2026-12-01  Harald Anlauf  <anlauf@gmx.de>
 
 	PR fortran/128682

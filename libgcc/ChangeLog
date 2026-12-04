@@ -1,3 +1,16 @@
+2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR target/124053
+	* config/arm/t-softfp: Add $(softfp_cflags) to INTERNAL_CFLAGS
+	for _mulhc3 and _divhc3.
+
+2026-12-03  Jiahao Xu  <xujiahao@loongson.cn>
+
+	PR libgcc/127556
+	* libgcc2.c (__lshrdi3): Mask shift count with 2 * W_TYPE_SIZE - 1.
+	(__ashldi3): Likewise.
+	(__ashrdi3): Likewise.
+
 2026-12-01  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
 
 	* config/s390/_dpd_dd_to_hf.c (force_convert): Replace type

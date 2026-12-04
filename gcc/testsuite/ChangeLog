@@ -1,3 +1,264 @@
+2026-12-03  John David Anglin  <danglin@gcc.gnu.org>
+
+	* gcc.dg/strlenopt-98.c (strnlen): Provide noipa fallback for
+	__hpux__.
+
+2026-12-03  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR testsuite/128897
+	* lib/gfortran-dg.exp (GFORTRAN_TORTURE_OPTIONS): New variable:
+	DG_TORTURE_OPTIONS, or an abbreviated list when
+	GFORTRAN_ABBREVIATED_TEST is set.
+	(gfortran-dg-runtest): Use it instead of DG_TORTURE_OPTIONS.
+	* gfortran.dg/optimize_size_1.f90: New test.
+
+2026-12-03  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/129115
+	* g++.dg/reflect/diag2.C: Adjust expected diagnostic.
+	* g++.dg/reflect/member26.C: New test.
+	* g++.dg/reflect/partial-ordering1.C: New test.
+	* g++.dg/reflect/partial-ordering2.C: New test.
+	* g++.dg/reflect/partial-specialization1.C: New test.
+	* g++.dg/reflect/partial-specialization2.C: New test.
+
+2026-12-03  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR tree-optimization/128704
+	* gcc.dg/vect/pr128704.c: New test.
+
+2026-12-03  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	* gcc.dg/tree-ssa/pr113138-1.c: Join dg-final lines.
+	* gcc.dg/tree-ssa/pr113138-2.c: Add newline.
+	* gcc.dg/tree-ssa/pr113138-3.c: Ditto.
+	* gcc.dg/tree-ssa/pr113138-4.c: Ditto.
+	* gcc.dg/tree-ssa/pr113138-5.c: Ditto.
+
+2026-12-03  Jose E. Marchesi  <jemarch@gnu.org>
+
+	* algol68/compile/error-op-numargs-3.a68: Remove spurious
+	dg-error.
+
+2026-12-03  Iain Buclaw  <ibuclaw@gdcproject.org>
+
+	* algol68/compile/error-formal-hole-1.a68: New test.
+	* algol68/compile/formal-hole-3.a68: New test.
+	* algol68/compile/formal-hole-4.a68: New test.
+	* algol68/compile/formal-hole-5.a68: New test.
+
+2026-12-03  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/128913
+	* gcc.target/aarch64/sve/pr128913.c: New test.
+	* gcc.target/aarch64/sve/pr128913_2.c: Likewise.
+
+2026-12-03  Oleksandr Kulkov  <oleksandr.kulkov@grlab.org>
+
+	PR ipa/95796
+	* g++.target/i386/pr95796-1.C: New test.
+	* gcc.target/i386/pr95778-1.c (f2): Add noinline.
+	* gcc.target/i386/pr95778-2.c (f2): Likewise.
+	* gcc.target/i386/pr95796-1.c: New test.
+	* gcc.target/i386/pr95796-3.c: New test.
+	* gcc.target/i386/tct-ipa-inline-ice.c: Remove obsolete comment.
+
+2026-12-03  David Malcolm  <dmalcolm@redhat.com>
+
+	PR analyzer/125298
+	* gcc.dg/analyzer/divide-by-zero-pr125298.c: New test.
+
+2026-12-03  vekumar  <Venkataramanan.Kumar@amd.com>
+
+	* gcc.target/i386/avx512bmm-bitreverse-vect-1.c: New test.
+	* gcc.target/i386/avx512bmm-bitreverse-vect-2.c: New test.
+	* gcc.target/i386/avx512bmm-bswap-vect-1.c: New test.
+	* gcc.target/i386/avx512bmm-bswap-vect-2.c: New test.
+
+2026-12-03  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR c++/77572
+	* g++.dg/diagnostic/pr77572.C: New test.
+
+2026-12-03  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/torture/crc-sign-extend-1.c: New test.
+
+2026-12-03  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/cond-eq-signed-zero.c: New test.
+	* gcc.dg/cond-ltgt-unordered.c: New test.
+
+2026-12-03  Jakub Jelinek  <jakub@redhat.com>
+
+	PR rtl-optimization/129193
+	* gcc.dg/pr129193.c: New test.
+
+2026-12-03  Jakub Jelinek  <jakub@redhat.com>
+
+	PR rtl-optimization/129222
+	* gcc.dg/pr129222.c: New test.
+
+2026-12-03  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/129213
+	* gcc.dg/bitint-157.c: New test.
+
+2026-12-03  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	* gcc.target/riscv/rvv/autovec/dyn-lmul-conv-4.c: New test.
+
+2026-12-03  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	* gcc.target/riscv/rvv/autovec/align-3.c: New test.
+	* gcc.target/riscv/rvv/autovec/align-4.c: New test.
+
+2026-12-03  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR target/127597
+	* gcc.target/riscv/rvv/base/pr127597-1.c: New test.
+	* gcc.target/riscv/rvv/base/pr127597-2.c: New test.
+	* gcc.target/riscv/rvv/base/pr127597-3.c: New test.
+	* gcc.target/riscv/rvv/base/pr127597-4.c: New test.
+	* gcc.target/riscv/rvv/base/pr127597-5.c: New test.
+	* gcc.target/riscv/rvv/base/pr127597-6.c: New test.
+	* gcc.target/riscv/rvv/base/pr127597-7.c: New test.
+	* gcc.target/riscv/rvv/base/pr127597-8.c: New test.
+
+2026-12-03  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129209
+	* gcc.dg/torture/pr129209.c: New test.
+
+2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR target/122965
+	* gcc.target/arm/epilog-1.c: Expect UBFX and ADD for
+	armv8.1-m.main.
+
+2026-12-03  Jakub Jelinek  <jakub@redhat.com>
+
+	P3568R4
+	PR c++/129104
+	* g++.dg/DRs/dr2581-1.C: Add test for __cpp_break_label.
+	* g++.dg/DRs/dr2581-2.C: Likewise.
+	* g++.dg/ext/label7.C: Don't expect duplicate label for C++29.
+	* g++.dg/other/label1.C: Likewise
+	* g++.dg/cpp26/expansion-stmt5.C: Expect no diagnostics for
+	unused named labels defined in expansion stmt body.  Add further
+	tests with goto to those.
+	* g++.dg/warn/Wunused-label-4.C: Change dg-warning to dg-bogus
+	and add another dg-bogus.
+	* g++.dg/warn/Wunused-label-5.C: New test.
+	* g++.dg/cpp29/named-loops1.C: New test.
+	* g++.dg/cpp29/named-loops2.C: New test.
+	* g++.dg/cpp29/named-loops3.C: New test.
+	* g++.dg/cpp29/named-loops4.C: New test.
+	* g++.dg/cpp29/named-loops5.C: New test.
+	* g++.dg/cpp29/named-loops6.C: New test.
+	* g++.dg/cpp29/named-loops7.C: New test.
+	* g++.dg/cpp29/named-loops8.C: New test.
+	* g++.dg/cpp29/named-loops9.C: New test.
+	* g++.dg/cpp29/named-loops10.C: New test.
+	* g++.dg/cpp29/named-loops11.C: New test.
+	* g++.dg/cpp29/named-loops12.C: New test.
+	* g++.dg/cpp29/named-loops13.C: New test.
+	* g++.dg/cpp29/named-loops14.C: New test.
+	* g++.dg/cpp29/named-loops15.C: New test.
+	* g++.dg/cpp29/named-loops16.C: New test.
+	* g++.dg/cpp29/named-loops17.C: New test.
+	* g++.dg/cpp29/named-loops18.C: New test.
+	* g++.dg/cpp29/named-loops19.C: New test.
+	* g++.dg/cpp29/named-loops20.C: New test.
+	* g++.dg/cpp29/feat-cxx29.C: Add test for __cpp_break_label.
+
+2026-12-03  Avinash Jayakar  <avinashd@linux.ibm.com>
+
+	PR target/127157
+	* gcc.target/powerpc/xxgenpc-runnable.c: Add big-endian expected
+	results.
+
+2026-12-03  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	* gcc.target/riscv/return-ras-tune.c: New test.
+
+2026-12-03  Manjunath Matti  <mmatti.gnu@gmail.com>
+
+	PR target/125966
+	* gcc.target/powerpc/fp128_conversions.c: Require int128
+	effective target check.  Expect two xscvsqqp when long double
+	is not IBM 128-bit.
+	(MSW, LSW, LD_HI, LD_LO): New macros.
+	(main): Use them when reading the union.  Fail if either half
+	of a result is wrong.  Fix the expected most significant halves
+	of the conv_fp128_2_i128 results.  Handle IEEE 128-bit long
+	double.  Print the result in the DEBUG output.
+	* gcc.target/powerpc/int_128bit-runnable.c: Require int128
+	effective target check.
+
+2026-12-03  Wesley Lewis  <lewis.wes.23@gmail.com>
+
+	PR tree-optimization/113138
+	* gcc.dg/tree-ssa/pr113138-1.c: New test.
+	* gcc.dg/tree-ssa/pr113138-2.c: New test.
+	* gcc.dg/tree-ssa/pr113138-3.c: New test.
+	* gcc.dg/tree-ssa/pr113138-4.c: New test.
+	* gcc.dg/tree-ssa/pr113138-5.c: New test.
+
+2026-12-03  Jiahao Xu  <xujiahao@loongson.cn>
+
+	PR libgcc/127556
+	* gcc.target/loongarch/pr127556.c: New test.
+
+2026-12-03  Jin Ma  <jinma@linux.alibaba.com>
+
+	* gcc.target/riscv/scalar_crypto_intrinsic-sm4-expr.c: New test.
+
+2026-12-03  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	* gcc.dg/rtl/x86_64/nabs-hf-1.c: New test.
+	* gcc.dg/rtl/x86_64/nabs-hf-2.c: Likewise.
+
+2026-12-03  Pan Li  <pan2.li@intel.com>
+
+	* gcc.target/riscv/rvv/base/pr112431-69.c: New test.
+
+2026-12-03  Pan Li  <pan2.li@intel.com>
+
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u16-m1.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u16-m2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u16-m4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u16-mf2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u16-mf4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u32-m1.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u32-m2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u32-m4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u32-mf2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u8-m1.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u8-m2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u8-m4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u8-mf2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u8-mf4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vi-u8-mf8.c: New test.
+
+2026-12-03  Pan Li  <pan2.li@intel.com>
+
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u16-m1.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u16-m2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u16-m4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u16-mf2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u16-mf4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u32-m1.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u32-m2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u32-m4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u32-mf2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u8-m1.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u8-m2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u8-m4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u8-mf2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u8-mf4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vv-u8-mf8.c: New test.
+
 2026-12-02  John David Anglin  <danglin@gcc.gnu.org>
 
 	PR middle-end/128865

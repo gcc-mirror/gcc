@@ -1,3 +1,27 @@
+2026-12-03  Jakub Jelinek  <jakub@redhat.com>
+
+	* c.opt.urls: Regenerate.
+
+2026-12-03  Oleksandr Kulkov  <oleksandr.kulkov@grlab.org>
+
+	PR ipa/95796
+	* c-attribs.cc (handle_target_clones_attribute): Do not set
+	DECL_UNINLINABLE for target_clones.
+
+2026-12-03  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR c++/77572
+	* c-pretty-print.cc (pp_c_char): Print the octal escape of an
+	unsigned char.
+
+2026-12-03  Jakub Jelinek  <jakub@redhat.com>
+
+	P3568R4
+	PR c++/129104
+	* c-gimplify.cc (c_genericize): Delete bc_hash_map even for C++.
+	* c-cppbuiltin.cc (c_cpp_builtins): Predefine __cpp_break_label
+	to 202611L for C++29.
+
 2026-12-01  Joseph Myers  <josmyers@redhat.com>
 
 	PR c/96570

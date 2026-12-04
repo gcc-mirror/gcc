@@ -1,3 +1,76 @@
+2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/127690
+	* acinclude.m4 (GLIBCXX_ENABLE_PBDS): New macro.
+	* configure: Regenerate.
+	* configure.ac: Use GLIBCXX_ENABLE_PBDS.
+	* include/Makefile.am (stamp-pb, install-headers): Do nothing
+	when GLIBCXX_PBDS is false.
+	* include/Makefile.in: Regenerate.
+	* include/precompiled/extc++.h: Use __has_include to
+	conditionally include pb_ds headers.
+	* testsuite/lib/libstdc++.exp (v3-build_support): Set new
+	v3-pbds variable.
+	* testsuite/libstdc++-dg/conformance.exp: Use v3-pbds to filter
+	out ext/pb_ds tests when the headers aren't present.
+
+2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+
+	PR libstdc++/127690
+	* doc/xml/manual/evolution.xml: Document pbds deprecation.
+	* doc/xml/manual/policy_data_structures.xml: Document status
+	and deprecation.
+	* doc/html/manual/*: Regenerate.
+	* include/ext/pb_ds/tag_and_trait.hpp: Add #warning and
+	@deprecated comment.
+	* scripts/testsuite_flags.in: Add macro to suppress new warning.
+
+2026-12-03  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	* libsupc++/cxxabi.h: Drop #ifdef _GLIBCXX_CDTOR_CALLABI around
+	__cxa_atexit and __cxa_thread_atexit.
+
+2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/std/chrono (hh_mm_ss::_S_fractional_width): Return 6
+	when the value cannot be accurately represented in 18 decimal
+	digits.
+	* testsuite/libstdc++-prettyprinters/chrono.cc: Test more cases.
+	* testsuite/std/time/hh_mm_ss/1.cc: Check for correct value of
+	fractional_width.
+
+2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/pstl/parallel_backend_tbb.h (class __root_task):
+	Rename _Args and args to use reserved names.
+	* testsuite/17_intro/names.cc: Check for more non-reserved
+	names.
+
+2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+
+	* .editorconfig: Adjust rules for include/pstl headers.
+
+2026-12-03  Ralf Moll  <ralf.moll@siemens.com>
+
+	* src/c++11/facet_inst_macros.h: Add copyright and licence
+	header.
+
+2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+	    John David Anglin  <dave.anglin@bell.net>
+
+	* python/libstdcxx/v6/printers.py (find_base): New function.
+	(StdStringStreamPrinter.__init__): Use find_base to find the
+	std::basic_ios virtual base then check its _M_streambuf member.
+	Remove the _was_redirected member and use non-null _streambuf
+	to imply redirection.
+	(StdStringStreamPrinter.to_string): Check _streambuf instead of
+	_was_redirected.
+	(StdStringStreamPrinter.display_hint): Likewise.
+	* testsuite/libstdc++-prettyprinters/debug.cc: Test redirected
+	ostringstream.
+	* testsuite/libstdc++-prettyprinters/simple.cc: Likewise.
+	* testsuite/libstdc++-prettyprinters/simple11.cc: Likewise.
+
 2026-12-02  John David Anglin  <danglin@gcc.gnu.org>
 
 	* testsuite/18_support/new_aligned_wrap.cc: Skip on hppa64-*-hpux*.

@@ -1,3 +1,233 @@
+2026-12-03  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR testsuite/128897
+	* testsuite/libgomp.fortran/fortran.exp: Update comment.
+	* testsuite/libgomp.oacc-fortran/fortran.exp: Likewise.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* Makefile.am (AM_CFLAGS): Add '-Wwrite-strings'.
+	* Makefile.in: Regenerate.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* affinity-fmt.c (gomp_display_string_len): Make 'str' 'const'.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* target.c (str_omp_initial_device): Address initialization
+	discards 'const' qualifier from pointer target type.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* task.c (GOMP_taskwait_depend_nowait): Address passing argument
+	discards 'const' qualifier from pointer target type.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* env.c (gomp_affinity_format_var): Address initialization
+	discards 'const' qualifier from pointer target type.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* Makefile.am (AM_CFLAGS): Add '-Wsign-compare'.
+	* Makefile.in: Regenerate.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* affinity-fmt.c (gomp_display_affinity): Address comparison of
+	integer expressions of different signedness for 'int i' etc. loop
+	index variables.
+	* config/accel/target-indirect.c (build_indirect_map): Likewise.
+	* env.c (print_proc_bind, print_device_specific_icvs)
+	(omp_display_env, initialize_env): Likewise.
+	* oacc-parallel.c (handle_ftn_pointers, GOACC_data_start):
+	Likewise.
+	* plugin/build-target-indirect-htab.h
+	(create_target_indirect_map): Likewise.
+	* plugin/plugin-gcn.c (parse_target_attributes, run_kernel):
+	Likewise.
+	* team.c (gomp_free_thread, gomp_pause_host): Likewise.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* config/posix/bar.c (gomp_team_barrier_wait_end)
+	(gomp_team_barrier_wait_cancel_end): Address comparison of integer
+	expressions of different signedness for 'int gen'.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* config/gcn/affinity-fmt.c (fwrite): Return 'size_t'.
+	* config/nvptx/affinity-fmt.c (fwrite): Likewise.
+	* config/rtems/affinity-fmt.c (fwrite): Likewise.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* config/gcn/target.c (GOMP_teams4): Address comparison of integer
+	expressions of different signedness and operand of '?:' changes
+	signedness for 'GOMP_ADDITIONAL_ICVS.nteams'.
+	* config/nvptx/target.c (GOMP_teams4): Likewise.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-gcn.c (override_x_dim, override_z_dim): Change
+	type to 'uint32_t'.
+	(run_kernel): Likewise for 'override_x', 'override_z'.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-gcn.c (struct module_info): Change type of
+	'kernel_count' to 'unsigned'.
+	(destroy_hsa_program, destroy_module, GOMP_OFFLOAD_load_image):
+	Adjust.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-gcn.c (prepare_kernel_dispatch): Address
+	comparison of integer expressions of different signedness and
+	operand of '?:' changes signedness for 'int LDS_per_team'.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-gcn.c (init_hsa_context): Address comparison of
+	integer expressions of different signedness.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-gcn.c (parse_target_attributes, run_kernel):
+	Address comparison of integer expressions of different signedness
+	for 'int max_threads'.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-nvptx.c (nvptx_exec): Address operand of '?:'
+	changes signedness.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/plugin-nvptx.c (nvptx_exec): Address comparison of
+	integer expressions of different signedness.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* affinity-fmt.c (gomp_display_affinity) <case 'a'>: Address
+	operand of '?:' changes signedness.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* oacc-mem.c (find_group_last): Address comparison of integer
+	expressions of different signedness.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* target.c (gomp_target_init): Address operand of '?:' changes
+	signedness.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* target.c (struct cpy_data, gomp_map_cdata_lookup_int)
+	(gomp_target_rev): Address comparison of integer expressions of
+	different signedness for index into reverse-offload data.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* target.c (num_offload_images): Change type to 'size_t'.
+	(GOMP_offload_unregister_ver, gomp_init_device)
+	(gomp_unload_device, gomp_target_init): Adjust.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* config/linux/affinity.c (omp_get_place_num_procs)
+	(omp_get_place_proc_ids, gomp_get_place_proc_ids_8)
+	(gomp_display_affinity_place): Address comparison of integer
+	expressions of different signedness for
+	'place_num >= gomp_places_list_len'.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* config/linux/numa.c (gomp_get_numa_distance): Address comparison
+	of integer expressions of different signedness.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* task.c (gomp_barrier_handle_tasks, GOMP_taskwait)
+	(gomp_task_maybe_wait_for_dependencies, GOMP_taskgroup_end)
+	(omp_fulfill_event): Address comparison of integer expressions of
+	different signedness for 'do_wake > new_tasks'.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* parallel.c (omp_get_ancestor_thread_num, omp_get_team_size):
+	Address comparison of integer expressions of different signedness.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* parallel.c (GOMP_has_masked_thread_num)
+	(GOMP_has_masked_thread_num_with_end): Address comparison of
+	integer expressions of different signedness.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* sections.c (gomp_sections_init): Address comparison of integer
+	expressions of different signedness.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* loop.c (gomp_loop_init): Address comparison of integer
+	expressions of different signedness for "cheap overflow
+	protection".
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* iter.c (gomp_iter_guided_next_locked): Address comparison of
+	integer expressions of different signedness.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* iter.c (gomp_iter_static_next): Address comparison of integer
+	expressions of different signedness for '-1' sentinel values.
+	* iter_ull.c (gomp_iter_ull_static_next): Likewise.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* env.c (parse_gomp_openacc_dim): Address comparison of integer
+	expressions of different signedness for 'GOMP_OPENACC_DIM'.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* env.c (parse_schedule): Address comparison of integer
+	expressions of different signedness for 'OMP_SCHEDULE'.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* env.c (initialize_env): Address comparison of integer
+	expressions of different signedness for 'PTHREAD_STACK_MIN'.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* Makefile.am (AM_CFLAGS): Add '-Wpointer-arith'.
+	* Makefile.in: Regenerate.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* libgomp.h [__AMDGCN__] (team_malloc): Address pointer of type
+	'void *' used in arithmetic.
+	* oacc-mem.c (acc_free, acc_deviceptr, acc_hostptr)
+	(goacc_map_var_existing): Likewise.
+	* simple-allocator.c (simple_alloc_coalesce_free_space)
+	(gomp_simple_alloc, gomp_simple_realloc): Likewise.
+	* target.c (gomp_device_copy, goacc_device_copy_async)
+	(gomp_map_vars_internal, gomp_target_enter_exit_data_usm):
+	Likewise.
+	* config/gcn/team.c (gomp_gcn_enter_kernel): Likewise.
+	* config/linux/allocator.c (linux_memspace_alloc): Likewise.
+	* plugin/plugin-gcn.c (managed_heap_create, GOMP_OFFLOAD_memcpy2d)
+	(GOMP_OFFLOAD_memcpy3d, GOMP_OFFLOAD_memset)
+	(host_memory_is_accessible): Likewise.
+	* plugin/plugin-nvptx.c (nvptx_do_global_cdtors)
+	(GOMP_OFFLOAD_is_accessible_ptr, cuda_memcpy_dev_sanity_check)
+	(cuda_memcpy_sanity_check): Likewise.
+
 2026-12-02  John David Anglin  <danglin@gcc.gnu.org>
 
 	* testsuite/libgomp.c++/target-std__bitset-concurrent.C (MAX):

@@ -1,3 +1,11 @@
+2026-12-03  John David Anglin  <danglin@gcc.gnu.org>
+
+	PR libfortran/126407
+	* io/read.c (GFC_STRTOD_NEEDS_HEX_FALLBACK): Define on __hpux__.
+	(is_hex_float, hex_strtold, hex_convert_real): New functions.
+	(convert_real): Use hex_convert_real for hexadecimal floating-point
+	strings when GFC_STRTOD_NEEDS_HEX_FALLBACK is defined.
+
 2026-11-29  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	* io/transfer.c (record_bytes_used): New function.

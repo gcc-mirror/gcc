@@ -1,3 +1,444 @@
+2026-12-03  Vladimir N. Makarov  <vmakarov@redhat.com>
+
+	PR middle-end/128174
+	* lra-constraints.cc (add_invariant): Don't add invariant unless
+	stack slots are shared.  Add debug print.
+
+2026-12-03  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* configure: Regenerate.
+
+2026-12-03  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR testsuite/128897
+	* doc/sourcebuild.texi (Torture Tests): Document
+	GFORTRAN_TORTURE_OPTIONS and GFORTRAN_ABBREVIATED_TEST.
+
+2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR target/124053
+	* config/arm/arm.cc (arm_libgcc_floating_mode_supported_p): New.
+	(TARGET_LIBGCC_FLOATING_MODE_SUPPORTED_P): Define.
+
+2026-12-03  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR tree-optimization/128704
+	* tree-vect-loop.cc (vect_get_datarefs_in_loop): Don't record
+	nowrap assumptions for inner loops.
+
+2026-12-03  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	* config/i386/mingw-w64.h (CPP_SPEC): Use MINGW32_CPP_SPEC.
+	* config/mingw/mingw32.h (CPP_SPEC): Move real content to
+	MINGW32_CPP_SPEC and define CPP_SPEC to it.
+	(MINGW32_CPP_SPEC): New variable.
+
+2026-12-03  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	* config/i386/mingw-w64.h (LIB_SPEC): Removed, already defined
+	identically in mingw/mingw32.h.
+	(SUB_LINK_ENTRY32): Likewise.
+	(SUB_LINK_ENTRY64): Likewise.
+	(LINK_SPEC_DISABLE_DYNAMICBASE): Likewise.
+
+2026-12-03  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	* config/mingw/mingw32.h (STARTFILE_SPEC): Always use *crt2.o.
+
+2026-12-03  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	* config/i386/x-mingw32-utf8 (MINGW_MANIFEST_EXES): New variable.
+	Use it to link the manifest resource into gcc-ar, gcc-nm,
+	gcc-ranlib, collect2, lto-wrapper, lto-dump, gcov, gcov-dump
+	and gcov-tool as well as the compiler executables.
+
+2026-12-03  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	* config.host: Stop adding the manifest object to
+	host_extra_objs for MinGW hosts.
+	* config/i386/x-mingw32-utf8: Link the manifest resource
+	directly into compiler executables. Remove the dummy symbol and
+	partial link rules.
+	* configure: Regenerate.
+	* configure.ac: Remove host_extra_objs_mingw.
+	* config/i386/sym-mingw32.cc: Removed.
+
+2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR target/124328
+	* config/arm/arm.cc (arm_hard_regno_mode_ok): Remove the
+	Thumb-2 even-register restriction for MVE and CDE.
+	* config/arm/constraints.md (Tr, Tl): New register constraints.
+	* config/arm/iterators.md (cde_constraint): New mode attribute.
+	* config/arm/arm.md (arm_cx1<mode>, arm_cx1a<mode>,
+	arm_cx2<mode>, arm_cx2a<mode>, arm_cx3<mode>, arm_cx3a<mode>):
+	Use cde_constraint for the destination.
+	* config/arm/mve.md: Use Tr and Tl where an even register
+	pair is required.
+
+2026-12-03  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/128913
+	* config/aarch64/aarch64.cc (aarch64_expand_sve_const_pred_trn):
+	Encode A and B with at least 2 * PERMUTE_SIZE patterns.
+
+2026-12-03  Oleksandr Kulkov  <oleksandr.kulkov@grlab.org>
+
+	PR ipa/95796
+	* tree-inline.cc (tree_inlinable_function_p): Reject an unexpanded
+	target_clones function without caching the restriction.
+
+2026-12-03  vekumar  <Venkataramanan.Kumar@amd.com>
+
+	* tree.h (CASE_INTSZ_FN): New.
+	* builtins.cc (associated_internal_fn): Map the BSWAP and
+	BITREVERSE groups to IFN_BSWAP and IFN_BITREVERSE.  Handle
+	BUILT_IN_BITREVERSE8 separately.
+	(expand_builtin, is_inexpensive_builtin): Use CASE_INTSZ_FN.
+	* tree-ssa-ccp.cc (evaluate_stmt): Likewise.
+
+2026-12-03  vekumar  <Venkataramanan.Kumar@amd.com>
+
+	* config/i386/i386-expand.cc (ix86_expand_bitreverse): Use
+	gen_avx512bmm_vbitrevb.
+	(ix86_expand_vector_bitreverse): New function.
+	* config/i386/i386-protos.h (ix86_expand_vector_bitreverse):
+	Declare.
+	* config/i386/sse.md (avx512bmm_vbitrevb_<mode>): Use a
+	parameterized name.
+	(bitreverse<mode>2): Use it.  New expander for VI248_AVX512VL.
+
+2026-12-03  Dominic P  <gcc@gcc.dp11.uk>
+
+	* sym-exec/sym-exec-state.cc (state::do_assign): Sign-extend
+	signed operands.
+
+2026-12-03  Dominic P  <gcc@gcc.dp11.uk>
+
+	* combine.cc (count_rtxs): Compare the shared operand, not X,
+	with the operands of the other one.
+
+2026-12-03  Dominic P  <gcc@gcc.dp11.uk>
+
+	* combine.cc (simplify_if_then_else): Do not fold a == b ? b : a
+	or a != b ? a : b to a when signed zeros are honored.
+	(known_cond): Remove the UNEQ case.
+
+2026-12-03  Christopher Bazley  <chris.bazley@arm.com>
+
+	* tree-vect-stmts.cc (check_load_store_for_partial_vectors):
+	Return true if partial vectors can be used.
+	Return false instead of assigning false to
+	LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo) if
+	partial vectors cannot be used.
+	(vectorizable_store): If check_load_store_for_partial_vectors
+	returns false then assign false to
+	LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo).
+	(vectorizable_load): As above.
+
+2026-12-03  Christopher Bazley  <chris.bazley@arm.com>
+
+	* tree-vect-stmts.cc (enum vect_load_store_partial_vector_style):
+	New enum.
+	(vect_get_load_store_partial_vector_style):
+	Define a new function to get the partial vectors style supported
+	by the target.
+	(check_load_store_for_partial_vectors): Use the new function in
+	place of existing custom code to do the same thing.
+
+2026-12-03  Christopher Bazley  <chris.bazley@arm.com>
+
+	* tree-vect-loop.cc (_loop_vec_info::_loop_vec_info):
+	Delete initializers for vectorization_factor,
+	rgroup_compare_type, partial_vector_style and
+	partial_load_store_bias.
+	(_loop_vec_info::~_loop_vec_info): Move calls to
+	release_vec_loop_controls from this destructor to
+	~vec_info.
+	(vect_verify_full_masking_avx512): Update comment.
+	(vect_estimate_min_profitable_iters): As above.
+	(vectorizable_lane_reducing): Don't pass a pointer to
+	vec_loop_masks or vec_loop_lens when calling vect_record_mask
+	or vect_record_len.
+	(vectorizable_reduction): As above.
+	(vectorize_fold_left_reduction): Delete the parameters
+	that point to vec_loop_masks and vec_loop_lens and
+	don't pass those arguments to vect_get_mask or vect_get_len.
+	(vect_transform_reduction): Don't pass a
+	pointer to vec_loop_masks or vec_loop_lens when calling
+	vect_get_mask, vect_get_len or vectorize_fold_left_reduction.
+	(vectorizable_live_operation_1): Don't pass a
+	pointer to vec_loop_masks or vec_loop_lens when calling
+	vect_get_mask or vect_get_len.
+	(vectorizable_live_operation): Don't pass a
+	pointer to vec_loop_masks or vec_loop_lens when calling
+	vect_record_mask or vect_record_len.
+	(vect_record_loop_mask): Rename as vect_record_mask.
+	(vect_record_mask): Change the type of the first parameter from
+	loop_vec_info to a pointer to vec_info.
+	Get vec_masks from vec_info instead of requiring an extra
+	argument for vec_loop_masks (old type name).
+	Only add a mask to the scalar_cond_masked_set if called with a
+	loop_vec_info.
+	Add a parameter of type unsigned int.
+	(vect_get_loop_mask): Rename as vect_get_mask.
+	(vect_get_mask): Change the type of the first parameter from
+	loop_vec_info to a pointer to vec_info.
+	Get vec_masks from vec_info instead of requiring an extra
+	argument for vec_loop_masks (old type name).
+	Access members of the vec_info directly instead of via
+	LOOP_VINFO_ accessor macros.
+	Add a parameter of type unsigned int.
+	(vect_record_loop_len): Rename as vect_record_len.
+	(vect_record_len): Change the type of the first parameter from
+	loop_vec_info to a pointer to vec_info.
+	Get vec_lens from vec_info instead of requiring an extra
+	argument for vec_loop_lens (old name).
+	Access members of the vec_info directly instead of via
+	LOOP_VINFO_ accessor macros.
+	Add a parameter of type unsigned int.
+	(vect_get_loop_len): Rename as vect_get_len.
+	(vect_get_len): Change the type of the first parameter from
+	loop_vec_info to a pointer to vec_info.
+	Get vec_lens from vec_info instead of requiring an extra
+	argument for vec_loop_lens (old name).
+	Access members of the vec_info directly instead of via
+	LOOP_VINFO_ accessor macros.
+	Add a parameter of type unsigned int.
+	(vect_gen_loop_len_mask): Delete the parameter that points to
+	vec_loop_lens (old name) and don't pass vec_lens to
+	vect_get_len.
+	* tree-vect-stmts.cc (check_load_store_for_partial_vectors):
+	Don't pass a pointer to vec_loop_masks or vec_loop_lens when
+	calling vect_record_mask or vect_record_len.
+	(prepare_vec_mask): Change the type of the first parameter from
+	loop_vec_info to a pointer to vec_info and use it when querying
+	vec_cond_masked_set.
+	Rename the loop_mask parameter as loop_or_tail_mask.
+	(vectorizable_call): Don't pass a pointer to vec_loop_masks or
+	vec_loop_lens when calling vect_record_mask, vect_record_len,
+	vect_get_mask or vect_get_len.
+	(vectorizable_simd_clone_call): As above.
+	(vectorizable_operation): As above.
+	Replace uses of local vec_loop_masks and vec_loop_lens pointers
+	for flow control with Boolean local variables that can
+	be true for BB SLP if using partial vectors.
+	(vectorizable_store): Replace uses of local vec_loop_masks and
+	vec_loop_lens pointers for flow control with Boolean local
+	variables that can be true for BB SLP if using partial vectors.
+	Stop passing a vec_loop_masks or vec_loop_lens pointer as an
+	explicit argument to vect_get_loop_mask, vect_get_loop_len
+	(old function names).
+	Replace invocation of LOOP_VINFO_PARTIAL_LOAD_STORE_BIAS with
+	direct access to partial_load_store_bias member of vec_info.
+	Pass a pointer to vec_info to vect_get_len, vect_get_mask and
+	prepare_vec_mask instead of passing a loop_vec_info.
+	(vectorizable_load): As above.
+	(vectorizable_condition): Stop passing a vec_loop_masks or
+	vec_loop_lens pointer as an explicit argument to
+	vect_record_loop_len, vect_record_loop_mask, vect_get_loop_len,
+	or vect_get_loop_mask (old function names).
+	Replace uses of local vec_loop_masks and vec_loop_lens pointers
+	for flow control with Boolean local variables that can
+	be true for BB SLP if using partial vectors.
+	(vectorizable_early_exit): Stop passing a vec_loop_masks or
+	vec_loop_lens pointer as an explicit argument to
+	vect_record_loop_len, vect_record_loop_mask,
+	vect_get_loop_mask, prepare_vec_mask and
+	vect_gen_loop_len_mask.
+	* tree-vectorizer.cc (vec_info::vec_info):
+	Add initializers for vectorization_factor,
+	rgroup_compare_type, rgroup_iv_type,
+	partial_vector_style, partial_load_store_bias.
+	(vec_info::~vec_info): Add calls to
+	release_vec_loop_controls that were moved to this
+	destructor from ~_loop_vec_info.
+	* tree-vectorizer.h (struct scalar_cond_masked_key):
+	Update reference to vect_record_loop_mask.
+	(class vec_info): Move members vectorization_factor,
+	masks, lens, vec_cond_masked_set, rgroup_compare_type,
+	rgroup_iv_type, partial_vector_style and
+	partial_load_store_bias from _loop_vec_info to its
+	superclass.
+	(class _loop_vec_info): As above.
+	(struct vec_loop_masks): Rename as vec_masks.
+	(vec_loop_lens): Rename as vec_lens.
+	(vect_record_loop_mask): Rename as vect_record_mask.
+	(vect_get_loop_mask): Rename as vect_get_mask.
+	(vect_record_loop_len): Rename as vect_record_len.
+	(vect_get_loop_len): Rename as vect_get_len.
+	(vect_record_mask): New name of vect_record_loop_mask.
+	Replace first parameter of type loop_vec_info with a
+	pointer to vec_info.
+	Don't require the caller to pass a pointer to vec_loop_masks.
+	Add an optional parameter of type unsigned int (default 0).
+	(vect_get_mask): New name of vect_get_loop_mask.
+	Replace first parameter of type loop_vec_info with a pointer
+	to vec_info.
+	Don't require the caller to pass a pointer to vec_loop_masks.
+	Add an optional parameter of type unsigned int (default 0).
+	(vect_record_len): New name of vect_record_loop_len.
+	Replace first parameter of type loop_vec_info with a pointer
+	to vec_info.
+	Don't require the caller to pass a pointer to vec_loop_lens.
+	Add an optional parameter of type unsigned int (default 0).
+	(vect_get_len): New name of vect_get_loop_len.
+	Replace first parameter of type loop_vec_info with a pointer
+	to vec_info.
+	Don't require the caller to pass a pointer to vec_loop_lens.
+	Add an optional parameter of type unsigned int (default 0).
+	(vect_gen_loop_len_mask): Don't require the caller to pass a
+	pointer to vec_loop_lens.
+	(release_vec_loop_controls): Declare function for use by
+	vec_info::~vec_info.
+	(prepare_vec_mask): Change the type of the first parameter from
+	loop_vec_info into a pointer to vec_info.
+
+2026-12-03  Christopher Bazley  <chris.bazley@arm.com>
+
+	* tree-vect-slp.cc (vect_transform_slp_perm_load_1): Pad
+	the elements supplied to a vec_perm_builder with extra
+	elements mapping each output lane directly to the same
+	input lane if necessary to complete the builder for an
+	SLP node that has a partial vector.
+
+2026-12-03  Jakub Jelinek  <jakub@redhat.com>
+
+	PR rtl-optimization/129193
+	* combine.cc (force_int_to_mode) <case XOR>: Make sure
+	for non-HWI_COMPUTABLE_MODE_Ps we don't shift away significant bits.
+	<case NOT>: Likewise.
+
+2026-12-03  Jakub Jelinek  <jakub@redhat.com>
+
+	* internal-fn.cc (expand_BITCOMPRESS, expand_BITEXPAND): Use
+	prec1 <= 1 test instead of prec1 == 1 for whether arg1 is in
+	[0, 1] range.
+
+2026-12-03  Jakub Jelinek  <jakub@redhat.com>
+
+	PR rtl-optimization/129222
+	* ifcvt.cc (noce_splat_to_const): Add 1 in exact_log2
+	operands in unsigned HOST_WIDE_INT type rather than
+	HOST_WIDE_INT type.
+
+2026-12-03  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/129213
+	* gimple-lower-bitint.cc (gimple_lower_bitint): Call
+	update_ssa (TODO_update_ssa_only_virtuals) if any IFN_BITEXPAND
+	calls with large/huge _BitInt operands/result were lowered.
+
+2026-12-03  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	* config/riscv/riscv-vector-costs.cc (costs::compare_lmul_to):
+	Simplify by just checking if smallest type is LMUL1.
+	(costs::record_type_sizes): Early out for non load/store and
+	just set smallest type.
+	(costs::finish_cost): Check if smallest type is LMUL1.
+	* config/riscv/riscv-vector-costs.h: Remove largest type and
+	type ratio.
+
+2026-12-03  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	* config/riscv/riscv.cc (riscv_builtin_vectorization_cost):
+	Rewire unaligned loads/stores to aligned.
+
+2026-12-03  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR target/127597
+	* config/riscv/riscv-modes.def (VLS_ALIGNMENT): Adjust for VLS
+	modes.
+	(ADJUST_ALIGNMENT): Likewise.
+	* config/riscv/riscv.cc (riscv_slow_unaligned_access): Use bit
+	alignment.
+
+2026-12-03  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129209
+	* tree-ssa-loop-niter.cc (number_of_iterations_ne_max): Use the
+	control IV period when the exit need not be taken.
+
+2026-12-03  Avinash Jayakar  <avinashd@linux.ibm.com>
+
+	PR target/125938
+	* doc/invoke.texi (-mfull-toc, -mno-fp-in-toc, -mno-sum-in-toc,
+	-mminimal-toc): Document that these options are intended for the
+	small code model and that -mminimal-toc is not supported with the
+	medium or large code models.  Mention that medium is the default
+	on little-endian PowerPC 64-bit Linux and that AIX still uses
+	-mminimal-toc.
+
+2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR target/122965
+	* config/arm/arm.cc (arm_noce_conversion_profitable_p): Use
+	default profitability checks for unconditional sequences.
+
+2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+	    Tamar Christina  <tamar.christina@arm.com>
+
+	PR testsuite/124342
+	PR testsuite/124619
+	* config/arm/arm.cc (arm_builtin_support_vector_misalignment):
+	Only use the NEON-specific path for vector modes.
+
+2026-12-03  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	* config/riscv/riscv.cc (riscv_tune_param): Add has_ras.
+	(riscv_has_ras): New variable.
+	(generic_tune_info): Initialize has_ras.
+	(rocket_tune_info): Ditto.
+	(sifive_7_tune_info): Ditto.
+	(sifive_p400_tune_info): Ditto.
+	(sifive_p600_tune_info): Ditto.
+	(sifive_p550_tune_info): Ditto.
+	(sifive_p870_tune_info): Ditto.
+	(thead_c906_tune_info): Ditto.
+	(xiangshan_nanhu_tune_info): Ditto.
+	(generic_ooo_tune_info): Ditto.
+	(xt_c9501_tune_info): Ditto.
+	(tt_ascalon_d8_tune_info): Ditto.
+	(optimize_size_tune_info): Ditto.
+	(mips_p8700_tune_info): Ditto.
+	(mips_i8500_tune_info): Ditto.
+	(andes_25_tune_info): Ditto.
+	(xt_c908_tune_info): Ditto.
+	(spacemit_x60_tune_info): Ditto.
+	(spacemit_x100_tune_info): Ditto.
+	(andes_23_tune_info): Ditto.
+	(andes_45_tune_info): Ditto.
+	(arcv_rhx100_tune_info): Ditto.
+	(arcv_rmx100_tune_info): Ditto.
+	(riscv_ras_return_bypass_p): New bypass guard.
+	(riscv_override_options_internal): Use the CPU tune's RAS flag.
+	* config/riscv/riscv-protos.h (riscv_ras_return_bypass_p):
+	Declare.
+	* config/riscv/riscv.md: Add a guarded bypass for returns.
+
+2026-12-03  Wesley Lewis  <lewis.wes.23@gmail.com>
+
+	PR tree-optimization/113138
+	* match.pd (x cmp ~x): New pattern.
+
+2026-12-03  Jin Ma  <jinma@linux.alibaba.com>
+
+	* config/riscv/riscv_crypto.h (__riscv_sm4ed): Remove stray
+	semicolon from the !__OPTIMIZE__ fallback macro.
+	(__riscv_sm4ks): Likewise.
+
+2026-12-03  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	* config/i386/i386.md (*nabshf2_1): New define_insn_and_split.
+	(*abshf2_neg_mask): Update the comment.
+	* config/i386/sse.md (*nabs<mode>2): Use VFB instead of VF.
+
+2026-12-03  Pan Li  <pan2.li@intel.com>
+
+	* config/riscv/vector-crypto.md (@pred_vwsll<mode>): Use widening
+	overlap constraints, split the merge alternatives and print operand 4
+	with %v4.
+
 2026-12-02  Matt Turner  <mattst88@gmail.com>
 
 	PR target/128966
