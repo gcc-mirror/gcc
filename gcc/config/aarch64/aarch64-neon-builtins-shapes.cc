@@ -47,31 +47,44 @@ range (function_checker &c)
   return c.require_immediate_range (PARAM_INDEX, MIN, MAX);
 }
 
+/* Return the number of elements in the vector parameter at PARAM_INDEX of C's
+   function.  The parameter may also be a tuple of vectors, in which case the
+   count is that of one vector of the tuple.  */
+static unsigned int
+vector_param_element_count (function_checker &c, unsigned int param_index)
+{
+  auto args = TYPE_ARG_TYPES (TREE_TYPE (c.fndecl));
+
+  for (auto i = 0U; i < param_index; i++)
+    args = TREE_CHAIN (args);
+  auto arg_type = TREE_VALUE (args);
+
+  if (!VECTOR_TYPE_P (arg_type))
+    {
+      auto array_type = TREE_TYPE (tuple_type_field (arg_type));
+      arg_type = TREE_TYPE (array_type);
+    }
+  return TYPE_VECTOR_SUBPARTS (arg_type).to_constant ();
+}
+
 /* Require that the parameter at PARAM_INDEX is a valid lane index for the
    vector at PARAM_INDEX - 1.  */
 template <unsigned int PARAM_INDEX>
 bool
 lane (function_checker &c)
 {
-  auto vec_param_index = PARAM_INDEX - 1;
-  auto fn_type = TREE_TYPE (c.fndecl);
-  auto args = TYPE_ARG_TYPES (fn_type);
-
-  for (auto i = 0U; i < vec_param_index; i++)
-    args = TREE_CHAIN (args);
-  auto arg_type = TREE_VALUE (args);
-
-  unsigned element_count;
-  if (VECTOR_TYPE_P (arg_type))
-    element_count = TYPE_VECTOR_SUBPARTS (arg_type).to_constant ();
-  else
-    {
-      auto field = tuple_type_field (arg_type);
-      auto array_type = TREE_TYPE (field);
-      auto vec_type = TREE_TYPE (array_type);
-      element_count = TYPE_VECTOR_SUBPARTS (vec_type).to_constant ();
-    }
+  auto element_count = vector_param_element_count (c, PARAM_INDEX - 1);
   return c.require_immediate_range (PARAM_INDEX, 0, element_count - 1);
+}
+
+/* Require that the parameter at PARAM_INDEX is a valid lane index for complex
+   number pairs for the vector at PARAM_INDEX - 1.  */
+template <unsigned int PARAM_INDEX>
+bool
+complex_arith_lane (function_checker &c)
+{
+  auto element_count = vector_param_element_count (c, PARAM_INDEX - 1);
+  return c.require_immediate_range (PARAM_INDEX, 0, element_count / 2 - 1);
 }
 
 /* Require that the parameter at PARAM_INDEX is a valid shift amount.  */

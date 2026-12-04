@@ -1876,6 +1876,77 @@ struct gimple_reinterpret : public gimple_function_base
   }
 };
 
+/* Complex multiply-accumulate.  KIND selects between the plain form and the
+   lane forms.  */
+template <arith_kind kind = arith_kind::normal>
+class gimple_fcmla : public gimple_function_base
+{
+  int m_unspec;
+
+  rtx expand_lane (function_expander &e) const
+  {
+    auto mode = e.result_mode ();
+    auto lane_mode = GET_MODE (e.args[2]);
+    auto index = INTVAL (e.args[3]);
+
+    /* With a 128-bit indexed vector and a 64-bit result, the instruction can
+       index only the low 64 bits of that vector, so reduce it to the half
+       that INDEX names and make INDEX relative to that half.  */
+    if (known_gt (GET_MODE_SIZE (lane_mode), GET_MODE_SIZE (mode)))
+      {
+	/* The argument can be a constant or a MEM, but selecting a half of it
+	   below needs a register.  */
+	e.args[2] = force_reg (lane_mode, e.args[2]);
+
+	auto pairs_per_half = GET_MODE_NUNITS (mode).to_constant () / 2;
+	if (index < pairs_per_half)
+	  e.args[2] = force_lowpart_subreg (mode, e.args[2], lane_mode);
+	else
+	  {
+	    /* aarch64 has no subreg for the high half of a vector register,
+	       so force_highpart_subreg cannot select it.  Extract it as a
+	       DImode element instead.  */
+	    auto elems = force_subreg (V2DImode, e.args[2], lane_mode, 0);
+	    auto high = gen_reg_rtx (DImode);
+	    auto high_index = gen_int_mode (BYTES_BIG_ENDIAN ? 0 : 1, SImode);
+	    emit_insn (gen_aarch64_get_lane (V2DImode, high, elems,
+					     high_index));
+	    e.args[2] = force_subreg (mode, high, DImode, 0);
+	    index -= pairs_per_half;
+	  }
+	lane_mode = mode;
+      }
+
+    /* INDEX numbers the complex values of the indexed vector in architectural
+       order, whereas the patterns take a GCC vector lane number and convert it
+       back when printing the instruction.  */
+    auto pairs = GET_MODE_NUNITS (lane_mode).to_constant () / 2;
+    e.args[3] = gen_int_mode (ENDIAN_LANE_N (pairs, index), SImode);
+
+    /* A 128-bit result with a 64-bit indexed vector has its own pattern.  */
+    if (known_lt (GET_MODE_SIZE (lane_mode), GET_MODE_SIZE (mode)))
+      return e.use_exact_insn (code_for_aarch64_fcmlaq_lane (m_unspec, mode));
+
+    /* V2SF holds one pair of elements, so its form of the pattern drops the
+       index and prints the unindexed instruction.  */
+    return e.use_exact_insn (code_for_aarch64_fcmla_lane (m_unspec, mode));
+  }
+
+public:
+  constexpr gimple_fcmla (int unspec) : m_unspec (unspec) {}
+
+  gimple *fold (gimple_folder &) const override { return nullptr; }
+
+  rtx expand (function_expander &e) const override
+  {
+    if (kind == arith_kind::lane)
+      return expand_lane (e);
+
+    return e.use_exact_insn (code_for_aarch64_fcmla (m_unspec,
+						     e.result_mode ()));
+  }
+};
+
 struct gimple_abs : public gimple_function_base
 {
   gimple *fold (gimple_folder &f) const override
@@ -3004,6 +3075,33 @@ NEON_FUNCTION (vrndm, vrndmq,         gimple_ifn, (IFN_FLOOR))
 NEON_FUNCTION (vrndn, vrndnq, vrndns, gimple_ifn, (IFN_ROUNDEVEN))
 NEON_FUNCTION (vrndp, vrndpq,         gimple_ifn, (IFN_CEIL))
 NEON_FUNCTION (vrndx, vrndxq,         gimple_ifn, (IFN_RINT))
+
+// Complex number arithmetic
+NEON_FUNCTION (vcadd_rot90, vcaddq_rot90, gimple_unspec_based_function,
+	       (code_for_aarch64_fcadd, UNSPEC_FCADD90, UNSPEC_FCADD90))
+NEON_FUNCTION (vcadd_rot270, vcaddq_rot270, gimple_unspec_based_function,
+	       (code_for_aarch64_fcadd, UNSPEC_FCADD270, UNSPEC_FCADD270))
+
+
+NEON_FUNCTION (vcmla,       vcmlaq, gimple_fcmla<>, (UNSPEC_FCMLA))
+NEON_FUNCTION (vcmla_lane,  vcmla_laneq,
+	       vcmlaq_lane, vcmlaq_laneq,
+	       gimple_fcmla<arith_kind::lane>, (UNSPEC_FCMLA))
+
+NEON_FUNCTION (vcmla_rot90,       vcmlaq_rot90, gimple_fcmla<>, (UNSPEC_FCMLA90))
+NEON_FUNCTION (vcmla_rot90_lane,  vcmla_rot90_laneq,
+	       vcmlaq_rot90_lane, vcmlaq_rot90_laneq,
+	       gimple_fcmla<arith_kind::lane>, (UNSPEC_FCMLA90))
+
+NEON_FUNCTION (vcmla_rot180,       vcmlaq_rot180, gimple_fcmla<>, (UNSPEC_FCMLA180))
+NEON_FUNCTION (vcmla_rot180_lane,  vcmla_rot180_laneq,
+	       vcmlaq_rot180_lane, vcmlaq_rot180_laneq,
+	       gimple_fcmla<arith_kind::lane>, (UNSPEC_FCMLA180))
+
+NEON_FUNCTION (vcmla_rot270,       vcmlaq_rot270, gimple_fcmla<>, (UNSPEC_FCMLA270))
+NEON_FUNCTION (vcmla_rot270_lane,  vcmla_rot270_laneq,
+	       vcmlaq_rot270_lane, vcmlaq_rot270_laneq,
+	       gimple_fcmla<arith_kind::lane>, (UNSPEC_FCMLA270))
 
 // Reciprocal and reciprocal square root estimate
 NEON_FUNCTION (vrecpe, vrecpeq, vrecpes, vrecped, gimple_code_for_mode_function, (code_for_recpe))

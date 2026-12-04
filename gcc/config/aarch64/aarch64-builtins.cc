@@ -456,19 +456,6 @@ static aarch64_simd_builtin_datum aarch64_simd_builtin_data[] = {
   CRC32_BUILTIN (crc32cw, SI) \
   CRC32_BUILTIN (crc32cx, DI)
 
-/* The next 8 FCMLA intrinsics require some special handling compared the
-   normal simd intrinsics.  */
-#define AARCH64_SIMD_FCMLA_LANEQ_BUILTINS \
-  FCMLA_LANEQ_BUILTIN (0, v2sf, fcmla, V2SF, false) \
-  FCMLA_LANEQ_BUILTIN (90, v2sf, fcmla, V2SF, false) \
-  FCMLA_LANEQ_BUILTIN (180, v2sf, fcmla, V2SF, false) \
-  FCMLA_LANEQ_BUILTIN (270, v2sf, fcmla, V2SF, false) \
-  FCMLA_LANEQ_BUILTIN (0, v4hf, fcmla_laneq, V4HF, true) \
-  FCMLA_LANEQ_BUILTIN (90, v4hf, fcmla_laneq, V4HF, true) \
-  FCMLA_LANEQ_BUILTIN (180, v4hf, fcmla_laneq, V4HF, true) \
-  FCMLA_LANEQ_BUILTIN (270, v4hf, fcmla_laneq, V4HF, true) \
-
-
 #include "aarch64-builtin-pairs.def"
 
 #define LO_HI_PAIRINGS \
@@ -484,16 +471,6 @@ typedef struct
   unsigned int fcode;
 } aarch64_crc_builtin_datum;
 
-/* Hold information about how to expand the FCMLA_LANEQ builtins.  */
-typedef struct
-{
-  const char *name;
-  machine_mode mode;
-  const enum insn_code icode;
-  unsigned int fcode;
-  bool lane;
-} aarch64_fcmla_laneq_builtin_datum;
-
 /* Hold information about how to declare SIMD intrinsics.  */
 typedef struct
 {
@@ -508,9 +485,6 @@ typedef struct
 
 #define CRC32_BUILTIN(N, M) \
   AARCH64_BUILTIN_##N,
-
-#define FCMLA_LANEQ_BUILTIN(I, N, X, M, T) \
-  AARCH64_SIMD_BUILTIN_FCMLA_LANEQ##I##_##M,
 
 #undef VAR1
 #define VAR1(T, N, MAP, FLAG, A) \
@@ -556,9 +530,6 @@ enum aarch64_builtins
   AARCH64_PAUTH_BUILTIN_AUTIB1716,
   AARCH64_PAUTH_BUILTIN_PACIB1716,
   AARCH64_PAUTH_BUILTIN_XPACLRI,
-  /* Special cased Armv8.3-A Complex FMA by Lane quad Builtins.  */
-  AARCH64_SIMD_FCMLA_LANEQ_BUILTIN_BASE,
-  AARCH64_SIMD_FCMLA_LANEQ_BUILTINS
   /* Builtin for Arm8.3-a Javascript conversion instruction.  */
   AARCH64_JSCVT,
   /* TME builtins.  */
@@ -654,17 +625,6 @@ static aarch64_crc_builtin_datum aarch64_crc_builtin_data[] = {
   AARCH64_CRC32_BUILTINS
 };
 
-
-#undef FCMLA_LANEQ_BUILTIN
-#define FCMLA_LANEQ_BUILTIN(I, N, X, M, T) \
-  {"__builtin_aarch64_fcmla_laneq"#I#N, E_##M##mode, CODE_FOR_aarch64_##X##I##N, \
-   AARCH64_SIMD_BUILTIN_FCMLA_LANEQ##I##_##M, T},
-
-/* This structure contains how to manage the mapping form the builtin to the
-   instruction to generate in the backend and how to invoke the instruction.  */
-static aarch64_fcmla_laneq_builtin_datum aarch64_fcmla_lane_builtin_data[] = {
-  AARCH64_SIMD_FCMLA_LANEQ_BUILTINS
-};
 
 #undef CRC32_BUILTIN
 
@@ -1062,34 +1022,6 @@ aarch64_init_syshintop_builtins (void)
   aarch64_builtin_decls[AARCH64_BUILTIN_SEVL]
     = aarch64_general_simulate_builtin ("__sevl", vtype_node,
 					AARCH64_BUILTIN_SEVL);
-}
-
-/* Due to the architecture not providing lane variant of the lane instructions
-   for fcmla we can't use the standard simd builtin expansion code, but we
-   still want the majority of the validation that would normally be done.  */
-
-void
-aarch64_init_fcmla_laneq_builtins (void)
-{
-  unsigned int i = 0;
-
-  for (i = 0; i < ARRAY_SIZE (aarch64_fcmla_lane_builtin_data); ++i)
-    {
-      aarch64_fcmla_laneq_builtin_datum* d
-	= &aarch64_fcmla_lane_builtin_data[i];
-      tree argtype = aarch64_simd_builtin_type (d->mode, qualifier_none);
-      machine_mode quadmode = GET_MODE_2XWIDER_MODE (d->mode).require ();
-      tree quadtype = aarch64_simd_builtin_type (quadmode, qualifier_none);
-      tree lanetype
-	= aarch64_simd_builtin_type (SImode, qualifier_lane_pair_index);
-      tree ftype = build_function_type_list (argtype, argtype, argtype,
-					     quadtype, lanetype, NULL_TREE);
-      tree attrs = aarch64_get_attributes (FLAG_FP, d->mode);
-      tree fndecl
-	= aarch64_general_add_builtin (d->name, ftype, d->fcode, attrs);
-
-      aarch64_builtin_decls[d->fcode] = fndecl;
-    }
 }
 
 void
@@ -1515,9 +1447,6 @@ aarch64_init_simd_builtins (void)
   aarch64_init_simd_builtin_functions (false);
   if (in_lto_p)
     init_arm_neon_builtins ();
-
-  /* Initialize the remaining fcmla_laneq intrinsics.  */
-  aarch64_init_fcmla_laneq_builtins ();
 }
 
 static void
@@ -2948,84 +2877,6 @@ aarch64_expand_builtin_rsqrt (int fcode, tree exp, rtx target)
   return target;
 }
 
-/* Expand a FCMLA lane expression EXP with code FCODE and
-   result going to TARGET if that is convenient.  */
-
-rtx
-aarch64_expand_fcmla_builtin (tree exp, rtx target, int fcode)
-{
-  int bcode = fcode - AARCH64_SIMD_FCMLA_LANEQ_BUILTIN_BASE - 1;
-  aarch64_fcmla_laneq_builtin_datum* d
-    = &aarch64_fcmla_lane_builtin_data[bcode];
-  machine_mode quadmode = GET_MODE_2XWIDER_MODE (d->mode).require ();
-  rtx op0 = force_reg (d->mode, expand_normal (CALL_EXPR_ARG (exp, 0)));
-  rtx op1 = force_reg (d->mode, expand_normal (CALL_EXPR_ARG (exp, 1)));
-  rtx op2 = force_reg (quadmode, expand_normal (CALL_EXPR_ARG (exp, 2)));
-  tree tmp = CALL_EXPR_ARG (exp, 3);
-  rtx lane_idx = expand_expr (tmp, NULL_RTX, VOIDmode, EXPAND_INITIALIZER);
-
-  /* Validate that the lane index is a constant.  */
-  if (!CONST_INT_P (lane_idx))
-    {
-      error_at (EXPR_LOCATION (exp),
-		"argument %d must be a constant immediate", 4);
-      return const0_rtx;
-    }
-
-  /* Validate that the index is within the expected range.  */
-  int nunits = GET_MODE_NUNITS (quadmode).to_constant ();
-  aarch64_simd_lane_bounds (lane_idx, 0, nunits / 2, exp);
-
-  /* Generate the correct register and mode.  */
-  int lane = INTVAL (lane_idx);
-
-  if (lane < nunits / 4)
-    op2 = force_lowpart_subreg (d->mode, op2, quadmode);
-  else
-    {
-      /* Select the upper 64 bits, either a V2SF or V4HF, this however
-	 is quite messy, as the operation required even though simple
-	 doesn't have a simple RTL pattern, and seems it's quite hard to
-	 define using a single RTL pattern.  The target generic version
-	 gen_highpart_mode generates code that isn't optimal.  */
-      rtx temp1 = gen_reg_rtx (d->mode);
-      rtx temp2 = gen_reg_rtx (DImode);
-      temp1 = force_lowpart_subreg (d->mode, op2, quadmode);
-      temp1 = force_subreg (V2DImode, temp1, d->mode, 0);
-      if (BYTES_BIG_ENDIAN)
-	emit_insn (gen_aarch64_get_lanev2di (temp2, temp1, const0_rtx));
-      else
-	emit_insn (gen_aarch64_get_lanev2di (temp2, temp1, const1_rtx));
-      op2 = force_subreg (d->mode, temp2, GET_MODE (temp2), 0);
-
-      /* And recalculate the index.  */
-      lane -= nunits / 4;
-    }
-
-  /* Keep to GCC-vector-extension lane indices in the RTL, only nunits / 4
-     (max nunits in range check) are valid.  Which means only 0-1, so we
-     only need to know the order in a V2mode.  */
-  lane_idx = aarch64_endian_lane_rtx (V2DImode, lane);
-
-  if (!target
-      || !REG_P (target)
-      || GET_MODE (target) != d->mode)
-    target = gen_reg_rtx (d->mode);
-
-  rtx pat = NULL_RTX;
-
-  if (d->lane)
-    pat = GEN_FCN (d->icode) (target, op0, op1, op2, lane_idx);
-  else
-    pat = GEN_FCN (d->icode) (target, op0, op1, op2);
-
-  if (!pat)
-    return NULL_RTX;
-
-  emit_insn (pat);
-  return target;
-}
-
 /* Function to expand an expression EXP which calls one of the Transactional
    Memory Extension (TME) builtins FCODE with the result going to TARGET.  */
 static rtx
@@ -4154,15 +4005,6 @@ aarch64_general_expand_builtin (unsigned int fcode, tree exp, rtx target,
       emit_insn (GEN_FCN (CODE_FOR_aarch64_sevl) ());
       return NULL_RTX;
 
-    case AARCH64_SIMD_BUILTIN_FCMLA_LANEQ0_V2SF:
-    case AARCH64_SIMD_BUILTIN_FCMLA_LANEQ90_V2SF:
-    case AARCH64_SIMD_BUILTIN_FCMLA_LANEQ180_V2SF:
-    case AARCH64_SIMD_BUILTIN_FCMLA_LANEQ270_V2SF:
-    case AARCH64_SIMD_BUILTIN_FCMLA_LANEQ0_V4HF:
-    case AARCH64_SIMD_BUILTIN_FCMLA_LANEQ90_V4HF:
-    case AARCH64_SIMD_BUILTIN_FCMLA_LANEQ180_V4HF:
-    case AARCH64_SIMD_BUILTIN_FCMLA_LANEQ270_V4HF:
-      return aarch64_expand_fcmla_builtin (exp, target, fcode);
     case AARCH64_BUILTIN_RNG_RNDR:
     case AARCH64_BUILTIN_RNG_RNDRRS:
       return aarch64_expand_rng_builtin (exp, target, fcode, ignore);
