@@ -1,4 +1,5 @@
 /* { dg-do run } */
+/* { dg-require-effective-target rv64 } */
 /* { dg-require-effective-target riscv_v_ok } */
 /* { dg-additional-options "-O3 -march=rv64gcv -mabi=lp64d -fdump-rtl-vsetvl-details" } */
 
