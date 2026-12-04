@@ -99,28 +99,43 @@ gimple_outgoing_range::set_switch_limit (int max_sw_edges)
 bool
 gimple_outgoing_range::switch_edge_range (irange &r, gswitch *sw, edge e)
 {
+  tree type = TREE_TYPE (gimple_switch_index (sw));
   // ADA currently has cases where the index is 64 bits and the case
   // arguments are 32 bit, causing a trap when we create a case_range.
   // Until this is resolved (https://gcc.gnu.org/bugzilla/show_bug.cgi?id=87798)
   // punt on switches where the labels don't match the argument.
-  if (gimple_switch_num_labels (sw) > 1 &&
-      TYPE_PRECISION (TREE_TYPE (CASE_LOW (gimple_switch_label (sw, 1)))) !=
-      TYPE_PRECISION (TREE_TYPE (gimple_switch_index (sw))))
+  if (gimple_switch_num_labels (sw) > 1
+      && TYPE_PRECISION (TREE_TYPE (CASE_LOW (gimple_switch_label (sw, 1))))
+	 != TYPE_PRECISION (type))
     return false;
 
   if (!m_edge_table)
-    m_edge_table = new hash_map<edge, vrange_storage *> (n_edges_for_fn (cfun));
+    m_edge_table = new hash_map<edge, switch_edge_range_entry>
+			 (n_edges_for_fn (cfun));
   if (!m_range_allocator)
     m_range_allocator = new vrange_allocator;
 
-   vrange_storage **val = m_edge_table->get (e);
+  switch_edge_range_entry *val = m_edge_table->get (e);
+
+  // PR 129284  Some passes may rewrite the switch type and cases.
+  // If there is any discrepancy between the stored type and the type of
+  // this switch, wipe the cache for this switch and recalculate it.
+  if (val && val->type != type)
+    {
+      edge tmp;
+      edge_iterator ei;
+      FOR_EACH_EDGE (tmp, ei, gimple_bb (sw)->succs)
+	m_edge_table->remove (tmp);
+      val = NULL;
+     }
+
    if (!val)
      {
        calc_switch_ranges (sw);
        val = m_edge_table->get (e);
        gcc_checking_assert (val);
      }
-   (*val)->get_vrange (r, TREE_TYPE (gimple_switch_index (sw)));
+   val->range->get_vrange (r, type);
   return true;
 }
 
@@ -174,24 +189,27 @@ gimple_outgoing_range::calc_switch_ranges (gswitch *sw)
       // Create/union this case with anything on else on the edge.
       int_range_max case_range (type, low, high);
       range_cast (case_range, type);
-      vrange_storage *&slot = m_edge_table->get_or_insert (e, &existed);
+      switch_edge_range_entry &slot = m_edge_table->get_or_insert (e, &existed);
       if (existed)
 	{
+	  gcc_checking_assert (type == slot.type);
 	  // If this doesn't change the value, move on.
 	  int_range_max tmp;
-	  slot->get_vrange (tmp, type);
+	  slot.range->get_vrange (tmp, type);
 	  if (!case_range.union_ (tmp))
 	   continue;
-	  if (slot->fits_p (case_range))
+	  if (slot.range->fits_p (case_range))
 	    {
-	      slot->set_vrange (case_range);
+	      slot.range->set_vrange (case_range);
 	      continue;
 	    }
 	}
+      else
+	slot.type = type;
       // If there was an existing range and it doesn't fit, we lose the memory.
       // It'll get reclaimed when the obstack is freed.  This seems less
       // intrusive than allocating max ranges for each case.
-      slot = m_range_allocator->clone (case_range);
+      slot.range = m_range_allocator->clone (case_range);
     }
 
   if (default_edge == NULL)
@@ -202,10 +220,12 @@ gimple_outgoing_range::calc_switch_ranges (gswitch *sw)
       return;
     }
 
-  vrange_storage *&slot = m_edge_table->get_or_insert (default_edge, &existed);
+  switch_edge_range_entry &slot = m_edge_table->get_or_insert (default_edge,
+							       &existed);
   // This should be the first call into this switch.
   gcc_checking_assert (!existed);
-  slot = m_range_allocator->clone (default_range);
+  slot.range = m_range_allocator->clone (default_range);
+  slot.type = type;
 }
 
 
