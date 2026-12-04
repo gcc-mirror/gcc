@@ -9818,19 +9818,8 @@ ix86_expand_prologue (void)
 		&& (! TARGET_STACK_PROBE
 		    || frame.stack_pointer_offset < CHECK_STACK_LIMIT))
 	{
-	  HOST_WIDE_INT allocate_offset;
-	  if (crtl->shrink_wrapped_separate)
-	    {
-	      allocate_offset = m->fs.sp_offset - frame.stack_pointer_offset;
-
-	      /* Adjust the total offset at the beginning of the function.  */
-	      pro_epilogue_adjust_stack (stack_pointer_rtx, stack_pointer_rtx,
-					 GEN_INT (allocate_offset), -1,
-					 m->fs.cfa_reg == stack_pointer_rtx);
-	      m->fs.sp_offset = cfun->machine->frame.stack_pointer_offset;
-	    }
-
 	  ix86_emit_save_regs_using_mov (frame.reg_save_offset);
+	  cfun->machine->red_zone_used = true;
 	  int_registers_saved = true;
 	}
     }
