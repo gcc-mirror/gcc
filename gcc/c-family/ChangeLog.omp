@@ -1,3 +1,51 @@
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* c-common.h (c_register_addr_space): Add comment about the
+	correlation with address_space_test.
+	(selftest::addr_space_test): New class.  RAII-style
+	helper for setting up target-independent address space support
+	state.
+	* c-common.cc (selftest::addr_space_test::addr_space_test):
+	Implement.
+	(selftest::addr_space_test::~addr_space_test): Ditto.
+
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* c-common.cc (addr_space_superset): Move here from
+	../c/c-typeck.cc.
+	(c_register_addr_space): Move here from ../c/c-decl.cc.
+	* c-common.h (c_register_addr_space): Move into c-common.cc
+	section.
+	(addr_space_superset): Declare.
+	(c_make_keyword): New.  Marks ID as a keyword.  Implemented
+	by both FEs.
+	(c_unmake_keyword): New.  Unmarks ID as a keyword.  Implemented
+	by both FEs.
+
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* c-ada-spec.cc (dump_ada_node): Update to use new qualifier set
+	APIs.
+	* c-common.cc (c_apply_type_quals_to_decl): Update to receive
+	cv_qualifier.
+	(complete_array_type): Use qualifier_set instead of 'int' for
+	sets of qualifiers.
+	(get_atomic_generic_size): Update to use new qualifier set APIs.
+	* c-common.h (c_apply_type_quals_to_decl): Update to receive
+	cv_qualifier.  Provide an overload that takes a qualifier_set as
+	convenience.
+	(c_build_qualified_type): Update to receive qualifier_set
+	instead of an int.
+	* c-format.cc (deref_n_times): Use TYPE_UNQUALIFIED instead of
+	constant zero.
+	* c-pretty-print.cc (pp_c_cv_qualifiers): Update to receive
+	cv_qualifier.
+	(pp_c_type_qualifier_list): Stop using 'int' for CV-qualifier
+	sets.
+	(c_pretty_printer::direct_abstract_declarator): Ditto.
+	* c-pretty-print.h (pp_c_cv_qualifiers): Update to receive
+	cv_qualifier.
+
 2026-09-23  Chung-Lin Tang  <cltang@baylibre.com>
 
 	Backported from master:

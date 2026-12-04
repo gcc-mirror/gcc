@@ -1,0 +1,4 @@
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* objc-act.cc (objc_push_parm): Use TYPE_QUALS instead of
+	inlining its definition.

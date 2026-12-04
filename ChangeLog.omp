@@ -1,0 +1,7 @@
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+	    Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* Makefile.def: Let libgomp use libstdc++-v3 headers.
+	* Makefile.in: Regenerate.
+	* configure: Regenerate.
+	* configure.ac: Disable libgomp when there's no C++.

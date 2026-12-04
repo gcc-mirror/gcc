@@ -1,3 +1,646 @@
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+	    Jan Kraus  <kraus@itc.rwth-aachen.de>
+	    Joachim Jenke  <jenke@itc.rwth-aachen.de>
+	    Thomas Schwinge  <tschwinge@baylibre.com>
+	    Paul-Antoine Arras  <parras@baylibre.com>
+
+	* allocator.cc (gomp_map_omp_init_allocator): Mark copy as
+	implementation-specific.
+	* atomic.cc (GOMP_atomic_start): Dispatch OMPT callbacks.
+	(GOMP_atomic_end): Likewise.
+	(GOMP_reduction_start): Likewise.
+	(GOMP_reduction_end): Likewise.
+	* barrier.cc (sync_region_for_barrier): New function.
+	(GOMP_barrier_ext): Dispatch OMPT callbacks.
+	(GOMP_barrier_cancel_ext): Likewise.
+	* config/linux/lock.cc: Include config.h.
+	* critical.cc (GOMP_critical_end): Dispatch OMPT callbacks.
+	(GOMP_critical_name_start): Likewise.
+	(GOMP_critical_name_end): Likewise.
+	* env.cc (omp_control_tool): Implement.
+	* error.cc (GOMP_warning): Dispatch OMPT error callback.
+	(GOMP_error): Likewise.
+	* libgomp-plugin.h (GOMP_PLUGIN_ompt_device_load): Declare.
+	(GOMP_PLUGIN_ompt_target_submit_end): Likewise.
+	(GOMP_PLUGIN_ompt_device_unload): Likewise.
+	* libgomp.h (gomp_ompt_task_complete): Declare.
+	(gomp_finish_task): Make out-of-line.
+	(gomp_create_artificial_team): Declare.
+	(gomp_copy_host2dev): Add implementation-specific flag.
+	(gomp_copy_dev2dev): Likewise.
+	* lock.cc (gomp_init_lock_30): Dispatch OMPT callbacks.
+	(gomp_destroy_lock_30): Likewise.
+	(gomp_set_lock_30): Likewise.
+	(gomp_unset_lock_30): Likewise.
+	(gomp_init_nest_lock_30): Likewise.
+	(gomp_destroy_nest_lock_30): Likewise.
+	(gomp_set_nest_lock_30): Likewise.
+	(gomp_test_nest_lock_30): Likewise.
+	* loop.cc (gomp_loop_ordered_guided_next): Dispatch OMPT callbacks.
+	(gomp_loop_static_start): Likewise.
+	(GOMP_loop_runtime_start): Likewise.
+	(gomp_loop_ordered_static_start): Likewise.
+	(gomp_loop_ordered_dynamic_start): Likewise.
+	(gomp_loop_ordered_guided_start): Likewise.
+	(gomp_loop_doacross_static_start): Likewise.
+	(gomp_loop_doacross_dynamic_start): Likewise.
+	(gomp_loop_doacross_guided_start): Likewise.
+	(gomp_loop_static_next): Likewise.
+	(gomp_loop_ordered_static_next): Likewise.
+	(gomp_loop_ordered_dynamic_next): Likewise.
+	(gomp_parallel_loop_start): Likewise.
+	(GOMP_parallel_loop_static_start): Likewise.
+	(GOMP_parallel_loop_dynamic_start): Likewise.
+	(GOMP_parallel_loop_guided_start): Likewise.
+	(GOMP_parallel_loop_runtime_start): Likewise.
+	(GOMP_parallel_loop_static): Likewise.
+	(GOMP_parallel_loop_dynamic): Likewise.
+	(GOMP_parallel_loop_guided): Likewise.
+	(GOMP_parallel_loop_runtime): Likewise.
+	(GOMP_parallel_loop_nonmonotonic_dynamic): Likewise.
+	(GOMP_parallel_loop_nonmonotonic_guided): Likewise.
+	(GOMP_parallel_loop_nonmonotonic_runtime): Likewise.
+	(GOMP_parallel_loop_maybe_nonmonotonic_runtime): Likewise.
+	(GOMP_loop_end): Likewise.
+	(GOMP_loop_end_nowait): Likewise.
+	(GOMP_loop_static_worksharing): Likewise.
+	(GOMP_loop_static_worksharing_start): Likewise.
+	(GOMP_loop_static_worksharing_dispatch): Likewise.
+	* loop_ull.cc (gomp_loop_ull_ordered_guided_next): Dispatch OMPT
+	callbacks.
+	(gomp_loop_ull_static_start): Likewise.
+	(GOMP_loop_ull_runtime_start): Likewise.
+	(gomp_loop_ull_ordered_static_start): Likewise.
+	(gomp_loop_ull_ordered_dynamic_start): Likewise.
+	(gomp_loop_ull_ordered_guided_start): Likewise.
+	(gomp_loop_ull_doacross_static_start): Likewise.
+	(gomp_loop_ull_doacross_dynamic_start): Likewise.
+	(gomp_loop_ull_doacross_guided_start): Likewise.
+	(gomp_loop_ull_static_next): Likewise.
+	(gomp_loop_ull_dynamic_next): Likewise.
+	(gomp_loop_ull_guided_next): Likewise.
+	(gomp_loop_ull_ordered_static_next): Likewise.
+	(gomp_loop_ull_ordered_dynamic_next): Likewise.
+	* oacc-mem.cc (memcpy_tofrom_device): Adjust gomp_copy_* calls.
+	(goacc_exit_datum_1): Likewise.
+	(update_dev_host): Likewise.
+	* ordered.cc (gomp_ordered_next): Dispatch OMPT callbacks.
+	(gomp_ordered_sync): Likewise.
+	(GOMP_ordered_start): Likewise.
+	(GOMP_ordered_end): Likewise.
+	(GOMP_doacross_post): Likewise.
+	(GOMP_doacross_wait): Likewise.
+	* parallel.cc (GOMP_parallel_start): Dispatch OMPT callbacks.
+	(GOMP_parallel): Likewise.
+	(GOMP_parallel_reductions): Likewise.
+	(GOMP_cancellation_point): Likewise.
+	(GOMP_cancel): Likewise.
+	(GOMP_has_masked_thread_num): Likewise.
+	(GOMP_has_masked_thread_num_with_end): Likewise.
+	(GOMP_masked_end): Likewise.
+	* plugin/plugin-gcn.cc (struct agent_info): Add finegrained_region.
+	(prepare_kernel_dispatch): Take offload session.
+	(run_kernel): Pass it.
+	* scope.cc (GOMP_scope_start): Dispatch OMPT callbacks.
+	* sections.cc (gomp_sections_init): Likewise.
+	(GOMP_parallel_sections_start): Likewise.
+	(GOMP_parallel_sections): Likewise.
+	(GOMP_sections_end): Likewise.
+	(GOMP_sections_end_nowait): Likewise.
+	* single.cc (GOMP_single_start): Dispatch OMPT callbacks.
+	(GOMP_single_start_with_end): Likewise.
+	(GOMP_single_end): Likewise.
+	(GOMP_single_copy_start): Likewise.
+	(GOMP_single_copy_end): Likewise.
+	* target.cc (gomp_get_device_id): New function.
+	(gomp_device_copy): Dispatch OMPT data-op callbacks.
+	(gomp_copy_host2dev): Add implementation-specific flag.
+	(gomp_copy_dev2host): Likewise.
+	(gomp_copy_dev2dev): Likewise.
+	(gomp_free_device_memory): Dispatch OMPT data-op callbacks.
+	(gomp_malloc_on_device): New function.
+	(gomp_map_vars_existing): Dispatch OMPT callbacks.
+	(gomp_map_pointer): Likewise.
+	(gomp_attach_pointer): Likewise.
+	(gomp_detach_pointer): Likewise.
+	(gomp_map_vars_internal): Likewise.
+	(gomp_unmap_tgt): Likewise.
+	(gomp_unmap_vars_internal): Likewise.
+	(gomp_update): Likewise.
+	(GOMP_PLUGIN_ompt_device_load): New function.
+	(GOMP_PLUGIN_ompt_device_unload): Likewise.
+	(gomp_thread_set_curr_device): Likewise.
+	(gomp_load_image_to_device): Dispatch OMPT callbacks.
+	(gomp_unload_image_from_device): Likewise.
+	(gomp_init_device): Likewise.
+	(gomp_fini_device): Likewise.
+	(gomp_target_fallback): Likewise.
+	(GOMP_target): Likewise.
+	(GOMP_PLUGIN_ompt_target_submit_end): New function.
+	(GOMP_target_ext): Dispatch OMPT callbacks.
+	(gomp_target_rev_internal): Likewise.
+	(gomp_target_rev_worker_thread): Likewise.
+	(GOMP_target_data_ext): Likewise.
+	(GOMP_target_end_data): Likewise.
+	(GOMP_target_update_ext): Likewise.
+	(gomp_exit_data): Likewise.
+	(gomp_target_enter_exit_data_usm): Likewise.
+	(GOMP_target_enter_exit_data): Likewise.
+	(gomp_target_task_fn): Likewise.
+	(GOMP_teams4): Likewise.
+	(omp_target_alloc): Likewise.
+	(omp_target_free): Likewise.
+	(omp_target_memcpy): Likewise.
+	(omp_target_associate_ptr): Likewise.
+	(omp_target_disassociate_ptr): Likewise.
+	(omp_pause_resource): Likewise.
+	(omp_pause_resource_all): Likewise.
+	* task.cc (gomp_finish_task): Moved from libgomp.h.
+	(gomp_ompt_task_complete): New function.
+	(push_depend_task): Return whether a task was pushed.
+	(gomp_task_handle_depend): Dispatch OMPT callbacks.
+	(GOMP_task): Likewise.
+	(gomp_create_target_task): Likewise.
+	(gomp_barrier_handle_tasks): Likewise.
+	(GOMP_taskwait): Likewise.
+	(GOMP_taskwait_depend): Likewise.
+	(gomp_task_maybe_wait_for_dependencies): Likewise.
+	(GOMP_taskgroup_start): Likewise.
+	(GOMP_taskgroup_end): Likewise.
+	(gomp_reduction_register): Likewise.
+	(omp_fulfill_event): Likewise.
+	* taskloop.cc (GOMP_taskloop): Dispatch OMPT callbacks.
+	* team.cc (gomp_free_pool_helper): Move earlier.
+	(gomp_pause_pool_helper): Likewise.  Dispatch OMPT callbacks.
+	(gomp_thread_start): Dispatch OMPT callbacks.
+	(gomp_team_start): Likewise.
+	(gomp_team_end): Likewise.
+	* teams.cc (GOMP_teams_reg): Dispatch OMPT callbacks.
+	(GOMP_distribute_static_worksharing): Likewise.
+	(GOMP_distribute_static_worksharing_start): Likewise.
+	(GOMP_distribute_static_worksharing_dispatch): Likewise.
+	(GOMP_distribute_static_worksharing_end): Likewise.
+	* work.cc (gomp_work_share_end): Dispatch OMPT callbacks.
+
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+	    Jan Kraus  <kraus@itc.rwth-aachen.de>
+	    Joachim Jenke  <jenke@itc.rwth-aachen.de>
+
+	* Makefile.am: Compile ompt.cc.  Install omp-tools.h.  Add
+	regenerate-emit-stubs helper.
+	* Makefile.in: Regenerate.
+	* config.h.in: Regenerate.
+	* configure: Regenerate.
+	* configure.ac: Add --enable-ompt.
+	* env.cc (initialize_env): Initialize OMPT when enabled.
+	* libgomp.h (struct ompt_task_s): New struct.  Holds
+	OMPT-specific info for a task.
+	(struct ompt_team_s): Likewise, for a team.
+	(struct ompt_thread_s): Likewise, for a thread.
+	(struct ompt_target_task_s): Likewise, for a target task.
+	(struct ompt_workshare_s): Likewise, for a workshare.
+	(enum gomp_schedule_type): Add GFS_SECTIONS.
+	(struct gomp_work_share): Add loop_type to work shares to
+	distinguish long vs. unsigned long long loops.  Add
+	OMPT-specific info.
+	(struct gomp_work_share_1st_cacheline): Sync with above.
+	(struct gomp_task): Add OMPT-specific info.
+	(struct gomp_target_task): Ditto.
+	* libgomp.map: Add OMPT_START_TOOL to OMP_4.5.
+	* loop.cc (gomp_loop_init): Set WS->type.  Populate
+	OMPT-specific info.
+	* loop_ull.cc (gomp_loop_ull_init): Ditto.
+	* sections.cc (gomp_sections_init): Ditto.
+	* omp_lib.f90.in: Provide omp_pause_stop_tool.
+	* omp_lib.h.in: Ditto.
+	* task.cc (gomp_ompt_init_task): New function.  Inits OMPT data
+	for a task.
+	(gomp_init_task): Populate untied, call above.
+	* team.cc (gomp_new_team): Initialize OMPT-specific info.
+	* gen-emit-stubs.py: New file.
+	* omp-tools.h: New file.
+	* ompt-emit-stubs-data.yml: New file.
+	* ompt-emit-stubs.h: New file.
+	* ompt-emit-stubs.h.j2: New file.
+	* ompt.cc: New file.
+	* ompt.h: New file.
+
+2026-12-02  Thomas Schwinge  <thomas@codesourcery.com>
+
+	Backported from master:
+	2026-10-23  Thomas Schwinge  <thomas@codesourcery.com>
+		    Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* testsuite/libgomp.fortran/reverse-offload-5.f90: For NVIDIA GPU
+	code offloading, shorten timeout to 10 s.
+
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* loop.cc (GOMP_loop_static_worksharing): Recover niter arg.
+
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+	    Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* Makefile.am: Build sources as C++.
+	* plugin/Makefrag.am: Ditto.
+	* Makefile.in: Regenerate.
+	* affinity-fmt.c: Move to...
+	* affinity-fmt.cc: ...here.
+	* affinity.c: Move to...
+	* affinity.cc: ...here.
+	* alloc.c: Move to...
+	* alloc.cc: ...here.
+	* alloc_cache.h: Turn into C++ template.
+	* allocator.c: Move to...
+	* allocator.cc: ...here.
+	* atomic.c: Move to...
+	* atomic.cc: ...here.
+	* barrier.c: Move to...
+	* barrier.cc: ...here.
+	* basic-allocator.c: Move to...
+	* basic-allocator.cc: ...here.
+	* config.h.in: Regenerate.
+	* config/accel/libgomp-plugin.c: Move to...
+	* config/accel/libgomp-plugin.cc: ...here.
+	* config/accel/lock.c: Move to...
+	* config/accel/lock.cc: ...here.
+	* config/accel/mutex.c: Move to...
+	* config/accel/mutex.cc: ...here.
+	* config/accel/oacc-async.c: Move to...
+	* config/accel/oacc-async.cc: ...here.
+	* config/accel/oacc-cuda.c: Move to...
+	* config/accel/oacc-cuda.cc: ...here.
+	* config/accel/oacc-host.c: Move to...
+	* config/accel/oacc-host.cc: ...here.
+	* config/accel/oacc-init.c: Move to...
+	* config/accel/oacc-init.cc: ...here.
+	* config/accel/oacc-mem.c: Move to...
+	* config/accel/oacc-mem.cc: ...here.
+	* config/accel/oacc-parallel.c: Move to...
+	* config/accel/oacc-parallel.cc: ...here.
+	* config/accel/oacc-plugin.c: Move to...
+	* config/accel/oacc-plugin.cc: ...here.
+	* config/accel/proc.c: Move to...
+	* config/accel/proc.cc: ...here.
+	* config/accel/ptrlock.c: Move to...
+	* config/accel/ptrlock.cc: ...here.
+	* config/accel/sem.c: Move to...
+	* config/accel/sem.cc: ...here.
+	* config/accel/target-cxa-dso-dtor.c: Move to...
+	* config/accel/target-cxa-dso-dtor.cc: ...here.
+	* config/accel/target-indirect.c: Move to...
+	* config/accel/target-indirect.cc: ...here.
+	* config/bsd/proc.c: Move to...
+	* config/bsd/proc.cc: ...here.
+	* config/gcn/affinity-fmt.c: Move to...
+	* config/gcn/affinity-fmt.cc: ...here.
+	* config/gcn/allocator.c: Move to...
+	* config/gcn/allocator.cc: ...here.
+	* config/gcn/bar.c: Move to...
+	* config/gcn/bar.cc: ...here.
+	* config/gcn/icv-device.c: Move to...
+	* config/gcn/icv-device.cc: ...here.
+	* config/gcn/libgomp-gcn.h: Adjust for C++.
+	* config/gcn/oacc-target.c: Move to...
+	* config/gcn/oacc-target.cc: ...here.
+	* config/gcn/target.c: Move to...
+	* config/gcn/target.cc: ...here.
+	* config/gcn/task.c: Move to...
+	* config/gcn/task.cc: ...here.
+	* config/gcn/team.c: Move to...
+	* config/gcn/team.cc: ...here.
+	* config/gcn/teams.c: Move to...
+	* config/gcn/teams.cc: ...here.
+	* config/gcn/time.c: Move to...
+	* config/gcn/time.cc: ...here.
+	* config/linux/affinity.c: Move to...
+	* config/linux/affinity.cc: ...here.
+	* config/linux/allocator.c: Move to...
+	* config/linux/allocator.cc: ...here.
+	* config/linux/bar.c: Move to...
+	* config/linux/bar.cc: ...here.
+	* config/linux/futex.h: Only define _GNU_SOURCE if undefined, as
+	it is defined in C++ mode.
+	* config/linux/lock.c: Move to...
+	* config/linux/lock.cc: ...here.
+	* config/linux/mutex.c: Move to...
+	* config/linux/mutex.cc: ...here.
+	* config/linux/numa.c: Move to...
+	* config/linux/numa.cc: ...here.
+	* config/linux/proc.c: Move to...
+	* config/linux/proc.cc: ...here.
+	* config/linux/ptrlock.c: Move to...
+	* config/linux/ptrlock.cc: ...here.
+	* config/linux/sem.c: Move to...
+	* config/linux/sem.cc: ...here.
+	* config/linux/wait.h: Use extern "C" for variables.
+	* config/mingw32/affinity-fmt.c: Move to...
+	* config/mingw32/affinity-fmt.cc: ...here.
+	* config/mingw32/proc.c: Move to...
+	* config/mingw32/proc.cc: ...here.
+	* config/mingw32/time.c: Move to...
+	* config/mingw32/time.cc: ...here.
+	* config/nvptx/affinity-fmt.c: Move to...
+	* config/nvptx/affinity-fmt.cc: ...here.
+	* config/nvptx/allocator.c: Move to...
+	* config/nvptx/allocator.cc: ...here.
+	* config/nvptx/atomic.c: Move to...
+	* config/nvptx/atomic.cc: ...here.
+	* config/nvptx/bar.c: Move to...
+	* config/nvptx/bar.cc: ...here.
+	* config/nvptx/error.c: Move to...
+	* config/nvptx/error.cc: ...here.
+	* config/nvptx/icv-device.c: Move to...
+	* config/nvptx/icv-device.cc: ...here.
+	* config/nvptx/libgomp-nvptx.h: Fix filename references.
+	* config/nvptx/oacc-profiling-acc_register_library.c: Move to...
+	* config/nvptx/oacc-profiling-acc_register_library.cc: ...here.
+	* config/nvptx/oacc-profiling.c: Move to...
+	* config/nvptx/oacc-profiling.cc: ...here.
+	* config/nvptx/target.c: Move to...
+	* config/nvptx/target.cc: ...here.
+	* config/nvptx/task.c: Move to...
+	* config/nvptx/task.cc: ...here.
+	* config/nvptx/team.c: Move to...
+	* config/nvptx/team.cc: ...here.
+	* config/nvptx/teams.c: Move to...
+	* config/nvptx/teams.cc: ...here.
+	* config/nvptx/time.c: Move to...
+	* config/nvptx/time.cc: ...here.
+	* config/posix/bar.c: Move to...
+	* config/posix/bar.cc: ...here.
+	* config/posix/lock.c: Move to...
+	* config/posix/lock.cc: ...here.
+	* config/posix/mutex.c: Move to...
+	* config/posix/mutex.cc: ...here.
+	* config/posix/pool.h: Adjust for C++.
+	* config/posix/proc.c: Move to...
+	* config/posix/proc.cc: ...here.
+	* config/posix/ptrlock.c: Move to...
+	* config/posix/ptrlock.cc: ...here.
+	* config/posix/sem.c: Move to...
+	* config/posix/sem.cc: ...here.
+	* config/posix/time.c: Move to...
+	* config/posix/time.cc: ...here.
+	* config/rtems/affinity-fmt.c: Move to...
+	* config/rtems/affinity-fmt.cc: ...here.
+	* config/rtems/bar.c: Move to...
+	* config/rtems/bar.cc: ...here.
+	* config/rtems/mutex.c: Move to...
+	* config/rtems/mutex.cc: ...here.
+	* config/rtems/proc.c: Move to...
+	* config/rtems/proc.cc: ...here.
+	* config/rtems/sem.c: Move to...
+	* config/rtems/sem.cc: ...here.
+	* configure: Regenerate.
+	* configure.ac: Add C++ compiler, check for malloc.h
+	* critical.c: Move to...
+	* critical.cc: ...here.
+	* env.c: Move to...
+	* env.cc: ...here.
+	* error.c: Move to...
+	* error.cc: ...here.
+	* fortran.c: Move to...
+	* fortran.cc: ...here.
+	* icv-device.c: Move to...
+	* icv-device.cc: ...here.
+	* icv.c: Move to...
+	* icv.cc: ...here.
+	* iter.c: Move to...
+	* iter.cc: ...here.
+	* iter_ull.c: Move to...
+	* iter_ull.cc: ...here.
+	* libgomp-plugin.c: Move to...
+	* libgomp-plugin.cc: ...here.
+	* libgomp-plugin.h: Adjust for C++.
+	* config/accel/target-indirect.h: Ditto.
+	* libgomp.h: Ditto..
+	* libgomp_g.h: Ditto.
+	* lock.c: Move to...
+	* lock.cc: ...here.
+	* loop.c: Move to...
+	* loop.cc: ...here.
+	* loop_ull.c: Move to...
+	* loop_ull.cc: ...here.
+	* numa.c: Move to...
+	* numa.cc: ...here.
+	* oacc-async.c: Move to...
+	* oacc-async.cc: ...here.
+	* oacc-cuda.c: Move to...
+	* oacc-cuda.cc: ...here.
+	* oacc-host.c: Move to...
+	* oacc-host.cc: ...here.
+	* oacc-init.c: Move to...
+	* oacc-init.cc: ...here.
+	* oacc-int.h: Wrap in extern "C".
+	* oacc-plugin.h: Ditto.
+	* oacc-mem.c: Move to...
+	* oacc-mem.cc: ...here.
+	* oacc-parallel.c: Move to...
+	* oacc-parallel.cc: ...here.
+	* oacc-plugin.c: Move to...
+	* oacc-plugin.cc: ...here.
+	* oacc-profiling-acc_register_library.c: Move to...
+	* oacc-profiling-acc_register_library.cc: ...here.
+	* oacc-profiling.c: Move to...
+	* oacc-profiling.cc: ...here.
+	* oacc-target.c: Move to...
+	* oacc-target.cc: ...here.
+	* omp.h.in: Don't include libstdc++ when included internally.
+	* openacc.h: Only use #pragma acc routine under openacc.  Fixes
+	warning when included in libgomp.
+	* ordered.c: Move to...
+	* ordered.cc: ...here.
+	* parallel.c: Move to...
+	* parallel.cc: ...here.
+	* plugin/build-target-indirect-htab.h: Adjust for C++
+	* plugin/mutex.c: Move to...
+	* plugin/mutex.cc: ...here.
+	* plugin/plugin-gcn.c: Move to...
+	* plugin/plugin-gcn.cc: ...here.
+	* plugin/plugin-nvptx.c: Move to...
+	* plugin/plugin-nvptx.cc: ...here.
+	* priority_queue.c: Move to...
+	* priority_queue.cc: ...here.
+	* priority_queue.h: Adjust for C++.
+	* scope.c: Move to...
+	* scope.cc: ...here.
+	* sections.c: Move to...
+	* sections.cc: ...here.
+	* simple-allocator.c: Move to...
+	* simple-allocator.cc: ...here.
+	* single.c: Move to...
+	* single.cc: ...here.
+	* splay-tree.c: Move to...
+	* splay-tree.cc: ...here.
+	* splay-tree.h: Adjust for C++.
+	* target-cxa-dso-dtor.c: Move to...
+	* target-cxa-dso-dtor.cc: ...here.
+	* target-indirect.c: Move to...
+	* target-indirect.cc: ...here.
+	* target.c: Move to...
+	* target.cc: ...here.
+	* task.c: Move to...
+	* task.cc: ...here.
+	* taskloop.c: Move to...
+	* taskloop.cc: ...here.
+	* team.c: Move to...
+	* team.cc: ...here.
+	* teams.c: Move to...
+	* teams.cc: ...here.
+	* testsuite/Makefile.in: Regenerate.
+	* testsuite/libgomp.c/alloc_cache-1.c: Move to...
+	* testsuite/libgomp.c++/alloc_cache-1.C: ...here.
+	* testsuite/libgomp.c/address-space-1.c: Move to...
+	* testsuite/libgomp.c-c++-common/address-space-1.c: ...here.
+	* testsuite/libgomp.c/interop-hsa.c: Adjust filename references.
+	* testsuite/libgomp.c/target-map-zero-sized-3.c: Ditto.
+	* testsuite/libgomp.oacc-c-c++-common/pr92848-1-r-p.c: Ditto.
+	* testsuite/libgomp.oacc-c-c++-common/subset-subarray-mappings-1-r-p.c:
+	Ditto.
+	* testsuite/libgomp.oacc-c-c++-common/subset-subarray-mappings-2.c:
+	Ditto.
+	* work.c: Move to...
+	* work.cc: ...here.
+	* cxx-utils.h: New file.
+
+2026-12-02  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	Backported from master:
+	2026-10-30  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* plugin/Makefrag.am (libgomp_plugin_nvptx_la_LINK)
+	(libgomp_plugin_gcn_la_LINK): Set, to use...
+	(libgomp_plugin_LINK): ... this new variable.
+	* Makefile.am (LINK): Cross-reference it.
+	* Makefile.in: Regenerate.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-08-20  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* config/gcn/teams.c (GOMP_distribute_static_worksharing_start):
+	Update comment.
+	* config/nvptx/teams.c (GOMP_distribute_static_worksharing_start):
+	Likewise.
+	* loop.c (GOMP_loop_static_worksharing_start): Likewise.
+	* teams.c (GOMP_distribute_static_worksharing_start): Likewise.
+	* testsuite/libgomp.c-c++-common/for-static-3.c: Use
+	-fopenmp-ompt=extended instead of -fopenmp-ompt-detailed.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-20  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* libgomp.map: Add GOMP_scope_start_with_end and GOMP_scope_end.
+	* libgomp_g.h (GOMP_scope_start_with_end): Declare.
+	(GOMP_scope_end): Likewise.
+	* scope.c (GOMP_scope_start_with_end): New function.
+	(GOMP_scope_end): New stub.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-20  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* config/gcn/teams.c (GOMP_distribute_static_worksharing_dispatch):
+	Update signature and comment.
+	* config/nvptx/teams.c (GOMP_distribute_static_worksharing_dispatch):
+	Likewise.
+	* libgomp_g.h (GOMP_loop_static_worksharing_dispatch,
+	GOMP_distribute_static_worksharing_dispatch): Update prototypes.
+	* loop.c (GOMP_loop_static_worksharing_dispatch): Update signature
+	and comment.
+	* teams.c (GOMP_distribute_static_worksharing_dispatch): Likewise.
+	* testsuite/libgomp.c-c++-common/for-static-3.c: Update scan-dump
+	pattern.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-16  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* config/gcn/teams.c (GOMP_distribute_static_worksharing_dispatch): Add
+	niter, start, incr, chunk_size, and istart parameters (unused).
+	* config/nvptx/teams.c (GOMP_distribute_static_worksharing_dispatch):
+	Likewise.
+	* libgomp_g.h (GOMP_loop_static_worksharing_dispatch): Update prototype.
+	(GOMP_distribute_static_worksharing_dispatch): Likewise.
+	* loop.c (GOMP_loop_static_worksharing_dispatch): Add niter, start,
+	incr, chunk_size, and istart parameters (unused).
+	* teams.c (GOMP_distribute_static_worksharing_dispatch): Likewise.
+	* testsuite/libgomp.c-c++-common/for-static-3.c: Update scan pattern
+	to match new arguments.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-17  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* libgomp.map: Add GOMP_has_masked_thread_num_with_end.
+	* libgomp.texi: Document it.
+	* libgomp_g.h (GOMP_has_masked_thread_num_with_end): Declare.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-09  Paul-Antoine Arras  <parras@baylibre.com>
+		    Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* config/gcn/teams.c (GOMP_distribute_static_worksharing): Add
+	long niter parameter (unused).
+	(GOMP_distribute_static_worksharing_start): Likewise.
+	* config/nvptx/teams.c (GOMP_distribute_static_worksharing):
+	Likewise.
+	(GOMP_distribute_static_worksharing_start): Likewise.
+	* libgomp.texi: Update function signatures; fix real/imaginary
+	description; document niter parameter.
+	* libgomp_g.h (GOMP_loop_static_worksharing): Update prototype.
+	(GOMP_distribute_static_worksharing): Likewise.
+	* teams.c (GOMP_distribute_static_worksharing): Likewise.
+	(GOMP_distribute_static_worksharing_start): Likewise.
+	* testsuite/libgomp.c-c++-common/for-static-1.c: Update scan
+	pattern to match niter argument.
+	* testsuite/libgomp.c-c++-common/for-static-2.c: Likewise.
+	* testsuite/libgomp.c-c++-common/for-static-3.c: Likewise.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-09  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* config/gcn/teams.c (GOMP_distribute_static_worksharing_start,
+	GOMP_distribute_static_worksharing_dispatch,
+	GOMP_distribute_static_worksharing_end): New functions.
+	* config/nvptx/teams.c (GOMP_distribute_static_worksharing_start,
+	GOMP_distribute_static_worksharing_dispatch,
+	GOMP_distribute_static_worksharing_end): Likewise.
+	* libgomp.map (GOMP_6.0.2): Export new entry points.
+	* libgomp_g.h: Add prototypes for GOMP_loop_static_worksharing,
+	GOMP_loop_static_worksharing_start, GOMP_loop_static_worksharing_dispatch,
+	GOMP_loop_static_worksharing_end, GOMP_has_masked_thread_num,
+	GOMP_masked_end, GOMP_single_start_with_end, GOMP_single_end,
+	GOMP_distribute_static_worksharing_start,
+	GOMP_distribute_static_worksharing_dispatch, and
+	GOMP_distribute_static_worksharing_end.
+	* teams.c (GOMP_distribute_static_worksharing_start): New function.
+	(GOMP_distribute_static_worksharing_dispatch): New stub.
+	(GOMP_distribute_static_worksharing_end): New stub.
+	* testsuite/libgomp.c-c++-common/for-static-1.c: New test.
+	* testsuite/libgomp.c-c++-common/for-static-2.c: New test.
+	* testsuite/libgomp.c-c++-common/for-static-3.c: New test.
+	* testsuite/libgomp.c-c++-common/for-static.h: New test.
+
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* libgomp.h (ialias_extern): Define to 'extern' in C and 'extern
+	"C"' in C++.
+	(strong_alias): Use the above.
+	(ialias): Ditto.
+	(ialias_redirect): Ditto.
+
 2026-11-24  Andrew Stubbs  <ams@baylibre.com>
 
 	Backported from master:

@@ -1,0 +1,4 @@
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* dummy-frontend.cc (tree_type_to_jit_type):Update to use new
+	qualifier_set APIs.

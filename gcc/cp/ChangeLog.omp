@@ -1,3 +1,280 @@
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* typeck.cc (comp_ptr_ttypes_real): Update signature to take a
+	bool properp rather than a constp that's either 1 or -1, which
+	is then used in turn as local state.
+	(comp_cv_qual_signature): Call the above with true instead of -1
+	now.
+	(comp_ptr_ttypes): Call the above with false instead of 1 now.
+
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+	    Paul IANNETTA  <paul.iannetta@ens-lyon.org>
+	    Thomas Schwinge  <tschwinge@baylibre.com>
+
+	PR c++/69549
+	* cp-tree.h (cp_type_quals): Return qualifier_set instead of
+	cv_qualifier.  From this, follow many other changes.
+	(CP_TYPE_CONST_P): Adjust to new return type of cp_type_quals.
+	(CP_TYPE_VOLATILE_P): Adjust to new return type of
+	cp_type_quals.
+	(CP_TYPE_RESTRICT_P): Adjust to new return type of
+	cp_type_quals.
+	(CP_TYPE_CONST_NON_VOLATILE_P): Adjust to new return type of
+	cp_type_quals.
+	(build_indirection_like): New.  Helper function.  Builds
+	indirection like that of ORIG{,_CODE} pointing to T.
+	(enum cp_decl_spec): Add ds_addr_space decl_spec.
+	(struct cp_decl_specifier_seq): Add address_space.
+	(struct cp_declarator): Use qualifier_sets for qualifiers.
+	(build_this_parm): Take qualifier_set instead of cp_cv_quals.
+	(build_memfn_type): Add overload taking qualifier_set, and
+	reducing it down to its cv_quals.
+	(build_stub_type): Take qualifier_set instead of cv_qualifier.
+	(inject_this_parameter): Take qualifier_set instead of
+	cp_cv_quals.
+	(cp_build_qualified_type): Take qualifier_set instead of
+	cv_qualifier.
+	(cp_try_quals_merge): New.
+	(cp_try_quals_join): New.
+	(comp_cv_qualification): Take qualifier sets instead of ints.
+	(comp_ptr_ttypes_const): Take new ADDR_SPACE_STRICT argument,
+	defaulting to true.
+	(cp_apply_type_quals_to_decl): Add overload taking qualifier_set
+	and discarding its cv_quals.
+	* call.cc (standard_conversion): Adjust to new return type of
+	cp_type_quals.  Pass 'false' as strict_addr_space to
+	comp_ptr_ttypes_const in c_cast_p case, to permit address space
+	differences in C casts.
+	(build_conditional_expr): Update to new return type of
+	cp_cv_quals.
+	(convert_like_internal): Emit a hint about address space
+	differences, if a reference could not be bound due to address
+	space differences.
+	(compare_ics): Adjust to new return type of cp_type_quals.
+	* class.cc (build_simple_base_path): Adjust to new return type
+	of cp_type_quals.
+	(iobj_parm_corresponds_to): Adjust to new return type of
+	cp_type_quals.
+	* cp-gimplify.cc (cp_genericize_r): Decompose NOP_EXPRs that
+	convert between address spaces into an ADDR_SPACE_CONVERT_EXPR
+	that performs the address space conversion from the result of
+	the same NOP_EXPR, but without the address space conversion.
+	* cp-lang.cc (run_cp_tests): Run typeck.cc tests.
+	* cp-objcp-common.h (cp_type_quals_as_set): Drop.  Now
+	redundant, as cp_type_quals returns a qualifier set.
+	(LANG_HOOKS_TREE_DUMP_TYPE_QUALS_FN): Use cp_type_quals instead
+	of the above.
+	* decl.cc (grokvardecl): Take qualifier_set instead of 'int' for
+	a set of qualifiers.
+	(check_special_function_return_type): Ditto, and adjust
+	accordingly.
+	(get_type_quals): Adjust to also handle address space
+	qualification.
+	(check_tag_decl): Forbid address space qualification.
+	(build_this_parm): Receive qualifier_set instead of cp_cv_quals.
+	Adjust acordingly.
+	(build_ptrmemfunc_type): Adjust to new return type of
+	cp_type_quals.
+	(smallest_type_quals_location): Adjust to operate on qualifier
+	sets.
+	(smallest_type_location): Adjust for new return type of
+	get_type_quals.
+	(grokdeclarator): Adjust to new return type of get_type_quals.
+	Handle conflicting address spaces.
+	* error.cc (dump_expr): Treat ADDR_SPACE_CONVERT_EXPR as a cast.
+	* init.cc (build_new_1): Adjust to new return type of
+	cp_type_quals.
+	(build_new): Reject attempts to 'new' in non-generic address
+	spaces.
+	(build_delete): Likewise, but for 'delete'.
+	* mangle.cc (write_CV_qualifiers_for_type): Handle address
+	spaces.
+	* method.cc (do_build_copy_constructor): Adjust for new return
+	type of cp_type_quals.
+	(do_build_copy_assign): Ditto.
+	(build_stub_type): Adjust to take qualifier_set instead of
+	cv_qualifier.
+	(walk_field_subobs): Adjust for new return type of
+	cp_type_quals.
+	* module.cc (qs_from_int): New.  Helper function unpacking a
+	qualifier_set from an int.
+	(qs_to_int): New.  Inverse of the above.
+	(trees_out::type_node): Adjust for new return type of
+	cp_type_quals.  Use qs_to_int to encode quals.
+	(trees_in::tree_node): Adjust for new return type of
+	cp_type_quals.  Use qs_from_int to decode quals.
+	* parser.cc (cp_lexer_get_preprocessor_token): Call address
+	space usage diagnosis hook.
+	(make_pointer_declarator): Adjust to receive qualifier_set
+	instead of cp_cv_quals.
+	(make_reference_declarator): Ditto.
+	(make_ptrmem_declarator): Ditto.
+	(cp_parser_make_indirect_declarator): Ditto.
+	(cp_parser_postfix_expression): Reject address space
+	qualification on compound literals.
+	(cp_parser_new_declarator_opt): Adjust to use qualifier_set
+	instead of cp_cv_quals.
+	(cp_parser_conversion_declarator_opt): Ditto.
+	(cp_parser_type_specifier): Handle address space qualification.
+	(cp_parser_declarator): Adjust to use qualifier_set
+	instead of cp_cv_quals.
+	(cp_parser_direct_declarator): When parsing function
+	qualification, forbit address space qualification.
+	(cp_parser_ptr_operator): Adjust to take qualifier_set instead
+	of cp_cv_quals.
+	(cp_parser_cv_qualifier_seq_opt): Delegate most logic...
+	(cp_parser_cv_qualifier_seq_opt_1): ... here, so that it can be
+	shared with...
+	(cp_parser_cv_qualifier_seq_opt_no_addr_space): ... this
+	function.
+	(inject_this_parameter): Adjust to take qualifier_set instead
+	cp_cv_quals.
+	(set_and_check_decl_spec_loc): Handle address spaces.
+	* pt.cc (tsubst_pack_index): Use cp_try_quals_join to merge
+	qualifiers.
+	(tsubst_splice_scope): Ditto.
+	(tsubst): Ditto.
+	(resolve_typename_type): Ditto.
+	(check_cv_quals_for_unify): Handle address space qualification.
+	(unify): Handle address space qualification.  Permit address
+	space qualification differences in top-level of pointer types.
+	(more_specialized_fn): Adjust to new return type of
+	cp_type_quals.
+	(test_unify_addr_spaces): New self-tests.  Check that 'unify'
+	finds the right solutions (or fails to find solutions) in cases
+	involving address spaces.
+	(cp_pt_cc_tests): Call the above tests.
+	* reflect.cc (remove_const): Adjust to new return type of
+	cp_type_quals.
+	(eval_remove_volatile): Adjust to new return type of
+	cp_type_quals.
+	(eval_make_signed): Adjust to new return type of
+	cp_type_quals.
+	* rtti.cc (qualifier_flags): Adjust to new return type of
+	cp_type_quals.
+	* search.cc (check_final_overrider): Adjust to new return type
+	of cp_type_quals.
+	* semantics.cc (finish_non_static_data_member): Adjust to new
+	return type of cp_type_quals.
+	(finish_base_specifier): Ditto.
+	(finish_decltype_type): Ditto.
+	* tree.cc (build_min_array_type): As in the C frontend, copy
+	address space qualification from element type to array type.
+	(c_build_qualified_type): No longer reject address space
+	qualification.
+	(cp_build_qualified_type): Adjust to take qualifier_sets.
+	(cp_try_quals_merge): New.
+	(cp_try_quals_join): New.
+	(cv_unqualified): Adjust to new cp_type_quals return type.
+	(cp_check_qualified_type): Adjust to take qualifier_set instead
+	of cv_qualifier.
+	(build_cp_fntype_variant): Adjust to use qualifier_set instead
+	of cv_qualifier.
+	(maybe_dummy_object): Ditto.
+	* typeck.cc (composite_pointer_type_r): Handle address space
+	qualification mismatches.
+	(composite_pointer_type): Allow changing address space
+	qualification.  Adjust to new return type of cp_type_quals.
+	(comp_except_types): Adjust to new return type of cp_type_quals.
+	(at_least_as_qualified_p): Ditto.  Delegate to can_qualify.
+	(comp_cv_qualification): Ditto.
+	(build_class_member_access_expr): Adjust to new return type of
+	cp_type_quals.
+	(pointer_diff): Handle address space.
+	(maybe_warn_about_addr_space_cast): New.
+	(build_static_cast): Call maybe_warn_about_addr_space_cast.
+	(build_reinterpret_cast): Ditto.
+	(build_const_cast): Ditto.
+	(cp_build_c_cast): Ditto.
+	(comp_ptr_ttypes_real): Handle address space differences.  Add
+	some commentary.
+	(comp_ptr_ttypes_const): Handle address space differences.
+	(cp_type_quals): Adjust to return qualifier_sets.  Permit
+	address space qualification.
+	(type_memfn_quals): Adjust to new return type of cp_type_quals.
+	(apply_memfn_quals): Also handle address space components.
+	(cv_qualified_p): Adjust to new return type of cp_type_quals.
+	(casts_away_constness_r): Use qualifier_set instead of
+	cv_qualifier.
+	(test_addr_spaces): New self-tests, for address space handling.
+	(cp_typeck_cc_tests): New file self-test function.  Call the
+	above.
+	* typeck2.cc (build_m_component_ref): Adjust to new return type
+	of cp_type_quals.
+
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* lex.cc (set_identifier_kind): Add comment referencing the two
+	functions mentioned below.
+	(c_make_keyword): Implement.
+	(c_unmake_keyword): Ditto.
+	* tree.cc (c_register_addr_space): Drop.  The implementation is
+	now in c-family.cc, so no stub is needed.
+
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* call.cc (strip_top_quals): Use TYPE_UNQUALIFIED instead of 0.
+	(standard_conversion): Update to use qualifier_set APIs.
+	* class.cc (build_simple_base_path): Update to use qualifier_set
+	instead of int.
+	* cp-objcp-common.h (cp_type_quals_as_set): New.
+	(LANG_HOOKS_TREE_DUMP_TYPE_QUALS_FN): Use the above.
+	* cp-objcp-common.cc (cp_type_quals_as_set): New.  Wraps
+	cp_type_quals, to converting its cv_qualifier to qualifier_set.
+	* cp-tree.h (cp_cv_quals): Change to be cv_qualifier.
+	(build_stub_type): Update to receive cv_qualifier.
+	(cp_build_qualified_type): Ditto.
+	(cp_type_quals): Update to return cv_qualifier.
+	(type_memfn_quals): Ditto.
+	(cp_apply_type_quals_to_decl): Update to take cv_qualifier.
+	* decl.cc (get_type_quals): Update to use and return
+	cv_qualifier.
+	(cp_finish_decomp): Replace usages of TYPE_QUALS with
+	cp_type_quals.
+	(grokdeclarator): Update to use cv_qualifier.
+	(grokparms): Use TYPE_UNQUALIFIED instead of literal zero.
+	* error.cc (dump_lambda_function): Update to use qualifier_set
+	APIs.
+	* mangle.cc (write_CV_qualifiers_for_type): Ditto.
+	* method.cc (do_build_copy_constructor): Update to use
+	cv_qualifier instead of int.
+	(do_build_copy_assign): Ditto.
+	(build_stub_type): Update to receive cv_qualifier.
+	(get_copy_ctor): Update to use cv_qualifier instead of int.
+	(get_copy_assign): Ditto.
+	(walk_field_subobs): Update to receive cv_qualifier.
+	(synthesized_method_base_walk): Ditto.
+	(synthesized_method_walk): Ditto.
+	(implicitly_declare_fn): Update to use cv_qualifier.
+	* module.cc (trees_in::tree_node): Cast read-in qualifiers to
+	cv_qualifier.
+	* pt.cc (tsubst): Update to use cv_qualifier instead of int.
+	(resolve_typename_type): Ditto.
+	* reflect.cc (type_of): Ditto.
+	(eval_remove_volatile): Ditto.
+	(eval_add_const): Ditto.
+	(eval_add_volatile): Ditto.
+	(eval_add_cv): Ditto.
+	(eval_make_signed): Ditto.
+	* semantics.cc (finish_non_static_data_member): Ditto.
+	(finish_decltype_type): Ditto.
+	* tree.cc (c_build_qualified_type): Update to receive
+	qualifier_set, in line with original.
+	(cp_build_qualified_type): Update to receive qualifier_set.
+	(cp_check_qualified_type): Update to receive cv_qualifier.
+	(cv_unqualified): Update to use cv_qualifier.
+	(build_cp_fntype_variant): Ditto.
+	(maybe_dummy_object): Ditto.
+	* typeck.cc (original_type): Ditto.
+	(composite_pointer_type_r): Ditto.
+	(merge_types): Ditto.
+	(build_class_member_access_expr): Ditto.
+	(cp_type_quals): Update to return cv_qualifier.
+	(type_memfn_quals): Ditto.
+	(cp_apply_type_quals_to_decl): Update to receive cv_qualifier.
+	(casts_away_constness_r): Use cv_qualifier instead of int for
+	representing CV-qualification.
+
 2026-10-19  Jakub Jelinek  <jakub@redhat.com>
 
 	Backported from master:

@@ -1,3 +1,122 @@
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-08-20  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* c-c++-common/gomp/for-static-3.c: Use -fopenmp-ompt=extended
+	instead of -fopenmp-ompt-detailed.
+	* c-c++-common/gomp/openmp-ompt-1.c: Adjust expected diagnostic.
+	* c-c++-common/gomp/openmp-ompt-2.c: Use -fopenmp-ompt=extended
+	and adjust expected diagnostic.
+	* c-c++-common/gomp/scan-8.c: Use -fopenmp-ompt=basic instead of
+	-fopenmp-ompt.
+	* c-c++-common/gomp/scope-7.c: Likewise.
+	* c-c++-common/gomp/single2.c: Likewise.
+	* c-c++-common/gomp/for-static-4.c: New test.
+	* c-c++-common/gomp/openmp-ompt-3.c: New test.
+	* c-c++-common/gomp/openmp-ompt-4.c: New test.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-08-10  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* c-c++-common/gomp/scan-8.c: New test.
+	* c-c++-common/gomp/scan-9.c: New test.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-20  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* c-c++-common/gomp/scope-7.c: New test.
+	* c-c++-common/gomp/scope-8.c: New test.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-20  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* c-c++-common/gomp/for-static-3.c: Update scan-dump pattern.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-16  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* c-c++-common/gomp/for-static-3.c: Update scan pattern to match new
+	arguments.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-17  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* c-c++-common/gomp/masked-1.c: Check new builtin is not emitted.
+	* c-c++-common/gomp/masked-3.c: Check new builtin is emitted with
+	-fopenmp-ompt.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-09  Paul-Antoine Arras  <parras@baylibre.com>
+		    Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* c-c++-common/gomp/for-static-1.c: Update scan pattern to match
+	niter argument.
+	* c-c++-common/gomp/for-static-2.c: Likewise.
+	* c-c++-common/gomp/for-static-3.c: Likewise.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-09  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* c-c++-common/gomp/masked-1.c: Add scan-tree-dump-not check that
+	GOMP_masked_end is not emitted without -fopenmp-ompt.
+	* c-c++-common/gomp/for-8.c: Remove; superseded by for-static-*.c.
+	* c-c++-common/gomp/for-static-1.c: New test; checks that the plain
+	worksharing builtins are emitted without -fopenmp-ompt.
+	* c-c++-common/gomp/for-static-2.c: New test; checks that _start and
+	_end variants are emitted with -fopenmp-ompt.
+	* c-c++-common/gomp/for-static-3.c: New test; checks that _dispatch is
+	also emitted with -fopenmp-ompt-detailed.
+	* c-c++-common/gomp/for-static.h: New shared test header.
+	* c-c++-common/gomp/masked-3.c: New test for GOMP_masked_end emission
+	with -fopenmp-ompt.
+	* c-c++-common/gomp/openmp-ompt-1.c: New test; checks that
+	-fopenmp-ompt without -fopenmp is diagnosed.
+	* c-c++-common/gomp/openmp-ompt-2.c: New test; checks that
+	-fopenmp-ompt-detailed without -fopenmp is diagnosed.
+	* c-c++-common/gomp/single2.c: New test for GOMP_single_start_with_end
+	and GOMP_single_end emission with -fopenmp-ompt.
+
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+	    Paul IANNETTA  <paul.iannetta@ens-lyon.org>
+	    Thomas Schwinge  <tschwinge@baylibre.com>
+
+	PR c++/69549
+	* g++.dg/abi/mangle-addr-space1.C: New test.
+	* g++.dg/abi/mangle-addr-space2.C: New test.
+	* g++.dg/ext/addr-space-conv.C: New test.
+	* g++.dg/ext/addr-space-decl.C: New test.
+	* g++.dg/ext/addr-space-ops.C: New test.
+	* g++.dg/ext/addr-space-ref.C: New test.
+	* g++.dg/parse/addr-space.C: New test.
+	* g++.dg/parse/addr-space1.C: New test.
+	* g++.dg/parse/addr-space2.C: New test.
+	* g++.dg/template/addr-space-overload.C: New test.
+	* g++.dg/template/addr-space-strip1.C: New test.
+	* g++.dg/template/addr-space-strip2.C: New test.
+	* g++.dg/template/spec-addr-space.C: New test.
+
+2026-11-27  Andrew Stubbs  <ams@baylibre.com>
+
+	Backported from master:
+	2026-11-26  Andrew Stubbs  <ams@baylibre.com>
+
+	* gcc.target/gcn/simt-lds-load-1.c: New test.
+
 2026-11-24  Andrew Stubbs  <ams@baylibre.com>
 
 	Backported from master:

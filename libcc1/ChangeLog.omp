@@ -1,0 +1,7 @@
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* libcc1plugin.cc (plugin_build_qualified_type): Update to use
+	qualifier_set.
+	* libcp1plugin.cc (plugin_build_method_type): Fix up
+	initialization of cp_cv_quals.
+	(plugin_build_qualified_type): Ditto.

@@ -1,3 +1,341 @@
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+	    Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* config/gcn/gcn-run.cc: Fix compilation under a C++ compiler.
+	* config/gcn/t-gcn-hsa: Don't use C compiler for gcn-run.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-08-20  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* common.opt (fopenmp-ompt): Turn into an alias for
+	-fopenmp-ompt=basic.
+	(fopenmp-ompt=): New option, replacing fopenmp-ompt{,-detailed}.
+	* common.opt.urls: Regenerate.
+	* doc/invoke.texi (-fopenmp-ompt): Document the new levels and
+	drop -fopenmp-ompt-detailed.
+	* flag-types.h (enum omp_ompt_level): New.
+	* omp-expand.cc (expand_omp_for_static_nochunk,
+	expand_omp_for_static_chunk): Check flag_openmp_ompt against
+	OMP_OMPT_LEVEL_EXTENDED instead of flag_openmp_ompt_detailed.
+	* opts.cc (finish_options): Adjust diagnostic for the removal of
+	-fopenmp-ompt-detailed.
+
+2026-12-02  Tobias Burnus  <tburnus@baylibre.com>
+
+	Backported from master:
+	2026-07-22  Tobias Burnus  <tburnus@baylibre.com>
+
+	* doc/invoke.texi (-fopenmp-ompt): Add 'scope' construct.
+	(-fopenmp-ompt-detailed): Fix typo.
+
+2026-12-02  Tobias Burnus  <tburnus@baylibre.com>
+
+	Backported from master:
+	2026-07-17  Tobias Burnus  <tburnus@baylibre.com>
+
+	* doc/invoke.texi (-fopenmp-ompt, -fopenmp-ompt-detailed): Improve
+	wording.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-08-10  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* omp-expand.cc (expand_omp_for_static_nochunk,
+	expand_omp_for_static_chunk): Adjust calls to OMPT variants with
+	GOMP_loop_end.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-20  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* omp-builtins.def (BUILT_IN_GOMP_SCOPE_START_WITH_END): New
+	builtin.
+	(BUILT_IN_GOMP_SCOPE_END): Likewise.
+	* omp-low.cc (lower_omp_scope): Emit calls to
+	GOMP_scope_start_with_end and GOMP_scope_end when -fopenmp-ompt.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-20  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* builtin-types.def (BT_FN_VOID_ULONGLONG_ULONGLONG): New.
+	(BT_FN_VOID_ULONGLONG_ULONGLONG_ULONGLONG_ULONGLONG_ULONGLONG):
+	Remove.
+	* omp-builtins.def (BUILT_IN_GOMP_LOOP_STATIC_WORKSHARING_DISPATCH,
+	BUILT_IN_GOMP_DISTRIBUTE_STATIC_WORKSHARING_DISPATCH): Update
+	signature.
+	* omp-expand.cc (expand_omp_for_static_nochunk): Pass chunk start
+	and iteration count instead of loop bounds.
+	(expand_omp_for_static_chunk): Likewise.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-16  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* builtin-types.def (BT_FN_VOID_ULONGLONG_ULONGLONG_ULONGLONG_ULONGLONG_ULONGLONG): New.
+	* omp-builtins.def (BUILT_IN_GOMP_LOOP_STATIC_WORKSHARING_DISPATCH): Use
+	BT_FN_VOID_ULONGLONG_ULONGLONG_ULONGLONG_ULONGLONG_ULONGLONG.
+	(BUILT_IN_GOMP_DISTRIBUTE_STATIC_WORKSHARING_DISPATCH): Likewise.
+	* omp-expand.cc (expand_omp_for_static_nochunk): Pass niter, start,
+	incr, chunk size, and istart to the dispatch call.
+	(expand_omp_for_static_chunk): Likewise.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-17  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* omp-builtins.def (BUILT_IN_GOMP_HAS_MASKED_THREAD_NUM_WITH_END):
+	New builtin.
+	* omp-low.cc (lower_omp_master): Use it when -fopenmp-ompt.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-09  Paul-Antoine Arras  <parras@baylibre.com>
+		    Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* builtin-types.def (BT_FN_COMPLEX_INT): Remove.
+	(BT_FN_COMPLEX_INT_ULONGLONG): New.
+	* omp-builtins.def (BUILT_IN_GOMP_LOOP_STATIC_WORKSHARING): Use
+	BT_FN_COMPLEX_INT_ULONGLONG.
+	(BUILT_IN_GOMP_LOOP_STATIC_WORKSHARING_START): Likewise.
+	(BUILT_IN_GOMP_DISTRIBUTE_STATIC_WORKSHARING): Likewise.
+	(BUILT_IN_GOMP_DISTRIBUTE_STATIC_WORKSHARING_START): Likewise.
+	* omp-expand.cc (expand_omp_for_static_nochunk): Move worksharing
+	builtin call after iteration count computation; pass n as niter.
+	(expand_omp_for_static_chunk): Likewise.
+
+2026-12-02  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-07-09  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* common.opt (fopenmp-ompt): New option.
+	(fopenmp-ompt-detailed): New option.
+	* common.opt.urls: Regenerate.
+	* doc/invoke.texi (Option Summary): Add -fopenmp-ompt and
+	-fopenmp-ompt-detailed.
+	(OpenMP and OpenACC Options): Document -fopenmp-ompt and
+	-fopenmp-ompt-detailed.
+	* omp-builtins.def (BUILT_IN_GOMP_SINGLE_START_WITH_END): New builtin.
+	(BUILT_IN_GOMP_SINGLE_END): New builtin.
+	(BUILT_IN_GOMP_MASKED_END): New builtin.
+	(BUILT_IN_GOMP_LOOP_STATIC_WORKSHARING_START): New builtin.
+	(BUILT_IN_GOMP_LOOP_STATIC_WORKSHARING_END): New builtin.
+	(BUILT_IN_GOMP_LOOP_STATIC_WORKSHARING_DISPATCH): New builtin.
+	(BUILT_IN_GOMP_DISTRIBUTE_STATIC_WORKSHARING_START): New builtin.
+	(BUILT_IN_GOMP_DISTRIBUTE_STATIC_WORKSHARING_END): New builtin.
+	(BUILT_IN_GOMP_DISTRIBUTE_STATIC_WORKSHARING_DISPATCH): New builtin.
+	* omp-expand.cc (expand_omp_for_static_nochunk): With -fopenmp-ompt,
+	emit _start and _end variants instead of the plain worksharing call;
+	with -fopenmp-ompt-detailed, also emit _dispatch.
+	(expand_omp_for_static_chunk): Likewise.
+	* omp-low.cc (lower_omp_single_simple): With -fopenmp-ompt, use
+	GOMP_single_start_with_end instead of GOMP_single_start.
+	(lower_omp_single): With -fopenmp-ompt, emit GOMP_single_end.
+	(lower_omp_master): With -fopenmp-ompt, emit GOMP_masked_end.
+	* opts.cc (finish_options): Diagnose -fopenmp-ompt and
+	-fopenmp-ompt-detailed used without -fopenmp.
+
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+	    Paul IANNETTA  <paul.iannetta@ens-lyon.org>
+	    Thomas Schwinge  <tschwinge@baylibre.com>
+
+	PR c++/69549
+	* doc/extend.texi (Named Address Spaces): Document that the C++
+	frontend also parses named address spaces.
+	* doc/tm.texi.in (Named Address Spaces): Mention that thee are
+	available in GNU C and C++.
+	* doc/tm.texi: Regenerate.
+
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* target.def (HOOK_PREFIX): Undefine, before redefining.
+
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* attribs.cc (decl_attributes): Update to use qualifier_sets
+	instead of ints for qualifiers.
+	(build_type_attribute_qual_variant): Ditto.
+	(attr_access::array_as_string): Ditto.
+	* attribs.h (build_type_attribute_qual_variant): Ditto.
+	* config/avr/avr.cc (avr_addr_space_for_artificial_rodata): Fix
+	narrowing warning.
+	(avr_ftype_strlen): Update to use qualifier_sets instead of ints
+	for qualifiers.
+	(avr_init_builtins): Ditto.
+	* config/aarch64/aarch64-sve-builtins.cc
+	(function_resolver::infer_pointer_type): Use TYPE_UNQUALIFIED
+	instead of zero literal.
+	* config/arm/arm-c.cc (arm_resolve_cde_builtin): Use
+	TYPE_UNQUALIFIED instead of zero literal.
+	* config/arm/arm-mve-builtins.cc
+	(function_resolver::infer_pointer_type): Use TYPE_UNQUALIFIED
+	instead of zero literal.
+	* config/gcn/gcn-tree.cc (gcn_goacc_get_worker_red_decl): Update
+	not to use 'int' for qualifiers, and to use new qualifier_set
+	APIs.
+	(gcn_goacc_adjust_private_decl): Ditto.
+	(gcn_goacc_create_worker_broadcast_record): Ditto.
+	* config/i386/i386-builtins.cc (ix86_get_builtin_type): Use
+	cv_qualifier instead of 'int' when dealing with qualifiers.
+	* config/i386/i386.cc (ix86_stack_protect_guard): Update
+	not to use 'int' for qualifiers, and to use new qualifier_set
+	APIs.
+	* config/rl78/rl78.cc (rl78_insert_attributes): Update
+	not to use 'int' for qualifiers, and to use new qualifier_set
+	APIs.
+	* config/rs6000/rs6000-c.cc (altivec_resolve_overloaded_builtin):
+	Update not to use 'int' for qualifiers, and to use new
+	qualifier_set APIs.
+	* config/s390/s390-c.cc (s390_fn_types_compatible): Update to
+	use new qualifier APIs.
+	* coretypes.h (ADDR_SPACE_GENERIC): Make sure the constant is of
+	type addr_space_t.
+	* dwarf2out.cc (decl_quals): Use cv_qualifier instead of 'int'
+	for qualifiers.
+	(modified_type_die): Ditto.
+	(add_type_attribute): Ditto.
+	(subrange_type_die): Ditto.
+	(get_nearest_type_subqualifiers): Ditto.
+	(struct dwarf_qual_info_t): Ditto.
+	(qualified_die_p): Ditto.
+	(override_type_for_decl_p): Ditto.
+	* gimple-lower-bitint.cc (bitint_large_huge::limb_access): Use
+	new qualifier_set APIs.
+	(bitint_large_huge::build_bit_field_ref): Ditto.
+	(bitint_large_huge::lower_stmt): Ditto.
+	* gimplify.cc: Use new qualifier_set APIs.
+	* ipa-free-lang-data.cc (free_lang_data_in_type): Use new
+	qualifier_set APIs.
+	* langhooks.h (struct qualifier_set): Forward-declare.
+	(struct lang_hooks_for_tree_dump): Make TYPE_QUALS return
+	qualifier_set.
+	* langhooks-def.h (lhd_tree_dump_type_quals): Update signature
+	to match above change.
+	* langhooks.cc (lhd_tree_dump_dump_tree): Ditto.
+	* omp-low.cc (install_var_field): Update to use new
+	qualifier_set APIs.
+	* omp-oacc-neuter-broadcast.cc (install_var_field): Update to
+	use new qualifier_set APIs.
+	* omp-offload.cc (oacc_rewrite_var_decl): Update to use new
+	qualifier_set APIs.
+	* tree-core.h: Add C++ mode-line.
+	(tree_base): Use addr_space_t for 'address_space', to prevent
+	Wnarrowing.
+	(enum cv_qualifier): Set underlying type to 'unsigned char'.
+	(TYPE_QUAL_ALL): New.  Mask of all elements of cv_qualifier.
+	(operator|): New.  Returns union of two CV-qualifier sets.
+	(operator|=): New.  As above, but mutates LHS.
+	(operator&): New.  Returns intersection of two CV-qualifier
+	sets.
+	(operator&=): New.  As above, but mutates LHS.
+	(operator^): New.  Returns symmetric difference of two
+	CV-qualifier sets.
+	(operator^=): New.  As above, but mutates LHS.
+	(operator~): New.  Flips state of all CV-qualifiers from present
+	to absent in a CV-qualifier set and vice-versa, returning a new
+	CV-qualifier set.
+	* tree-dump.cc (dequeue_and_dump): Update to use new qualifier
+	set APIs, and handle address spaces.
+	* tree-pretty-print.cc (dump_generic_node): Update to use new
+	qualifier set APIs.
+	* tree-profile.cc (tree_profiling): Update to use new qualifier
+	set APIs.
+	* tree-sra.cc (build_ref_for_offset): Update to use new
+	qualifier set APIs.
+	* tree-ssa-address.cc (move_hint_to_base): Update to use new
+	qualifier set APIs.
+	* tree-switch-conversion.cc (switch_conversion::build_one_array):
+	Update to use new qualifier set APIs.
+	* tree-vect-stmts.cc (get_related_vectype_for_scalar_type):
+	Update to use new qualifier set APIs.
+	* tree.cc (set_type_quals): Update to use qualifier_set instead
+	of 'int'.
+	(qualifier_set::merge): New.
+	(qualifier_set::join): New.
+	(qualifier_set::superset_of): New.
+	(qualifier_set::debug): New.
+	(check_base_type): Update to use new qualifier_set APIs.
+	(check_qualified_type): Ditto.
+	(get_qualified_type): Ditto.
+	(build_qualified_type): Ditto.
+	* tree.h (ENCODE_QUAL_ADDR_SPACE): Drop.
+	(DECODE_QUAL_ADDR_SPACE): Drop.
+	(CLEAR_QUAL_ADDR_SPACE): Drop.
+	(KEEP_QUAL_ADDR_SPACE): Drop.
+	(struct qualifier_set): New.  Provides a representation for a
+	set of CV-qualifiers and an address space qualifier, as well as
+	various operations that pertain to such sets.
+	(TYPE_QUALS): Update to produce a qualifier_set.
+	(operator|): New.  Convenience operator for adding CV-qualifiers
+	to a qualifier_set.
+	(operator|=): New.  Like the above, but mutates LHS.
+	(operator^): New.  Convenience operator for taking the symmetric
+	difference between a qualifier_set and a CV-qualifier set.
+	(operator^=): New.  Like the above, but mutates LHS.
+	(TYPE_QUALS_NO_ADDR_SPACE):  Update to produce cv_qualifier.
+	(TYPE_QUALS_NO_ADDR_SPACE_NO_ATOMIC): Ditto.
+	(check_qualified_type): Update signature to use qualifier_set
+	instead of ints.
+	(get_qualified_type): Ditto.
+	(build_qualified_type): Ditto.
+	(build_type_variant): Ditto.
+	* ubsan.cc (instrument_bool_enum_load): Update to use new
+	qualifier set APIs.
+	* vtable-verify.cc (vtbl_map_get_node): Update to use new
+	qualifier set APIs.
+	(find_or_create_vtbl_map_node): Ditto.
+	* doc/generic.texi (Types): Move information about
+	qualification...
+	(Qualifier Representation): ... to this new node.  Document how
+	qualifiers are represented.
+	(cv_qualifier): New node.  Document the cv_qualifier type.
+	(qualifier_set): New node.  Document the qualifier_set type.
+	(Avoiding qualifier_set): New node.  Document how do avoid the
+	extra complexity of qualifier_set, and how to later get it back.
+	(Types for C++): Remove non-applicable index entries.  Reword
+	documentation for cp_type_quals to reference the nodes above
+	where applicable.
+
+2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* stdbackport/gbits/assert.h: New file.
+	* stdbackport/gbits/enable_special_members.h: New file.
+	* stdbackport/gbits/exception_defines.h: New file.
+	* stdbackport/gbits/extras.h: New file.
+	* stdbackport/gbits/functional_hash.h: New file.
+	* stdbackport/gbits/inplace_tags.h: New file.
+	* stdbackport/gbits/invoke.h: New file.
+	* stdbackport/gbits/optional_ref.h: New file.
+	* stdbackport/gbits/stl_construct.h: New file.
+	* stdbackport/expectedfwd: New file.
+	* stdbackport/expected: New file.
+	* stdbackport/optionalfwd: New file.
+	* stdbackport/optional: New file.
+	* stdbackport/gbits/check_system_h.h: New file.
+
+2026-11-27  Andrew Stubbs  <ams@baylibre.com>
+
+	Backported from master:
+	2026-11-26  Andrew Stubbs  <ams@baylibre.com>
+
+	* config/gcn/gcn-valu.md (@mov<mode>_exec): Use gen_load<mode>_exec_ds
+	for LDS address spaces.
+	(load<mode>_exec): Remove the LDS alternative.
+	(load<mode>_exec_ds): New insn.
+
+2026-11-27  Andrew Stubbs  <ams@baylibre.com>
+
+	* config/gcn/gcn.cc (gcn_init_libfuncs): Early exit for flag_simt_mode.
+
 2026-11-24  Andrew Stubbs  <ams@baylibre.com>
 
 	Backported from master:

@@ -1,3 +1,13 @@
+2026-12-04  Tobias Burnus  <tburnus@baylibre.com>
+
+	* gcc-changelog/git_update_version.py: Add
+	e52b01e2f24ed6d9f26f86e to ignored_commits.
+
+2026-12-04  Tobias Burnus  <tburnus@baylibre.com>
+
+	* gcc-changelog/git_update_version.py: Add
+	1cde45f9ce5cba0429e2e99 to ignored_commits.
+
 2026-11-08  Tobias Burnus  <tburnus@baylibre.com>
 
 	* gcc-changelog/git_update_version.py: Add
