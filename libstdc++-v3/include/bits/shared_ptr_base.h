@@ -2287,7 +2287,9 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	-> decltype(__lhs.owner_before(__rhs))
 	{ return __lhs.owner_before(__rhs); }
 
+#ifdef __glibcxx_transparent_operators // C++ >= 14
       using is_transparent = void;
+#endif
     };
 
   template<typename _Tp, _Lock_policy _Lp>

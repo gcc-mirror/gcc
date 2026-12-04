@@ -28,6 +28,10 @@
 # endif
 #endif
 
+#if __cpp_lib_transparent_operators >= 201510
+using check_type_exists = std::owner_less<void>::is_transparent;
+#endif
+
 void
 test01()
 {
