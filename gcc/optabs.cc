@@ -7945,7 +7945,7 @@ struct atomic_op_functions
 static void
 get_atomic_op_for_code (struct atomic_op_functions *op, enum rtx_code code)
 {
-  gcc_assert (op!= NULL);
+  gcc_assert (op != NULL);
 
   /* If SWITCHABLE_TARGET is defined, then subtargets can be switched
      in the source code during compilation, and the optab entries are not
@@ -8149,7 +8149,7 @@ expand_atomic_fetch_op_no_fallback (rtx target, rtx mem, rtx val,
       if (result)
         return result;
 
-      /* Next try the old style withuot a memory model.  */
+      /* Next try the old style without a memory model.  */
       result = maybe_emit_op (&optab, target, mem, val, false, model, true);
       if (result)
         return result;
