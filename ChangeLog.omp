@@ -1,3 +1,14 @@
+2026-12-04  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* Makefile.tpl (RAW_CXX_TARGET_EXPORTS): Export
+	RAW_CXX_FOR_TARGET.
+	* Makefile.in: Regenerate.
+
+2026-12-04  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* Makefile.def: Mark libgomp raw_cxx.
+	* Makefile.in: Regenerate.
+
 2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
 	    Thomas Schwinge  <tschwinge@baylibre.com>
 

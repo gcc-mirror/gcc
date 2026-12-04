@@ -1,3 +1,36 @@
+2026-12-04  Andrew Stubbs  <ams@baylibre.com>
+
+	* config/gcn/gcn-simt-cbranch.cc (find_cyclic_sccs): New function.
+	(irreducible_entry_region): New function.
+	(split_irreducible_sccs): New function.
+	(split_irreducible_scc): New function.
+	(make_cfg_reducible): New function.
+	(simt_cbranch_state::insert_short_cut_branches):  Fix jump labels.
+	(pass_gcn_simt_cbranch::execute): Enable make_cfg_reducible.
+
+2026-12-04  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	Backported from master:
+	2026-11-25  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	PR tree-optimization/129007
+	* tree-vect-slp-patterns.cc (complex_fms_pattern::matches): Take
+	the operands of the multiplication from the right elements of
+	res_ops.
+
+2026-12-04  Andrew Stubbs  <ams@baylibre.com>
+
+	Backported from master:
+	2026-12-01  Andrew Stubbs  <ams@baylibre.com>
+
+	PR target/128978
+	* config/gcn/gcn-valu.md (@dpp_distribute_odd<mode>): Use
+	UNSPEC_MOV_DPP_DISTRIBUTE_ODD.
+	(cml_negop2, cml_even, cml_odd): New code attributes.
+	(cml<addsub_as><mode>4): Put operand 3 first in the RTL template.
+	Use fma<mode>4_negop2 for cmls, and choose the even and odd lane
+	operations with cml_even and cml_odd.
+
 2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
 	    Thomas Schwinge  <tschwinge@baylibre.com>
 
