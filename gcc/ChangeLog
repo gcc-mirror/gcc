@@ -1,3 +1,22 @@
+2026-12-03  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386.opt (mbranch-cost=): Remove stray blank line
+	between the option name and its properties.
+
+2026-12-03  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-11-24  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/128960
+	* config/i386/i386.opt (x_ix86_branch_cost)
+	(x_ix86_force_align_arg_pointer, x_ix86_stack_protector_guard):
+	Remove TargetSave entries.
+	(mbranch-cost=, mstackrealign, mstack-protector-guard=): Add Save.
+	* config/i386/i386-options.cc (ix86_function_specific_save)
+	(ix86_function_specific_restore): Do not copy x_ix86_branch_cost,
+	x_ix86_force_align_arg_pointer and x_ix86_stack_protector_guard.
+
 2026-12-02  Igor Shevlyakov  <igor@tachyum.com>
 
 	Backported from master:

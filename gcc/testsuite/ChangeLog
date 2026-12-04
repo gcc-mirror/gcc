@@ -1,3 +1,12 @@
+2026-12-03  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-11-24  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/128960
+	* gcc.target/i386/pr128960-1.c: New test.
+	* gcc.target/i386/pr128960-2.c: Ditto.
+
 2026-12-02  Igor Shevlyakov  <igor@tachyum.com>
 
 	Backported from master:
