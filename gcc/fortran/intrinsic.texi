@@ -11373,11 +11373,15 @@ integers})
 
 @table @asis
 @item @emph{Synopsis}:
-@code{CALL MOVE_ALLOC(FROM, TO)}
+@code{CALL MOVE_ALLOC(FROM, TO [, STAT, ERRMSG ])}
 
 @item @emph{Description}:
 @code{MOVE_ALLOC(FROM, TO)} moves the allocation from @var{FROM} to
-@var{TO}.  @var{FROM} becomes deallocated in the process.
+@var{TO}.  @var{FROM} becomes deallocated in the process.  If the
+execution is successful and @var{STAT} is present, it is assigned the
+value zero.  If the execution fails, @var{STAT} gets assigned a nonzero
+value and, if present, @var{ERRMSG} gets assigned an explanatory
+message.
 
 @item @emph{Class}:
 Pure subroutine
@@ -11388,6 +11392,10 @@ Pure subroutine
 of any type and kind.
 @item @var{TO} @tab @code{ALLOCATABLE}, @code{INTENT(OUT)}, shall be
 of the same type, kind and rank as @var{FROM}.
+@item @var{STAT} @tab @code{OPTIONAL}, @code{INTENT(OUT)}, shall be an
+integer scalar with a decimal exponent range of at least four.
+@item @var{ERRMSG} @tab @code{OPTIONAL}, @code{INTENT(INOUT)}, shall be a
+default character scalar.
 @end multitable
 
 @item @emph{Return value}:
@@ -11407,7 +11415,8 @@ end program test_move_alloc
 @end smallexample
 
 @item @emph{Standard}:
-Fortran 2003 and later
+Fortran 2003 and later.  With @var{STAT} or @var{ERRMSG} argument,
+Fortran 2018 or later.
 @end table
 
 

@@ -13290,9 +13290,9 @@ conv_intrinsic_move_alloc (gfc_code *code)
     {
       if (arg->expr)
 	{
-	  if (!strcmp ("stat", arg->name))
+	  if (!strcmp ("stat", arg->associated_dummy->u.intrinsic->name))
 	    tmp_sync_stat.stat = arg->expr;
-	  else if (!strcmp ("errmsg", arg->name))
+	  else if (!strcmp ("errmsg", arg->associated_dummy->u.intrinsic->name))
 	    tmp_sync_stat.errmsg = arg->expr;
 	}
       arg = arg->next;
