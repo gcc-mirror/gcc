@@ -1,3 +1,141 @@
+2026-11-27  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* testsuite/llvm/openmp/LICENSE.TXT: New.
+	* testsuite/llvm/openmp/runtime/test/lit.cfg: New.
+	* testsuite/llvm/openmp/runtime/test/lit.site.cfg.in: New.
+	* testsuite/llvm/openmp/runtime/test/omp_testsuite.h: New.
+	* testsuite/llvm/openmp/runtime/test/ompt/callback.h: New.
+	* testsuite/llvm/openmp/runtime/test/ompt/cancel/cancel_parallel.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/cancel/cancel_parallel_implicit.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/cancel/cancel_taskgroup.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/cancel/cancel_worksharing.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/loadtool/tool_available.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/loadtool/tool_available_search.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/loadtool/tool_not_available.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/api_calls_from_other_thread.cpp: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/api_calls_misc.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/api_calls_places.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/api_calls_without_ompt.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/control_tool.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/control_tool_no_ompt_support.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/finalize_tool.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/interoperability.cpp: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/lock_double_destroy.cpp: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/pause_stop_tool.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/pause_stop_tool_all.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/runtime_error.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/threads.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/threads_nested.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/misc/unset_callback.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/ompt-signal.h: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/dynamic_enough_threads.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/dynamic_not_enough_threads.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/max_active_levels_serialized.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/nested.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/nested_lwt.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/nested_lwt_thread_num.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/nested_serialized.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/nested_serialized_task_frames.c:
+	New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/nested_thread_num.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/nested_threadnum.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/no_thread_num_clause.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/normal.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/not_enough_threads.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/parallel_if0.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/region_in_expl_task_task_frames.c:
+	New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/repeated_calls.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/parallel/serialized.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/barrier/explicit.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/barrier/for_loop.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/barrier/for_simd.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/barrier/implicit_task_data.c:
+	New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/barrier/parallel_region.c:
+	New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/barrier/sections.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/barrier/single.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/critical.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/flush.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/lock.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/masked.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/nest_lock.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/ordered.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/ordered_dependences.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/ordered_loop.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/reduction/empty_reduce.c:
+	New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/reduction/tree_reduce.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/taskgroup.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/taskwait.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/test_lock.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/test_nest_lock.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/synchronization/test_nest_lock_parallel.c:
+	New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/dependences.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/dependences_mutexinoutset.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/explicit_task.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/explicit_task_thread_num.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/kmp_task_depend_all.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/omp_task_depend_all.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/serialized.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/task_early_fulfill.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/task_if0-depend.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/task_in_joinbarrier.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/task_late_fulfill.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/task_late_fulfill2.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/task_memory.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/task_types.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/task_types_serialized.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/taskloop.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/taskloop_dispatch.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/taskwait-depend.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/taskyield.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/tasks/untied_task.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/teams/target/distribute_dispatch.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/teams/target/parallel_team.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/teams/target/serial_teams.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/teams/target/serialized.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/teams/target/team.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/teams/team/distribute_dispatch.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/teams/team/parallel_team.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/teams/team/serial_teams.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/teams/team/serialized.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/teams/team/team.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/auto.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/auto_ordered.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/auto_serialized.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/auto_split.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/base.h: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/base_ordered.h: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/base_serialized.h: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/base_split.h: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/dynamic.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/dynamic_ordered.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/dynamic_serialized.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/dynamic_split.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/guided.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/guided_ordered.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/guided_serialized.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/guided_split.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/loop_dispatch.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/runtime.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/runtime_ordered.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/runtime_serialized.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/runtime_split.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/static.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/static_ordered.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/static_serialized.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/for/static_split.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/scope.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/sections.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/sections_dispatch.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/single.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/single_copyprivate.c: New test.
+	* testsuite/llvm/openmp/runtime/test/ompt/worksharing/taskinfo/sections_serialized.c:
+	New test.
+
 2026-11-03  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	Backported from master:
