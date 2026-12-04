@@ -1,5 +1,34 @@
 2026-11-27  Thomas Schwinge  <tschwinge@baylibre.com>
 
+	* testsuite/llvm/LICENSE.TXT: New.
+	* testsuite/llvm/offload/test/lit.cfg: New.
+	* testsuite/llvm/offload/test/lit.site.cfg.in: New.
+	* testsuite/llvm/offload/test/ompt/callbacks.h: New.
+	* testsuite/llvm/offload/test/ompt/omp_api.c: New test.
+	* testsuite/llvm/offload/test/ompt/register_both.h: New test.
+	* testsuite/llvm/offload/test/ompt/register_emi.h: New test.
+	* testsuite/llvm/offload/test/ompt/register_emi_map.h: New test.
+	* testsuite/llvm/offload/test/ompt/register_emi_tasking.h: New test.
+	* testsuite/llvm/offload/test/ompt/register_no_device_init.h: New test.
+	* testsuite/llvm/offload/test/ompt/register_non_emi.h: New test.
+	* testsuite/llvm/offload/test/ompt/register_non_emi_map.h: New test.
+	* testsuite/llvm/offload/test/ompt/register_wrong_return.h: New test.
+	* testsuite/llvm/offload/test/ompt/target_memcpy.c: New test.
+	* testsuite/llvm/offload/test/ompt/target_memcpy_emi.c: New test.
+	* testsuite/llvm/offload/test/ompt/veccopy.c: New test.
+	* testsuite/llvm/offload/test/ompt/veccopy_data.c: New test.
+	* testsuite/llvm/offload/test/ompt/veccopy_data_nowait.c: New test.
+	* testsuite/llvm/offload/test/ompt/veccopy_data_region.c: New test.
+	* testsuite/llvm/offload/test/ompt/veccopy_disallow_both.c: New test.
+	* testsuite/llvm/offload/test/ompt/veccopy_emi.c: New test.
+	* testsuite/llvm/offload/test/ompt/veccopy_emi_map.c: New test.
+	* testsuite/llvm/offload/test/ompt/veccopy_emi_nowait.c: New test.
+	* testsuite/llvm/offload/test/ompt/veccopy_map.c: New test.
+	* testsuite/llvm/offload/test/ompt/veccopy_no_device_init.c: New test.
+	* testsuite/llvm/offload/test/ompt/veccopy_wrong_return.c: New test.
+
+2026-11-27  Thomas Schwinge  <tschwinge@baylibre.com>
+
 	* testsuite/llvm/openmp/LICENSE.TXT: New.
 	* testsuite/llvm/openmp/runtime/test/lit.cfg: New.
 	* testsuite/llvm/openmp/runtime/test/lit.site.cfg.in: New.
