@@ -102,13 +102,14 @@ print_decu (const wide_int_ref &wi, char *buf)
       /* In order to avoid dividing this twice, print the 19 decimal
 	 digit chunks in reverse order into buffer and then reorder
 	 them in-place.  */
-      while (wi::gtu_p (w, ten19))
+      while (wi::geu_p (w, ten19))
 	{
 	  w = wi::divmod_trunc (w, ten19, UNSIGNED, &r);
 	  sprintf (buf + c * 19, "%019" PRIu64, r.to_uhwi ());
 	  ++c;
 	}
       l = sprintf (buf2, HOST_WIDE_INT_PRINT_UNSIGNED, w.to_uhwi ());
+      gcc_assert (l < sizeof (buf2));
       buf[c * 19 + l] = '\0';
       memcpy (next1, buf, 19);
       memcpy (buf, buf2, l);
