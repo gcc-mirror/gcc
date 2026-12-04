@@ -152,7 +152,7 @@
           [(match_operand:TI 1 "memory_operand" "m")
 	   (match_operand:SI 2 "const_int_operand")] ;; model
 	  UNSPEC_ATOMIC_LOAD))]
-  "ISA_HAS_LSX && TARGET_64BIT"
+  "loongarch_16b_atomic_lock_free_p ()"
 {
   enum memmodel model = memmodel_base (INTVAL (operands[2]));
 
@@ -175,7 +175,7 @@
   [(match_operand:TI 0 "register_operand" "=r")
    (match_operand:TI 1 "memory_operand"   "m")
    (match_operand:SI 2 "const_int_operand")]
-  "ISA_HAS_LSX && TARGET_64BIT"
+  "loongarch_16b_atomic_lock_free_p ()"
 {
   rtx vr = gen_reg_rtx (V2DImode);
 
