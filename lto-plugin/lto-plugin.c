@@ -422,6 +422,10 @@ parse_symtab_extension (char *data, char *end, struct plugin_symtab *out)
 
   unsigned long nsyms = (end - data) / 2;
 
+  /* Each entry extends a symbol read from .gnu.lto_.symtab.  */
+  if (nsyms > (unsigned long) (out->nsyms - out->last_sym))
+    return;
+
   for (i = 0; i < nsyms; i++)
     data = parse_table_entry_extension (data, out->syms + i + out->last_sym);
 
