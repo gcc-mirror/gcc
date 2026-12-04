@@ -4580,7 +4580,7 @@ struct processor_costs c86_4g_m4_cost = {
   "16",					/* Func alignment.  */
   4,					/* Small unroll limit.  */
   2,					/* Small unroll factor.  */
-  COSTS_N_INSNS (2),			/* Branch mispredict scale.  */
+  COSTS_N_INSNS (3) + 2,		/* Branch mispredict scale.  */
 };
 
 struct processor_costs c86_4g_m6_cost = c86_4g_m4_cost;
@@ -4718,7 +4718,7 @@ struct processor_costs c86_4g_m7_cost = {
   "16",					/* Func alignment.  */
   4,					/* Small unroll limit.  */
   2,					/* Small unroll factor.  */
-  COSTS_N_INSNS (2),			/* Branch mispredict scale.  */
+  COSTS_N_INSNS (3) + 2,		/* Branch mispredict scale.  */
 };
 
 struct processor_costs c86_4g_m8_cost = c86_4g_m7_cost;
