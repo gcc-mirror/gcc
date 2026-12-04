@@ -2688,6 +2688,15 @@ exp_equiv_p (const_rtx x, const_rtx y, int validate, bool for_gcse)
 	}
       break;
 
+    case SUBREG:
+      /* Two SUBREGs of the same REG are not interchangeable if they differ
+	 in their promotion state.  */
+      if (SUBREG_PROMOTED_VAR_P (x) != SUBREG_PROMOTED_VAR_P (y)
+	  || (SUBREG_PROMOTED_VAR_P (x)
+	      && SUBREG_PROMOTED_GET (x) != SUBREG_PROMOTED_GET (y)))
+	return false;
+      break;
+
     /*  For commutative operations, check both orders.  */
     case PLUS:
     case MULT:
@@ -2860,7 +2869,14 @@ canon_reg (rtx x, rtx_insn *insn)
 
 	    if (validate_subreg (GET_MODE (x), GET_MODE (inner),
 				 inner, SUBREG_BYTE (x)))
-	      validate_change (insn, &SUBREG_REG (x), inner, 1);
+	      {
+		/* This is going to re-use the existing SUBREG
+		   expression, but the substitution may make the
+		   previously known promotion state invalid.  */
+		validate_change (insn, &SUBREG_REG (x), inner, 1);
+		if (GET_CODE (x) == SUBREG)
+		  SUBREG_PROMOTED_VAR_P (x) = 0;
+	      }
 	  }
 	return x;
       }

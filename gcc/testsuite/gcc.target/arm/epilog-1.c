@@ -20,8 +20,8 @@ Below block is for non-armv8.1-m.main
 ** |
 
 Below block is for armv8.1-m.main
-**	tst	r[0-9]+, #4
-**	csinc	r2, r2, r2, eq
+**	ubfx	(r[0-9]+), r[0-9]+, #2, #1
+**	add	r2, r2, \1
 
 ** )
 **	bl	bar

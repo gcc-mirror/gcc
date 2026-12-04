@@ -2824,6 +2824,18 @@ ix86_prepare_fp_compare_args (enum rtx_code code, rtx *pop0, rtx *pop1)
   machine_mode op_mode = GET_MODE (op0);
   bool is_sse = SSE_FLOAT_MODE_SSEMATH_OR_HFBF_P (op_mode);
 
+  /* vcomisbf16 sets the flags like comiss, so EQ and NE would need both
+     ZF and PF when NaNs are honored; compare them in SFmode instead.  */
+  if (op_mode == BFmode
+      && TARGET_AVX10_2
+      && (code == EQ || code == NE)
+      && HONOR_NANS (BFmode))
+    {
+      *pop0 = ix86_expand_fast_convert_bf_to_sf (op0);
+      *pop1 = ix86_expand_fast_convert_bf_to_sf (op1);
+      return ix86_prepare_fp_compare_args (code, pop0, pop1);
+    }
+
   if (op_mode == BFmode && (!TARGET_AVX10_2 || flag_trapping_math))
     {
       rtx op = gen_lowpart (HImode, op0);
@@ -27081,14 +27093,17 @@ ix86_gen_ccmp_first (rtx_insn **prep_seq, rtx_insn **gen_seq,
     op_mode = GET_MODE (op1);
 
   /* We only supports following scalar comparisons that use just 1
-     instruction: DI/SI/HI/QI/XF/DF/SF/HF.
+     instruction: DI/SI/HI/QI/DF/SF/HF.
      Unordered/Ordered compare cannot be correctly identified by
-     ccmp so they are not supported.  */
+     ccmp so they are not supported.
+     x87 compares are not supported: ix86_fp_compare_code_to_integer
+     maps EQ/NE to ZF only for VCOMX, and reg-stack may swap the fcomi
+     operands, which is not valid for the integer code in the ccmp.
+     With -mfpmath=sse+387, SF/DF compares may still use fcomi.  */
   if (!(op_mode == DImode || op_mode == SImode
 	|| op_mode == HImode || op_mode == QImode
-	|| ((op_mode == XFmode || op_mode == DFmode || op_mode == SFmode)
-	    && (TARGET_80387
-		|| (SSE_FLOAT_MODE_P (op_mode) && TARGET_SSE_MATH)))
+	|| (SSE_FLOAT_MODE_P (op_mode) && TARGET_SSE_MATH
+	    && !TARGET_MIX_SSE_I387)
 	|| (op_mode == HFmode && TARGET_AVX512FP16))
       || code == ORDERED
       || code == UNORDERED)

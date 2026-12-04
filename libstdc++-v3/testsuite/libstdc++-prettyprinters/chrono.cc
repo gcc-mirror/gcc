@@ -80,12 +80,23 @@ main()
   // { dg-final { note-test nam0 {0 is not a valid month} } }
   [[maybe_unused]] weekday nawd(8);
   // { dg-final { note-test nawd {8 is not a valid weekday} } }
-  //
+
   hh_mm_ss<seconds> hms(4h + 3min + 2s);
   // { dg-final { note-test hms {04:03:02} } }
 
   hh_mm_ss<nanoseconds> hms_nano(-14h - 13min - 12s - 11ns);
   // { dg-final { note-test hms_nano {-14:13:12.000000011} } }
+
+  hh_mm_ss<duration<long, std::ratio<60>>> hms_mins(6h + 7min);
+  // { dg-final { note-test hms_mins {06:07:00} } }
+
+  using Frames = duration<long, std::ratio<1, 24>>;
+  hh_mm_ss<Frames> hms_frames(1h + 2min + 3s + Frames(23));
+  // { dg-final { note-test hms_frames {01:02:03.958333} } }
+
+  using D_2_19 = duration<long long, std::ratio<1, (1<<19)>>;
+  hh_mm_ss<D_2_19> hms_d_2_19(11h + 12min + 13s + D_2_19(1 << 15));
+  // { dg-final { note-test hms_d_2_19 {11:12:13.062500} } }
 
   std::cout << "\n";
   return 0;			// Mark SPOT

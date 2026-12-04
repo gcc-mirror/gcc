@@ -124,6 +124,9 @@ main()
   std::stringstream redirected("xxx");
   static_cast<std::basic_ios<std::stringstream::char_type>&>(redirected).rdbuf(sstream.rdbuf());
 // { dg-final { regexp-test redirected {std::.*stringstream redirected to .*} } }
+  std::ostringstream redirected2("xxx");
+  static_cast<std::basic_ios<std::ostringstream::char_type>&>(redirected2).rdbuf(sstream.rdbuf());
+// { dg-final { regexp-test redirected2 {std::.*ostringstream redirected to .*} } }
 
   std::cout << "\n";
   return 0;			// Mark SPOT

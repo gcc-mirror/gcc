@@ -44,8 +44,10 @@ constexpr_hh_mm_ss()
   static_assert(hh_mm_ss<duration<int, ratio<1, 9>>>::fractional_width == 6);
   static_assert(hh_mm_ss<duration<int, ratio<1, 10>>>::fractional_width == 1);
   static_assert(hh_mm_ss<duration<int, ratio<756, 625>>>::fractional_width == 4);
+  static_assert(hh_mm_ss<duration<int, ratio<1, (1ll << 19)>>>::fractional_width
+		== 6);
   static_assert(hh_mm_ss<duration<int, ratio<1, (1ll << 62)>>>::fractional_width
-		== 18);
+		== 6);
 
   constexpr auto hms = hh_mm_ss{-(8h + 9min + 10s + 11ms + 12us + 13ns)};
   static_assert(__is_same(decltype(hms)::precision, nanoseconds));

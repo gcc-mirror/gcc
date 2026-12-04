@@ -1,3 +1,90 @@
+2026-12-03  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-11-24  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/128960
+	* config/i386/i386.opt (x_ix86_branch_cost)
+	(x_ix86_force_align_arg_pointer, x_ix86_stack_protector_guard):
+	Remove TargetSave entries.
+	(mbranch-cost=, mstackrealign, mstack-protector-guard=): Add Save.
+	* config/i386/i386-options.cc (ix86_function_specific_save)
+	(ix86_function_specific_restore): Do not copy x_ix86_branch_cost,
+	x_ix86_force_align_arg_pointer and x_ix86_stack_protector_guard.
+
+2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	Backported from master:
+	2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR target/122965
+	* config/arm/arm.cc (arm_noce_conversion_profitable_p): Use
+	default profitability checks for unconditional sequences.
+
+2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	Backported from master:
+	2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+		    Tamar Christina  <tamar.christina@arm.com>
+
+	PR testsuite/124342
+	PR testsuite/124619
+	* config/arm/arm.cc (arm_builtin_support_vector_misalignment):
+	Only use the NEON-specific path for vector modes.
+
+2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	Backported from master:
+	2026-10-12  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR analyzer/125265
+	* params.opt (analyzer-max-macro-alias-depth): Move to...
+
+2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	Backported from master:
+	2026-10-07  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR analyzer/125265
+	* doc/params.texi (analyzer-max-macro-alias-depth): Document.
+	* params.opt (-param=analyzer-max-macro-alias-depth=): New.
+
+2026-12-01  Hongyu Wang  <hongyu.wang@intel.com>
+
+	Backported from master:
+	2026-12-01  Hongyu Wang  <hongyu.wang@intel.com>
+
+	PR target/129020
+	* config/i386/sse.md (*andnot<mode>3): Use vpandn[dq] for an
+	EGPR memory operand.
+
+2026-11-30  Jeff Law  <jeffreyalaw@gmail.com>
+
+	Backported from master:
+	2026-11-25  Jeff Law  <jeffreyalaw@gmail.com>
+
+	PR rtl-optimization/128997
+	* cse.cc (canon_reg): Clear SUBREG_PROMOTED_VAR_P after substituting
+	into a SUBREG expression.
+
+2026-11-26  Hongyu Wang  <hongyu.wang@intel.com>
+
+	Backported from master:
+	2026-11-26  Hongyu Wang  <hongyu.wang@intel.com>
+
+	PR target/128985
+	* config/i386/i386-expand.cc (ix86_prepare_fp_compare_args):
+	Convert BFmode EQ/NE to SFmode under AVX10.2 when NaNs are honored.
+
+2026-11-25  Jeff Law  <jeffreyalaw@gmail.com>
+
+	Backported from master:
+	2026-11-21  Jeff Law  <jeffreyalaw@gmail.com>
+
+	PR rtl-optimization/128910
+	* cse.cc (exp_equiv_p): Return false for SUBREGs that have different
+	promotion states.
+
 2026-11-24  Martin Jambor  <mjambor@suse.cz>
 
 	Backported from master:

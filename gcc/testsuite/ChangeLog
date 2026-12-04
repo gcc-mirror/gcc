@@ -1,3 +1,86 @@
+2026-12-03  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-11-24  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/128960
+	* gcc.target/i386/pr128960-1.c: New test.
+	* gcc.target/i386/pr128960-2.c: Ditto.
+
+2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	Backported from master:
+	2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR target/122965
+	* gcc.target/arm/epilog-1.c: Expect UBFX and ADD for
+	armv8.1-m.main.
+
+2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	Backported from master:
+	2026-10-07  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR analyzer/125265
+	* gcc.dg/analyzer/named-constants-via-macros-alias.c: New test.
+
+2026-12-01  Hongyu Wang  <hongyu.wang@intel.com>
+
+	Backported from master:
+	2026-12-01  Hongyu Wang  <hongyu.wang@intel.com>
+
+	PR target/129020
+	* gcc.target/i386/pr129020.c: New test.
+
+2026-11-30  Jeff Law  <jeffreyalaw@gmail.com>
+
+	Backported from master:
+	2026-11-25  Jeff Law  <jeffreyalaw@gmail.com>
+
+	PR rtl-optimization/128997
+	* gcc.dg/torture/pr128997.c: New test.
+
+2026-11-26  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gnat.dg/specs/aggr13.ads: New test.
+	* gnat.dg/specs/aggr13_pkg.ads: New helper.
+
+2026-11-26  Hongyu Wang  <hongyu.wang@intel.com>
+
+	Backported from master:
+	2026-11-26  Hongyu Wang  <hongyu.wang@intel.com>
+
+	PR target/128985
+	* gcc.target/i386/avx10_2-comibf-1.c: Adjust scan.
+	* gcc.target/i386/avx10_2-comibf-3.c: Likewise.
+	* gcc.target/i386/avx10_2-comibf-2.c: Test NaN.
+	* gcc.target/i386/avx10_2-comibf-5.c: New test.
+	* gcc.target/i386/avx10_2-comibf-6.c: Likewise.
+
+2026-11-25  Marek Polacek  <polacek@redhat.com>
+
+	Backported from master:
+	2026-07-02  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/125819
+	* g++.dg/reflect/members_of17.C: New test.
+
+2026-11-25  Jeff Law  <jeffreyalaw@gmail.com>
+
+	Backported from master:
+	2026-11-21  Jeff Law  <jeffreyalaw@gmail.com>
+
+	PR rtl-optimization/128910
+	* gcc.dg/torture/pr128910.c: New test.
+
+2026-11-25  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gcc.dg/sso-22.c: Fix incorrect PR reference.
+
+2026-11-25  Jakub Jelinek  <jakub@redhat.com>
+
+	* gcc.dg/sso-22.c: Add dg-add-options float16 directive.
+
 2026-11-24  Martin Jambor  <mjambor@suse.cz>
 
 	Backported from master:

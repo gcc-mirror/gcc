@@ -15215,11 +15215,13 @@ gen_stm_seq (rtx *operands, int nops)
    preceded by constant loads into an STM instruction.  OPERANDS are the
    operands found by the peephole matcher; NOPS indicates how many
    separate stores we are trying to combine; there are 2 * NOPS
-   instructions in the peephole.
+   instructions in the peephole.  If UNIQUE_REGS is true, then the
+   pattern is only valid if all the registers used for holding the constants
+   are unique.
    Returns true iff we could generate a new instruction.  */
 
 bool
-gen_const_stm_seq (rtx *operands, int nops)
+gen_const_stm_seq (rtx *operands, int nops, bool unique_regs)
 {
   int regs[MAX_LDM_STM_OPS], sorted_regs[MAX_LDM_STM_OPS];
   int reg_order[MAX_LDM_STM_OPS], mem_order[MAX_LDM_STM_OPS];
@@ -15244,13 +15246,16 @@ gen_const_stm_seq (rtx *operands, int nops)
   memcpy (orig_reg_rtxs, reg_rtxs, sizeof orig_reg_rtxs);
 
   /* If the same register is used more than once, try to find a free
-     register.  */
+     register.  If UNIQUE_REGS is true, test for that as well, since
+     that indicates an invalid sequence has been matched.  */
   CLEAR_HARD_REG_SET (allocated);
   for (i = 0; i < nops; i++)
     {
       for (j = i + 1; j < nops; j++)
 	if (regs[i] == regs[j])
 	  {
+	    if (unique_regs)
+	      return false;
 	    rtx t = peep2_find_free_register (0, nops * 2,
 					      TARGET_THUMB1 ? "l" : "r",
 					      SImode, &allocated);
@@ -30745,7 +30750,8 @@ arm_builtin_support_vector_misalignment (machine_mode mode,
 					 bool is_packed,
 					 bool is_gather_scatter)
 {
-  if (TARGET_NEON && !BYTES_BIG_ENDIAN && unaligned_access)
+  if (TARGET_NEON && !BYTES_BIG_ENDIAN && unaligned_access
+      && VECTOR_MODE_P (mode))
     {
       HOST_WIDE_INT align = GET_MODE_UNIT_SIZE (mode);
 
@@ -36071,7 +36077,20 @@ arm_noce_conversion_profitable_p (rtx_insn *seq, struct noce_if_info *if_info)
   if (arm_is_vsel_fp_insn (seq))
     return true;
 
-  return false;
+  /* Keep the PR116444 restriction for conditional sequences, but use
+     normal profitability checks when the conditional has disappeared.  */
+  subrtx_iterator::array_type array;
+  for (rtx_insn *insn = seq; insn; insn = NEXT_INSN (insn))
+    {
+      if (!NONDEBUG_INSN_P (insn))
+	continue;
+
+      FOR_EACH_SUBRTX (iter, array, PATTERN (insn), ALL)
+	if (GET_CODE (*iter) == IF_THEN_ELSE)
+	  return false;
+    }
+
+  return default_noce_conversion_profitable_p (seq, if_info);
 }
 
 /* Output assembly to read the thread pointer from the appropriate TPIDR

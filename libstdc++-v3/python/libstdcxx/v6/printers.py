@@ -102,11 +102,10 @@ if hasattr(gdb, 'ValuePrinter'):
 else:
     printer_base = object
 
+
 # Starting with the type ORIG, search for the member type NAME.  This
 # handles searching upward through superclasses.  This is needed to
 # work around http://sourceware.org/bugzilla/show_bug.cgi?id=13615.
-
-
 def find_type(orig, name):
     typ = orig.strip_typedefs()
     while True:
@@ -124,6 +123,20 @@ def find_type(orig, name):
             typ = fields[0].type
         else:
             raise ValueError("Cannot find type %s::%s" % (str(orig), name))
+
+
+# Similar to find_type but searches all base classes of ORIG for base NAME.
+def find_base(orig, name):
+    typ = orig.strip_typedefs()
+    for f in typ.fields():
+        if f.is_base_class:
+            if '::{}<'.format(name) in f.type.name:
+                return f.type
+            try:
+                return find_base(f.type, name)
+            except ValueError:
+                pass
+    raise ValueError('Cannot find base class {} of {}'.format(name, orig))
 
 
 _versioned_namespace = '__8::'
@@ -1153,23 +1166,26 @@ class StdStringStreamPrinter(printer_base):
         self._val = val
         self._typename = typename
 
-        # Check if the stream was redirected. This is essentially:
-        # val['_M_streambuf'] != val['_M_stringbuf'].address
-        # However, GDB can't resolve the virtual inheritance, so we do that
-        # manually.
-        basetype = [f.type for f in val.type.fields() if f.is_base_class][0]
-        gdb.set_convenience_variable('__stream', val.cast(basetype).address)
-        self._streambuf = gdb.parse_and_eval('$__stream->rdbuf()')
-        self._was_redirected = self._streambuf != val['_M_stringbuf'].address
+        # Locate the virtual base std::basic_ios to read _M_streambuf
+        # and see if it has been set to something other than _M_stringbuf.
+        self._streambuf = None
+        try:
+            # Get the gdb.Type for the std::basic_ios base class.
+            ios = find_base(val.type, 'basic_ios')
+            streambuf = val.cast(ios)['_M_streambuf']
+            if streambuf != val['_M_stringbuf'].address:
+                self._streambuf = streambuf
+        except (gdb.error, IndexError):
+            pass
 
     def to_string(self):
-        if self._was_redirected:
+        if self._streambuf:
             return "%s redirected to %s" % (
                 self._typename, self._streambuf.dereference())
         return self._val['_M_stringbuf']
 
     def display_hint(self):
-        if self._was_redirected:
+        if self._streambuf:
             return None
         return 'string'
 
@@ -2251,9 +2267,20 @@ class StdChronoCalendarPrinter(printer_base):
             return '{}/{}/{}'.format(y, m, val['_M_wdl'])
         if typ.startswith('std::chrono::hh_mm_ss'):
             fract = ''
-            if val['fractional_width'] != 0:
+            try:
+                width = int(val['fractional_width'])
+            except gdb.error:
+                # static constexpr fractional_width may be optimized out
+                dur = val.type.strip_typedefs().template_argument(0)
+                period = (dur.strip_typedefs()
+                          .template_argument(1).strip_typedefs())
+                num = int(period.template_argument(0))
+                den = int(period.template_argument(1))
+                width = next((w for w in range(19)
+                              if (num * (10 ** w)) % den == 0), 6)
+            if width != 0:
                 fract = '.{:0{}d}'.format(int(val['_M_ss']['_M_r']),
-                                          int(val['fractional_width']))
+                                          width)
             h = int(val['_M_h']['__r'])
             m = int(val['_M_m']['__r'])
             s = int(val['_M_s']['__r'])

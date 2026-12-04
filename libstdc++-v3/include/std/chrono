@@ -2356,7 +2356,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	  int __width = (__multiplicity_2 > __multiplicity_5
 			 ? __multiplicity_2 : __multiplicity_5);
 	  if (__width > 18)
-	    __width = 18;
+	    __width = 6;
 	  return __width;
 	}
 
