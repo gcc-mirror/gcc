@@ -59,7 +59,8 @@ ignored_commits = {
         'd5fb79718b22207253d62c92dcf8b1c16e1ea370',
         '242479bea82be90e0acfc3e896fe2f6a44b9d437',
 	'183f71ca629b737344c2818700423ec65a4ad3a3',
-	'1cde45f9ce5cba0429e2e99a5974ebffd796dcb1'}
+	'1cde45f9ce5cba0429e2e99a5974ebffd796dcb1',
+	'e52b01e2f24ed6d9f26f86e874f7c733ca3a07dd'}
 
 FORMAT = '%(asctime)s:%(levelname)s:%(name)s:%(message)s'
 logging.basicConfig(level=logging.INFO, format=FORMAT,
