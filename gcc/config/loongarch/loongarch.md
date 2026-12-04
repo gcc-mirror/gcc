@@ -3449,6 +3449,49 @@
   [(set_attr "type" "arith")
    (set_attr "mode" "SI")])
 
+(define_insn "*ashlsi3_zero_extend"
+  [(set (match_operand:DI 0 "register_operand" "=r")
+    (zero_extend:DI
+     (ashift:SI
+       (match_operand:SI 1 "register_operand" "r")
+       (match_operand 2 "const_immalsl_operand" ""))))]
+  "TARGET_64BIT"
+  "alsl.wu\t%0,%1,$r0,%2"
+  [(set_attr "type" "arith")
+   (set_attr "mode" "SI")])
+
+(define_split
+  [(set (match_operand:DI 0 "register_operand")
+    (and:DI
+      (ashift:DI (match_operand:DI 1 "register_operand")
+				(match_operand 2 "const_immalsl_operand"))
+      (match_operand 3 "const_int_operand")))]
+  "TARGET_64BIT
+   && UINTVAL (operands[3])
+	  == ((GET_MODE_MASK (SImode) << INTVAL (operands[2]))
+		  & GET_MODE_MASK (SImode))"
+  [(set (match_dup 0)
+    (zero_extend:DI (ashift:SI (match_dup 1) (match_dup 2))))]
+{
+   operands[1] = gen_lowpart (SImode, operands[1]);
+})
+
+(define_peephole2
+  [(set (match_operand:SI 0 "register_operand")
+    (zero_extend:SI
+      (match_operand:SHORT 1 "memory_operand")))
+   (set (match_operand:DI 2 "register_operand")
+     (and:DI (match_operand:DI 3 "register_operand")
+       (match_operand 4 "const_int_operand")))]
+  "TARGET_64BIT
+   && REGNO (operands[0]) == REGNO (operands[3])
+   && (peep2_reg_dead_p (2, operands[0])
+       || REGNO (operands[0]) == REGNO (operands[2]))
+   && (GET_MODE (operands[1]) == HImode
+       ? hi_mask_operand (operands[4], VOIDmode)
+       : qi_mask_operand (operands[4], VOIDmode))"
+  [(set (match_dup 2) (zero_extend:DI (match_dup 1)))])
+
 ;; The generic code prefers "(reg << shamt) [&|^] (mask << shamt)"
 ;; instead of "(reg [&|^] mask) << shamt" but we want the latter if
 ;; we don't need to load mask into an register, and either:
