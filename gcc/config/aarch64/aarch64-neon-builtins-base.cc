@@ -400,6 +400,25 @@ code_for_shrn2_n (rtx_code code, machine_mode mode)
   return code_for_aarch64_shrn2_n (code, shift, mode);
 }
 
+/* `vrecpe` and `vrsqrte` are defined for both floating-point and unsigned
+   integer types.  */
+static insn_code
+code_for_recpe (machine_mode mode)
+{
+  return FLOAT_MODE_P (GET_MODE_INNER (mode))
+	 ? code_for_aarch64_frecpe (mode)
+	 : code_for_aarch64_urecpe (mode);
+}
+
+/* Likewise for `vrsqrte`.  */
+static insn_code
+code_for_rsqrte (machine_mode mode)
+{
+  return FLOAT_MODE_P (GET_MODE_INNER (mode))
+	 ? code_for_aarch64_rsqrte (mode)
+	 : code_for_aarch64_ursqrte (mode);
+}
+
 /* For intrinsics whose instruction is selected by a mode through the
    code_for_* helpers that insn-opinit.h generates for `@`-prefixed
    pattterns.  */
@@ -2985,6 +3004,13 @@ NEON_FUNCTION (vrndm, vrndmq,         gimple_ifn, (IFN_FLOOR))
 NEON_FUNCTION (vrndn, vrndnq, vrndns, gimple_ifn, (IFN_ROUNDEVEN))
 NEON_FUNCTION (vrndp, vrndpq,         gimple_ifn, (IFN_CEIL))
 NEON_FUNCTION (vrndx, vrndxq,         gimple_ifn, (IFN_RINT))
+
+// Reciprocal and reciprocal square root estimate
+NEON_FUNCTION (vrecpe, vrecpeq, vrecpes, vrecped, gimple_code_for_mode_function, (code_for_recpe))
+NEON_FUNCTION (vrecps, vrecpsq, vrecpss, vrecpsd, gimple_code_for_mode_function, (code_for_aarch64_frecps))
+NEON_FUNCTION (vrecpxs, vrecpxd, gimple_code_for_mode_function, (code_for_aarch64_frecpx))
+NEON_FUNCTION (vrsqrte, vrsqrteq, vrsqrtes, vrsqrted, gimple_code_for_mode_function, (code_for_rsqrte))
+NEON_FUNCTION (vrsqrts, vrsqrtsq, vrsqrtss, vrsqrtsd, gimple_code_for_mode_function, (code_for_aarch64_rsqrts))
 
 // Shifts by an immediate
 NEON_FUNCTION (vshl_n, vshlq_n, vshld_n, gimple_shift_imm, (LSHIFT_EXPR))

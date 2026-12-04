@@ -906,7 +906,7 @@
   DONE;
 })
 
-(define_insn "aarch64_ursqrte<mode>"
+(define_insn "@aarch64_ursqrte<mode>"
 [(set (match_operand:VDQ_SI 0 "register_operand" "=w")
       (unspec:VDQ_SI [(match_operand:VDQ_SI 1 "register_operand" "w")]
 		   UNSPEC_RSQRTE))]
@@ -8789,7 +8789,7 @@
   [(set_attr "type" "neon_fp_recpe_<stype><q>")]
 )
 
-(define_insn "aarch64_frecpx<mode>"
+(define_insn "@aarch64_frecpx<mode>"
   [(set (match_operand:GPF_F16 0 "register_operand" "=w")
 	(unspec:GPF_F16 [(match_operand:GPF_F16 1 "register_operand" "w")]
 	 UNSPEC_FRECPX))]
@@ -8809,7 +8809,7 @@
   [(set_attr "type" "neon_fp_recps_<stype><q>")]
 )
 
-(define_insn "aarch64_urecpe<mode>"
+(define_insn "@aarch64_urecpe<mode>"
   [(set (match_operand:VDQ_SI 0 "register_operand" "=w")
         (unspec:VDQ_SI [(match_operand:VDQ_SI 1 "register_operand" "w")]
                 UNSPEC_URECPE))]
