@@ -6,6 +6,7 @@
 ! causing failure in s2.
 
 program prog
+  use iso_c_binding, only: sizeof_kind => c_ptrdiff_t
   implicit none
   type :: t
     integer :: c1
@@ -18,12 +19,12 @@ program prog
 contains
   subroutine s1(a, e)
     class(t), intent(in) :: a(..)
-    integer(kind=8), intent(in) :: e
+    integer(kind=sizeof_kind), intent(in) :: e
     call s2(a, e)
   end subroutine
   subroutine s2(a, e)
     type(*), intent(in) :: a(..)
-    integer(kind=8), intent(in) :: e
+    integer(kind=sizeof_kind), intent(in) :: e
     !print *, sizeof(a), e
     if (sizeof(a) /= e) error stop 1
   end subroutine
