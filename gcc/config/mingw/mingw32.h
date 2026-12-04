@@ -100,7 +100,7 @@ along with GCC; see the file COPYING3.  If not see
   "%{mcrtdll=msvcrt40*:-D__MSVCRT_VERSION__=0x400} " \
   "%{mcrtdll=msvcr40*:-D__MSVCRT_VERSION__=0x400} " \
   "%{mcrtdll=msvcrtd*:-D__MSVCRT_VERSION__=0x600} " \
-  "%{mcrtdll=msvcrt-os*:-D__MSVCRT_VERSION__=0x700} " \
+  "%{mcrtdll=msvcrt-os*:-D__MSVCRT_VERSION__=0x600} " \
   "%{mcrtdll=msvcr70*:-D__MSVCRT_VERSION__=0x700} " \
   "%{mcrtdll=msvcr71*:-D__MSVCRT_VERSION__=0x701} " \
   "%{mcrtdll=msvcr80*:-D__MSVCRT_VERSION__=0x800} " \
