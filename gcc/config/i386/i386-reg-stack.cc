@@ -2394,6 +2394,16 @@ subst_asm_stack_regs (rtx_insn *insn, stack_ptr regstack)
 	  }
     }
 
+  /* An asm goto ends the basic block, so no pop can be emitted after it
+     (that would put an insn after a jump), and a pop there would run only
+     on the fallthru path anyway.  Leave dead inputs and unused outputs on
+     the stack; compensate_edges pops them on every outgoing edge, since
+     none of them is live into a successor.  Outputs are modelled as
+     pushed on all paths, so the asm must leave them on the stack on the
+     jump paths too.  */
+  if (JUMP_P (insn))
+    return;
+
   /* Now emit a pop insn for any REG_UNUSED output, or any REG_DEAD
      input that the asm didn't implicitly pop.  If the asm didn't
      implicitly pop an input reg, that reg will still be live.
@@ -2983,8 +2993,12 @@ compensate_edge (edge e)
   /* It is better to output directly to the end of the block
      instead of to the edge, because emit_swap can do minimal
      insn scheduling.  We can do this when there is only one
-     edge out, and it is not abnormal.  */
-  if (EDGE_COUNT (source->succs) == 1)
+     edge out, and it is not abnormal.  This does not apply to an asm goto
+     ending the block: the compensation code must execute after the asm,
+     not before it, so put it on the edge instead.  */
+  if (EDGE_COUNT (source->succs) == 1
+      && !(JUMP_P (BB_END (source))
+	   && asm_noperands (PATTERN (BB_END (source))) >= 0))
     {
       current_block = source;
       change_stack (BB_END (source), &regstack, target_stack,
@@ -3200,6 +3214,15 @@ convert_regs_1 (basic_block block)
 	{
 	  rtx set;
 
+	  /* An asm goto with stack operands leaves its dead regs on the
+	     stack for compensate_edges, so a live-out reg missing here
+	     cannot be initialized before the jump.  It should not happen:
+	     such a reg is not live out of the block.  */
+	  gcc_checking_assert (!(JUMP_P (BB_END (block))
+				 && asm_noperands (PATTERN (BB_END (block)))
+				    >= 0
+				 && stack_regs_mentioned (BB_END (block))));
+
 	  if (dump_file)
 	    fprintf (dump_file, "Emitting insn initializing reg %d\n", reg);
 
@@ -3232,9 +3255,24 @@ convert_regs_1 (basic_block block)
 
   /* Something failed if the stack lives don't match.  If we had malformed
      asms, we zapped the instruction itself, but that didn't produce the
-     same pattern of register kills as before.  */
+     same pattern of register kills as before, so don't check then.  */
+  if (!any_malformed_asm)
+    {
+      insn = BB_END (block);
 
-  gcc_assert (regstack.reg_set == bi->out_reg_set || any_malformed_asm);
+      if (JUMP_P (insn)
+	  && asm_noperands (PATTERN (insn)) >= 0
+	  && stack_regs_mentioned (insn))
+	/* An asm goto with stack operands was handled by
+	   subst_asm_stack_regs, which leaves dead inputs and unused outputs
+	   on the stack for compensate_edges to pop on each outgoing edge.
+	   Everything live out must still be on the stack.  */
+	gcc_assert (hard_reg_set_subset_p (bi->out_reg_set,
+					   regstack.reg_set));
+      else
+	gcc_assert (regstack.reg_set == bi->out_reg_set);
+    }
+
   bi->stack_out = regstack;
   bi->done = true;
 
