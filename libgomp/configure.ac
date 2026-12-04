@@ -49,6 +49,9 @@ AM_CONDITIONAL(GENINSRC, test "$enable_generated_files_in_srcdir" = yes)
 AC_CANONICAL_SYSTEM
 target_alias=${target_alias-$host_alias}
 
+# Find flags for including libstdc++ headers.
+GCC_LIBSTDCXX_RAW_CXX_FLAGS
+
 # Sets up automake.  Must come after AC_CANONICAL_SYSTEM.  Each of the
 # following is magically included in AUTOMAKE_OPTIONS in each Makefile.am.
 #  1.9.0:  minimum required version

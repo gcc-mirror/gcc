@@ -18,8 +18,11 @@ vpath % $(strip $(search_path))
 
 AM_CPPFLAGS = $(addprefix -I, $(search_path))
 AM_CFLAGS = $(XCFLAGS)
-AM_CXXFLAGS = $(XCFLAGS)
-AM_CXXFLAGS += -std=gnu++23 -nostdlib++
+# Provided by GCC_LIBSTDCXX_RAW_CXX_FLAGS, letting us include libstdc++ headers
+# even with raw_cxx.
+AM_CXXFLAGS = $(LIBSTDCXX_RAW_CXX_CXXFLAGS)
+AM_CXXFLAGS += $(XCFLAGS)
+AM_CXXFLAGS += -std=gnu++23
 AM_CXXFLAGS += -fno-exceptions
 AM_CXXFLAGS += -fno-rtti
 AM_LDFLAGS = $(XLDFLAGS) $(SECTION_LDFLAGS) $(OPT_LDFLAGS)
