@@ -6887,7 +6887,10 @@ expand_BITEXPAND (internal_fn, gcall *stmt)
   if (tem != mk)
     emit_move_insn (mk, tem);
   unsigned log2_prec1 = ceil_log2 (prec1);
-  rtx array = assign_stack_temp (wmode, log2_prec1 * GET_MODE_SIZE (wmode));
+  tree wtype = lang_hooks.types.type_for_mode (wmode, 1);
+  tree atype = build_array_type_nelts (wtype, log2_prec1);
+  rtx array = assign_stack_temp_for_type (TYPE_MODE (atype),
+					  int_size_in_bytes (atype), atype);
   rtx array_addr = force_reg (GET_MODE (XEXP (array, 0)), XEXP (array, 0));
   rtx i = gen_reg_rtx (TYPE_MODE (integer_type_node));
   emit_move_insn (i, const0_rtx);
