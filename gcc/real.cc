@@ -2256,13 +2256,44 @@ real_from_string3 (REAL_VALUE_TYPE *r, const char *s, format_helper fmt)
 }
 
 /* Initialize R from the wide_int VAL_IN.  Round it to format FMT if
-   FMT is nonnull.  */
+   FMT is nonnull according to RND mode.  If FMT is null, RND must
+   be rnd_even.  */
 
 void
 real_from_integer (REAL_VALUE_TYPE *r, format_helper fmt,
-		   const wide_int_ref &val_in, signop sgn)
+		   const wide_int_ref &val_in, signop sgn,
+		   real_round_kind rnd /* = rnd_even */)
 {
-  if (val_in == 0)
+  if (rnd != rnd_even)
+    {
+      gcc_assert (fmt);
+      REAL_VALUE_TYPE tem;
+      real_from_integer (&tem, VOIDmode, val_in, sgn);
+      real_convert (r, fmt, &tem);
+      if (!real_identical (r, &tem))
+	{
+	  if (rnd == rnd_zero)
+	    rnd = r->sign ? rnd_inf : rnd_ninf;
+	  if (rnd == rnd_inf)
+	    {
+	      if (real_less (r, &tem))
+		{
+		  real_nextafter (&tem, fmt, r, &dconstinf);
+		  *r = tem;
+		}
+	    }
+	  else if (rnd == rnd_ninf)
+	    {
+	      if (real_less (&tem, r))
+		{
+		  real_nextafter (&tem, fmt, r, &dconstninf);
+		  *r = tem;
+		}
+	    }
+	}
+      return;
+    }
+  else if (val_in == 0)
     get_zero (r, 0);
   else
     {

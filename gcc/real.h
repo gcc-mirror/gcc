@@ -30,6 +30,13 @@ enum real_value_class {
   rvc_nan
 };
 
+enum real_round_kind {
+  rnd_even,	/* Round towards even.  */
+  rnd_zero,	/* Round towards zero.  */
+  rnd_inf,	/* Round towards +inf.  */
+  rnd_ninf	/* Round towards -inf.  */
+};
+
 #define SIGNIFICAND_BITS	(128 + HOST_BITS_PER_LONG)
 #define EXP_BITS		(32 - 6)
 #define MAX_EXP			((1 << (EXP_BITS - 1)) - 1)
@@ -563,7 +570,8 @@ extern void get_max_float (const struct real_format *, char *, size_t, bool);
 /* real related routines.  */
 extern wide_int real_to_integer (const REAL_VALUE_TYPE *, bool *, int);
 extern void real_from_integer (REAL_VALUE_TYPE *, format_helper,
-			       const wide_int_ref &, signop);
+			       const wide_int_ref &, signop,
+			       real_round_kind = rnd_even);
 #endif
 
 /* Fills r with the largest value such that 1 + r*r won't overflow.

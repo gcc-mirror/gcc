@@ -9075,8 +9075,10 @@ x == ~x is impossible, so le/ge behave like lt/gt. */
 	   }
 #endif
 	 REAL_VALUE_TYPE imin, imax;
-	 real_from_integer (&imin, fmt, imin_val, isign);
-	 real_from_integer (&imax, fmt, imax_val, isign);
+	 real_from_integer (&imin, fmt, imin_val, isign,
+			    flag_rounding_math ? rnd_ninf : rnd_even);
+	 real_from_integer (&imax, fmt, imax_val, isign,
+			    flag_rounding_math ? rnd_inf : rnd_even);
 
 	 REAL_VALUE_TYPE icst;
 	 if (cmp == GT_EXPR || cmp == GE_EXPR)
