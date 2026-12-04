@@ -558,6 +558,7 @@ riscv_subset_list::add (const char *subset, int major_version,
 	  ext->implied_p = implied_p;
 	  ext->major_version = major_version;
 	  ext->minor_version = minor_version;
+	  ext->explicit_version_p = explicit_version_p;
 	}
       else
 	{
