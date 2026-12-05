@@ -1,6 +1,7 @@
 // { dg-options "-funwind-tables -lstdc++exp" }
 // { dg-do run { target c++23 } }
 // { dg-require-cpp-feature-test __cpp_lib_stacktrace }
+// { dg-additional-options "-DSTACKTRACE_HAS_SYMS" { target stacktrace_has_syms } }
 
 #include <stacktrace>
 #include "testsuite_allocator.h"
@@ -281,7 +282,9 @@ test_assign()
     VERIFY( s1 != s0 );
     s0 = s1;
     VERIFY( s0 == s1 );
-    VERIFY( s0.at(0).source_line() == (__LINE__ - 4) );
+#ifdef STACKTRACE_HAS_SYMS
+    VERIFY( s0.at(0).source_line() == (__LINE__ - 5) );
+#endif
 
     s1 = Stacktrace::current();
     VERIFY( s1 != s0 );
@@ -310,13 +313,17 @@ test_assign()
     s1 = Stacktrace::current(Alloc(__LINE__));
     VERIFY( s1 != s0 );
     s0 = std::move(s1);
+#ifdef STACKTRACE_HAS_SYMS
     VERIFY( s0.at(0).source_line() == s0.get_allocator().get_personality() );
+#endif
     VERIFY( s1.empty() ); // ISO C++: valid but unspecified; GCC: empty.
 
     Stacktrace s2 = Stacktrace::current(s0.get_allocator());
     Stacktrace s3 = s2;
     s2 = std::move(s0);
+#ifdef STACKTRACE_HAS_SYMS
     VERIFY( s2.at(0).source_line() == s2.get_allocator().get_personality() );
+#endif
     VERIFY( s0 == s3 ); // ISO C++: valid but unspecified, GCC: swapped.
   }
 
