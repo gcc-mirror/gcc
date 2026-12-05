@@ -1,3 +1,36 @@
+2026-12-04  Richard Earnshaw  <rearnsha@arm.com>
+
+	Backported from master:
+	2026-12-02  Richard Earnshaw  <rearnsha@arm.com>
+
+	PR target/128995
+	* config/arm/arm.cc (gen_const_stm_seq): New argument unique_regs.
+	If true, don't permit two regs to overlap.
+	* config/arm/arm-protos.h (gen_const_stm_seq): Update prototype.
+	* config/arm/ldmstm.md (peep2 patterns for stm of constants): Update
+	callers.
+	* config/arm/ldrdstrd.md (peep2 for strd of constants): Ensure the
+	two MOV instructions write distinct registers.
+
+2026-12-04  Hu, Lin1  <lin1.hu@intel.com>
+
+	Backported from master:
+	2026-12-04  Hu, Lin1  <lin1.hu@intel.com>
+
+	PR target/129188
+	* config/i386/i386-expand.cc (ix86_gen_ccmp_first): Reject x87
+	compares.  Only accept SF/DF compares with SSE math and without
+	x87 math.
+
+2026-12-04  Hu, Lin1  <lin1.hu@intel.com>
+
+	Backported from master:
+	2026-08-11  Hu, Lin1  <lin1.hu@intel.com>
+
+	PR target/126676
+	* config/i386/i386-expand.cc (ix86_expand_fp_compare): Only use
+	UNSPEC_OPTCOMX for the modes VCOMX exists for.
+
 2026-12-03  Uros Bizjak  <ubizjak@gmail.com>
 
 	Backported from master:

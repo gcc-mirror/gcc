@@ -1,3 +1,23 @@
+2026-12-04  Hu, Lin1  <lin1.hu@intel.com>
+
+	Backported from master:
+	2026-12-04  Hu, Lin1  <lin1.hu@intel.com>
+
+	PR target/129188
+	* gcc.target/i386/pr126676.c: Add scan-assembler-not for "ctest".
+	* gcc.target/i386/pr129188-1.c: New test.
+	* gcc.target/i386/pr129188-2.c: Ditto.
+	* gcc.target/i386/pr129188-3.c: Ditto.
+	* gcc.target/i386/pr129188-4.c: Ditto.
+
+2026-12-04  Hu, Lin1  <lin1.hu@intel.com>
+
+	Backported from master:
+	2026-08-11  Hu, Lin1  <lin1.hu@intel.com>
+
+	PR target/126676
+	* gcc.target/i386/pr126676.c: New test.
+
 2026-12-03  Uros Bizjak  <ubizjak@gmail.com>
 
 	Backported from master:
