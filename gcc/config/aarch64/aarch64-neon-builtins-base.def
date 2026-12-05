@@ -1105,10 +1105,6 @@ DEF_NEON_FUNCTION (vcvtn,     neon_cvt_rounding_fp16, ("D0,D1"))
 DEF_NEON_FUNCTION (vcvtnq,    neon_cvt_rounding_fp16, ("Q0,Q1"))
 DEF_NEON_FUNCTION (vcvt_n,    neon_cvt_fp16,          ("D0,D1,ss32"))
 DEF_NEON_FUNCTION (vcvtq_n,   neon_cvt_fp16,          ("Q0,Q1,ss32"))
-DEF_NEON_FUNCTION (vcvt,      neon_cvt_widen_fp16,    ("Q0,D1"))
-DEF_NEON_FUNCTION (vcvt,      neon_cvt_narrow_fp16,   ("D0,Q1"))
-DEF_NEON_FUNCTION (vcvt_high, neon_cvt_widen_fp16,    ("Q0,Q1"))
-DEF_NEON_FUNCTION (vcvt_high, neon_cvt_narrow_fp16,   ("Q0,D0,Q1"))
 #undef REQUIRED_EXTENSIONS
 
 // Conversions (BF16)

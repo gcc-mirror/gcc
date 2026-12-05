@@ -2207,16 +2207,12 @@ function_expander::result_mode () const
   D (u64, f32)
 
   #define TYPES_neon_cvt_widen(S, D, T) \
+  D (f32, f16), \
   D (f64, f32)
 
-  #define TYPES_neon_cvt_widen_fp16(S, D, T) \
-  D (f32, f16)
-
 #define TYPES_neon_cvt_narrow(S, D, T) \
+  D (f16, f32), \
   D (f32, f64)
-
-#define TYPES_neon_cvt_narrow_fp16(S, D, T) \
-  D (f16, f32)
 
 #define TYPES_neon_cvtx_narrow(S, D, T) \
   D (f32, f64)
@@ -2427,9 +2423,7 @@ DEF_SVE_TYPES_ARRAY (neon_cvtd_rounding_scalar);
 DEF_SVE_TYPES_ARRAY (neon_cvts_scalar);
 DEF_SVE_TYPES_ARRAY (neon_cvts_rounding_scalar);
 DEF_SVE_TYPES_ARRAY (neon_cvt_widen);
-DEF_SVE_TYPES_ARRAY (neon_cvt_widen_fp16);
 DEF_SVE_TYPES_ARRAY (neon_cvt_narrow);
-DEF_SVE_TYPES_ARRAY (neon_cvt_narrow_fp16);
 DEF_SVE_TYPES_ARRAY (neon_cvtx_narrow);
 DEF_SVE_TYPES_ARRAY (neon_cvtbf16_narrow);
 DEF_SVE_TYPES_ARRAY (neon_cvtbf16_widen);
