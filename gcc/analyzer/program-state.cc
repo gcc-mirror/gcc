@@ -1385,7 +1385,7 @@ program_state::prune_for_point (exploded_graph &eg,
 		      continue;
 		    }
 
-		  new_state.m_region_model->purge_region (reg);
+		  new_state.m_region_model->purge_cluster_region (*reg);
 		  num_ssas_purged++;
 		}
 	    }
@@ -1416,7 +1416,7 @@ program_state::prune_for_point (exploded_graph &eg,
 			continue;
 		      }
 
-		    new_state.m_region_model->purge_region (reg);
+		    new_state.m_region_model->purge_cluster_region (*reg);
 		    num_decls_purged++;
 		  }
 	    }

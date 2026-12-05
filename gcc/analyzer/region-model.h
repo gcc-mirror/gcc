@@ -402,7 +402,7 @@ class region_model
 		  region_model_context *ctxt);
   void set_value (tree lhs, tree rhs, region_model_context *ctxt);
   void clobber_region (const region *reg);
-  void purge_region (const region *reg);
+  void purge_cluster_region (const cluster_region &cluster_reg);
   void zero_fill_region (const region *reg,
 			 region_model_context *ctxt);
 

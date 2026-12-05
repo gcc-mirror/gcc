@@ -1770,21 +1770,6 @@ store::clobber_region (const region *reg,
     }
 }
 
-/* Remove any bindings for REG within this store.  */
-
-void
-store::purge_region (const region *reg)
-{
-  const cluster_region *cluster_reg = reg->get_cluster_region ();
-  gcc_assert (reg == cluster_reg);
-  binding_cluster **slot = m_cluster_map.get (cluster_reg);
-  if (!slot)
-    return;
-  binding_cluster *cluster = *slot;
-  delete cluster;
-  m_cluster_map.remove (cluster_reg);
-}
-
 /* Mark REG as having unknown content.  */
 
 void
@@ -1814,12 +1799,12 @@ store::mark_region_as_unknown (const region *reg,
 void
 store::purge_state_involving (const symbolic::node &node)
 {
-  auto_vec <const region *> base_regs_to_purge;
+  auto_vec <const cluster_region *> cluster_regs_to_purge;
   for (auto iter : m_cluster_map)
     {
-      const cluster_region *base_reg = iter.first;
-      if (base_reg->involves_p (node))
-	base_regs_to_purge.safe_push (base_reg);
+      const cluster_region *cluster_reg = iter.first;
+      if (cluster_reg->involves_p (node))
+	cluster_regs_to_purge.safe_push (cluster_reg);
       else
 	{
 	  binding_cluster *cluster = iter.second;
@@ -1827,8 +1812,8 @@ store::purge_state_involving (const symbolic::node &node)
 	}
     }
 
-  for (auto iter : base_regs_to_purge)
-    purge_cluster (iter);
+  for (auto iter : cluster_regs_to_purge)
+    purge_cluster_region (*iter);
 }
 
 /* Get the cluster for BASE_REG, or nullptr (const version).  */
@@ -1894,16 +1879,14 @@ store::get_or_create_cluster (const region *base_reg,
    when popping stack frames and handling deleted heap regions.  */
 
 void
-store::purge_cluster (const region *base_reg)
+store::purge_cluster_region (const cluster_region &cluster_reg)
 {
-  auto *cluster_reg = base_reg->get_cluster_region ();
-  gcc_assert (cluster_reg == base_reg);
-  binding_cluster **slot = m_cluster_map.get (cluster_reg);
+  binding_cluster **slot = m_cluster_map.get (&cluster_reg);
   if (!slot)
     return;
   binding_cluster *cluster = *slot;
   delete cluster;
-  m_cluster_map.remove (cluster_reg);
+  m_cluster_map.remove (&cluster_reg);
 }
 
 /* Attempt to merge STORE_A and STORE_B into OUT_STORE.

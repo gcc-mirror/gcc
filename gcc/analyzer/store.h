@@ -764,7 +764,7 @@ public:
   void clobber_region (const region *reg,
 		       baseline_state bs,
 		       region_model_manager &rmm);
-  void purge_region (const region *reg);
+  void purge_cluster_region (const cluster_region &cluster_reg);
   void mark_region_as_unknown (const region *reg,
 			       uncertainty_t *uncertainty,
 			       const region_model &model);
@@ -775,7 +775,6 @@ public:
   binding_cluster *
   get_or_create_cluster (const region *base_reg,
 			 baseline_state bs);
-  void purge_cluster (const region *base_reg);
 
   template <typename T>
   void for_each_cluster (void (*cb) (const cluster_region &cluster_reg,

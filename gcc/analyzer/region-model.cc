@@ -4335,12 +4335,12 @@ region_model::clobber_region (const region *reg)
   m_store.clobber_region (reg, get_baseline_state (), *m_mgr);
 }
 
-/* Remove any bindings for REG within the store.  */
+/* Remove any bindings for CLUSTER_REG within the store.  */
 
 void
-region_model::purge_region (const region *reg)
+region_model::purge_cluster_region (const cluster_region &cluster_reg)
 {
-  m_store.purge_region (reg);
+  m_store.purge_cluster_region (cluster_reg);
 }
 
 /* Zero-fill REG.
@@ -6401,17 +6401,16 @@ region_model::unbind_region_and_descendents (const region *reg,
 					     enum poison_kind pkind)
 {
   /* Gather a set of base regions to be unbound.  */
-  hash_set<const region *> base_regs;
+  symbolic::node_set<cluster_region> cluster_regs;
   for (store::cluster_map_t::iterator iter = m_store.begin ();
        iter != m_store.end (); ++iter)
     {
-      const region *iter_base_reg = (*iter).first;
-      if (iter_base_reg->descendent_of_p (reg))
-	base_regs.add (iter_base_reg);
+      const cluster_region *iter_cluster_reg = (*iter).first;
+      if (iter_cluster_reg->descendent_of_p (reg))
+	cluster_regs.add (iter_cluster_reg);
     }
-  for (hash_set<const region *>::iterator iter = base_regs.begin ();
-       iter != base_regs.end (); ++iter)
-    m_store.purge_cluster (*iter);
+  for (auto iter : cluster_regs)
+    m_store.purge_cluster_region (*iter);
 
   /* Find any pointers to REG or its descendents; convert to poisoned.  */
   poison_any_pointers_to_descendents (reg, pkind);
