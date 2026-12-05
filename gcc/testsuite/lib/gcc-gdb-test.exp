@@ -134,6 +134,10 @@ proc gdb-test { useline args } {
 	    # and "short int" instead of just "short". Canonicalize.
 	    regsub -all {\mlong int\M} $type "long" type
 	    regsub -all {\mshort int\M} $type "short" type
+	    # Old gdb might print an enum on one line, without spaces
+	    # inside the braces.  Canonicalize.
+	    regsub -all {\{(\S)} $type "{ \\1" type
+	    regsub -all {(\S)\}} $type "\\1 }" type
 	    set expected [lindex $args 2]
 	    if { $type == $expected } {
 		pass "$testname"
