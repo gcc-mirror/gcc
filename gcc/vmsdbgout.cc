@@ -372,13 +372,13 @@ static char text_end_label[MAX_ARTIFICIAL_LABEL_BYTES];
       fprintf (FILE, "\t.ascii \"");		\
       for (i = 0; i < slen; i++)		\
 	{					\
-	  int c = p[i];				\
+	  int c = (unsigned char) p[i];		\
 	  if (c == '\"' || c == '\\')		\
 	    putc ('\\', FILE);			\
 	  if (c >= ' ' && c < 0177)		\
 	    putc (c, FILE);			\
 	  else					\
-	    fprintf (FILE, "\\%o", c);		\
+	    fprintf (FILE, "\\%03o", c);	\
 	}					\
       fprintf (FILE, "\"");			\
     }						\

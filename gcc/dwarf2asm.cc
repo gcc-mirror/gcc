@@ -391,7 +391,7 @@ dw2_asm_output_nstring (const char *str, size_t orig_len,
 
       for (i = 0; i < len; i++)
 	{
-	  int c = str[i];
+	  int c = (unsigned char) str[i];
 	  if (c == '\"')
 	    fputc (XCOFF_DEBUGGING_INFO ? '\"' : '\\', asm_out_file);
 	  else if (c == '\\')
@@ -399,7 +399,7 @@ dw2_asm_output_nstring (const char *str, size_t orig_len,
 	  if (ISPRINT (c))
 	    fputc (c, asm_out_file);
 	  else
-	    fprintf (asm_out_file, "\\%o", c);
+	    fprintf (asm_out_file, "\\%03o", c);
 	}
       fprintf (asm_out_file, "\\0\"\t%s ", ASM_COMMENT_START);
       vfprintf (asm_out_file, comment, ap);
