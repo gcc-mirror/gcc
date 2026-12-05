@@ -100,8 +100,8 @@ public:
     tree t_ptr = cd.get_arg_tree (0);
     const svalue *sval_ptr = model->get_rvalue (t_ptr, ctxt);
     const region *reg = model->deref_rvalue (sval_ptr, t_ptr, ctxt);
-    const region *base_reg = reg->get_base_region ();
-    const svalue *capacity = model->get_capacity (base_reg);
+    const cluster_region *cluster_reg = reg->get_cluster_region ();
+    const svalue *capacity = model->get_capacity (cluster_reg);
     label_text desc = capacity->get_desc (true);
     warning_at (cd.get_call_stmt ().location, 0,
 		"capacity: %qs", desc.get ());

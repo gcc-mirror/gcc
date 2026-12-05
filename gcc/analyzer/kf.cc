@@ -1436,7 +1436,7 @@ class putenv_of_auto_var
 public:
   putenv_of_auto_var (tree fndecl, const region *reg)
   : m_fndecl (fndecl), m_reg (reg),
-    m_var_decl (reg->get_base_region ()->maybe_get_decl ())
+    m_var_decl (reg->get_cluster_region ()->maybe_get_decl ())
   {
   }
 
@@ -1504,7 +1504,7 @@ public:
   void mark_interesting_stuff (interesting_t *interest) final override
   {
     if (!m_var_decl)
-      interest->add_region_creation (m_reg->get_base_region ());
+      interest->add_region_creation (m_reg->get_cluster_region ());
   }
 
 private:
@@ -1644,7 +1644,7 @@ public:
     const svalue *ptr_sval = cd.get_arg_svalue (0);
     const region *reg
       = model->deref_rvalue (ptr_sval, cd.get_arg_tree (0), ctxt);
-    model->get_store ()->mark_as_escaped (reg->get_base_region (),
+    model->get_store ()->mark_as_escaped (reg->get_cluster_region (),
 					  model->get_baseline_state ());
     memory_space mem_space = reg->get_memory_space ();
     switch (mem_space)

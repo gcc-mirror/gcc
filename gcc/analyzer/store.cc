@@ -1741,7 +1741,7 @@ store::clobber_region (const region *reg,
 		       baseline_state bs,
 		       region_model_manager &rmm)
 {
-  const cluster_region *cluster_reg = reg->get_base_region ();
+  const cluster_region *cluster_reg = reg->get_cluster_region ();
   binding_cluster **slot = m_cluster_map.get (cluster_reg);
   if (!slot)
     return;
@@ -1791,9 +1791,9 @@ store::mark_region_as_unknown (const region *reg,
 			       uncertainty_t *uncertainty,
 			       const region_model &model)
 {
-  const region *base_reg = reg->get_base_region ();
-  if (base_reg->symbolic_for_unknown_ptr_p ()
-      || !base_reg->tracked_p ())
+  const cluster_region *cluster_reg = reg->get_cluster_region ();
+  if (cluster_reg->symbolic_for_unknown_ptr_p ()
+      || !cluster_reg->tracked_p ())
     return;
 
   auto &rmm = m_node_mgr.get_region_model_manager ();
@@ -1836,7 +1836,7 @@ const binding_cluster *
 store::get_cluster (const region *base_reg) const
 {
   gcc_assert (base_reg);
-  auto *cluster_reg = base_reg->get_base_region ();
+  auto *cluster_reg = base_reg->get_cluster_region ();
   gcc_assert (cluster_reg == base_reg);
 
   if (binding_cluster **slot
@@ -1852,7 +1852,7 @@ binding_cluster *
 store::get_cluster (const region *base_reg)
 {
   gcc_assert (base_reg);
-  auto *cluster_reg = base_reg->get_base_region ();
+  auto *cluster_reg = base_reg->get_cluster_region ();
   gcc_assert (cluster_reg == base_reg);
 
   if (binding_cluster **slot = m_cluster_map.get (cluster_reg))
@@ -1868,7 +1868,7 @@ store::get_or_create_cluster (const region *base_reg,
 			      baseline_state bs)
 {
   gcc_assert (base_reg);
-  auto *cluster_reg = base_reg->get_base_region ();
+  auto *cluster_reg = base_reg->get_cluster_region ();
   gcc_assert (cluster_reg == base_reg);
 
   /* We shouldn't create clusters for dereferencing an UNKNOWN ptr.  */
@@ -1969,7 +1969,7 @@ store::mark_as_escaped (const region *base_reg,
 			baseline_state bs)
 {
   gcc_assert (base_reg);
-  gcc_assert (base_reg->get_base_region () == base_reg);
+  gcc_assert (base_reg->get_cluster_region () == base_reg);
 
   if (base_reg->symbolic_for_unknown_ptr_p ()
       || !base_reg->tracked_p ())
@@ -2001,7 +2001,7 @@ store::mark_region_as_conjured (const region &base_reg,
 				const gimple &stmt,
 				const conjured_purge &p)
 {
-  gcc_assert (base_reg.get_base_region () == &base_reg);
+  gcc_assert (base_reg.get_cluster_region () == &base_reg);
 
   // TODO: what if symbolic?
 
@@ -2186,13 +2186,13 @@ store::replay_call_summary_cluster (call_summary_replay &r,
     if (const region *caller_reg
 	= r.convert_region_from_summary (summary_base_reg))
       {
-	const region *caller_base_reg = caller_reg->get_base_region ();
-	if (caller_base_reg->tracked_p ()
-	    && !caller_base_reg->symbolic_for_unknown_ptr_p ())
+	const region *caller_cluster_reg = caller_reg->get_cluster_region ();
+	if (caller_cluster_reg->tracked_p ()
+	    && !caller_cluster_reg->symbolic_for_unknown_ptr_p ())
 	  {
 	    binding_cluster *caller_cluster
 	      = get_or_create_cluster
-		  (caller_base_reg,
+		  (caller_cluster_reg,
 		   r.get_caller_model ()->get_baseline_state ());
 	    if (summary_cluster->escaped_p ())
 	      caller_cluster->mark_as_escaped ();
@@ -2319,11 +2319,11 @@ store::replay_call_summary_bit_contents (call_summary_replay &r,
 
     case symbolic::bit_contents::kind::untracked:
       {
-	const region *base_reg = caller_dest_reg.get_base_region ();
-	if (base_reg->tracked_p ())
+	const region *cluster_reg = caller_dest_reg.get_cluster_region ();
+	if (cluster_reg->tracked_p ())
 	  {
 	    binding_cluster *caller_cluster
-	      = get_or_create_cluster (caller_dest_reg.get_base_region (),
+	      = get_or_create_cluster (caller_dest_reg.get_cluster_region (),
 				       r.get_caller_model ()->get_baseline_state ());
 	    caller_cluster->set_bit_contents (caller_bc);
 	  }

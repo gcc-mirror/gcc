@@ -2029,8 +2029,8 @@ diagnostic_manager::build_emission_path (const path_builder &pb,
 	case memory_space::globals:
 	case memory_space::read_only_data:
 	  {
-	    const region *base_reg = reg->get_base_region ();
-	    if (tree decl = base_reg->maybe_get_decl ())
+	    const cluster_region *cluster_reg = reg->get_cluster_region ();
+	    if (tree decl = cluster_reg->maybe_get_decl ())
 	      if (DECL_P (decl)
 		  && useful_location_p (DECL_SOURCE_LOCATION (decl)))
 		{
@@ -2092,13 +2092,13 @@ diagnostic_manager::add_event_on_final_node (const path_builder &pb,
 	bool emitted = false;
 	FOR_EACH_VEC_ELT (interest->m_region_creation, i, reg)
 	  {
-	    const region *base_reg = reg->get_base_region ();
+	    const cluster_region *cluster_reg = reg->get_cluster_region ();
 	    const svalue *old_extents
-	= src_model->get_dynamic_extents (base_reg);
+	      = src_model->get_dynamic_extents (cluster_reg);
 	    const svalue *new_extents
-	= dst_model->get_dynamic_extents (base_reg);
+	      = dst_model->get_dynamic_extents (cluster_reg);
 	    if (old_extents == nullptr && new_extents != nullptr)
-	      switch (base_reg->get_kind ())
+	      switch (cluster_reg->get_kind ())
 		{
 		default:
 		  break;
@@ -2356,8 +2356,9 @@ diagnostic_manager::add_events_for_eedge (const path_builder &pb,
 	    if (const frame_region *frame = reg->maybe_get_frame_region ())
 	      if (frame->get_fndecl () == dst_point.get_fndecl ())
 		{
-		  const region *base_reg = reg->get_base_region ();
-		  if (tree decl = base_reg->maybe_get_decl ())
+		  const cluster_region *cluster_reg
+		    = reg->get_cluster_region ();
+		  if (tree decl = cluster_reg->maybe_get_decl ())
 		    if (DECL_P (decl)
 			&& useful_location_p (DECL_SOURCE_LOCATION (decl)))
 		      {
@@ -2386,13 +2387,13 @@ diagnostic_manager::add_events_for_eedge (const path_builder &pb,
 	  const region *reg;
 	  FOR_EACH_VEC_ELT (interest->m_region_creation, i, reg)
 	    {
-	      const region *base_reg = reg->get_base_region ();
+	      const cluster_region *cluster_reg = reg->get_cluster_region ();
 	      const svalue *old_extents
-		= src_model->get_dynamic_extents (base_reg);
+		= src_model->get_dynamic_extents (cluster_reg);
 	      const svalue *new_extents
-		= dst_model->get_dynamic_extents (base_reg);
+		= dst_model->get_dynamic_extents (cluster_reg);
 	      if (old_extents == nullptr && new_extents != nullptr)
-		switch (base_reg->get_kind ())
+		switch (cluster_reg->get_kind ())
 		  {
 		  default:
 		    break;

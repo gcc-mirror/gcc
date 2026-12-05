@@ -120,26 +120,25 @@ reachable_regions::add (const region *reg, bool is_mutable)
 {
   gcc_assert (reg);
 
-  const cluster_region *base_reg
-    = const_cast <cluster_region *> (reg->get_base_region ());
-  gcc_assert (base_reg);
+  const cluster_region *cluster_reg = reg->get_cluster_region ();
+  gcc_assert (cluster_reg);
 
   /* Bail out if this cluster is already in the sets at the IS_MUTABLE
      level of mutability.  */
-  if (!is_mutable && m_reachable_base_regs.contains (base_reg))
+  if (!is_mutable && m_reachable_base_regs.contains (cluster_reg))
     return;
-  m_reachable_base_regs.add (base_reg);
+  m_reachable_base_regs.add (cluster_reg);
 
   if (is_mutable)
     {
-      if (m_mutable_base_regs.contains (base_reg))
+      if (m_mutable_base_regs.contains (cluster_reg))
 	return;
       else
-	m_mutable_base_regs.add (base_reg);
+	m_mutable_base_regs.add (cluster_reg);
     }
 
   /* Add values within the cluster.  If any are pointers, add the pointee.  */
-  if (binding_cluster *bind_cluster = m_store->get_cluster (base_reg))
+  if (binding_cluster *bind_cluster = m_store->get_cluster (cluster_reg))
     {
       bind_cluster->for_each_value
 	([] (const symbolic::value_node &val,

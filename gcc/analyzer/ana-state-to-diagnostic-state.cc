@@ -449,7 +449,7 @@ analyzer_state_graph::create_state_node (const region &reg)
     }
   gcc_assert (node);
 
-  if (reg.get_base_region () == &reg)
+  if (reg.get_cluster_region () == &reg)
     if (!reg.get_type ())
       {
 	auto search

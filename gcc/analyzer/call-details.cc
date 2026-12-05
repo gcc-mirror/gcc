@@ -573,7 +573,7 @@ call_details::complain_about_overlap (unsigned arg_idx_a,
   const region *arg_b_reg = model->deref_rvalue (arg_b_ptr_sval,
 						 get_arg_tree (arg_idx_b),
 						 ctxt);
-  if (arg_a_reg->get_base_region () != arg_b_reg->get_base_region ())
+  if (arg_a_reg->get_cluster_region () != arg_b_reg->get_cluster_region ())
     return;
 
   auto &byte_mgr = mgr->get_node_manager ().get_scalars ().get_bytes ();

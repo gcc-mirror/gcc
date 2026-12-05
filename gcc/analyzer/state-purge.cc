@@ -619,7 +619,7 @@ static bool
 same_binding_p (const region *reg_a, const region *reg_b,
 		region_model_manager &mgr)
 {
-  if (reg_a->get_base_region () != reg_b->get_base_region ())
+  if (reg_a->get_cluster_region () != reg_b->get_cluster_region ())
     return false;
   if (reg_a->empty_p (mgr))
     return false;

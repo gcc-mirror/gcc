@@ -3085,10 +3085,10 @@ const svalue *
 region_model::get_initial_value_for_global (const region *reg) const
 {
   /* Get the decl that REG is for (or is within).  */
-  const decl_region *base_reg
-    = reg->get_base_region ()->dyn_cast_decl_region ();
-  gcc_assert (base_reg);
-  tree decl = base_reg->get_decl ();
+  const decl_region *cluster_reg
+    = reg->get_cluster_region ()->dyn_cast_decl_region ();
+  gcc_assert (cluster_reg);
+  tree decl = cluster_reg->get_decl ();
 
   /* Special-case: to avoid having to explicitly update all previously
      untracked globals when calling an unknown fn, they implicitly have

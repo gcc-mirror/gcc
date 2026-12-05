@@ -827,7 +827,7 @@ sm_state_map::on_unknown_change (const symbolic::value_node &val,
 	      {
 		const region *changed_reg = init_sval->get_region ();
 		const region *changed_key = init_key->get_region ();
-		if (changed_key->get_base_region () == changed_reg)
+		if (changed_key->get_cluster_region () == changed_reg)
 		  svals_to_unset.add (key);
 	      }
 	}

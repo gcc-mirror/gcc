@@ -195,7 +195,6 @@ public:
   virtual void accept (visitor *v) const;
 
   const region *get_parent_region () const { return m_parent; }
-  const cluster_region *get_base_region () const { return m_cluster_reg; }
   const cluster_region *get_cluster_region () const { return m_cluster_reg; }
   bool base_region_p () const;
   bool descendent_of_p (const region *elder) const;
