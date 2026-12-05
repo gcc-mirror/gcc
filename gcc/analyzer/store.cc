@@ -1310,14 +1310,15 @@ store::set_bits (const symbolic::memory_range &mem_range,
   for (cluster_map_t::iterator iter = m_cluster_map.begin ();
        iter != m_cluster_map.end (); ++iter)
     {
-      const region *iter_base_reg = (*iter).first;
+      const cluster_region *iter_cluster_reg = (*iter).first;
       binding_cluster *iter_cluster = (*iter).second;
-      if (iter_base_reg != lhs_cluster_reg
+      if (iter_cluster_reg != lhs_cluster_reg
 	  && (lhs_cluster == nullptr
 	      || lhs_cluster->symbolic_p ()
 	      || iter_cluster->symbolic_p ()))
 	{
-	  tristate t_alias = eval_alias (lhs_cluster_reg, iter_base_reg,
+	  tristate t_alias = eval_alias (*lhs_cluster_reg,
+					 *iter_cluster_reg,
 					 model);
 	  switch (t_alias.get_value ())
 	    {
@@ -1330,7 +1331,7 @@ store::set_bits (const symbolic::memory_range &mem_range,
 		  pretty_printer *pp = logger->get_printer ();
 		  logger->start_log_line ();
 		  logger->log_partial ("possible aliasing of ");
-		  iter_base_reg->dump_to_pp (pp, true);
+		  iter_cluster_reg->dump_to_pp (pp, true);
 		  logger->log_partial (" when writing SVAL: ");
 #if 0
 		  rhs_sval->dump_to_pp (pp, true);
@@ -1383,22 +1384,22 @@ store::set_bit_contents_raw (const region &base_reg,
     }
 }
 
-/* Determine if BASE_REG_A could be an alias of BASE_REG_B.
+/* Determine if CLUSTER_REG_A could be an alias of CLUSTER_REG_B.
    Use information from MODEL when comparing pointers. */
 
 tristate
-store::eval_alias (const region *base_reg_a,
-		   const region *base_reg_b,
+store::eval_alias (const cluster_region &cluster_reg_a,
+		   const cluster_region &cluster_reg_b,
 		   const region_model &model) const
 {
-  if (base_reg_a == base_reg_b)
+  if (&cluster_reg_a == &cluster_reg_b)
     return tristate (true);
 
   /* SSA names can't alias.  */
-  tree decl_a = base_reg_a->maybe_get_decl ();
+  tree decl_a = cluster_reg_a.maybe_get_decl ();
   if (decl_a && TREE_CODE (decl_a) == SSA_NAME)
     return tristate::TS_FALSE;
-  tree decl_b = base_reg_b->maybe_get_decl ();
+  tree decl_b = cluster_reg_b.maybe_get_decl ();
   if (decl_b && TREE_CODE (decl_b) == SSA_NAME)
     return tristate::TS_FALSE;
 
@@ -1407,16 +1408,16 @@ store::eval_alias (const region *base_reg_a,
     return tristate::TS_FALSE;
 
   /* Try both ways, for symmetry.  */
-  tristate ts_ab = eval_alias_1 (base_reg_a, base_reg_b, model);
+  tristate ts_ab = eval_alias_1 (cluster_reg_a, cluster_reg_b, model);
   if (ts_ab.is_false ())
     return tristate::TS_FALSE;
-  tristate ts_ba = eval_alias_1 (base_reg_b, base_reg_a, model);
+  tristate ts_ba = eval_alias_1 (cluster_reg_b, cluster_reg_a, model);
   if (ts_ba.is_false ())
     return tristate::TS_FALSE;
 
-  gcc_assert (base_reg_a != base_reg_b);
-  enum region_kind kind_a = base_reg_a->get_kind ();
-  enum region_kind kind_b = base_reg_b->get_kind ();
+  gcc_assert (&cluster_reg_a != &cluster_reg_b);
+  enum region_kind kind_a = cluster_reg_a.get_kind ();
+  enum region_kind kind_b = cluster_reg_b.get_kind ();
   if (kind_a == kind_b)
     {
       /* We have two different base region instances of the same kind.
@@ -1475,13 +1476,13 @@ store::eval_alias (const region *base_reg_a,
 	    const svalue *zero_size
 	      = model.get_manager ()->get_or_create_int_cst (size_type_node, 0);
 
-	    if (auto sval_size_a = model.get_dynamic_extents (base_reg_a))
+	    if (auto sval_size_a = model.get_dynamic_extents (&cluster_reg_a))
 	      {
 		size_a_gt_zero = model.eval_condition (sval_size_a,
 						       GT_EXPR,
 						       zero_size);
 	      }
-	    if (auto sval_size_b = model.get_dynamic_extents (base_reg_b))
+	    if (auto sval_size_b = model.get_dynamic_extents (&cluster_reg_b))
 	      {
 		size_b_gt_zero = model.eval_condition (sval_size_b,
 						       GT_EXPR,
@@ -1585,18 +1586,18 @@ store::eval_alias (const region *base_reg_a,
 /* Half of store::eval_alias; called twice for symmetry.  */
 
 tristate
-store::eval_alias_1 (const region *base_reg_a,
-		     const region *base_reg_b,
+store::eval_alias_1 (const cluster_region &cluster_reg_a,
+		     const cluster_region &cluster_reg_b,
 		     const region_model &model) const
 {
-  gcc_assert (base_reg_a != base_reg_b);
+  gcc_assert (&cluster_reg_a != &cluster_reg_b);
 
   /* If they're in different memory spaces, they can't alias.  */
   {
-    memory_space memspace_a = base_reg_a->get_memory_space ();
+    memory_space memspace_a = cluster_reg_a.get_memory_space ();
     if (memspace_a != memory_space::unknown)
       {
-	memory_space memspace_b = base_reg_b->get_memory_space ();
+	memory_space memspace_b = cluster_reg_b.get_memory_space ();
 	if (memspace_b != memory_space::unknown
 	    && memspace_a != memspace_b)
 	  return tristate::TS_FALSE;
@@ -1604,10 +1605,10 @@ store::eval_alias_1 (const region *base_reg_a,
   }
 
   if (const symbolic_region *sym_reg_a
-      = base_reg_a->dyn_cast_symbolic_region ())
+      = cluster_reg_a.dyn_cast_symbolic_region ())
     {
       const svalue *sval_a = sym_reg_a->get_pointer ();
-      if (tree decl_b = base_reg_b->maybe_get_decl ())
+      if (tree decl_b = cluster_reg_b.maybe_get_decl ())
 	{
 	  if (!may_be_aliased (decl_b))
 	    return tristate::TS_FALSE;
@@ -1619,7 +1620,7 @@ store::eval_alias_1 (const region *base_reg_a,
 	      }
 	}
       if (sval_a->derived_from_initial_value_p ()
-	  && base_reg_b->get_kind () == RK_HEAP_ALLOCATED)
+	  && cluster_reg_b.get_kind () == RK_HEAP_ALLOCATED)
 	{
 	  /* The initial value of a pointer can't point to a
 	     region that was allocated on the heap after the beginning of the
@@ -1643,8 +1644,8 @@ store::eval_alias_1 (const region *base_reg_a,
 		 where sval_a is ptr in the 2nd iteration of the loop.
 		 We want to ensure that "*ptr" can only clobber things
 		 within REGION's base region.  */
-	      tristate ts = eval_alias (pointee->get_base_region (),
-					base_reg_b,
+	      tristate ts = eval_alias (pointee->get_cluster_region (),
+					cluster_reg_b,
 					model);
 	      if (ts.is_false ())
 		return tristate::TS_FALSE;

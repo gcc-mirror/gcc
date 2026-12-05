@@ -112,8 +112,8 @@ pointer::eval_condition (const pointer &lhs,
 {
   /* Try to determine if they're the same base region.  */
   const tristate same_cluster_region
-    = model.get_store ()->eval_alias (&lhs.get_cluster_region (),
-				      &rhs.get_cluster_region (),
+    = model.get_store ()->eval_alias (lhs.get_cluster_region (),
+				      rhs.get_cluster_region (),
 				      model);
 
   /* Try to determine if they're the same offset relative to their

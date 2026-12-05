@@ -812,9 +812,10 @@ public:
   cluster_map_t::iterator begin () const { return m_cluster_map.begin (); }
   cluster_map_t::iterator end () const { return m_cluster_map.end (); }
 
-  tristate eval_alias (const region *base_reg_a,
-		       const region *base_reg_b,
-		       const region_model &model) const;
+  tristate
+  eval_alias (const cluster_region &cluster_reg_a,
+	      const cluster_region &cluster_reg_b,
+	      const region_model &model) const;
 
   void canonicalize ();
   void loop_replay_fixup (const store *other_store,
@@ -849,9 +850,10 @@ private:
   get_baseline_contents (const cluster_region &cluster_reg,
 			 baseline_state bs) const;
 
-  tristate eval_alias_1 (const region *base_reg_a,
-			 const region *base_reg_b,
-			 const region_model &model) const;
+  tristate
+  eval_alias_1 (const cluster_region &cluster_reg_a,
+		const cluster_region &cluster_reg_b,
+		const region_model &model) const;
 
   symbolic::node_manager &m_node_mgr;
 
