@@ -628,7 +628,7 @@ svalue::maybe_get_deref_base_region () const
 	case SK_POINTER:
 	  {
 	    auto *ptr_sval = as_a<const pointer_svalue *> (iter);
-	    return &ptr_sval->get_base_region ();
+	    return &ptr_sval->get_cluster_region ();
 	  }
 
 	case SK_BINOP:
@@ -661,8 +661,8 @@ svalue::maybe_get_type_from_typeinfo () const
   if (auto *sym_ptr = maybe_get_symbolic_pointer ())
     if (sym_ptr->get_byte_offset ().is_zero_p ())
       {
-	auto &base_reg = sym_ptr->get_base_region ();
-	if (const decl_region *decl_reg = base_reg.dyn_cast_decl_region ())
+	auto &cluster_reg = sym_ptr->get_cluster_region ();
+	if (const decl_region *decl_reg = cluster_reg.dyn_cast_decl_region ())
 	  return TREE_TYPE (DECL_NAME (decl_reg->get_decl ()));
       }
 
@@ -751,7 +751,7 @@ pointer_svalue::key_t::operator< (const key_t &other) const
 complexity
 pointer_svalue::key_t::get_complexity () const
 {
-  return complexity::from_pair (m_ptr.get_base_region (),
+  return complexity::from_pair (m_ptr.get_cluster_region (),
 				m_ptr.get_byte_offset ());
 }
 
@@ -763,7 +763,7 @@ pointer_svalue::dump_to_pp (pretty_printer *pp, bool simple) const
   if (simple)
     {
       pp_string (pp, "&");
-      get_base_region ().dump_to_pp (pp, simple);
+      get_cluster_region ().dump_to_pp (pp, simple);
 
       auto &byte_offset = get_byte_offset ();
       if (!byte_offset.is_zero_p ())
@@ -775,7 +775,7 @@ pointer_svalue::dump_to_pp (pretty_printer *pp, bool simple) const
   else
     {
       pp_printf (pp, "POINTER_SVALUE(reg: (%i), offset: (%i))",
-		 get_base_region ().get_id (),
+		 get_cluster_region ().get_id (),
 		 get_byte_offset ().get_id ());
     }
 }
@@ -824,7 +824,7 @@ pointer_svalue::make_markup_node (symbolic::markup_context &markup_ctxt) const
       auto markup = std::make_unique<diagnostics::markup::compound_node> ();
       markup->add_child ("&");
       // TODO: parens?
-      markup->add_child (get_base_region ().make_markup_node (markup_ctxt));
+      markup->add_child (get_cluster_region ().make_markup_node (markup_ctxt));
       return markup;
     }
   return diagnostics::markup::make_text_node ("pointer_svalue");
@@ -835,7 +835,7 @@ pointer_svalue::make_markup_node (symbolic::markup_context &markup_ctxt) const
 void
 pointer_svalue::accept (visitor *v) const
 {
-  m_ptr.get_base_region ().accept (v);
+  m_ptr.get_cluster_region ().accept (v);
   v->visit_pointer_svalue (this);
 }
 
@@ -846,17 +846,17 @@ pointer_svalue::
 implicitly_live_p (symbolic::liveness_context &liveness_ctxt) const
 {
   /* Pointers into clusters that have escaped should be treated as live.  */
-  const region &base_reg = get_base_region ();
+  const cluster_region &cluster_reg = get_cluster_region ();
   const store *store = liveness_ctxt.get_model ()->get_store ();
-  if (const binding_cluster *c = store->get_cluster (&base_reg))
+  if (const binding_cluster *c = store->get_cluster (&cluster_reg))
     if (c->escaped_p ())
       return true;
 
-  /* Any known-live pointer to BASE_REG in LIVENESS_CTXT allows us to
-     treat all pointers to BASE_REG as live, so that different
+  /* Any known-live pointer to CLUSTER_REG in LIVENESS_CTXT allows us to
+     treat all pointers to CLUSTER_REG as live, so that different
      (X*)ptr and (Y*)ptr are effectively the same from
      a liveness perspective.  */
-  if (liveness_ctxt.known_live_ptr_to_base_region_p (base_reg))
+  if (liveness_ctxt.known_live_ptr_to_base_region_p (cluster_reg))
     return true;
 
   return false;

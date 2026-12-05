@@ -82,8 +82,8 @@ call_summary::get_user_facing_desc (pretty_printer *pp) const
 	      {
 		const pointer_svalue *ptr_sval
 		  = as_a <const pointer_svalue *> (result_sval);
-		const region *base_reg = &ptr_sval->get_base_region ();
-		switch (base_reg->get_kind ())
+		const region *cluster_reg = &ptr_sval->get_cluster_region ();
+		switch (cluster_reg->get_kind ())
 		  {
 		  default:
 		    break;

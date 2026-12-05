@@ -270,10 +270,6 @@ public:
   const symbolic::pointer &
   get_symbolic_pointer () const { return m_ptr; }
 
-  /* Deprecated (poor terminology); use get_cluster_region instead.  */
-  const cluster_region &
-  get_base_region () const { return m_ptr.get_cluster_region (); }
-
   const cluster_region &
   get_cluster_region () const { return m_ptr.get_cluster_region (); }
 
