@@ -6,7 +6,7 @@
 --                          M O D U L E _ N A M E                           --
 --                                 B o d y                                  --
 --                                                                          --
---                     Copyright (C) 2012-2026, AdaCore                     --
+--         Copyright (C) 2012-2026, Free Software Foundation, Inc.          --
 --                                                                          --
 -- GNAT is free software;  you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --
