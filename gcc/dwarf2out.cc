@@ -33108,9 +33108,9 @@ dwarf2out_finish (const char *filename)
 
   /* We can only use the low/high_pc attributes if all of the code was
      in .text.  */
-  if ((!have_multiple_function_sections
-       && vec_safe_length (switch_text_ranges) < 2)
-      || (dwarf_version < 3 && dwarf_strict))
+  if (!have_multiple_function_sections
+      && (vec_safe_length (switch_text_ranges) < 2
+	  || (dwarf_version < 3 && dwarf_strict)))
     {
       const char *end_label = text_end_label;
       if (vec_safe_length (switch_text_ranges) == 1)
@@ -33119,6 +33119,17 @@ dwarf2out_finish (const char *filename)
       if (switch_text_ranges)
 	add_AT_low_high_pc (main_comp_unit_die, text_section_label,
 			    end_label, true);
+    }
+  else if (dwarf_version < 3 && dwarf_strict)
+    {
+      unsigned fde_idx;
+      dw_fde_ref fde;
+      FOR_EACH_VEC_ELT (*fde_vec, fde_idx, fde)
+	if (!fde->ignored_debug)
+	  {
+	    add_AT_addr (main_comp_unit_die, DW_AT_low_pc, const0_rtx, true);
+	    break;
+	  }
     }
   else
     {
