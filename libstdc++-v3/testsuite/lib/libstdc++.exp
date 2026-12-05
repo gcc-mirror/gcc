@@ -257,6 +257,8 @@ proc libstdc++_init { testfile } {
     # Default settings.
     set cxx [transform "g++"]
     set cxxflags "-fmessage-length=0 -fno-show-column"
+    # Keep in sync with testsuite_flags.in.
+    append cxxflags " -D_GLIBCXX_PBDS_NO_DEPRECATION_WARNING"
     set cxxpchflags ""
     set cxxvtvflags ""
     set cxxldflags ""

@@ -58,6 +58,7 @@ case ${query} in
     --cxxflags)
       CXXFLAGS_default="-fmessage-length=0 -fno-show-column"
       CXXFLAGS_config="@SECTION_FLAGS@ @EXTRA_CXX_FLAGS@"
+      # Keep in sync with libstdc++.exp.
       CXXFLAGS_pbds="-D_GLIBCXX_PBDS_NO_DEPRECATION_WARNING"
       echo ${CXXFLAGS_default} ${CXXFLAGS_config} ${CXXFLAGS_pbds}
       ;;
