@@ -2,11 +2,11 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---   A D A . C O N T A I N E R S . B O U N D E D _ O R D E R E D _ M A P S  --
+--  A D A . C O N T A I N E R S . B O U N D E D _ O R D E R E D _ M A P S   --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --
---          Copyright (C) 2004-2026, Free Software Foundation, Inc.         --
+--         Copyright (C) 2004-2026, Free Software Foundation, Inc.          --
 --                                                                          --
 -- This specification is derived from the Ada Reference Manual for use with --
 -- GNAT. The copyright notice above, and the license provisions that follow --

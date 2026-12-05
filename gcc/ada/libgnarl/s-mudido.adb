@@ -4,9 +4,9 @@
 --                                                                          --
 --                SYSTEM.MULTIPROCESSORS.DISPATCHING_DOMAINS                --
 --                                                                          --
---                                  B o d y                                 --
+--                                 B o d y                                  --
 --                                                                          --
---          Copyright (C) 2011-2026, Free Software Foundation, Inc.         --
+--         Copyright (C) 2011-2026, Free Software Foundation, Inc.          --
 --                                                                          --
 -- GNARL is free software; you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --

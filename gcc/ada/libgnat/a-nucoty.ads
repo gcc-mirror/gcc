@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---            A D A . N U M E R I C S . C O M P L E X _ T Y P E S           --
+--           A D A . N U M E R I C S . C O M P L E X _ T Y P E S            --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

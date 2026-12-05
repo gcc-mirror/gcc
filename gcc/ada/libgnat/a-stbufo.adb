@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                    ADA.STRINGS.TEXT_BUFFERS.FORMATTING                   --
+--                   ADA.STRINGS.TEXT_BUFFERS.FORMATTING                    --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

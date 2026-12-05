@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                   GNAT.SOCKETS.THIN.HOST_ERROR_MESSAGES                  --
+--                  GNAT.SOCKETS.THIN.HOST_ERROR_MESSAGES                   --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

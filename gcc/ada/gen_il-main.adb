@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                           G E N _ I L . M A I N                          --
+--                          G E N _ I L . M A I N                           --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

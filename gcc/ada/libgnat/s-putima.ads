@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                             SYSTEM.PUT_IMAGES                            --
+--                            SYSTEM.PUT_IMAGES                             --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

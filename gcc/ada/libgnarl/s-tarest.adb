@@ -4,7 +4,7 @@
 --                                                                          --
 --     S Y S T E M . T A S K I N G . R E S T R I C T E D . S T A G E S      --
 --                                                                          --
---                                  B o d y                                 --
+--                                 B o d y                                  --
 --                                                                          --
 --         Copyright (C) 1999-2026, Free Software Foundation, Inc.          --
 --                                                                          --

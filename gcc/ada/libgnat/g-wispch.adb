@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---            G N A T . W I D E _ S P E L L I N G _ C H E C K E R           --
+--           G N A T . W I D E _ S P E L L I N G _ C H E C K E R            --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

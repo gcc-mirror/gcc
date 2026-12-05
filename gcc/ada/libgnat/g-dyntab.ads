@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                   G N A T . D Y N A M I C _ T A B L E S                  --
+--                  G N A T . D Y N A M I C _ T A B L E S                   --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

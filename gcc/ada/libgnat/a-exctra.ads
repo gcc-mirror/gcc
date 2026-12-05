@@ -2,11 +2,11 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---              A D A . E X C E P T I O N S . T R A C E B A C K             --
+--             A D A . E X C E P T I O N S . T R A C E B A C K              --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --
---          Copyright (C) 1999-2026, Free Software Foundation, Inc.         --
+--         Copyright (C) 1999-2026, Free Software Foundation, Inc.          --
 --                                                                          --
 -- This specification is derived from the Ada Reference Manual for use with --
 -- GNAT. The copyright notice above, and the license provisions that follow --

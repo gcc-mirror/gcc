@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---              S Y S T E M . A T O M I C _ O P E R A T I O N S             --
+--             S Y S T E M . A T O M I C _ O P E R A T I O N S              --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

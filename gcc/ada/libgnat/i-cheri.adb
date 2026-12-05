@@ -4,7 +4,7 @@
 --                                                                          --
 --                     I N T E R F A C E S . C H E R I                      --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
 --                     Copyright (C) 2023-2026, AdaCore                     --
 --                                                                          --

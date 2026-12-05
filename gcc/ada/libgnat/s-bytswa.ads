@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                  S Y S T E M . B Y T E _ S W A P P I N G                 --
+--                 S Y S T E M . B Y T E _ S W A P P I N G                  --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

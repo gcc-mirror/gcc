@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                    S Y S T E M . D O U B L E _ R E A L                   --
+--                   S Y S T E M . D O U B L E _ R E A L                    --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

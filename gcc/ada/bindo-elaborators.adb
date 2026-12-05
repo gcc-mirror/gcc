@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                     B I N D O . E L A B O R A T O R S                    --
+--                    B I N D O . E L A B O R A T O R S                     --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

@@ -1,7 +1,7 @@
 -----------------------------------------------------------------------------
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                     G N A T . R E W R I T E _ D A T A                    --
+--                    G N A T . R E W R I T E _ D A T A                     --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                        G N A T . C G I . D E B U G                       --
+--                       G N A T . C G I . D E B U G                        --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---              S Y S T E M . M M A P . O S _ I N T E R F A C E             --
+--             S Y S T E M . M M A P . O S _ I N T E R F A C E              --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---                   ADA.CONTAINERS.BOUNDED_MULTIWAY_TREES                  --
+--                  ADA.CONTAINERS.BOUNDED_MULTIWAY_TREES                   --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

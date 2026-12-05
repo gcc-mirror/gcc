@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---          S Y S T E M . S O F T _ L I N K S . I N I T I A L I Z E         --
+--         S Y S T E M . S O F T _ L I N K S . I N I T I A L I Z E          --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

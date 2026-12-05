@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                       A D A . D I S P A T C H I N G                      --
+--                      A D A . D I S P A T C H I N G                       --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

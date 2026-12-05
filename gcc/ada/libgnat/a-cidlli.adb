@@ -2,11 +2,11 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---               ADA.CONTAINERS.INDEFINITE_DOUBLY_LINKED_LISTS              --
+--              ADA.CONTAINERS.INDEFINITE_DOUBLY_LINKED_LISTS               --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --
---          Copyright (C) 2004-2026, Free Software Foundation, Inc.         --
+--         Copyright (C) 2004-2026, Free Software Foundation, Inc.          --
 --                                                                          --
 -- GNAT is free software;  you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --

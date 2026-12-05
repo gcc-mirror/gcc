@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---      A D A . E X E C U T I O N _ T I M E . G R O U P _ B U D G E T S     --
+--     A D A . E X E C U T I O N _ T I M E . G R O U P _ B U D G E T S      --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

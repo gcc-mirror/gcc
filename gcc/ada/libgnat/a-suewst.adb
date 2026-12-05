@@ -2,11 +2,11 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                   ADA.STRINGS.UTF_ENCODING.WIDE_STRINGS                  --
+--                  ADA.STRINGS.UTF_ENCODING.WIDE_STRINGS                   --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --
---          Copyright (C) 2010-2026, Free Software Foundation, Inc.         --
+--         Copyright (C) 2010-2026, Free Software Foundation, Inc.          --
 --                                                                          --
 -- GNAT is free software;  you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --

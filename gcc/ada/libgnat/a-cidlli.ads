@@ -2,11 +2,11 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---               ADA.CONTAINERS.INDEFINITE_DOUBLY_LINKED_LISTS              --
+--              ADA.CONTAINERS.INDEFINITE_DOUBLY_LINKED_LISTS               --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --
---          Copyright (C) 2004-2026, Free Software Foundation, Inc.         --
+--         Copyright (C) 2004-2026, Free Software Foundation, Inc.          --
 --                                                                          --
 -- This specification is derived from the Ada Reference Manual for use with --
 -- GNAT. The copyright notice above, and the license provisions that follow --

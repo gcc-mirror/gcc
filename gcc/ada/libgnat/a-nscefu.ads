@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---              ADA.NUMERICS.SHORT.COMPLEX.ELEMENTARY_FUNCTIONS             --
+--             ADA.NUMERICS.SHORT.COMPLEX.ELEMENTARY_FUNCTIONS              --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

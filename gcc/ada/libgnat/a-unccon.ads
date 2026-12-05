@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---              A D A . U N C H E C K E D _ C O N V E R S I O N             --
+--             A D A . U N C H E C K E D _ C O N V E R S I O N              --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

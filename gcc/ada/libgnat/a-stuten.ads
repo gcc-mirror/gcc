@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---              A D A . S T R I N G S . U T F _ E N C O D I N G             --
+--             A D A . S T R I N G S . U T F _ E N C O D I N G              --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                            G N A T . L I S T S                           --
+--                           G N A T . L I S T S                            --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

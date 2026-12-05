@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                S Y S T E M . B O U N D E D _ S T R I N G S               --
+--               S Y S T E M . B O U N D E D _ S T R I N G S                --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

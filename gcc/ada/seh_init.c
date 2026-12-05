@@ -2,7 +2,7 @@
  *                                                                          *
  *                         GNAT COMPILER COMPONENTS                         *
  *                                                                          *
- *                              S E H - I N I T                             *
+ *                             S E H - I N I T                              *
  *                                                                          *
  *                          C Implementation File                           *
  *                                                                          *

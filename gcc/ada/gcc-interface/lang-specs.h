@@ -2,7 +2,7 @@
  *                                                                          *
  *                         GNAT COMPILER COMPONENTS                         *
  *                                                                          *
- *                            L A N G - S P E C S                           *
+ *                           L A N G - S P E C S                            *
  *                                                                          *
  *                              C Header File                               *
  *                                                                          *

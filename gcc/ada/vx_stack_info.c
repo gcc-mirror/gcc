@@ -2,7 +2,7 @@
  *                                                                          *
  *                         GNAT COMPILER COMPONENTS                         *
  *                                                                          *
- *                         V X _ S T A C K _ I N F O                        *
+ *                        V X _ S T A C K _ I N F O                         *
  *                                                                          *
  *                          C Implementation File                           *
  *                                                                          *

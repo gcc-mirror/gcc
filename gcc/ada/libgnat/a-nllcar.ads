@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                   ADA.NUMERICS.LONG_LONG_COMPLEX_ARRAYS                  --
+--                  ADA.NUMERICS.LONG_LONG_COMPLEX_ARRAYS                   --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

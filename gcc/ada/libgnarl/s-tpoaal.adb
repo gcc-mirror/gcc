@@ -2,9 +2,9 @@
 --                                                                          --
 --                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---             SYSTEM.TASK_PRIMITIVES.OPERATIONS.ATCB_ALLOCATION            --
+--            SYSTEM.TASK_PRIMITIVES.OPERATIONS.ATCB_ALLOCATION             --
 --                                                                          --
---                                  B o d y                                 --
+--                                 B o d y                                  --
 --                                                                          --
 --         Copyright (C) 2011-2026, Free Software Foundation, Inc.          --
 --                                                                          --

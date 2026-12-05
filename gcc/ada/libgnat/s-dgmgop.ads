@@ -5,7 +5,7 @@
 --               S Y S T E M . D I M . G E N E R I C _ M K S                --
 --              . G E N E R I C _ O T H E R _ P R E F I X E S               --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
 --         Copyright (C) 2011-2026, Free Software Foundation, Inc.          --
 --                                                                          --

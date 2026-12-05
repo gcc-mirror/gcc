@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                    G N A T . B Y T E _ S W A P P I N G                   --
+--                   G N A T . B Y T E _ S W A P P I N G                    --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---         S Y S T E M . E L A B O R A T I O N _ A L L O C A T O R S        --
+--        S Y S T E M . E L A B O R A T I O N _ A L L O C A T O R S         --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

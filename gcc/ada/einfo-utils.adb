@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                           E I N F O . U T I L S                          --
+--                          E I N F O . U T I L S                           --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

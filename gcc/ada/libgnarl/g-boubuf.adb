@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                  G N A T . B O U N D E D _ B U F F E R S                 --
+--                 G N A T . B O U N D E D _ B U F F E R S                  --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

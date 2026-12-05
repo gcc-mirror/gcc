@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                G N A T . S O C K E T S . P O L L . W A I T               --
+--               G N A T . S O C K E T S . P O L L . W A I T                --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

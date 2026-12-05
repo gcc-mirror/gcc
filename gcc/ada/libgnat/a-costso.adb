@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                         --
 --                                                                          --
---         A D A . C O N T A I N E R S . S T A B L E _ S O R T I N G        --
+--        A D A . C O N T A I N E R S . S T A B L E _ S O R T I N G         --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

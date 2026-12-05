@@ -4,7 +4,7 @@
 --                                                                          --
 --               SYSTEM.TASKING.PROTECTED_OBJECTS.OPERATIONS                --
 --                                                                          --
---                                  B o d y                                 --
+--                                 B o d y                                  --
 --                                                                          --
 --         Copyright (C) 1998-2026, Free Software Foundation, Inc.          --
 --                                                                          --

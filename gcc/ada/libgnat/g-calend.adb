@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                         G N A T . C A L E N D A R                        --
+--                        G N A T . C A L E N D A R                         --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

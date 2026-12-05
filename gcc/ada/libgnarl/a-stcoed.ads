@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---      A D A . S Y N C H R O N O U S _ T A S K _ C O N T R O L . E D F     --
+--     A D A . S Y N C H R O N O U S _ T A S K _ C O N T R O L . E D F      --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

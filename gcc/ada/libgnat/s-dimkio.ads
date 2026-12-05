@@ -2,9 +2,9 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                     S Y S T E M . D I M . M K S _ I O                    --
+--                    S Y S T E M . D I M . M K S _ I O                     --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
 --         Copyright (C) 2011-2026, Free Software Foundation, Inc.          --
 --                                                                          --

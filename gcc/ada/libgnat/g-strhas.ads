@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                      G N A T . S T R I N G _ H A S H                     --
+--                     G N A T . S T R I N G _ H A S H                      --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---                  ADA.STRINGS.FIXED.LESS_CASE_INSENSITIVE                 --
+--                 ADA.STRINGS.FIXED.LESS_CASE_INSENSITIVE                  --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

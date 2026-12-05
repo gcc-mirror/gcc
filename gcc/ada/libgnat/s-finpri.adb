@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---        S Y S T E M . F I N A L I Z A T I O N _ P R I M I T I V E S       --
+--       S Y S T E M . F I N A L I Z A T I O N _ P R I M I T I V E S        --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

@@ -2,7 +2,7 @@
  *                                                                          *
  *                         GNAT COMPILER COMPONENTS                         *
  *                                                                          *
- *                                S Y S D E P                               *
+ *                               S Y S D E P                                *
  *                                                                          *
  *                          C Implementation File                           *
  *                                                                          *

@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---  A D A . S T R I N G S . W I D E _ U N B O U N D E D . W I D E _ H A S H --
+-- A D A . S T R I N G S . W I D E _ U N B O U N D E D . W I D E _ H A S H  --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

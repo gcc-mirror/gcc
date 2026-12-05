@@ -4,10 +4,10 @@
 --                                                                          --
 --                 A D A . I N T E R R U P T S . N A M E S                  --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                           (No Tasking Version)                           --
 --                                                                          --
---          Copyright (C) 1991-2026, Free Software Foundation, Inc.         --
+--         Copyright (C) 1991-2026, Free Software Foundation, Inc.          --
 --                                                                          --
 -- GNARL is free software; you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --

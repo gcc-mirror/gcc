@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---               A D A . I T E R A T O R . I N T E R F A C E S              --
+--              A D A . I T E R A T O R . I N T E R F A C E S               --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

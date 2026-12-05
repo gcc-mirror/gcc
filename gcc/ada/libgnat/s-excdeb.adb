@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---               S Y S T E M . E X C E P T I O N S _ D E B U G              --
+--              S Y S T E M . E X C E P T I O N S _ D E B U G               --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

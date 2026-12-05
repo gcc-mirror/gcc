@@ -4,7 +4,7 @@
 --                                                                          --
 --                          S Y S T E M .  L I N U X                        --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
 --         Copyright (C) 2014-2026, Free Software Foundation, Inc.          --
 --                                                                          --

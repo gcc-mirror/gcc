@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                G N A T . B R A N C H _ P R E D I C T I O N               --
+--               G N A T . B R A N C H _ P R E D I C T I O N                --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

@@ -4,7 +4,7 @@
 --                                                                          --
 --              A D A . T A S K _ I N I T I A L I Z A T I O N               --
 --                                                                          --
---                                  B o d y                                 --
+--                                 B o d y                                  --
 --                                                                          --
 --         Copyright (C) 2020-2026, Free Software Foundation, Inc.          --
 --                                                                          --

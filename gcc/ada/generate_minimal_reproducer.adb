@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---           G E N E R A T E _ M I N I M A L _ R E P R O D U C E R          --
+--          G E N E R A T E _ M I N I M A L _ R E P R O D U C E R           --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

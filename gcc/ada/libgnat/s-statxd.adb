@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---          S Y S T E M . S T R E A M _ A T T R I B U T E S . X D R         --
+--         S Y S T E M . S T R E A M _ A T T R I B U T E S . X D R          --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

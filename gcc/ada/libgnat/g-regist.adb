@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                         G N A T . R E G I S T R Y                        --
+--                        G N A T . R E G I S T R Y                         --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

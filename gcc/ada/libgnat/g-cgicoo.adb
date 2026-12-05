@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                       G N A T . C G I . C O O K I E                      --
+--                      G N A T . C G I . C O O K I E                       --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

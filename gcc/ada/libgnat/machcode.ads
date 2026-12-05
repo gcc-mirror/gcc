@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                          M A C H I N E _ C O D E                         --
+--                         M A C H I N E _ C O D E                          --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

@@ -4,7 +4,7 @@
 --                                                                          --
 --               S Y S T E M . T A S K I N G . Q U E U I N G                --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
 --         Copyright (C) 1992-2026, Free Software Foundation, Inc.          --
 --                                                                          --

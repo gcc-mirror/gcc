@@ -4,7 +4,7 @@
 --                                                                          --
 --       S Y S T E M . T A S K I N G . T A S K _ A T T R I B U T E S        --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
 --         Copyright (C) 2014-2026, Free Software Foundation, Inc.          --
 --                                                                          --

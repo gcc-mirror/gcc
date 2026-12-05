@@ -4,7 +4,7 @@
 --                                                                          --
 --                             S Y S T E M .  Q N X                         --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
 --         Copyright (C) 2017-2026, Free Software Foundation, Inc.          --
 --                                                                          --

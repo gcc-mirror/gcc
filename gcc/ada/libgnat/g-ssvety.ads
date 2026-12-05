@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                 G N A T . S S E . V E C T O R _ T Y P E S                --
+--                G N A T . S S E . V E C T O R _ T Y P E S                 --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

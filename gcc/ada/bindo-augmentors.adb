@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                      B I N D O . A U G M E N T O R S                     --
+--                     B I N D O . A U G M E N T O R S                      --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

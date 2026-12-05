@@ -2,7 +2,7 @@
 --                                                                          --
 --                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---     S Y S T E M . T A S K I N G . P R O T E C T E D _ O B J E C T S .    --
+--    S Y S T E M . T A S K I N G . P R O T E C T E D _ O B J E C T S .     --
 --                      M U L T I P R O C E S S O R S                       --
 --                                 B o d y                                  --
 --                                                                          --

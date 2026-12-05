@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                  S Y S T E M . A D D R E S S _ I M A G E                 --
+--                 S Y S T E M . A D D R E S S _ I M A G E                  --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                     A D A . I O _ E X C E P T I O N S                    --
+--                    A D A . I O _ E X C E P T I O N S                     --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

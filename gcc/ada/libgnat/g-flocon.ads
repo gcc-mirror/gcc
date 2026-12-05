@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                    G N A T . F L O A T _ C O N T R O L                   --
+--                   G N A T . F L O A T _ C O N T R O L                    --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

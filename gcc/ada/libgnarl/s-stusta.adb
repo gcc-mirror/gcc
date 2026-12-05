@@ -2,9 +2,9 @@
 --                                                                          --
 --                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---            S Y S T E M . S T A C K _ U S A G E . T A S K I N G           --
+--           S Y S T E M . S T A C K _ U S A G E . T A S K I N G            --
 --                                                                          --
---                                  B o d y                                 --
+--                                 B o d y                                  --
 --                                                                          --
 --         Copyright (C) 2009-2026, Free Software Foundation, Inc.          --
 --                                                                          --

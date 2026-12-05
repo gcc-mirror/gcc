@@ -4,7 +4,7 @@
 --                                                                          --
 --           S Y S T E M . T A S K I N G . E N T R Y _ C A L L S            --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
 --         Copyright (C) 1992-2026, Free Software Foundation, Inc.          --
 --                                                                          --

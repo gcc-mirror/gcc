@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---              A D A . C A L E N D A R . C O N V E R S I O N S             --
+--             A D A . C A L E N D A R . C O N V E R S I O N S              --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

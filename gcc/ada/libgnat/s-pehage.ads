@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---        S Y S T E M . P E R F E C T _ H A S H _ G E N E R A T O R S       --
+--       S Y S T E M . P E R F E C T _ H A S H _ G E N E R A T O R S        --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

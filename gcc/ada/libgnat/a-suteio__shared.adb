@@ -2,11 +2,11 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---         A D A . S T R I N G S . U N B O U N D E D . T E X T _ I O        --
+--        A D A . S T R I N G S . U N B O U N D E D . T E X T _ I O         --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --
---          Copyright (C) 1997-2026, Free Software Foundation, Inc.         --
+--         Copyright (C) 1997-2026, Free Software Foundation, Inc.          --
 --                                                                          --
 -- GNAT is free software;  you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --

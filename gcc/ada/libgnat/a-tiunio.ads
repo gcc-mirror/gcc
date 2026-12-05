@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---              A D A . T E X T _ I O . U N B O U N D E D _ I O             --
+--             A D A . T E X T _ I O . U N B O U N D E D _ I O              --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

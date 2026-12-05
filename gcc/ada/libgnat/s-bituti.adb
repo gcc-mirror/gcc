@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                 S Y S T E M . B I T F I E L D _ U T I L S                --
+--                S Y S T E M . B I T F I E L D _ U T I L S                 --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

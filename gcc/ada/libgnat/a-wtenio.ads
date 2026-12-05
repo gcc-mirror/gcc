@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---       A D A . W I D E _ T E X T _ I O . E N U M E R A T I O N _ I O      --
+--      A D A . W I D E _ T E X T _ I O . E N U M E R A T I O N _ I O       --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

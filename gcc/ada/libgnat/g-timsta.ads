@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                       G N A T . T I M E _ S T A M P                      --
+--                      G N A T . T I M E _ S T A M P                       --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

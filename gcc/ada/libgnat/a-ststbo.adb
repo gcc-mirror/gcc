@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---           A D A . S T R E A M S . S T O R A G E . B O U N D E D          --
+--          A D A . S T R E A M S . S T O R A G E . B O U N D E D           --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

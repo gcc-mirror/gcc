@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                     B I N D O . D I A G N O S T I C S                    --
+--                    B I N D O . D I A G N O S T I C S                     --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

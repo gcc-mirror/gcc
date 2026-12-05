@@ -4,7 +4,7 @@
 --                                                                          --
 --                 A D A . R E A L _ T I M E . D E L A Y S                  --
 --                                                                          --
---                                  B o d y                                 --
+--                                 B o d y                                  --
 --                                                                          --
 --         Copyright (C) 1992-2026, Free Software Foundation, Inc.          --
 --                                                                          --

@@ -4,7 +4,7 @@
 --                                                                          --
 --               S Y S T E M . M U L T I P R O C E S S O R S                --
 --                                                                          --
---                                  B o d y                                 --
+--                                 B o d y                                  --
 --                                                                          --
 --         Copyright (C) 2010-2026, Free Software Foundation, Inc.          --
 --                                                                          --

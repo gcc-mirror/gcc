@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---                 ADA.STRINGS.BOUNDED.HASH_CASE_INSENSITIVE                --
+--                ADA.STRINGS.BOUNDED.HASH_CASE_INSENSITIVE                 --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

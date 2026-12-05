@@ -2,9 +2,9 @@
 --                                                                          --
 --                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---      S Y S T E M . T A S K I N G . P R O T E C T E D _ O B J E C T S     --
+--     S Y S T E M . T A S K I N G . P R O T E C T E D _ O B J E C T S      --
 --                                                                          --
---                                  B o d y                                 --
+--                                 B o d y                                  --
 --                                                                          --
 --            Copyright (C) 1991-2017, Florida State University             --
 --                     Copyright (C) 1995-2026, AdaCore                     --

@@ -2,7 +2,7 @@
  *                                                                          *
  *                         GNAT COMPILER COMPONENTS                         *
  *                                                                          *
- *                                 M K D I R                                *
+ *                                M K D I R                                 *
  *                                                                          *
  *                          C Implementation File                           *
  *                                                                          *

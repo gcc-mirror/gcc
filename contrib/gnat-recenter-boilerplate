@@ -45,8 +45,9 @@ sub="$sub,\1\2\3\6\5\2\6\3\4\7\1,"
 grep -nH '^\(--\| \?\*\) *\([^ -*<][^ ]\{2,\}[^ -*>.]\|\([^ ] \)\{3,\}[^ ]\|Copyright.*\) *\(--\|\*\)$' \
      "$@" /dev/null |
 # Select those that are not centered, i.e., that don't have the same
-# surrounding blank count, possibly off by one on either side.
-grep -v '\(--\|\*\)\(  *\) \?[^ ].*[^ ]\2 \?\1$' |
+# surrounding blank count (or an extra blank on the right side).
+grep -v '\(--\|\*\)\(  *\)[^ ].*[^ ]\2 \?\1$' |
+grep -v '\(--\|\*\)[^ ].*[^ ]\1$' |
 while IFS=: read f l rest; do
     if $dry; then
 	printf "%s\n%s" "$f:$l:-$rest" "$f:$l:+"

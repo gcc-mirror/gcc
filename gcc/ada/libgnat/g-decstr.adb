@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                    G N A T . D E C O D E _ S T R I N G                   --
+--                   G N A T . D E C O D E _ S T R I N G                    --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

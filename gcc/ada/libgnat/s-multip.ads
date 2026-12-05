@@ -4,7 +4,7 @@
 --                                                                          --
 --               S Y S T E M . M U L T I P R O C E S S O R S                --
 --                                                                          --
---                                  S p e c                                 --
+--                                 S p e c                                  --
 --                                                                          --
 -- This specification is derived from the Ada Reference Manual for use with --
 -- GNAT.  In accordance with the copyright of that document, you can freely --
