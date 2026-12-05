@@ -13728,7 +13728,7 @@ riscv_slow_unaligned_access (machine_mode mode, unsigned int align)
 static bool
 riscv_overlap_op_by_pieces (void)
 {
-  return tune_param->overlap_op_by_pieces;
+  return tune_param->overlap_op_by_pieces && !riscv_slow_unaligned_access_p;
 }
 
 /* Implement TARGET_CAN_CHANGE_MODE_CLASS.  */

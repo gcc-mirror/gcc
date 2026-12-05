@@ -1,5 +1,5 @@
 /* { dg-do compile } */
-/* { dg-options "-march=rv64gcv -mabi=lp64d -mtune=generic-ooo" } */
+/* { dg-options "-march=rv64gcv -mabi=lp64d -mcpu=thead-c906 -mtune=generic-ooo" } */
 /* { dg-skip-if "" { *-*-* } { "-O0" "-Og" "-Os" "-Oz" } } */
 
 #define SET_VAR(N)				\
