@@ -1268,9 +1268,9 @@ store::set_bits (const symbolic::memory_range &mem_range,
   logger *logger = model.get_manager ()->get_logger ();
   LOG_SCOPE (logger);
 
-  const cluster_region *lhs_base_reg = &mem_range.get_base_region ();
+  const cluster_region *lhs_cluster_reg = &mem_range.get_cluster_region ();
   binding_cluster *lhs_cluster;
-  if (lhs_base_reg->symbolic_for_unknown_ptr_p ())
+  if (lhs_cluster_reg->symbolic_for_unknown_ptr_p ())
     {
       /* Reject attempting to bind values into a symbolic region
 	 for an unknown ptr; merely invalidate values below.  */
@@ -1282,9 +1282,9 @@ store::set_bits (const symbolic::memory_range &mem_range,
 					     model.get_baseline_state ());
       bv.accept_node_visitor (v);
     }
-  else if (lhs_base_reg->tracked_p ())
+  else if (lhs_cluster_reg->tracked_p ())
     {
-      lhs_cluster = get_or_create_cluster (lhs_base_reg,
+      lhs_cluster = get_or_create_cluster (lhs_cluster_reg,
 					   model.get_baseline_state ());
       lhs_cluster->set_bits (mem_range.get_bit_range (), bv,
 			     uncertainty);
@@ -1312,12 +1312,12 @@ store::set_bits (const symbolic::memory_range &mem_range,
     {
       const region *iter_base_reg = (*iter).first;
       binding_cluster *iter_cluster = (*iter).second;
-      if (iter_base_reg != lhs_base_reg
+      if (iter_base_reg != lhs_cluster_reg
 	  && (lhs_cluster == nullptr
 	      || lhs_cluster->symbolic_p ()
 	      || iter_cluster->symbolic_p ()))
 	{
-	  tristate t_alias = eval_alias (lhs_base_reg, iter_base_reg,
+	  tristate t_alias = eval_alias (lhs_cluster_reg, iter_base_reg,
 					 model);
 	  switch (t_alias.get_value ())
 	    {

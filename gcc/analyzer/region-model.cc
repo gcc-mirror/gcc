@@ -3424,7 +3424,7 @@ check_memory_range_access (const symbolic::memory_range &mem_range,
       /* Currently a no-op.  */
       break;
     case access_direction::write:
-      check_for_writable_region (&mem_range.get_base_region (), ctxt);
+      check_for_writable_region (&mem_range.get_cluster_region (), ctxt);
       break;
     }
   return oob_access_detected;
@@ -4357,7 +4357,7 @@ region_model::zero_fill_region (const region *reg,
   auto &bv_mgr = m_mgr->get_node_manager ().get_bit_vector_manager ();
   auto &all_zeros = bv_mgr.get_all_zeros (mem_range.get_size ());
   write_to_memory_offset
-    (symbolic::memory_offset (mem_range.get_base_region (),
+    (symbolic::memory_offset (mem_range.get_cluster_region (),
 			      mem_range.get_start_offset ()),
      all_zeros,
      ctxt);
@@ -5403,7 +5403,7 @@ maybe_get_region_for_mem_range (const symbolic::memory_range &mem_range,
 				logger *) const
 {
   return maybe_get_subregion_for_symbolic_bit_range
-    (mem_range.get_base_region (),
+    (mem_range.get_cluster_region (),
      desired_type,
      mem_range.get_bit_range ());
 }
@@ -7729,7 +7729,7 @@ test_struct ()
     ASSERT_EQ (c_reg->get_pointer (mgr), c_x_reg->get_pointer (mgr));
 
     auto mem_range = c_x_reg->get_memory_range (mgr);
-    ASSERT_SAME_SYMBOLIC_NODE (mem_range.get_base_region (), *c_reg);
+    ASSERT_SAME_SYMBOLIC_NODE (mem_range.get_cluster_region (), *c_reg);
     ASSERT_EQ
       (mem_range.get_bit_range (),
        symbolic_from_concrete (concrete_bit_range (0_bits, int_size_bits),
@@ -7768,7 +7768,7 @@ test_struct ()
        c_y_reg);
 
     auto mem_range = c_y_reg->get_memory_range (mgr);
-    ASSERT_SAME_SYMBOLIC_NODE (mem_range.get_base_region (), *c_reg);
+    ASSERT_SAME_SYMBOLIC_NODE (mem_range.get_cluster_region (), *c_reg);
     ASSERT_EQ
       (mem_range.get_bit_range (),
        symbolic_from_concrete (concrete_bit_range (int_size_bits,
@@ -9343,7 +9343,7 @@ test_var ()
   {
     auto mem_range = i_reg->get_memory_range (mgr);
     ASSERT_SAME_SYMBOLIC_NODE
-      (mem_range.get_base_region (),
+      (mem_range.get_cluster_region (),
        *i_reg);
     ASSERT_SAME_SYMBOLIC_NODE
       (mem_range.get_start_offset (),
@@ -9708,7 +9708,7 @@ test_array_in_struct ()
   /* Verify memory range for the access of "q.m_vertex[q.m_i].m_x".  */
   {
     auto mem_range = x_reg->get_memory_range (mgr);
-    ASSERT_SAME_SYMBOLIC_NODE (&mem_range.get_base_region (), q_reg);
+    ASSERT_SAME_SYMBOLIC_NODE (&mem_range.get_cluster_region (), q_reg);
 
     ASSERT_SAME_SYMBOLIC_NODE (mem_range.get_size (),
 			       bit_mgr.get_concrete (int_size_bits));
@@ -9721,7 +9721,7 @@ test_array_in_struct ()
   /* Verify memory range for the access of "q.m_vertex[q.m_i].m_y".  */
   {
     auto mem_range = y_reg->get_memory_range (mgr);
-    ASSERT_SAME_SYMBOLIC_NODE (&mem_range.get_base_region (), q_reg);
+    ASSERT_SAME_SYMBOLIC_NODE (&mem_range.get_cluster_region (), q_reg);
 
     ASSERT_SAME_SYMBOLIC_NODE (mem_range.get_size (),
 			       bit_mgr.get_concrete (int_size_bits));

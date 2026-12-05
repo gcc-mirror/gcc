@@ -77,7 +77,7 @@ struct access_operation
   bool maybe_get_invalid_after_bits (symbolic_bit_range *out) const;
 
   const region &
-  get_base_region () const { return m_attempted_range.get_base_region (); }
+  get_base_region () const { return m_attempted_range.get_cluster_region (); }
 
   const region_model &m_model;
   enum access_direction m_dir;

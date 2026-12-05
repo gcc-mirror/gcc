@@ -337,12 +337,12 @@ region_model_manager::get_or_create_initial_value (const region *reg,
     return get_or_create_unknown_svalue (reg->get_type ());
 
   auto mem_range = reg->get_memory_range (*this);
-  if (&mem_range.get_base_region () != reg)
+  if (&mem_range.get_cluster_region () != reg)
     {
       // Express as a cropping:
       auto &bc_mgr = get_node_manager ().get_bit_contents_manager ();;
       auto &baseline_bc
-	= bc_mgr.get_baseline_contents (mem_range.get_base_region (),
+	= bc_mgr.get_baseline_contents (mem_range.get_cluster_region (),
 					baseline_state::after_main);
       auto &init_bv = baseline_bc.get_bits (mem_range.get_bit_range ());
       return get_svalue_from_bit_vector (reg->get_type (), init_bv);

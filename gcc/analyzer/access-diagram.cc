@@ -561,7 +561,7 @@ symbolic_bit_range
 access_operation::get_valid_bits () const
 {
   auto &capacity
-    = m_model.get_capacity_as_scalar (&m_attempted_range.get_base_region ());
+    = m_model.get_capacity_as_scalar (&m_attempted_range.get_cluster_region ());
   auto *rmm = m_model.get_manager ();
   auto &bit_mgr = rmm->get_node_manager ().get_scalars ().get_bits ();
   return folded_symbolic_bit_range (bit_mgr.get_concrete (0_bits),

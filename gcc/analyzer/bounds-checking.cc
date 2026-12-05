@@ -87,7 +87,7 @@ public:
 
   void mark_interesting_stuff (interesting_t *interest) final override
   {
-    interest->add_region_creation (&m_access_range.get_base_region ());
+    interest->add_region_creation (&m_access_range.get_cluster_region ());
   }
 
   void add_region_creation_events (const region *,
@@ -128,7 +128,7 @@ protected:
   memory_space
   get_memory_space () const
   {
-    return m_access_range.get_base_region ().get_memory_space ();
+    return m_access_range.get_cluster_region ().get_memory_space ();
   }
 
   void
@@ -1290,8 +1290,8 @@ region_model::check_symbolic_bounds (const symbolic::memory_range &attempted_ran
 
   if (eval_condition (next_byte, GT_EXPR, capacity).is_true ())
     {
-      auto &base_reg = attempted_range.get_base_region ();
-      tree diag_arg = get_representative_tree (&base_reg);
+      auto &cluster_reg = attempted_range.get_cluster_region ();
+      tree diag_arg = get_representative_tree (&cluster_reg);
       const svalue *sym_byte_offset
 	= m_mgr->get_svalue_from_scalar (size_type_node, *start_byte_as_scalar);
       tree offset_tree = get_representative_tree (sym_byte_offset);
@@ -1351,10 +1351,10 @@ check_memory_range_bounds (const symbolic::memory_range &attempted_range,
   if (attempted_range.get_bit_range ().get_size ().is_zero_p ())
     return true;
 
-  const region &base_reg = attempted_range.get_base_region ();
+  const cluster_region &cluster_reg = attempted_range.get_cluster_region ();
 
   /* Get the capacity of the buffer (in bytes).  */
-  auto &byte_capacity = get_capacity_as_scalar (&base_reg);
+  auto &byte_capacity = get_capacity_as_scalar (&cluster_reg);
 
   integer_with_unit<units::byte> conc_byte_capacity;
   bool capacity_is_concrete
@@ -1367,9 +1367,9 @@ check_memory_range_bounds (const symbolic::memory_range &attempted_range,
   bool attempted_range_is_concrete
     = concrete_from_symbolic (attempted_range.get_bit_range (),
 			      &conc_attempted_range);
-  if (base_reg.symbolic_p () || !attempted_range_is_concrete)
+  if (cluster_reg.symbolic_p () || !attempted_range_is_concrete)
     {
-      auto *byte_capacity_as_sval = get_capacity (&base_reg);
+      auto *byte_capacity_as_sval = get_capacity (&cluster_reg);
       gcc_assert (byte_capacity_as_sval);
       return check_symbolic_bounds (attempted_range,
 				    byte_capacity_as_sval,
@@ -1382,7 +1382,7 @@ check_memory_range_bounds (const symbolic::memory_range &attempted_range,
   /* If conc_attempted_range has a subset < 0, we do have an underwrite.  */
   if (conc_attempted_range.falls_short_of_p (0_bits, &bits_outside))
     {
-      tree diag_arg = get_representative_tree (&base_reg);
+      tree diag_arg = get_representative_tree (&cluster_reg);
       switch (dir)
 	{
 	default:
@@ -1418,7 +1418,7 @@ check_memory_range_bounds (const symbolic::memory_range &attempted_range,
   auto conc_bit_capacity = bits_from_bytes (conc_byte_capacity);
   if (conc_attempted_range.exceeds_p (conc_bit_capacity, &bits_outside))
     {
-      tree diag_arg = get_representative_tree (&base_reg);
+      tree diag_arg = get_representative_tree (&cluster_reg);
 
       switch (dir)
 	{

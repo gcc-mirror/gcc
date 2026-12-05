@@ -194,8 +194,8 @@ apply_ctor_val_to_range (symbolic::concrete_bit_overlay::key &out,
 
   auto min_element_mem_range = min_element->get_memory_range (*mgr);
   auto max_element_mem_range = max_element->get_memory_range (*mgr);
-  gcc_assert (&min_element_mem_range.get_base_region ()
-	      == &max_element_mem_range.get_base_region ());
+  gcc_assert (&min_element_mem_range.get_cluster_region ()
+	      == &max_element_mem_range.get_cluster_region ());
   symbolic_bit_range overall_sym_range
     (min_element_mem_range.get_start_offset (),
      (max_element_mem_range.get_next_offset ()
