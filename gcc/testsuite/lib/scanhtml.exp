@@ -89,5 +89,12 @@ proc run-html-pytest { args } {
       timeout {
 	  fail "$subdir/$testcase $pytest_script timed out"
       }
+      eof {
+	# Catch normal termination cleanly.
+	verbose "$pytest_script finished processing" 2
+      }
     }
+
+    catch { close -i $spawn_id }
+    catch { wait -i $spawn_id }
 }
