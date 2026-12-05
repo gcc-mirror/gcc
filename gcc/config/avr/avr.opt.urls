@@ -126,6 +126,9 @@ UrlSuffix(gcc/AVR-Options.html#index-mdouble)
 mlong-double=
 UrlSuffix(gcc/AVR-Options.html#index-mlong-double)
 
+mfp64lib
+UrlSuffix(gcc/AVR-Options.html#index-mfp64lib)
+
 nodevicelib
 UrlSuffix(gcc/AVR-Options.html#index-nodevicelib)
 

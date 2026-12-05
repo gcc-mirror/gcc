@@ -990,7 +990,7 @@ Objective-C and Objective-C++ Dialects}.
 @gccoptlist{-mmcu=@var{mcu}  -mabsdata  -maccumulate-args -masm-len-notes
 -mbranch-cost=@var{cost}  -mcvt  -mdemote-switch  -mfuse-add=@var{level}
 -mfuse-ifelse  -mfuse-move=@var{level}  -mfuse-move2
--mcall-prologues  -mgas-isr-prologues  -mint8  -mflmap
+-mcall-prologues  -mgas-isr-prologues  -mint8  -mflmap  -mfp64lib
 -mdouble=@var{bits}  -mlong-double=@var{bits}  -mno-call-main
 -mn_flash=@var{size}  -mfract-convert-truncate  -mno-interrupts
 -mmain-is-OS_task  -moptimize  -mrelax  -mpmem-wrap-around  -mprune-vectab
@@ -24494,6 +24494,10 @@ Whether or not a specific value for @var{bits} is allowed depends on
 the @code{--with-double=} and @code{--with-long-double=}
 @w{@uref{https://gcc.gnu.org/install/configure.html#avr,,configure options}},
 and the same applies for the default values of the options.
+
+@opindex mfp64lib
+@item -mfp64lib
+Link fp64lib as the IEEE double back end instead of LibF7.
 
 @opindex mfract-convert-truncate
 @item -mfract-convert-truncate

@@ -28,7 +28,7 @@ along with GCC; see the file COPYING3.  If not see
 
 #undef  LIBGCC_SPEC
 #define LIBGCC_SPEC                             \
-  "%{!mmcu=avr1:-lgcc -lm}"
+  "%{!mmcu=avr1:%{mfp64lib:-lfp64} -lgcc -lm}"
 
 #undef  STARTFILE_SPEC
 #define STARTFILE_SPEC                          \

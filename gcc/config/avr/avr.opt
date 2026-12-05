@@ -204,6 +204,10 @@ mlong-double=
 Target Joined RejectNegative Var(avropt_long_double) Init(0) Enum(avropt_bits_e) Save
 -mlong-double=<BITS>	Use <BITS> bits wide long double type.
 
+mfp64lib
+Target Var(avropt_fp64lib) Init(0)
+Use fp64lib as IEEE double implementation instead of libf7.
+
 nodevicelib
 Driver Target RejectNegative
 Do not link against the device-specific library lib<MCU>.a.
