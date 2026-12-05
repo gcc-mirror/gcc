@@ -1344,26 +1344,26 @@ gori_compute::compute_operand1_and_operand2_range (vrange &r,
 
   value_range vr (TREE_TYPE (handler.operand2 ()));
   // Calculate a good a range through op2.
-  if (!compute_operand2_range (vr, handler, lhs, src, rel))
-    return false;
   gimple *src_stmt = SSA_NAME_DEF_STMT (handler.operand2 ());
   gcc_checking_assert (src_stmt);
   // Then feed this range back as the LHS of the defining statement.
-  if (!compute_operand_range (r, src_stmt, vr, name, src, rel))
-    return false;
+  bool res = (compute_operand2_range (vr, handler, lhs, src, rel)
+	      && compute_operand_range (r, src_stmt, vr, name, src, rel));
 
   // Now get the range thru op1.
   vr.set_range_class (TREE_TYPE (handler.operand1 ()));
-  if (!compute_operand1_range (vr, handler, lhs, src, rel))
-    return false;
   src_stmt = SSA_NAME_DEF_STMT (handler.operand1 ());
   gcc_checking_assert (src_stmt);
   // Then feed this range back as the LHS of the defining statement.
-  if (!compute_operand_range (op_range, src_stmt, vr, name, src, rel))
-    return false;
+  if (!compute_operand1_range (vr, handler, lhs, src, rel)
+      || !compute_operand_range (op_range, src_stmt, vr, name, src, rel))
+    return res;
 
   // Both operands have to be simultaneously true, so perform an intersection.
-  r.intersect (op_range);
+  if (res)
+    r.intersect (op_range);
+  else
+    r = op_range;
   return true;
 }
 
