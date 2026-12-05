@@ -1411,7 +1411,7 @@ public:
   : m_op (op),
     m_region_creation_event_id (region_creation_event_id),
     m_boundaries (nullptr),
-    m_existing_sval (op.m_model.get_store_value (&op.get_base_region (), nullptr)),
+    m_existing_sval (op.m_model.get_store_value (&op.get_cluster_region (), nullptr)),
     m_existing_sval_spatial_item
       (make_existing_svalue_spatial_item (m_existing_sval,
 					  op.get_valid_bits (),
@@ -1446,7 +1446,7 @@ public:
       }
 
     /* Support for showing first and final element in array types.  */
-    if (tree base_type = m_op.get_base_region ().get_type ())
+    if (tree base_type = m_op.get_cluster_region ().get_type ())
       if (TREE_CODE (base_type) == ARRAY_TYPE)
 	{
 	  if (logger)
@@ -1460,12 +1460,12 @@ public:
 	      const svalue *max_idx_sval
 		= mgr->get_or_create_constant_svalue (TYPE_MAX_VALUE (domain));
 	      const region *min_element =
-		mgr->get_element_region (&m_op.get_base_region (),
+		mgr->get_element_region (&m_op.get_cluster_region (),
 					 TREE_TYPE (base_type),
 					 min_idx_sval);
 	      out.add (*min_element, mgr, boundaries::kind::SOFT);
 	      const region *max_element =
-		mgr->get_element_region (&m_op.get_base_region (),
+		mgr->get_element_region (&m_op.get_cluster_region (),
 					 TREE_TYPE (base_type),
 					 max_idx_sval);
 	      out.add (*max_element, mgr, boundaries::kind::SOFT);
@@ -1478,7 +1478,7 @@ public:
 				    const bit_to_table_map &btm,
 				    style_manager &sm) const
   {
-    tree base_type = m_op.get_base_region ().get_type ();
+    tree base_type = m_op.get_cluster_region ().get_type ();
     gcc_assert (TREE_CODE (base_type) == ARRAY_TYPE);
     gcc_assert (m_boundaries != nullptr);
 
@@ -1540,12 +1540,13 @@ public:
 				  tree idx_cst) const
   {
     region_model_manager * const mgr = m_op.get_manager ();
-    tree base_type = m_op.get_base_region ().get_type ();
+    tree base_type = m_op.get_cluster_region ().get_type ();
     const svalue *idx_sval
       = mgr->get_or_create_constant_svalue (idx_cst);
-    const region *element_reg = mgr->get_element_region (&m_op.get_base_region (),
-							 TREE_TYPE (base_type),
-							 idx_sval);
+    const region *element_reg
+      = mgr->get_element_region (&m_op.get_cluster_region (),
+				 TREE_TYPE (base_type),
+				 idx_sval);
     symbolic_bit_range element_range
       = element_reg->get_memory_range (*mgr).get_bit_range ();
     const table::range_t element_x_range
@@ -1563,7 +1564,7 @@ public:
   {
     table t (table::size_t (btm.get_num_columns (), 0));
 
-    if (tree base_type = m_op.get_base_region ().get_type ())
+    if (tree base_type = m_op.get_cluster_region ().get_type ())
       if (TREE_CODE (base_type) == ARRAY_TYPE)
 	add_array_elements_to_table (t, btm, sm);
 
@@ -1582,7 +1583,7 @@ public:
     const int table_h = 1;
     table::rect_t rect = btm.get_table_rect (valid_bits, table_y, table_h);
     styled_string s;
-    switch (m_op.get_base_region ().get_kind ())
+    switch (m_op.get_cluster_region ().get_kind ())
       {
       default:
 	s = styled_string (sm, _("region"));
@@ -1590,7 +1591,7 @@ public:
       case RK_DECL:
 	{
 	  const decl_region *decl_reg
-	    = as_a <const decl_region *> (&m_op.get_base_region ());
+	    = static_cast <const decl_region *> (&m_op.get_cluster_region ());
 	  tree decl = decl_reg->get_decl ();
 	  s = fmt_styled_string (sm, "%qE (type: %qT)",
 				 decl,
@@ -1618,7 +1619,7 @@ public:
       case RK_STRING:
 	{
 	  const string_region *string_reg
-	    = as_a <const string_region *> (&m_op.get_base_region ());
+	    = static_cast <const string_region *> (&m_op.get_cluster_region ());
 	  tree string_cst = string_reg->get_string_cst ();
 	  s = fmt_styled_string (sm, _("string literal (type: %qT)"),
 				 TREE_TYPE (string_cst));
@@ -1682,7 +1683,7 @@ private:
     return get_access_size_str (sm,
 				m_op,
 				accessed_bits,
-				m_op.get_base_region ().get_type ());
+				m_op.get_cluster_region ().get_type ());
   }
 
   const access_operation &m_op;
