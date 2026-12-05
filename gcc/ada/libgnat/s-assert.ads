@@ -1,6 +1,6 @@
 ------------------------------------------------------------------------------
 --                                                                          --
---                          GNAT RUN-TIME COMPONENTS                        --
+--                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
 --                    S Y S T E M . A S S E R T I O N S                     --
 --                                                                          --

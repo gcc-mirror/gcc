@@ -1,6 +1,6 @@
 ------------------------------------------------------------------------------
 --                                                                          --
---                        GNAT RUN-TIME COMPONENTS                          --
+--                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
 --        A D A . W I D E _ W I D E _ T E X T _ I O . E D I T I N G         --
 --                                                                          --

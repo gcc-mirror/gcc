@@ -1,6 +1,6 @@
 ------------------------------------------------------------------------------
 --                                                                          --
---                        GNAT RUN-TIME COMPONENTS                          --
+--                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
 --          A D A . S E Q U E N T I A L _ I O . C _ S T R E A M S           --
 --                                                                          --

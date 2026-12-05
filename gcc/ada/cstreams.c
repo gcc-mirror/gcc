@@ -1,6 +1,6 @@
 /****************************************************************************
  *                                                                          *
- *                          GNAT RUN-TIME COMPONENTS                        *
+ *                         GNAT RUN-TIME COMPONENTS                         *
  *                                                                          *
  *                             C S T R E A M S                              *
  *                                                                          *

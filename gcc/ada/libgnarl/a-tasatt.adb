@@ -1,6 +1,6 @@
 ------------------------------------------------------------------------------
 --                                                                          --
---                        GNAT RUN-TIME COMPONENTS                          --
+--                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
 --                  A D A . T A S K _ A T T R I B U T E S                   --
 --                                                                          --

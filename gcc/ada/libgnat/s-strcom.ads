@@ -1,6 +1,6 @@
 ------------------------------------------------------------------------------
 --                                                                          --
---                    GNAT RUN-TIME LIBRARY COMPONENTS                      --
+--                     GNAT RUN-TIME LIBRARY COMPONENTS                     --
 --                                                                          --
 --                S Y S T E M . S T R I N G _ C O M P A R E                 --
 --                                                                          --

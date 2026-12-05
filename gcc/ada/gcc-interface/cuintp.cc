@@ -1,6 +1,6 @@
 /****************************************************************************
  *                                                                          *
- *                        GNAT COMPILER COMPONENTS                          *
+ *                         GNAT COMPILER COMPONENTS                         *
  *                                                                          *
  *                               C U I N T P                                *
  *                                                                          *

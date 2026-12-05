@@ -1,6 +1,6 @@
 ------------------------------------------------------------------------------
 --                                                                          --
---                    GNAT RUN-TIME LIBRARY COMPONENTS                      --
+--                     GNAT RUN-TIME LIBRARY COMPONENTS                     --
 --                                                                          --
 --      S Y S T E M . C O M P A R E _ A R R A Y _ U N S I G N E D _ 8       --
 --                                                                          --

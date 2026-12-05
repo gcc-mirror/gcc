@@ -42,7 +42,7 @@ sub="$sub,\1\2\3\6\5\2\6\3\4\7\1,"
 
 # Look for lines enclosed by -- or *, with a copyright notice or at least 4
 # non-blanks alternating with blanks surrounded by blanks for centering.
-grep -nH '^\(--\| \?\*\) *\([^ -*<][^ ]\{2,\}[^ -*>.]\|\([^ ] \)\{3,\}[^ ]\|Copyright.*\) *\(--\|\*\)$' \
+grep -nH '^\(--\| \?\*\) *\([^ -*<][^ ]\{2,\}[^ -*>.]\|\([^ ] \)\{3,\}[^ ]\|Copyright.*\|.*COMPONENTS.*\|.*ADA.*\) *\(--\|\*\)$' \
      "$@" /dev/null |
 # Select those that are not centered, i.e., that don't have the same
 # surrounding blank count (or an extra blank on the right side).
