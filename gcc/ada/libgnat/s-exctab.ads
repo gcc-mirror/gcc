@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                 S Y S T E M . E X C E P T I O N _ T A B L E              --
+--               S Y S T E M . E X C E P T I O N _ T A B L E                --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

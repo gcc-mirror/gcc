@@ -2,7 +2,7 @@
 --                                                                          --
 --                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
---              S Y S T E M . S T R I N G S . S T R E A M _ O P S           --
+--            S Y S T E M . S T R I N G S . S T R E A M _ O P S             --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

@@ -2,7 +2,7 @@
 --                                                                          --
 --                  GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                --
 --                                                                          --
---                 A D A . D Y N A M I C _ P R I O R I T I E S              --
+--               A D A . D Y N A M I C _ P R I O R I T I E S                --
 --                                                                          --
 --                                  B o d y                                 --
 --                                                                          --

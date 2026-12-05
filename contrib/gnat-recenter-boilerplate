@@ -1,0 +1,59 @@
+#! /bin/sh
+
+# Recenter GNAT copyright notices and P A C K A G E . N A M E S
+
+# Copyright (C) 2022-2026 Free Software Foundation, Inc.
+
+# This file is part of GCC.
+
+# GCC is free software; you can redistribute it and/or modify it under
+# the terms of the GNU General Public License as published by the Free
+# Software Foundation; either version 3, or (at your option) any later
+# version.
+
+# GCC is distributed in the hope that it will be useful, but WITHOUT
+# ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+# License for more details.
+
+# You should have received a copy of the GNU General Public License
+# along with GCC; see the file COPYING3.  If not see
+# <http://www.gnu.org/licenses/>.
+
+dry=false
+case $1 in -n) dry=:; shift;; esac
+
+if test $# = 0; then
+  echo $0: run with -r gcc/ada or specific files >&2
+  exit 1
+fi
+
+# Match:
+# \1: the comment character
+# \2: paired blanks before and after
+# \3: excess paired blanks before
+# \4: extra odd blank before
+# \5: the text to be centered
+# \6: excess paired blanks after
+# \7: extra odd blank after
+sub="s,\([-*]\)\( *\)\( *\)\3\( \?\)\([^-* ].*[^-* ]\)\2\( *\)\6\( \?\)\1"
+# Move unbalanced halves of pairs.
+sub="$sub,\1\2\3\6\5\2\6\3\4\7\1,"
+
+# Look for lines enclosed by -- or *, with a copyright notice or at least 4
+# non-blanks alternating with blanks surrounded by blanks for centering.
+grep -nH '^\(--\| \?\*\) *\([^ -*<][^ ]\{2,\}[^ -*>.]\|\([^ ] \)\{3,\}[^ ]\|Copyright.*\) *\(--\|\*\)$' \
+     "$@" /dev/null |
+# Select those that are not centered, i.e., that don't have the same
+# surrounding blank count, possibly off by one on either side.
+grep -v '\(--\|\*\)\(  *\) \?[^ ].*[^ ]\2 \?\1$' |
+while IFS=: read f l rest; do
+    if $dry; then
+	printf "%s\n%s" "$f:$l:-$rest" "$f:$l:+"
+	sed -n "$l ${sub}p" "$f"
+    else
+	printf "%s\n%s" "$f:$l:-$rest" "$f:$l:+"
+	sed -i "$l $sub" "$f"
+	sed -n "$l p" "$f"
+    fi
+done

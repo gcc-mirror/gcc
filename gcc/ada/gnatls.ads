@@ -2,9 +2,9 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                              G N A T L S                                 --
+--                               G N A T L S                                --
 --                                                                          --
---                                S p e c                                   --
+--                                 S p e c                                  --
 --                                                                          --
 --          Copyright (C) 1992-2026, Free Software Foundation, Inc.         --
 --                                                                          --

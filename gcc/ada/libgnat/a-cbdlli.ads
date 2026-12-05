@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---               ADA.CONTAINERS.BOUNDED_DOUBLY_LINKED_LISTS                 --
+--                ADA.CONTAINERS.BOUNDED_DOUBLY_LINKED_LISTS                --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

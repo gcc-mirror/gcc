@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                     ADA.STRINGS.UTF_ENCODING.STRINGS                 --
+--                   ADA.STRINGS.UTF_ENCODING.STRINGS                   --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

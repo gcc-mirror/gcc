@@ -2,9 +2,9 @@
 --                                                                          --
 --                  GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                --
 --                                                                          --
---                      I N T E R F A C E S . V X W O R K S                 --
+--                   I N T E R F A C E S . V X W O R K S                    --
 --                                                                          --
---                                   S p e c                                --
+--                                 S p e c                                  --
 --                                                                          --
 --                     Copyright (C) 1999-2026, AdaCore                     --
 --                                                                          --

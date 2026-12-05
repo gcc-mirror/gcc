@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                  G N A T . E X C E P T I O N _ T R A C E S               --
+--                G N A T . E X C E P T I O N _ T R A C E S                 --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---              S Y S T E M . E X C E P T I O N S . M A C H I N E           --
+--            S Y S T E M . E X C E P T I O N S . M A C H I N E             --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

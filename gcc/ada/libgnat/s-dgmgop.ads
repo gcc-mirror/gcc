@@ -2,12 +2,12 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---              S Y S T E M . D I M . G E N E R I C _ M K S                 --
---            . G E N E R I C _ O T H E R _ P R E F I X E S                 --
+--               S Y S T E M . D I M . G E N E R I C _ M K S                --
+--              . G E N E R I C _ O T H E R _ P R E F I X E S               --
 --                                                                          --
 --                                  S p e c                                 --
 --                                                                          --
---           Copyright (C) 2011-2026, Free Software Foundation, Inc.        --
+--         Copyright (C) 2011-2026, Free Software Foundation, Inc.          --
 --                                                                          --
 -- GNAT is free software;  you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --

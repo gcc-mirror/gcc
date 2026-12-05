@@ -2,7 +2,7 @@
  *                                                                          *
  *                         GNAT COMPILER COMPONENTS                         *
  *                                                                          *
- *                                A R G V                                   *
+ *                                 A R G V                                  *
  *                                                                          *
  *                          C Implementation File                           *
  *                                                                          *

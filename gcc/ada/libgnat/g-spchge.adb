@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---          G N A T . S P E L L I N G _ C H E C K E R _ G E N E R I C       --
+--        G N A T . S P E L L I N G _ C H E C K E R _ G E N E R I C         --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

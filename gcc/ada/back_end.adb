@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                            B A C K _ E N D                               --
+--                             B A C K _ E N D                              --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

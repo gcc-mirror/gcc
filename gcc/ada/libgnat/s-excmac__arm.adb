@@ -2,11 +2,11 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---              S Y S T E M . E X C E P T I O N S . M A C H I N E           --
+--            S Y S T E M . E X C E P T I O N S . M A C H I N E             --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --
---            Copyright (C) 2013-2026, Free Software Foundation, Inc.       --
+--         Copyright (C) 2013-2026, Free Software Foundation, Inc.          --
 --                                                                          --
 -- GNAT is free software;  you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --

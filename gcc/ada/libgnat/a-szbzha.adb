@@ -2,9 +2,9 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---              ADA.STRINGS.WIDE_WIDE_BOUNDED.WIDE_WIDE_HASH                --
+--               ADA.STRINGS.WIDE_WIDE_BOUNDED.WIDE_WIDE_HASH               --
 --                                                                          --
---                                B o d y                                   --
+--                                 B o d y                                  --
 --                                                                          --
 --          Copyright (C) 2004-2026, Free Software Foundation, Inc.         --
 --                                                                          --

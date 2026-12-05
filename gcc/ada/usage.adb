@@ -2,9 +2,9 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                               U S A G E                                  --
+--                                U S A G E                                 --
 --                                                                          --
---                                B o d y                                   --
+--                                 B o d y                                  --
 --                                                                          --
 --          Copyright (C) 1992-2026, Free Software Foundation, Inc.         --
 --                                                                          --

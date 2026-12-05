@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                             B I N D U S G                                --
+--                              B I N D U S G                               --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

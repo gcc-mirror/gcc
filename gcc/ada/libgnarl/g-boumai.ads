@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---                 G N A T . B O U N D E D _ M A I L B O X E S              --
+--               G N A T . B O U N D E D _ M A I L B O X E S                --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

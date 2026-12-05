@@ -2,7 +2,7 @@
 --                                                                          --
 --                GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                  --
 --                                                                          --
---                SYSTEM.TASKING.PROTECTED_OBJECTS.ENTRIES                  --
+--                 SYSTEM.TASKING.PROTECTED_OBJECTS.ENTRIES                 --
 --                                                                          --
 --                                  S p e c                                 --
 --                                                                          --

@@ -4,7 +4,7 @@
 --                                                                          --
 --         SYSTEM.TASK_PRIMITIVES.OPERATIONS.REGISTER_FOREIGN_THREAD        --
 --                                                                          --
---                                B o d y                                   --
+--                                 B o d y                                  --
 --                                                                          --
 --          Copyright (C) 2002-2026, Free Software Foundation, Inc.         --
 --                                                                          --

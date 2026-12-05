@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---              ADA.CONTAINERS.GENERIC_ANONYMOUS_ARRAY_SORT                 --
+--               ADA.CONTAINERS.GENERIC_ANONYMOUS_ARRAY_SORT                --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

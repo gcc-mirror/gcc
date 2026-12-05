@@ -4,7 +4,7 @@
 --                                                                          --
 --                     A D A . S T R I N G S . H A S H                      --
 --                                                                          --
---                                B o d y                                   --
+--                                 B o d y                                  --
 --                                                                          --
 --          Copyright (C) 2004-2026, Free Software Foundation, Inc.         --
 --                                                                          --

@@ -4,7 +4,7 @@
 --                                                                          --
 --                SYSTEM.TASK_PRIMITIVES.OPERATIONS.SPECIFIC                --
 --                                                                          --
---                                B o d y                                   --
+--                                 B o d y                                  --
 --                                                                          --
 --         Copyright (C) 1992-2026, Free Software Foundation, Inc.          --
 --                                                                          --

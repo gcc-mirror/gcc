@@ -6,7 +6,7 @@
  *                                                                          *
  *                         Asm Implementation File                          *
  *                                                                          *
- *           Copyright (C) 2017-2026, Free Software Foundation, Inc.        *
+ *         Copyright (C) 2017-2026, Free Software Foundation, Inc.          *
  *                                                                          *
  * GNAT is free software;  you can  redistribute it  and/or modify it under *
  * terms of the  GNU General Public License as published  by the Free Soft- *
@@ -79,7 +79,7 @@ void __gnat_sigtramp (int signo, void *si, void *ucontext,
 
 #ifdef __x86_64__
 /*****************************************
- *               x86-64                  *
+ *                x86-64                 *
  *****************************************/
 
 // CFI register numbers
@@ -160,7 +160,7 @@ TCR("ret")
 
 #ifdef __aarch64__
 /*****************************************
- *               Aarch64                 *
+ *                Aarch64                *
  *****************************************/
 
 /* CFA reg: any callee saved register will do */

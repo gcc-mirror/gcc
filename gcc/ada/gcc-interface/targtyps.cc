@@ -2,7 +2,7 @@
  *                                                                          *
  *                         GNAT COMPILER COMPONENTS                         *
  *                                                                          *
- *                            T A R G T Y P S                               *
+ *                             T A R G T Y P S                              *
  *                                                                          *
  *                          C Implementation File                           *
  *                                                                          *

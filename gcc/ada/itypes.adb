@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                              I T Y P E S                                 --
+--                               I T Y P E S                                --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

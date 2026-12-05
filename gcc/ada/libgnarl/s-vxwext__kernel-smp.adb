@@ -2,9 +2,9 @@
 --                                                                          --
 --                  GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                --
 --                                                                          --
---                     S Y S T E M . V X W O R K S . E X T                  --
+--                   S Y S T E M . V X W O R K S . E X T                    --
 --                                                                          --
---                                   B o d y                                --
+--                                 B o d y                                  --
 --                                                                          --
 --          Copyright (C) 2008-2026, Free Software Foundation, Inc.         --
 --                                                                          --

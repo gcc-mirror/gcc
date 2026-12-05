@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---                 ADA.CONTAINERS.INDEFINITE_ORDERED_SETS                   --
+--                  ADA.CONTAINERS.INDEFINITE_ORDERED_SETS                  --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

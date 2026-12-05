@@ -3,10 +3,10 @@
 --                 GNAT RUN-TIME LIBRARY (GNARL) COMPONENTS                 --
 --                                                                          --
 --     S Y S T E M . T A S K I N G . P R O T E C T E D _ O B J E C T S .    --
---                     M U L T I P R O C E S S O R S                        --
---                               B o d y                                    --
+--                      M U L T I P R O C E S S O R S                       --
+--                                 B o d y                                  --
 --                                                                          --
---                       Copyright (C) 2010-2026, AdaCore                   --
+--                     Copyright (C) 2010-2026, AdaCore                     --
 --                                                                          --
 -- GNARL is free software; you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --

@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---                 ADA.CONTAINERS.INDEFINITE_ORDERED_MAPS                   --
+--                  ADA.CONTAINERS.INDEFINITE_ORDERED_MAPS                  --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

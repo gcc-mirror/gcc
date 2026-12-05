@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                 ADA.WIDE_WIDE_TEXT_IO.WIDE_WIDE_BOUNDED_IO               --
+--                ADA.WIDE_WIDE_TEXT_IO.WIDE_WIDE_BOUNDED_IO                --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---              A D A . E N V I R O N M E N T _ V A R I A B L E S           --
+--            A D A . E N V I R O N M E N T _ V A R I A B L E S             --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

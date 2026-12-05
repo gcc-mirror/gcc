@@ -2,9 +2,9 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---              ADA.STRINGS.WIDE_WIDE_BOUNDED.WIDE_WIDE_HASH                --
+--               ADA.STRINGS.WIDE_WIDE_BOUNDED.WIDE_WIDE_HASH               --
 --                                                                          --
---                                S p e c                                   --
+--                                 S p e c                                  --
 --                                                                          --
 -- This specification is derived from the Ada Reference Manual for use with --
 -- GNAT.  In accordance with the copyright of that document, you can freely --

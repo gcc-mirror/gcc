@@ -4,7 +4,7 @@
 --                                                                          --
 --                  SYSTEM.TASKING.ASYNC_DELAYS.ENQUEUE_RT                  --
 --                                                                          --
---                                S p e c                                   --
+--                                 S p e c                                  --
 --                                                                          --
 --          Copyright (C) 1998-2026, Free Software Foundation, Inc.         --
 --                                                                          --

@@ -2,11 +2,11 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                   ADA.NUMERICS.BIG_NUMBERS.BIG_REALS                     --
+--                    ADA.NUMERICS.BIG_NUMBERS.BIG_REALS                    --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --
---             Copyright (C) 2019-2026, Free Software Foundation, Inc.      --
+--         Copyright (C) 2019-2026, Free Software Foundation, Inc.          --
 --                                                                          --
 -- GNAT is free software;  you can  redistribute it  and/or modify it under --
 -- terms of the  GNU General Public License as published  by the Free Soft- --

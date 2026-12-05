@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                   ADA.NUMERICS.BIG_NUMBERS.BIG_REALS                     --
+--                    ADA.NUMERICS.BIG_NUMBERS.BIG_REALS                    --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

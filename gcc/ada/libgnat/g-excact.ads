@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---              G N A T . E X C E P T I O N _ A C T I O N S                 --
+--               G N A T . E X C E P T I O N _ A C T I O N S                --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

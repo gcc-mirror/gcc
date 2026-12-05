@@ -35,7 +35,7 @@
 -- initialization improved 2002/1/26. As required, the following notice is  --
 -- copied from the original program.                                        --
 --                                                                          --
--- Copyright (C) 1997 - 2002, Makoto Matsumoto and Takuji Nishimura,        --
+--    Copyright (C) 1997 - 2002, Makoto Matsumoto and Takuji Nishimura,     --
 -- All rights reserved.                                                     --
 --                                                                          --
 -- Redistribution and use in source and binary forms, with or without       --

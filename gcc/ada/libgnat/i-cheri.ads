@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                       I N T E R F A C E S . C H E R I                    --
+--                     I N T E R F A C E S . C H E R I                      --
 --                                                                          --
 --                                  S p e c                                 --
 --                                                                          --

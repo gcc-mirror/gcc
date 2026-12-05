@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                S Y S T E M . F I N A L I Z A T I O N _ R O O T           --
+--             S Y S T E M . F I N A L I Z A T I O N _ R O O T              --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --
