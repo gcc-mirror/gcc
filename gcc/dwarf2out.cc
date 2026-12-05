@@ -4023,6 +4023,8 @@ static void resolve_variable_values (void);
 static const char *comp_dir_string (void);
 
 static void hash_loc_operands (dw_loc_descr_ref, inchash::hash &);
+static void hash_locs (dw_loc_descr_ref, inchash::hash &);
+static bool compare_locs (dw_loc_descr_ref, dw_loc_descr_ref);
 
 /* enum for tracking thread-local variables whose address is really an offset
    relative to the TLS pointer, which will need link-time relocation, but will
@@ -32366,7 +32368,7 @@ hash_loc_operands (dw_loc_descr_ref loc, inchash::hash &hstate)
       break;
     case DW_OP_entry_value:
     case DW_OP_GNU_entry_value:
-      hstate.add_object (val1->v.val_loc);
+      hash_locs (val1->v.val_loc, hstate);
       break;
     case DW_OP_regval_type:
     case DW_OP_deref_type:
@@ -32607,7 +32609,7 @@ compare_loc_operands (dw_loc_descr_ref x, dw_loc_descr_ref y)
 	     && valx2->v.val_int == valy2->v.val_int;
     case DW_OP_entry_value:
     case DW_OP_GNU_entry_value:
-      return compare_loc_operands (valx1->v.val_loc, valy1->v.val_loc);
+      return compare_locs (valx1->v.val_loc, valy1->v.val_loc);
     case DW_OP_const_type:
     case DW_OP_GNU_const_type:
       if (valx1->v.val_die_ref.die != valy1->v.val_die_ref.die
