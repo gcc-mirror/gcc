@@ -1868,7 +1868,8 @@ tree_loop_interchange_compute_ddrs (vec<loop_p> loop_nest,
   for (unsigned i = 0; datarefs.iterate (i, &a); ++i)
     {
       bool a_outer_p = gimple_bb (DR_STMT (a))->loop_father != innermost;
-      for (unsigned j = i + 1; datarefs.iterate (j, &b); ++j)
+      for (unsigned j = DR_IS_WRITE (a) && !a_outer_p ? i : i + 1;
+	   datarefs.iterate (j, &b); ++j)
 	if (DR_IS_WRITE (a) || DR_IS_WRITE (b))
 	  {
 	    bool b_outer_p = gimple_bb (DR_STMT (b))->loop_father != innermost;
