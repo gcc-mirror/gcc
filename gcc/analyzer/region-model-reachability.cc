@@ -260,8 +260,8 @@ reachable_regions::handle_parm (const svalue *sval, tree param_type)
     m_mutable_svals.insert (sval);
   else
     m_reachable_svals.insert (sval);
-  if (const region *base_reg = sval->maybe_get_deref_base_region ())
-    add (base_reg, is_mutable);
+  if (const region *cluster_reg = sval->maybe_get_deref_cluster_region ())
+    add (cluster_reg, is_mutable);
   if (auto *sval_from_bv = sval->dyn_cast_svalue_from_bit_vector ())
     {
       auto &bv = sval_from_bv->get_bit_vector ();

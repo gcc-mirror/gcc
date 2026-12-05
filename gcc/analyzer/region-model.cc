@@ -620,15 +620,15 @@ public:
   undefined_ptrdiff_diagnostic (const gassign *assign,
 				const svalue *sval_a,
 				const svalue *sval_b,
-				const region *base_reg_a,
-				const region *base_reg_b)
+				const cluster_region &cluster_reg_a,
+				const cluster_region &cluster_reg_b)
   : m_assign (assign),
     m_sval_a (sval_a),
     m_sval_b (sval_b),
-    m_base_reg_a (base_reg_a),
-    m_base_reg_b (base_reg_b)
+    m_cluster_reg_a (cluster_reg_a),
+    m_cluster_reg_b (cluster_reg_b)
   {
-    gcc_assert (m_base_reg_a != m_base_reg_b);
+    gcc_assert (&m_cluster_reg_a != &m_cluster_reg_b);
   }
 
   const char *get_kind () const final override
@@ -641,8 +641,8 @@ public:
     return (m_assign == other.m_assign
 	    && m_sval_a == other.m_sval_a
 	    && m_sval_b == other.m_sval_b
-	    && m_base_reg_a == other.m_base_reg_a
-	    && m_base_reg_b == other.m_base_reg_b);
+	    && &m_cluster_reg_a == &other.m_cluster_reg_a
+	    && &m_cluster_reg_b == &other.m_cluster_reg_b);
   }
 
   int get_controlling_option () const final override
@@ -662,10 +662,10 @@ public:
 				   const event_loc_info &loc_info,
 				   checker_path &emission_path) final override
   {
-    if (reg == m_base_reg_a)
+    if (reg == &m_cluster_reg_a)
       emission_path.add_event
 	(std::make_unique<ptrdiff_region_creation_event> (loc_info, true));
-    else if (reg == m_base_reg_b)
+    else if (reg == &m_cluster_reg_b)
       emission_path.add_event
 	(std::make_unique<ptrdiff_region_creation_event> (loc_info, false));
   }
@@ -682,16 +682,16 @@ public:
 
   void mark_interesting_stuff (interesting_t *interesting) final override
   {
-    interesting->add_region_creation (m_base_reg_a);
-    interesting->add_region_creation (m_base_reg_b);
+    interesting->add_region_creation (&m_cluster_reg_a);
+    interesting->add_region_creation (&m_cluster_reg_b);
   }
 
 private:
   const gassign *m_assign;
   const svalue *m_sval_a;
   const svalue *m_sval_b;
-  const region *m_base_reg_a;
-  const region *m_base_reg_b;
+  const cluster_region &m_cluster_reg_a;
+  const cluster_region &m_cluster_reg_b;
 };
 
 /* Locate the parameter with the given index within FNDECL.
@@ -922,27 +922,29 @@ check_for_invalid_ptrdiff (const gassign *assign,
 			   region_model_context &ctxt,
 			   const svalue *sval_a, const svalue *sval_b)
 {
-  const region *base_reg_a = sval_a->maybe_get_deref_base_region ();
-  if (!base_reg_a)
+  const cluster_region *cluster_reg_a
+    = sval_a->maybe_get_deref_cluster_region ();
+  if (!cluster_reg_a)
     return;
-  const region *base_reg_b = sval_b->maybe_get_deref_base_region ();
-  if (!base_reg_b)
+  const cluster_region *cluster_reg_b
+    = sval_b->maybe_get_deref_cluster_region ();
+  if (!cluster_reg_b)
     return;
 
-  if (base_reg_a == base_reg_b)
+  if (cluster_reg_a == cluster_reg_b)
     return;
 
-  if (base_reg_a->get_kind () == RK_SYMBOLIC)
+  if (cluster_reg_a->get_kind () == RK_SYMBOLIC)
     return;
-  if (base_reg_b->get_kind () == RK_SYMBOLIC)
+  if (cluster_reg_b->get_kind () == RK_SYMBOLIC)
     return;
 
   ctxt.warn
     (std::make_unique<undefined_ptrdiff_diagnostic> (assign,
 						     sval_a,
 						     sval_b,
-						     base_reg_a,
-						     base_reg_b));
+						     *cluster_reg_a,
+						     *cluster_reg_b));
 }
 
 /* If ASSIGN is a stmt that can be modelled via

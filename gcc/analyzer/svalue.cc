@@ -611,11 +611,11 @@ svalue::all_zeroes_p () const
   return false;
 }
 
-/* If this svalue is a pointer, attempt to determine the base region it points
-   to.  Return nullptr on any problems.  */
+/* If this svalue is a pointer, attempt to determine the cluster_region it
+   points to.  Return nullptr on any problems.  */
 
-const region *
-svalue::maybe_get_deref_base_region () const
+const cluster_region *
+svalue::maybe_get_deref_cluster_region () const
 {
   const svalue *iter = this;
   while (1)

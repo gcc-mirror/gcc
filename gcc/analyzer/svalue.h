@@ -167,7 +167,8 @@ public:
      per-type and thus it's meaningless for them to "have state".  */
   virtual bool can_have_associated_state_p () const { return true; }
 
-  const region *maybe_get_deref_base_region () const;
+  const cluster_region *
+  maybe_get_deref_cluster_region () const;
 
   bool maybe_print_for_user (pretty_printer *pp,
 			     const region_model &model,
