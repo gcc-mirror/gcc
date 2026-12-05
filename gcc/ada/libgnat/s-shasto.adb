@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                 S Y S T E M . S H A R E D _ M E M O R Y                  --
+--                S Y S T E M . S H A R E D _ S T O R A G E                 --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

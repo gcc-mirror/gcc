@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---                        S Y S T E M  . C R C 3 2                          --
+--                         S Y S T E M . C R C 3 2                          --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

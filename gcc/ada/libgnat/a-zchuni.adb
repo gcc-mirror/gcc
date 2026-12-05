@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---    A D A . W I D E _ W I D E _ C H A R A C T E R T S . U N I C O D E     --
+--     A D A . W I D E _ W I D E _ C H A R A C T E R S . U N I C O D E      --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

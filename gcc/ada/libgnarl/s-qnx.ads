@@ -2,7 +2,7 @@
 --                                                                          --
 --               GNU ADA RUN-TIME LIBRARY (GNARL) COMPONENTS                --
 --                                                                          --
---                             S Y S T E M .  Q N X                         --
+--                           S Y S T E M . Q N X                            --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---    A D A . N U M E R I C S . L O N G _ L O N G _R E A L _ A R R A Y S    --
+--   A D A . N U M E R I C S . L O N G _ L O N G _ R E A L _ A R R A Y S    --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

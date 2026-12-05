@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                                 C U D A                                  --
+--                            G N A T _ C U D A                             --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

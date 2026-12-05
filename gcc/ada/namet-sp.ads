@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                             N A M E T - S P                              --
+--                             N A M E T . S P                              --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

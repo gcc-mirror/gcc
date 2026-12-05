@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---  G N A T . T R A C E B A C K . S Y M B O L I C . M O D U L E _ N A M E   --
+--                  SYSTEM.TRACEBACK.SYMBOLIC.MODULE_NAME                   --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

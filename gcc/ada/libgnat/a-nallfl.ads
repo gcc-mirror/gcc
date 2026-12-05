@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---     A D A . N U M E R I C S . A U X . L O N G _ L O N G _ F L O A T      --
+--     A D A . N U M E R I C S . A U X _ L O N G _ L O N G _ F L O A T      --
 --                                                                          --
 --                                 S p e c                                  --
 --                    (Instrinsic Version, Long Long Float)                 --

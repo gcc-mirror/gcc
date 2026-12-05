@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                 ADA.STRINGS.WIDE_UNBOUNDED.WIDE_TEXT_IO                  --
+--            ADA.STRINGS.WIDE_WIDE_UNBOUNDED.WIDE_WIDE_TEXT_IO             --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

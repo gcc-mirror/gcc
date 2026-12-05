@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                           M D L L . T O O L S                            --
+--                             M D L L . U T L                              --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

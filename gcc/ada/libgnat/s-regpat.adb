@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---                          G N A T . R E G P A T                           --
+--                        S Y S T E M . R E G P A T                         --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

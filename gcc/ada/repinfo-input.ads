@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                        R E P I N F O - I N P U T                         --
+--                        R E P I N F O . I N P U T                         --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

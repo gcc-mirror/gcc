@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                        S Y S T E M . E X P I N T                         --
+--                       S Y S T E M . E X P _ I N T                        --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

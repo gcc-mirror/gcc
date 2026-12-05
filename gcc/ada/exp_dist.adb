@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                              E X P_ D I S T                              --
+--                             E X P _ D I S T                              --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---   A D A . L O N G _ L O N G _ I N T E G E R _ W I D E _ T E X T _ I O    --
+--                 ADA.LONG_LONG_LONG_INTEGER_WIDE_TEXT_IO                  --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT RUN-TIME COMPONENTS                         --
 --                                                                          --
---                         A D A . N U M E R I C S                          --
+--             A D A . N U M E R I C S . B I G _ N U M B E R S              --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

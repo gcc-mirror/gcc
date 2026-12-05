@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                             S W I T C H - B                              --
+--                             S W I T C H . B                              --
 --                                                                          --
 --                                 B o d y                                  --
 --                                                                          --

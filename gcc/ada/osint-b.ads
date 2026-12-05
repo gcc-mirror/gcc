@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---                              O S I N T - B                               --
+--                              O S I N T . B                               --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --
