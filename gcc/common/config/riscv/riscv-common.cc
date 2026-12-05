@@ -2324,8 +2324,10 @@ riscv_arch_help (int, const char **)
     }
   };
   std::map<std::string, std::set<unsigned>, extension_comparator> all_exts;
-  for (const auto &[ext_name, ext_info] : riscv_ext_infos)
+  for (const auto &ext : riscv_ext_infos)
     {
+      const std::string &ext_name = ext.first;
+      const riscv_ext_info_t &ext_info = ext.second;
       for (auto &supported_version : ext_info.supported_versions ())
 	{
 	  unsigned version_value
