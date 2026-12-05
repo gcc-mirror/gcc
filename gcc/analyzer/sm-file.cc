@@ -583,8 +583,8 @@ public:
     const svalue *ptr_sval = cd.get_arg_svalue (0);
     if (auto *sym_ptr = ptr_sval->maybe_get_symbolic_pointer ())
       {
-	const region &base_reg = sym_ptr->get_base_region ();
-	model->mark_region_as_conjured (base_reg,
+	const cluster_region &cluster_reg = sym_ptr->get_cluster_region ();
+	model->mark_region_as_conjured (cluster_reg,
 					cd.get_call_stmt (),
 					cd.get_ctxt ());
       }
@@ -620,8 +620,8 @@ public:
     const svalue *ptr_sval = cd.get_arg_svalue (0);
     if (auto *sym_ptr = ptr_sval->maybe_get_symbolic_pointer ())
       {
-	const region &base_reg = sym_ptr->get_base_region ();
-	model->mark_region_as_conjured (base_reg,
+	const cluster_region &cluster_reg = sym_ptr->get_cluster_region ();
+	model->mark_region_as_conjured (cluster_reg,
 					cd.get_call_stmt (),
 					cd.get_ctxt ());
       }

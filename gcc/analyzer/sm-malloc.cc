@@ -368,7 +368,7 @@ public:
       return m_null;
     if (auto *sym_ptr = sval->maybe_get_symbolic_pointer ())
       {
-	const region &reg = sym_ptr->get_base_region ();
+	const region &reg = sym_ptr->get_cluster_region ();
 	switch (reg.get_memory_space ())
 	  {
 	  default:
@@ -2810,7 +2810,7 @@ add_state_to_state_graph (analyzer_state_graph &out_state_graph,
 {
   if (auto *sym_ptr = sval.maybe_get_symbolic_pointer ())
     {
-      const region &reg = sym_ptr->get_base_region ();
+      const region &reg = sym_ptr->get_cluster_region ();
       auto &reg_node = out_state_graph.get_or_create_state_node (reg);
       auto alloc_state = as_a_allocation_state (state);
       gcc_assert (alloc_state);

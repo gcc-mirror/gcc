@@ -1321,7 +1321,7 @@ symbolic_region::calc_memory_space (const region &parent,
 				    const svalue &sval_ptr)
 {
   if (auto *sym_ptr = sval_ptr.maybe_get_symbolic_pointer ())
-    return sym_ptr->get_base_region ().get_memory_space ();
+    return sym_ptr->get_cluster_region ().get_memory_space ();
   return parent.get_memory_space ();
 }
 

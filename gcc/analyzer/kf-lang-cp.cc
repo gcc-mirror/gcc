@@ -478,7 +478,7 @@ public:
     if (auto *sym_ptr = ptr_sval->maybe_get_symbolic_pointer ())
       if (sym_ptr->get_byte_offset ().is_zero_p ())
 	{
-	  const region &freed_reg = sym_ptr->get_base_region ();
+	  const cluster_region &freed_reg = sym_ptr->get_cluster_region ();
 
 	  /* If the ptr points to an underlying heap region, delete it,
 	     poisoning pointers.  */

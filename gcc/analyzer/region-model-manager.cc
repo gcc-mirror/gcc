@@ -415,7 +415,7 @@ region_model_manager::get_ptr_svalue (tree ptr_type, symbolic::pointer ptr)
   /* If this is a symbolic region from dereferencing a pointer, then
      return the original pointer.  */
   if (ptr.get_byte_offset ().is_zero_p ())
-    if (auto *sym_reg = ptr.get_base_region ().dyn_cast_symbolic_region ())
+    if (auto *sym_reg = ptr.get_cluster_region ().dyn_cast_symbolic_region ())
       return get_or_create_cast (ptr_type, sym_reg->get_pointer ());
 
   const pointer_svalue::key_t key (ptr_type, ptr);
@@ -699,7 +699,7 @@ region_model_manager::maybe_fold_binop (tree type, enum tree_code op,
 				  arg1);
 	  auto &offset = byte_mgr.get_scalar_from_svalue (*signed_arg1);
 	  symbolic::pointer ptr_plus_arg1
-	    (ptr->get_base_region (),
+	    (ptr->get_cluster_region (),
 	     ptr->get_byte_offset () + offset);
 	  return get_ptr_svalue (type, ptr_plus_arg1);
 	}
@@ -740,11 +740,11 @@ region_model_manager::maybe_fold_binop (tree type, enum tree_code op,
 	  if (binop->get_arg0 () == arg1)
 	    return get_or_create_cast (type, binop->get_arg1 ());
 
-      /* Fold symptr(base_reg + x) - symptr(base_reg + y) --> x -- y
+      /* Fold symptr(cluster_reg + x) - symptr(cluster_reg + y) --> x -- y
 	 when they share the same base region.  */
       if (auto *sym_ptr_0 = arg0->maybe_get_symbolic_pointer ())
 	if (auto *sym_ptr_1 = arg1->maybe_get_symbolic_pointer ())
-	  if (&sym_ptr_0->get_base_region () == &sym_ptr_1->get_base_region ())
+	  if (&sym_ptr_0->get_cluster_region () == &sym_ptr_1->get_cluster_region ())
 	    {
 	      auto &offset_byte_diff = (sym_ptr_0->get_byte_offset ()
 					- sym_ptr_1->get_byte_offset ());
@@ -1749,9 +1749,9 @@ region_model_manager::maybe_fold_symbolic_region (const svalue *sval)
   auto *sym_ptr = sval->maybe_get_symbolic_pointer ();
   if (!sym_ptr)
     return nullptr;
-  auto &base_reg = sym_ptr->get_base_region ();
+  auto &cluster_reg = sym_ptr->get_cluster_region ();
   if (sym_ptr->zero_offset_p ())
-    return &base_reg;
+    return &cluster_reg;
   else
     {
       /* The non-zero offset case.  */
@@ -1768,7 +1768,7 @@ region_model_manager::maybe_fold_symbolic_region (const svalue *sval)
       auto *byte_offset_sval = get_svalue_from_scalar<concrete_byte_offset>
 	(ptrdiff_type_node,
 	 sym_ptr->get_byte_offset ());
-      auto *offset_reg = get_offset_region (&base_reg,
+      auto *offset_reg = get_offset_region (&cluster_reg,
 					    NULL_TREE,
 					    byte_offset_sval);
       auto &byte_mgr = get_node_manager ().get_scalars ().get_bytes ();

@@ -238,13 +238,14 @@ call_summary_replay::convert_svalue_from_summary_1 (const svalue *summary_sval)
 	  = as_a <const pointer_svalue *> (summary_sval);
 	auto &summary_sym_ptr = region_summary_sval->get_symbolic_pointer ();
 
-	const region *caller_base_reg
-	  = convert_region_from_summary (&summary_sym_ptr.get_base_region ());
-	if (!caller_base_reg)
+	const region *cluster_reg_in_caller
+	  = convert_region_from_summary
+	      (&summary_sym_ptr.get_cluster_region ());
+	if (!cluster_reg_in_caller)
 	  return nullptr;
 	const cluster_region *caller_cluster_reg
-	  = caller_base_reg->get_cluster_region ();
-	if (caller_cluster_reg != caller_base_reg)
+	  = cluster_reg_in_caller->get_cluster_region ();
+	if (caller_cluster_reg != cluster_reg_in_caller)
 	  return nullptr;
 	auto *caller_byte_offset
 	  = convert_scalar_from_summary (summary_sym_ptr.get_byte_offset ());

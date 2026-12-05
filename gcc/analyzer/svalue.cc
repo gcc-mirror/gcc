@@ -396,8 +396,8 @@ svalue::can_merge_p (const svalue *other,
   if (auto *sym_ptr_this = maybe_get_symbolic_pointer ())
     if (auto *sym_ptr_other = other->maybe_get_symbolic_pointer ())
       {
-	auto &this_region = sym_ptr_this->get_base_region ();
-	auto &other_region = sym_ptr_other->get_base_region ();
+	auto &this_region = sym_ptr_this->get_cluster_region ();
+	auto &other_region = sym_ptr_other->get_cluster_region ();
 	/* Same base region?  Consider merger of offsets.  */
 	if (&this_region == &other_region)
 	  {

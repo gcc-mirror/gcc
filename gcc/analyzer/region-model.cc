@@ -1453,7 +1453,7 @@ check_bytes_for_poison (const symbolic::bit_vector &bv,
   sval->accept_node_visitor (v);
   if (v.m_found_poison)
     {
-      auto &base_reg = sym_ptr.get_base_region ();
+      auto &cluster_reg = sym_ptr.get_cluster_region ();
       auto *byte_offset_sval
 	= m_mgr->get_svalue_from_scalar (size_type_node,
 					 sym_ptr.get_byte_offset ());
@@ -1462,7 +1462,7 @@ check_bytes_for_poison (const symbolic::bit_vector &bv,
 					 *bv.maybe_get_size_in_bytes ());
       
       auto *src_region = m_mgr->get_sized_region
-	(m_mgr->get_offset_region (&base_reg, NULL_TREE,
+	(m_mgr->get_offset_region (&cluster_reg, NULL_TREE,
 				   byte_offset_sval),
 	 NULL_TREE,
 	 byte_size_sval);
@@ -1870,8 +1870,8 @@ region_model::maybe_get_copy_bounds (const region *src_reg,
   /* For now, try just guessing the size as the capacity of the
      base region of the src.
      This is a hack; we might get too large a value.  */
-  const region *src_base_reg = src_reg->get_base_region ();
-  num_bytes_sval = get_capacity (src_base_reg);
+  const cluster_region *src_cluster_reg = src_reg->get_cluster_region ();
+  num_bytes_sval = get_capacity (src_cluster_reg);
 
   if (num_bytes_sval->maybe_get_constant ())
     return num_bytes_sval;
@@ -4038,7 +4038,7 @@ scan_for_null_terminator_1 (const region *reg,
   logger *logger = ctxt ? ctxt->get_logger () : nullptr;
 
   auto sym_ptr = reg->get_pointer (*m_mgr);
-  auto &bc = m_store.get_bit_contents (sym_ptr.get_base_region (),
+  auto &bc = m_store.get_bit_contents (sym_ptr.get_cluster_region (),
 				       get_baseline_state ());
 
   auto &bv_mgr = m_mgr->get_node_manager ().get_bit_vector_manager ();
@@ -4069,7 +4069,7 @@ scan_for_null_terminator_1 (const region *reg,
     {
       /* Simulate reading from the bad byte to trigger a warning,
 	 then give up.  */
-      symbolic::pointer bad_byte_ptr (sym_ptr.get_base_region (),
+      symbolic::pointer bad_byte_ptr (sym_ptr.get_cluster_region (),
 				      symbolic_from_concrete (scan.m_byte_offset,
 							      byte_mgr));
       tree bad_byte_expr
@@ -4372,7 +4372,7 @@ region_model::write_bytes (symbolic::pointer dest_sym_ptr,
 			   const symbolic::bit_vector &bytes,
 			   region_model_context *ctxt)
 {
-  symbolic::memory_offset mem_offset (dest_sym_ptr.get_base_region (),
+  symbolic::memory_offset mem_offset (dest_sym_ptr.get_cluster_region (),
 				      bits_from_bytes (dest_sym_ptr.get_byte_offset ()));
   write_to_memory_offset (mem_offset, bytes, ctxt);
 }
@@ -4759,7 +4759,7 @@ region_model::compare_initial_and_pointer (const initial_svalue *init,
 {
   /* If we have a pointer to something within a stack frame, it can't be the
      initial value of a param.  */
-  if (ptr.get_base_region ().maybe_get_frame_region ())
+  if (ptr.get_cluster_region ().maybe_get_frame_region ())
     if (init->initial_value_of_param_p ())
       return tristate::TS_FALSE;
 
@@ -5107,7 +5107,7 @@ region_model::add_constraint (const svalue *lhs,
   if (tree rhs_cst = rhs->maybe_get_constant ())
     if (op == EQ_EXPR && zerop (rhs_cst))
       if (auto *sym_ptr = lhs->maybe_get_symbolic_pointer ())
-	unset_dynamic_extents (&sym_ptr->get_base_region ());
+	unset_dynamic_extents (&sym_ptr->get_cluster_region ());
 
   return true;
 }
@@ -5221,7 +5221,7 @@ region_model::get_representative_path_var_1 (const svalue *sval,
   if (auto *sym_ptr = sval->maybe_get_symbolic_pointer ())
     if (sym_ptr->zero_offset_p ())
       {
-	auto &reg = sym_ptr->get_base_region ();
+	auto &reg = sym_ptr->get_cluster_region ();
 	if (path_var pv = get_representative_path_var (&reg, visited, logger))
 	  pvs.safe_push (path_var (build1 (ADDR_EXPR,
 					   sval->get_type (),
@@ -6527,7 +6527,7 @@ region_model::get_vtable_from_obj (tree obj, tree obj_type,
     return NULL_TREE;
   if (out)
     *out = conc_byte_offset.get_integer ().as_unsigned_long ();
-  tree vtable = sym_ptr->get_base_region ().maybe_get_decl ();
+  tree vtable = sym_ptr->get_cluster_region ().maybe_get_decl ();
   return vtable;
 }
 
@@ -6599,7 +6599,7 @@ region_model::get_fndecl_for_call (const gcall &call,
   if (auto sym_ptr = fn_ptr_sval->maybe_get_symbolic_pointer ())
     if (sym_ptr->zero_offset_p ())
       {
-	const region &reg = sym_ptr->get_base_region ();
+	const region &reg = sym_ptr->get_cluster_region ();
 	if (const function_region *fn_reg = reg.dyn_cast_function_region ())
 	  {
 	    tree fn_decl = fn_reg->get_fndecl ();
@@ -7720,7 +7720,7 @@ test_struct ()
        &node_mgr.get_scalars ().get_bytes ().get_concrete (0_bytes));
 
     auto sym_ptr = c_x_reg->get_pointer (mgr);
-    ASSERT_SAME_SYMBOLIC_NODE (sym_ptr.get_base_region (),
+    ASSERT_SAME_SYMBOLIC_NODE (sym_ptr.get_cluster_region (),
 			*c_reg);
     ASSERT_SAME_SYMBOLIC_NODE
       (sym_ptr.get_byte_offset (),
@@ -7754,7 +7754,7 @@ test_struct ()
        &node_mgr.get_scalars ().get_bytes ().get_concrete (int_size_bytes));
 
     auto sym_ptr = c_y_reg->get_pointer (mgr);
-    ASSERT_SAME_SYMBOLIC_NODE (sym_ptr.get_base_region (),
+    ASSERT_SAME_SYMBOLIC_NODE (sym_ptr.get_cluster_region (),
 			       *c_reg);
     ASSERT_SAME_SYMBOLIC_NODE
       (sym_ptr.get_byte_offset (),
@@ -8441,7 +8441,7 @@ test_stack_frames ()
   const svalue *new_q_sval = model.get_rvalue (q, &ctxt);
   ASSERT_EQ (new_q_sval->get_kind (), SK_POINTER);
   ASSERT_SAME_SYMBOLIC_NODE
-    (new_q_sval->maybe_get_symbolic_pointer ()->get_base_region (),
+    (new_q_sval->maybe_get_symbolic_pointer ()->get_cluster_region (),
      *model.get_lvalue (p, &ctxt));
 
   /* Verify that top of stack has been updated.  */
@@ -8858,7 +8858,7 @@ test_state_merging ()
     /* We should get p == &y in the merged model.  */
     auto *sym_ptr = merged_p_sval->maybe_get_symbolic_pointer ();
     ASSERT_NE (sym_ptr, nullptr);
-    ASSERT_SAME_SYMBOLIC_NODE (sym_ptr->get_base_region (),
+    ASSERT_SAME_SYMBOLIC_NODE (sym_ptr->get_cluster_region (),
 			       *merged.get_lvalue (y, nullptr));
     ASSERT_TRUE (sym_ptr->get_byte_offset ().is_zero_p ());
   }
@@ -8996,7 +8996,7 @@ test_state_merging ()
     auto *sym_ptr = sval_ptr->maybe_get_symbolic_pointer ();
     ASSERT_NE (sym_ptr, nullptr);
     ASSERT_SAME_SYMBOLIC_NODE
-      (*sym_ptr->get_base_region ().get_parent_region (),
+      (*sym_ptr->get_cluster_region ().get_parent_region (),
        *reg_2nd_frame);
     ASSERT_TRUE (sym_ptr->get_byte_offset ().is_zero_p ());
     model0.canonicalize ();

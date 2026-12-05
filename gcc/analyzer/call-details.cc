@@ -335,7 +335,8 @@ call_details::get_arg_string_literal (unsigned idx) const
 {
   const svalue *str_arg = get_arg_svalue (idx);
   if (auto *sym_ptr = str_arg->maybe_get_symbolic_pointer ())
-    if (const string_region *string_reg = sym_ptr->get_base_region ().dyn_cast_string_region ())
+    if (const string_region *string_reg
+	  = sym_ptr->get_cluster_region ().dyn_cast_string_region ())
       {
 	tree string_cst = string_reg->get_string_cst ();
 	return TREE_STRING_POINTER (string_cst);

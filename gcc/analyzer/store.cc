@@ -750,7 +750,7 @@ public:
       return false;
     m_maybe_live.add (&n);
     if (auto *sym_ptr = n.maybe_get_symbolic_pointer ())
-      m_store.mark_as_escaped (&sym_ptr->get_base_region (),
+      m_store.mark_as_escaped (&sym_ptr->get_cluster_region (),
 			       m_baseline_state);
     if (m_uncertainty)
       m_uncertainty->on_maybe_bound_value (n);
@@ -1700,8 +1700,8 @@ store::on_maybe_live_values (const value_set &maybe_live_values,
     if (auto *sval = val->dyn_cast_svalue ())
       if (auto *sym_ptr = sval->maybe_get_symbolic_pointer ())
 	{
-	  const region *base_reg = &sym_ptr->get_base_region ();
-	  mark_as_escaped (base_reg, bs);
+	  const cluster_region &cluster_reg = sym_ptr->get_cluster_region ();
+	  mark_as_escaped (&cluster_reg, bs);
 	}
 }
 

@@ -1634,7 +1634,7 @@ liveness_context::set_known_liveness_for_node (const symbolic::value_node &n,
   if (is_live)
     if (auto *sval = n.dyn_cast_svalue ())
       if (auto *sym_ptr = sval->maybe_get_symbolic_pointer ())
-	m_known_base_regions.insert (&sym_ptr->get_base_region ());
+	m_known_base_regions.insert (&sym_ptr->get_cluster_region ());
 }
 
 void
@@ -1759,7 +1759,7 @@ program_state::detect_leaks (const program_state &src_state,
   for (const svalue *sval : dead_svals)
     if (auto *sym_ptr = sval->maybe_get_symbolic_pointer ())
       {
-	const region &reg = sym_ptr->get_base_region ();
+	const cluster_region &reg = sym_ptr->get_cluster_region ();
 	if (reg.get_kind () == RK_HEAP_ALLOCATED)
 	  dest_state.m_region_model->unset_dynamic_extents (&reg);
       }

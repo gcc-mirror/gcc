@@ -573,7 +573,7 @@ kf_free::impl_call_post (const call_details &cd) const
       {
 	/* If the ptr points to an underlying heap region, delete it,
 	   poisoning pointers.  */
-	const region *freed_reg = &ptr->get_base_region ();
+	const cluster_region *freed_reg = &ptr->get_cluster_region ();
 	region_model *model = cd.get_model ();
 	model->unbind_region_and_descendents (freed_reg, poison_kind::freed);
 	model->unset_dynamic_extents (freed_reg);
@@ -1282,8 +1282,9 @@ kf_mktemp_family::check_placeholder (const call_details &cd,
   if (!concrete_from_symbolic (byte_offset, &ptr_byte_offset))
     return tristate::TS_UNKNOWN;
 
-  const region *base_reg = &sym_ptr.get_base_region ();
-  const svalue *base_sval = model->get_store_value (base_reg, cd.get_ctxt ());
+  const cluster_region *cluster_reg = &sym_ptr.get_cluster_region ();
+  const svalue *base_sval
+    = model->get_store_value (cluster_reg, cd.get_ctxt ());
 
   const constant_svalue *cst_sval = base_sval->dyn_cast_constant_svalue ();
   if (!cst_sval)

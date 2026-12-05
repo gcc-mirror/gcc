@@ -200,7 +200,7 @@ reachable_regions::handle_value (const symbolic::value_node &val)
 	    {
 	      m_mutable_svals.insert (sval);
 	    }
-	  add (&ptr->get_base_region (), ptr_is_mutable);
+	  add (&ptr->get_cluster_region (), ptr_is_mutable);
 	}
       if (const svalue *cast = sval->maybe_undo_cast ())
 	handle_value (*cast);

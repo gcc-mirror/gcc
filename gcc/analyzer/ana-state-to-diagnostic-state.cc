@@ -113,12 +113,12 @@ analyzer_state_graph::analyzer_state_graph (const program_state &state,
 	  if (auto *sym_ptr = sval.maybe_get_symbolic_pointer ())
 	    if (sym_ptr->get_byte_offset ().is_zero_p ())
 	      {
-		auto &base_reg = sym_ptr->get_base_region ();
-		if (sval.get_type () && !base_reg.get_type ())
+		auto &cluster_reg = sym_ptr->get_cluster_region ();
+		if (sval.get_type () && !cluster_reg.get_type ())
 		  {
 		    tree pointed_to_type = TREE_TYPE (sval.get_type ());
 		    if (!VOID_TYPE_P (pointed_to_type))
-		      sg->m_types_for_untyped_regions[&base_reg] = pointed_to_type;
+		      sg->m_types_for_untyped_regions[&cluster_reg] = pointed_to_type;
 		  }
 	      }
 	  return iter_result::keep_going;
@@ -484,7 +484,7 @@ create_state_nodes_for_binding_cluster (const binding_cluster &cluster,
 	auto *sval = m_mgr.get_svalue_from_bit_vector (NULL_TREE, bv);
 	conc_bindings[conc_bit_range] = sval;
 	if (auto *sym_ptr = sval->maybe_get_symbolic_pointer ())
-	  get_or_create_state_node (sym_ptr->get_base_region ());
+	  get_or_create_state_node (sym_ptr->get_cluster_region ());
       }
 
   auto &ref = get_or_create_state_node (cluster.get_region ());
@@ -574,7 +574,7 @@ populate_state_node_for_typed_region (diagnostics::digraphs::node &state_node,
 	  set_value_attrs (state_node, *bound_sval);
 	  if (auto *sym_ptr = bound_sval->maybe_get_symbolic_pointer ())
 	    m_pending_edges.push_back
-	      ({state_node, sym_ptr->get_base_region ()});
+	      ({state_node, sym_ptr->get_cluster_region ()});
 	}
     }
 
