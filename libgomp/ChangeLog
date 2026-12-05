@@ -1,3 +1,47 @@
+2026-12-04  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* testsuite/libgomp.c++/simt-lastprivate-ref-1.C: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-1.c: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-2.c: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-3.c: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-4.c: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-5.c: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-fallback-1.c: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-fallback-2.c: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-fallback-3.c: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-fallback-4.c: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-1.c:
+	New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-2.c:
+	New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-3.c:
+	New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-4.c:
+	New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-simd-1.c:
+	New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-simd-2.c:
+	New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-simd-3.c:
+	New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-simd-4.c:
+	New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-reduction-1.c: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-reduction-simd-1.c:
+	New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-simd-1.c: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-simd-2.c: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-simd-3.c: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-simd-4.c: New test.
+	* testsuite/libgomp.c-c++-common/simt-collapse-vf-1.c: New test.
+	* testsuite/libgomp.fortran/simt-collapse-1.f90: New test.
+	* testsuite/libgomp.fortran/simt-collapse-2.f90: New test.
+	* testsuite/libgomp.fortran/simt-collapse-fallback-1.f90: New test.
+	* testsuite/libgomp.fortran/simt-collapse-fallback-2.f90: New test.
+	* testsuite/libgomp.fortran/simt-collapse-simd-1.f90: New test.
+	* testsuite/libgomp.fortran/simt-collapse-simd-2.f90: New test.
+	* testsuite/libgomp.fortran/simt-lastprivate-ref-1.f90: New test.
+
 2026-12-03  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR testsuite/128897

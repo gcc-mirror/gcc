@@ -1,3 +1,202 @@
+2026-12-04  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/129272
+	* gfortran.dg/move_alloc_11.f90: Adjust error messages.
+	* gfortran.dg/move_alloc_21.f90: New test.
+	* gfortran.dg/move_alloc_22.f90: New test.
+
+2026-12-04  John David Anglin  <danglin@gcc.gnu.org>
+
+	* gdc.test/runnable/nan.d (test2): Expect PA-RISC quiet NaN bit
+	encoding under version (HPPA).
+
+2026-12-04  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/127964
+	* gcc.dg/torture/crc-loop-exit-1.c: New test.
+
+2026-12-04  Robert Dubner  <rdubner@symas.com>
+
+	* cobol.dg/group2/CBL_CHECK_FILE_EXIST__known_timestamp_.cob:
+	Change to ompiler options.
+	* cobol.dg/group2/CBL_GET_PROGRAM_INFO__get_program_name_-_functions_0_and_2_.cob:
+	Likewise.
+	* cobol.dg/group2/Static_recursive_self-call_with_multiple_containing_programs.cob:
+	New test.
+	* cobol.dg/group2/Static_recursive_self-call_with_multiple_containing_programs.out:
+	New test.
+	* cobol.dg/group2/fast-form_ADD_SUBTRACT_CORRESPONDING.cob: New test.
+	* cobol.dg/group2/fast-form_ADD_SUBTRACT_CORRESPONDING.out: New test.
+
+2026-12-04  Giuliano Belinassi  <giuliano.belinassi@suse.com>
+
+	PR middle-end/129313
+	* gcc.dg/tree-ssa/print-decu-1.c: New test.
+
+2026-12-04  jpl  <jpl.algol68@gmail.com>
+
+	* algol68/compile/error-isnan-isinf.a68: New test.
+	* algol68/execute/compl-2.a68: Likewise.
+
+2026-12-04  Adam W. Willis  <return.of.octobot@gmail.com>
+
+	PR ipa/128825
+	* gcc.dg/lto/pr128825_0.c: New test.
+	* gcc.dg/lto/pr128825_1.c: New test.
+
+2026-12-04  Luke Zhuang  <luke.zhuang@linux.alibaba.com>
+	    Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129072
+	* gcc.target/riscv/address-from-fpr.c: New test.
+
+2026-12-04  Jin Ma  <jinma@linux.alibaba.com>
+
+	* gcc.target/riscv/amo/zalasr-cas-rvwmo-a6s.c: New test.
+	* gcc.target/riscv/amo/zalasr-cas-ztso-a6s.c: Likewise.
+
+2026-12-04  Jin Ma  <jinma@linux.alibaba.com>
+
+	* gcc.target/riscv/amo/zalasr-rvwmo-load-acquire-length.c: New test.
+
+2026-12-04  Jin Ma  <jinma@linux.alibaba.com>
+
+	* gcc.target/riscv/amo/zalasr-sync-release-offset.c: New test.
+	* gcc.target/riscv/amo/zalasr-without-a.c: Likewise.
+	* gcc.target/riscv/amo/zalasr-ztso-release-offset.c: Likewise.
+
+2026-12-04  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/127503
+	* gcc.target/riscv/amo/atomic-load-offset-rvwmo.c: New test.
+	* gcc.target/riscv/amo/atomic-load-offset-ztso.c: Likewise.
+
+2026-12-04  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/torture/crc-bitint-2.c: New test.
+	* gcc.dg/torture/crc-bitint-3.c: New test.
+
+2026-12-04  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* gcc.dg/rtl/aarch64/postreload-gcse-available.c: New test.
+	* gcc.dg/rtl/aarch64/postreload-gcse-clobber.c: Likewise.
+	* gcc.dg/rtl/aarch64/postreload-gcse-forward.c: Likewise.
+	* gcc.dg/rtl/aarch64/postreload-gcse-kill.c: Likewise.
+	* gcc.dg/rtl/aarch64/postreload-gcse-memory.c: Likewise.
+	* gcc.target/aarch64/sve/spill-gcse.c: Likewise.
+	* gcc.target/aarch64/sve/spill-gcse-cold.c: Likewise.
+
+2026-12-04  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* gcc.dg/rtl/aarch64/postreload-mode-forward.c: New test.
+	* gcc.dg/rtl/aarch64/postreload-mode-forward-be.c: Likewise.
+	* gcc.dg/rtl/aarch64/postreload-mode-forward-call.c: Likewise.
+	* gcc.dg/rtl/aarch64/postreload-mode-forward-extend.c: Likewise.
+	* gcc.dg/rtl/aarch64/postreload-mode-forward-float-store.c: Likewise.
+	* gcc.target/aarch64/sve/spill-mode-change.c: Likewise.
+	* gcc.target/i386/addr-space-10.c: Likewise.
+
+2026-12-04  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* gcc.target/i386/addr-space-9.c: New test.
+
+2026-12-04  Richard Biener  <rguenther@suse.de>
+
+	* gcc.dg/torture/20261203-1.c: New test.
+
+2026-12-04  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gcc.dg/sso-23.c: New test.
+
+2026-12-04  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR testsuite/129235
+	PR testsuite/129236
+	* gfortran.dg/sizeof_7.f90: Use a C_PTRDIFF_T kind to be compatible
+	with the SIZEOF result type.
+	* gfortran.dg/sizeof_8.f90: Likewise.
+
+2026-12-04  Richard Biener  <rguenther@suse.de>
+
+	* gcc.dg/vect/vect-outer-selfdep-2.c: New test.
+
+2026-12-04  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129256
+	* gcc.dg/vect/vect-outer-selfdep-1.c: New test.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129024
+	* c-c++-common/pr129024.c: New test.
+
+2026-12-04  Kito Cheng  <kito.cheng@sifive.com>
+
+	* gcc.target/riscv/cpymem-32-ooo.c: Use -mcpu=thead-c906 instead
+	of -mno-strict-align.
+	* gcc.target/riscv/cpymem-64-ooo.c: Likewise.
+	* gcc.target/riscv/movmem-scalar-32.c: Likewise.
+	* gcc.target/riscv/movmem-scalar-64.c: Likewise.
+	* gcc.target/riscv/setmem-scalar-64.c: Likewise.
+	* gcc.target/riscv/load-no-shift.c: Likewise.
+	* gcc.target/riscv/cpymem-pieces-threshold.c: Likewise.
+	* gcc.target/riscv/predef-align-3.c: Use -mcpu=thead-c906.
+	* gcc.target/riscv/mcpu-unaligned-1.c: New test.
+	* gcc.target/riscv/predef-align-8.c: New test.
+
+2026-12-04  Kito Cheng  <kito.cheng@sifive.com>
+
+	PR target/126640
+	* gcc.target/riscv/cpymem-32-ooo.c: Add -mno-strict-align.
+	* gcc.target/riscv/cpymem-64-ooo.c: Likewise.
+	* gcc.target/riscv/movmem-scalar-32.c: Likewise.
+	* gcc.target/riscv/movmem-scalar-64.c: Likewise.
+	* gcc.target/riscv/setmem-scalar-32.c: Likewise.
+	* gcc.target/riscv/setmem-scalar-64.c: Likewise.
+	* gcc.target/riscv/load-no-shift.c: Likewise.
+	* gcc.target/riscv/rvv/autovec/pr122445.c: Add
+	-mno-vector-strict-align.
+	* gcc.target/riscv/predef-align-1.c: Use -mcpu=thead-c906.
+	* gcc.target/riscv/predef-align-7.c: New test.
+	* gcc.target/riscv/pr126640-1.c: New test.
+	* gcc.target/riscv/pr126640-2.c: New test.
+	* gcc.target/riscv/rvv/autovec/pr126640-1.c: New test.
+	* gcc.target/riscv/rvv/autovec/pr126640-2.c: New test.
+	* gcc.target/riscv/rvv/autovec/pr126640-3.c: New test.
+
+2026-12-04  Kito Cheng  <kito.cheng@sifive.com>
+
+	* gcc.target/riscv/strict-align-attr-1.c: New test.
+	* gcc.target/riscv/strict-align-attr-2.c: New test.
+	* gcc.target/riscv/strict-align-pragma-1.c: New test.
+	* gcc.target/riscv/strict-align-pragma-2.c: New test.
+
+2026-12-04  Lili Cui  <lili.cui@intel.com>
+
+	PR target/129156
+	* gcc.target/i386/pr129156.c: New test.
+
+2026-12-04  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	* g++.target/riscv/rvv/base/pr122448.C: Require rv64.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	* gcc.target/i386/avx512bmm-bswap-vect-1.c (bs128, br128): Guard on
+	#ifdef __SIZEOF_INT128__.  Add { target int128 } to corresponding
+	scan-tree-dump-times directives.
+	* gcc.target/i386/avx512bmm-bswap-vect-2.c: Add { target int128 } to
+	scan-tree-dump-times directives corresponding to __int128.
+
+2026-12-04  Hu, Lin1  <lin1.hu@intel.com>
+
+	PR target/129188
+	* gcc.target/i386/pr126676.c: Add scan-assembler-not for "ctest".
+	* gcc.target/i386/pr129188-1.c: New test.
+	* gcc.target/i386/pr129188-2.c: Ditto.
+	* gcc.target/i386/pr129188-3.c: Ditto.
+	* gcc.target/i386/pr129188-4.c: Ditto.
+
 2026-12-03  John David Anglin  <danglin@gcc.gnu.org>
 
 	* gcc.dg/strlenopt-98.c (strnlen): Provide noipa fallback for

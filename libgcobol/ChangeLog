@@ -1,3 +1,8 @@
+2026-12-04  Robert Dubner  <rdubner@symas.com>
+
+	* intrinsic.cc (floating_format_tester): Refine the state machine that
+	identifies formatting errors and the columns in which they are detected.
+
 2026-12-02  Richard Biener  <rguenther@suse.de>
 
 	PR cobol/129173

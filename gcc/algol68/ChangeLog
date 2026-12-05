@@ -1,3 +1,8 @@
+2026-12-04  jpl  <jpl.algol68@gmail.com>
+
+	* ga68.texi (Extended real operators): New section.
+	(Extended Complex operators): Likewise.
+
 2026-12-03  Iain Buclaw  <ibuclaw@gdcproject.org>
 
 	* a68-low-holes.cc (a68_wrap_formal_proc_hole): Handle lowering

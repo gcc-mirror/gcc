@@ -1,3 +1,10 @@
+2026-12-04  jpl  <jpl.algol68@gmail.com>
+
+	* gnu.a68.in (ISNAN): Define.
+	(ISINF): Likewise.
+	(**): Likewise.
+	* standard.a68.in (**): Likewise.
+
 2026-12-01  Jose E. Marchesi  <jemarch@gnu.org>
 
 	* libtool-version: Bump SONAME to 3:0:0.

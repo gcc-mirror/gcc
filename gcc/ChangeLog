@@ -1,3 +1,316 @@
+2026-12-04  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/127964
+	* gimple-crc-optimization.cc (crc_optimization::optimize_crc_loop):
+	Make the exit condition true when the exit edge is the true edge.
+
+2026-12-04  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* omp-expand.cc (expand_omp_simd): Adjust iteration variables, bounds
+	and steps for collapsed loops.  Give the alternate IV of collapsed
+	loops the unsigned type of the innermost iteration variable, widened
+	to 64 bits under SIMT.  Limit collapsed SIMT loops with a broken loop
+	to one lane.  Keep the dominator of L2_BB set by
+	expand_omp_for_init_counts.  Unshare the scaled step and VF at each
+	use.
+	* omp-low.cc (struct omp_context): Add lastprivate_iv_map.
+	(delete_omp_context): Delete it.
+	(omp_find_iv_index): New function.
+	(scan_omp_for): Fill lastprivate_iv_map for collapsed simd loops
+	with a _simt_ clause.
+	(simt_collapse_reject, simt_collapse_body, simt_collapse_bind)
+	(simt_collapse_p): New functions.
+	(scan_omp_1_stmt): Also call scan_omp_simd for collapsed loops that
+	simt_collapse_p accepts.
+	(lower_lastprivate_clauses): Under SIMT, copy out lastprivate
+	iteration variables from the loop index instead of using
+	GOMP_SIMT_LAST_LANE and GOMP_SIMT_XCHG_IDX.  For a variable
+	privatized by reference, exchange and assign the per-lane variable
+	instead of its address.
+
+2026-12-04  Giuliano Belinassi  <giuliano.belinassi@suse.com>
+
+	PR middle-end/129313
+	* wide-int-print.cc (print_decu): Split if value >= 10^19.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/129228
+	PR middle-end/129134
+	* internal-fn.cc (expand_BITEXPAND): Create array of
+	log2_prec1 type_for_mode (wmode, 1) elements.  Call
+	assign_stack_temp_for_type instead of assign_stack_temp,
+	with TYPE_MODE of that array type, its size and the type
+	itself.
+
+2026-12-04  Adam W. Willis  <return.of.octobot@gmail.com>
+
+	PR ipa/128825
+	* ipa-prop.cc (ipa_get_callee_param_type): Return NULL for an
+	edge that has neither a callee nor a call statement.
+
+2026-12-04  Luke Zhuang  <luke.zhuang@linux.alibaba.com>
+	    Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129072
+	* config/riscv/constraints.md (A): Use riscv_atomic_memory_operand.
+	(Q): Use define_address_constraint.
+	* config/riscv/predicates.md (prefetch_operand): Require
+	address_operand.
+	(riscv_atomic_memory_operand): Require memory_operand.
+
+2026-12-04  Jin Ma  <jinma@linux.alibaba.com>
+
+	* config/riscv/sync.md (zacas_atomic_cas_value_strong<mode>):
+	Use is_mm_seq_cst in the GPR and SHORT patterns.
+
+2026-12-04  Jin Ma  <jinma@linux.alibaba.com>
+
+	* config/riscv/constraints.md (B1, B2): Use riscv_zalasr_load_p.
+	* config/riscv/riscv-protos.h (riscv_zalasr_load_p)
+	(riscv_atomic_load_length): Declare.
+	* config/riscv/riscv.cc (riscv_zalasr_load_p)
+	(riscv_atomic_load_length): Define.
+	* config/riscv/sync-rvwmo.md (atomic_load_rvwmo<mode>)
+	(atomic_load_rvwmo<X:mode><SUBX:mode><code>): Use the new helpers
+	for instruction selection and length.
+	* config/riscv/sync-ztso.md (atomic_load_ztso<mode>)
+	(atomic_load_ztso<X:mode><SUBX:mode><code>): Use the length helper.
+
+2026-12-04  Jin Ma  <jinma@linux.alibaba.com>
+
+	* doc/sourcebuild.texi: Document the riscv_zalasr effective target
+	and its add-options and remove-options directives.
+
+2026-12-04  Jin Ma  <jinma@linux.alibaba.com>
+
+	* config/riscv/constraints.md (B3, B4): Use riscv_zalasr_store_p.
+	* config/riscv/riscv-protos.h (riscv_zalasr_store_p): Declare.
+	* config/riscv/riscv.cc (riscv_zalasr_store_p): Define.
+	* config/riscv/sync-rvwmo.md (atomic_store_rvwmo<mode>): Use it.
+	Correct the length and describe the seq_cst store mappings.
+	* config/riscv/sync-ztso.md (atomic_store_ztso<mode>): Use the
+	predicate and correct the length.
+
+2026-12-04  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/127503
+	* config/riscv/sync-rvwmo.md (atomic_load_rvwmo<mode>)
+	(atomic_load_rvwmo<X:mode><SUBX:mode><code>, atomic_store_rvwmo<mode>):
+	Use th_m_noi for ordinary loads and stores.
+	* config/riscv/sync-ztso.md (atomic_load_ztso<mode>)
+	(atomic_load_ztso<X:mode><SUBX:mode><code>, atomic_store_ztso<mode>):
+	Likewise.
+
+2026-12-04  Dominic P  <gcc@gcc.dp11.uk>
+
+	* crc-verification.cc (determine_index): Use TYPE_PRECISION
+	instead of TYPE_SIZE.
+	* sym-exec/sym-exec-state.cc: Update the example.
+	(state::do_binary_operation, state::do_complement)
+	(state::do_assign): Size values by element_precision.
+	(state::do_assign_pow2, state::create_lfsr): Use TYPE_PRECISION
+	instead of TYPE_SIZE.
+
+2026-12-04  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* postreload-gcse.cc: Include cfgcleanup.h and lcm.h.  Update the
+	overview comment.
+	(stats): Add loads_forwarded.
+	(struct expr): Add first_fact and num_facts.
+	(struct occr): Add reg_available_p.
+	(regs_set_in_block, modified_regs, fact_regs, fact_avin): New
+	variables.
+	(reg_changed_after_insn_p): Declare.
+	(alloc_mem, free_mem): Allocate and free modified_regs.
+	(insert_expr_in_table): Set reg_available_p.
+	(record_last_reg_set_info, record_last_reg_set_info_regno): Add the
+	register to regs_set_in_block.
+	(reset_opr_set_tables): Clear regs_set_in_block.
+	(compute_hash_table): Record regs_set_in_block in modified_regs.
+	(lookup_load_in_table): New function, split out of...
+	(eliminate_partially_redundant_loads): ...here.  Try
+	replace_fully_redundant_load first.  In cold blocks, only do that.
+	(get_fact, compute_fact_availability): New functions.
+	(replace_fully_redundant_load): Likewise.
+	(gcse_after_reload_main): Delete unreachable blocks.  Call
+	compute_fact_availability.  Free fact_avin and fact_regs.  Report
+	the number of forwarded loads.
+
+2026-12-04  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* cselib.cc (cselib_lookup_mem_addr): New function, split out of...
+	(cselib_lookup_mem): ...here.
+	(cselib_lookup_mem_other_modes): New function.
+	* cselib.h (cselib_lookup_mem_other_modes): Declare.
+	* postreload.cc (reload_cse_add_mem_regs): New function.
+	(reload_cse_simplify_set): Also consider registers that hold the
+	loaded value in another mode of the same size.
+
+2026-12-04  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* cselib.h (struct cselib_val): Say in the comment of addr_list
+	that its MEMs can be in any address space.
+	* cselib.cc (cselib_has_mem_loc_p): New function.
+	(cselib_lookup_mem): Use it to check the address space of the
+	memory location at the address of X.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	* optabs.cc (get_atomic_op_for_code): Formatting fix.
+	(expand_atomic_fetch_op_no_fallback): Fix comment typo,
+	withuot -> without.
+
+2026-12-04  Richard Biener  <rguenther@suse.de>
+
+	* tree-data-ref.cc (add_multivariate_self_dist): Give up if the
+	evolution steps do not fit a HOST_WIDE_INT or are HOST_WIDE_INT_MIN.
+	(gcd_of_steps_may_divide_p): Reject HOST_WIDE_INT_MIN CST.
+	(compute_overlap_steps_for_affine_1_2): Give up when combining
+	steps overflows.
+
+2026-12-04  Christopher Bazley  <chris.bazley@arm.com>
+
+	* tree-vect-loop.cc (vect_analyze_loop_1): Empty
+	used_vector_modes on entry to the function.
+	* tree-vect-slp.cc (vect_slp_region): Empty used_vector_modes
+	before trying the next biggest vector size.
+	* tree-vect-stmts.cc (get_vectype_for_scalar_type): Access
+	used_vector_modes via vec_info_shared.
+	(vect_chooses_same_modes_p): As above, and fix outdated comment.
+	* tree-vectorizer.h (class vec_info_shared): Declare typedef
+	mode_set and used_vector_modes, both moved from class vec_info.
+	(class vec_info): Remove declarations of mode_set and
+	used_vector_modes, both moved to class vec_info_shared.
+
+2026-12-04  Christopher Bazley  <chris.bazley@arm.com>
+
+	* gimple-fold.cc (gimple_build_vector): Check that the
+	passed-in vector builder produces element values that
+	are constant zero if they lie outside the minimum length
+	of a variable-length vector type, and also a repeating tail
+	of constant zeros.
+	* tree-vect-slp.cc (vect_get_num_copies_for_invariant):
+	Handle BB SLP with a variable-length vector type when the
+	SLP group fits within the minimum vector length.  Calculate
+	the number of excess elements from the minimum vector length
+	in such cases.
+	(vect_create_constant_vectors): Initialize the vector builder
+	with two elements per pattern instead of one, if doing BB SLP
+	vectorization and the vector type is variable-length.  Only
+	the non-excess elements in the last vector come from scalar
+	operands.  Assign zero constants to the remaining elements
+	and to the second (repeating) element of each pattern.
+
+2026-12-04  Eric Botcazou  <ebotcazou@adacore.com>
+
+	PR middle-end/129249
+	* gimple-fold.cc (clear_padding_bitfield): Add REVERSEP parameter
+	and flip the test on the target's endianness based on it.
+	(clear_padding_union): Adjust call to clear_padding_bitfield.
+	(clear_padding_type): Likewise.
+
+2026-12-04  Richard Biener  <rguenther@suse.de>
+
+	* tree-vect-data-refs.cc (vector_alignment_reachable_p):
+	Use tree_to_uhwi to convert TYPE_SIZE_UNIT.
+	* tree-vect-loop-manip.cc (get_misalign_in_elems):
+	Likewise.
+	(vect_gen_prolog_loop_niters): Likewise.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	* match.pd ((FTYPE) N CMP CST): Punt for __ibm128 if
+	flag_rounding_math.
+
+2026-12-04  Claudio Bantaloukas  <claudio.bantaloukas@arm.com>
+
+	* config/aarch64/tuning_models/neoversev3ae.h: Increase int_cmp_ops
+	and fp_cmp_ops from 1 to 2.
+
+2026-12-04  Richard Biener  <rguenther@suse.de>
+
+	* tree-vect-data-refs.cc (vect_analyze_data_ref_dependence):
+	Use HOST_WIDE_INT for the dependence distance.
+	* tree-data-ref.cc (dir_from_dist): Take a lambda_int.
+
+2026-12-04  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129256
+	* tree-vect-data-refs.cc (vect_analyze_data_ref_dependence):
+	Do not ignore self-dependences of data references nested in
+	the inner loop.  Skip zero distance self-dependences.
+	(vect_analyze_data_ref_dependences): Compute self-dependences
+	of writes in the inner loop for outer-loop vectorization.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129024
+	* real.h (enum real_round_kind): New type.
+	(real_from_integer): Add another argument defaulted to rnd_even.
+	* real.cc (real_from_integer): Add a new argument defaulted to
+	rnd_even.  If it is not rnd_even, round the result if it is not
+	exact.
+	* match.pd ((FTYPE) N CMP CST): Take -frounding-math into account
+	when computing imin and imax.
+
+2026-12-04  Kito Cheng  <kito.cheng@sifive.com>
+
+	* common/config/riscv/riscv-common.cc (riscv_cpu_tables): Add
+	FEATURES.
+	* config/riscv/driver-riscv.cc (RISCV_CORE): Add FEATURES.
+	* config/riscv/gen-riscv-mcpu-texi.cc (RISCV_CORE): Likewise.
+	* config/riscv/riscv-cores.def (RISCV_CORE): Add FEATURES and set
+	it for every core.
+	* config/riscv/riscv-protos.h (enum riscv_cpu_feature): New.
+	(struct riscv_cpu_info): Add features.
+	* config/riscv/riscv.cc (struct riscv_tune_param): Remove
+	slow_unaligned_access and vector_unaligned_access.
+	(*_tune_info): Likewise.
+	(riscv_scalar_unaligned_access_allowed_p): Remove.
+	(riscv_cpu_features): New function.
+	(riscv_vector_unaligned_access_allowed_p): Use it.
+	(riscv_override_options_internal): Take whether misaligned scalar
+	accesses are allowed and fast from -mcpu only.
+	* doc/invoke.texi (RISC-V Options): Update -mstrict-align and
+	-mscalar-strict-align.
+
+2026-12-04  Kito Cheng  <kito.cheng@sifive.com>
+
+	PR target/126640
+	* config/riscv/riscv.cc (riscv_scalar_unaligned_access_allowed_p):
+	New function.
+	(riscv_vector_unaligned_access_allowed_p): New function.
+	(riscv_can_inline_p): Compare whether misaligned vector accesses
+	are allowed instead of the raw -mvector-strict-align setting.
+	(riscv_override_options_internal): Take whether misaligned
+	accesses are allowed from -mcpu, not -mtune, and let an explicit
+	-m[no-]vector-strict-align win.
+	* config/riscv/riscv.opt (mvector-strict-align): Init to -1.
+	* doc/invoke.texi (RISC-V Options): Update -mstrict-align,
+	-mscalar-strict-align and -mvector-strict-align.
+
+2026-12-04  Kito Cheng  <kito.cheng@sifive.com>
+
+	* config/riscv/riscv.cc (riscv_override_options_internal): Clear
+	MASK_STRICT_ALIGN when it is not given.  Set
+	riscv_user_wants_strict_align only for an explicit -mstrict-align.
+	Set riscv_slow_unaligned_access_p after MASK_STRICT_ALIGN.
+
+2026-12-04  Lili Cui  <lili.cui@intel.com>
+
+	PR target/129156
+	* config/i386/i386.cc (ix86_expand_prologue): Remove the frame
+	allocation for separate shrink wrapping from the red-zone
+	register save path.  Set red_zone_used there.
+
+2026-12-04  Hu, Lin1  <lin1.hu@intel.com>
+
+	PR target/129188
+	* config/i386/i386-expand.cc (ix86_gen_ccmp_first): Reject x87
+	compares.  Only accept SF/DF compares with SSE math and without
+	x87 math.
+
 2026-12-03  Vladimir N. Makarov  <vmakarov@redhat.com>
 
 	PR middle-end/128174

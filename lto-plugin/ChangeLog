@@ -1,3 +1,8 @@
+2026-12-04  Alejandro Pacheco  <ale@alepacheco.dev>
+
+	* lto-plugin.c (parse_symtab_extension): Ignore a symbol table
+	extension with more entries than symbols read.
+
 2026-12-01  Oleg Tolmatcev  <oleg.tolmatcev@gmail.com>
 
 	PR other/108644

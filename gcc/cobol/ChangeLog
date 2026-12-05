@@ -1,3 +1,7 @@
+2026-12-04  Robert Dubner  <rdubner@symas.com>
+
+	* parse.y: Eliminate duplicate line in a comment.
+
 2026-11-23  James K. Lowden  <jklowden@cobolworx.com>
 
 	* symbols.cc (symbol_field): Match whether or not a typedef.
