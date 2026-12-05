@@ -1,3 +1,31 @@
+2026-12-04  Mishmish Dev  <mishmish@mishmish.dev>
+
+	Backported from master:
+	2026-11-27  Mishmish Dev  <mishmish@mishmish.dev>
+
+	PR c++/124977
+	* pt.cc (tsubst_pack_expansion): Mark the underlying structured
+	binding declaration as read when expanding an empty pack.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	Backported from master:
+	2026-11-26  Jakub Jelinek  <jakub@redhat.com>
+
+	PR c++/128970
+	* cp-gimplify.cc (cp_fold) <case COND_EXPR>: If op1 and/or op2
+	are bit-fields, promote them to TREE_TYPE (x) before folding instead
+	of trying to fix it after folding.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	Backported from master:
+	2026-11-17  Jakub Jelinek  <jakub@redhat.com>
+
+	PR c++/128508
+	* method.cc (build_invoke): Handle ARRAY_TYPE like POINTER_TYPE
+	due to array to pointer decay.
+
 2026-11-25  Marek Polacek  <polacek@redhat.com>
 
 	Backported from master:

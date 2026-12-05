@@ -1,3 +1,75 @@
+2026-12-04  Jonathan Wakely  <jwakely@redhat.com>
+
+	Backported from master:
+	2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/std/chrono (hh_mm_ss::_S_fractional_width): Return 6
+	when the value cannot be accurately represented in 18 decimal
+	digits.
+	* testsuite/libstdc++-prettyprinters/chrono.cc: Test more cases.
+	* testsuite/std/time/hh_mm_ss/1.cc: Check for correct value of
+	fractional_width.
+
+2026-12-04  John David Anglin  <danglin@gcc.gnu.org>
+
+	PR libstdc++/128817
+	* python/libstdcxx/v6/printers.py
+	(StdChronoCalendarPrinter.to_string): Fall back to deriving
+	fractional_width from the Duration template argument if
+	val['fractional_width'] raises gdb.error.
+
+2026-12-04  Jonathan Wakely  <jwakely@redhat.com>
+
+	Backported from master:
+	2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+
+	* .editorconfig: Adjust rules for include/pstl headers.
+
+2026-12-04  Ralf Moll  <ralf.moll@siemens.com>
+
+	Backported from master:
+	2026-12-03  Ralf Moll  <ralf.moll@siemens.com>
+
+	PR libstdc++/129201
+	* src/c++11/facet_inst_macros.h: Add copyright and licence
+	header.
+
+2026-12-04  Jonathan Wakely  <jwakely@redhat.com>
+
+	Backported from master:
+	2026-12-03  Jonathan Wakely  <jwakely@redhat.com>
+		    John David Anglin  <dave.anglin@bell.net>
+
+	* python/libstdcxx/v6/printers.py (find_base): New function.
+	(StdStringStreamPrinter.__init__): Use find_base to find the
+	std::basic_ios virtual base then check its _M_streambuf member.
+	Remove the _was_redirected member and use non-null _streambuf
+	to imply redirection.
+	(StdStringStreamPrinter.to_string): Check _streambuf instead of
+	_was_redirected.
+	(StdStringStreamPrinter.display_hint): Likewise.
+	* testsuite/libstdc++-prettyprinters/debug.cc: Test redirected
+	ostringstream.
+	* testsuite/libstdc++-prettyprinters/simple.cc: Likewise.
+	* testsuite/libstdc++-prettyprinters/simple11.cc: Likewise.
+
+2026-12-04  Jason Merrill  <jason@redhat.com>
+
+	Backported from master:
+	2026-10-07  Jason Merrill  <jason@redhat.com>
+
+	* include/bits/indirect.h (pmr::indirect): Add std:: qualification.
+	(pmr::polymorphic): Likewise.
+
+2026-12-04  Jonathan Wakely  <jwakely@redhat.com>
+
+	Backported from master:
+	2026-11-09  Jonathan Wakely  <jwakely@redhat.com>
+
+	* libsupc++/exception_ptr.h (exception_ptr): Declare as type
+	alias not via using-declaration.
+	* testsuite/18_support/exception_ptr/meta.cc: New test.
+
 2026-11-19  Tamar Christina  <tamar.christina@arm.com>
 
 	Backported from master:
