@@ -78,10 +78,6 @@ public:
   std::unique_ptr<json::object>
   to_json () const;
 
-  /* Deprecated (poor terminology); use get_cluster_region instead.  */
-  const cluster_region &
-  get_base_region () const { return m_cluster_reg; }
-
   const cluster_region &
   get_cluster_region () const { return m_cluster_reg; }
 

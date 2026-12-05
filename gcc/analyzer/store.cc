@@ -2347,7 +2347,7 @@ store::replay_call_summary_bit_contents (call_summary_replay &r,
 	   caller_dest_mem_offset.get_bit_offset ());
 	// FIXME: is the sign of the offset correct?
 	binding_cluster *caller_cluster
-	  = get_or_create_cluster (&caller_dest_mem_offset.get_base_region (),
+	  = get_or_create_cluster (&caller_dest_mem_offset.get_cluster_region (),
 				   r.get_caller_model ()->get_baseline_state ()); // FIXME
 	caller_cluster->set_bit_contents (caller_offset_bc);
 	// FIXME: this bypasses access checks; should it?

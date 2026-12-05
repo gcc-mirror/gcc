@@ -632,7 +632,7 @@ region::calc_memory_range (symbolic::node_manager &mgr) const
     size = &bit_mgr.get_unknown ();
 
   return symbolic::memory_range
-    (mem_offset.get_base_region (),
+    (mem_offset.get_cluster_region (),
      symbolic_bit_range (mem_offset.get_bit_offset (), *size));
 }
 

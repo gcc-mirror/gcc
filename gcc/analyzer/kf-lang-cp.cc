@@ -339,16 +339,16 @@ public:
 		 bail rather than build a negative-offset region.  */
     HOST_WIDE_INT dst_off_in_base = md_start_in_base + dst_off_in_md;
 
-    /* BASE_REG is the outermost region, not necessarily the mdtype
-       object (it might sit at a nonzero offset inside BASE_REG, e.g. as an
+    /* CLUSTER_REG is the outermost region, not necessarily the mdtype
+       object (it might sit at a nonzero offset inside CLUSTER_REG, e.g. as an
        array element or a member subobject).  The store binds values by byte
        ranges within a base region, so a concrete offset_region aliases the
        FE's field-path accesses to the same bytes.  */
-    const region *base_reg = &mem_offset.get_base_region ();
+    const region *cluster_reg = &mem_offset.get_cluster_region ();
     const svalue *dst_off_sval
       = mgr->get_or_create_int_cst (size_type_node, dst_off_in_base);
     const region *dst_reg
-      = mgr->get_offset_region (base_reg, dst_type, dst_off_sval);
+      = mgr->get_offset_region (cluster_reg, dst_type, dst_off_sval);
     cd.maybe_set_lhs (mgr->get_ptr_svalue (dst_ptr_type, dst_reg));
   }
 };

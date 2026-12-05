@@ -706,7 +706,8 @@ convert_bit_contents_from_summary (const symbolic::bit_contents &summary_bc)
 	   rather than at its baseline.  */
 	region_model *caller_model = get_caller_model ();
 	auto *caller_cluster
-	  = caller_model->get_store ()->get_cluster (&caller_mem_offset.get_base_region ());
+	  = caller_model->get_store ()->get_cluster
+	      (&caller_mem_offset.get_cluster_region ());
 	if (!caller_cluster)
 	  return nullptr;
 	auto &caller_bc = caller_cluster->get_bit_contents ();

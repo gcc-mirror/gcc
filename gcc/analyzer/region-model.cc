@@ -3939,7 +3939,7 @@ write_to_memory_offset (const symbolic::memory_offset &mem_offset,
 			region_model_context *ctxt)
 {
   symbolic::memory_range mem_range
-    (mem_offset.get_base_region (),
+    (mem_offset.get_cluster_region (),
      symbolic_bit_range (mem_offset.get_bit_offset (),
 			 bv.get_size ()));
   const svalue *sval_hint = nullptr;
@@ -9401,7 +9401,7 @@ test_array_2 ()
   {
     const region *arr_0_reg = model.get_lvalue (arr_0, nullptr);
     auto mem_offset = arr_0_reg->get_memory_offset (mgr);
-    ASSERT_SAME_SYMBOLIC_NODE (mem_offset.get_base_region (),
+    ASSERT_SAME_SYMBOLIC_NODE (mem_offset.get_cluster_region (),
 			       *model.get_lvalue (arr, nullptr));
     ASSERT_SAME_SYMBOLIC_NODE (mem_offset.get_bit_offset (),
 			       bit_mgr.get_concrete (0_bits));
@@ -9420,7 +9420,7 @@ test_array_2 ()
     const region *arr_1_reg = model.get_lvalue (arr_1, nullptr);
     auto mem_offset = arr_1_reg->get_memory_offset (mgr);
     ASSERT_SAME_SYMBOLIC_NODE
-      (mem_offset.get_base_region (),
+      (mem_offset.get_cluster_region (),
        *model.get_lvalue (arr, nullptr));
     auto mem_range = arr_1_reg->get_memory_range (mgr);
     ASSERT_EQ
@@ -9436,7 +9436,7 @@ test_array_2 ()
   {
     const region *arr_i_reg = model.get_lvalue (arr_i, nullptr);
     auto mem_offset = arr_i_reg->get_memory_offset (mgr);
-    ASSERT_SAME_SYMBOLIC_NODE (mem_offset.get_base_region (),
+    ASSERT_SAME_SYMBOLIC_NODE (mem_offset.get_cluster_region (),
 			       *model.get_lvalue (arr, nullptr));
     auto mem_range = arr_i_reg->get_memory_range (mgr);
     ASSERT_EQ
