@@ -1,3 +1,17 @@
+2026-12-04  Richard Earnshaw  <rearnsha@arm.com>
+
+	Backported from master:
+	2026-12-02  Richard Earnshaw  <rearnsha@arm.com>
+
+	PR target/128995
+	* config/arm/arm.cc (gen_const_stm_seq): New argument unique_regs.
+	If true, don't permit two regs to overlap.
+	* config/arm/arm-protos.h (gen_const_stm_seq): Update prototype.
+	* config/arm/ldmstm.md (peep2 patterns for stm of constants): Update
+	callers.
+	* config/arm/ldrdstrd.md (peep2 for strd of constants): Ensure the
+	two MOV instructions write distinct registers.
+
 2026-12-03  Uros Bizjak  <ubizjak@gmail.com>
 
 	* config/i386/i386.opt (mbranch-cost=): Remove stray blank line
