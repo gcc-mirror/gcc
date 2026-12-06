@@ -1,3 +1,15 @@
+2026-12-05  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	PR target/127135
+	* config/i386/gthr-win32.h (MINGW32_SUPPORTS_MT_EH): Remove
+	declaration of _CRT_MT.
+	(__gthread_active_p): Always return 1.
+
+2026-12-05  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	PR target/127135
+	* config/i386/t-mingw32: Remove -lmingwthrd.
+
 2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
 
 	PR target/124053

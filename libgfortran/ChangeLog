@@ -1,3 +1,8 @@
+2026-12-05  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	PR target/127135
+	* configure: Regenerate.
+
 2026-12-03  John David Anglin  <danglin@gcc.gnu.org>
 
 	PR libfortran/126407

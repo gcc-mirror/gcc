@@ -1,3 +1,17 @@
+2026-12-05  Thomas Koenig  <tkoenig@gcc.gnu.org>
+
+	PR fortran/40598
+	* dump-parse-tree.cc (show_expr): Show shape of array constructors.
+	* expr.cc (gfc_is_simply_contiguous): If strict, do not count a
+	single element as contiguous.
+	* trans-expr.cc (is_zero_initializer_p):  Add BT_UNSIGNED.
+	(gfc_trans_array_constructor_copy_slice): New function.
+	(copyable_array_p): Add BT_UNSIGNED.
+	(copyable_slice_p): Likewise.
+	(gfc_trans_assignment): Only evaluate copyable_slice_p (expr1)
+	once.  For EXPR_ARRAY, try copyable_slice_p and then call
+	gfc_trans_array_constructor_copy_slice.
+
 2026-12-04  Harald Anlauf  <anlauf@gmx.de>
 
 	PR fortran/129272

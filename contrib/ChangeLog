@@ -1,3 +1,19 @@
+2026-12-05  Alexandre Oliva  <oliva@adacore.com>
+
+	* gnat-check-unit-name: New.
+
+2026-12-05  Alexandre Oliva  <oliva@adacore.com>
+
+	* gnat-recenter-boilerplate: Extend to title lines.
+
+2026-12-05  Alexandre Oliva  <oliva@adacore.com>
+
+	* gnat-recenter-boilerplate: Move extra blank to the right.
+
+2026-12-05  Alexandre Oliva  <oliva@adacore.com>
+
+	* gnat-recenter-boilerplate: New.
+
 2026-11-29  Trevor Saunders  <tbsaunde@tbsaunde.org>
 
 	* config-list.mk (LIST): Pass --enable-obsolete for epiphany-elf,

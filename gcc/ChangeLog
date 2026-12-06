@@ -1,3 +1,86 @@
+2026-12-05  Dominic P  <gcc@gcc.dp11.uk>
+
+	* dwarf2out.cc (checksum_die_context): Include union types.
+	(CHECKSUM_UNSIGNED_SLEB128): Define and undefine.
+	(checksum_unsigned_sleb128): New function.
+	(loc_checksum_ordered): Use it for DW_OP_plus_uconst.
+	(attr_checksum_ordered): Use it for unsigned constants.
+	(struct checksum_attributes): Add at_const_expr,
+	at_data_bit_offset and at_enum_class.
+	(collect_checksum_attributes): Collect them.
+	(die_checksum_ordered): Checksum them.
+
+2026-12-05  Iain Sandoe  <iain@sandoe.co.uk>
+
+	* config/aarch64/aarch64-builtins.cc
+	(aarch64_init_simd_builtin_types): Initialise int64_t and the
+	unsigned counterpart from the type name spelling.
+
+2026-12-05  Dimitar Dimitrov  <dimitar@dinux.eu>
+
+	PR target/127652
+	* expr.cc (emit_block_move_via_loop): Use sizetype mode
+	instead of machine word size for the iteration counter.
+	(emit_block_cmp_via_loop): Ditto.
+
+2026-12-05  Georg-Johann Lay  <avr@gjlay.de>
+
+	* config/avr/avr.opt (-mfp64lib): New target option.
+	* config/avr/avr.opt.urls: Rebuild.
+	* config/avr/avrlibc.h (LIBGCC_SPEC) [%{mfp64lib}]: Add -lfp64.
+	* doc/invoke.texi (AVR Options): Document -mfp64lib.
+
+2026-12-05  Dominic P  <gcc@gcc.dp11.uk>
+
+	* dwarf2out.cc (hash_locs, compare_locs): Declare.
+	(hash_loc_operands): Hash the DW_OP_entry_value expression with
+	hash_locs.
+	(compare_loc_operands): Compare it with compare_locs.
+
+2026-12-05  Dominic P  <gcc@gcc.dp11.uk>
+
+	* dwarf2asm.cc (dw2_asm_output_nstring): Print each byte
+	as unsigned char, with three-digit octal escapes.
+	* vmsdbgout.cc (ASM_OUTPUT_DEBUG_STRING): Likewise.
+
+2026-12-05  Pali Rohár  <pali@kernel.org>
+
+	* config/mingw/mingw32.h (CPP_SPEC): Fix -mcrtdll=msvcrt-os
+	case.
+
+2026-12-05  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	PR target/127135
+	* config/mingw/cygming.opt: Update description of -mthreads.
+	* config/mingw/mingw32.h (GOMP_SELF_SPECS): Remove.  Same as
+	default after removing -mthreads.
+	(GTM_SELF_SPECS): Likewise.
+
+2026-12-05  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	PR target/127135
+	* config/aarch64/cygming.h (TARGET_OS_CPP_BUILTINS): Always
+	define _MT.
+	* config/mingw/mingw32.h (CPP_SPEC): Remove conditional -D_MT.
+	(EXTRA_OS_CPP_BUILTINS): Always define _MT.  Update comments.
+
+2026-12-05  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	PR target/127135
+	* config/i386/mingw-w64.h (REAL_LIBGCC_SPEC): Remove -lmingwthrd.
+	* config/mingw/mingw32.h (REAL_LIBGCC_SPEC): Likewise.
+	* doc/invoke.texi: Update documentation for -mthreads option.
+
+2026-12-05  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/129287
+	* match.pd (`(bswap(x) >> C1) & C2`): Use element_precision
+	instead of TYPE_PRECISION, also don't use char transformation
+	for vector types.
+	(`bswap(x) >> C1`): Use element_precision instead of
+	TYPE_PRECISION.
+	(`bswap(x) & C1`): Likewise.
+
 2026-12-04  Dominic P  <gcc@gcc.dp11.uk>
 
 	PR tree-optimization/127964

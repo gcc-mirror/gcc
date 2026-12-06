@@ -1,3 +1,209 @@
+2026-12-05  David Malcolm  <dmalcolm@redhat.com>
+
+	* program-state.cc (program_state::prune_for_point): Update for
+	renaming.
+	* region-model.cc (region_model::purge_region): Rename to...
+	(region_model::purge_cluster_region): ...this, and strengthen
+	param from const region * to const cluster_region & and rename it.
+	Call store::purge_cluster_region.
+	(region_model::unbind_region_and_descendents): Strengthen types
+	from region to cluster_region and use a symbolic::node_set
+	rather than a hash_set for sort-order determinism and simplicity.
+	* region-model.h (region_model::purge_region): Rename to...
+	(region_model::purge_cluster_region): ...this, and strengthen
+	param from const region * to const cluster_region & and rename it.
+	* store.cc (store::purge_region): Delete.
+	(store::purge_state_involving): Strengthen types from region to
+	cluster_region.
+	(store::purge_cluster): Rename to...
+	(store::purge_cluster_region): ...this, strengthen type of param
+	from const region * to const cluster_region & and renaming it.
+	Eliminate redundant call to get_cluster_region and assertion.
+	* store.h (store::purge_region): Rename to...
+	(store::purge_cluster_region): ...this, strengthen type of param
+	from const region * to const cluster_region & and renaming it.
+	(store::purge_region): Delete.
+
+2026-12-05  David Malcolm  <dmalcolm@redhat.com>
+
+	* store.cc (store::set_bits): Rename local and strengthen its type
+	from region to cluster_region and rename.  Update for indirection
+	change to params of eval_alias.
+	(store::eval_alias): Rename params from "base_reg_" to
+	"cluster_reg_", and strengthen types from const region * to
+	const cluster_region &.
+	(store::eval_alias_1): Likewise.
+	* store.h (store::eval_alias): Likewise for decl.
+	(store::eval_alias_1): Likewise.
+	* symbolic-pointers.cc (pointer::eval_condition): Update for
+	indirection change to params of eval_alias.
+
+2026-12-05  David Malcolm  <dmalcolm@redhat.com>
+
+	* ana-state-to-diagnostic-state.cc
+	(analyzer_state_graph::create_state_node): Use
+	region::get_cluster_region rather than region::get_base_region.
+	* call-details.cc (call_details::complain_about_overlap):
+	Likewise.
+	* diagnostic-manager.cc
+	(diagnostic_manager::build_emission_path): Likewise.  Strengthen
+	type of local from region to cluster_region and rename.
+	(diagnostic_manager::add_event_on_final_node): Likewise.
+	(diagnostic_manager::add_events_for_eedge): Likewise.
+	* kf-analyzer.cc (kf_analyzer_dump_capacity::impl_call_ptr):
+	Likewise.
+	* kf.cc (putenv_of_auto_var::putenv_of_auto_var): Likewise.
+	(putenv_of_auto_var::mark_interesting_stuff): Likewise.
+	(kf_putenv::impl_call_pre): Likewise.
+	* program-state.cc (sm_state_map::on_unknown_change): Likewise.
+	* region-model-reachability.cc (reachable_regions::add): Likewise.
+	* region-model.cc (region_model::get_initial_value_for_global):
+	Likewise.
+	* region.cc (region::can_have_initial_svalue_p): Likewise.
+	(region::calc_initial_value_at_main): Likewise.
+	* region.h (region::get_base_region): Delete, in favor of
+	region::get_cluster_region.
+	* state-purge.cc (same_binding_p): Use region::get_cluster_region
+	rather than region::get_base_region.
+	* store.cc (store::clobber_region): Likewise.
+	(store::mark_region_as_unknown): Likewise.  Strengthen type of
+	local from region to cluster_region and rename.
+	(store::get_cluster): Likewise.
+	(store::get_cluster): Likewise.
+	(store::get_or_create_cluster): Likewise.
+	(store::mark_as_escaped): Likewise.
+	(store::mark_region_as_conjured): Likewise.
+	(store::replay_call_summary_cluster): Likewise.
+	(store::replay_call_summary_bit_contents): Likewise.
+
+2026-12-05  David Malcolm  <dmalcolm@redhat.com>
+
+	* access-diagram.cc: Rename access_operation::get_base_region to
+	access_operation::get_cluster_region throughout, replacing an
+	as_a with a static_cast in two places to avoid needing
+	is_a_helper.
+	* access-diagram.h (access_operation::get_base_region): Rename
+	to...
+	(access_operation::get_cluster_region): ...this.
+
+2026-12-05  David Malcolm  <dmalcolm@redhat.com>
+
+	* ana-state-to-diagnostic-state.cc
+	(analyzer_state_graph::analyzer_state_graph): Update use of
+	get_base_region to get_cluster_region.  Rename local.
+	(create_state_nodes_for_binding_cluster): Likewise.
+	(populate_state_node_for_typed_region): Likewise.
+	* call-details.cc (call_details::get_arg_string_literal):
+	Likewise.
+	* call-summary.cc
+	(call_summary_replay::convert_svalue_from_summary_1): Likewise.
+	* kf-lang-cp.cc: Likewise.  Strengthen type of local from region
+	to cluster_region.
+	* kf.cc (kf_free::impl_call_post): Likewise.
+	(kf_mktemp_family::check_placeholder): Likewise.
+	* program-state.cc
+	(liveness_context::set_known_liveness_for_node): Likewise.
+	(program_state::detect_leaks): Likewise.
+	* region-model-manager.cc (region_model_manager::get_ptr_svalue):
+	Likewise.
+	(region_model_manager::maybe_fold_binop): Likewise.
+	(region_model_manager::maybe_fold_symbolic_region): Likewise.
+	* region-model-reachability.cc
+	(reachable_regions::handle_value): Likewise.
+	* region-model.cc (check_bytes_for_poison): Likewise.
+	(region_model::maybe_get_copy_bounds): Likewise.
+	(scan_for_null_terminator_1): Likewise.
+	(region_model::write_bytes): Likewise.
+	(region_model::compare_initial_and_pointer): Likewise.
+	(region_model::add_constraint): Likewise.
+	(region_model::get_representative_path_var_1): Likewise.
+	(region_model::get_vtable_from_obj): Likewise.
+	(region_model::get_fndecl_for_call): Likewise.
+	(selftest::test_struct): Likewise.
+	(selftest::test_stack_frames): Likewise.
+	(selftest::test_state_merging): Likewise.
+	* region.cc (symbolic_region::calc_memory_space): Likewise.
+	* sm-fd.cc (kf_read::impl_call_pre): Likewise.
+	* sm-file.cc (kf_fgets::impl_call_pre): Likewise.
+	(kf_fread::impl_call_pre): Likewise.
+	* sm-malloc.cc (malloc_state_machine::get_default_state):
+	Likewise.
+	(malloc_state_machine::add_state_to_state_graph): Likewise.
+	* store.cc (possibly_overwritten_values_visitor::visit_svalue):
+	Likewise.
+	(store::on_maybe_live_values): Likewise.
+	* svalue.cc (svalue::can_merge_p): Likewise.
+	* symbolic-pointers.h (pointer::get_base_region): Delete, in
+	favor of get_cluster_region.
+
+2026-12-05  David Malcolm  <dmalcolm@redhat.com>
+
+	* access-diagram.cc (access_operation::get_valid_bits): Replace
+	use of memory_range::get_base_region with
+	memory_range::get_cluster_region.
+	* access-diagram.h (access_operation::get_base_operation):
+	Likewise.
+	* bounds-checking.cc (out_of_bounds::mark_interesting_stuff):
+	Likewise.
+	(out_of_bounds::get_memory_space): Likewise.
+	(region_model::check_symbolic_bounds): Likewise.
+	(region_model::check_memory_range_bounds): Likewise.  Strengthen
+	local from region to cluster_region and rename.
+	* initializers.cc (apply_ctor_val_to_range): Replace use of
+	memory_range::get_base_region with
+	memory_range::get_cluster_region.
+	* region-model-manager.cc
+	(region_model_manager::get_or_create_initial_value): Likewise.
+	* region-model.cc: Likewise.
+	* store.cc (store::set_bits): Likewise, renaming a local.
+	* symbolic-memory-ranges.h (memory_range::get_base_region):
+	Delete, in favor of get_cluster_region.
+
+2026-12-05  David Malcolm  <dmalcolm@redhat.com>
+
+	* call-summary.cc
+	(call_summary_replay::convert_bit_contents_from_summary): Replace
+	use of memory_offset::get_base_region with
+	memory_offset::get_cluster_region.
+	* kf-lang-cp.cc: Likewise.
+	* region-model.cc: Likewise.
+	* region.cc (region::calc_memory_range): Likewise.
+	* store.cc (store::replay_call_summary_bit_contents): Likewise.
+	* symbolic-memory-offsets.h (memory_offset::get_base_region):
+	Delete, in favor of get_cluster_region.
+
+2026-12-05  David Malcolm  <dmalcolm@redhat.com>
+
+	* region-model-reachability.cc (reachable_regions::handle_parm):
+	Update for renaming.  Rename local.
+	* region-model.cc (class undefined_ptrdiff_diagnostic): Strengthen
+	"base_reg_a" and "base_reg_b" from region pointers to
+	cluster_region references, and rename throughout.
+	(check_for_invalid_ptrdiff): Strengthen "base_reg_a" and
+	"base_reg_b" from region to cluster_region references, and rename.
+	Update for renaming of svalue::maybe_get_deref_base_region, and
+	pass by reference to diagnostic ctor.
+	* svalue.cc (svalue::maybe_get_deref_base_region): Rename to...
+	(svalue::maybe_get_deref_cluster_region): ...this and
+	strengthen return type from region to cluster_region.
+	* svalue.h (svalue::maybe_get_deref_base_region): Likewise for
+	decl.
+
+2026-12-05  David Malcolm  <dmalcolm@redhat.com>
+
+	* call-summary.cc (call_summary::get_user_facing_desc): Update use
+	of get_base_region to get_cluster_region.  Rename local.
+	* svalue.cc (svalue::maybe_get_deref_base_region): Likewise.
+	(svalue::maybe_get_type_from_typeinfo): Likewise.
+	(pointer_svalue::key_t::get_complexity): Likewise.
+	(pointer_svalue::dump_to_pp): Likewise.
+	(pointer_svalue::make_markup_node): Likewise.
+	(pointer_svalue::accept): Likewise.
+	(pointer_svalue::implicitly_live_p): Likewise, renaming various
+	locals and strengthening a type from region to cluster_region.
+	* svalue.h (pointer_svalue::get_base_region): Delete in favor
+	of get_cluster_region.
+
 2026-12-03  David Malcolm  <dmalcolm@redhat.com>
 
 	* call-summary.cc
