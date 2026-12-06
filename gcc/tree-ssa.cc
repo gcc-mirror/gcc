@@ -1976,10 +1976,11 @@ execute_update_addresses_taken (void)
 		  for (unsigned i = 1; i < gimple_call_num_args (stmt); ++i)
 		    {
 		      tree arg = gimple_call_arg (stmt, i);
-		      if (TREE_CODE (arg) == ADDR_EXPR)
-			bitmap_set_bit (not_reg_needs,
-					DECL_UID (get_base_address
-						    (TREE_OPERAND (arg, 0))));
+		      if (TREE_CODE (arg) != ADDR_EXPR)
+			continue;
+		      decl = get_base_address (TREE_OPERAND (arg, 0));
+		      if (DECL_P (decl))
+			bitmap_set_bit (not_reg_needs, DECL_UID (decl));
 		    }
 		}
 	      else
