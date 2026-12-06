@@ -1371,28 +1371,36 @@ maybe_apply_function_contracts (tree fndecl)
   /* We should not have reached here with nothing to do... */
   gcc_checking_assert (do_pre || do_post);
 
-  /* If the function is noexcept, the user's written body will be wrapped in a
-     MUST_NOT_THROW expression.  In that case we leave the MUST_NOT_THROW in
-     place and do our replacement inside it.  */
+  /* If the function uses an EH spec block, the user's written body will be
+     wrapped in a MUST_NOT_THROW_EXPR or EH_SPEC_BLOCK.  In that case we
+     leave it in place and do our replacement inside it.  */
+  tree eh_spec = NULL_TREE;
   tree fnbody;
-  if (TYPE_NOEXCEPT_P (TREE_TYPE (fndecl)))
+  if (use_eh_spec_block (fndecl))
     {
-      tree m_n_t_expr = expr_first (DECL_SAVED_TREE (fndecl));
-      gcc_checking_assert (TREE_CODE (m_n_t_expr) == MUST_NOT_THROW_EXPR);
-      fnbody = TREE_OPERAND (m_n_t_expr, 0);
-      TREE_OPERAND (m_n_t_expr, 0) = push_stmt_list ();
+      eh_spec = current_eh_spec_block;
+      gcc_checking_assert (eh_spec
+			   && (TREE_CODE (eh_spec) == MUST_NOT_THROW_EXPR
+			       || TREE_CODE (eh_spec) == EH_SPEC_BLOCK));
+      fnbody = TREE_OPERAND (eh_spec, 0);
+      TREE_OPERAND (eh_spec, 0) = push_stmt_list ();
     }
   else
     {
-      fnbody = DECL_SAVED_TREE (fndecl);
+      /* Maintain push/pop parity and strip a STATEMENT_LIST around a BIND_EXPR
+	 so lambda handling below works.  We don't need this in the eh_spec
+	 block above because we just popped in finish_eh_spec_block.  */
+      fnbody = pop_stmt_list (DECL_SAVED_TREE (fndecl));
       DECL_SAVED_TREE (fndecl) = push_stmt_list ();
     }
 
   /* If we have a lambda with captures, ensure that those captures are in-
      scope for pre and post conditions.  */
+  tree lambda_bind = NULL_TREE;
   if (LAMBDA_FUNCTION_P (fndecl)
       && TREE_CODE (fnbody) == BIND_EXPR)
     {
+      lambda_bind = fnbody;
       tree extract = BIND_EXPR_BODY (fnbody);
       BIND_EXPR_BODY (fnbody) = NULL_TREE;
       add_stmt (fnbody);
@@ -1421,37 +1429,41 @@ maybe_apply_function_contracts (tree fndecl)
 
   /* For other cases, we call a function to process the check.  */
 
-  /* If we have a pre, but not a post, then just emit that and we are done.  */
-  if (!do_post)
-    {
-      apply_preconditions (fndecl);
-      add_stmt (fnbody);
-      finish_compound_stmt (compound_stmt);
-      return;
-    }
-
   if (do_pre)
-    /* Add a precondition call, if we have one. */
+    /* Add a precondition call, if we have one.  */
     apply_preconditions (fndecl);
-  tree try_fin = build_stmt (loc, TRY_FINALLY_EXPR, fnbody, NULL_TREE);
-  add_stmt (try_fin);
-  TREE_OPERAND (try_fin, 1) = push_stmt_list ();
-  /* If we have exceptions, and a function that might throw, then add
-     an EH_ELSE clause that allows the exception to propagate upwards
-     without encountering the post-condition checks.  */
-  if (flag_exceptions && !type_noexcept_p (TREE_TYPE (fndecl)))
-    {
-      tree eh_else = build_stmt (loc, EH_ELSE_EXPR, NULL_TREE, NULL_TREE);
-      add_stmt (eh_else);
-      TREE_OPERAND (eh_else, 0) = push_stmt_list ();
-      apply_postconditions (fndecl);
-      TREE_OPERAND (eh_else, 0) = pop_stmt_list (TREE_OPERAND (eh_else, 0));
-      TREE_OPERAND (eh_else, 1) = void_node;
-    }
+
+  /* If there is no postcondition, just emit the body.  */
+  if (!do_post)
+    add_stmt (fnbody);
   else
-    apply_postconditions (fndecl);
-  TREE_OPERAND (try_fin, 1) = pop_stmt_list (TREE_OPERAND (try_fin, 1));
+    {
+      tree try_fin = build_stmt (loc, TRY_FINALLY_EXPR, fnbody, NULL_TREE);
+      add_stmt (try_fin);
+      TREE_OPERAND (try_fin, 1) = push_stmt_list ();
+      /* If we have exceptions, add
+	 an EH_ELSE clause that allows the exception to propagate upwards
+	 without encountering the post-condition checks.  */
+      if (flag_exceptions)
+	{
+	  tree eh_else = build_stmt (loc, EH_ELSE_EXPR, NULL_TREE, NULL_TREE);
+	  add_stmt (eh_else);
+	  TREE_OPERAND (eh_else, 0) = push_stmt_list ();
+	  apply_postconditions (fndecl);
+	  TREE_OPERAND (eh_else, 0) = pop_stmt_list (TREE_OPERAND (eh_else, 0));
+	  TREE_OPERAND (eh_else, 1) = void_node;
+	}
+      else
+	apply_postconditions (fndecl);
+      TREE_OPERAND (try_fin, 1) = pop_stmt_list (TREE_OPERAND (try_fin, 1));
+    }
   finish_compound_stmt (compound_stmt);
+  if (lambda_bind)
+    BIND_EXPR_BODY (lambda_bind)
+      = pop_stmt_list (BIND_EXPR_BODY (lambda_bind));
+  if (eh_spec)
+    TREE_OPERAND (eh_spec, 0)
+      = pop_stmt_list (TREE_OPERAND (eh_spec, 0));
   /* The DECL_SAVED_TREE stmt list will be popped by our caller.  */
 }
 
