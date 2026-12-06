@@ -8167,15 +8167,19 @@ static inline int\n%s (rtx_insn *%s)\n\
 	   DFA_INSN_CODES_LENGTH_VARIABLE_NAME);
   fprintf (output_file, "  %s = %s[uid];\n",
 	   INTERNAL_INSN_CODE_NAME, DFA_INSN_CODES_VARIABLE_NAME);
+  /* genattrtab assigns a nonnegative code even to an insn that does not
+     match a reservation.  Only the cache uses -1.  */
   fprintf (output_file, "\
   if (%s < 0)\n\
     {\n\
       %s = %s (%s);\n\
+      gcc_assert (%s >= 0);\n\
       %s[uid] = %s;\n\
     }\n",
 	   INTERNAL_INSN_CODE_NAME,
 	   INTERNAL_INSN_CODE_NAME,
 	   INTERNAL_DFA_INSN_CODE_FUNC_NAME, INSN_PARAMETER_NAME,
+	   INTERNAL_INSN_CODE_NAME,
 	   DFA_INSN_CODES_VARIABLE_NAME, INTERNAL_INSN_CODE_NAME);
   fprintf (output_file, "  return %s;\n}\n\n", INTERNAL_INSN_CODE_NAME);
 }
