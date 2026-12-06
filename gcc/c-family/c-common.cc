@@ -10773,10 +10773,10 @@ c_hardbool_type_attr_1 (tree type, tree *false_value, tree *true_value)
     return attr;
 
   if (false_value)
-    *false_value = TREE_VALUE (TYPE_VALUES (type));
+    *false_value = DECL_INITIAL (TREE_VALUE (TYPE_VALUES (type)));
 
   if (true_value)
-    *true_value = TREE_VALUE (TREE_CHAIN (TYPE_VALUES (type)));
+    *true_value = DECL_INITIAL (TREE_VALUE (TREE_CHAIN (TYPE_VALUES (type))));
 
   return attr;
 }

@@ -997,11 +997,18 @@ handle_hardbool_attribute (tree *node, tree name, tree args,
       *no_add_attrs = TRUE;
       return NULL_TREE;
     }
-
-  tree values = build_tree_list (get_identifier ("false"),
-				 false_value);
-  TREE_CHAIN (values) = build_tree_list (get_identifier ("true"),
-					 true_value);
+  tree false_id = get_identifier ("false");
+  tree false_decl = build_decl (UNKNOWN_LOCATION, CONST_DECL, false_id,
+				TREE_TYPE (false_value));
+  DECL_INITIAL (false_decl) = false_value;
+  DECL_CONTEXT (false_decl) = *node;
+  tree values = build_tree_list (false_id, false_decl);
+  tree true_id = get_identifier ("true");
+  tree true_decl = build_decl (UNKNOWN_LOCATION, CONST_DECL, true_id,
+			       TREE_TYPE (true_value));
+  DECL_INITIAL (true_decl) = true_value;
+  DECL_CONTEXT (true_decl) = *node;
+  TREE_CHAIN (values) = build_tree_list (true_id, true_decl);
 
   /* Do *not* set TYPE_MIN_VALUE, TYPE_MAX_VALUE, nor TYPE_PRECISION according
      to the false and true values.  That might cause the constants to be the
