@@ -4132,7 +4132,8 @@ final_value_replacement_loop (class loop *loop)
 	 expressible, but in fact final value of RES can be replaced by
 	 RES & CONSTANT where CONSTANT all ones with bit {0,3,6,9,... ,63}
 	 being cleared, similar for BIT_IOR_EXPR/BIT_XOR_EXPR.  */
-      else if (tree_fits_uhwi_p (niter)
+      else if (integer_zerop (niter_desc.may_be_zero)
+	       && tree_fits_uhwi_p (niter)
 	       && (niter_num = tree_to_uhwi (niter)) != 0
 	       && niter_num < TYPE_PRECISION (TREE_TYPE (phidef))
 	       && (bit_def
