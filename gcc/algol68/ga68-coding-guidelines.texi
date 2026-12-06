@@ -583,9 +583,14 @@ if argc /= 3
 then puts("expected two arguments'n") fi
 
 @{ A conditional-clause that spans several lines @}
-if a > 10
+if a < 0
+then puts("zeroing");
+     a := 0
+elif a > 10
 then puts("truncating");
      a := 10
+else puts("keeping");
+     a
 fi
 @end example
 
