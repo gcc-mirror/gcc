@@ -10912,13 +10912,13 @@ ix86_expand_set_or_movmem (rtx operands[], bool iscpymem, bool issetmem)
   unsigned int move_max = MOVE_MAX;
   machine_mode mode = smallest_int_mode_for_size
     (move_max * BITS_PER_UNIT).require ();
-  if (probable_max_size && probable_max_size < move_max)
+  if (max_size < move_max)
     {
       /* Get a usable MOVE_MAX.  */
       mode = smallest_int_mode_for_size
-	(probable_max_size * BITS_PER_UNIT).require ();
+	(max_size * BITS_PER_UNIT).require ();
       /* Reduce MOVE_MAX by half so that MOVE_MAX can be used.  */
-      if (GET_MODE_SIZE (mode) > probable_max_size)
+      if (GET_MODE_SIZE (mode) > max_size)
 	mode = smallest_int_mode_for_size
 	  (GET_MODE_BITSIZE (mode) / 2).require ();
       move_max = GET_MODE_SIZE (mode);
@@ -10992,7 +10992,7 @@ ix86_expand_set_or_movmem (rtx operands[], bool iscpymem, bool issetmem)
 			     less_vec_label);
 
   rtx_code_label *more_2x_vec_label = nullptr;
-  if (probable_max_size == 0 || probable_max_size > 2 * move_max)
+  if (max_size > 2 * move_max)
     more_2x_vec_label = gen_label_rtx ();
 
   /* Jump to MORE_2X_VEC_LABEL if size > 2 * MOVE_MAX.  */
@@ -11029,7 +11029,7 @@ ix86_expand_set_or_movmem (rtx operands[], bool iscpymem, bool issetmem)
       emit_label (more_2x_vec_label);
 
       rtx_code_label *more_8x_vec_label = nullptr;
-      if (probable_max_size == 0 || probable_max_size > 8 * move_max)
+      if (max_size > 8 * move_max)
 	more_8x_vec_label = gen_label_rtx ();
 
       /* Jump to MORE_8X_VEC_LABEL if size > 8 * MOVE_MAX.  */
@@ -11048,7 +11048,7 @@ ix86_expand_set_or_movmem (rtx operands[], bool iscpymem, bool issetmem)
 				 nullptr, count_mode, 1,
 				 last_4x_vec_label);
 
-      if (probable_max_size == 0 || probable_max_size > 4 * move_max)
+      if (max_size > 4 * move_max)
 	{
 	  /* Size > 4 * MOVE_MAX and size <= 8 * MOVE_MAX.  */
 	  ix86_expand_n_overlapping_move_set_or_movmem (dst, src,
