@@ -1,3 +1,18 @@
+2026-12-05  Harald Anlauf  <anlauf@gmx.de>
+
+	Backported from master:
+	2026-12-04  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/129272
+	* check.cc (check_not_coindexed): New helper.
+	(gfc_check_move_alloc): Adjust check for F2018 and improve error
+	message.  Make argument checks for STAT, ERRMSG more strict.
+	* gfortran.h: Update prototype for gfc_resolve_sync_stat.
+	* intrinsic.texi: Update documentation of MOVE_ALLOC.
+	* resolve.cc: Allow gfc_resolve_sync_stat to return false on error.
+	* trans-intrinsic.cc (conv_intrinsic_move_alloc): Fix handling of
+	optional STAT and ERRMSG when their argument keyword is absent.
+
 2026-11-20  Steven G. Kargl  <kargl@gcc.gnu.org>
 
 	Backported from master:

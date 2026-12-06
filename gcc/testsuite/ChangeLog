@@ -1,3 +1,13 @@
+2026-12-05  Harald Anlauf  <anlauf@gmx.de>
+
+	Backported from master:
+	2026-12-04  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/129272
+	* gfortran.dg/move_alloc_11.f90: Adjust error messages.
+	* gfortran.dg/move_alloc_21.f90: New test.
+	* gfortran.dg/move_alloc_22.f90: New test.
+
 2026-12-04  Christophe Lyon  <christophe.lyon@arm.com>
 
 	Backported from master:
