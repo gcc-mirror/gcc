@@ -3012,6 +3012,7 @@ which is the default.
 * Extended bits operators::            Bits and associated operations.
 * Extended real operators::            Operations on real operands.
 * Extended math procedures::           Mathematical constants and functions.
+* Extended complex operators::         Operations on complex operands.
 @end menu
 
 @node Extended priorities
@@ -3531,7 +3532,7 @@ towards negative infinity.
 An alias for operator @B{entier}.  @xref{Real operators}.
 @end deftypefn
 
-@subsection Checking for NaN and inifinities
+@subsection Checking for NaN and infinities
 
 @deftypefn Operator {} {@B{ISNAN}} {= (@B{l} @B{real} a) @B{bool} }
 @deftypefnx Operator {} {@B{ISNAN}} {= (@B{word} @B{real} a) @B{bool} }
@@ -3553,8 +3554,8 @@ Monadic operator yielding true whenever @code{a} represents +infinity or -infini
 Procedure that calculates the base ten logarithm of the given arguments.
 @end deftypefn
 
-@node Extended Complex operators
-@section Extended Complex operators
+@node Extended complex operators
+@section Extended complex operators
 
 @subsection Checking for NaN and inifinities
 
