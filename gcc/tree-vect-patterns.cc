@@ -3337,11 +3337,14 @@ vect_recog_over_widening_pattern (vec_info *vinfo,
   tree new_type = build_nonstandard_integer_type (new_precision, unsigned_p);
 
   /* If we're truncating an operation, we need to make sure that we
-     don't introduce new undefined overflow.  The codes tested here are
+     don't introduce new signed overflow.  The codes tested here are
      a subset of those accepted by vect_truncatable_operation_p.  */
   tree op_type = new_type;
-  if (TYPE_OVERFLOW_UNDEFINED (new_type)
-      && (code == PLUS_EXPR || code == MINUS_EXPR || code == MULT_EXPR))
+  if (!TYPE_OVERFLOW_WRAPS (new_type)
+      && (code == PLUS_EXPR
+	  || code == MINUS_EXPR
+	  || code == MULT_EXPR
+	  || code == NEGATE_EXPR))
     op_type = build_nonstandard_integer_type (new_precision, true);
 
   tree new_vectype = get_vectype_for_scalar_type (vinfo, new_type);
