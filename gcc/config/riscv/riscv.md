@@ -4775,7 +4775,8 @@
 
 (define_insn "riscv_clean_<mode>"
   [(unspec_volatile:X [(match_operand:X 0 "register_operand" "r")]
-    UNSPECV_CLEAN)]
+    UNSPECV_CLEAN)
+   (clobber (mem:BLK (scratch)))]
   "TARGET_ZICBOM"
   "cbo.clean\t%a0"
   [(set_attr "type" "store")]
@@ -4783,7 +4784,8 @@
 
 (define_insn "riscv_flush_<mode>"
   [(unspec_volatile:X [(match_operand:X 0 "register_operand" "r")]
-    UNSPECV_FLUSH)]
+    UNSPECV_FLUSH)
+   (clobber (mem:BLK (scratch)))]
   "TARGET_ZICBOM"
   "cbo.flush\t%a0"
   [(set_attr "type" "store")]
@@ -4791,7 +4793,8 @@
 
 (define_insn "riscv_inval_<mode>"
   [(unspec_volatile:X [(match_operand:X 0 "register_operand" "r")]
-    UNSPECV_INVAL)]
+    UNSPECV_INVAL)
+   (clobber (mem:BLK (scratch)))]
   "TARGET_ZICBOM"
   "cbo.inval\t%a0"
   [(set_attr "type" "store")]
