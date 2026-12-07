@@ -3851,9 +3851,10 @@ avr_out_lpm (rtx_insn *insn, rtx *op, int *plen)
 		       "%4lpm %B0,%a2+", xop, plen, 2);
 
 	  if (REGNO (dest) == REG_Z - 2)
+	    // Save byte 2 in %5 before we smash Z.
 	    avr_asm_len ("%4lpm %5,%a2+" CR_TAB
-			 "%4lpm %C0,%a2" CR_TAB
-			 "mov %D0,%5", xop, plen, 3);
+			 "%4lpm %D0,%a2" CR_TAB
+			 "mov %C0,%5", xop, plen, 3);
 	  else
 	    {
 	      avr_asm_len ("%4lpm %C0,%a2+" CR_TAB
