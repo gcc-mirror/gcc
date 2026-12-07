@@ -1422,6 +1422,12 @@ scan_rtx_address (rtx_insn *insn, rtx *loc, enum reg_class cl,
 	    index_code = GET_CODE (*locI);
 	  }
 
+	/* An address form not recognized above, e.g. a vector address
+	   with a CONST_VECTOR offset; scan all operands rather than
+	   missing the registers in it.  */
+	if (!locI && !locB)
+	  break;
+
 	if (locI)
 	  {
 	    reg_class iclass = DEBUG_INSN_P (insn) ? ALL_REGS : INDEX_REG_CLASS;
