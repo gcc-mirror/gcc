@@ -233,10 +233,8 @@ linear_loads_p (slp_tree_to_load_perm_map_t *perm_cache, slp_tree root)
     {
       complex_perm_kinds_t res = linear_loads_p (perm_cache, child);
       kind = vect_merge_perms (kind, res);
-      /* Unknown and Top are not valid on blends as they produce no permute.  */
-      retval = kind;
-      if (kind == PERM_UNKNOWN || kind == PERM_TOP)
-	return retval;
+      if (kind == PERM_UNKNOWN)
+	break;
     }
 
   retval = kind;
