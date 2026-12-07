@@ -9051,12 +9051,16 @@ resolve_locality_spec (gfc_code *code, gfc_namespace *ns)
 	  if (!gfc_resolve_expr (expr))
 	    continue;
 
+	  /* A scalar coarray has a reference without subscripts.  */
 	  if (expr->expr_type != EXPR_VARIABLE
 	      || (expr->symtree->n.sym->attr.flavor != FL_VARIABLE
 		  && !enclosing_function_result_p (expr->symtree->n.sym, ns))
 	      || (expr->ref
 		  && (expr->ref->type != REF_ARRAY
-		      || expr->ref->u.ar.type != AR_FULL
+		      || (expr->ref->u.ar.type != AR_FULL
+			  && !(expr->ref->u.ar.type == AR_ELEMENT
+			       && expr->ref->u.ar.dimen == 0
+			       && !gfc_is_coindexed (expr)))
 		      || expr->ref->next)))
 	    {
 	      gfc_error ("Expected variable name in %s locality spec at %L",

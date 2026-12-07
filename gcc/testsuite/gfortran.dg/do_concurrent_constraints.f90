@@ -35,7 +35,7 @@ contains
     end do
     do concurrent (i=1:5) local(d)  ! { dg-error "Type with ultimate allocatable component not permitted for 'd' in LOCAL locality-spec" }
     end do
-    do concurrent (i=1:5) local(e)  ! { dg-error "Expected variable name in LOCAL locality spec" }
+    do concurrent (i=1:5) local(e)  ! { dg-error "Coarray not permitted for 'e' in LOCAL locality-spec" }
     end do
     do concurrent (i=1:5) local(f)  ! { dg-error "The upper bound in the last dimension must appear in the reference to the assumed size array 'f'" }
     end do
@@ -55,7 +55,7 @@ contains
     end do
     do concurrent (i=1:5) local_init(d)  ! { dg-error "Type with ultimate allocatable component not permitted for 'd' in LOCAL_INIT locality-spec" }
     end do
-    do concurrent (i=1:5) local_init(e)  ! { dg-error "Expected variable name in LOCAL_INIT locality spec" }
+    do concurrent (i=1:5) local_init(e)  ! { dg-error "Coarray not permitted for 'e' in LOCAL_INIT locality-spec" }
     end do
     do concurrent (i=1:5) local_init(f)  ! { dg-error "The upper bound in the last dimension must appear in the reference to the assumed size array 'f'" }
     end do
@@ -87,7 +87,7 @@ contains
     end do
     do concurrent (i=1:5) reduce(+:d)  ! { dg-error "VOLATILE attribute not permitted for 'd' in REDUCE locality-spec" }
     end do
-    do concurrent (i=1:5) reduce(+:e)  ! { dg-error "Expected variable name in REDUCE locality spec" }
+    do concurrent (i=1:5) reduce(+:e)
     end do
     do concurrent (i=1:5) reduce(+:f)  ! { dg-error "The upper bound in the last dimension must appear in the reference to the assumed size array 'f'" }
     end do
