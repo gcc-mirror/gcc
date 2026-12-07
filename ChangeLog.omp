@@ -1,3 +1,9 @@
+2026-12-07  Arsen Arsenović  <aarsenovic@baylibre.com>
+
+	* Makefile.in: Regenerate.
+	* Makefile.tpl: Pass XGCC_FLAGS_FOR_TARGET and TFLAGS to raw_cxx
+	CXX.
+
 2026-12-04  Arsen Arsenović  <aarsenovic@baylibre.com>
 
 	* Makefile.tpl (RAW_CXX_TARGET_EXPORTS): Export
