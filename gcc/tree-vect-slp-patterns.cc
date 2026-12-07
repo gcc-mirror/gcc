@@ -768,10 +768,8 @@ compatible_complex_nodes_p (slp_compat_nodes_map_t *compat_cache,
       return true;
     }
 
-  if (SLP_TREE_PERMUTE_P (a) != SLP_TREE_PERMUTE_P (b))
+  if (SLP_TREE_PERMUTE_P (a) || SLP_TREE_PERMUTE_P (b))
     return false;
-  else if (SLP_TREE_PERMUTE_P (a))
-    ;
   else
     {
       auto a_stmt = STMT_VINFO_STMT (SLP_TREE_REPRESENTATIVE (a));
@@ -788,7 +786,10 @@ compatible_complex_nodes_p (slp_compat_nodes_map_t *compat_cache,
       if (is_gimple_call (a_stmt))
 	{
 	  if (!compatible_calls_p (dyn_cast <gcall *> (a_stmt),
-				   dyn_cast <gcall *> (b_stmt), false))
+				   dyn_cast <gcall *> (b_stmt), false)
+	      || gimple_call_internal_p (a_stmt, IFN_VEC_ADDSUB)
+	      || gimple_call_internal_p (a_stmt, IFN_VEC_FMADDSUB)
+	      || gimple_call_internal_p (a_stmt, IFN_VEC_FMSUBADD))
 	    return false;
 	}
       else if (!is_gimple_assign (a_stmt))
