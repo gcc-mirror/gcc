@@ -3750,6 +3750,19 @@ avr_optimize_2ifelse (rtx_jump_insn *insn1,
   if (follow_label1)
     code1 = reverse_condition (code1);
 
+  // The fused comparison goes before insn1; if it borrows insn2's scratch,
+  // that reg must be dead on insn1's other edge too.
+  if (n_operands == 5
+      && GET_CODE (xop1[4]) == SCRATCH
+      && REG_P (xop2[4])
+      && REGNO_REG_SET_P (df_get_live_out (BLOCK_FOR_INSN (insn1)),
+			  REGNO (xop2[4])))
+    {
+      avr_dump (";; Scratch %r in jump_insn %d is live after jump_insn %d.\n",
+		xop2[4], INSN_UID (insn2), INSN_UID (insn1));
+      return nullptr;
+    }
+
   //////////////////////////////////////////////////////
   // Found a replacement.
 
@@ -3857,6 +3870,8 @@ unsigned int
 avr_pass_ifelse::execute (function *)
 {
   rtx_insn *next_insn;
+
+  df_analyze ();
 
   for (rtx_insn *insn = get_insns (); insn; insn = next_insn)
     {
