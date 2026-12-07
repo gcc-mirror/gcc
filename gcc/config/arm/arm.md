@@ -10540,7 +10540,10 @@
    (set (match_operand:SI 7 "s_register_operand" "=Ts,Ts")
 	(ior:SI (match_op_dup 3 [(match_dup 1) (match_dup 2)])
 		(match_op_dup 6 [(match_dup 4) (match_dup 5)])))]
-  "TARGET_32BIT"
+  "TARGET_32BIT
+   && (GET_MODE (operands[0])
+       == arm_select_dominance_cc_mode (operands[3], operands[6],
+					DOM_CC_X_OR_Y))"
   "#"
   "TARGET_32BIT && reload_completed"
   [(set (match_dup 0)
@@ -10604,7 +10607,10 @@
    (set (match_operand:SI 7 "s_register_operand" "=Ts,Ts")
 	(and:SI (match_op_dup 3 [(match_dup 1) (match_dup 2)])
 		(match_op_dup 6 [(match_dup 4) (match_dup 5)])))]
-  "TARGET_32BIT"
+  "TARGET_32BIT
+   && (GET_MODE (operands[0])
+       == arm_select_dominance_cc_mode (operands[3], operands[6],
+					DOM_CC_X_AND_Y))"
   "#"
   "TARGET_32BIT && reload_completed"
   [(set (match_dup 0)
