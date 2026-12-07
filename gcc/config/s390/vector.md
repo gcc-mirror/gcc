@@ -4066,6 +4066,25 @@
   operands[9] = gen_reg_rtx (V16QImode);
 })
 
+;; Branch on equality or inequality of two materialized vector masks.
+(define_expand "cbranch<mode>4"
+  [(set (pc)
+	(if_then_else (match_operator 0 "s390_eqne_operator"
+		       [(match_operand:VIT_HW_VXE3_T 1 "register_operand")
+			(match_operand:VIT_HW_VXE3_T 2 "register_operand")])
+		      (label_ref (match_operand 3 ""))
+		      (pc)))]
+  "TARGET_VX && <MODE>mode != TImode"
+{
+  auto code = GET_CODE (operands[0]);
+  auto kind = code == EQ ? s390_vec_compare_kind::all
+			 : s390_vec_compare_kind::any;
+  rtx cond = s390_expand_vec_compare_gen_cc (code, operands[1],
+					     operands[2], kind);
+  s390_emit_jump (operands[3], cond);
+  DONE;
+})
+
 (define_expand "vec_cbranch_any<mode>"
   [(set (pc)
 	(if_then_else (match_operator 0 "comparison_operator"
@@ -4077,7 +4096,8 @@
 {
   s390_emit_jump (operands[3],
     s390_expand_vec_compare_gen_cc (GET_CODE (operands[0]),
-				    operands[1], operands[2], false));
+				    operands[1], operands[2],
+				    s390_vec_compare_kind::any));
   DONE;
 })
 
@@ -4092,7 +4112,8 @@
 {
   s390_emit_jump (operands[3],
     s390_expand_vec_compare_gen_cc (GET_CODE (operands[0]),
-				    operands[1], operands[2], true));
+				    operands[1], operands[2],
+				    s390_vec_compare_kind::none));
   DONE;
 })
 
@@ -4107,7 +4128,8 @@
 {
   s390_emit_jump (operands[3],
     s390_expand_vec_compare_gen_cc (GET_CODE (operands[0]),
-				    operands[1], operands[2], false));
+				    operands[1], operands[2],
+				    s390_vec_compare_kind::any));
   DONE;
 })
 
@@ -4122,6 +4144,7 @@
 {
   s390_emit_jump (operands[3],
     s390_expand_vec_compare_gen_cc (GET_CODE (operands[0]),
-				    operands[1], operands[2], true));
+				    operands[1], operands[2],
+				    s390_vec_compare_kind::none));
   DONE;
 })

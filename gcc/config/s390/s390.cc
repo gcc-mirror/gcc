@@ -7471,14 +7471,14 @@ s390_expand_vec_compare (rtx target, enum rtx_code cond,
     emit_insn (gen_rtx_SET (target, gen_rtx_NOT (mode, target)));
 }
 
-/* Expand the comparison CODE of CMP1 and CMP2 and return a comparison suitable
-   for s390_emit_jump which jumps if all (ALLP is true) or any (ALL_P is false)
-   of the elements in CMP1 and CMP2 fulfill the comparison.  */
+/* Expand the comparison CODE of CMP1 and CMP2 and return a condition that
+   tests whether any, all or none of the lanes match, as specified by KIND.  */
 rtx
 s390_expand_vec_compare_gen_cc (enum rtx_code code,
-				rtx cmp1, rtx cmp2, bool all_p)
+				rtx cmp1, rtx cmp2, s390_vec_compare_kind kind)
 {
   machine_mode cc_producer_mode, cc_consumer_mode, scratch_mode;
+  bool all_p = kind == s390_vec_compare_kind::all;
   bool swap_p = false;
 
   if (GET_MODE_CLASS (GET_MODE (cmp1)) == MODE_VECTOR_INT
@@ -7562,6 +7562,9 @@ s390_expand_vec_compare_gen_cc (enum rtx_code code,
 			  gen_rtx_CLOBBER (VOIDmode,
 					   gen_rtx_SCRATCH (scratch_mode)))));
 
+  if (kind == s390_vec_compare_kind::none)
+    code = s390_reverse_condition (cc_consumer_mode, code);
+
   return gen_rtx_fmt_ee (code, VOIDmode,
 			 gen_rtx_REG (cc_consumer_mode, CC_REGNUM),
 			 const0_rtx);
@@ -7577,7 +7580,8 @@ void
 s390_expand_vec_compare_cc (rtx target, enum rtx_code code,
 			    rtx cmp1, rtx cmp2, bool all_p)
 {
-  rtx cond = s390_expand_vec_compare_gen_cc (code, cmp1, cmp2, all_p);
+  auto kind = all_p ? s390_vec_compare_kind::all : s390_vec_compare_kind::any;
+  rtx cond = s390_expand_vec_compare_gen_cc (code, cmp1, cmp2, kind);
   rtx tmp_reg = gen_reg_rtx (SImode);
 
   emit_move_insn (target, const0_rtx);
