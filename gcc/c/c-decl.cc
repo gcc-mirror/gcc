@@ -7151,6 +7151,14 @@ grokdeclarator (const struct c_declarator *declarator,
   if (declspecs->atomic_p && TREE_CODE (type) == ARRAY_TYPE)
     error_at (loc, "%<_Atomic%>-qualified array type");
 
+  if (funcdef_flag
+      && storage_class == csc_extern
+      && current_scope != file_scope)
+    {
+      error_at (loc, "nested function %qE declared %<extern%>", name);
+      storage_class = csc_none;
+    }
+
   /* Warn about storage classes that are invalid for certain
      kinds of declarations (parameters, typenames, etc.).  */
 
@@ -7243,17 +7251,12 @@ grokdeclarator (const struct c_declarator *declarator,
 	pedwarn (input_location, OPT_Wpedantic,
 		 "file-scope declaration of %qE specifies %<register%>", name);
     }
-  else
+  else if (threadp && storage_class == csc_none)
     {
-      if (storage_class == csc_extern && funcdef_flag)
-	error_at (loc, "nested function %qE declared %<extern%>", name);
-      else if (threadp && storage_class == csc_none)
-	{
-	  error_at (loc, "function-scope %qE implicitly auto and declared "
-		    "%qs", name,
-		    declspecs->thread_gnu_p ? "__thread" : "_Thread_local");
-	  threadp = false;
-	}
+      error_at (loc, "function-scope %qE implicitly auto and declared "
+		"%qs", name,
+		declspecs->thread_gnu_p ? "__thread" : "_Thread_local");
+      threadp = false;
     }
 
   /* Now figure out the structure of the declarator proper.
