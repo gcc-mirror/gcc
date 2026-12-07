@@ -794,6 +794,10 @@ compatible_complex_nodes_p (slp_compat_nodes_map_t *compat_cache,
       if (gimple_num_args (a_stmt) != gimple_num_args (b_stmt))
 	return false;
 
+      if (!types_compatible_p (TREE_TYPE (gimple_get_lhs (a_stmt)),
+			       TREE_TYPE (gimple_get_lhs (b_stmt))))
+	return false;
+
       /* At this point, a and b are known to be the same gimple operations.  */
       if (is_gimple_call (a_stmt))
 	{
