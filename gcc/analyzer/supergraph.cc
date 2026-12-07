@@ -1198,7 +1198,10 @@ superedge::to_json () const
   return sedge_obj;
 }
 
-/* Return true iff this edge needs to be preserved during simplification.  */
+/* Return true iff this edge needs to be preserved during simplification,
+   even if it's a no-op.
+   Note that edges for which preserve_p is true will still be removed if
+   the src node becomes unreachable.  */
 
 bool
 superedge::preserve_p () const

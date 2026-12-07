@@ -118,7 +118,6 @@ public:
       (m_logger, "removing edge dest: SN: %i -> SN: %i",
        edge->m_src->m_id,
        edge->m_dest->m_id);
-    gcc_assert (!edge->preserve_p ());
 
     m_worklist.ensure_node_queued (edge->m_src, m_logger);
     m_worklist.ensure_node_queued (edge->m_dest, m_logger);
