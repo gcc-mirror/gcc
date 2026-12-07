@@ -460,11 +460,11 @@
   "@internal Memory operand for APX NDD ADD."
   (match_operand 0 "apx_ndd_add_memory_operand"))
 
-(define_memory_constraint "jM"
+(define_special_memory_constraint "jM"
   "@internal Memory operand, with APX NDD check."
   (match_operand 0 "apx_ndd_memory_operand"))
 
-(define_memory_constraint "jO"
+(define_special_memory_constraint "jO"
   "@internal Offsettable memory operand, with APX NDD check."
   (and (match_operand 0 "apx_ndd_memory_operand")
 	   (match_test "offsettable_nonstrict_memref_p (op)")))
