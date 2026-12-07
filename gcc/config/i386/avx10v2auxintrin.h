@@ -1809,7 +1809,7 @@ _mm512_maskz_unpack_epi8 (__mmask64 __U, __m512i __A, const int __B)
   ((__m128i) __builtin_ia32_vunpackb128_mask ((__v16qi)(__m128i)(A),	\
 					      (int)(imm),		\
 					      (__v16qi)(__m128i)	\
-					      (_mm_undefined_si128 ()),	\
+					      (_mm_setzero_si128 ()),	\
 					      (__mmask16)(U)))
 
 #define _mm256_unpack_epi8(A, imm)					\
@@ -1829,7 +1829,7 @@ _mm512_maskz_unpack_epi8 (__mmask64 __U, __m512i __A, const int __B)
   ((__m256i) __builtin_ia32_vunpackb256_mask ((__v32qi)(__m256i)(A),	\
 					      (int)(imm),		\
 					      (__v32qi)(__m256i)	\
-					      (_mm256_undefined_si256 ()),  \
+					      (_mm256_setzero_si256 ()),  \
 					      (__mmask32)(U)))
 
 #define _mm512_unpack_epi8(A, imm)					\
@@ -1849,7 +1849,7 @@ _mm512_maskz_unpack_epi8 (__mmask64 __U, __m512i __A, const int __B)
   ((__m512i) __builtin_ia32_vunpackb512_mask ((__v64qi)(__m512i)(A),	\
 					      (int)(imm),		\
 					      (__v64qi)(__m512i)	\
-					      (_mm512_undefined_si512 ()),  \
+					      (_mm512_setzero_si512 ()),  \
 					      (__mmask64)(U)))
 #endif
 
