@@ -5219,6 +5219,7 @@ struct symbol_and_tree_t
 {
   gfc_symbol *sym;
   gfc_symbol *result;
+  gfc_array_spec *as;
   gfc_charlen *cl;
   tree cl_decl;
   tree cl_passed;
@@ -5258,6 +5259,11 @@ gfc_trans_concurrent_locality_spec (bool after_body, stmtblock_t *body,
 	  (*saved_decls)[i].sym->result = (*saved_decls)[i].result;
 	  (*saved_decls)[i].sym->module = (*saved_decls)[i].module;
 	  (*saved_decls)[i].sym->value = (*saved_decls)[i].value;
+	  if ((*saved_decls)[i].sym->as != (*saved_decls)[i].as)
+	    {
+	      gfc_free_array_spec ((*saved_decls)[i].sym->as);
+	      (*saved_decls)[i].sym->as = (*saved_decls)[i].as;
+	    }
 	  if ((*saved_decls)[i].cl)
 	    {
 	      (*saved_decls)[i].cl->backend_decl = (*saved_decls)[i].cl_decl;
@@ -5303,18 +5309,10 @@ gfc_trans_concurrent_locality_spec (bool after_body, stmtblock_t *body,
 	(*saved_decls)[cnt].result = sym->result;
 	(*saved_decls)[cnt].module = sym->module;
 	(*saved_decls)[cnt].value = sym->value;
+	(*saved_decls)[cnt].as = sym->as;
 	(*saved_decls)[cnt].decl = sym->backend_decl;
 	(*saved_decls)[cnt].cleanup = NULL_TREE;
 	(*saved_decls)[cnt].cl = NULL;
-
-	if (sym->attr.dimension && sym->as->type == AS_ASSUMED_SHAPE)
-	  {
-	    gfc_error ("Sorry, %s specifier at %L for assumed-size array %qs "
-		       "is not yet supported",
-		       type == LOCALITY_LOCAL ? "LOCAL" : "LOCAL_INIT",
-		       &el->expr->where, sym->name);
-	    continue;
-	  }
 
 	gfc_symbol outer_sym = *sym;
 	bool fn_result = sym->attr.function && sym->result == sym;
@@ -5358,6 +5356,17 @@ gfc_trans_concurrent_locality_spec (bool after_body, stmtblock_t *body,
 	sym->attr.automatic = 1;
 	sym->module = NULL;
 
+	/* The copy of an assumed-shape array is an automatic array whose
+	   bounds are set from the outer array below.  */
+	bool assumed_shape = (sym->attr.dimension
+			      && sym->as->type == AS_ASSUMED_SHAPE);
+	if (assumed_shape)
+	  {
+	    sym->as = gfc_get_array_spec ();
+	    sym->as->rank = outer_sym.as->rank;
+	    sym->as->type = AS_EXPLICIT;
+	  }
+
 	/* A deferred-length copy gets its own string length.  The
 	   expressions of the body share the charlen, so its decls are
 	   swapped; OUTER_CL keeps the outer ones for LOCAL_INIT.  */
@@ -5393,9 +5402,26 @@ gfc_trans_concurrent_locality_spec (bool after_body, stmtblock_t *body,
 	  gfc_symbol *saved_tlink = sym->tlink;
 	  sym->ns->proc_name = &dummy_block_sym;
 
-	  gfc_get_symbol_decl (sym);
-	  DECL_SOURCE_LOCATION (sym->backend_decl)
-	    = gfc_get_location (&el->expr->where);
+	  tree decl = gfc_get_symbol_decl (sym);
+	  DECL_SOURCE_LOCATION (decl) = gfc_get_location (&el->expr->where);
+
+	  /* F2023 11.1.7.5: the copy has the bounds of the outer array.  */
+	  if (assumed_shape)
+	    {
+	      tree type = TREE_TYPE (decl);
+	      for (int n = 0; n < sym->as->rank; n++)
+		{
+		  gfc_add_modify (body, GFC_TYPE_ARRAY_LBOUND (type, n),
+				  gfc_conv_array_lbound (outer_decl, n));
+		  gfc_add_modify (body, GFC_TYPE_ARRAY_UBOUND (type, n),
+				  gfc_conv_array_ubound (outer_decl, n));
+		}
+	      gfc_wrapped_block alloc;
+	      gfc_start_wrapped_block (&alloc, NULL_TREE);
+	      gfc_trans_auto_array_allocation (decl, sym, &alloc);
+	      gfc_add_expr_to_block (body, alloc.init);
+	      (*saved_decls)[cnt].cleanup = alloc.cleanup;
+	    }
 
 	  /* The copy is set up here, not by gfc_trans_deferred_vars.  */
 	  sym->tlink = saved_tlink;
@@ -5418,7 +5444,8 @@ gfc_trans_concurrent_locality_spec (bool after_body, stmtblock_t *body,
 
 	/* A heap-allocated array copy takes the type, and with it the
 	   bounds, of the outer array and gets new data each iteration.  */
-	if (POINTER_TYPE_P (TREE_TYPE (decl))
+	if (!assumed_shape
+	    && POINTER_TYPE_P (TREE_TYPE (decl))
 	    && GFC_ARRAY_TYPE_P (TREE_TYPE (decl))
 	    && outer_decl
 	    && POINTER_TYPE_P (TREE_TYPE (outer_decl))
