@@ -4081,7 +4081,7 @@
   DONE;
 })
 
-(define_expand "vec_cbranch_all<mode>"
+(define_expand "vec_cbranch_none<mode>"
   [(set (pc)
 	(if_then_else (match_operator 0 "comparison_operator"
 		       [(match_operand:VIT_HW_VXE3_T 1 "register_operand" "")
@@ -4111,7 +4111,7 @@
   DONE;
 })
 
-(define_expand "vec_cbranch_all<mode>"
+(define_expand "vec_cbranch_none<mode>"
   [(set (pc)
 	(if_then_else (match_operator 0 "comparison_operator"
 		       [(match_operand:VECF_HW 1 "register_operand" "")

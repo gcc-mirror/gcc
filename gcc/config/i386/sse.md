@@ -30265,7 +30265,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
 
 ;; Reached when the middle-end reverses an NE comparison to EQ and swaps the
 ;; branch labels.
-(define_expand "cond_vec_cbranch_all<mode>"
+(define_expand "cond_vec_cbranch_none<mode>"
   [(set (pc)
 	(if_then_else
 	  (match_operator 0 ""

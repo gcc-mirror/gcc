@@ -5141,9 +5141,9 @@ emit_cmp_and_jump_insns (rtx x, rtx y, enum rtx_code comparison, rtx size,
 				  : len_op ? cond_len_vec_cbranch_any_optab
 					   : vec_cbranch_any_optab;
 	      else
-		optab = masked_op ? cond_vec_cbranch_all_optab
-				  : len_op ? cond_len_vec_cbranch_all_optab
-					   : vec_cbranch_all_optab;
+		optab = masked_op ? cond_vec_cbranch_none_optab
+				  : len_op ? cond_len_vec_cbranch_none_optab
+					   : vec_cbranch_none_optab;
 
 	      if ((icode = optab_handler (optab, mode2))
 		  != CODE_FOR_nothing
@@ -5190,7 +5190,7 @@ emit_cmp_and_jump_insns (rtx x, rtx y, enum rtx_code comparison, rtx size,
 	  if (comparison == NE)
 	    base_optab = vec_cbranch_any_optab;
 	  else
-	    base_optab = vec_cbranch_all_optab;
+	    base_optab = vec_cbranch_none_optab;
 
 	  prepare_cmp_insn (op0, op1, NULL, comparison, size, unsignedp,
 			    OPTAB_DIRECT, &test, &mode, base_optab);

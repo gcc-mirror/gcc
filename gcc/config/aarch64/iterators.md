@@ -1004,9 +1004,9 @@
     UNSPEC_SSHLL	; Used in aarch64-simd.md.
     UNSPEC_USHLL	; Used in aarch64-simd.md.
     UNSPEC_ADDP		; Used in aarch64-simd.md.
-    UNSPEC_CMP_ALL	; Used in aarch64-simd.md.
+    UNSPEC_CMP_NONE	; Used in aarch64-simd.md.
     UNSPEC_CMP_ANY	; Used in aarch64-simd.md.
-    UNSPEC_COND_CMP_ALL	; Used in aarch64-simd.md.
+    UNSPEC_COND_CMP_NONE	; Used in aarch64-simd.md.
     UNSPEC_COND_CMP_ANY	; Used in aarch64-simd.md.
     UNSPEC_TBL		; Used in vector permute patterns.
     UNSPEC_TBLQ		; Used in vector permute patterns.
@@ -3778,8 +3778,9 @@
 
 (define_int_iterator RHADD [UNSPEC_SRHADD UNSPEC_URHADD])
 
-(define_int_iterator CBRANCH_CMP [UNSPEC_CMP_ALL UNSPEC_CMP_ANY])
-(define_int_iterator COND_CBRANCH_CMP [UNSPEC_COND_CMP_ALL UNSPEC_COND_CMP_ANY])
+(define_int_iterator CBRANCH_CMP [UNSPEC_CMP_NONE UNSPEC_CMP_ANY])
+(define_int_iterator COND_CBRANCH_CMP
+  [UNSPEC_COND_CMP_NONE UNSPEC_COND_CMP_ANY])
 
 (define_int_iterator BSL_DUP [1 2])
 
@@ -4785,14 +4786,14 @@
 			(UNSPEC_COND_SMAX "smax")
 			(UNSPEC_COND_SMIN "smin")
 			(UNSPEC_COND_UCVTF "floatuns")
-			(UNSPEC_CMP_ALL "vec_cbranch_all")
+			(UNSPEC_CMP_NONE "vec_cbranch_none")
 			(UNSPEC_CMP_ANY "vec_cbranch_any")
-			(UNSPEC_COND_CMP_ALL "cond_vec_cbranch_all")
+			(UNSPEC_COND_CMP_NONE "cond_vec_cbranch_none")
 			(UNSPEC_COND_CMP_ANY "cond_vec_cbranch_any")])
 
-(define_int_attr cbranch_op [(UNSPEC_CMP_ALL "EQ")
+(define_int_attr cbranch_op [(UNSPEC_CMP_NONE "EQ")
 			     (UNSPEC_CMP_ANY "NE")
-			     (UNSPEC_COND_CMP_ALL "EQ")
+			     (UNSPEC_COND_CMP_NONE "EQ")
 			     (UNSPEC_COND_CMP_ANY "NE")])
 
 (define_int_attr fmaxmin [(UNSPEC_FMAX "fmax_nan")

@@ -9969,7 +9969,7 @@
   }
 )
 
-;; Define vec_cbranch_any and vec_cbranch_all
+;; Define vec_cbranch_any and vec_cbranch_none
 ;; Branch based on predicate equality or inequality.
 (define_expand "<optab><mode>"
   [(set (pc)
@@ -10004,7 +10004,7 @@
   }
 )
 
-;; Define cond_vec_cbranch_any and cond_vec_cbranch_all
+;; Define cond_vec_cbranch_any and cond_vec_cbranch_none
 ;; Vector comparison and branch for SVE Floating points types instructions.
 ;; But only on EQ or NE comparisons, which allows us to use integer compares
 ;; instead and about the ptest.

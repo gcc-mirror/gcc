@@ -4313,7 +4313,7 @@
   DONE;
 })
 
-;; Define vec_cbranch_any and vec_cbranch_all
+;; Define vec_cbranch_any and vec_cbranch_none
 ;; Vector comparison and branch for Adv. SIMD Integer types using SVE
 ;; instructions.
 (define_expand "<optab><mode>"

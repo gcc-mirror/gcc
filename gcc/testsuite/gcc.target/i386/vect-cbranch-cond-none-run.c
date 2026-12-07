@@ -3,8 +3,8 @@
 
 #define AVX512VL
 #define AVX512DQ
-#define DO_TEST test_cbranch_all
-static void test_cbranch_all (void);
+#define DO_TEST test_cbranch_none
+static void test_cbranch_none (void);
 #include "avx512-check.h"
 
 #define N 100
@@ -36,7 +36,7 @@ static void reset (void)
   } while (0)
 
 static void
-test_cbranch_all (void)
+test_cbranch_none (void)
 {
   /* No break — all a[i] == d.  Whole loop runs; b[i] = a[i].  */
   reset ();

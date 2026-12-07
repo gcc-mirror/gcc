@@ -1,4 +1,4 @@
-/* Test cond_vec_cbranch_all<mode> for the 256-bit V_ANY_CBRANCH modes
+/* Test cond_vec_cbranch_none<mode> for the 256-bit V_ANY_CBRANCH modes
    (V4DI, V4DF).  */
 /* { dg-do compile } */
 /* { dg-options "-Ofast -mavx512f -mavx512vl -mavx512dq -mprefer-vector-width=256 -fno-schedule-insns -fno-reorder-blocks -fno-schedule-insns2" } */

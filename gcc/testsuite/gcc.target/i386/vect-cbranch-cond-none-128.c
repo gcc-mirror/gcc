@@ -1,4 +1,4 @@
-/* Test cond_vec_cbranch_all<mode> for the 128-bit V_ANY_CBRANCH modes
+/* Test cond_vec_cbranch_none<mode> for the 128-bit V_ANY_CBRANCH modes
    (V4SI, V2DI, V4SF, V2DF).  */
 /* { dg-do compile } */
 /* { dg-options "-Ofast -mavx512f -mavx512vl -mavx512dq -mprefer-vector-width=128 -fno-schedule-insns -fno-reorder-blocks -fno-schedule-insns2" } */
