@@ -395,6 +395,32 @@ proc check_effective_target_linux_futex_waitv { } {
 	      [lsearch -exact $libgomp_config_path "linux/futex_waitv"] >= 0}]
 }
 
+# Return 1 if the host lets a process lock as much memory as the alloc-pinned
+# tests need.  Those tests lock five pages in total, which may exceed
+# RLIMIT_MEMLOCK (especially with 64 KiB or larger pages); checking here
+# whether enough memory can be pinned lets us report them as UNSUPPORTED
+# instead of FAIL, leaving the actual pinning checks to the tests themselves.
+proc check_effective_target_omp_pinned_mem { } {
+    return [check_runtime_nocache omp_pinned_mem {
+      #include <sys/resource.h>
+      #include <unistd.h>
+
+      int main (void)
+      {
+	struct rlimit limit;
+	long page = sysconf (_SC_PAGESIZE);
+	/* If the limit or the page size cannot be queried, report the test
+	   as unsupported rather than letting it abort in CHECK_SIZE.  */
+	if (getrlimit (RLIMIT_MEMLOCK, &limit) != 0 || page < 0)
+	  return 1;
+	/* mlock charges whole pages, and the tests lock five pages in total
+	   (the pinned allocator does not munlock on free), so require the
+	   limit to cover 5 * page bytes.  */
+	return limit.rlim_cur >= (rlim_t) page * 5 ? 0 : 1;
+      }
+    }]
+}
+
 # Return 1 if compiling for the specified offload target
 # Takes -foffload=... into account by checking OFFLOAD_TARGET_NAMES=
 # in the -v compiler output.

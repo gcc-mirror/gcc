@@ -2,6 +2,8 @@
 
 /* { dg-skip-if "Pinning not implemented on this host" { ! *-*-linux-gnu* } } */
 
+/* { dg-require-effective-target omp_pinned_mem { target { ! offload_device_nvptx } } } */
+
 /* { dg-additional-options -DOFFLOAD_DEVICE_NVPTX { target offload_device_nvptx } } */
 
 /* Test that pinned memory works (pool_size code path).  */
