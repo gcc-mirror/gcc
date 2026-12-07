@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT COMPILER COMPONENTS                         --
 --                                                                          --
---              A D A . N U M E R I C S . A U X . C O M P A T               --
+--              A D A . N U M E R I C S . A U X _ C O M P A T               --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

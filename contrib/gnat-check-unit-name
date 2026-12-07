@@ -31,7 +31,11 @@ grep -l '^package ' "$@" /dev/null |
 			/\npackage body /! { s,\n.*,,; b loop; }
 			s,^separate (\(.*\))\n*\(package body \),\2\1.,;
 		     }
-		     s,^package \(body \)\?\([^ ]*\)\( is\)\?$,\2,p' "$f"`
+		     s,^package \(body \)\?\([^ ]*\)\( \(with\|renames\).*\| is\( new\($\| .*\)\| *--.*\)\?\)\?$,\2,p' "$f"`
+	if test -z "$pkg"; then
+	    success=false
+	    echo $f: failed to detect package name >&2
+	fi
 	PKG=`printf "%s\n" "$pkg" | tr '[:lower:]' '[:upper:]'`
 	P_K_G=`printf "%s\n" "$PKG" | sed 's,.,& ,g;s, $,,'`
         xpkg=`printf "%s\n" "$pkg" | sed 's,[.],[.],g'`

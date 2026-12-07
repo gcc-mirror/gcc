@@ -2,7 +2,7 @@
 --                                                                          --
 --                         GNAT LIBRARY COMPONENTS                          --
 --                                                                          --
---               ADA.CONTAINERS.FUNCTIONAL_INFINITE_SEQUENCE                --
+--               ADA.CONTAINERS.FUNCTIONAL_INFINITE_SEQUENCES               --
 --                                                                          --
 --                                 S p e c                                  --
 --                                                                          --

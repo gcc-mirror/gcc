@@ -25,7 +25,7 @@
 
 with Types; use Types;
 
-package Sem_Ch4  is
+package Sem_Ch4 is
    procedure Analyze_Aggregate                 (N : Node_Id);
    procedure Analyze_Allocator                 (N : Node_Id);
    procedure Analyze_Arithmetic_Op             (N : Node_Id);

@@ -26,7 +26,7 @@
 with Table;
 with Types; use Types;
 
-package Sem_Ch9  is
+package Sem_Ch9 is
    procedure Analyze_Abort_Statement                    (N : Node_Id);
    procedure Analyze_Accept_Alternative                 (N : Node_Id);
    procedure Analyze_Accept_Statement                   (N : Node_Id);
