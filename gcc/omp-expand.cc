@@ -3466,14 +3466,14 @@ expand_omp_ordered_sink (gimple_stmt_iterator *gsi, struct omp_for_data *fd,
 	    counts[fd->ordered + 1]
 	      = create_tmp_var (boolean_type_node, ".first");
 
+	  /* Split after the last statement before the ordered construct,
+	     so that only the statements inserted above are conditional on
+	     the first iteration flag.  */
 	  edge e4;
 	  if (gsi_end_p (gsi3))
 	    e4 = split_block_after_labels (e1->src);
 	  else
-	    {
-	      gsi_prev (&gsi3);
-	      e4 = split_block (gsi_bb (gsi3), gsi_stmt (gsi3));
-	    }
+	    e4 = split_block (gsi_bb (gsi3), gsi_stmt (gsi3));
 	  gsi3 = gsi_last_bb (e4->src);
 
 	  gsi_insert_after (&gsi3,
