@@ -3685,7 +3685,7 @@ avr_out_lpm_no_lpmx (rtx_insn *insn, rtx *xop, int *plen)
 	    {
 	      avr_asm_len ("%4lpm $ push %3 $ adiw %2,1", xop, plen, 3);
 	      avr_asm_len ("%4lpm $ mov %D0,%3", xop, plen, 2);
-	      avr_asm_len ("pop $C0", xop, plen, 1);
+	      avr_asm_len ("pop %C0", xop, plen, 1);
 	    }
 
 	  break; /* 4 */
