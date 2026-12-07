@@ -3,6 +3,7 @@
    after inlining, so where bool is as wide as a pointer, expansion gets
    the offset register as the target.  */
 /* { dg-do run } */
+/* { dg-require-effective-target sync_char_short } */
 /* { dg-options "-O2" } */
 
 union u { char c[2 * sizeof (_Bool)]; _Bool b[2]; } a;
@@ -43,10 +44,20 @@ A (test_and_set, P (x))
 A (compare_exchange, P (x), &e)
 A (bool_compare_and_swap, P (x))
 
+/* The value test_and_set stores is target-specific.  */
+static int
+set_p (int i)
+{
+  for (unsigned j = 0; j < sizeof (_Bool); j++)
+    if (a.c[i * sizeof (_Bool) + j])
+      return 1;
+  return 0;
+}
+
 #define C(FN, RET) \
   a.b[0] = 0;							\
   a.b[1] = 0;							\
-  if (FN (1, 1) != (RET) || a.b[0] != 0 || a.b[1] != 1)		\
+  if (FN (1, 1) != (RET) || set_p (0) || !set_p (1))		\
     __builtin_abort ();
 
 int
