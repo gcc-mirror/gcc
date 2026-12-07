@@ -16425,13 +16425,19 @@ expand_crc_using_clmul (scalar_mode crc_mode, scalar_mode data_mode,
 
       rtx vec = gen_reg_rtx (vmode);
 
-      insn_code icode1 = code_for_pred_broadcast (vmode);
+      insn_code icode1 = (TARGET_64BIT
+			  ? code_for_pred_broadcast (vmode)
+			  : code_for_pred_broadcast_extended_scalar (vmode));
       rtx ops1[] = {vec, a0};
       emit_nonvlmax_insn (icode1, UNARY_OP, ops1, CONST1_RTX (Pmode));
 
       rtx rvv1di_reg = gen_rtx_SUBREG (RVVM1DImode, vec, 0);
-      insn_code icode2 = code_for_pred_vclmul_scalar (UNSPEC_VCLMUL,
-						      E_RVVM1DImode);
+      insn_code icode2;
+      if (TARGET_64BIT)
+	icode2 = code_for_pred_vclmul_scalar (UNSPEC_VCLMUL, E_RVVM1DImode);
+      else
+	icode2 = code_for_pred_vclmul_extend_scalar (UNSPEC_VCLMUL,
+						     E_RVVM1DImode);
       rtx ops2[] = {rvv1di_reg, rvv1di_reg, t0};
       emit_nonvlmax_insn (icode2, riscv_vector::BINARY_OP, ops2, CONST1_RTX
 			  (Pmode));
@@ -16441,14 +16447,20 @@ expand_crc_using_clmul (scalar_mode crc_mode, scalar_mode data_mode,
       rtx ops3[] = {vec, vec, shift_amount};
       emit_nonvlmax_insn (icode3, BINARY_OP, ops3, CONST1_RTX (Pmode));
 
-      insn_code icode4 = code_for_pred_vclmul_scalar (UNSPEC_VCLMUL,
-						      E_RVVM1DImode);
+      insn_code icode4;
+      if (TARGET_64BIT)
+	icode4 = code_for_pred_vclmul_scalar (UNSPEC_VCLMUL, E_RVVM1DImode);
+      else
+	icode4 = code_for_pred_vclmul_extend_scalar (UNSPEC_VCLMUL,
+						     E_RVVM1DImode);
       rtx ops4[] = {rvv1di_reg, rvv1di_reg, t1};
       emit_nonvlmax_insn (icode4, riscv_vector::BINARY_OP, ops4, CONST1_RTX
 			  (Pmode));
 
-      rtx vec_low_lane = gen_lowpart (DImode, vec);
-      riscv_emit_move (a0, vec_low_lane);
+      if (TARGET_64BIT)
+	riscv_emit_move (a0, gen_lowpart (DImode, vec));
+      else
+	emit_insn (gen_pred_extract_first_trunc (vmode, a0, vec));
     }
 
   if (crc_size > data_size)
@@ -16564,30 +16576,43 @@ expand_reversed_crc_using_clmul (scalar_mode crc_mode, scalar_mode data_mode,
 	gcc_unreachable ();
 
       rtx vec = gen_reg_rtx (vmode);
-      insn_code icode1 = code_for_pred_broadcast (vmode);
+      insn_code icode1 = (TARGET_64BIT
+			  ? code_for_pred_broadcast (vmode)
+			  : code_for_pred_broadcast_extended_scalar (vmode));
       rtx ops1[] = {vec, a0};
       emit_nonvlmax_insn (icode1, UNARY_OP, ops1, CONST1_RTX (Pmode));
 
       rtx rvv1di_reg = gen_rtx_SUBREG (RVVM1DImode, vec, 0);
-      insn_code icode2 = code_for_pred_vclmul_scalar (UNSPEC_VCLMUL,
-						      E_RVVM1DImode);
+      insn_code icode2;
+      if (TARGET_64BIT)
+	icode2 = code_for_pred_vclmul_scalar (UNSPEC_VCLMUL, E_RVVM1DImode);
+      else
+	icode2 = code_for_pred_vclmul_extend_scalar (UNSPEC_VCLMUL,
+						     E_RVVM1DImode);
       rtx ops2[] = {rvv1di_reg, rvv1di_reg, t0};
       emit_nonvlmax_insn (icode2, riscv_vector::BINARY_OP, ops2, CONST1_RTX
 			  (Pmode));
 
-      rtx shift_amount = gen_int_mode (BITS_PER_WORD - data_size, Pmode);
+      rtx shift_amount = gen_int_mode (GET_MODE_BITSIZE (DImode) - data_size,
+				       Pmode);
       insn_code icode3 = code_for_pred_scalar (ASHIFT, vmode);
       rtx ops3[] = {vec, vec, shift_amount};
       emit_nonvlmax_insn (icode3, BINARY_OP, ops3, CONST1_RTX (Pmode));
 
-      insn_code icode4 = code_for_pred_vclmul_scalar (UNSPEC_VCLMULH,
-						      E_RVVM1DImode);
+      insn_code icode4;
+      if (TARGET_64BIT)
+	icode4 = code_for_pred_vclmul_scalar (UNSPEC_VCLMULH, E_RVVM1DImode);
+      else
+	icode4 = code_for_pred_vclmul_extend_scalar (UNSPEC_VCLMULH,
+						     E_RVVM1DImode);
       rtx ops4[] = {rvv1di_reg, rvv1di_reg, t1};
       emit_nonvlmax_insn (icode4, riscv_vector::BINARY_OP, ops4, CONST1_RTX
 			  (Pmode));
 
-      rtx vec_low_lane = gen_lowpart (DImode, vec);
-      riscv_emit_move (a0, vec_low_lane);
+      if (TARGET_64BIT)
+	riscv_emit_move (a0, gen_lowpart (DImode, vec));
+      else
+	emit_insn (gen_pred_extract_first_trunc (vmode, a0, vec));
     }
 
   if (crc_size > data_size)

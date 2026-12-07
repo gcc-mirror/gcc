@@ -458,7 +458,7 @@
   [(set_attr "type" "vclmul<h>")
    (set_attr "mode" "<MODE>")])
 
-(define_insn "*pred_vclmul<h><mode>_extend_scalar"
+(define_insn "@pred_vclmul<h><mode>_extend_scalar"
   [(set (match_operand:V_VLSI_D 0 "register_operand"         "=vd,vr,vd, vr")
     (if_then_else:V_VLSI_D
       (unspec:<VM>
