@@ -564,7 +564,6 @@ public:
   : m_exception_type (exception_type),
     m_thrown_from_fndecl (thrown_from_fndecl)
   {
-    gcc_assert (m_exception_type);
     gcc_assert (m_thrown_from_fndecl);
   }
 
@@ -588,9 +587,13 @@ public:
   {
     auto_diagnostic_group d;
 
-    bool warned
-      = ctxt.warn ("throwing exception of unexpected type %qT from %qE",
-		   m_exception_type, m_thrown_from_fndecl);
+    bool warned;
+    if (m_exception_type)
+      warned = ctxt.warn ("throwing exception of unexpected type %qT from %qE",
+			  m_exception_type, m_thrown_from_fndecl);
+    else
+      warned = ctxt.warn ("throwing unexpected exception from %qE",
+			  m_thrown_from_fndecl);
     if (warned)
       {
 	inform (DECL_SOURCE_LOCATION (m_thrown_from_fndecl),
@@ -604,9 +607,14 @@ public:
   describe_final_event (pretty_printer &pp,
 			const evdesc::final_event &) final override
   {
-    pp_printf  (&pp,
-		"exception of unexpected type %qT thrown from %qE",
-		m_exception_type, m_thrown_from_fndecl);
+    if (m_exception_type)
+      pp_printf (&pp,
+		 "exception of unexpected type %qT thrown from %qE",
+		 m_exception_type, m_thrown_from_fndecl);
+    else
+      pp_printf (&pp,
+		 "unexpected exception thrown from %qE",
+		 m_thrown_from_fndecl);
     return true;
   }
 
