@@ -318,6 +318,7 @@ optimizable_arith_overflow (gimple *stmt)
 	  || gimple_bb (use_stmt) != gimple_bb (stmt)
 	  || !gimple_store_p (use_stmt)
 	  || !is_gimple_assign (use_stmt)
+	  || gimple_assign_rhs1 (use_stmt) != lhs
 	  || gimple_has_volatile_ops (use_stmt)
 	  || stmt_ends_bb_p (use_stmt))
 	return 0;
@@ -6842,7 +6843,15 @@ bitint_large_huge::lower_stmt (gimple *stmt)
 	{
 	  int part = var_to_partition (m_map, lhs);
 	  gcc_assert (m_vars[part] != NULL_TREE);
-	  lhs = build1 (VIEW_CONVERT_EXPR, TREE_TYPE (rhs1), m_vars[part]);
+	  tree ltype = build_qualified_type (TREE_TYPE (rhs1),
+					     TYPE_UNQUALIFIED);
+	  if (is_gimple_reg_type (ltype) && !is_gimple_val (rhs1))
+	    {
+	      gimple *g = gimple_build_assign (make_ssa_name (ltype), rhs1);
+	      insert_before (g);
+	      rhs1 = gimple_assign_lhs (g);
+	    }
+	  lhs = build1 (VIEW_CONVERT_EXPR, ltype, m_vars[part]);
 	  insert_before (gimple_build_assign (lhs, rhs1));
 	  return;
 	}
@@ -8365,6 +8374,10 @@ gimple_lower_bitint (void)
 	      && single_imm_use (s, &use_p, &use_stmt)
 	      && gimple_bb (SSA_NAME_DEF_STMT (s)) == gimple_bb (use_stmt))
 	    {
+	      if (gimple_store_p (use_stmt)
+		  && is_gimple_assign (use_stmt)
+		  && gimple_assign_rhs1 (use_stmt) != s)
+		goto force_name;
 	      if (mergeable_op (SSA_NAME_DEF_STMT (s)))
 		{
 		  if (mergeable_op (use_stmt))
@@ -8404,8 +8417,16 @@ gimple_lower_bitint (void)
 		      rhs1 = TREE_OPERAND (rhs1, 0);
 		      if (!INTEGRAL_TYPE_P (TREE_TYPE (rhs1))
 			  && !POINTER_TYPE_P (TREE_TYPE (rhs1))
-			  && gimple_store_p (use_stmt))
-			return false;
+			  && TREE_CODE (rhs1) == SSA_NAME
+			  && !SSA_NAME_OCCURS_IN_ABNORMAL_PHI (rhs1)
+			  && gimple_store_p (use_stmt)
+			  && is_gimple_assign (use_stmt))
+			{
+			  tree lhs = gimple_assign_lhs (use_stmt);
+			  if (TREE_CODE (lhs) != COMPONENT_REF
+			      || !DECL_BIT_FIELD_TYPE (TREE_OPERAND (lhs, 1)))
+			    return false;
+			}
 		    }
 		  if (INTEGRAL_TYPE_P (TREE_TYPE (rhs1))
 		      && ((is_gimple_assign (use_stmt)
@@ -8715,12 +8736,15 @@ gimple_lower_bitint (void)
 	  if (optimize
 	      && !SSA_NAME_OCCURS_IN_ABNORMAL_PHI (s)
 	      && gimple_assign_load_p (SSA_NAME_DEF_STMT (s))
+	      && (gimple_assign_rhs_code (SSA_NAME_DEF_STMT (s))
+		  != VIEW_CONVERT_EXPR)
 	      && !gimple_has_volatile_ops (SSA_NAME_DEF_STMT (s))
 	      && !stmt_ends_bb_p (SSA_NAME_DEF_STMT (s)))
 	    {
 	      use_operand_p use_p;
 	      imm_use_iterator iter;
 	      bool optimizable_load = true;
+	      tree rhs1 = gimple_assign_rhs1 (SSA_NAME_DEF_STMT (s));
 	      FOR_EACH_IMM_USE_FAST (use_p, iter, s)
 		{
 		  gimple *use_stmt = USE_STMT (use_p);
@@ -8748,7 +8772,16 @@ gimple_lower_bitint (void)
 		      || gimple_code (use_stmt) == GIMPLE_ASM
 		      || (is_gimple_assign (use_stmt)
 			  && (gimple_assign_rhs_code (use_stmt)
-			      == COMPLEX_EXPR)))
+			      == COMPLEX_EXPR))
+		      || (is_gimple_assign (use_stmt)
+			  && (gimple_assign_rhs_code (use_stmt)
+			      == VIEW_CONVERT_EXPR)
+			  && !BITINT_TYPE_P (TREE_TYPE (gimple_assign_lhs
+							  (use_stmt)))
+			  && (TREE_CODE (rhs1) == BIT_FIELD_REF
+			      || (TREE_CODE (rhs1) == COMPONENT_REF
+				  && DECL_BIT_FIELD_TYPE (TREE_OPERAND (rhs1,
+									1))))))
 		    {
 		      optimizable_load = false;
 		      break;
