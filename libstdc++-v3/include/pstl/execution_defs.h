@@ -77,6 +77,18 @@ struct is_execution_policy<execution::unsequenced_policy> : ::std::true_type
 template <class _Tp>
 inline constexpr bool is_execution_policy_v = is_execution_policy<_Tp>::value;
 
+template <>
+inline constexpr bool is_execution_policy_v<execution::sequenced_policy> = true;
+
+template <>
+inline constexpr bool is_execution_policy_v<execution::parallel_policy> = true;
+
+template <>
+inline constexpr bool is_execution_policy_v<execution::parallel_unsequenced_policy> = true;
+
+template <>
+inline constexpr bool is_execution_policy_v<execution::unsequenced_policy> = true;
+
 namespace __onedpl
 {
 namespace execution
