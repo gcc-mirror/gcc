@@ -2559,6 +2559,14 @@ diagnose_mismatched_decls (tree newdecl, tree olddecl,
 				 "follows static declaration", newdecl);
 	    }
 	}
+      else if (DECL_CONTEXT (newdecl) && !DECL_CONTEXT (olddecl))
+	{
+	  auto_diagnostic_group d;
+	  error ("declaration of %q+D with no linkage follows "
+		 "extern declaration", newdecl);
+	  locate_old_decl (olddecl);
+	  return false;
+	}
 
       /* Make sure gnu_inline attribute is either not present, or
 	 present on all inline decls.  */
@@ -3132,6 +3140,8 @@ merge_decls (tree newdecl, tree olddecl, tree newtype, tree oldtype)
 	  DECL_INITIAL (newdecl) = DECL_INITIAL (olddecl);
 	  DECL_STRUCT_FUNCTION (newdecl) = DECL_STRUCT_FUNCTION (olddecl);
 	  DECL_SAVED_TREE (newdecl) = DECL_SAVED_TREE (olddecl);
+	  DECL_STATIC_CHAIN (newdecl) = DECL_STATIC_CHAIN (olddecl);
+	  C_FUNC_NONLOCAL_CONTEXT (newdecl) = C_FUNC_NONLOCAL_CONTEXT (olddecl);
 	  DECL_ARGUMENTS (newdecl) = copy_list (DECL_ARGUMENTS (olddecl));
 	  for (t = DECL_ARGUMENTS (newdecl); t ; t = DECL_CHAIN (t))
 	    DECL_CONTEXT (t) = newdecl;
@@ -3141,9 +3151,10 @@ merge_decls (tree newdecl, tree olddecl, tree newtype, tree oldtype)
 	    DECL_ABSTRACT_ORIGIN (newdecl)
 	      = DECL_ABSTRACT_ORIGIN (olddecl);
 	}
-
-      /* If a new declaration requires a static chain, the old one must too. */
-      gcc_assert (!DECL_STATIC_CHAIN (newdecl) || DECL_STATIC_CHAIN (olddecl));
+      else
+	/* If a new definition needs a static chain, the old one must too.  */
+	gcc_assert (!DECL_STATIC_CHAIN (newdecl)
+		    || DECL_STATIC_CHAIN (olddecl));
     }
 
   /* Merge the USED information.  */
@@ -3190,7 +3201,8 @@ merge_decls (tree newdecl, tree olddecl, tree newtype, tree oldtype)
 		  tree_code_size (TREE_CODE (olddecl)) - sizeof (struct tree_decl_common));
 	  olddecl->decl_with_vis.symtab_node = snode;
 
-	  if ((DECL_EXTERNAL (olddecl)
+	  if ((TREE_CODE (olddecl) == FUNCTION_DECL
+	       || DECL_EXTERNAL (olddecl)
 	       || TREE_PUBLIC (olddecl)
 	       || TREE_STATIC (olddecl))
 	      && DECL_SECTION_NAME (newdecl) != NULL)
@@ -6267,7 +6279,7 @@ finish_decl (tree decl, location_t init_loc, tree init,
 	  /* In conjunction with an ASMSPEC, the `register'
 	     keyword indicates that we should place the variable
 	     in a particular register.  */
-	  if (asmspec && C_DECL_REGISTER (decl))
+	  if (asmspec && VAR_P (decl) && C_DECL_REGISTER (decl))
 	    {
 	      DECL_HARD_REGISTER (decl) = 1;
 	      /* This cannot be done for a structure with volatile
@@ -6300,7 +6312,7 @@ finish_decl (tree decl, location_t init_loc, tree init,
 	}
 
 
-      if (!DECL_FILE_SCOPE_P (decl))
+      if (VAR_P (decl) && !DECL_FILE_SCOPE_P (decl))
 	{
 	  /* Recompute the RTL of a local array now
 	     if it used to be an incomplete type.  */
