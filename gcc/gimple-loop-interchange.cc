@@ -355,13 +355,25 @@ loop_cand::can_interchange_p (loop_cand *iloop)
 
 	  tree lhs;
 	  /* Support loop invariant memory reference if it's only used once by
-	     inner loop.  */
+	     inner loop, but not a load of the location an inner loop
+	     reduction result is stored to: once the reduction is moved into
+	     the inner loop that location holds partial results, and the
+	     dependence of the load with the store is not checked, as for
+	     the load of the reduction's initial value.  */
 	  /* ???  How's this checking for invariantness?  */
 	  if (gimple_assign_single_p (stmt)
 	      && (lhs = gimple_assign_lhs (stmt)) != NULL_TREE
 	      && TREE_CODE (lhs) == SSA_NAME
 	      && single_use_in_loop (lhs, iloop->m_loop))
-	    continue;
+	    {
+	      reduction_p re;
+	      for (unsigned j = 0; iloop->m_reductions.iterate (j, &re); ++j)
+		if (re->fini_ref
+		    && operand_equal_p (gimple_assign_rhs1 (stmt),
+					re->fini_ref, 0))
+		  return false;
+	      continue;
+	    }
 
 	  return false;
 	}
@@ -422,7 +434,7 @@ loop_cand::classify_simple_reduction (reduction_p re)
       if (!bb || bb->loop_father != m_outer)
 	return;
 
-      if (!gimple_assign_load_p (producer))
+      if (!gimple_assign_load_p (producer) || !has_single_use (re->init))
 	return;
 
       re->init_ref = gimple_assign_rhs1 (producer);
@@ -1027,6 +1039,28 @@ tree_loop_interchange::valid_data_dependences (unsigned i_idx, unsigned o_idx,
       /* Skip no-dependence case.  */
       if (DDR_ARE_DEPENDENT (ddr) == chrec_known)
 	continue;
+
+      /* An unknown dependence is the self-dependence of a write in an
+	 outer loop.  Interchanging two loops inside the loop of the write
+	 does not reorder its executions.  When the outer loop of the pair
+	 contains the write, it is moved into the inner loop; this is valid
+	 if its constant stride in the outer loop is at least its size, so
+	 that no byte is accessed in two iterations of the outer loop.  */
+      if (DDR_ARE_DEPENDENT (ddr) == chrec_dont_know)
+	{
+	  data_reference_p dr = DDR_A (ddr);
+	  class loop *loop = gimple_bb (DR_STMT (dr))->loop_father;
+	  tree step = (*DR_ACCESS_STRIDE (dr))[o_idx];
+	  tree size = TYPE_SIZE_UNIT (TREE_TYPE (DR_REF (dr)));
+	  if (flow_loop_nested_p (loop, m_loop_nest[o_idx])
+	      || (loop == m_loop_nest[o_idx]
+		  && TREE_CODE (step) == INTEGER_CST
+		  && TREE_CODE (size) == INTEGER_CST
+		  && wi::geu_p (wi::abs (wi::to_wide (step)),
+				wi::to_wide (size))))
+	    continue;
+	  return false;
+	}
 
       for (unsigned j = 0; j < DDR_NUM_DIST_VECTS (ddr); ++j)
 	{
@@ -1864,17 +1898,19 @@ tree_loop_interchange_compute_ddrs (vec<loop_p> loop_nest,
 {
   struct data_reference *a, *b;
   class loop *innermost = loop_nest.last ();
+  unsigned n = loop_nest.length ();
 
   for (unsigned i = 0; datarefs.iterate (i, &a); ++i)
     {
       bool a_outer_p = gimple_bb (DR_STMT (a))->loop_father != innermost;
-      for (unsigned j = DR_IS_WRITE (a) && !a_outer_p ? i : i + 1;
+      for (unsigned j = DR_IS_WRITE (a) ? i : i + 1;
 	   datarefs.iterate (j, &b); ++j)
 	if (DR_IS_WRITE (a) || DR_IS_WRITE (b))
 	  {
 	    bool b_outer_p = gimple_bb (DR_STMT (b))->loop_father != innermost;
 	    /* Don't support multiple write references in outer loop.  */
-	    if (a_outer_p && b_outer_p && DR_IS_WRITE (a) && DR_IS_WRITE (b))
+	    if (a_outer_p && b_outer_p && DR_IS_WRITE (a) && DR_IS_WRITE (b)
+		&& a != b)
 	      return false;
 
 	    ddr_p ddr = initialize_data_dependence_relation (a, b, loop_nest);
@@ -1886,7 +1922,68 @@ tree_loop_interchange_compute_ddrs (vec<loop_p> loop_nest,
 	    if (DDR_ARE_DEPENDENT (ddr) == chrec_dont_know
 		|| (DDR_ARE_DEPENDENT (ddr) == NULL_TREE
 		    && DDR_NUM_DIR_VECTS (ddr) == 0))
-	      return false;
+	      {
+		/* Except for the self-dependence of a write in an outer loop,
+		   which valid_data_dependences checks for each loop pair.  */
+		if (a != b || !a_outer_p)
+		  return false;
+		DDR_ARE_DEPENDENT (ddr) = chrec_dont_know;
+		continue;
+	      }
+
+	    if (a == b)
+	      {
+		if (!a_outer_p)
+		  continue;
+
+		/* The distance vectors miss partial overlaps, so treat the
+		   self-dependence as unknown unless the access stride in
+		   every loop is a multiple of the access size.  */
+		tree size = TYPE_SIZE_UNIT (TREE_TYPE (DR_REF (a)));
+		for (tree step : *DR_ACCESS_STRIDE (a))
+		  if (!multiple_of_p (sizetype, step, size))
+		    DDR_ARE_DEPENDENT (ddr) = chrec_dont_know;
+
+		if (DDR_ARE_DEPENDENT (ddr) == chrec_dont_know
+		    || gimple_bb (DR_STMT (a))->loop_father != loop_nest[n - 2])
+		  continue;
+
+		/* The store of an inner loop reduction result.  The classic
+		   distance vectors leave out the loops the store is invariant
+		   in when they are inside the outermost loop it varies in, so
+		   add a unit vector for each loop the store is invariant in.
+		   After undo_simple_reduction the store executes in every
+		   iteration of the innermost loop, so a dependence carried by
+		   an outer loop can have any distance in it; add a copy of
+		   such a vector with distance -1 there.  */
+		for (unsigned p = 0; p < n - 1; ++p)
+		  {
+		    subscript *sub;
+		    unsigned k;
+		    FOR_EACH_VEC_ELT (DDR_SUBSCRIPTS (ddr), k, sub)
+		      if (evolution_part_in_loop_num (SUB_ACCESS_FN (sub, 0),
+						      loop_nest[p]->num))
+			break;
+		    if (k == DDR_NUM_SUBSCRIPTS (ddr))
+		      {
+			lambda_vector v = lambda_vector_new (n);
+			v[p] = 1;
+			DDR_DIST_VECTS (ddr).safe_push (v);
+		      }
+		  }
+
+		for (unsigned k = DDR_NUM_DIST_VECTS (ddr); k-- > 0;)
+		  {
+		    lambda_vector v = DDR_DIST_VECT (ddr, k);
+		    if (lambda_vector_zerop (v, n - 1))
+		      continue;
+		    lambda_vector w = lambda_vector_new (n);
+		    memcpy (w, v, (n - 1) * sizeof (*w));
+		    w[n - 1] = -1;
+		    DDR_DIST_VECTS (ddr).safe_push (w);
+		  }
+		continue;
+	      }
 
 	    /* If either data references is in outer loop of nest, we require
 	       no dependence here because the data reference need to be moved
