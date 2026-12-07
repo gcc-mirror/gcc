@@ -19,11 +19,9 @@
 #include <type_traits>
 #include <iterator>
 
-namespace std::__onedpl
+namespace std
 {
 namespace execution
-{
-inline namespace _V1
 {
 
 // 2.4, Sequential execution policy
@@ -51,6 +49,8 @@ inline constexpr parallel_policy par{};
 inline constexpr parallel_unsequenced_policy par_unseq{};
 inline constexpr unsequenced_policy unseq{};
 
+} // namespace execution
+
 // 2.3, Execution policy type trait
 template <class _Tp>
 struct is_execution_policy : ::std::false_type
@@ -58,30 +58,38 @@ struct is_execution_policy : ::std::false_type
 };
 
 template <>
-struct is_execution_policy<__onedpl::execution::sequenced_policy> : ::std::true_type
+struct is_execution_policy<execution::sequenced_policy> : ::std::true_type
 {
 };
 template <>
-struct is_execution_policy<__onedpl::execution::parallel_policy> : ::std::true_type
+struct is_execution_policy<execution::parallel_policy> : ::std::true_type
 {
 };
 template <>
-struct is_execution_policy<__onedpl::execution::parallel_unsequenced_policy> : ::std::true_type
+struct is_execution_policy<execution::parallel_unsequenced_policy> : ::std::true_type
 {
 };
 template <>
-struct is_execution_policy<__onedpl::execution::unsequenced_policy> : ::std::true_type
+struct is_execution_policy<execution::unsequenced_policy> : ::std::true_type
 {
 };
 
 template <class _Tp>
-inline constexpr bool is_execution_policy_v = __onedpl::execution::is_execution_policy<_Tp>::value;
+inline constexpr bool is_execution_policy_v = is_execution_policy<_Tp>::value;
 
-} // namespace _V1
+namespace __onedpl
+{
+namespace execution
+{
+    using ::std::execution::sequenced_policy;
+    using ::std::execution::parallel_policy;
+    using ::std::execution::parallel_unsequenced_policy;
+    using ::std::execution::unsequenced_policy;
+    using ::std::execution::seq;
+    using ::std::execution::par;
+    using ::std::execution::par_unseq;
+    using ::std::execution::unseq;
 } // namespace execution
-
-using __onedpl::execution::is_execution_policy;
-using __onedpl::execution::is_execution_policy_v;
 
 namespace __internal
 {
@@ -111,7 +119,7 @@ struct __is_host_execution_policy<__onedpl::execution::unsequenced_policy> : ::s
 
 template <class _ExecPolicy, class _Tp = void>
 using __enable_if_execution_policy =
-    std::enable_if_t<__onedpl::is_execution_policy_v<std::decay_t<_ExecPolicy>>, _Tp>;
+    std::enable_if_t<is_execution_policy_v<std::decay_t<_ExecPolicy>>, _Tp>;
 
 template <typename _ExecPolicy, typename _Tp>
 struct __ref_or_copy_impl
@@ -151,8 +159,8 @@ struct __parallel_tag;
 struct __parallel_forward_tag;
 
 } // namespace __internal
-
-} // namespace std::__onedpl
+} // namespace __onedpl
+} // namespace std
 
 #if _ONEDPL_BACKEND_SYCL
 #    include "hetero/dpcpp/execution_sycl_defs.h"

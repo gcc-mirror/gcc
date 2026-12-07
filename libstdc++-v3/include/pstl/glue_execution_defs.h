@@ -20,7 +20,7 @@
 
 #include "execution_defs.h"
 
-#if __glibcxx_parallel_algorithm // !_ONEDPL_CPP17_EXECUTION_POLICIES_PRESENT
+#if 0 // !_ONEDPL_CPP17_EXECUTION_POLICIES_PRESENT
 namespace std
 {
 // Type trait
