@@ -51,6 +51,9 @@ plugin_check_decl (tree decl)
   if (memcmp (cname, "auto:", 5) == 0)
     return;
 
+  if (strchr (cname, '.'))
+    return;
+
   if (cname[0] != '_'
       || (cname[1] != '_'
 	  && !ISUPPER (cname[1])
