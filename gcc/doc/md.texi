@@ -5394,10 +5394,12 @@ op0 = (narrow) (((wide) op1 + (wide) op2 + 1) >> 1);
 @mdindex bswap@var{m}2
 @item @samp{bswap@var{m}2}
 Reverse the order of bytes of operand 1 and store the result in operand 0.
+For vector modes, this is an elementwise byteswap.
 
 @mdindex bitreverse@var{m}2
 @item @samp{bitreverse@var{m}2}
 Reverse the order of bits of operand 1 and store the result in operand 0.
+For vector modes, this is an elementwise bitreserse.
 
 @mdindex clmul@var{m}3
 @item @samp{clmul@var{m}3}
@@ -5914,6 +5916,7 @@ This pattern is not allowed to @code{FAIL}.
 @mdindex popcount@var{m}2
 @item @samp{popcount@var{m}2}
 Store into operand 0 the number of 1-bits in operand 1.
+For vector modes, this is an elementwise popcount.
 
 @var{m} is either a scalar or vector integer mode.  When it is a scalar,
 operand 1 has mode @var{m} but operand 0 can have whatever scalar
@@ -5928,6 +5931,7 @@ This pattern is not allowed to @code{FAIL}.
 @item @samp{parity@var{m}2}
 Store into operand 0 the parity of operand 1, i.e.@: the number of 1-bits
 in operand 1 modulo 2.
+For vector modes, this is an elementwise parity.
 
 @var{m} is either a scalar or vector integer mode.  When it is a scalar,
 operand 1 has mode @var{m} but operand 0 can have whatever scalar

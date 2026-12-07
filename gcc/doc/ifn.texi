@@ -1122,22 +1122,26 @@ instruction pattern for integer and integer vector modes.
 @item @samp{IFN_PARITY}
 The @code{IFN_PARITY} internal function directly maps to the @code{parity}
 instruction pattern for integer and integer vector modes.
+For integer vector modes, this is an elementwise parity.
 
 @cindex @code{IFN_POPCOUNT} internal function
 @item @samp{IFN_POPCOUNT}
 The @code{IFN_POPCOUNT} internal function directly maps to the @code{popcount}
 instruction pattern for integer and integer vector modes.
+For integer vector modes, this is an elementwise popcount.
 
 @cindex @code{IFN_BSWAP} internal function
 @item @samp{IFN_BSWAP}
 The @code{IFN_BSWAP} internal function directly maps to the @code{bswap}
-instruction pattern for integer modes with libgcc or inline fallback.
+instruction pattern for integer modes and integer vector modes.
+For integer vector modes, this is an elementwise byteswap.
 
 @cindex @code{IFN_BITREVERSE} internal function
 @item @samp{IFN_BITREVERSE}
 The @code{IFN_BITREVERSE} internal function directly maps to the
-@code{bitreverse} instruction pattern for integer modes with inline
-fallback.
+@code{bitreverse} instruction pattern for integer modes and integer
+vector modes.
+For integer vector modes, this is an elementwise bit reversal.
 
 @cindex @code{IFN_CLMUL} internal function
 @item @samp{IFN_CLMUL}
