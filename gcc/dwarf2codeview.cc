@@ -1502,8 +1502,8 @@ static hash_table<string_id_hasher> *string_id_htab;
 static hash_table<inlinee_lines_hasher> *inlinee_lines_htab;
 static hash_table<cv_func_hasher> *cv_func_htab;
 
-static uint32_t get_type_num (dw_die_ref type, bool in_struct, bool no_fwd_ref);
-static uint32_t get_type_num_subroutine_type (dw_die_ref type, bool in_struct,
+static uint32_t get_type_num (dw_die_ref type, bool no_fwd_ref);
+static uint32_t get_type_num_subroutine_type (dw_die_ref type,
 					      uint32_t containing_class_type,
 					      uint32_t this_type,
 					      int32_t this_adjustment);
@@ -2308,7 +2308,7 @@ write_s_local (dw_die_ref die)
   fprint_whex (asm_out_file, S_LOCAL);
   putc ('\n', asm_out_file);
 
-  type = get_type_num (get_AT_ref (die, DW_AT_type), false, false);
+  type = get_type_num (get_AT_ref (die, DW_AT_type), false);
 
   fputs (integer_asm_op (4, false), asm_out_file);
   fprint_whex (asm_out_file, type);
@@ -2363,7 +2363,7 @@ write_local_s_ldata32 (dw_die_ref die, dw_loc_descr_ref loc_ref)
   fprint_whex (asm_out_file, S_LDATA32);
   putc ('\n', asm_out_file);
 
-  type = get_type_num (get_AT_ref (die, DW_AT_type), false, false);
+  type = get_type_num (get_AT_ref (die, DW_AT_type), false);
 
   fputs (integer_asm_op (4, false), asm_out_file);
   fprint_whex (asm_out_file, type);
@@ -2564,7 +2564,7 @@ write_s_register (dw_die_ref die, dw_loc_descr_ref loc_ref)
   fprint_whex (asm_out_file, S_REGISTER);
   putc ('\n', asm_out_file);
 
-  type = get_type_num (get_AT_ref (die, DW_AT_type), false, false);
+  type = get_type_num (get_AT_ref (die, DW_AT_type), false);
 
   fputs (integer_asm_op (4, false), asm_out_file);
   fprint_whex (asm_out_file, type);
@@ -2649,7 +2649,7 @@ write_fbreg_variable (dw_die_ref die, dw_loc_descr_ref loc_ref,
   fprint_whex (asm_out_file, offset);
   putc ('\n', asm_out_file);
 
-  type = get_type_num (get_AT_ref (die, DW_AT_type), false, false);
+  type = get_type_num (get_AT_ref (die, DW_AT_type), false);
 
   fputs (integer_asm_op (4, false), asm_out_file);
   fprint_whex (asm_out_file, type);
@@ -5417,7 +5417,7 @@ add_custom_type (codeview_custom_type *ct)
    LF_POINTER type and return its number.  */
 
 static uint32_t
-get_type_num_pointer_type (dw_die_ref type, bool in_struct)
+get_type_num_pointer_type (dw_die_ref type)
 {
   uint32_t base_type_num, byte_size;
   dw_die_ref base_type;
@@ -5433,7 +5433,7 @@ get_type_num_pointer_type (dw_die_ref type, bool in_struct)
   if (!base_type)
     return byte_size == 4 ? T_32PVOID : T_64PVOID;
 
-  base_type_num = get_type_num (base_type, in_struct, false);
+  base_type_num = get_type_num (base_type, false);
   if (base_type_num == 0)
     return 0;
 
@@ -5470,7 +5470,7 @@ get_type_num_pointer_type (dw_die_ref type, bool in_struct)
    new LF_POINTER type, and return its number.  */
 
 static uint32_t
-get_type_num_reference_type (dw_die_ref type, bool in_struct, bool rvref)
+get_type_num_reference_type (dw_die_ref type, bool rvref)
 {
   uint32_t base_type_num, byte_size;
   dw_die_ref base_type;
@@ -5482,7 +5482,7 @@ get_type_num_reference_type (dw_die_ref type, bool in_struct, bool rvref)
 
   base_type = get_AT_ref (type, DW_AT_type);
 
-  base_type_num = get_type_num (base_type, in_struct, false);
+  base_type_num = get_type_num (base_type, false);
   if (base_type_num == 0)
     return 0;
 
@@ -5509,7 +5509,7 @@ get_type_num_reference_type (dw_die_ref type, bool in_struct, bool rvref)
    its number.  */
 
 static uint32_t
-get_type_num_const_type (dw_die_ref type, bool in_struct)
+get_type_num_const_type (dw_die_ref type)
 {
   dw_die_ref base_type;
   uint32_t base_type_num;
@@ -5533,7 +5533,7 @@ get_type_num_const_type (dw_die_ref type, bool in_struct)
     }
   else
     {
-      base_type_num = get_type_num (base_type, in_struct, false);
+      base_type_num = get_type_num (base_type, false);
       if (base_type_num == 0)
 	return 0;
     }
@@ -5557,7 +5557,7 @@ get_type_num_const_type (dw_die_ref type, bool in_struct)
    returning its number.  */
 
 static uint32_t
-get_type_num_volatile_type (dw_die_ref type, bool in_struct)
+get_type_num_volatile_type (dw_die_ref type)
 {
   dw_die_ref base_type;
   uint32_t base_type_num;
@@ -5567,7 +5567,7 @@ get_type_num_volatile_type (dw_die_ref type, bool in_struct)
 
   if (base_type)
     {
-      base_type_num = get_type_num (base_type, in_struct, false);
+      base_type_num = get_type_num (base_type, false);
       if (base_type_num == 0)
 	return 0;
     }
@@ -5676,7 +5676,7 @@ add_enum_forward_def (dw_die_ref type)
   ct->lf_enum.count = 0;
   ct->lf_enum.properties = CV_PROP_FWDREF;
   ct->lf_enum.underlying_type = get_type_num (get_AT_ref (type, DW_AT_type),
-					      false, false);
+					      false);
   ct->lf_enum.fieldlist = 0;
   ct->lf_enum.name = get_name (type);
 
@@ -5689,7 +5689,7 @@ add_enum_forward_def (dw_die_ref type)
    type, returning the number of the latter.  */
 
 static uint32_t
-get_type_num_enumeration_type (dw_die_ref type, bool in_struct)
+get_type_num_enumeration_type (dw_die_ref type)
 {
   dw_die_ref first_child;
   codeview_custom_type *ct;
@@ -5837,7 +5837,7 @@ get_type_num_enumeration_type (dw_die_ref type, bool in_struct)
   ct->lf_enum.count = count;
   ct->lf_enum.properties = 0;
   ct->lf_enum.underlying_type = get_type_num (get_AT_ref (type, DW_AT_type),
-					      in_struct, false);
+					      false);
   ct->lf_enum.fieldlist = last_type;
   ct->lf_enum.name = get_name (type);
 
@@ -5879,7 +5879,7 @@ flush_deferred_types (void)
     {
       codeview_deferred_type *next;
 
-      get_type_num (deferred_types->type, false, true);
+      get_type_num (deferred_types->type, true);
 
       /* Completing a nested type can defer its containing type.  */
       next = deferred_types->next;
@@ -5992,7 +5992,7 @@ create_bitfield (dw_die_ref c)
   codeview_custom_type *ct;
   uint32_t base_type;
 
-  base_type = get_type_num (get_AT_ref (c, DW_AT_type), true, false);
+  base_type = get_type_num (get_AT_ref (c, DW_AT_type), false);
   if (base_type == 0)
     return 0;
 
@@ -6056,7 +6056,7 @@ add_struct_member (dw_die_ref c, uint16_t accessibility,
   if (get_AT (c, DW_AT_data_bit_offset))
     el->lf_member.type = create_bitfield (c);
   else
-    el->lf_member.type = get_type_num (type, true, false);
+    el->lf_member.type = get_type_num (type, false);
 
   el->lf_member.offset.neg = false;
   el->lf_member.offset.num = offset;
@@ -6093,8 +6093,7 @@ add_struct_static_member (dw_die_ref c, uint16_t accessibility,
   el->next = NULL;
   el->kind = LF_STMEMBER;
   el->lf_static_member.attributes = accessibility;
-  el->lf_static_member.type = get_type_num (get_AT_ref (c, DW_AT_type),
-					    true, false);
+  el->lf_static_member.type = get_type_num (get_AT_ref (c, DW_AT_type), false);
   el->lf_static_member.name = xstrdup (get_AT_string (c, DW_AT_name));
 
   el_len = 9 + strlen (el->lf_static_member.name);
@@ -6208,7 +6207,7 @@ add_struct_inheritance (dw_die_ref c, uint16_t accessibility,
   el->kind = LF_BCLASS;
   el->lf_bclass.attributes = accessibility;
   el->lf_bclass.base_class_type = get_type_num (get_AT_ref (c, DW_AT_type),
-						   true, false);
+						false);
   el->lf_bclass.offset.neg = false;
   el->lf_bclass.offset.num = get_AT_unsigned (c, DW_AT_data_member_location);
 
@@ -6230,20 +6229,19 @@ get_mfunction_type (dw_die_ref c)
   dw_die_ref obj_pointer;
   codeview_type **slot, *t;
 
-  containing_class_type = get_type_num (dw_get_die_parent (c), true, false);
+  containing_class_type = get_type_num (dw_get_die_parent (c), false);
 
   obj_pointer = get_AT_ref (c, DW_AT_object_pointer);
   if (obj_pointer && dw_get_die_tag (obj_pointer) == DW_TAG_formal_parameter)
     {
-      this_type = get_type_num (get_AT_ref (obj_pointer, DW_AT_type),
-				true, false);
+      this_type = get_type_num (get_AT_ref (obj_pointer, DW_AT_type), false);
     }
   else
     {
       this_type = 0;
     }
 
-  mfunction_type = get_type_num_subroutine_type (c, true, containing_class_type,
+  mfunction_type = get_type_num_subroutine_type (c, containing_class_type,
 						 this_type, 0);
 
   slot = types_htab->find_slot_with_hash (c, htab_hash_pointer (c), INSERT);
@@ -6329,7 +6327,7 @@ add_struct_nested_type (dw_die_ref c, codeview_custom_type **ct,
   el = (codeview_subtype *) xmalloc (sizeof (*el));
   el->next = NULL;
   el->kind = LF_NESTTYPE;
-  el->lf_nesttype.type = get_type_num (c, true, false);
+  el->lf_nesttype.type = get_type_num (c, false);
   el->lf_nesttype.name = xstrdup (name);
 
   el_len = 9 + name_len;
@@ -6345,7 +6343,7 @@ add_struct_nested_type (dw_die_ref c, codeview_custom_type **ct,
    and return the number of the latter.  */
 
 static uint32_t
-get_type_num_struct (dw_die_ref type, bool in_struct, bool *is_fwd_ref)
+get_type_num_struct (dw_die_ref type, bool *is_fwd_ref)
 {
   dw_die_ref parent, first_child;
   codeview_custom_type *ct;
@@ -6355,7 +6353,8 @@ get_type_num_struct (dw_die_ref type, bool in_struct, bool *is_fwd_ref)
   /* A member function needs its class's type number before the class's
      LF_STRUCTURE exists, so an unnamed class under construction also gets a
      forward reference.  */
-  if ((in_struct && get_AT_string (type, DW_AT_name))
+  if ((!structs_in_progress.is_empty ()
+       && get_AT_string (type, DW_AT_name))
       || get_AT_flag (type, DW_AT_declaration)
       || structs_in_progress.contains (type))
     {
@@ -6567,7 +6566,7 @@ get_type_num_struct (dw_die_ref type, bool in_struct, bool *is_fwd_ref)
    latter.  */
 
 static uint32_t
-get_type_num_subroutine_type (dw_die_ref type, bool in_struct,
+get_type_num_subroutine_type (dw_die_ref type,
 			      uint32_t containing_class_type,
 			      uint32_t this_type, int32_t this_adjustment)
 {
@@ -6580,8 +6579,7 @@ get_type_num_subroutine_type (dw_die_ref type, bool in_struct,
 
   if (get_AT_ref (type, DW_AT_type))
     {
-      return_type = get_type_num (get_AT_ref (type, DW_AT_type), in_struct,
-				  false);
+      return_type = get_type_num (get_AT_ref (type, DW_AT_type), false);
       if (return_type == 0)
 	return 0;
     }
@@ -6607,9 +6605,8 @@ get_type_num_subroutine_type (dw_die_ref type, bool in_struct,
 	      if (dw_get_die_tag (cont_class) == DW_TAG_const_type)
 		cont_class = get_AT_ref (cont_class, DW_AT_type);
 
-	      containing_class_type = get_type_num (cont_class, in_struct,
-						    false);
-	      this_type = get_type_num (obj_ptr_type, in_struct, false);
+	      containing_class_type = get_type_num (cont_class, false);
+	      this_type = get_type_num (obj_ptr_type, false);
 	    }
 	}
     }
@@ -6671,8 +6668,7 @@ get_type_num_subroutine_type (dw_die_ref type, bool in_struct,
 	  switch (dw_get_die_tag (c))
 	    {
 	    case DW_TAG_formal_parameter:
-	      *argptr = get_type_num (get_AT_ref (c, DW_AT_type), in_struct,
-				      false);
+	      *argptr = get_type_num (get_AT_ref (c, DW_AT_type), false);
 	      argptr++;
 	      break;
 
@@ -6733,7 +6729,7 @@ get_type_num_subroutine_type (dw_die_ref type, bool in_struct,
    number.  */
 
 static uint32_t
-get_type_num_array_type (dw_die_ref type, bool in_struct)
+get_type_num_array_type (dw_die_ref type)
 {
   dw_die_ref base_type, t, first_child, c, *dimension_arr;
   uint64_t size = 0;
@@ -6782,7 +6778,7 @@ get_type_num_array_type (dw_die_ref type, bool in_struct)
   if (!first_child)
     return 0;
 
-  element_type = get_type_num (base_type, in_struct, false);
+  element_type = get_type_num (base_type, false);
   if (element_type == 0)
     return 0;
 
@@ -6850,7 +6846,7 @@ get_type_num_array_type (dw_die_ref type, bool in_struct)
       ct->next = NULL;
       ct->kind = LF_ARRAY;
       ct->lf_array.element_type = element_type;
-      ct->lf_array.index_type = get_type_num (index, in_struct, false);
+      ct->lf_array.index_type = get_type_num (index, false);
       ct->lf_array.length_in_bytes.neg = false;
       ct->lf_array.length_in_bytes.num = size;
 
@@ -6868,7 +6864,7 @@ get_type_num_array_type (dw_die_ref type, bool in_struct)
    function or field, into an LF_POINTER record.  */
 
 static uint32_t
-get_type_num_ptr_to_member_type (dw_die_ref type, bool in_struct)
+get_type_num_ptr_to_member_type (dw_die_ref type)
 {
   uint32_t base_type_num;
   uint32_t containing_class;
@@ -6877,12 +6873,12 @@ get_type_num_ptr_to_member_type (dw_die_ref type, bool in_struct)
 
   base_type = get_AT_ref (type, DW_AT_type);
 
-  base_type_num = get_type_num (base_type, in_struct, false);
+  base_type_num = get_type_num (base_type, false);
   if (base_type_num == 0)
     return 0;
 
   containing_class = get_type_num (get_AT_ref (type, DW_AT_containing_type),
-				   in_struct, false);
+				   false);
 
   ct = (codeview_custom_type *) xmalloc (sizeof (codeview_custom_type));
 
@@ -6924,11 +6920,11 @@ get_type_num_ptr_to_member_type (dw_die_ref type, bool in_struct)
    for the HRESULT used by COM.  */
 
 static uint32_t
-get_type_num_typedef (dw_die_ref type, bool in_struct)
+get_type_num_typedef (dw_die_ref type)
 {
   uint32_t num;
 
-  num = get_type_num (get_AT_ref (type, DW_AT_type), in_struct, false);
+  num = get_type_num (get_AT_ref (type, DW_AT_type), false);
 
   if (num == T_LONG)
     {
@@ -6949,7 +6945,7 @@ get_type_num_typedef (dw_die_ref type, bool in_struct)
    everything for us.  */
 
 static uint32_t
-get_type_num (dw_die_ref type, bool in_struct, bool no_fwd_ref)
+get_type_num (dw_die_ref type, bool no_fwd_ref)
 {
   codeview_type **slot, *t;
   uint32_t num;
@@ -6976,49 +6972,49 @@ get_type_num (dw_die_ref type, bool in_struct, bool no_fwd_ref)
       break;
 
     case DW_TAG_typedef:
-      num = get_type_num_typedef (type, in_struct);
+      num = get_type_num_typedef (type);
       break;
 
     case DW_TAG_pointer_type:
-      num = get_type_num_pointer_type (type, in_struct);
+      num = get_type_num_pointer_type (type);
       break;
 
     case DW_TAG_reference_type:
-      num = get_type_num_reference_type (type, in_struct, false);
+      num = get_type_num_reference_type (type, false);
       break;
 
     case DW_TAG_rvalue_reference_type:
-      num = get_type_num_reference_type (type, in_struct, true);
+      num = get_type_num_reference_type (type, true);
       break;
 
     case DW_TAG_const_type:
-      num = get_type_num_const_type (type, in_struct);
+      num = get_type_num_const_type (type);
       break;
 
     case DW_TAG_volatile_type:
-      num = get_type_num_volatile_type (type, in_struct);
+      num = get_type_num_volatile_type (type);
       break;
 
     case DW_TAG_enumeration_type:
-      num = get_type_num_enumeration_type (type, in_struct);
+      num = get_type_num_enumeration_type (type);
       break;
 
     case DW_TAG_structure_type:
     case DW_TAG_class_type:
     case DW_TAG_union_type:
-      num = get_type_num_struct (type, in_struct, &is_fwd_ref);
+      num = get_type_num_struct (type, &is_fwd_ref);
       break;
 
     case DW_TAG_array_type:
-      num = get_type_num_array_type (type, in_struct);
+      num = get_type_num_array_type (type);
       break;
 
     case DW_TAG_subroutine_type:
-      num = get_type_num_subroutine_type (type, in_struct, 0, 0, 0);
+      num = get_type_num_subroutine_type (type, 0, 0, 0);
       break;
 
     case DW_TAG_ptr_to_member_type:
-      num = get_type_num_ptr_to_member_type (type, in_struct);
+      num = get_type_num_ptr_to_member_type (type);
       break;
 
     default:
@@ -7066,8 +7062,7 @@ add_variable (dw_die_ref die)
 
   s->next = NULL;
   s->kind = get_AT (die, DW_AT_external) ? S_GDATA32 : S_LDATA32;
-  s->data_symbol.type = get_type_num (get_AT_ref (die, DW_AT_type), false,
-				      false);
+  s->data_symbol.type = get_type_num (get_AT_ref (die, DW_AT_type), false);
   s->data_symbol.name = get_name (die);
   s->data_symbol.die = die;
 
@@ -7148,7 +7143,7 @@ add_lf_func_id (dw_die_ref die, const char *name)
   uint32_t function_type, scope_type;
   codeview_custom_type *ct;
 
-  function_type = get_type_num_subroutine_type (die, false, 0, 0, 0);
+  function_type = get_type_num_subroutine_type (die, 0, 0, 0);
   scope_type = get_scope_string_id (die);
 
   ct = (codeview_custom_type *) xmalloc (sizeof (codeview_custom_type));
@@ -7173,7 +7168,7 @@ add_lf_mfunc_id (dw_die_ref die, const char *name)
   codeview_custom_type *ct;
   dw_die_ref spec = get_AT_ref (die, DW_AT_specification);
 
-  parent_type = get_type_num (dw_get_die_parent (spec), false, false);
+  parent_type = get_type_num (dw_get_die_parent (spec), false);
 
   if (types_htab)
     {
@@ -7188,8 +7183,7 @@ add_lf_mfunc_id (dw_die_ref die, const char *name)
 
   if (function_type == 0)
     {
-      function_type = get_type_num_subroutine_type (die, false, parent_type,
-						    0, 0);
+      function_type = get_type_num_subroutine_type (die, parent_type, 0, 0);
     }
 
   ct = (codeview_custom_type *) xmalloc (sizeof (codeview_custom_type));
