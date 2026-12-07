@@ -5211,15 +5211,16 @@ users:
 - sn: Rozenfeld
   cn: Eugene Rozenfeld
   email:
-  - erozenfeld.pro@gmail.com
+  - erozen@amazon.com
   - erozen@gcc.gnu.org
-  - erozen@microsoft.com
   roles:
   - Maintainer: AutoFDO
   - WriteAfter
   account: erozen
   inactive_email:
   - eugene.rozenfeld@microsoft.com
+  - erozen@microsoft.com
+  - erozenfeld.pro@gmail.com
 - sn: Rozycki
   cn: Maciej W. Rozycki
   email:
