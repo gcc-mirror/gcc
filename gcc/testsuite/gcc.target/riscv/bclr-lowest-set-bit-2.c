@@ -1,12 +1,11 @@
-/* { dg-do run } */
-/* { dg-additional-options "-std=c99 -march=rv64gc_zbb_zbs -mabi=lp64d" { target rv64 } } */
-/* { dg-additional-options "-std=c99 -march=rv32gc_zbb_zbs -mabi=ilp32" { target rv32 } } */
+/* { dg-do run { target riscv_zbb_zbs_ok } } */
+/* { dg-additional-options "-std=c99" } */
 
 /* If bclr drops the sign extension, this loop never terminates.  */
 
 extern void abort (void);
 
-__attribute__((noipa)) unsigned
+__attribute__((noipa, target("arch=+zbb,+zbs"))) unsigned
 bit_walk (unsigned x)
 {
   unsigned r = 0;

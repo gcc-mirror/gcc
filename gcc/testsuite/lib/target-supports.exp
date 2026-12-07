@@ -2506,6 +2506,19 @@ proc check_effective_target_riscv_b_ok { } {
     return 0
 }
 
+# Return 1 if the target can execute both Zbb and Zbs instructions.
+
+proc check_effective_target_riscv_zbb_zbs_ok { } {
+    return [check_runtime riscv_zbb_zbs_ok {
+	__attribute__ ((target ("arch=+zbb,+zbs")))
+	int main (void)
+	{
+	  __asm__ volatile ("ctz zero,zero\n\tbclr zero,zero,zero");
+	  return 0;
+	}
+    }]
+}
+
 # Return 1 if we can execute code when using dg-add-options riscv_v
 
 proc check_effective_target_riscv_v_ok { } {

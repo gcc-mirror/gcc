@@ -2605,8 +2605,8 @@ Test system has an integer register width of 64 bits.
 @item riscv_a
 Test target architecture has support for the A extension.
 
-@item riscv_b_ok
-Test target architecture can execute code with B extension enabled.
+@item riscv_zbb_zbs_ok
+Test target can execute both Zbb and Zbs instructions.
 
 @item riscv_v_ok
 Test target architecture can execute code with V extension enabled.
@@ -2625,6 +2625,9 @@ Test target architecture has support for the zalasr extension.
 
 @item riscv_zalrsc
 Test target architecture has support for the zalrsc extension.
+
+@item riscv_b_ok
+Test target architecture can execute code with B extension enabled.
 
 @item riscv_zbc
 Test target architecture has support for the zbc extension.
