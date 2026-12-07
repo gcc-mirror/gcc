@@ -2653,6 +2653,9 @@ The target enables Zicboz and Zic64b and can execute @code{cbo.zero}.
 @item riscv_ztso
 Test target architecture has support for the ztso extension.
 
+@item riscv_zvbc_ok
+Test target architecture can execute code with zvbc extension enabled.
+
 @end table
 
 @subsubsection CORE-V specific attributes

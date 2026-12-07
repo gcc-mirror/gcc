@@ -16436,12 +16436,12 @@ expand_crc_using_clmul (scalar_mode crc_mode, scalar_mode data_mode,
       emit_nonvlmax_insn (icode2, riscv_vector::BINARY_OP, ops2, CONST1_RTX
 			  (Pmode));
 
-      rtx shift_amount = gen_int_mode (data_size, Pmode);
+      rtx shift_amount = gen_int_mode (crc_size, Pmode);
       insn_code icode3 = code_for_pred_scalar (LSHIFTRT, vmode);
       rtx ops3[] = {vec, vec, shift_amount};
       emit_nonvlmax_insn (icode3, BINARY_OP, ops3, CONST1_RTX (Pmode));
 
-      insn_code icode4 = code_for_pred_vclmul_scalar (UNSPEC_VCLMULH,
+      insn_code icode4 = code_for_pred_vclmul_scalar (UNSPEC_VCLMUL,
 						      E_RVVM1DImode);
       rtx ops4[] = {rvv1di_reg, rvv1di_reg, t1};
       emit_nonvlmax_insn (icode4, riscv_vector::BINARY_OP, ops4, CONST1_RTX

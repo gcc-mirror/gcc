@@ -2543,6 +2543,26 @@ proc check_effective_target_riscv_v_ok { } {
     return 0
 }
 
+# Return 1 if code using Zvbc can execute on the target.
+
+proc check_effective_target_riscv_zvbc_ok { } {
+    if { [check_effective_target_rv64] } {
+	set opts "-march=rv64gcv_zvbc -mabi=lp64d"
+    } else {
+	set opts "-march=rv32gcv_zvbc -mabi=ilp32d"
+    }
+    return [check_runtime riscv_zvbc_exec {
+	int main ()
+	{
+	    asm volatile ("vsetivli zero,1,e64,m1,ta,ma\n\t"
+			  "vmv.v.i v8,0\n\t"
+			  "vclmul.vx v8,v8,zero"
+			  : : : "v8");
+	    return 0;
+	}
+    } $opts]
+}
+
 # Return 1 if we can execute code when using dg-add-options riscv_xxtvarith.
 
 proc check_effective_target_riscv_xxtvarith_ok { } {

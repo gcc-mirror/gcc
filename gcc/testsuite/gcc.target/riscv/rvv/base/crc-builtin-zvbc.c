@@ -63,5 +63,5 @@ int32_t rev_crc32_data32 (int32_t x)
 {
   return __builtin_rev_crc32_data32 (x, 0x123546ff, 0x4002123);
 }
-/* { dg-final { scan-assembler-times "vclmul.vx" 12 } } */
-/* { dg-final { scan-assembler-times "vclmulh.vx" 12 } } */
+/* { dg-final { scan-assembler-times "vclmul.vx" 18 } } */
+/* { dg-final { scan-assembler-times "vclmulh.vx" 6 } } */
