@@ -758,7 +758,8 @@ same_equiv_note_p (set_info *set1, set_info *set2)
   return source_equal_p (insn1, insn2);
 }
 
-/* Return true if the SET result is not used by any instructions.  */
+/* Return true if the SET result is not used by any nondebug
+   instructions.  */
 static bool
 has_no_uses (basic_block cfg_bb, rtx_insn *rinsn, int regno)
 {
@@ -768,7 +769,7 @@ has_no_uses (basic_block cfg_bb, rtx_insn *rinsn, int regno)
   rtx_insn *iter;
   for (iter = NEXT_INSN (rinsn); iter && iter != NEXT_INSN (BB_END (cfg_bb));
        iter = NEXT_INSN (iter))
-    if (df_find_use (iter, regno_reg_rtx[regno]))
+    if (NONDEBUG_INSN_P (iter) && df_find_use (iter, regno_reg_rtx[regno]))
       return false;
 
   return true;
@@ -3867,6 +3868,7 @@ void
 pre_vsetvl::remove_unused_dest_operand ()
 {
   df_analyze ();
+  auto_bitmap unused_vl_regs;
   basic_block cfg_bb;
   rtx_insn *rinsn;
   FOR_ALL_BB_FN (cfg_bb, cfun)
@@ -3891,8 +3893,32 @@ pre_vsetvl::remove_unused_dest_operand ()
 		    }
 		  validate_change_or_fail (rinsn, &PATTERN (rinsn), new_pat,
 					   false);
+		  bitmap_set_bit (unused_vl_regs, REGNO (vl));
 		}
 	    }
+	}
+
+  if (!MAY_HAVE_DEBUG_BIND_INSNS || bitmap_empty_p (unused_vl_regs))
+    return;
+
+  /* Reset debug binds that refer to the output of a vsetvl whose
+     destination was removed.  This can reset unrelated binds that use the
+     same hard register, but debug information must not affect code
+     generation.  */
+  FOR_ALL_BB_FN (cfg_bb, cfun)
+    FOR_BB_INSNS (cfg_bb, rinsn)
+      if (DEBUG_BIND_INSN_P (rinsn))
+	{
+	  unsigned int regno;
+	  bitmap_iterator bi;
+	  EXECUTE_IF_SET_IN_BITMAP (unused_vl_regs, 0, regno, bi)
+	    if (reg_overlap_mentioned_p (regno_reg_rtx[regno],
+					 INSN_VAR_LOCATION_LOC (rinsn)))
+	      {
+		INSN_VAR_LOCATION_LOC (rinsn) = gen_rtx_UNKNOWN_VAR_LOC ();
+		df_insn_rescan_debug_internal (rinsn);
+		break;
+	      }
 	}
 }
 
