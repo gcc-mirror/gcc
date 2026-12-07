@@ -1,5 +1,5 @@
 /* { dg-do run { target aarch64_sve2_hw } } */
-/* { dg-options "-O3 -march=armv9-a+sve2 -mautovec-preference=sve-only -msve-vector-bits=scalable --param aarch64-vect-unroll-limit=1 --param vect-partial-vector-usage=0" } */
+/* { dg-options "-O3 -march=armv8.5-a+sve2 -mautovec-preference=sve-only -msve-vector-bits=scalable --param aarch64-vect-unroll-limit=1 --param vect-partial-vector-usage=0" } */
 
 #include <arm_sve.h>
 #include <limits.h>
