@@ -810,19 +810,11 @@ compatible_complex_nodes_p (slp_compat_nodes_map_t *compat_cache,
 	}
       else if (!is_gimple_assign (a_stmt))
 	return false;
-      else
-	{
-	  tree_code acode = gimple_assign_rhs_code (a_stmt);
-	  tree_code bcode = gimple_assign_rhs_code (b_stmt);
-	  if ((acode == REALPART_EXPR || acode == IMAGPART_EXPR)
-	      && (bcode == REALPART_EXPR || bcode == IMAGPART_EXPR)
-	      && operand_equal_p (TREE_OPERAND (gimple_assign_rhs1 (a_stmt), 0),
-				  TREE_OPERAND (gimple_assign_rhs1 (b_stmt), 0)))
-	    return true;
-
-	  if (acode != bcode)
-	    return false;
-	}
+      else if (gimple_assign_rhs_code (a_stmt)
+	       != gimple_assign_rhs_code (b_stmt)
+	       && (!STMT_VINFO_DATA_REF (SLP_TREE_REPRESENTATIVE (a))
+		   || !STMT_VINFO_DATA_REF (SLP_TREE_REPRESENTATIVE (b))))
+	return false;
 
       if (!STMT_VINFO_DATA_REF (SLP_TREE_REPRESENTATIVE (a))
 	  || !STMT_VINFO_DATA_REF (SLP_TREE_REPRESENTATIVE (b)))
@@ -845,14 +837,15 @@ compatible_complex_nodes_p (slp_compat_nodes_map_t *compat_cache,
 	}
       else
 	{
-	  auto dr1 = STMT_VINFO_DATA_REF (SLP_TREE_REPRESENTATIVE (a));
-	  auto dr2 = STMT_VINFO_DATA_REF (SLP_TREE_REPRESENTATIVE (b));
-	  /* Don't check the last dimension as that's checked by the lineary
-	     checks.  This check is also much stricter than what we need
-	     because it doesn't consider loading from adjacent elements
-	     in the same struct as loading from the same base object.
-	     But for now, I'll play it safe.  */
-	  if (!same_data_refs (dr1, dr2, 1))
+	  /* The load permutations, checked by linear_loads_p, give the
+	     lanes within the group.  */
+	  stmt_vec_info a_rep = SLP_TREE_REPRESENTATIVE (a);
+	  stmt_vec_info b_rep = SLP_TREE_REPRESENTATIVE (b);
+	  if (STMT_VINFO_GROUPED_ACCESS (a_rep)
+	      ? (!STMT_VINFO_GROUPED_ACCESS (b_rep)
+		 || DR_GROUP_FIRST_ELEMENT (a_rep)
+		    != DR_GROUP_FIRST_ELEMENT (b_rep))
+	      : a_rep != b_rep)
 	    return false;
 	}
     }
