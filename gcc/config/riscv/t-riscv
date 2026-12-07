@@ -1,3 +1,5 @@
+TM_H += $(srcdir)/config/riscv/riscv-errata.def
+
 RISCV_BUILTINS_H = $(srcdir)/config/riscv/riscv-vector-builtins.h \
 		   $(srcdir)/config/riscv/riscv-vector-builtins.def \
 		   $(srcdir)/config/riscv/riscv-vector-builtins-functions.def \
