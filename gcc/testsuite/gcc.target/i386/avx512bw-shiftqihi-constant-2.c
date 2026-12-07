@@ -1,6 +1,7 @@
 /* PR target/95524 */
 /* { dg-do run } */
 /* { dg-options "-O2 -mavx2 -Wno-shift-count-overflow" } */
+/* { dg-require-effective-target avx2 } */
 
 #ifndef CHECK
 #define CHECK "avx2-check.h"

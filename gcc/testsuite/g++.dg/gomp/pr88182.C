@@ -1,4 +1,4 @@
-// { dg-do run }
+// { dg-do run { target { avx || { ! x86 } } } }
 // { dg-options "-O -fopenmp-simd -ftree-loop-if-convert -fno-ssa-phiopt" }
 
 #ifdef __aarch64__

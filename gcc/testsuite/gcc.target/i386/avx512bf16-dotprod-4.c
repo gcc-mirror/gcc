@@ -1,5 +1,7 @@
 /* { dg-do run } */
 /* { dg-options "-O3 -ffast-math -mavx512bf16 -mavx512vl -save-temps" } */
+/* { dg-require-effective-target avx512vl } */
+/* { dg-require-effective-target avx512bw } */
 
 /* Check the value computed by the vectorized bf16 dot product.  The inputs
    are small integers scaled by a power of two, so every product and every

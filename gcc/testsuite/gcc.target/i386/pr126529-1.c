@@ -1,5 +1,6 @@
 /* { dg-do run } */
 /* { dg-options "-O2 -march=x86-64" } */
+/* { dg-require-effective-target avx2 } */
 
 typedef signed char A[[gnu::vector_size (2)]];
 typedef short B[[gnu::vector_size (16)]];

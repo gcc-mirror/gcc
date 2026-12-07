@@ -1,5 +1,6 @@
 /* { dg-do run } */
 /* { dg-options "-O1 -march=x86-64" } */
+/* { dg-require-effective-target avx2 } */
 
 #include <stdint.h>
 

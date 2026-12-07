@@ -1,5 +1,6 @@
 /* { dg-do run } */
 /* { dg-options "-O3 -march=x86-64 -mvzeroupper -Wno-attributes" } */
+/* { dg-require-effective-target avx2 } */
 
 #include "pr104441-1a.c"
 

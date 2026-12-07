@@ -1,5 +1,6 @@
 /* { dg-do run { target { ! ia32 } } } */
 /* { dg-options "-O2 -march=x86-64 -mtune=skylake -mavx2" } */
+/* { dg-require-effective-target avx2 } */
 
 #include <immintrin.h>
 

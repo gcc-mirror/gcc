@@ -1,5 +1,6 @@
 /* { dg-do assemble { target { ! ia32 } } } */
 /* { dg-options "-O2 -march=skylake-avx512" } */
+/* { dg-require-effective-target avx512vl } */
 
 extern double d;
 

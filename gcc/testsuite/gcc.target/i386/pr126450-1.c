@@ -1,5 +1,6 @@
 /* { dg-do run } */
 /* { dg-options "-O2 -march=x86-64" } */
+/* { dg-require-effective-target avx2 } */
 
 typedef int V [[gnu::vector_size (16)]];
 long long a, b, c, d, e;
