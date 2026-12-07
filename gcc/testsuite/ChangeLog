@@ -1,3 +1,76 @@
+2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/rtl/aarch64/split-const-offset-1.c: New test.
+	* gcc.dg/torture/split-const-offset-1.c: New test.
+	* gcc.target/aarch64/split-const-offset-1.c: New test.
+	* gcc.target/arm/split-const-offset-1.c: New test.
+	* gcc.target/arm/split-const-offset-2.c: New test.
+
+2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/126459
+	PR tree-optimization/126627
+	* c-c++-common/ubsan/pr126459.c: New test.
+	* c-c++-common/ubsan/pr126627.c: New test.
+	* c-c++-common/ubsan/pr126627-2.c: New test.
+	* g++.dg/ubsan/pr126459.C: New test.
+	* gcc.dg/torture/pr126459-2.c: New test.
+	* gcc.dg/torture/pr126627.c: New test.
+	* gcc.dg/tree-ssa/ior-range-test-4.c: New test.
+	* gcc.dg/tree-ssa/pr126459.c: New test.
+	* gcc.dg/tree-ssa/pr126627-3.c: New test.
+	* gcc.dg/tree-ssa/pr126627-4.c: New test.
+
+2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/tree-ssa/long-mul-two-carry-orient.c: New test.
+
+2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/avoid-store-forwarding-1.c: New test.
+
+2026-12-06  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129268
+	* gcc.target/i386/pr129268.c: New test.
+
+2026-12-06  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129259
+	* gcc.target/i386/pr129259-1.c: New test.
+	* gcc.target/i386/pr129259-2.c: Ditto.
+	* gcc.target/i386/pr129259-3.c: Ditto.
+	* gcc.target/i386/pr129259-4.c: Ditto.
+	* gcc.target/i386/pr129259-5.c: Ditto.
+	* gcc.target/i386/pr129259-6.c: Ditto.
+	* gcc.target/i386/pr129259-7.c: Ditto.
+	* gcc.target/i386/pr129259-8.c: Ditto.
+	* gcc.target/i386/pr129259-9.c: Ditto.
+
+2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/aarch64/sve/epilogue_cfa_1.c: New test.
+
+2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/debug/dwarf2/call-site-block-1.c: New test.
+
+2026-12-06  Guo Jie  <guojie@loongson.cn>
+
+	* lib/target-supports.exp
+	(check_effective_target_vect_widen_sum_hi_to_si_pattern):
+	Support LoongArch.
+	* gcc.target/loongarch/vector/lasx/reduc-widen-sum.c: New test.
+	* gcc.target/loongarch/vector/lsx/reduc-widen-sum.c: New test.
+
+2026-12-06  Jiahao Xu  <xujiahao@loongson.cn>
+
+	* gcc.target/loongarch/la64/unsigned-double.c: New test.
+
+2026-12-06  Jiahao Xu  <xujiahao@loongson.cn>
+
+	* gcc.target/loongarch/la64/zero-extend-1.c: New test.
+
 2026-12-05  Dominic P  <gcc@gcc.dp11.uk>
 
 	* lib/gcc-gdb-test.exp (gdb-test): Canonicalize the spacing inside

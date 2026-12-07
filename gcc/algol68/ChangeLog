@@ -1,3 +1,10 @@
+2026-12-06  Jose E. Marchesi  <jemarch@gnu.org>
+
+	* ga68.texi (Extended complex operators): Renamed to not case
+	Complex.
+	(Extended real operators): fix typo inifinities.
+	(Extended prelude): Add Extended complex operators to menu.
+
 2026-12-04  jpl  <jpl.algol68@gmail.com>
 
 	* ga68.texi (Extended real operators): New section.

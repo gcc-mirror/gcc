@@ -1,3 +1,92 @@
+2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
+
+	* combine.cc (address_constant_mode_mismatch_p): New function.
+	(try_combine): Do not split out an address constant into an I2DEST
+	of another mode.
+	(find_split_point): Split out a MEM address constant that is not a
+	valid offset.
+
+2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/126459
+	PR tree-optimization/126627
+	* match.pd ((T) -(S) A -> -(T) A): Don't rely on T wrapping if
+	S has TYPE_OVERFLOW_TRAPS or TYPE_OVERFLOW_SANITIZED.
+	(x != CST1 ? x + CST2 : CST3 -> x + CST2): Don't use an unsigned
+	addition if TYPE_OVERFLOW_TRAPS or TYPE_OVERFLOW_SANITIZED, unless
+	the conditional is a COND_EXPR and CST2 is 1 or -1.
+	(negate_maybe_without_ud): Don't match a negation in a type with
+	TYPE_OVERFLOW_TRAPS or TYPE_OVERFLOW_SANITIZED.
+	((a & -a) < 0 -> a == INT_MIN): Don't test TYPE_OVERFLOW_TRAPS.
+	(ior_range_test, ior_range_test_1, ior_range_test_0): Don't match
+	if TYPE_OVERFLOW_TRAPS.
+
+2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
+
+	* tree-ssa-forwprop.cc (long_mul_check_two_carries): Require the
+	cross sum addends to have opposite orientations.
+
+2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
+
+	* avoid-store-forwarding.cc
+	(store_forwarding_analyzer::avoid_store_forwarding): Do not
+	forward a store candidate already removed because the load
+	overwrites a register in its address.
+
+2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
+
+	* cgraph.h (symtab_node::in_same_comdat_group_p): Look up the
+	inlined_to node of THIS, not TARGET, for the source.
+
+2026-12-06  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129259
+	* config/i386/i386-reg-stack.cc (subst_asm_stack_regs): Don't
+	emit pops after an asm goto; leave them to edge compensation.
+	(compensate_edge): Don't emit compensation code before an asm
+	goto ending a single-successor block; insert it on the edge.
+	(convert_regs_1): Relax the final live register check for blocks
+	ending in an asm goto.
+
+2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
+
+	* dwarf2cfi.cc (def_cfa_0): Use DW_CFA_def_cfa_offset only if
+	the old CFA offset is constant.
+
+2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
+
+	* dwarf2out.cc (gen_lexical_block_die): Make BLOCK_DIE refer to
+	the new concrete DIE of a block that already had a DIE.
+	(add_abstract_origin_attribute): Look through a concrete DIE to
+	its abstract origin for BLOCK origins too.
+
+2026-12-06  Guo Jie  <guojie@loongson.cn>
+
+	* config/loongarch/loongarch-protos.h
+	(loongarch_expand_reduc_widen_sum): Declare.
+	* config/loongarch/loongarch.cc
+	(loongarch_emit_widen_pair_sum): New function.
+	(loongarch_expand_reduc_widen_sum): New function.
+	* config/loongarch/simd.md
+	(IVEC_WS_2, IVEC_WS_4, IVEC_WS_8): New mode iterators.
+	(WVEC_OCT, wvec_oct): New mode attributes.
+	(reduc_widen_<su>sum<wvec_half><mode>3): New expand.
+	(reduc_widen_<su>sum<wvec_quarter><mode>3): New expand.
+	(reduc_widen_<su>sum<wvec_oct><mode>3): New expand.
+
+2026-12-06  Jiahao Xu  <xujiahao@loongson.cn>
+
+	* config/loongarch/loongarch.md (floatunssidf2): New expander.
+	(floatunsdidf2): Ditto.
+
+2026-12-06  Jiahao Xu  <xujiahao@loongson.cn>
+
+	* config/loongarch/loongarch.md (*ashlsi3_zero_extend): New insn.
+	(define_split): Split AND-shift operations into zero-extended
+	SI shifts.
+	(define_peephole2): Combine zero-extension loads with redundant
+	AND operations.
+
 2026-12-05  Dominic P  <gcc@gcc.dp11.uk>
 
 	* dwarf2out.cc (checksum_die_context): Include union types.
