@@ -7283,6 +7283,21 @@ expand_compare_and_swap_loop (rtx mem, rtx old_reg, rtx new_reg, rtx_insn *seq)
 }
 
 
+/* Return TARGET, or NULL_RTX if TARGET overlaps MEM, OP1 or OP2, the inputs
+   of an atomic operation whose expansion may write TARGET before it has
+   finished reading them.  */
+
+static rtx
+atomic_target (rtx target, rtx mem, rtx op1 = NULL_RTX, rtx op2 = NULL_RTX)
+{
+  if (target
+      && (reg_overlap_mentioned_p (target, mem)
+	  || (op1 && reg_overlap_mentioned_p (target, op1))
+	  || (op2 && reg_overlap_mentioned_p (target, op2))))
+    return NULL_RTX;
+  return target;
+}
+
 /* This function tries to emit an atomic_exchange instruction.  VAL is written
    to *MEM using memory model MODEL. The previous contents of *MEM are returned,
    using TARGET if possible.  */
@@ -7438,6 +7453,8 @@ expand_sync_lock_test_and_set (rtx target, rtx mem, rtx val)
 {
   rtx ret;
 
+  target = atomic_target (target, mem, val);
+
   /* Try an atomic_exchange first.  */
   ret = maybe_emit_atomic_exchange (target, mem, val, MEMMODEL_SYNC_ACQUIRE);
   if (ret)
@@ -7472,6 +7489,7 @@ expand_atomic_test_and_set (rtx target, rtx mem, enum memmodel model)
   machine_mode mode = GET_MODE (mem);
   rtx ret, trueval, subtarget;
 
+  target = atomic_target (target, mem);
   ret = maybe_emit_atomic_test_and_set (target, mem, model);
   if (ret)
     return ret;
@@ -7536,6 +7554,8 @@ expand_atomic_exchange (rtx target, rtx mem, rtx val, enum memmodel model)
   if (!can_atomic_load_p (mode) && !is_mm_sync (model))
     return NULL_RTX;
 
+  target = atomic_target (target, mem, val);
+
   ret = maybe_emit_atomic_exchange (target, mem, val, model);
 
   /* Next try a compare-and-swap loop for the exchange.  */
@@ -7567,6 +7587,7 @@ expand_atomic_compare_and_swap (rtx *ptarget_bool, rtx *ptarget_oval,
   class expand_operand ops[8];
   enum insn_code icode;
   rtx target_oval, target_bool = NULL_RTX;
+  rtx orig_expected = expected;
   rtx libfunc;
 
   /* If loads are not atomic for the required size and we are not called to
@@ -7580,14 +7601,13 @@ expand_atomic_compare_and_swap (rtx *ptarget_bool, rtx *ptarget_oval,
     expected = copy_to_reg (expected);
 
   /* Make sure we always have some place to put the return oldval.
-     Further, make sure that place is distinct from the input expected,
-     just in case we need that path down below.  */
+     Further, make sure that place is distinct from the inputs.  */
   if (ptarget_oval && *ptarget_oval == const0_rtx)
     ptarget_oval = NULL;
 
   if (ptarget_oval == NULL
-      || (target_oval = *ptarget_oval) == NULL
-      || reg_overlap_mentioned_p (expected, target_oval))
+      || (target_oval = atomic_target (*ptarget_oval, mem, orig_expected,
+				       desired)) == NULL)
     target_oval = gen_reg_rtx (mode);
 
   icode = direct_optab_handler (atomic_compare_and_swap_optab, mode);
@@ -7598,9 +7618,11 @@ expand_atomic_compare_and_swap (rtx *ptarget_bool, rtx *ptarget_oval,
       if (ptarget_bool && *ptarget_bool == const0_rtx)
 	ptarget_bool = NULL;
 
-      /* Make sure we always have a place for the bool operand.  */
+      /* Make sure we always have a place for the bool operand, distinct
+	 from the inputs.  */
       if (ptarget_bool == NULL
-	  || (target_bool = *ptarget_bool) == NULL
+	  || (target_bool = atomic_target (*ptarget_bool, mem, orig_expected,
+					   desired)) == NULL
 	  || GET_MODE (target_bool) != bool_mode)
 	target_bool = gen_reg_rtx (bool_mode);
 
@@ -8247,6 +8269,8 @@ expand_atomic_fetch_op (rtx target, rtx mem, rtx val, enum rtx_code code,
      with atomic loads of the same size.  */
   if (!can_atomic_load_p (mode) && !is_mm_sync (model))
     return NULL_RTX;
+
+  target = atomic_target (target, mem, val);
 
   result = expand_atomic_fetch_op_no_fallback (target, mem, val, code, model,
 					       after);

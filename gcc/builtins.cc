@@ -7006,7 +7006,7 @@ expand_builtin_atomic_fetch_op (machine_mode mode, tree exp, rtx target,
     CALL_EXPR_TAILCALL (exp) = 0;
 
   /* Expand the call here so we can emit trailing code.  */
-  ret = expand_call (exp, target, ignore);
+  ret = expand_call (exp, NULL_RTX, ignore);
 
   /* Replace the original function just in case it matters.  */
   TREE_OPERAND (addr, 0) = fndecl;
