@@ -1497,6 +1497,7 @@ static codeview_symbol *sym, *last_sym;
 static hash_table<die_hasher> *types_htab, *func_htab;
 static codeview_custom_type *custom_types, *last_custom_type;
 static codeview_deferred_type *deferred_types, *last_deferred_type;
+static vec<dw_die_ref> structs_in_progress;
 static hash_table<string_id_hasher> *string_id_htab;
 static hash_table<inlinee_lines_hasher> *inlinee_lines_htab;
 static hash_table<cv_func_hasher> *cv_func_htab;
@@ -5245,6 +5246,8 @@ codeview_debug_finish (void)
   if (types_htab)
     delete types_htab;
 
+  structs_in_progress.release ();
+
   if (func_htab)
     delete func_htab;
 
@@ -6349,8 +6352,12 @@ get_type_num_struct (dw_die_ref type, bool in_struct, bool *is_fwd_ref)
   uint16_t num_members = 0;
   uint32_t last_type = 0;
 
+  /* A member function needs its class's type number before the class's
+     LF_STRUCTURE exists, so an unnamed class under construction also gets a
+     forward reference.  */
   if ((in_struct && get_AT_string (type, DW_AT_name))
-      || get_AT_flag (type, DW_AT_declaration))
+      || get_AT_flag (type, DW_AT_declaration)
+      || structs_in_progress.contains (type))
     {
       *is_fwd_ref = true;
       return add_struct_forward_def (type);
@@ -6365,6 +6372,8 @@ get_type_num_struct (dw_die_ref type, bool in_struct, bool *is_fwd_ref)
     /* An unnamed parent may still be building the member that led here.
        Complete this type before visiting the parent.  */
     add_deferred_type (parent);
+
+  structs_in_progress.safe_push (type);
 
   *is_fwd_ref = false;
 
@@ -6492,6 +6501,8 @@ get_type_num_struct (dw_die_ref type, bool in_struct, bool *is_fwd_ref)
       if (method_htab)
 	delete method_htab;
     }
+
+  structs_in_progress.pop ();
 
   while (ct)
     {
