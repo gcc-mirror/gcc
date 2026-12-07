@@ -32419,11 +32419,10 @@ code that is slower and larger but which uses extremely little TOC space.
 You may wish to use this option only on files that contain less
 frequently-executed code.  @option{-mminimal-toc} implies
 @option{-mcmodel=small}; it is not supported together with
-@option{-mcmodel=medium} or @option{-mcmodel=large}.  On little-endian
-PowerPC 64-bit Linux, the medium code model is the default and already
-supports a much larger TOC.  On AIX, where the larger code models are
-not available, @option{-mminimal-toc} remains useful for reducing TOC
-usage.
+@option{-mcmodel=medium} or @option{-mcmodel=large}.  On 64-bit Linux,
+the medium code model is the default and already supports a much larger TOC.
+On AIX, where the larger code models are not available, @option{-mminimal-toc}
+remains useful for reducing TOC usage.
 
 @opindex maix64
 @opindex maix32
