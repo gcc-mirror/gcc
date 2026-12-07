@@ -1029,18 +1029,31 @@ gfc_get_module_backend_decl (gfc_symbol *sym)
 }
 
 
-/* Create an array index type variable with function scope.  */
+/* Add DECL, a variable for the bounds or size of an array type, to the
+   parent function if NEST, to the BLOCK construct being translated if
+   LOCAL, else to the current function.  */
+
+static void
+add_array_info_decl (tree decl, int nest, bool local)
+{
+  if (nest)
+    gfc_add_decl_to_parent_function (decl);
+  else if (local)
+    add_decl_as_local (decl);
+  else
+    gfc_add_decl_to_function (decl);
+}
+
+
+/* Create an array index type variable, placed as by add_array_info_decl.  */
 
 static tree
-create_index_var (const char * pfx, int nest)
+create_index_var (const char * pfx, int nest, bool local)
 {
   tree decl;
 
   decl = gfc_create_var_np (gfc_array_index_type, pfx);
-  if (nest)
-    gfc_add_decl_to_parent_function (decl);
-  else
-    gfc_add_decl_to_function (decl);
+  add_array_info_decl (decl, nest, local);
   return decl;
 }
 
@@ -1075,6 +1088,10 @@ gfc_build_qualified_array (tree decl, gfc_symbol * sym)
   nest = (procns->proc_name->backend_decl != current_function_decl)
 	 && procns->proc_name->attr.flavor != FL_LABEL
 	 && !sym->attr.contained;
+  /* The bounds of a BLOCK entity are local to the BLOCK, like its decl, so
+     that each thread of an OpenMP region running the BLOCK has its own.  */
+  bool local = (sym->ns->proc_name
+		&& sym->ns->proc_name->attr.flavor == FL_LABEL);
 
   /* A dummy coarray already has its hidden token argument.  */
   if (array_attr->codimension && flag_coarray == GFC_FCOARRAY_LIB
@@ -1138,7 +1155,8 @@ gfc_build_qualified_array (tree decl, gfc_symbol * sym)
     {
       if (GFC_TYPE_ARRAY_LBOUND (type, dim) == NULL_TREE)
 	{
-	  GFC_TYPE_ARRAY_LBOUND (type, dim) = create_index_var ("lbound", nest);
+	  GFC_TYPE_ARRAY_LBOUND (type, dim)
+	    = create_index_var ("lbound", nest, local);
 	  suppress_warning (GFC_TYPE_ARRAY_LBOUND (type, dim));
 	}
       /* Don't try to use the unknown bound for assumed shape arrays.  */
@@ -1146,13 +1164,15 @@ gfc_build_qualified_array (tree decl, gfc_symbol * sym)
 	  && (as->type != AS_ASSUMED_SIZE
 	      || dim < GFC_TYPE_ARRAY_RANK (type) - 1))
 	{
-	  GFC_TYPE_ARRAY_UBOUND (type, dim) = create_index_var ("ubound", nest);
+	  GFC_TYPE_ARRAY_UBOUND (type, dim)
+	    = create_index_var ("ubound", nest, local);
 	  suppress_warning (GFC_TYPE_ARRAY_UBOUND (type, dim));
 	}
 
       if (GFC_TYPE_ARRAY_STRIDE (type, dim) == NULL_TREE)
 	{
-	  GFC_TYPE_ARRAY_STRIDE (type, dim) = create_index_var ("stride", nest);
+	  GFC_TYPE_ARRAY_STRIDE (type, dim)
+	    = create_index_var ("stride", nest, local);
 	  suppress_warning (GFC_TYPE_ARRAY_STRIDE (type, dim));
 	}
     }
@@ -1161,14 +1181,16 @@ gfc_build_qualified_array (tree decl, gfc_symbol * sym)
     {
       if (GFC_TYPE_ARRAY_LBOUND (type, dim) == NULL_TREE)
 	{
-	  GFC_TYPE_ARRAY_LBOUND (type, dim) = create_index_var ("lbound", nest);
+	  GFC_TYPE_ARRAY_LBOUND (type, dim)
+	    = create_index_var ("lbound", nest, local);
 	  suppress_warning (GFC_TYPE_ARRAY_LBOUND (type, dim));
 	}
       /* Don't try to use the unknown ubound for the last coarray dimension.  */
       if (GFC_TYPE_ARRAY_UBOUND (type, dim) == NULL_TREE
           && dim < GFC_TYPE_ARRAY_RANK (type) + GFC_TYPE_ARRAY_CORANK (type) - 1)
 	{
-	  GFC_TYPE_ARRAY_UBOUND (type, dim) = create_index_var ("ubound", nest);
+	  GFC_TYPE_ARRAY_UBOUND (type, dim)
+	    = create_index_var ("ubound", nest, local);
 	  suppress_warning (GFC_TYPE_ARRAY_UBOUND (type, dim));
 	}
     }
@@ -1178,16 +1200,13 @@ gfc_build_qualified_array (tree decl, gfc_symbol * sym)
 							"offset");
       suppress_warning (GFC_TYPE_ARRAY_OFFSET (type));
 
-      if (nest)
-	gfc_add_decl_to_parent_function (GFC_TYPE_ARRAY_OFFSET (type));
-      else
-	gfc_add_decl_to_function (GFC_TYPE_ARRAY_OFFSET (type));
+      add_array_info_decl (GFC_TYPE_ARRAY_OFFSET (type), nest, local);
     }
 
   if (GFC_TYPE_ARRAY_SIZE (type) == NULL_TREE && as->rank != 0
       && as->type != AS_ASSUMED_SIZE)
     {
-      GFC_TYPE_ARRAY_SIZE (type) = create_index_var ("size", nest);
+      GFC_TYPE_ARRAY_SIZE (type) = create_index_var ("size", nest, local);
       suppress_warning (GFC_TYPE_ARRAY_SIZE (type));
     }
 
@@ -1429,7 +1448,8 @@ gfc_build_dummy_array_decl (gfc_symbol * sym, tree dummy)
       else if (gfc_is_span_addressed_dummy (sym))
 	{
 	  GFC_DECL_PTR_ARRAY_P (decl) = 1;
-	  GFC_DECL_SPAN (decl) = create_index_var ("span", in_parent_function);
+	  GFC_DECL_SPAN (decl) = create_index_var ("span", in_parent_function,
+						    false);
 	}
     }
 
@@ -4664,7 +4684,7 @@ gfc_trans_assign_aux_var (gfc_symbol * sym, gfc_wrapped_block * block)
 }
 
 static void
-gfc_trans_vla_one_sizepos (tree *tp, stmtblock_t *body)
+gfc_trans_vla_one_sizepos (tree *tp, stmtblock_t *body, bool local)
 {
   tree t = *tp, var, val;
 
@@ -4686,7 +4706,10 @@ gfc_trans_vla_one_sizepos (tree *tp, stmtblock_t *body)
     val = t;
 
   var = gfc_create_var_np (TREE_TYPE (t), NULL);
-  gfc_add_decl_to_function (var);
+  if (local)
+    pushdecl (var);
+  else
+    gfc_add_decl_to_function (var);
   gfc_add_modify (body, var, unshare_expr (val));
   if (TREE_CODE (t) == SAVE_EXPR)
     TREE_OPERAND (t, 0) = var;
@@ -4694,7 +4717,7 @@ gfc_trans_vla_one_sizepos (tree *tp, stmtblock_t *body)
 }
 
 static void
-gfc_trans_vla_type_sizes_1 (tree type, stmtblock_t *body)
+gfc_trans_vla_type_sizes_1 (tree type, stmtblock_t *body, bool local)
 {
   tree t;
 
@@ -4705,8 +4728,8 @@ gfc_trans_vla_type_sizes_1 (tree type, stmtblock_t *body)
 
   if (TREE_CODE (type) == INTEGER_TYPE)
     {
-      gfc_trans_vla_one_sizepos (&TYPE_MIN_VALUE (type), body);
-      gfc_trans_vla_one_sizepos (&TYPE_MAX_VALUE (type), body);
+      gfc_trans_vla_one_sizepos (&TYPE_MIN_VALUE (type), body, local);
+      gfc_trans_vla_one_sizepos (&TYPE_MAX_VALUE (type), body, local);
 
       for (t = TYPE_NEXT_VARIANT (type); t; t = TYPE_NEXT_VARIANT (t))
 	{
@@ -4716,10 +4739,10 @@ gfc_trans_vla_type_sizes_1 (tree type, stmtblock_t *body)
     }
   else if (TREE_CODE (type) == ARRAY_TYPE)
     {
-      gfc_trans_vla_type_sizes_1 (TREE_TYPE (type), body);
-      gfc_trans_vla_type_sizes_1 (TYPE_DOMAIN (type), body);
-      gfc_trans_vla_one_sizepos (&TYPE_SIZE (type), body);
-      gfc_trans_vla_one_sizepos (&TYPE_SIZE_UNIT (type), body);
+      gfc_trans_vla_type_sizes_1 (TREE_TYPE (type), body, local);
+      gfc_trans_vla_type_sizes_1 (TYPE_DOMAIN (type), body, local);
+      gfc_trans_vla_one_sizepos (&TYPE_SIZE (type), body, local);
+      gfc_trans_vla_one_sizepos (&TYPE_SIZE_UNIT (type), body, local);
 
       for (t = TYPE_NEXT_VARIANT (type); t; t = TYPE_NEXT_VARIANT (t))
 	{
@@ -4743,6 +4766,10 @@ void
 gfc_trans_vla_type_sizes (gfc_symbol *sym, stmtblock_t *body)
 {
   tree type = TREE_TYPE (sym->backend_decl);
+  /* The sizes of a BLOCK entity go to the BLOCK, which is the current
+     binding level when its variables are set up.  */
+  bool local = (sym->ns->proc_name
+		&& sym->ns->proc_name->attr.flavor == FL_LABEL);
 
   if (TREE_CODE (type) == FUNCTION_TYPE
       && (sym->attr.function || sym->attr.result || sym->attr.entry))
@@ -4763,10 +4790,10 @@ gfc_trans_vla_type_sizes (gfc_symbol *sym, stmtblock_t *body)
       while (POINTER_TYPE_P (etype))
 	etype = TREE_TYPE (etype);
 
-      gfc_trans_vla_type_sizes_1 (etype, body);
+      gfc_trans_vla_type_sizes_1 (etype, body, local);
     }
 
-  gfc_trans_vla_type_sizes_1 (type, body);
+  gfc_trans_vla_type_sizes_1 (type, body, local);
 }
 
 
