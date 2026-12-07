@@ -732,12 +732,17 @@ is_eq_or_top (slp_tree_to_load_perm_map_t *perm_cache,
 
 enum _conj_status { CONJ_NONE, CONJ_FST, CONJ_SND };
 
+/* Return true if lane 2 * K + J of A can hold element PA[J] (0 for the real
+   part, 1 for the imaginary part) of complex value K and lane 2 * K + J of B
+   element PB[J] of the same value.  Cache the result in COMPAT_CACHE.  */
+
 static inline bool
 compatible_complex_nodes_p (slp_compat_nodes_map_t *compat_cache,
 			    slp_tree a, int *pa, slp_tree b, int *pb)
 {
   bool *tmp;
-  std::pair<slp_tree, slp_tree> key = std::make_pair(a, b);
+  auto key = std::make_pair (std::make_pair (a, b),
+			     pa[0] | pa[1] << 1 | pb[0] << 2 | pb[1] << 3);
   if ((tmp = compat_cache->get (key)) != NULL)
     return *tmp;
 
@@ -756,12 +761,21 @@ compatible_complex_nodes_p (slp_compat_nodes_map_t *compat_cache,
       unsigned group_size = SLP_TREE_LANES (a);
       gcc_assert (SLP_TREE_SCALAR_OPS (a).length () == group_size
 		  && SLP_TREE_SCALAR_OPS (b).length () == group_size);
-      for (unsigned i = 0; i < group_size; i++)
+      gcc_checking_assert (group_size % 2 == 0);
+      for (unsigned i = 0; i < group_size; i += 2)
 	{
-	  tree op1 = SLP_TREE_SCALAR_OPS (a)[pa[i % 2]];
-	  tree op2 = SLP_TREE_SCALAR_OPS (b)[pb[i % 2]];
-	  if (!operand_equal_p (op1, op2, 0))
-	    return false;
+	  tree elt[2] = {};
+	  for (unsigned j = 0; j < 4; j++)
+	    {
+	      tree op = (j < 2 ? SLP_TREE_SCALAR_OPS (a)[i + j]
+			 : SLP_TREE_SCALAR_OPS (b)[i + j - 2]);
+	      int e = j < 2 ? pa[j] : pb[j - 2];
+	      gcc_checking_assert (op);
+	      if (!elt[e])
+		elt[e] = op;
+	      else if (!operand_equal_p (elt[e], op, 0))
+		return false;
+	    }
 	}
 
       compat_cache->put (key, true);

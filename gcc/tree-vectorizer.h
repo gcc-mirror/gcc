@@ -2946,10 +2946,11 @@ typedef enum _complex_perm_kinds {
 typedef hash_map <slp_tree, complex_perm_kinds_t>
   slp_tree_to_load_perm_map_t;
 
-/* Cache from nodes pair to being compatible or not.  */
+/* Cache from nodes pair and kind of comparison to being compatible or not.  */
 typedef pair_hash <nofree_ptr_hash <_slp_tree>,
 		   nofree_ptr_hash <_slp_tree>> slp_node_hash;
-typedef hash_map <slp_node_hash, bool> slp_compat_nodes_map_t;
+typedef hash_map <pair_hash <slp_node_hash, int_hash <int, -1, -2>>, bool>
+  slp_compat_nodes_map_t;
 
 
 /* Vector pattern matcher base class.  All SLP pattern matchers must inherit
