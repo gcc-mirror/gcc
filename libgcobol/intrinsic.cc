@@ -829,7 +829,8 @@ convert_to_zulu(cobol_tm &ctm)
   // Get the time in seconds past midnight
   double seconds_past_midnight =   ctm.hh * 3600
                                  + ctm.mm *   60
-                                 + ctm.ss;
+                                 + ctm.ss
+                                 + double(ctm.nanoseconds)/1000000000;
   // Subtract the UTC offset, which is given in minutes
   seconds_past_midnight -= ctm.tz_offset * 60;
   if( seconds_past_midnight < 0 )
@@ -1617,15 +1618,22 @@ __gg__factorial(cblc_field_t *dest,
 
   __int128 retval = 1;
 
-  while( N > 1 )
+  if( N < 0 )
     {
-    retval *= N--;
+    exception_raise(ec_argument_function_e);
     }
-  __gg__int128_to_field(dest,
-                        retval,
-                        NO_RDIGITS,
-                        truncation_e,
-                        NULL);
+  else
+    {
+    while( N > 1 )
+      {
+      retval *= N--;
+      }
+    __gg__int128_to_field(dest,
+                          retval,
+                          NO_RDIGITS,
+                          truncation_e,
+                          NULL);
+    }
   }
 
 extern "C"
@@ -2000,31 +2008,52 @@ __gg__integer_part( cblc_field_t *dest,
 extern "C"
 void
 __gg__fraction_part(cblc_field_t *dest,
-              const cblc_field_t *source,
+                    cblc_field_t *source,
                     size_t source_offset,
                     size_t source_size)
   {
-  // FUNCTION INTEGER-PART
-  GCOB_FP128 value = __gg__float128_from_qualified_field(source,
-                                                        source_offset,
-                                                        source_size);
-  bool is_negative = false;
-  if( value < 0 )
-    {
-    is_negative = true;
-    value = -value;
-    }
+  // FUNCTION FRACTION-PART
 
-  GCOB_FP128 retval = value - FP128_FUNC(floor)(value);
-
-  if( is_negative )
+  if( source->type == FldFloat )
     {
-    retval = -retval;
+    /* This is a floating point operation, so play it by the book:  Subtract
+       the integer part from the value to get the fractional part.  */
+    GCOB_FP128 value = __gg__float128_from_qualified_field(source,
+                                                          source_offset,
+                                                          source_size);
+    bool is_negative = false;
+    if( value < 0 )
+      {
+      is_negative = true;
+      value = -value;
+      }
+
+    GCOB_FP128 retval = value - FP128_FUNC(floor)(value);
+
+    if( is_negative )
+      {
+      retval = -retval;
+      }
+    __gg__float128_to_field(dest,
+                            retval,
+                            truncation_e,
+                            NULL);
     }
-  __gg__float128_to_field(dest,
-                          retval,
+  else
+    {
+    /* The source value is not floating point.  So, pick up the whole integer
+       value along with the number of rdigits.  Take the modulo 10^rdigits, and
+       return that as the answer.  */
+    int rdigits;
+    __int128 value = __gg__binary_value_from_field(&rdigits, source);
+    __int128 mask  = __gg__power_of_ten(rdigits);
+    value %= mask;
+    __gg__int128_to_field(dest,
+                          value,
+                          rdigits,
                           truncation_e,
                           NULL);
+    }
   }
 
 extern "C"
@@ -2133,8 +2162,12 @@ __gg__max(cblc_field_t *dest,
                                  best_attr,
                                  best_flags,
                                  0);
-          if( compare_result >= 0 )
+          if( compare_result > 0 )
             {
+            /* The spec says that when two candidates are the same, the
+               leftmost value is retained.  This can be an issue when, for
+               example, comparing "A " with "A".  They are not the same, but
+               they test as equal, so MAX( "A " "A" )should return "A ".  */
             best_field      = candidate_field      ;
             best_location   = candidate_location   ;
             best_length     = candidate_length     ;
@@ -2530,18 +2563,21 @@ __gg__mod(cblc_field_t *dest,
     exception_raise(ec_argument_function_e);
     retval = 0;
     }
+  else if( arg2 == -1 )
+    {
+    retval = 0;
+    }
   else
     {
-    int sign_of_div  = arg1 >= 0 ? 1 : -1 ;
-    sign_of_div     *= arg2 >= 0 ? 1 : -1 ;
+    retval = arg1 % arg2;
 
-    __int128 div = ( arg1 / arg2 ) ;
-    if( sign_of_div < 0 )
+    // COBOL MOD uses floored division, rather than
+    // the truncated division of C/C++.  A nonzero
+    // result must have the same sign as the divisor.
+    if( retval != 0 && ((retval < 0) != (arg2 < 0)) )
       {
-      div -= 1;
+      retval += arg2;
       }
-
-    retval = arg1 - arg2 * div ;
     }
 
   __gg__int128_to_field(dest,
