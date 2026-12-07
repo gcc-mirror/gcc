@@ -1317,7 +1317,12 @@ hardware.
 IEEE 754 double-precision (8-byte) floating point, as provided by the
 hardware.
 .It Sy COMP-3 , Sy COMPUTATIONAL-3, Sy PACKED-DECIMAL
-currently unimplemented.
+packed decimal, two digits per byte, per
+.Sy PICTURE .
+The final half-byte holds the sign: 0xC for non-negative and 0xD for
+negative values, or 0xF if the
+.Sy PICTURE
+is unsigned.
 .It Sy COMP-5 , Sy COMPUTATIONAL-5
 little-endian integer, 1 to 16 bytes, per
 .Sy PICTURE.
@@ -2328,8 +2333,9 @@ which is input to the GCC back-end.
 .Bl -bullet -compact
 .It
 .Nm
-has been tested only on x64 and Apple M1 processors running Linux in
-64-bit mode.
+requires a 64-bit target.  The runtime library is built for
+x86_64, aarch64, powerpc64le, and riscv64 Linux, x86_64 FreeBSD, and
+x86_64 Darwin (macOS).
 .It
 The I/O support has not been extensively tested, and does not
 implement or emulate many features related to VSAM and other mainframe
