@@ -787,8 +787,8 @@ c_parser_gimple_statement (gimple_parser &parser, gimple_seq *seq)
   tree arg = NULL_TREE;
   auto_vec<tree> vargs;
 
+  loc = c_parser_peek_token (parser)->location;
   lhs = c_parser_gimple_unary_expression (parser);
-  loc = EXPR_LOCATION (lhs.value);
   rhs.set_error ();
 
   /* The parser already reported the error in an invalid statement.  */
