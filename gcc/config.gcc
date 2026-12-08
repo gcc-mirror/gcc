@@ -1353,6 +1353,9 @@ aarch64-*-mingw*)
 	    thread_file='posix'
 	    tm_file="${tm_file} mingw/mingw-pthread.h"
 	    ;;
+	  mcf)
+	    tm_file="${tm_file} mingw/mingw-mcfgthread.h"
+	    ;;
 	esac
 	tm_file="${tm_file} aarch64/cygming.h"
 	tm_file="${tm_file} mingw/mingw32.h"
@@ -2299,7 +2302,7 @@ i[34567]86-*-mingw* | x86_64-*-mingw*)
 		tm_file="${tm_file} mingw/mingw-pthread.h"
 	fi
 	if test x$enable_threads = xmcf ; then
-		tm_file="${tm_file} i386/mingw-mcfgthread.h"
+		tm_file="${tm_file} mingw/mingw-mcfgthread.h"
 	fi
 	tm_file="${tm_file} mingw/mingw32.h"
 	# This makes the logic if mingw's or the w64 feature set has to be used
