@@ -12935,6 +12935,11 @@ riscv_override_options_after_change (void)
     {
       if (!OPTION_SET_P (riscv_unroll_only_small_loops))
 	riscv_unroll_only_small_loops = 0;
+      /* Restore the defaults implied by explicit unrolling.  */
+      if (!OPTION_SET_P (flag_web))
+	flag_web = flag_unroll_loops;
+      if (!OPTION_SET_P (flag_rename_registers))
+	flag_rename_registers = flag_unroll_loops;
       if (!OPTION_SET_P (flag_cunroll_grow_size))
 	flag_cunroll_grow_size = 1;
     }

@@ -19,8 +19,8 @@ br8 (unsigned char x)
 /*
 ** br16:
 **	rev8	a0,a0
-**	brev8	t0,a0
-**	srli	a0,t0,16
+**	brev8	([at][0-9]+),a0
+**	srli	a0,\1,16
 **	ret
 **  ...
 */
