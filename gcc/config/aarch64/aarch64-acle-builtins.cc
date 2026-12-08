@@ -3103,6 +3103,9 @@ gimple_folder::fold_to_cstu (poly_uint64 val)
 gimple *
 gimple_folder::fold_to_ptrue ()
 {
+  if (type_suffix (0).tclass == TYPE_count)
+    return NULL;
+
   tree svbool_type = ret_type;
   tree bool_type = TREE_TYPE (svbool_type);
   unsigned int element_bytes = type_suffix (0).element_bytes;
