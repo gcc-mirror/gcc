@@ -470,6 +470,10 @@ scc_copy_prop::replace_scc_by_value (vec<gimple *> scc, tree val)
   bool didsomething = false;
   for (gimple *stmt : scc)
     {
+      /* If the basic block was removed, then the copy
+	 does not need to prop.  */
+      if (!gimple_bb (stmt))
+	continue;
       tree name = gimple_get_lhs (stmt);
       if (dump_file && (dump_flags & TDF_DETAILS))
 	{
