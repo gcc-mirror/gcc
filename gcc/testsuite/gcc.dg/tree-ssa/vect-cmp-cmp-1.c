@@ -1,4 +1,4 @@
-/* { dg-do run } */
+/* { dg-do run { target { x86_64-*-* i?86-*-* aarch64*-*-* } } } */
 /* { dg-options "-O -fgimple" } */
 /* PR tree-optimization/128123 */
 
