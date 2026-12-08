@@ -1696,12 +1696,6 @@ proc check_effective_target_openmp_backend { } {
     }]
 }
 
-# Return 1 if either tbb or openmp parallel backend is available, 0 otherwise.
-proc check_effective_target_pstl_backend { } {
-    return [expr { [check_effective_target_tbb_backend]
-		  || [check_effective_target_openmp_backend] }]
-}
-
 # Return 1 if futex syscall is available
 proc check_effective_target_futex { } {
     return [check_v3_target_prop_cached et_futex {

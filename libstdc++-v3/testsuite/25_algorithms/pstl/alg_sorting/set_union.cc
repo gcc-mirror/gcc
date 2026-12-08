@@ -1,7 +1,6 @@
 // -*- C++ -*-
 // { dg-do run { target c++17 } }
 // { dg-timeout-factor 3 }
-// { dg-require-effective-target pstl_backend }
 // { dg-add-options pstl }
 
 //===-- set.pass.cpp ------------------------------------------------------===//

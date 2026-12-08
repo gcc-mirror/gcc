@@ -955,11 +955,14 @@ namespace __gnu_cxx
 # define _GLIBCXX_USE_NEW_PIECEWISE_DISTRIBUTIONS 1
 #endif
 
-#if _GLIBCXX_USE_OPENMP_PAR_BACKEND
-// Ignore this macro unless -fopenmp was also provided.
-# if !(defined(_OPENMP) && __has_include(<omp.h>))
-#  undef _GLIBCXX_USE_OPENMP_PAR_BACKEND
+#if defined(_OPENMP) && __has_include(<omp.h>)
+# ifndef _GLIBCXX_USE_OPENMP_PAR_BACKEND
+// Default to OpenMP backend if it is usable.
+#  define _GLIBCXX_USE_OPENMP_PAR_BACKEND 1
 # endif
+#elif defined _GLIBCXX_USE_OPENMP_PAR_BACKEND
+// Ignore this macro when OpenMP is not usable.
+# undef _GLIBCXX_USE_OPENMP_PAR_BACKEND
 #endif
 
 #pragma GCC diagnostic pop

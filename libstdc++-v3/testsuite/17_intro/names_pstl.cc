@@ -1,6 +1,5 @@
 // See the comment in badnames.cc for why we restrict the target.
 // { dg-do compile { target { c++17 && x86_64-*-linux* } } }
-// { dg-require-effective-target pstl_backend }
 // { dg-add-options pstl }
 // { dg-add-options no_pch }
 
