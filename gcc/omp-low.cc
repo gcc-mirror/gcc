@@ -6393,8 +6393,13 @@ lower_rec_input_clauses (tree clauses, gimple_seq *ilist, gimple_seq *dlist,
 		gimplify_and_add (nx, ilist);
 	      if (OMP_CLAUSE_CODE (c) == OMP_CLAUSE_LASTPRIVATE
 		  && is_simd
-		  && ctx->for_simd_scan_phase)
+		  && (ctx->for_simd_scan_phase
+		      || (OMP_CLAUSE_LASTPRIVATE_CONDITIONAL (c)
+			  && known_eq (sctx.max_vf, 1U)
+			  && !gimple_omp_for_combined_into_p (ctx->stmt))))
 		{
+		  /* Initialise the private copy with the original value, in
+		     case no iteration assigns it.  */
 		  tree orig_v = build_outer_var_ref (var, ctx,
 						     OMP_CLAUSE_LASTPRIVATE);
 		  x = lang_hooks.decls.omp_clause_assign_op (c, new_var,
