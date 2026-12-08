@@ -176,8 +176,8 @@ along with GCC; see the file COPYING3.  If not see
   NEXT_PASS (pass_ipa_locality_cloning);
   NEXT_PASS (pass_ipa_pure_const);
   NEXT_PASS (pass_ipa_modref);
-  NEXT_PASS (pass_ipa_free_fn_summary, false /* small_p */);
   NEXT_PASS (pass_ipa_reference);
+  NEXT_PASS (pass_ipa_free_fn_summary, false /* small_p */);
   /* This pass needs to be scheduled after any IP code duplication.   */
   NEXT_PASS (pass_ipa_single_use);
   /* Comdat privatization come last, as direct references to comdat local

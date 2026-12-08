@@ -128,7 +128,8 @@ public:
   ipa_fn_summary ()
     : min_size (0),
       inlinable (false), single_caller (false),
-      fp_expressions (false), safe_to_inline_to_always_inline (0),
+      fp_expressions (false), asm_memory_clobber (false),
+      safe_to_inline_to_always_inline (0),
       target_info (0), estimated_stack_size (false),
       time (0), conds (NULL),
       size_time_table (), call_size_time_table (vNULL),
@@ -143,6 +144,7 @@ public:
     : min_size (s.min_size),
     inlinable (s.inlinable), single_caller (s.single_caller),
     fp_expressions (s.fp_expressions),
+    asm_memory_clobber (s.asm_memory_clobber),
     target_info (s.target_info),
     estimated_stack_size (s.estimated_stack_size),
     time (s.time), conds (s.conds), size_time_table (),
@@ -167,6 +169,8 @@ public:
   unsigned int single_caller : 1;
   /* True if function contains any floating point expressions.  */
   unsigned int fp_expressions : 1;
+  /* True if function contains an asm statement that clobbers memory.  */
+  unsigned int asm_memory_clobber : 1;
   /* Cache for analysis of can_early_inline_edge_p.  */
   unsigned int safe_to_inline_to_always_inline : 2;
   /* Like fp_expressions field above, but it's to hold some target specific

@@ -3738,6 +3738,11 @@ analyze_function_body (struct cgraph_node *node, bool early)
 		}
 	    }
 
+	  if (!info->asm_memory_clobber
+	      && gimple_code (stmt) == GIMPLE_ASM
+	      && gimple_asm_clobbers_memory_p (as_a <gasm *> (stmt)))
+	    info->asm_memory_clobber = true;
+
 	  /* For target specific information, we want to scan all statements
 	     rather than those statements with non-zero weights, to avoid
 	     missing to scan something interesting for target information,
@@ -5035,6 +5040,7 @@ ipa_merge_fn_summary_after_inlining (struct cgraph_edge *edge)
     toplev_predicate = true;
 
   info->fp_expressions |= callee_info->fp_expressions;
+  info->asm_memory_clobber |= callee_info->asm_memory_clobber;
   info->target_info |= callee_info->target_info;
 
   if (callee_info->conds)
@@ -5387,11 +5393,13 @@ inline_read_section (struct lto_file_decl_data *file_data, const char *data,
 	{
 	  info->inlinable = bp_unpack_value (&bp, 1);
 	  info->fp_expressions = bp_unpack_value (&bp, 1);
+	  info->asm_memory_clobber = bp_unpack_value (&bp, 1);
 	  if (!lto_stream_offload_p)
 	    info->target_info = streamer_read_uhwi (&ib);
 	}
       else
 	{
+	  bp_unpack_value (&bp, 1);
 	  bp_unpack_value (&bp, 1);
 	  bp_unpack_value (&bp, 1);
 	  if (!lto_stream_offload_p)
@@ -5639,6 +5647,7 @@ ipa_fn_summary_write (void)
 	  bp = bitpack_create (ob->main_stream);
 	  bp_pack_value (&bp, info->inlinable, 1);
 	  bp_pack_value (&bp, info->fp_expressions, 1);
+	  bp_pack_value (&bp, info->asm_memory_clobber, 1);
 	  streamer_write_bitpack (&bp);
 	  if (!lto_stream_offload_p)
 	    streamer_write_uhwi (ob, info->target_info);

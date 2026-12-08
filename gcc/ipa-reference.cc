@@ -50,6 +50,11 @@ along with GCC; see the file COPYING3.  If not see
 #include "ipa-reference.h"
 #include "alloc-pool.h"
 #include "symbol-summary.h"
+#include "tree-vrp.h"
+#include "sreal.h"
+#include "ipa-cp.h"
+#include "ipa-prop.h"
+#include "ipa-fnsummary.h"
 
 /* The static variables defined within the compilation unit that are
    loaded or stored directly by function that owns this structure.  */
@@ -507,6 +512,7 @@ analyze_function (struct cgraph_node *fn)
 {
   ipa_reference_local_vars_info_t local;
   struct ipa_ref *ref = NULL;
+  ipa_fn_summary *sum;
   int i;
   tree var;
 
@@ -546,6 +552,13 @@ analyze_function (struct cgraph_node *fn)
 	default:
 	  gcc_unreachable ();
 	}
+    }
+
+  sum = ipa_fn_summaries->get (fn);
+  if (!sum || sum->asm_memory_clobber)
+    {
+      local->statics_read = all_module_statics;
+      local->statics_written = all_module_statics;
     }
 
   if (fn->cannot_return_p ())

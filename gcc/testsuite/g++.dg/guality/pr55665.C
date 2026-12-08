@@ -1,4 +1,4 @@
-// PR debug/55655
+// PR debug/55665
 // { dg-do run }
 // { dg-options "-g" }
 
@@ -14,7 +14,7 @@ bar (void)
 __attribute__((noinline, noclone)) void
 foo (int x)
 {
-  __asm volatile ("" : : "r" (x) : "memory");
+  __asm volatile ("" : : "r" (x));
 }
 
 A::A (int x)
