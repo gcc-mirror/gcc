@@ -11621,7 +11621,8 @@ output_comdat_type_unit (comdat_type_node *node,
   comdat_key = get_identifier (tmp);
   targetm.asm_out.named_section (secname,
                                  SECTION_DEBUG | SECTION_LINKONCE
-                                 | (early_lto_debug ? SECTION_EXCLUDE : 0),
+                                 | ((early_lto_debug || dwarf_split_debug_info)
+                                    ? SECTION_EXCLUDE : 0),
                                  comdat_key);
 #else
   tmp = XALLOCAVEC (char, 18 + DWARF_TYPE_SIGNATURE_SIZE * 2);
