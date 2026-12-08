@@ -77,6 +77,9 @@ public:
 
   exploded_node *get_final_enode () const;
 
+  exploded_node *
+  get_final_enode_with_useful_location () const;
+
   void dump_to_pp (pretty_printer *pp,
 		   const extrinsic_state *ext_state) const;
   void dump (FILE *fp, const extrinsic_state *ext_state) const;

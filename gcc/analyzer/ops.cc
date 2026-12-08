@@ -821,6 +821,13 @@ greturn_op::execute (operation_context &op_ctxt) const
       dst_region_model->set_value (ret_reg, sval, &ctxt);
     }
 
+  bool unknown_side_effects = false;
+  handle_on_stmt_for_state_machines (op_ctxt,
+				     dst_state,
+				     &path_ctxt,
+				     unknown_side_effects,
+				     get_stmt ());
+
   if (!path_ctxt.terminate_path_p ())
     op_ctxt.add_outcome (dst_point, dst_state, false, &uncertainty);
 }

@@ -1377,6 +1377,13 @@ public:
     if (sd->m_ploc.m_fixer_for_epath)
       sd->m_ploc.m_fixer_for_epath->fixup_for_epath (*epath, sd->m_ploc);
 
+    /* If we still don't have a location for the diagnostic, walk backwards
+       along the exploded_path until we find the first suitable enode with
+       a usable location, and use that.  */
+    if (!useful_location_p (sd->m_ploc.m_event_loc_info.m_loc))
+      if (auto *enode = epath->get_final_enode_with_useful_location ())
+	sd->m_ploc.m_event_loc_info = event_loc_info (enode);
+
     dedupe_key *key = new dedupe_key (*sd);
     if (saved_diagnostic **slot = m_map.get (key))
       {

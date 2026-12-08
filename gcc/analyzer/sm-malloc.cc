@@ -1310,14 +1310,14 @@ public:
     gcc_assert (deallocator);
   }
 
-  const char *get_kind () const final override { return "use_after_free"; }
+  const char *get_kind () const override { return "use_after_free"; }
 
   int get_controlling_option () const final override
   {
     return OPT_Wanalyzer_use_after_free;
   }
 
-  bool emit (diagnostic_emission_context &ctxt) final override
+  bool emit (diagnostic_emission_context &ctxt) override
   {
     /* CWE-416: Use After Free.  */
     ctxt.add_cwe (416);
@@ -1353,7 +1353,7 @@ public:
 
   bool
   describe_final_event (pretty_printer &pp,
-			const evdesc::final_event &ev) final override
+			const evdesc::final_event &ev) override
   {
     const char *funcname = m_deallocator->m_name;
     if (m_free_event.known_p ())
@@ -1407,9 +1407,97 @@ public:
     return false;
   }
 
-private:
+protected:
   diagnostics::paths::event_id_t m_free_event;
   const deallocator *m_deallocator;
+};
+
+/* Subclass of use_after_free for complaining when a freed pointer
+   is used by a return statement.  */
+
+class return_of_freed : public use_after_free
+{
+public:
+  return_of_freed (const malloc_state_machine &sm, tree arg,
+		   const deallocator *deallocator)
+  : use_after_free (sm, arg, deallocator)
+  {
+  }
+
+  const char *get_kind () const final override { return "return_of_freed"; }
+
+  bool emit (diagnostic_emission_context &ctxt) final override
+  {
+    /* CWE-416: Use After Free.  */
+    ctxt.add_cwe (416);
+
+    switch (m_deallocator->m_wording)
+      {
+      default:
+      case WORDING_REALLOCATED:
+	gcc_unreachable ();
+
+      case WORDING_FREED:
+	return ctxt.warn ("return of freed pointer %qE", m_arg);
+
+      case WORDING_DELETED:
+	return ctxt.warn ("return of deleted pointer %qE", m_arg);
+
+      case WORDING_DEALLOCATED:
+	return ctxt.warn ("return of deallocated value %qE", m_arg);
+      }
+  }
+
+  bool
+  describe_final_event (pretty_printer &pp,
+			const evdesc::final_event &ev) final override
+  {
+    if (m_free_event.known_p ())
+      switch (m_deallocator->m_wording)
+	{
+	default:
+	case WORDING_REALLOCATED:
+	  gcc_unreachable ();
+	case WORDING_FREED:
+	  pp_printf (&pp,
+		     "return of freed pointer %qE; freed at %@",
+		     ev.m_expr, &m_free_event);
+	  return true;
+	case WORDING_DELETED:
+	  pp_printf (&pp,
+		     "return of deleted pointer %qE; deleted at %@",
+		     ev.m_expr, &m_free_event);
+	  return true;
+	case WORDING_DEALLOCATED:
+	  pp_printf (&pp,
+		     "return of deallocated value %qE;"
+		     " deallocated at %@",
+		     ev.m_expr, &m_free_event);
+	  return true;
+	}
+    else
+      switch (m_deallocator->m_wording)
+	{
+	default:
+	case WORDING_REALLOCATED:
+	  gcc_unreachable ();
+	case WORDING_FREED:
+	  pp_printf (&pp,
+		     "return of freed pointer %qE",
+		     ev.m_expr);
+	  return true;
+	case WORDING_DELETED:
+	  pp_printf (&pp,
+		     "return of deleted pointer %qE",
+		     ev.m_expr);
+	  return true;
+	case WORDING_DEALLOCATED:
+	  pp_printf (&pp,
+		     "return of deallocated value %qE",
+		     ev.m_expr);
+	  return true;
+	}
+  }
 };
 
 class malloc_leak : public malloc_diagnostic
@@ -1845,7 +1933,7 @@ malloc_state_machine::malloc_state_machine (logger *logger)
   m_realloc (this, "realloc", WORDING_REALLOCATED)
 {
   gcc_assert (m_start->get_id () == 0);
-  m_null = add_state ("null", RS_FREED, nullptr, nullptr);
+  m_null = add_state ("null", RS_NULL, nullptr, nullptr);
   m_non_heap = add_state ("non-heap", RS_NON_HEAP, nullptr, nullptr);
   m_stop = add_state ("stop", RS_STOP, nullptr, nullptr);
 }
@@ -2245,6 +2333,22 @@ malloc_state_machine::on_stmt (sm_context &sm_ctxt,
 	    }
 	}
     }
+
+  // Complain about return of freed pointers
+  if (const greturn *return_stmt = dyn_cast <const greturn *> (stmt))
+    if (tree retval = gimple_return_retval (return_stmt))
+      {
+	state_t state = sm_ctxt.get_state (retval);
+	if (freed_p (state))
+	  {
+	    tree diag_retval = sm_ctxt.get_diagnostic_tree (retval);
+	    const allocation_state *astate = as_a_allocation_state (state);
+	    sm_ctxt.warn (retval,
+			  std::make_unique<return_of_freed>
+			  (*this, diag_retval, astate->m_deallocator));
+	    sm_ctxt.set_next_state (retval, m_stop);
+	  }
+      }
 
   if (tree lhs = sm_ctxt.is_zero_assignment (stmt))
     if (any_pointer_p (lhs))

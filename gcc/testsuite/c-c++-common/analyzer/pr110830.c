@@ -22,7 +22,7 @@ int *called_by_test0()
   {
     p = (int *)malloc(sizeof(int));
     free(p);
-    return p;
+    return p; /* { dg-warning "return of freed pointer" } */
   }
   else
     return (int *)malloc(sizeof(int));
@@ -33,9 +33,9 @@ void test0()
   int *y = called_by_test0();
   int x = 0;
   if (y != 0)
-    x = *y; /* { dg-warning "use after 'free' of 'y'" } */
+    x = *y;
     /* { dg-warning "use of uninitialized value '\\*y'" "don't supersede warnings with incompatible cfg path" { target *-*-* } .-1 } */
-  free(y); /* { dg-warning "double-'free'" }  */
+  free(y);
 }
 
 void test1()
