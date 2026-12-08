@@ -3339,6 +3339,15 @@ stmt_may_clobber_ref_p (gimple *stmt, tree ref, bool tbaa_p)
   return stmt_may_clobber_ref_p_1 (stmt, &r, tbaa_p);
 }
 
+/* Return true if the address of symbol N may differ from that of
+   TARGET.  */
+
+static bool
+distinct_alias_p (symtab_node *n, void *target)
+{
+  return n->equal_address_to ((symtab_node *) target) != 1;
+}
+
 /* Return true if store1 and store2 described by corresponding tuples
    <BASE, OFFSET, SIZE, MAX_SIZE> have the same size and store to the same
    address.  */
@@ -3407,6 +3416,21 @@ same_addr_size_stores_p (tree base1, poly_int64 offset1, poly_int64 size1,
   unsigned int obj_uid = DECL_PT_UID (obj);
   if (obj_uid != pt_uid)
     return false;
+
+  /* Points-to sets name the ultimate alias target in place of an alias.
+     Give up if the target is unresolved or an alias of it may bind to
+     another object, and use the size of the target below, since PTR may
+     point anywhere in it.  */
+  if (decl_in_symtab_p (obj))
+    if (symtab_node *node = symtab_node::get (obj))
+      {
+	symtab_node *target = node->ultimate_alias_target ();
+	if (target->alias
+	    || target->call_for_symbol_and_aliases (distinct_alias_p, target,
+						    true))
+	  return false;
+	obj = target->decl;
+      }
 
   /* Check that the object size is the same as the store size.  That ensures us
      that ptr points to the start of obj.  */
