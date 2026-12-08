@@ -19,6 +19,7 @@ ubsan_plugin_files = \
 	ubsan_handlers.cpp \
 	ubsan_handlers_cxx.cpp \
 	ubsan_init.cpp \
+	ubsan_loop_detect.cpp \
 	ubsan_monitor.cpp \
 	ubsan_type_hash.cpp \
 	ubsan_type_hash_itanium.cpp \

@@ -14,6 +14,7 @@ ACLOCAL_AMFLAGS = -I m4
 noinst_LTLIBRARIES = libinterception.la
 
 interception_files = \
+	interception_aix.cpp \
 	interception_linux.cpp \
 	interception_mac.cpp \
 	interception_win.cpp \

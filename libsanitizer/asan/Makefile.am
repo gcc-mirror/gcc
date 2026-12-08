@@ -19,6 +19,7 @@ nodist_toolexeclib_HEADERS = libasan_preinit.o
 
 asan_files = \
 	asan_activation.cpp \
+	asan_aix.cpp \
 	asan_allocator.cpp \
 	asan_debugging.cpp \
 	asan_descriptions.cpp \

@@ -150,8 +150,8 @@ libubsan_la_DEPENDENCIES =  \
 	$(top_builddir)/sanitizer_common/libsanitizer_common.la \
 	$(am__append_1) $(am__append_2) $(am__DEPENDENCIES_1)
 am__objects_1 = ubsan_diag.lo ubsan_flags.lo ubsan_handlers.lo \
-	ubsan_handlers_cxx.lo ubsan_init.lo ubsan_monitor.lo \
-	ubsan_type_hash.lo ubsan_type_hash_itanium.lo \
+	ubsan_handlers_cxx.lo ubsan_init.lo ubsan_loop_detect.lo \
+	ubsan_monitor.lo ubsan_type_hash.lo ubsan_type_hash_itanium.lo \
 	ubsan_type_hash_win.lo ubsan_value.lo
 am__objects_2 = $(am__objects_1)
 am_libubsan_la_OBJECTS = $(am__objects_2)
@@ -393,6 +393,7 @@ ubsan_plugin_files = \
 	ubsan_handlers.cpp \
 	ubsan_handlers_cxx.cpp \
 	ubsan_init.cpp \
+	ubsan_loop_detect.cpp \
 	ubsan_monitor.cpp \
 	ubsan_type_hash.cpp \
 	ubsan_type_hash_itanium.cpp \
@@ -533,6 +534,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/ubsan_handlers.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/ubsan_handlers_cxx.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/ubsan_init.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/ubsan_loop_detect.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/ubsan_monitor.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/ubsan_type_hash.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/ubsan_type_hash_itanium.Plo@am__quote@

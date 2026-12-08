@@ -36,6 +36,7 @@ sanitizer_common_files = \
 	sanitizer_file.cpp \
 	sanitizer_flags.cpp \
 	sanitizer_flag_parser.cpp \
+	sanitizer_haiku.cpp \
 	sanitizer_libc.cpp \
 	sanitizer_libignore.cpp \
 	sanitizer_linux.cpp \
@@ -52,8 +53,10 @@ sanitizer_common_files = \
 	sanitizer_posix.cpp \
 	sanitizer_posix_libcdep.cpp \
 	sanitizer_printf.cpp \
+	sanitizer_procmaps_aix.cpp \
 	sanitizer_procmaps_bsd.cpp \
 	sanitizer_procmaps_common.cpp \
+	sanitizer_procmaps_haiku.cpp \
 	sanitizer_procmaps_linux.cpp \
 	sanitizer_procmaps_mac.cpp \
 	sanitizer_procmaps_solaris.cpp \
@@ -81,6 +84,7 @@ sanitizer_common_files = \
 	sanitizer_thread_history.cpp \
 	sanitizer_thread_registry.cpp \
 	sanitizer_tls_get_addr.cpp \
+	sanitizer_unwind_aix.cpp \
 	sanitizer_unwind_linux_libcdep.cpp \
 	sanitizer_unwind_win.cpp \
 	sanitizer_win.cpp \
