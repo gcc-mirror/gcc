@@ -3397,6 +3397,38 @@ proc check_effective_target_avx512f_runtime { } {
     return 0
 }
 
+# Return 1 if the target can compile and execute AVX512BW.
+
+proc check_effective_target_avx512bw_runtime { } {
+    if { ![check_effective_target_x86]
+         || ![check_effective_target_avx512bw] } {
+        return 0
+    }
+    return [check_runtime avx512bw_runtime {
+        int
+        main (void)
+        {
+          return !__builtin_cpu_supports ("avx512bw");
+        }
+    }]
+}
+
+# Return 1 if the target can compile and execute AVX512VL.
+
+proc check_effective_target_avx512vl_runtime { } {
+    if { ![check_effective_target_x86]
+         || ![check_effective_target_avx512vl] } {
+        return 0
+    }
+    return [check_runtime avx512vl_runtime {
+        int
+        main (void)
+        {
+          return !__builtin_cpu_supports ("avx512vl");
+        }
+    }]
+}
+
 # Return 1 if bmi2 instructions can be compiled.
 proc check_effective_target_bmi2 { } {
     if { ![check_effective_target_x86] } {
