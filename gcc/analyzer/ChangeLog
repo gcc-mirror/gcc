@@ -1,3 +1,21 @@
+2026-12-07  David Malcolm  <dmalcolm@redhat.com>
+
+	PR analyzer/126903
+	* kf-lang-cp.cc
+	(throw_of_unexpected_type::throw_of_unexpected_type); Remove
+	assertion that m_exception_type is non-null.
+	(throw_of_unexpected_type::emit): Gracefully handle null values
+	of m_exception_type.
+	(throw_of_unexpected_type::describe_final_event): Likewise.
+
+2026-12-07  David Malcolm  <dmalcolm@redhat.com>
+
+	PR analyzer/125246
+	* supergraph-simplify.cc (simplifier::remove_edge): Remove
+	assertion that edge does not have preserve_p.  This can happen
+	for the case of out-edges from a node that has no in-edges.
+	* supergraph.cc (superedge::preserve_p): Update comment.
+
 2026-12-05  David Malcolm  <dmalcolm@redhat.com>
 
 	* program-state.cc (program_state::prune_for_point): Update for

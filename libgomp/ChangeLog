@@ -1,3 +1,71 @@
+2026-12-07  Yongqiang Tian  <yqtian668@gmail.com>
+
+	PR middle-end/128859
+	* testsuite/libgomp.c/doacross-8.c: New test.
+
+2026-12-07  Sendao Yan  <yansendao@126.com>
+
+	* testsuite/lib/libgomp.exp (check_effective_target_omp_pinned_mem):
+	New procedure.
+	* testsuite/libgomp.c/alloc-pinned-1.c: Require it.
+	* testsuite/libgomp.c/alloc-pinned-2.c: Likewise.
+	* testsuite/libgomp.c/alloc-pinned-5.c: Likewise.
+
+2026-12-07  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* testsuite/libgomp.fortran/simt-collapse-fallback-1.f90: Replace
+	dg-xfail-if with dg-excess-errors.  XFAIL the dg-warnings on amdgcn.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_5.f90: Add
+	LOCAL_INIT data present on the device.
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_9.f90: New test.
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_10.f90: New test.
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_10_aux.f90: New
+	file.
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_11.f90: New test.
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_12.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_8.f90: New test.
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_13.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_7.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_6.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_4.f90: New test.
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_5.f90: New test.
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_14.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_3.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_2.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_1.f90: New test.
+
 2026-12-04  Paul-Antoine Arras  <parras@baylibre.com>
 
 	* testsuite/libgomp.c++/simt-lastprivate-ref-1.C: New test.

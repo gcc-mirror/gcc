@@ -1,3 +1,12 @@
+2026-12-07  Robert Dubner  <rdubner@symas.com>
+
+	* intrinsic.cc (convert_to_zulu): Properly incorporate nanoseconds.
+	(__gg__factorial): Reject negative parameter.
+	(__gg__fraction_part): Handle floating-point and fixed-point
+	seperately.
+	(__gg__max): Keep leftmost of values that test equal.
+	(__gg__mod): Implement the logic according to the ISO specification.
+
 2026-12-04  Robert Dubner  <rdubner@symas.com>
 
 	* intrinsic.cc (floating_format_tester): Refine the state machine that

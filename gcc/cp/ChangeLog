@@ -1,3 +1,14 @@
+2026-12-07  Adrian Herrmann  <adrian.herrmann.xyz@gmail.com>
+
+	PR c++/129232
+	* contracts.cc (remap_dummy_this): Forward-declare, guard with
+	DECL_IOBJ_MEMBER_FUNCTION_P, and use cp_walk_tree.
+	(remap_retval): Guard error/missing condition or var, use
+	cp_walk_tree, and clear POSTCONDITION_IDENTIFIER after remapping.
+	(apply_preconditions): Call remap_dummy_this.
+	(apply_postconditions): Call remap_dummy_this and remap_retval.
+	(remap_and_emit_conditions): Call remap_dummy_this for condfn.
+
 2026-12-03  Marek Polacek  <polacek@redhat.com>
 
 	PR c++/129115

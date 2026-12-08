@@ -1,3 +1,341 @@
+2026-12-07  wangzicong  <wangzicong@masscore.cn>
+
+	* gcc.target/riscv/rvv/base/crc-builtin-zvbc-rv32-run.c: New test.
+
+2026-12-07  wangzicong  <wangzicong@masscore.cn>
+
+	* gcc.target/riscv/rvv/base/crc-builtin-zvbc.c: Update the
+	instruction counts for forward CRC.
+	* gcc.target/riscv/rvv/base/crc-builtin-zvbc-rv64-run.c: New test.
+	* lib/target-supports.exp (check_effective_target_riscv_zvbc_ok):
+	New effective-target check.
+
+2026-12-07  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/fold-round-2.c: New test.
+
+2026-12-07  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/tree-ssa/vrp125.c: New test.
+
+2026-12-07  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/128648
+	* gcc.dg/tree-ssa/pr128648.c: New test.
+	* gcc.dg/tree-ssa/pr128648-2.c: New test.
+	* gcc.dg/tree-ssa/pr128648-3.c: New test.
+	* gcc.dg/tree-ssa/pr128648-4.c: New test.
+
+2026-12-07  David Malcolm  <dmalcolm@redhat.com>
+
+	PR analyzer/126903
+	* g++.dg/analyzer/exception-unexpected-throw-pr126903.C: New test.
+
+2026-12-07  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/129351
+	* gfortran.dg/init_flag_21.f90: New test.
+
+2026-12-07  Marco Falke  <falke.marco@gmail.com>
+
+	* gcc.dg/gimplefe-location-uninit.c: New test.
+
+2026-12-07  Oleg Tolmatcev  <oleg.tolmatcev@gmail.com>
+
+	* g++.dg/debug/codeview/anon-struct-method-1.C: New test.
+
+2026-12-07  Yongqiang Tian  <yqtian668@gmail.com>
+
+	PR target/127933
+	* gcc.target/riscv/rvv/vsetvl/vsetvl-debug-1.c: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128763
+	* gfortran.dg/pdt_97.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128764
+	* gfortran.dg/allocate_with_typespec_8.f90: New test.
+	* gfortran.dg/pr128764.f90: New test.
+
+2026-12-07  Robert Dubner  <rdubner@symas.com>
+
+	* cobol.dg/group2/FUNCTION_FORMATTED-DATE_TIME_DATETIME.out: Change
+	to reflect repaired convert_to_zulu().
+
+2026-12-07  David Malcolm  <dmalcolm@redhat.com>
+
+	PR analyzer/125246
+	* gcc.dg/analyzer/torture/setjmp-ice-pr125246.c: New test.
+
+2026-12-07  Christian Sagstetter  <christian.sagstetter@gmail.com>
+
+	* lib/target-supports.exp (check_effective_target_riscv_zbb_zbs_ok):
+	New effective-target check.
+	* gcc.target/riscv/bclr-lowest-set-bit-2.c: Require riscv_zbb_zbs_ok
+	and enable Zbb and Zbs on bit_walk.
+
+2026-12-07  Oleg Tolmatcev  <oleg.tolmatcev@gmail.com>
+
+	* g++.dg/debug/codeview/static-local-1.C: New test.
+	* gcc.dg/debug/codeview/codeview-dwarf-1.c: Likewise.
+
+2026-12-07  Andrew MacLeod  <amacleod@redhat.com>
+
+	PR tree-optimization/129284
+	* gcc.dg/pr129284.c: New.
+
+2026-12-07  Jakub Jelinek  <jakub@redhat.com>
+
+	PR target/129275
+	* gcc.target/powerpc/pr129275.c: New test.
+
+2026-12-07  Jakub Jelinek  <jakub@redhat.com>
+
+	* g++.dg/plugin/uglification_plugin.cc: Ignore names with dots.
+
+2026-12-07  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR tree-optimization/128968
+	* gcc.dg/vect/pr128968.c: New test.
+
+2026-12-07  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	* gcc.target/riscv/rvv/autovec/align-5.c: New test.
+	* gcc.dg/vect/vect-early-break_133_pfa1.c: xfail.
+	* gcc.dg/vect/vect-early-break_133_pfa3.c: xfail.
+
+2026-12-07  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR rtl-optimization/127739
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwadd_vv-f16-m2.c:
+	Adjust test expectation.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwadd_vv-f32-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwadd_wv-f16-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwadd_wv-f32-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwmul_vv-f16-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwmul_vv-f32-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwsub_vv-f16-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwsub_vv-f32-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwsub_wv-f16-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwsub_wv-f32-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwadd_vv-i16-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwadd_vv-i32-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwadd_vv-i8-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwadd_wv-i16-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwadd_wv-i32-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwadd_wv-i8-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwaddu_vv-u16-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwaddu_vv-u32-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwaddu_vv-u8-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwaddu_wv-u16-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwaddu_wv-u32-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwaddu_wv-u8-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwmul_vv-i16-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwmul_vv-i32-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwmul_vv-i8-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwmulsu_vv-i16-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwmulsu_vv-i32-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwmulsu_vv-i8-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwmulu_vv-u16-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwmulu_vv-u32-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwmulu_vv-u8-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsub_vv-i16-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsub_vv-i32-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsub_vv-i8-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsub_wv-i16-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsub_wv-i32-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsub_wv-i8-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsubu_vv-u16-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsubu_vv-u32-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsubu_vv-u8-m2.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsubu_wv-u16-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsubu_wv-u32-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsubu_wv-u8-m4.c:
+	Ditto.
+	* gcc.target/riscv/rvv/autovec/pr127739.c: New test.
+
+2026-12-07  Adrian Herrmann  <adrian.herrmann.xyz@gmail.com>
+
+	PR c++/129232
+	PR c++/129232
+	* g++.dg/contracts/cpp26/constexpr-post-result.C: New test.
+
+2026-12-07  Sendao Yan  <yansendao@126.com>
+
+	PR debug/129349
+	* gcc.dg/debug/pr129349.c: New test.
+
+2026-12-07  Tamar Christina  <tamar.christina@arm.com>
+
+	* gcc.target/aarch64/sve2/bitperm_2.c: User Armv8.5-A instead
+	of Armv9-A.
+	* gcc.target/aarch64/sve2/bitperm_3.c: Likewise.
+	* gcc.target/aarch64/sve2/pr123775.c: Likewise.
+	* gcc.target/aarch64/sve2/widen-sum-adalp-run.c: Likewise.
+
+2026-12-07  Tamar Christina  <tamar.christina@arm.com>
+
+	* gcc.target/i386/vect-cbranch-cond-all-128.c: Rename to...
+	* gcc.target/i386/vect-cbranch-cond-none-128.c: ...this.
+	* gcc.target/i386/vect-cbranch-cond-all-256.c: Rename to...
+	* gcc.target/i386/vect-cbranch-cond-none-256.c: ...this.
+	* gcc.target/i386/vect-cbranch-cond-all-run.c: Rename to...
+	* gcc.target/i386/vect-cbranch-cond-none-run.c: ...this.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* gfortran.dg/gomp/do_concurrent_to_openmp_6.f90: Expect an if
+	clause.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_12.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_20.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_24.f90: Add cases for
+	variables that a map does not reach and for a PURE procedure.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_25.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* gfortran.dg/gomp/do_concurrent_to_openmp_6.f90: Expect no device
+	version.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_7.f90: Remove the PURE
+	procedure.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_8.f90: Expect a device
+	version.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_9.f90: Expect no warning
+	for a construct in a PURE procedure.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_11.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_19.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_30.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* gfortran.dg/gomp/do_concurrent_to_openmp_9.f90: Update for masks
+	that are lowered, and for the new wording.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_10.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_18.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_21.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_22.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_23.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_28.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* gfortran.dg/gomp/do_concurrent_to_openmp_9.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_17.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_24.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_26.f90: Expect the
+	warnings.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_31.f90: Likewise.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* gfortran.dg/gomp/do_concurrent_to_openmp_8.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* gfortran.dg/gomp/do_concurrent_to_openmp_6.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_7.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_16.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_29.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_31.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* gfortran.dg/gomp/do_concurrent_to_openmp_4.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_5.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_15.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_27.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* gfortran.dg/gomp/do_concurrent_to_openmp_3.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_14.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* gfortran.dg/do_concurrent_to_openmp_1.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_1.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_2.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_13.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_26.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/101602
+	* gfortran.dg/do_concurrent_23.f90: New test.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129038
+	* gfortran.dg/do_concurrent_17.f90: New test.
+	* gfortran.dg/do_concurrent_18.f90: New test.
+	* gfortran.dg/do_concurrent_19.f90: New test.
+	* gfortran.dg/do_concurrent_20.f90: New test.
+	* gfortran.dg/do_concurrent_21.f90: New test.
+	* gfortran.dg/do_concurrent_24.f90: New test.
+	* gfortran.dg/goacc/do_concurrent_locality_1.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_locality_1.f90: New test.
+
+2026-12-07  Philipp Tomsich  <philipp.tomsich@vrull.eu>
+	    Konstantinos Eleftheriou  <konstantinos.eleftheriou@vrull.eu>
+
+	PR tree-optimization/128728
+	* gcc.dg/torture/pr128728-1.c: New test.
+	* gcc.dg/torture/pr128728-2.c: New test.
+	* gcc.dg/tree-ssa/pr128728.c: New test.
+
 2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
 
 	* gcc.dg/rtl/aarch64/split-const-offset-1.c: New test.

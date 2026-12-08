@@ -1,3 +1,8 @@
+2026-12-07  James LeBlanc  <jpl.algol68@gmail.com>
+
+	* ga68-coding-guidelines.texi (Conditional clauses): Example
+	expanded.
+
 2026-12-06  Jose E. Marchesi  <jemarch@gnu.org>
 
 	* ga68.texi (Extended complex operators): Renamed to not case

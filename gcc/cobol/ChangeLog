@@ -1,3 +1,8 @@
+2026-12-07  Daniel Silverman  <iladin@gmail.com>
+
+	* gcobol.1: Describe COMP-3/PACKED-DECIMAL storage.  List
+	supported targets under CAVEATS.
+
 2026-12-04  Robert Dubner  <rdubner@symas.com>
 
 	* parse.y: Eliminate duplicate line in a comment.

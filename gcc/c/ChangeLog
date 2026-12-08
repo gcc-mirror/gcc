@@ -1,3 +1,8 @@
+2026-12-07  Marco Falke  <falke.marco@gmail.com>
+
+	* gimple-parser.cc (c_parser_gimple_statement): Take the
+	statement location from the first token.
+
 2026-12-01  Joseph Myers  <josmyers@redhat.com>
 
 	PR c/96570

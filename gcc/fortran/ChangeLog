@@ -1,3 +1,280 @@
+2026-12-07  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/129351
+	* symbol.cc (gen_special_c_interop_ptr): Use gfc_current_locus.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	* gfortran.texi: Rename the .XOR. operator node to XOR operator
+	and the OPEN( ... NAME=) node to OPEN NAME= specifier.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128763
+	* decl.cc (gfc_get_pdt_instance): Set pdt_array and ts.deferred
+	for a CHARACTER component only when its length is not constant.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128764
+	* match.cc (gfc_match_allocate): Give an untyped allocate-object
+	its implicit type before checking it against the type-spec.
+	* resolve.cc (resolve_symbol): Resolve the class container of a
+	variable given an implicit CLASS type.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* invoke.texi: Document that constructs with few iterations run on
+	the host.
+	* trans-decl.cc (gfor_fndecl_omp_target_is_present): New.
+	(gfc_build_builtin_function_decls): Build it.
+	* trans-openmp.cc: Include diagnostic.h.
+	(dc_eval_limits, dc_limit_expr): New.
+	(dc_has_iterations): Take the values from dc_eval_limits.
+	(dc_device_var_ok): Reject assumed-rank, EQUIVALENCE, declare target
+	local and groupprivate variables.
+	(dc_reset_code_decls): Keep constant charlens.
+	(struct dc_saved_cl, dc_save_expr_cl): New.
+	(dc_device_min_iterations, dc_min_iterations)
+	(struct dc_mapped_vars, dc_add_mapped_var, dc_mapped_var_r)
+	(dc_any_present, dc_add_if_r, dc_add_if): New.
+	(dc_trans_omp): Evaluate the limits once before the construct.  Add
+	if clauses to the target and parallel constructs of a construct with
+	few iterations.
+	(gfc_trans_omp_do_concurrent): Restore the charlens of the
+	expressions of the body between the translations, and inhibit
+	warnings during the second.
+	* trans.h (gfor_fndecl_omp_target_is_present): Declare.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* gfortran.h (struct gfc_namespace): Add omp_offload_seen.
+	* invoke.texi: Document the offloading of constructs in procedures
+	that may run on the device.
+	* parse.cc (decode_omp_directive): Set omp_offload_seen for the
+	target constructs that run code on a device.
+	* trans-openmp.cc (enum dc_why): Remove DC_WHY_DEVICE_PROC.
+	(dc_declare_target_proc, dc_file_offloads): New.
+	(dc_maybe_device_proc): New, split out of dc_device_ok.  Also
+	accept any procedure if dc_file_offloads.
+	(dc_device_ok): Accept constructs in procedures that may run on
+	the device.
+	(dc_warn): Remove DC_WHY_DEVICE_PROC.
+	(dc_trans_omp): Renamed from gfc_trans_omp_do_concurrent; take a
+	bool DEVICE.
+	(dc_reset_symtree, dc_reset_code_decls, struct dc_saved_attr)
+	(dc_save_symtree, dc_save_code_attrs, dc_reset_body_decls): New.
+	(gfc_trans_omp_do_concurrent): In a procedure that may run on the
+	device, translate the construct for the device and for the host,
+	restoring the attributes of its BLOCK entities in between, and
+	select the translation by a device={kind(host)} condition.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* invoke.texi: Document the lowering of masks.
+	* trans-openmp.cc (dc_scan_body): Walk the mask first, and the body
+	as conditional if there is a mask.
+	(dc_mask_conflict, dc_mask_inline_ok): New.
+	(enum dc_why): Add DC_WHY_ELEMENTAL_DEF and DC_WHY_MASK.
+	(struct dc_part, struct dc_part_var, struct dc_part_use)
+	(struct dc_pin): New.
+	(struct dc_scan): Add index_origin, index_value, body_mark,
+	alias_def, part_owns, alias_part, part_vars, part_uses, part_order,
+	part_pending, loop_depth, label_seen and assign_value.
+	(dc_variant_ref, dc_invariant_expr, dc_nonzero_constant)
+	(dc_distinct_index, dc_designator_pins, dc_index_ref)
+	(dc_index_dependent, dc_value_refs, dc_whole_assoc, dc_may_alias)
+	(dc_unaliased_local, dc_common_pins, dc_own_part, dc_in_locality):
+	New.
+	(dc_whole_designator): Move before dc_assoc_base.
+	(dc_indexed_designator, dc_indexed_expr): Remove.
+	(dc_locality_known): Use dc_in_locality.
+	(enum dc_def_kind): Add DC_DEF_ASSIGN.
+	(dc_scan_def): Record the parts that another iteration may define,
+	and definitions that may alias another name.  Key parts by the
+	variable of an associate name.
+	(dc_scan_index_def): Require an injective value that every
+	definition shares.  Exclude LOCAL_INIT variables.
+	(dc_scan_call): Note the parts that an internal procedure may
+	reference.
+	(dc_scan_call_args): Keep the serial lowering when an elemental
+	call defines a scalar of unspecified locality.
+	(dc_scan_code): Make the index-names of nested constructs non-index
+	variables.
+	(dc_scan_expr): Note references to parts defined before.
+	(dc_privatizable): Reject an associate name.
+	(dc_scan_stmt): At a label, keep the definitions before its block.
+	Count the loops around the code.
+	(dc_warn): Handle the new reasons.  Reword DC_WHY_SHARED_PART.
+	(dc_scan_body): Promote index variables with their index-name.
+	Keep the serial lowering for a part that another iteration may
+	define, for parts of a Cray pointee and of another variable, or a
+	mask conflict, which is checked first.
+	(gfc_dc_omp_lowering): Accept a mask that can be evaluated inline.
+	(gfc_trans_omp_do_concurrent): Pass the mask to the iteration.
+	* trans-stmt.cc (gfc_trans_do_concurrent): Evaluate the mask of an
+	iteration of a construct lowered to OpenMP.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* invoke.texi: Document -Wdo-concurrent-to-openmp.
+	* lang.opt (Wdo-concurrent-to-openmp): New option.
+	* trans-openmp.cc (enum dc_why, struct dc_reason, dc_note)
+	(dc_note_type, dc_warn): New.
+	(struct dc_scan): Add host_why and device_why.
+	(dc_scan_def, dc_scan_call, dc_scan_code, dc_scan_expr)
+	(dc_scan_body, dc_device_ok): Record the reasons.
+	(dc_scan_call_args): Pass the locus of the call.
+	(dc_scan_call): Treat a declare target procedure with
+	device_type(host) as a host procedure.
+	(gfc_dc_omp_lowering): Warn why a construct is not lowered or not
+	offloaded.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* invoke.texi: Document that declare target procedures may be
+	called.
+	* trans-openmp.cc (struct dc_scan): Add host_calls.
+	(dc_scan_call): Set it unless the procedure is a declare target
+	procedure.
+	(dc_scan_body): Reset it for each walk.
+	(dc_device_ok): Test it instead of calls.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* invoke.texi: Document -fdo-concurrent-to-openmp=device.
+	* lang.opt (fdo-concurrent-to-openmp=): Add device.
+	* trans-openmp.cc (struct dc_scan): Record defined variables, defined
+	scalar parts and variables that cannot be mapped.
+	(dc_scan_def): Record defined variables and scalar parts.
+	(dc_device_var_ok, dc_wide_float, dc_narrow_atomic_reduce)
+	(dc_device_ok, dc_has_iterations, dc_mapped_implicitly): New.
+	(dc_scan_expr): Record variables that cannot be mapped and data of
+	a type that the device does not support.
+	(dc_scan_body): Reset them for each walk.
+	(gfc_dc_omp_lowering): Return GFC_DC_OMP_DEVICE for constructs that
+	can be offloaded.
+	(dc_build_clauses): Add a DEVICE parameter; map scalars defined in
+	place tofrom, and what the body does not define and LOCAL_INIT
+	variables to, and use plain lastprivate.
+	(gfc_trans_omp_do_concurrent): Add a KIND parameter.  Translate an
+	offloaded construct with gfc_trans_omp_target, skipping it if it
+	has no iterations.
+	* trans-stmt.cc (gfc_trans_do_concurrent): Pass the lowering kind.
+	* trans.h (gfc_trans_omp_do_concurrent): Update.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* invoke.texi: Document the privatization.
+	* trans-openmp.cc (struct dc_use, enum dc_def_kind): New.
+	(struct dc_scan): Record the uses of variables, index-derived
+	variables, calls, the variables of associate names and references
+	to Cray pointees.
+	(dc_indexed_designator): Also look at substring bounds, and only at
+	the references before a given one.
+	(dc_indexed_expr, dc_whole_designator, dc_assoc_base, dc_result_var)
+	(dc_use_of)
+	(dc_scan_index_def, dc_scan_call, dc_scan_call_args, dc_scan_expr)
+	(dc_privatizable, dc_dom_restore, dc_scan_stmt, dc_scan_list)
+	(dc_scan_body): New.
+	(dc_locality_known): Also accept the index-names.
+	(dc_scan_def): Record whole and part definitions.  Ignore
+	procedures other than procedure pointers.
+	(dc_scan_code): Handle calls, allocations with their STAT= and
+	ERRMSG= variables, pointer assignments, branches, EXIT statements
+	and the iteration variables of DO loops.
+	(gfc_dc_omp_lowering): Keep constructs with UNROLL or NOVECTOR
+	directives serial.  Use dc_scan_body.
+	(dc_build_clauses): Add lastprivate clauses.
+	(gfc_trans_omp_do_concurrent): Pass the walk of the body to it.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* invoke.texi: Document the lowering of locality specs.
+	* trans-openmp.cc (dc_construct_local): Rename to...
+	(dc_locality_known): ...this.  Also accept variables with a
+	locality spec.
+	(dc_scan_def): Use it.
+	(dc_locality_ok): New.
+	(gfc_dc_omp_lowering): Accept locality specs that dc_locality_ok
+	accepts.
+	(dc_namelist_from_locality, dc_reduction_op)
+	(dc_namelist_from_reduce): New.
+	(dc_build_clauses): Add shared and reduction clauses.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* invoke.texi: Document -fdo-concurrent-to-openmp.
+	* lang.opt (fdo-concurrent-to-openmp=): New option.
+	* options.cc (gfc_post_options): Ignore -fdo-concurrent-to-openmp
+	with a warning without -fopenmp.
+	* trans-openmp.cc (gfc_omp_construct_depth): New variable.
+	(struct dc_scan, dc_ignore_expr, dc_index_ref)
+	(dc_indexed_designator, dc_construct_local, dc_static_local, dc_scan_def)
+	(dc_scan_code, struct dc_entry, dc_add_label, dc_entry_label)
+	(dc_find_entry, dc_branch_into, dc_threadprivate_expr)
+	(dc_threadprivate_spec, dc_threadprivate_code, dc_threadprivate_ref)
+	(dc_build_clauses, dc_retarget_cycle): New.
+	(gfc_dc_omp_lowering, gfc_trans_omp_do_concurrent): New functions.
+	* trans-stmt.cc (gfc_trans_forall_1): Use
+	gfc_trans_do_concurrent_iteration.
+	(gfc_trans_do_concurrent_iteration): New function, factored out of
+	gfc_trans_forall_1.
+	(gfc_trans_do_concurrent): Translate an iteration of a construct
+	lowered to OpenMP, and lower a construct to OpenMP if possible.
+	* trans-stmt.h (gfc_trans_do_concurrent_iteration): Declare.
+	* trans.cc (trans_code): Count the enclosing OpenMP and OpenACC
+	constructs in gfc_omp_construct_depth.
+	* trans.h (gfc_omp_construct_depth, gfc_dc_omp_lowering)
+	(gfc_trans_omp_do_concurrent): Declare.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/101602
+	* resolve.cc (resolve_locality_spec): Reject a Cray pointee in LOCAL
+	and LOCAL_INIT.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129038
+	* resolve.cc (enclosing_function_result_p): New.
+	(resolve_locality_spec): Accept the result variable of an
+	enclosing function.
+	* trans-decl.cc (gfc_build_qualified_array): Do not nest the bound
+	variables of a DO CONCURRENT LOCAL copy.
+	(gfc_get_fake_result_decl): Add the string length decl and the bound
+	variables of a host result to the parent function.
+	(gfc_get_symbol_decl): Do not finish a string length decl that
+	already has a context.
+	* trans-stmt.cc (struct symbol_and_tree_t): Add result, cl,
+	cl_decl, cl_passed, module and cleanup.
+	(gfc_trans_concurrent_locality_spec): Finish the decl of a dummy
+	first.  Save and restore result, the string length decls of a
+	deferred-length charlen, and module, and emit cleanup after the
+	body.  Build the outer decl of a function result first.  Make the
+	copy of a function result or RESULT variable an ordinary
+	variable.  Clear module, use_assoc, used_in_submodule,
+	is_bind_c, data, the WEAK attribute and the OpenMP and OpenACC
+	declare attributes of every copy, and make it automatic.  Give a
+	deferred-length copy its own string length decls, and read the
+	outer value for LOCAL_INIT through a copy of the charlen.
+	Zero-initialize the stand-in BLOCK symbol and keep the copy off
+	its tlink chain.  Emit a DECL_EXPR for a variable-length string
+	copy that is not a pointer.  Give a heap-allocated array copy
+	the outer array's type, allocate it and free it in the cleanup.
+	For LOCAL_INIT of a result, read through the outer symbol.
+	(gfc_trans_forall_1): Emit the cycle label before resetting the
+	locality variables.
+
 2026-12-05  Thomas Koenig  <tkoenig@gcc.gnu.org>
 
 	PR fortran/40598

@@ -1,3 +1,11 @@
+2026-12-07  Alexandre Oliva  <oliva@adacore.com>
+
+	* libgnat/a-assert.adb: Fix package name in comments.
+	* libgnat/a-cfinse.ads: Likewise.
+	* libgnat/a-nuauco__x86.ads: Likewise.
+	* sem_ch4.ads: Normalize whitespace.
+	* sem_ch9.ads: Likewise.
+
 2026-12-05  Alexandre Oliva  <oliva@adacore.com>
 
 	* libgnarl/s-inttyp.ads: Add boilerplate comments.

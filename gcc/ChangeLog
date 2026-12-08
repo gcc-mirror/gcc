@@ -1,3 +1,227 @@
+2026-12-07  wangzicong  <wangzicong@masscore.cn>
+
+	* config/riscv/riscv.cc (expand_crc_using_clmul): Select the
+	broadcast, multiply and extraction patterns for RV32.
+	(expand_reversed_crc_using_clmul): Likewise.  Align the first
+	product using the vector element width.
+	* config/riscv/vector-crypto.md
+	(@pred_vclmul<h><mode>_extend_scalar): Give the pattern a
+	parameterized name.
+	* config/riscv/vector.md (@pred_broadcast<mode>_extended_scalar):
+	Likewise.
+
+2026-12-07  wangzicong  <wangzicong@masscore.cn>
+
+	* config/riscv/riscv.cc (expand_crc_using_clmul): Shift by crc_size
+	and use UNSPEC_VCLMUL for the second Zvbc product.
+	* doc/sourcebuild.texi (riscv_zvbc_ok): Document the effective target.
+
+2026-12-07  Dominic P  <gcc@gcc.dp11.uk>
+
+	* match.pd ((x - floor (x)) < (ceil (x) - x) ? floor (x) : ceil (x)):
+	Require flag_unsafe_math_optimizations.
+
+2026-12-07  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gimple-range-gori.cc
+	(gori_compute::compute_operand1_and_operand2_range): Use the range
+	from one operand when the walk through the other one fails.
+
+2026-12-07  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/128648
+	* gimple-loop-interchange.cc (tree_loop_interchange_compute_ddrs):
+	Compute the self-dependence of writes in the innermost loop.
+
+2026-12-07  Oleg Tolmatcev  <oleg.tolmatcev@gmail.com>
+
+	* dwarf2codeview.cc (get_type_num, get_type_num_subroutine_type)
+	(get_type_num_pointer_type, get_type_num_reference_type)
+	(get_type_num_const_type, get_type_num_volatile_type)
+	(get_type_num_enumeration_type, get_type_num_struct)
+	(get_type_num_array_type, get_type_num_ptr_to_member_type)
+	(get_type_num_typedef): Remove in_struct parameter.  All callers
+	changed.
+	(get_type_num_struct): Check structs_in_progress instead of
+	in_struct.
+
+2026-12-07  Oleg Tolmatcev  <oleg.tolmatcev@gmail.com>
+
+	* dwarf2codeview.cc (structs_in_progress): New variable.
+	(codeview_debug_finish): Release it.
+	(get_type_num_struct): Return a forward reference for a structure
+	under construction.
+
+2026-12-07  Yongqiang Tian  <yqtian668@gmail.com>
+
+	PR target/127933
+	* config/riscv/riscv-vsetvl.cc (has_no_uses): Ignore debug insns
+	when checking uses.
+	(pre_vsetvl::remove_unused_dest_operand): Record removed
+	destination registers and reset debug binds referring to them.
+
+2026-12-07  Christian Sagstetter  <christian.sagstetter@gmail.com>
+
+	* doc/sourcebuild.texi (riscv_zbb_zbs_ok): Document.
+
+2026-12-07  Oleg Tolmatcev  <oleg.tolmatcev@gmail.com>
+
+	* dwarf2out.cc (dwarf2out_finish): Resolve DIE addresses before
+	emitting CodeView and return only when DWARF is not selected.
+
+2026-12-07  Andrew MacLeod  <amacleod@redhat.com>
+
+	PR tree-optimization/129284
+	* gimple-range-edge.cc (gimple_outgoing_range::switch_edge_range): If
+	the type of the existing range does not match, rebuild the cache.
+	(gimple_outgoing_range::calc_switch_ranges): Set and verify the type
+	of the cached edge range.
+	* gimple-range-edge.h (struct switch_edge_range_entry): New.
+	(m_edge_table): Adjust type.
+
+2026-12-07  Jakub Jelinek  <jakub@redhat.com>
+
+	PR target/129275
+	* config/rs6000/rs6000.h (PIC_OFFSET_TABLE_REGNUM): Define to
+	INVALID_REGNUM if flag_pic && TARGET_PCREL.
+
+2026-12-07  Yongqiang Tian  <yqtian668@gmail.com>
+
+	PR middle-end/128859
+	* omp-expand.cc (expand_omp_ordered_sink): Split the block after
+	the last statement before the ordered construct.
+
+2026-12-07  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR tree-optimization/128968
+	* tree-chrec.cc (convert_affine_scev): Remove optimistic early
+	out for nowrap bound.
+	* tree-data-ref.cc (create_data_ref): Try both without and with
+	nowrap bounds.
+	* tree-vect-data-refs.cc (vect_find_stmt_data_reference): Add
+	forgotten record_nowrap_assumptions_p.
+
+2026-12-07  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	* config/riscv/riscv.cc (riscv_builtin_vectorization_cost): Byte
+	vector accesses are always aligned.
+
+2026-12-07  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR rtl-optimization/127739
+	* doc/md.texi: Clarify.
+	* ira-build.cc (copy_dependent_filters): Copy new fields.
+	* ira-color.cc (ira_dependent_filter): Pass new fields.
+	* ira-int.h (struct ira_dependent_filter): Add subreg byte and
+	mode.
+	(ira_add_dependent_filter): Add new params.
+	* ira-lives.cc (ira_add_dependent_filter): Pass new fields and
+	compare them when search filter.
+	(process_dependent_filters): Store subreg byte, mode and pass to
+	ira_add_dependent_filter
+	* lra-assigns.cc (find_hard_regno_for_1): Pass subreg byte and
+	mode as well as use impossible_start_hard_regs
+	* lra-constraints.cc (struct dependent_filter_cache_hasher): Add
+	subreg byte and mode.
+	(lra_get_dependent_filter): Resolve subregs in partner and self.
+	(lra_add_dependent_filter): Store subreg byte and mode.
+	(get_dependent_filter): Get subreg byte and mode and pass
+	to lra_get_dependent_filter.
+	(process_dependent_filters): Ditto.
+	* lra-int.h (struct dependent_filter): Add subreg byte and mode.
+	* lra.h: Ditto.
+
+2026-12-07  Martin Jambor  <mjambor@suse.cz>
+
+	* ipa-devirt.cc (odr_type_known_to_have_no_derivations_p): New function.
+	(type_known_to_have_no_derivations_p): Use it.
+	(possible_polymorphic_call_targets): Likewise.
+	(possible_polymorphic_call_targets_1): Use all_derivations_known field
+	instead of type_all_derivations_known_p.
+	(possible_polymorphic_call_targets): Likewise.
+
+2026-12-07  Sendao Yan  <yansendao@126.com>
+
+	PR debug/129349
+	* dwarf2out.cc (output_comdat_type_unit): Pass SECTION_EXCLUDE
+	for the early-LTO type-unit section.
+
+2026-12-07  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	* doc/ifn.texi (BSWAP): Remove part about fallback.
+	Add about integer vectors being elementwise.
+	(BITREVERSE): Likewise.
+	(POPCOUNT): Add about integer vectors being elementwise.
+	(PARITY): Likewise.
+	* doc/md.texi (bswapm2): Add about integer vector modes
+	being elementwise.
+	(bitreversem2): Likewise.
+	(popcountm2): Likewise.
+	(paritym2): Likewise.
+
+2026-12-07  Tamar Christina  <tamar.christina@arm.com>
+
+	* config/s390/s390-protos.h (s390_vec_compare_kind): New enum.
+	(s390_expand_vec_compare_gen_cc): Update declaration.
+	* config/s390/s390.cc (s390_expand_vec_compare_gen_cc): Select the
+	lane test using s390_vec_compare_kind.
+	(s390_expand_vec_compare_cc): Pass the corresponding lane test.
+	* config/s390/vector.md (cbranch<mode>4): New expander for
+	materialized vector masks.
+	(vec_cbranch_any<mode>, vec_cbranch_none<mode>): Pass the
+	requested lane test to s390_expand_vec_compare_gen_cc.
+
+2026-12-07  Tamar Christina  <tamar.christina@arm.com>
+
+	* config/aarch64/aarch64-simd.md: Update branch optab names.
+	* config/aarch64/aarch64-sve.md: Likewise.
+	* config/aarch64/iterators.md (UNSPEC_CMP_ALL, UNSPEC_COND_CMP_ALL):
+	Rename to UNSPEC_CMP_NONE and UNSPEC_COND_CMP_NONE, respectively.
+	Update their references and optab names.
+	* config/i386/sse.md (cond_vec_cbranch_all<mode>): Rename to
+	cond_vec_cbranch_none<mode>.
+	* config/s390/vector.md (vec_cbranch_all<mode>): Rename to
+	vec_cbranch_none<mode>.
+	* doc/md.texi: Document the vector branch conditions and add examples.
+	* optabs.cc (emit_cmp_and_jump_insns): Use the new optab names.
+	* optabs.def (vec_cbranch_all_optab, cond_vec_cbranch_all_optab,
+	cond_len_vec_cbranch_all_optab): Rename the _all optabs to _none.
+
+2026-12-07  Kito Cheng  <kito.cheng@sifive.com>
+
+	* common/config/riscv/riscv-common.cc (riscv_arch_help): Do not
+	use a structured binding.
+
+2026-12-07  Kito Cheng  <kito.cheng@sifive.com>
+
+	* config/riscv/t-riscv (TM_H): Add riscv-errata.def.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* omp-offload.cc (execute_omp_device_lower): Return
+	TODO_cleanup_cfg after resolving the cookies of variant constructs.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* flag-types.h (enum gfc_dc_to_omp): Add GFC_DC_OMP_DEVICE.
+
+2026-12-07  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* flag-types.h (enum gfc_dc_to_omp): New.
+
+2026-12-07  Philipp Tomsich  <philipp.tomsich@vrull.eu>
+	    Konstantinos Eleftheriou  <konstantinos.eleftheriou@vrull.eu>
+
+	PR tree-optimization/128728
+	* tree-ssa-math-opts.cc (emit_long_mul_highpart): Split at half
+	the precision of NARROW_TYPE, not of its mode.
+	(lower_long_mul_high_chain): Do not lower a product of at most
+	BITS_PER_WORD bits, or one with a multiply pattern in its mode or
+	a wider one. Require the narrow type to have mode precision.
+
 2026-12-06  Dominic P  <gcc@gcc.dp11.uk>
 
 	* combine.cc (address_constant_mode_mismatch_p): New function.

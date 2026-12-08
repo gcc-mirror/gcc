@@ -1,3 +1,26 @@
+2026-12-07  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR libstdc++/128487
+	* testsuite/lib/libstdc++.exp
+	(check_effective_target_stacktrace_has_syms): New proc.
+	* testsuite/19_diagnostics/stacktrace/entry.cc: Only check
+	symbols and source locations for stacktrace_has_syms targets.
+	* testsuite/19_diagnostics/stacktrace/output.cc: Likewise.
+	* testsuite/19_diagnostics/stacktrace/stacktrace.cc: Likewise.
+
+2026-12-07  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR libstdc++/127690
+	* scripts/testsuite_flags.in: Add comment.
+	* testsuite/lib/libstdc++.exp (libstdc++_init): Add
+	-D_GLIBCXX_PBDS_NO_DEPRECATION_WARNING to the default cxxflags.
+
+2026-12-07  Avi Kivity  <avi@scylladb.com>
+
+	PR libstdc++/129332
+	* include/bits/stl_iterator_base_funcs.h (__distance()): mark
+	forward declarations as inline.
+
 2026-12-04  Jonathan Wakely  <jwakely@redhat.com>
 
 	* include/bits/shared_ptr_base.h (_Sp_owner_less<void, void>):
