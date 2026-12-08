@@ -114,8 +114,13 @@ T func_cas(volatile T *v, T cmp, T xch) {
 // from non-instrumented code.
 // For SANITIZER_GO builds we always use the mutex-based path regardless of
 // __GCC_HAVE_SYNC_COMPARE_AND_SWAP_16 to avoid a libatomic dependency.
+// On s390x __int128 is only 8-byte aligned, so GCC cannot expand the
+// 128-bit __sync builtins inline (cdsg needs 16-byte alignment) and
+// emits calls to __sync_*_16, which neither libgcc nor libatomic
+// provide.  Fall back to tsan's own implementation.
 #if __TSAN_HAS_INT128 && \
-    (!defined(__GCC_HAVE_SYNC_COMPARE_AND_SWAP_16) || SANITIZER_GO)
+    (!defined(__GCC_HAVE_SYNC_COMPARE_AND_SWAP_16) || SANITIZER_GO || \
+     defined(__s390x__))
 a128 func_xchg(volatile a128 *v, a128 op) {
   SpinMutexLock lock(&mutex128);
   a128 cmp = *v;
