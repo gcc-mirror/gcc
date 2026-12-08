@@ -2766,7 +2766,8 @@ pru_repeat_loop_p (struct pru_doloop *loop)
 
   /* The first doloop_end (X) must branch back to the insn after
      the doloop_begin.  */
-  if (prev_real_insn (as_a<rtx_insn *> (loop->end->label)) != loop->begin->insn)
+  if (prev_real_nondebug_insn (as_a<rtx_insn *> (loop->end->label))
+      != loop->begin->insn)
     return false;
 
   /* Check that the first doloop_end (X) can actually reach
@@ -2782,7 +2783,7 @@ pru_repeat_loop_p (struct pru_doloop *loop)
     if (end->label != loop->end->label
 	|| !simplejump_p (end->fallthrough)
 	|| fallthrough
-	   != next_real_insn (JUMP_LABEL_AS_INSN (end->fallthrough)))
+	   != next_real_nondebug_insn (JUMP_LABEL_AS_INSN (end->fallthrough)))
       return false;
 
   return true;
@@ -2837,7 +2838,7 @@ pru_reorg_loop (rtx_insn *insns)
 	  tmpsz = sizeof (struct pru_doloop_end);
 	  end = (struct pru_doloop_end *) alloca (tmpsz);
 	  end->insn = insn;
-	  end->fallthrough = next_real_insn (insn);
+	  end->fallthrough = next_real_nondebug_insn (insn);
 	  end->counter = recog_data.operand[0];
 	  end->label = recog_data.operand[1];
 	  end->scratch = recog_data.operand[3];
@@ -2902,7 +2903,7 @@ pru_reorg_loop (rtx_insn *insns)
 	   may accidentally reference the loop end itself, and thus
 	   continuing the cycle.  */
 	for (insn = NEXT_INSN (loop->end->insn);
-	     insn != next_real_insn (loop->end->insn);
+	     insn != next_real_nondebug_insn (loop->end->insn);
 	     insn = NEXT_INSN (insn))
 	  {
 	    if (LABEL_P (insn) && LABEL_NUSES (insn) > 0)
