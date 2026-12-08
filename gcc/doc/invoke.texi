@@ -16130,6 +16130,14 @@ further processing.
 Generally, options specified at link time override those
 specified at compile time, although in some cases GCC attempts to infer
 link-time options from the settings used to compile the input files.
+The exception is options that can also be set on a per-function basis,
+that is, those that the @code{optimize} function attribute can change, such
+as @option{-fwrapv}, @option{-ftrapv}, @option{-fstack-protector-all} and
+@option{-fharden-control-flow-redundancy}.  Their settings are recorded for
+each function when it is compiled with @option{-flto}, and specifying
+one of them only at link time does not affect functions that were compiled
+without it.  To apply such an option to code that is link-time optimized,
+specify it when compiling as well.
 
 If you do not specify an optimization level option @option{-O} at
 link time, then GCC uses the highest optimization level
