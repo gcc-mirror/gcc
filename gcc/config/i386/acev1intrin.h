@@ -46,14 +46,14 @@ extern __inline void
 __attribute__((__gnu_inline__, __always_inline__, __artificial__))
 _tile_ace_release (void)
 {
-  __asm__ volatile ("tilerelease" ::);
+  __builtin_ia32_tilerelease ();
 }
 
 extern __inline void
 __attribute__((__gnu_inline__, __always_inline__, __artificial__))
-_bsr0_init ()
+_bsr_init (void)
 {
-  __builtin_ia32_bsr0init ();
+  __builtin_ia32_bsrinit ();
 }
 
 extern __inline void

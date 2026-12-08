@@ -14958,6 +14958,9 @@ ix86_expand_ace_builtin (const struct builtin_description *d, tree exp,
 
   switch ((enum ix86_builtin_func_type) d->flag)
     {
+    case VOID_FTYPE_VOID:
+      nargs = 0;
+      break;
     case VOID_FTYPE_UQI:
       nargs = 1;
       break;
@@ -15050,6 +15053,9 @@ ix86_expand_ace_builtin (const struct builtin_description *d, tree exp,
     {
       switch (nargs)
 	{
+	case 0:
+	  pat = GEN_FCN (icode) ();
+	  break;
 	case 1:
 	  pat = GEN_FCN (icode) (xops[0]);
 	  break;
@@ -15973,13 +15979,6 @@ ix86_expand_builtin (tree exp, rtx target, rtx subtarget,
 	  }
 	emit_insn (GEN_FCN (icode) (op0, op1));
 	return target;
-      }
-
-    case IX86_BUILTIN_BSR0INIT:
-      {
-	target = gen_rtx_REG (V32SImode, BSR0_REG);
-	emit_insn (gen_bsrinit (target));
-	return 0;
       }
 
     case IX86_BUILTIN_BSR0MOVF:

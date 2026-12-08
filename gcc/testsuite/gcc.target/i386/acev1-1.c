@@ -4,7 +4,7 @@
 /* { dg-final { scan-assembler-times "sttilecfg\[ \t]" 1 } } */
 /* { dg-final { scan-assembler-times "tilerelease" 1 } } */
 /* { dg-final { scan-assembler-times "tilezero\[ \t]" 1 } } */
-/* { dg-final { scan-assembler-times "bsrinit\[ \t]" 1 } } */
+/* { dg-final { scan-assembler-times "bsrinit" 1 } } */
 /* { dg-final { scan-assembler-times "bsrmovf\[ \t]" 1 } } */
 /* { dg-final { scan-assembler-times "bsrmovl\[ \t]" 2 } } */
 /* { dg-final { scan-assembler-times "bsrmovh\[ \t]" 2 } } */
@@ -43,7 +43,7 @@ void amxtile ()
 
 void bsr ()
 {
-  _bsr0_init ();
+  _bsr_init ();
   _bsr0_insertfull (a1, a2);
   _bsr0_inserth (a1);
   a1 = _bsr0_extracth ();

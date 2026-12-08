@@ -12319,9 +12319,9 @@ proc check_effective_target_amx_movrs { } {
 proc check_effective_target_acev1 { } {
     return [check_no_compiler_messages acev1 object {
 	void
-	_bsr0_init ()
+	_bsr_init ()
 	{
-	  __builtin_ia32_bsr0init ();
+	  __builtin_ia32_bsrinit ();
 	}
 
     } "-macev1" ]

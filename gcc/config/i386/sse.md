@@ -314,6 +314,7 @@
 
   ;; For ACEv1
   UNSPECV_TILEZERO
+  UNSPECV_TILERELEASE
   UNSPECV_BSRINIT
   UNSPECV_BSRMOVF
   UNSPECV_BSRMOVH_LOAD
@@ -34910,11 +34911,21 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   "tilezero\t{%%tmm%c0|tmm%c0}"
   [(set_attr "prefix" "vex")])
 
-(define_insn "bsrinit"
-  [(set (match_operand:V32SI 0 "bsr0_operand")
-        (unspec_volatile:V32SI [(const_int 0)] UNSPECV_BSRINIT))]
+(define_insn "tilerelease"
+  [(set (reg:V32SI TMM_REGNUM)
+	(unspec_volatile:V32SI [(const_int 0)] UNSPECV_TILERELEASE))
+   (set (reg:V32SI BSR0_REG)
+	(unspec_volatile:V32SI [(const_int 0)] UNSPECV_TILERELEASE))]
+
   "TARGET_ACEV1"
-  "bsrinit\t{%0|%0}"
+  "tilerelease"
+  [(set_attr "prefix" "vex")])
+
+(define_insn "bsrinit"
+  [(set (reg:V32SI BSR0_REG)
+	(unspec_volatile:V32SI [(const_int 0)] UNSPECV_BSRINIT))]
+  "TARGET_ACEV1"
+  "bsrinit"
   [(set_attr "prefix" "vex")])
 
 (define_insn "bsrmovf"

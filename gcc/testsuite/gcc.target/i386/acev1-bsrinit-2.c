@@ -16,7 +16,7 @@ void test_acev1_bsrinit ()
 
   init_bsr (&bsr0, &src1, &src2);
 
-  _bsr0_init ();
+  _bsr_init ();
   res1.x = _bsr0_extractl ();
   res2.x = _bsr0_extracth ();
 

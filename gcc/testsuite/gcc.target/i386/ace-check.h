@@ -60,7 +60,7 @@ void init_tile_config (__tilecfg *dst, __bsr* bsr)
   for (i = 0; i < 128; i++)
     bsr->buf[i] = 0xff;
   _tile_ace_loadconfig (dst);
-  _bsr0_init ();
+  _bsr_init ();
 }
 
 #define CHECK_TILE_REGISTER(regnum, dst_ref)	\

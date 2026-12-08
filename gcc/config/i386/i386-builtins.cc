@@ -1267,9 +1267,6 @@ ix86_init_mmx_sse_builtins (void)
 
   /* ACEv1.  */
   def_builtin (OPTION_MASK_ISA_64BIT, OPTION_MASK_ISA2_ACEV1,
-	       "__builtin_ia32_bsr0init", VOID_FTYPE_VOID,
-	       IX86_BUILTIN_BSR0INIT);
-  def_builtin (OPTION_MASK_ISA_64BIT, OPTION_MASK_ISA2_ACEV1,
 	       "__builtin_ia32_bsr0movf", VOID_FTYPE_V16SI_V16SI,
 	       IX86_BUILTIN_BSR0MOVF);
   def_builtin (OPTION_MASK_ISA_64BIT, OPTION_MASK_ISA2_ACEV1,
