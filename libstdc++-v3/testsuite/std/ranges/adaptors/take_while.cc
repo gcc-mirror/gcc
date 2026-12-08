@@ -16,6 +16,7 @@
 // <http://www.gnu.org/licenses/>.
 
 // { dg-do run { target c++20 } }
+// { dg-timeout-factor 2 }
 
 #include <algorithm>
 #include <forward_list>

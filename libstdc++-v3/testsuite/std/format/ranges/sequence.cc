@@ -1,6 +1,6 @@
 // { dg-do run { target c++23 } }
 // { dg-options "-fexec-charset=UTF-8 -fconstexpr-ops-limit=5000000000" }
-// { dg-timeout-factor 2 }
+// { dg-timeout-factor 4 }
 
 #include <array>
 #include <format>

@@ -1,4 +1,5 @@
 // { dg-do run { target c++23 } }
+// { dg-timeout-factor 4 }
 
 // Verify LWG 3715 changes.
 

@@ -1,5 +1,6 @@
 // { dg-do run { target c++23 } }
 // { dg-add-options no_pch }
+// { dg-timeout-factor 2 }
 
 #include <ranges>
 

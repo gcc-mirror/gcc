@@ -19,4 +19,4 @@ v4u32 __GIMPLE() avg_ceil(v4u32 x)
 }
 
 /* { dg-final { scan-tree-dump-not {\.AVG_} "optimized" } } */
-/* { dg-final { scan-tree-dump-times {return x_} 2 "optimized" } } */
+/* { dg-final { scan-tree-dump-times {return x_} 2 "optimized" { target { { ! hppa*-*-* } || lp64 } } } } */

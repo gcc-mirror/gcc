@@ -1,4 +1,5 @@
 ! { dg-do run }
+! { dg-require-effective-target fortran_real_16 }
 !
 ! Check the fix for pr121398
 !

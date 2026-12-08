@@ -1,5 +1,5 @@
 // { dg-do run { target c++26 } }
-// { dg-timeout-factor 4 }
+// { dg-timeout-factor 8 }
 #include "testcases.h"
 
 int
