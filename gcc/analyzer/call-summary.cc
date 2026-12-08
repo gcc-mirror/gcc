@@ -839,6 +839,8 @@ convert_bit_vector_from_summary (const symbolic::bit_vector &summary_bv)
 	  return nullptr;
 	auto *caller_size
 	  = convert_scalar_from_summary (summary_bit_range.get_size ());
+	if (!caller_size)
+	  return nullptr;
 	return &bv_mgr.get_cropped_bits
 	  (*caller_uncropped_bv,
 	   symbolic_bit_range (*caller_start_offset,
@@ -937,7 +939,8 @@ convert_scalar_from_summary (const symbolic::scalar<ConcreteValueType> &summary_
 	  {
 	    auto &summary_addend = summary_sum.get_symbolic_addend (i);
 	    auto *caller_addend = convert_scalar_from_summary (summary_addend);
-	    gcc_assert (caller_addend);
+	    if (!caller_addend)
+	      return nullptr;
 	    caller_addends.push_back (caller_addend);
 	  }
 	if (auto *summary_conc_addend = summary_sum.get_any_concrete_addend ())
