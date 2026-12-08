@@ -2285,7 +2285,8 @@ enum psabi_change
   PSABI_FLEXIBLE_ARRAY_STRUCT = 1 << 2,
   PSABI_ZERO_WIDTH_BITFIELD = 1 << 3,
   PSABI_ZERO_WIDTH_BITFIELD_UNION = 1 << 4,
-  PSABI_UNALIGNED_MEMBER = 1 << 5
+  PSABI_ALIGNED_BITFIELD = 1 << 5,
+  PSABI_UNALIGNED_MEMBER = 1 << 6
 };
 
 /* State of the classification, shared by all recursive calls.  */
@@ -2350,6 +2351,19 @@ misaligned_member_p (tree type, HOST_WIDE_INT bit_pos)
   type = TYPE_MAIN_VARIANT (strip_array_types (type));
   return ((AGGREGATE_TYPE_P (type) || BITINT_TYPE_P (type))
 	  && bit_pos % TYPE_ALIGN (type) != 0);
+}
+
+/* Return true if FIELD is a bit-field of integral type.  layout_decl
+   clears DECL_BIT_FIELD of an aligned bit-field whose size is the size
+   of an integer mode, but it keeps DECL_BIT_FIELD_TYPE.  Some front ends
+   also set DECL_BIT_FIELD for fields of aggregate type, which are not
+   bit-fields for the purpose of classification.  */
+
+static bool
+integral_bit_field_p (const_tree field)
+{
+  tree type = DECL_BIT_FIELD_TYPE (field);
+  return type != NULL_TREE && INTEGRAL_TYPE_P (type);
 }
 
 /* Return true if BIT_OFFSET is at the start of an eightbyte, the 64-bit
@@ -2451,7 +2465,10 @@ classify_argument (machine_mode mode, const_tree type,
 		  /* Bitfields are always classified as integer.
 		     Handle them early, since later code would
 		     consider them to be misaligned integers.  */
-		  if (DECL_BIT_FIELD (field))
+		  if (DECL_BIT_FIELD (field)
+		      || (integral_bit_field_p (field)
+			  && psabi_new_behavior_p
+			     (state, PSABI_ALIGNED_BITFIELD)))
 		    {
 		      if (integer_zerop (DECL_SIZE (field)))
 			{
@@ -2487,7 +2504,8 @@ classify_argument (machine_mode mode, const_tree type,
 		      HOST_WIDE_INT member_bitpos
 			= bit_offset + int_bit_position (field);
 
-		      if (misaligned_member_p (field_type, member_bitpos)
+		      if (!integral_bit_field_p (field)
+			  && misaligned_member_p (field_type, member_bitpos)
 			  && (psabi_new_behavior_p
 			      (state, PSABI_UNALIGNED_MEMBER)))
 			return 0;
@@ -2941,6 +2959,12 @@ inform_psabi_change (unsigned int change)
 	      " has changed in GCC 17.1");
       break;
 
+    case PSABI_ALIGNED_BITFIELD:
+      inform (input_location,
+	      "the ABI of passing structures with bit-fields has changed"
+	      " in GCC 17.1");
+      break;
+
     case PSABI_UNALIGNED_MEMBER:
       inform (input_location,
 	      "the ABI of passing structures and unions with unaligned"
@@ -2970,6 +2994,28 @@ psabi_full_class (enum x86_64_reg_class class_)
     default:
       return class_;
     }
+}
+
+/* Return true if the classification of TYPE with the old behavior of the
+   changes in LEGACY differs from the N classes in CLASSES.  */
+
+static bool
+psabi_classification_differs_p (machine_mode mode, const_tree type,
+				const enum x86_64_reg_class *classes, int n,
+				int bit_offset, unsigned int legacy)
+{
+  enum x86_64_reg_class alt_classes[MAX_CLASSES];
+  classify_state alt_state = { 0, legacy };
+
+  if (classify_argument
+      (mode, type, alt_classes, bit_offset, alt_state) != n)
+    return true;
+
+  for (int i = 0; i < n; i++)
+    if (psabi_full_class (classes[i]) != psabi_full_class (alt_classes[i]))
+      return true;
+
+  return false;
 }
 
 /* Wrapper around classify_argument with the extra classify_state
@@ -3002,32 +3048,69 @@ classify_argument (machine_mode mode, const_tree type,
   if (!pending || !warn_psabi)
     return n;
 
+  /* The changes of the current release.  */
+  const unsigned int current_changes
+    = ~(PSABI_LONG_DOUBLE_UNION
+	| PSABI_COMPLEX_FLOAT_MEMBER
+	| PSABI_FLEXIBLE_ARRAY_STRUCT
+	| PSABI_ZERO_WIDTH_BITFIELD);
+
+  /* The changes of the current release can interact, since one of them
+     can skip a part of the type in which another one would apply.  First
+     compare the classification with all of them reverted, which is the
+     classification of the previous release, and ignore them if it did
+     not change.  */
+  unsigned int current = pending & current_changes;
+  if (current
+      && !psabi_classification_differs_p (mode, type, classes, n,
+					  bit_offset, current_changes))
+    {
+      pending &= ~current;
+      current = 0;
+    }
+
   /* Classify again with the old behavior of every change that has not
      been diagnosed yet, one change at a time, and diagnose the changes
-     that alter the classification.  */
-  for (unsigned int change = 1; pending; change <<= 1)
+     that alter the classification.  The changes of the current release
+     that were already diagnosed are tested too, since they can explain
+     the difference, but they are not diagnosed again.  */
+  bool current_explained = false;
+  unsigned int test = pending;
+  if (current)
+    test |= state.seen & current_changes;
+
+  for (unsigned int change = 1; test; change <<= 1)
     {
-      if (!(pending & change))
+      if (!(test & change))
 	continue;
 
-      pending &= ~change;
+      test &= ~change;
 
-      enum x86_64_reg_class alt_classes[MAX_CLASSES];
-      classify_state alt_state = { 0, change };
-      bool differs
-	= (classify_argument
-	   (mode, type, alt_classes, bit_offset, alt_state) != n);
-
-      for (int i = 0; !differs && i < n; i++)
-	differs = (psabi_full_class (classes[i])
-		   != psabi_full_class (alt_classes[i]));
-
-      if (differs)
+      if (psabi_classification_differs_p (mode, type, classes, n,
+					  bit_offset, change))
 	{
+	  if (change & current_changes)
+	    current_explained = true;
+
+	  if (pending & change)
+	    {
+	      warned |= change;
+	      inform_psabi_change (change);
+	    }
+	}
+    }
+
+  /* The changes of the current release alter the classification only
+     together, diagnose all of them.  */
+  if (current && !current_explained)
+    for (unsigned int change = 1; current; change <<= 1)
+      if (current & change)
+	{
+	  current &= ~change;
 	  warned |= change;
 	  inform_psabi_change (change);
 	}
-    }
+
   return n;
 }
 
