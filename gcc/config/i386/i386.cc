@@ -2286,7 +2286,8 @@ enum psabi_change
   PSABI_ZERO_WIDTH_BITFIELD = 1 << 3,
   PSABI_ZERO_WIDTH_BITFIELD_UNION = 1 << 4,
   PSABI_ALIGNED_BITFIELD = 1 << 5,
-  PSABI_UNALIGNED_MEMBER = 1 << 6
+  PSABI_BITFIELD_UNION = 1 << 6,
+  PSABI_UNALIGNED_MEMBER = 1 << 7
 };
 
 /* State of the classification, shared by all recursive calls.  */
@@ -2623,14 +2624,33 @@ classify_argument (machine_mode mode, const_tree type,
 		    continue;
 
 		  /* A zero-width bit-field occupies no storage.  */
-		  if (DECL_BIT_FIELD (field)
+		  if (integral_bit_field_p (field)
 		      && integer_zerop (DECL_SIZE (field))
 		      && psabi_new_behavior_p
 			 (state, PSABI_ZERO_WIDTH_BITFIELD_UNION))
 		    continue;
 
+		  /* Bit-fields are classified as integer, like in a struct,
+		     without the alignment check of their type.  */
+		  if (integral_bit_field_p (field)
+		      && !integer_zerop (DECL_SIZE (field))
+		      && psabi_new_behavior_p (state, PSABI_BITFIELD_UNION))
+		    {
+		      HOST_WIDE_INT field_bitsize
+			= tree_to_shwi (DECL_SIZE (field));
+
+		      for (i = 0;
+			   i < CEIL (bit_offset % 64 + field_bitsize, 64)
+			   && i < words;
+			   i++)
+			classes[i]
+			  = merge_classes (X86_64_INTEGER_CLASS, classes[i]);
+		      continue;
+		    }
+
 		  /* Members of a packed union can be misaligned.  */
 		  if (!DECL_BIT_FIELD (field)
+		      && !integral_bit_field_p (field)
 		      && misaligned_member_p (field_type, bit_offset)
 		      && psabi_new_behavior_p (state, PSABI_UNALIGNED_MEMBER))
 		    return 0;
@@ -2963,6 +2983,12 @@ inform_psabi_change (unsigned int change)
       inform (input_location,
 	      "the ABI of passing structures with bit-fields has changed"
 	      " in GCC 17.1");
+      break;
+
+    case PSABI_BITFIELD_UNION:
+      inform (input_location,
+	      "the ABI of passing unions with bit-fields has changed in"
+	      " GCC 17.1");
       break;
 
     case PSABI_UNALIGNED_MEMBER:
