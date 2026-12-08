@@ -1691,7 +1691,7 @@ prepare_move_operands (rtx operands[], machine_mode mode)
 	    {
 	      rtx r0_rtx = gen_rtx_REG (GET_MODE (XEXP (adr, 1)), R0_REG);
 	      emit_move_insn (r0_rtx, XEXP (adr, 1));
-	      XEXP (adr, 1) = r0_rtx;
+	      XEXP (copy_rtx (adr), 1) = r0_rtx;
 	    }
 	}
     }
