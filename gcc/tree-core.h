@@ -2027,7 +2027,10 @@ struct GTY(()) tree_decl_common {
   /* In FIELD_DECL, this is DECL_NOT_FLEXARRAY.  */
   unsigned int decl_not_flexarray : 1;
 
-  /* 5 bits unused.  */
+  /* In FIELD_DECL, this is DECL_FIELD_IS_BASE.  */
+  unsigned int decl_field_is_base : 1;
+
+  /* 4 bits unused.  */
 
   /* UID for points-to sets, stable over copying from inlining.  */
   unsigned int pt_uid;

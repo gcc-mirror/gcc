@@ -5879,6 +5879,7 @@ trees_out::core_bools (tree t, bits_out& bits)
       WB (t->decl_common.decl_read_flag);
       WB (t->decl_common.decl_nonshareable_flag);
       WB (t->decl_common.decl_not_flexarray);
+      WB (t->decl_common.decl_field_is_base);
     }
   else
     return;
@@ -6036,6 +6037,7 @@ trees_in::core_bools (tree t, bits_in& bits)
       RB (t->decl_common.decl_read_flag);
       RB (t->decl_common.decl_nonshareable_flag);
       RB (t->decl_common.decl_not_flexarray);
+      RB (t->decl_common.decl_field_is_base);
     }
   else
     goto done;

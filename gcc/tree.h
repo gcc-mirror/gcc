@@ -3544,6 +3544,11 @@ extern void decl_value_expr_insert (tree, tree);
 #define DECL_NOT_FLEXARRAY(NODE) \
   (FIELD_DECL_CHECK (NODE)->decl_common.decl_not_flexarray)
 
+/* Used in a FIELD_DECL to indicate that this field is a base class
+   subobject of a C++ class, as opposed to a member field.  */
+#define DECL_FIELD_IS_BASE(NODE) \
+  (FIELD_DECL_CHECK (NODE)->decl_common.decl_field_is_base)
+
 /* A numeric unique identifier for a LABEL_DECL.  The UID allocation is
    dense, unique within any one function, and may be used to index arrays.
    If the value is -1, then no UID has been assigned.  */

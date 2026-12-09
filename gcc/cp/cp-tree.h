@@ -592,7 +592,6 @@ extern GTY(()) tree cp_global_trees[CPTI_MAX];
       LABEL_DECL_SWITCH_NAME (in LABEL_DECL)
    5: DECL_INTERFACE_KNOWN.
    6: DECL_THIS_STATIC (in VAR_DECL, FUNCTION_DECL or PARM_DECL)
-      DECL_FIELD_IS_BASE (in FIELD_DECL)
       TYPE_DECL_ALIAS_P (in TYPE_DECL)
       LABEL_DECL_LOOP_SWITCH_NAME_VALID (in LABEL_DECL)
    7: DECL_THUNK_P (in a member FUNCTION_DECL)
@@ -5441,11 +5440,6 @@ get_vec_init_expr (tree t)
    instantiated.  */
 #define DECL_INSTANTIATING_NSDMI_P(NODE) \
   DECL_LANG_FLAG_2 (FIELD_DECL_CHECK (NODE))
-
-/* Nonzero for FIELD_DECL node means that this field is a base class
-   of the parent object, as opposed to a member field.  */
-#define DECL_FIELD_IS_BASE(NODE) \
-  DECL_LANG_FLAG_6 (FIELD_DECL_CHECK (NODE))
 
 /* Nonzero for FIELD_DECL node means that this field is a simple (no
    explicit initializer) lambda capture field, making it invisible to

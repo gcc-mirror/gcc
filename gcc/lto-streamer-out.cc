@@ -1501,6 +1501,7 @@ hash_tree (struct streamer_tree_cache_d *cache, hash_map<tree, hashval_t> *map, 
 	  else
 	    hstate.add_flag (DECL_FIELD_ABI_IGNORED (t));
 	  hstate.add_int (DECL_OFFSET_ALIGN (t));
+	  hstate.add_flag (DECL_FIELD_IS_BASE (t));
 	}
       else if (code == VAR_DECL)
 	{
