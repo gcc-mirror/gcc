@@ -13006,6 +13006,7 @@ fold_ternary_loc (location_t loc, enum tree_code code, tree type,
 
       /* A < 0 ? <sign bit of A> : 0 is simply (A & <sign bit of A>).  */
       if (TREE_CODE (arg0) == LT_EXPR
+	  && !TYPE_UNSIGNED (TREE_TYPE (TREE_OPERAND (arg0, 0)))
 	  && integer_zerop (TREE_OPERAND (arg0, 1))
 	  && integer_zerop (op2)
 	  && (tem = sign_bit_p (TREE_OPERAND (arg0, 0), arg1)))
