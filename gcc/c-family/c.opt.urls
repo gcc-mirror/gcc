@@ -1527,7 +1527,7 @@ frange-for-ext-temps
 UrlSuffix(gcc/C_002b_002b-Dialect-Options.html#index-fno-range-for-ext-temps)
 
 freflection
-UrlSuffix(gcc/C_002b_002b-Dialect-Options.html#index-freflection)
+UrlSuffix(gcc/C_002b_002b-Dialect-Options.html#index-fno-reflection)
 
 freplace-objc-classes
 UrlSuffix(gcc/Objective-C-and-Objective-C_002b_002b-Dialect-Options.html#index-fno-replace-objc-classes)
