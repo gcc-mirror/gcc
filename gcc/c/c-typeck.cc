@@ -17773,7 +17773,7 @@ c_finish_omp_clauses (tree clauses, enum c_omp_region_type ort)
 	  if (OMP_CLAUSE_ITERATORS (c)
 	      && c_omp_finish_iterators (OMP_CLAUSE_ITERATORS (c)))
 	    {
-	      t = error_mark_node;
+	      remove = true;
 	      break;
 	    }
 	  /* FALLTHRU */
