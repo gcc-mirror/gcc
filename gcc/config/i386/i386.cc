@@ -8515,74 +8515,95 @@ struct scratch_reg {
   bool saved;
 };
 
+/* Return true if REGNO can be used as a short-lived scratch register
+   on function entry, after the registers are saved in the prologue.  */
+
+static bool
+scratch_register_on_entry_ok_p (unsigned int regno)
+{
+  return (GENERAL_REGNO_P (regno)
+	  && TEST_HARD_REG_BIT (accessible_reg_set, regno)
+	  && !(crtl->drap_reg && regno == REGNO (crtl->drap_reg))
+	  && !(regno == HARD_FRAME_POINTER_REGNUM && frame_pointer_needed)
+	  && !REGNO_REG_SET_P (DF_LR_OUT (ENTRY_BLOCK_PTR_FOR_FN (cfun)),
+			       regno)
+	  && ((ix86_save_reg (regno, false, true)
+	       && !cfun->machine->reg_is_wrapped_separately[regno])
+	      || (crtl->abi->clobbers_full_reg_p (regno)
+		  && !fixed_regs[regno])));
+}
+
+/* Return true if REGNO can be saved, used as a short-lived scratch
+   register on function entry and restored.  The register is saved only
+   temporarily, but once the prologue refers to it, later passes treat it
+   as used by the function.  So it must be call-clobbered, or saved and
+   restored by the prologue and the epilogue anyway.  */
+
+static bool
+scratch_register_on_entry_saved_ok_p (unsigned int regno)
+{
+  return (GENERAL_REGNO_P (regno)
+	  && TEST_HARD_REG_BIT (accessible_reg_set, regno)
+	  && !fixed_regs[regno]
+	  && !(crtl->drap_reg && regno == REGNO (crtl->drap_reg))
+	  && !(regno == HARD_FRAME_POINTER_REGNUM && frame_pointer_needed)
+	  && (crtl->abi->clobbers_full_reg_p (regno)
+	      || ix86_save_reg (regno, false, true)));
+}
+
 /* Return a short-lived scratch register for use on function entry.
-   In 32-bit mode, it is valid only after the registers are saved
-   in the prologue.  This register must be released by means of
+   It is valid only after the registers are saved in the prologue.
+   This register must be released by means of
    release_scratch_register_on_entry once it is dead.  */
 
 static void
 get_scratch_register_on_entry (struct scratch_reg *sr)
 {
-  int regno;
+  unsigned int regno;
 
   sr->saved = false;
 
-  if (TARGET_64BIT)
-    {
-      /* We always use R11 in 64-bit mode.  */
-      regno = R11_REG;
-    }
+  if (TARGET_64BIT && scratch_register_on_entry_ok_p (R11_REG))
+    regno = R11_REG;
   else
-    {
-      tree decl = current_function_decl, fntype = TREE_TYPE (decl);
-      bool fastcall_p
-	= lookup_attribute ("fastcall", TYPE_ATTRIBUTES (fntype)) != NULL_TREE;
-      bool thiscall_p
-	= lookup_attribute ("thiscall", TYPE_ATTRIBUTES (fntype)) != NULL_TREE;
-      bool static_chain_p = DECL_STATIC_CHAIN (decl);
-      int regparm = ix86_function_regparm (fntype, decl);
-      int drap_regno
-	= crtl->drap_reg ? REGNO (crtl->drap_reg) : INVALID_REGNUM;
+    for (regno = 0; regno < FIRST_PSEUDO_REGISTER; regno++)
+      if (scratch_register_on_entry_ok_p (regno))
+	break;
 
-      /* 'fastcall' sets regparm to 2, uses ecx/edx for arguments and eax
-	  for the static chain register.  */
-      if ((regparm < 1 || (fastcall_p && !static_chain_p))
-	  && drap_regno != AX_REG)
-	regno = AX_REG;
-      /* 'thiscall' sets regparm to 1, uses ecx for arguments and edx
-	  for the static chain register.  */
-      else if (thiscall_p && !static_chain_p && drap_regno != AX_REG)
-        regno = AX_REG;
-      else if (regparm < 2 && !thiscall_p && drap_regno != DX_REG)
-	regno = DX_REG;
-      /* ecx is the static chain register.  */
-      else if (regparm < 3 && !fastcall_p && !thiscall_p
-	       && !static_chain_p
-	       && drap_regno != CX_REG)
-	regno = CX_REG;
-      else if (ix86_save_reg (BX_REG, true, false)
-	       && drap_regno != BX_REG)
-	regno = BX_REG;
-      /* esi is the static chain register.  */
-      else if (!(regparm == 3 && static_chain_p)
-	       && ix86_save_reg (SI_REG, true, false)
-	       && drap_regno != SI_REG)
-	regno = SI_REG;
-      else if (ix86_save_reg (DI_REG, true, false)
-	       && drap_regno != DI_REG)
-	regno = DI_REG;
-      else
+  if (regno == FIRST_PSEUDO_REGISTER)
+    {
+      for (regno = 0; regno < FIRST_PSEUDO_REGISTER; regno++)
+	if (scratch_register_on_entry_saved_ok_p (regno))
+	  break;
+
+      /* SEH unwind info cannot describe the temporary save of
+	 the scratch register in the prologue.  Also give up if no
+	 register can be saved.  */
+      if (TARGET_SEH || regno == FIRST_PSEUDO_REGISTER)
 	{
-	  regno = (drap_regno == AX_REG ? DX_REG : AX_REG);
-	  sr->saved = true;
+	  sorry_at (DECL_SOURCE_LOCATION (current_function_decl),
+		    "no scratch register available for stack probing");
+	  regno = AX_REG;
 	}
+
+      sr->saved = true;
     }
 
   sr->reg = gen_rtx_REG (Pmode, regno);
   if (sr->saved)
     {
+      struct machine_function *m = cfun->machine;
       rtx_insn *insn = emit_insn (gen_push (sr->reg));
-      RTX_FRAME_RELATED_P (insn) = 1;
+
+      /* The register is saved only temporarily, so describe just
+	 the stack pointer adjustment.  */
+      if (m->fs.cfa_reg == stack_pointer_rtx && !TARGET_SEH)
+	{
+	  rtx x = plus_constant (Pmode, stack_pointer_rtx, -UNITS_PER_WORD);
+	  x = gen_rtx_SET (stack_pointer_rtx, x);
+	  add_reg_note (insn, REG_CFA_ADJUST_CFA, x);
+	  RTX_FRAME_RELATED_P (insn) = 1;
+	}
     }
 }
 
@@ -8605,20 +8626,40 @@ release_scratch_register_on_entry (struct scratch_reg *sr, HOST_WIDE_INT offset,
 	{
 	  struct machine_function *m = cfun->machine;
 	  rtx_insn *insn = emit_insn (gen_pop (sr->reg));
-	  rtx x;
 
-	  /* The RX FRAME_RELATED_P mechanism doesn't know about pop.  */
-	  RTX_FRAME_RELATED_P (insn) = 1;
-	  x = plus_constant (Pmode, stack_pointer_rtx, UNITS_PER_WORD);
-	  x = gen_rtx_SET (stack_pointer_rtx, x);
-	  add_reg_note (insn, REG_FRAME_RELATED_EXPR, x);
 	  m->fs.sp_offset -= UNITS_PER_WORD;
+	  if (m->fs.cfa_reg == stack_pointer_rtx)
+	    {
+	      m->fs.cfa_offset -= UNITS_PER_WORD;
+	      if (!TARGET_SEH)
+		{
+		  rtx x = plus_constant (Pmode, stack_pointer_rtx,
+					 UNITS_PER_WORD);
+		  x = gen_rtx_SET (stack_pointer_rtx, x);
+		  add_reg_note (insn, REG_CFA_ADJUST_CFA, x);
+		  RTX_FRAME_RELATED_P (insn) = 1;
+		}
+	    }
 	}
       else
 	{
 	  rtx x = plus_constant (Pmode, stack_pointer_rtx, offset);
-	  x = gen_rtx_SET (sr->reg, gen_rtx_MEM (word_mode, x));
-	  emit_insn (x);
+	  if (!address_no_seg_operand (x, Pmode))
+	    {
+	      /* Keep the low part in the displacement, so the loaded
+		 constant does not match an ENDBR immediate.  */
+	      HOST_WIDE_INT lo = offset & HOST_WIDE_INT_C (0x7fffffff);
+
+	      emit_move_insn (sr->reg, gen_int_mode (offset - lo, Pmode));
+	      x = gen_rtx_PLUS (Pmode, sr->reg, stack_pointer_rtx);
+	      x = plus_constant (Pmode, x, lo);
+	    }
+	  rtx reg = gen_rtx_REG (word_mode, REGNO (sr->reg));
+	  emit_insn (gen_rtx_SET (reg, gen_rtx_MEM (word_mode, x)));
+
+	  /* Keep the restore even if the register is dead afterwards,
+	     so the register always has its entry value here.  */
+	  emit_insn (gen_prologue_use (reg));
 	}
     }
 }
