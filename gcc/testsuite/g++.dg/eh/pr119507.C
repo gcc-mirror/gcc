@@ -1,6 +1,6 @@
 // { dg-do compile { target comdat_group } }
-// ARM EABI has its own exception handling data handling and does not use gcc_except_table
-// { dg-skip-if "!TARGET_EXCEPTION_DATA" { arm_eabi } }
+// Most ARM EABI platforms, and tic6x have their own exception handling data handling and do not use gcc_except_table
+// { dg-skip-if "!TARGET_EXCEPTION_DATA" { arm_eabi_eh } }
 // Solaris/SPARC as uses a widely different COMDAT section syntax.
 // { dg-skip-if "Solaris/SPARC as syntax" { sparc*-*-* && solaris_as } }
 // Alpha emits a single .gcc_except_table rather than per-function COMDAT ones.
