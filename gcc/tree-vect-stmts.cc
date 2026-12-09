@@ -13547,8 +13547,7 @@ can_vectorize_live_stmts (vec_info *vinfo,
 
 opt_result
 vect_analyze_stmt (vec_info *vinfo,
-		   slp_tree node, slp_instance node_instance,
-		   stmt_vector_for_cost *cost_vec)
+		   slp_tree node, slp_instance node_instance)
 {
   stmt_vec_info stmt_info = SLP_TREE_REPRESENTATIVE (node);
   bb_vec_info bb_vinfo = dyn_cast <bb_vec_info> (vinfo);
@@ -13628,6 +13627,7 @@ vect_analyze_stmt (vec_info *vinfo,
 		  || (call && gimple_call_lhs (call) == NULL_TREE));
     }
 
+  stmt_vector_for_cost *cost_vec = &node->cost_vec;
   ok = true;
   if (bb_vinfo
       || (STMT_VINFO_RELEVANT_P (stmt_info)

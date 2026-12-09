@@ -136,6 +136,7 @@ _slp_tree::_slp_tree ()
   SLP_TREE_TYPE (this) = undef_vec_info_type;
   this->data = NULL;
   this->si = NULL;
+  this->cost_vec = vNULL;
 }
 
 /* Tear down a SLP node.  */
@@ -159,6 +160,7 @@ _slp_tree::~_slp_tree ()
     free (failed);
   if (this->data)
     delete this->data;
+  this->cost_vec.release ();
 }
 
 /* Push the single SSA definition in DEF to the vector of vector defs.  */
@@ -8953,14 +8955,13 @@ _bb_vec_info::~_bb_vec_info ()
 
 static bool
 vect_slp_analyze_node_operations_1 (vec_info *vinfo, slp_tree node,
-				    slp_instance node_instance,
-				    stmt_vector_for_cost *cost_vec)
+				    slp_instance node_instance)
 {
   /* Handle purely internal nodes.  */
   if (SLP_TREE_PERMUTE_P (node))
     {
       gcc_checking_assert (!SLP_TREE_REPRESENTATIVE (node));
-      if (!vectorizable_slp_permutation (vinfo, NULL, node, cost_vec))
+      if (!vectorizable_slp_permutation (vinfo, NULL, node, &node->cost_vec))
 	return false;
 
       stmt_vec_info slp_stmt_info;
@@ -8971,14 +8972,14 @@ vect_slp_analyze_node_operations_1 (vec_info *vinfo, slp_tree node,
 	      && STMT_VINFO_LIVE_P (slp_stmt_info)
 	      && !vectorizable_live_operation (vinfo, slp_stmt_info, node,
 					       node_instance, i,
-					       false, cost_vec))
+					       false, &node->cost_vec))
 	    return false;
 	}
       SLP_TREE_TYPE (node) = permute_info_type;
       return true;
     }
 
-  return vect_analyze_stmt (vinfo, node, node_instance, cost_vec);
+  return vect_analyze_stmt (vinfo, node, node_instance);
 }
 
 static int
@@ -9226,8 +9227,7 @@ static bool
 vect_slp_analyze_node_operations (vec_info *vinfo, slp_tree node,
 				  slp_instance node_instance,
 				  hash_set<slp_tree> &visited_set,
-				  vec<slp_tree> &visited_vec,
-				  stmt_vector_for_cost *cost_vec)
+				  vec<slp_tree> &visited_vec)
 {
   int i, j;
   slp_tree child;
@@ -9255,13 +9255,11 @@ vect_slp_analyze_node_operations (vec_info *vinfo, slp_tree node,
 
   bool res = true;
   unsigned visited_rec_start = visited_vec.length ();
-  unsigned cost_vec_rec_start = cost_vec->length ();
   bool seen_non_constant_child = false;
   FOR_EACH_VEC_ELT (SLP_TREE_CHILDREN (node), i, child)
     {
       res = vect_slp_analyze_node_operations (vinfo, child, node_instance,
-					      visited_set, visited_vec,
-					      cost_vec);
+					      visited_set, visited_vec);
       if (!res)
 	break;
       if (child && SLP_TREE_DEF_TYPE (child) != vect_constant_def)
@@ -9282,8 +9280,7 @@ vect_slp_analyze_node_operations (vec_info *vinfo, slp_tree node,
     }
 
   if (res)
-    res = vect_slp_analyze_node_operations_1 (vinfo, node, node_instance,
-					      cost_vec);
+    res = vect_slp_analyze_node_operations_1 (vinfo, node, node_instance);
   /* If analysis failed we have to pop all recursive visited nodes
      plus ourselves.  */
   if (!res)
@@ -9295,8 +9292,8 @@ vect_slp_analyze_node_operations (vec_info *vinfo, slp_tree node,
 	  SLP_TREE_TYPE (nd) = undef_vec_info_type;
 	  delete nd->data;
 	  nd->data = nullptr;
+	  nd->cost_vec.release ();
 	}
-      cost_vec->truncate (cost_vec_rec_start);
     }
 
   /* When the node can be vectorized cost invariant nodes it references.
@@ -9346,7 +9343,7 @@ vect_slp_analyze_node_operations (vec_info *vinfo, slp_tree node,
 	  if (!vect_get_num_copies_for_invariant (vinfo, child, &nvectors,
 						  &excess_elts))
 	    return false;
-	  vect_prologue_cost_for_slp (child, nvectors, cost_vec);
+	  vect_prologue_cost_for_slp (child, nvectors, &child->cost_vec);
 	}
 
   /* If this node or any of its children can't be vectorized, try pruning
@@ -9369,7 +9366,6 @@ vect_slp_analyze_node_operations (vec_info *vinfo, slp_tree node,
 static void
 vect_bb_slp_mark_live_stmts (bb_vec_info bb_vinfo, slp_tree node,
 			     slp_instance instance,
-			     stmt_vector_for_cost *cost_vec,
 			     hash_set<stmt_vec_info> &svisited,
 			     hash_set<slp_tree> &visited)
 {
@@ -9469,7 +9465,8 @@ vect_bb_slp_mark_live_stmts (bb_vec_info bb_vinfo, slp_tree node,
 		 nodes.  */
 	      STMT_VINFO_LIVE_P (stmt_info) = true;
 	      if (!vectorizable_live_operation (bb_vinfo, stmt_info, node,
-						instance, i, false, cost_vec))
+						instance, i, false,
+						&node->cost_vec))
 		{
 		  STMT_VINFO_LIVE_P (stmt_info) = false;
 		  mark_visited = false;
@@ -9483,7 +9480,7 @@ vect_bb_slp_mark_live_stmts (bb_vec_info bb_vinfo, slp_tree node,
   slp_tree child;
   FOR_EACH_VEC_ELT (SLP_TREE_CHILDREN (node), i, child)
     if (child && SLP_TREE_DEF_TYPE (child) == vect_internal_def)
-      vect_bb_slp_mark_live_stmts (bb_vinfo, child, instance, cost_vec,
+      vect_bb_slp_mark_live_stmts (bb_vinfo, child, instance,
 				   svisited, visited);
 }
 
@@ -9505,17 +9502,16 @@ vect_bb_slp_mark_live_stmts (bb_vec_info bb_vinfo)
 	STMT_VINFO_LIVE_P (SLP_INSTANCE_ROOT_STMTS (instance)[0]) = true;
       vect_location = instance->location ();
       vect_bb_slp_mark_live_stmts (bb_vinfo, SLP_INSTANCE_TREE (instance),
-				   instance, &instance->cost_vec,
-				   svisited, visited);
+				   instance, svisited, visited);
     }
 }
 
 /* Determine whether we can vectorize the reduction epilogue for INSTANCE.  */
 
 static bool
-vectorizable_bb_reduc_epilogue (slp_instance instance,
-				stmt_vector_for_cost *cost_vec)
+vectorizable_bb_reduc_epilogue (slp_instance instance)
 {
+  stmt_vector_for_cost *cost_vec = &instance->cost_vec;
   gassign *stmt = as_a <gassign *> (instance->root_stmts[0]->stmt);
   enum tree_code reduc_code = gimple_assign_rhs_code (stmt);
   if (reduc_code == MINUS_EXPR)
@@ -9608,6 +9604,25 @@ add_slp_costs (vector_costs *costs, stmt_vector_for_cost& cost_vec)
     }
 }
 
+/* Accumulate costs in unvisited nodes of the SLP subgraph at NODE to
+   VECTOR_COSTS adding to VISITED.  */
+
+static void
+vect_collect_slp_cost (slp_tree node, stmt_vector_for_cost& vector_costs,
+		       hash_set<slp_tree> &visited)
+{
+  if (visited.add (node))
+    return;
+
+  if (SLP_TREE_DEF_TYPE (node) == vect_internal_def)
+    for (slp_tree child : SLP_TREE_CHILDREN (node))
+      if (child)
+	vect_collect_slp_cost (child, vector_costs, visited);
+
+  vector_costs.reserve (node->cost_vec.length ());
+  vector_costs.splice (node->cost_vec);
+}
+
 /* Analyze statements in SLP instances of VINFO.  Return true if the
    operations are supported. */
 
@@ -9623,14 +9638,11 @@ vect_slp_analyze_operations (vec_info *vinfo)
   for (i = 0; vinfo->slp_instances.iterate (i, &instance); )
     {
       auto_vec<slp_tree> visited_vec;
-      stmt_vector_for_cost cost_vec;
-      cost_vec.create (2);
       if (is_a <bb_vec_info> (vinfo))
 	vect_location = instance->location ();
       if (!vect_slp_analyze_node_operations (vinfo,
 					     SLP_INSTANCE_TREE (instance),
-					     instance, visited, visited_vec,
-					     &cost_vec)
+					     instance, visited, visited_vec)
 	  /* CTOR instances require vectorized defs for the SLP tree root.  */
 	  || (SLP_INSTANCE_KIND (instance) == slp_inst_kind_ctor
 	      && (SLP_TREE_DEF_TYPE (SLP_INSTANCE_TREE (instance))
@@ -9643,16 +9655,15 @@ vect_slp_analyze_operations (vec_info *vinfo)
 					    (SLP_INSTANCE_TREE (instance))))))
 	  /* Check we can vectorize the reduction.  */
 	  || (SLP_INSTANCE_KIND (instance) == slp_inst_kind_bb_reduc
-	      && !vectorizable_bb_reduc_epilogue (instance, &cost_vec))
+	      && !vectorizable_bb_reduc_epilogue (instance))
 	  /* Check we can vectorize the gcond.  */
 	  || (SLP_INSTANCE_KIND (instance) == slp_inst_kind_gcond
 	      && !vectorizable_early_exit (as_a <loop_vec_info> (vinfo),
 					   SLP_INSTANCE_ROOT_STMTS (instance)[0],
 					   NULL,
 					   SLP_INSTANCE_TREE (instance),
-					   &cost_vec)))
+					   &instance->cost_vec)))
         {
-	  cost_vec.release ();
 	  slp_tree node = SLP_INSTANCE_TREE (instance);
 	  stmt_vec_info stmt_info;
 	  if (!SLP_INSTANCE_ROOT_STMTS (instance).is_empty ())
@@ -9683,25 +9694,32 @@ vect_slp_analyze_operations (vec_info *vinfo)
 		  delete node->data;
 		  node->data = nullptr;
 		}
+	      node->cost_vec.release ();
 	      visited.remove (node);
 	    }
 	  vect_free_slp_instance (instance);
           vinfo->slp_instances.ordered_remove (i);
 	}
       else
-	{
-	  i++;
-	  if (loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (vinfo))
-	    {
-	      add_slp_costs (loop_vinfo->vector_costs, cost_vec);
-	      cost_vec.release ();
-	    }
-	  else
-	    /* For BB vectorization remember the SLP graph entry
-	       cost for later.  */
-	    instance->cost_vec = cost_vec;
-	}
+	i++;
     }
+
+  /* Gather loop vectorization cost from the SLP graph and hand them
+     off to the target.  For BB vectorization costs are processed
+     in vect_bb_vectorization_profitable_p.  */
+  if (loop_vec_info loop_vinfo = dyn_cast<loop_vec_info> (vinfo))
+    {
+      visited.empty ();
+      stmt_vector_for_cost cost_vec = vNULL;
+      for (slp_instance instance : vinfo->slp_instances)
+	{
+	  cost_vec.safe_splice (instance->cost_vec);
+	  vect_collect_slp_cost (SLP_INSTANCE_TREE (instance),
+				 cost_vec, visited);
+	}
+      add_slp_costs (loop_vinfo->vector_costs, cost_vec);
+      cost_vec.release ();
+  }
 
   /* Now look for SLP instances with a root that are covered by other
      instances and remove them.  */
@@ -9953,7 +9971,6 @@ vect_bb_slp_scalar_cost (bb_vec_info vinfo,
     }
 }
 
-
 /* Comparator for the loop-index sorted cost vectors.  */
 
 static int
@@ -9996,11 +10013,19 @@ vect_bb_vectorization_profitable_p (bb_vec_info bb_vinfo,
 			      SLP_INSTANCE_TREE (instance), visited);
     }
 
+  hash_set<slp_tree> visited;
+  stmt_vector_for_cost vector_costs = vNULL;
+  FOR_EACH_VEC_ELT (slp_instances, i, instance)
+    {
+      vect_collect_slp_cost (SLP_INSTANCE_TREE (instance), vector_costs,
+			     visited);
+      vector_costs.safe_splice (instance->cost_vec);
+      instance->cost_vec.release ();
+    }
+
   /* Then DFS walk scalar stmts, performing costing and handling
      still live scalar stmts via the previously computed vector coverage.  */
   stmt_vector_for_cost scalar_costs = vNULL;
-  stmt_vector_for_cost vector_costs = vNULL;
-  hash_set<slp_tree> visited;
   hash_set<stmt_vec_info> svisited;
   FOR_EACH_VEC_ELT (slp_instances, i, instance)
     {
@@ -10017,9 +10042,6 @@ vect_bb_vectorization_profitable_p (bb_vec_info bb_vinfo,
 	    worklist.safe_push (stmt);
 	}
       vect_bb_slp_scalar_cost (bb_vinfo, worklist, &scalar_costs, svisited);
-
-      vector_costs.safe_splice (instance->cost_vec);
-      instance->cost_vec.release ();
     }
 
   if (control_cost)
