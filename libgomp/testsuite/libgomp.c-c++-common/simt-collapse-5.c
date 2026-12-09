@@ -2,17 +2,10 @@
    is not collapsed and whose trip count depends on the inner collapsed
    variable: row (I, J) has J + 1 elements.  Each lane runs the third loop
    in full.  The row offsets use shifts, because a division would take the
-   one-lane fallback.
-
-   With the SIMT series, the loop hangs on the GPU when N > 1, even with
-   M = 1.  It passes with the row size (M * (M + 1)) >> 1 computed on the
-   host, with the same body under collapse(1), without the third loop, and
-   with a third loop of fixed trip count.  */
+   one-lane fallback.  */
 
 /* { dg-do run } */
-/* { dg-xfail-run-if "SIMT loop with a non-collapsed inner loop hangs" { offload_device_gcn } } */
 /* { dg-additional-options "-O2" } */
-/* { dg-xfail-if "--param=offload-gpu-mode=simt-directed needs the amdgcn SIMT series" { offload_target_amdgcn } } */
 /* { dg-additional-options "--param=offload-gpu-mode=simt-directed" { target offload_target_amdgcn } } */
 /* { dg-additional-options "-foffload-options=-fdump-tree-optimized" { target { offload_target_amdgcn || offload_target_nvptx } } } */
 

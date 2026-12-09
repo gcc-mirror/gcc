@@ -6,8 +6,8 @@
    thread count; simt-collapse-3.c covers larger ones.  */
 
 /* { dg-do run } */
+/* { dg-xfail-run-if "spill code runs before the exec switch of a divergent SIMT block" { offload_device_gcn } } */
 /* { dg-additional-options "-O2 -fdump-tree-ssa" } */
-/* { dg-xfail-if "--param=offload-gpu-mode=simt-directed needs the amdgcn SIMT series" { offload_target_amdgcn } } */
 /* { dg-additional-options "--param=offload-gpu-mode=simt-directed" { target offload_target_amdgcn } } */
 /* { dg-additional-options "-foffload-options=-fdump-tree-optimized" { target { offload_target_amdgcn || offload_target_nvptx } } } */
 

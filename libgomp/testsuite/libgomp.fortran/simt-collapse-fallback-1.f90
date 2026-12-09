@@ -5,16 +5,8 @@
 ! loop counter.  The composite loops are only compiled: their DO variable
 ! is also shared between threads.
 
-! Each POINTER DO variable gets a -Wopenmp warning, because the association
-! status of a private copy of a pointer is undefined.  The warning does not
-! apply here: gfortran does not privatize the pointer, it iterates a
-! separate integer counter and assigns each value through the pointer,
-! which keeps the association it had before the loop.  That assignment is
-! the store to a shared target that this test is about.
-
 ! { dg-do run }
 ! { dg-additional-options "-O2 -fdump-tree-omplower-details" }
-! { dg-excess-errors "--param=offload-gpu-mode=simt-directed needs the amdgcn SIMT series" { target offload_target_amdgcn } }
 ! { dg-additional-options "--param=offload-gpu-mode=simt-directed" { target offload_target_amdgcn } }
 
 module fallback_1_m
@@ -29,7 +21,7 @@ contains
     integer :: j
     p => t
     !$omp simd collapse(2)
-    do p = 1, ni	! { dg-warning "has the POINTER attribute" "" { xfail offload_target_amdgcn } }
+    do p = 1, ni
       do j = 1, nj
         b(j, p) = j + 1000 * p
         c(j, p) = p
@@ -48,7 +40,7 @@ contains
     p => e(1)
     !$omp simd collapse(2)
     do i = 1, ni
-      do p = 1, nj	! { dg-warning "has the POINTER attribute" "" { xfail offload_target_amdgcn } }
+      do p = 1, nj
         b(p, i) = p + 1000 * i
         e(k) = i
         c(p, i) = p
@@ -66,7 +58,7 @@ contains
     p => e(1)
     !$omp simd collapse(2)
     do i = 1, ni
-      do p = 1, nj, s	! { dg-warning "has the POINTER attribute" "" { xfail offload_target_amdgcn } }
+      do p = 1, nj, s
         b(p, i) = p + 1000 * i
         e(k) = i
         c(p, i) = p
@@ -110,7 +102,7 @@ contains
     p => t
     !$omp parallel do simd collapse(2)
     do i = 1, ni
-      do p = 1, nj	! { dg-warning "has the POINTER attribute" "" { xfail offload_target_amdgcn } }
+      do p = 1, nj
         b(p, i) = p + 1000 * i
         c(p, i) = p
       end do

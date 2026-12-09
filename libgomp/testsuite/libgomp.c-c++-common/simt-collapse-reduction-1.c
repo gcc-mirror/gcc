@@ -17,9 +17,9 @@
    inscan) are in simt-collapse-fallback-1.c.  */
 
 /* { dg-do run } */
+/* { dg-xfail-run-if "SIMT region reuses a lane id computed before its entry, and spill code runs before divergent exec switches" { offload_device_gcn } } */
 /* The - reduction operator is deprecated in OpenMP 5.2, but still has to work.  */
 /* { dg-additional-options "-O2 -fdump-tree-omplower-details -Wno-deprecated-openmp" } */
-/* { dg-xfail-if "--param=offload-gpu-mode=simt-directed needs the amdgcn SIMT series" { offload_target_amdgcn } } */
 /* { dg-additional-options "--param=offload-gpu-mode=simt-directed" { target offload_target_amdgcn } } */
 /* { dg-additional-options "-foffload-options=nvptx-none=-latomic" { target offload_target_nvptx } } */
 /* { dg-additional-options "-foffload-options=-fdump-tree-optimized" { target { offload_target_amdgcn || offload_target_nvptx } } } */
