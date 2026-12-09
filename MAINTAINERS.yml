@@ -6798,6 +6798,16 @@ users:
   roles:
   - WriteAfter
   account: fxue
+- sn: Yan
+  cn: Sendao Yan
+  email:
+  - yansendao@126.com
+  - yansendao@gcc.gnu.org
+  roles:
+  - WriteAfter
+  account: yansendao
+  DCO:
+  - yansendao@126.com
 - sn: Yang
   cn: Canqun Yang
   email:
