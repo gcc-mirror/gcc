@@ -2424,8 +2424,10 @@ classify_argument (machine_mode mode, const_tree type,
       tree field;
       enum x86_64_reg_class subclasses[MAX_CLASSES];
 
-      /* On x86-64 we pass structures larger than 64 bytes on the stack.  */
-      if (bytes > 64)
+      /* On x86-64 we pass structures larger than 64 bytes on the stack.
+	 A type of 64 bytes at an offset within an eightbyte spans more
+	 than MAX_CLASSES eightbytes and is passed on the stack too.  */
+      if (bytes > 64 || words > MAX_CLASSES)
 	return 0;
 
       for (i = 0; i < words; i++)
@@ -2505,7 +2507,10 @@ classify_argument (machine_mode mode, const_tree type,
 		      HOST_WIDE_INT member_bitpos
 			= bit_offset + int_bit_position (field);
 
+		      /* The alignment of a base class subobject is not
+			 checked, only the alignment of its members.  */
 		      if (!integral_bit_field_p (field)
+			  && !DECL_FIELD_IS_BASE (field)
 			  && misaligned_member_p (field_type, member_bitpos)
 			  && (psabi_new_behavior_p
 			      (state, PSABI_UNALIGNED_MEMBER)))
