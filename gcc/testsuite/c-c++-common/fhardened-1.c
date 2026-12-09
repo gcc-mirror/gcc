@@ -1,7 +1,7 @@
 /* { dg-do compile { target *-*-linux* *-*-gnu* } } */
 /* { dg-options "-fhardened -O" } */
 
-#if !defined(__SSP_STRONG__) && !defined(__hppa__)
+#if !defined(__SSP_STRONG__) && !defined(__hppa__) && !defined(__ia64__)
 # error "-fstack-protector-strong not enabled"
 #endif
 
