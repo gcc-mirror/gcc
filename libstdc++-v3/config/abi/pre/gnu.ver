@@ -3013,7 +3013,7 @@ CXXABI_1.3.17 {
 } CXXABI_1.3.15;
 #endif
 
-#ifdef __powerpc__
+#if defined(__powerpc64__) && defined(__LITTLE_ENDIAN__)
 CXXABI_1.3.18 {
     _ZTIDF16[_b];
     _ZTIPDF16[_b];

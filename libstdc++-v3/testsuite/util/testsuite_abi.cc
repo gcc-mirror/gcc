@@ -244,7 +244,7 @@ check_version(symbol& test, bool added)
       known_versions.push_back("CXXABI_1.3.16");
 #endif
       known_versions.push_back("CXXABI_1.3.17");
-#ifdef __powerpc__
+#if defined(__powerpc64__) && defined(__LITTLE_ENDIAN__)
       known_versions.push_back("CXXABI_1.3.18");
 #endif
       known_versions.push_back("CXXABI_IEEE128_1.3.13");
@@ -266,7 +266,7 @@ check_version(symbol& test, bool added)
 
       // Check that added symbols are added in the latest pre-release version.
       bool latestp = (test.version_name == "GLIBCXX_3.4.37"
-#ifdef __powerpc__
+#if defined(__powerpc64__) && defined(__LITTLE_ENDIAN__)
 		      || test.version_name == "CXXABI_1.3.18"
 #else
 		      || test.version_name == "CXXABI_1.3.17"
