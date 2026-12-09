@@ -2644,9 +2644,22 @@ gfc_trans_transfer (gfc_code * code)
 	 scalarize the transfer.  */
       if (expr->ref && !gfc_is_proc_ptr_comp (expr))
 	{
-	  for (ref = expr->ref; ref && ref->type != REF_ARRAY;
-	    ref = ref->next);
+	  /* The reference that gives the item its rank.  Element references
+	     before it, as in a(i)%p or a(i)%p(:,k), only select the parent
+	     and do not prevent passing the descriptor.  */
+	  bool elem = false;
+	  for (ref = expr->ref; ref; ref = ref->next)
+	    if (ref->type == REF_ARRAY)
+	      {
+		if (ref->u.ar.type != AR_ELEMENT)
+		  break;
+		elem = true;
+	      }
 	  gcc_assert (ref && ref->type == REF_ARRAY);
+	  /* The scalarizer emits the bounds checks of the element
+	     references.  */
+	  if (elem && (gfc_option.rtcheck & GFC_RTCHECK_BOUNDS))
+	    goto scalarize;
 	}
 
       /* These expressions don't always have the dtype element length set
