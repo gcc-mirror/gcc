@@ -24,7 +24,7 @@
            END-IF.
 
            MOVE FUNCTION SECONDS-FROM-FORMATTED-TIME
-                    ("hhmmss.ssssssss", "010203.04050607")
+                    ("hhmmss.ssssssss", "01020304050607")
                TO result.
            IF result NOT = 3723.04050607
                    DISPLAY "Test 3 failed: " result

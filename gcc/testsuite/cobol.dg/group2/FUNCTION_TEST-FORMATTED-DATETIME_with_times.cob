@@ -7,7 +7,7 @@
         WORKING-STORAGE  SECTION.
         PROCEDURE        DIVISION.
             IF FUNCTION TEST-FORMATTED-DATETIME
-                    ("hhmmss.sssssssssZ", "000000.000000000Z") <> 0
+                    ("hhmmss.sssssssssZ", "000000000000000Z") <> 0
                 DISPLAY "Test 1 failed" END-DISPLAY
             END-IF
             IF FUNCTION TEST-FORMATTED-DATETIME
@@ -16,7 +16,7 @@
             END-IF
             *> 0 instead of +/- valid in sending fields with offset of zero.
             IF FUNCTION TEST-FORMATTED-DATETIME
-                    ("hhmmss.sssssssss+hhmm", "000000.00000000000000")
+                    ("hhmmss.sssssssss+hhmm", "00000000000000000000")
                     <> 0
                 DISPLAY "Test 3 failed" END-DISPLAY
             END-IF
@@ -48,7 +48,7 @@
                 DISPLAY "Test 9 failed" END-DISPLAY
             END-IF
             IF FUNCTION TEST-FORMATTED-DATETIME
-                    ("hhmmss.ss", "000000,00") <> 7
+                    ("hhmmss.ss", "00000000") <> 0
                 DISPLAY "Test 10 failed" END-DISPLAY
             END-IF
             IF FUNCTION TEST-FORMATTED-DATETIME

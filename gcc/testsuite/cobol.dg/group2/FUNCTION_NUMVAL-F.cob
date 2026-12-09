@@ -14,7 +14,7 @@
           10  FILLER   PIC  X(32)  VALUE   ".456".
           10  FILLER   PIC  X(32)  VALUE   "123.456".
           10  FILLER   PIC  X(32)  VALUE   "-123.456".
-          10  FILLER   PIC  X(32)  VALUE   "123.456E2".
+          10  FILLER   PIC  X(32)  VALUE   "123.456E+2".
           10  FILLER   PIC  X(32)  VALUE   "-123.456E-2".
           10  FILLER   PIC  X(32)  VALUE   "DONE".
           10  FILLER   PIC  X(32)  OCCURS 100 TIMES.

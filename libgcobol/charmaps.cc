@@ -1805,6 +1805,11 @@ __gg__miconverter( cbl_encoding_t from,
                    size_t *outlength_p,
                    size_t *iconv_retval_p )
   {
+  size_t local_outlength;
+  if( !outlength_p )
+    {
+    outlength_p = &local_outlength;
+    }
   const char *converted = __gg__iconverter(from,
                                            to,
                                            str_,

@@ -11017,7 +11017,7 @@ parser_intrinsic_numval_c( cbl_field_t *f,
     TRACE1_HEADER
     TRACE1_END
     }
-  if( locale || anycase )
+  if( locale )
     {
     gcc_unreachable();
     }
@@ -11032,6 +11032,7 @@ parser_intrinsic_numval_c( cbl_field_t *f,
             currency.field ? gg_get_address_of(currency.field->var_decl_node) : null_pointer_node,
             refer_offset(currency),
             refer_size_source(currency),
+            anycase ? integer_one_node : integer_zero_node,
             NULL_TREE
             );
     }
@@ -11046,6 +11047,7 @@ parser_intrinsic_numval_c( cbl_field_t *f,
             currency.field ? gg_get_address_of(currency.field->var_decl_node) : null_pointer_node,
             refer_offset(currency),
             refer_size_source(currency),
+            anycase ? integer_one_node : integer_zero_node,
             NULL_TREE
             );
     }
