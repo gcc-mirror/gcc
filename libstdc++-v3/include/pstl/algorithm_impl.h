@@ -24,7 +24,7 @@
 #include <cmath>
 #include <tuple>
 #include <optional> // for std::optional
-#include <vector>
+#include <bits/unique_ptr.h>
 
 #include "algorithm_fwd.h"
 
@@ -3761,12 +3761,11 @@ struct _SetOpReachedPosEvaluator
             const auto [__offset1, __size1] = __eval_offset_and_size<true>(__first1, __last1);
             const auto [__offset2, __size2] = __eval_offset_and_size<false>(__first2, __last2);
 
-            // The __mask_bufs can coontain more elements than the max output size for a certain set operation.
+            // The __mask_bufs can contain more elements than the max output size for a certain set operation.
             const auto __mask_buf_size = __size1 + __size2;
 
             // We need to have initialized memory under mask buffer
-            std::vector<__onedpl::__utils::__parallel_set_op_mask> __mask_bufs(
-                __mask_buf_size, __onedpl::__utils::__parallel_set_op_mask::none);
+            auto __mask_bufs = std::make_unique<__onedpl::__utils::__parallel_set_op_mask[]>(__mask_buf_size);
 
             // Range1                    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
             //    -----------------------------------------------------------------------------------------
@@ -3793,11 +3792,11 @@ struct _SetOpReachedPosEvaluator
                 __set_op(__first1 + __offset1, __first1 + __offset1 + __size1, // First input range bounds
                          __first2 + __offset2, __first2 + __offset2 + __size2, // Second input range bounds
                          __onedpl::_Discard_iterator{}, // No real output buffer, so using discard iterator
-                         __comp, __proj1, __proj2, __mask_bufs.data());
+                         __comp, __proj1, __proj2, __mask_bufs.get());
 
             auto __mask_buffer_reached = std::get<3>(__set_op_res);
 
-            assert(__mask_buffer_reached - __mask_bufs.data() <= static_cast<std::ptrdiff_t>(__mask_bufs.size()));
+            assert(__mask_buffer_reached - __mask_bufs.get() <= static_cast<std::ptrdiff_t>(__mask_buf_size));
 
             ////////////////////////////////////////////////////////////
             // Process data based on buffer with mask
@@ -3809,20 +3808,20 @@ struct _SetOpReachedPosEvaluator
 
             // Calculate reached positions based on mask buffer
             const auto __eval_res_reached_pos1 = [&]() {
-                return __eval_reached_pos(__mask_bufs.data(), __mask_buffer_reached,
+                return __eval_reached_pos(__mask_bufs.get(), __mask_buffer_reached,
                                           __onedpl::__utils::__parallel_set_op_mask::__data1,
                                           __ri_n0.__data_part.__pos, __ri_n0.__src_offsets_part.__in1.__offset);
             };
 
             const auto __eval_res_reached_pos2 = [&]() {
-                return __eval_reached_pos(__mask_bufs.data(), __mask_buffer_reached,
+                return __eval_reached_pos(__mask_bufs.get(), __mask_buffer_reached,
                                           __onedpl::__utils::__parallel_set_op_mask::__data2,
                                           __ri_n0.__data_part.__pos, __ri_n0.__src_offsets_part.__in2.__offset);
             };
 
             // To avoid parallelization overhead for small buffers. Can be tuned.
             constexpr std::size_t __mask_cut_off = 2048;
-            const auto __mask_n = __mask_buffer_reached - __mask_bufs.data();
+            const auto __mask_n = __mask_buffer_reached - __mask_bufs.get();
 
             _DifferenceType1 __res_reached_pos1 = {};
             _DifferenceType2 __res_reached_pos2 = {};
