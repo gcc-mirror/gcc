@@ -1,6 +1,5 @@
 // CWG3162 - Evaluation context of manifestly constant-evaluated expressions
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 #include <meta>
 

@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test std::meta::reflect_constant.  The glvalue-to-prvalue conversion may have
 // side-effects as part of the constant expression evaluation that the call to
 // reflect_constant is part of.

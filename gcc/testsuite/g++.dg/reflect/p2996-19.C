@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test from [meta.reflection.access.queries].
 
 #include <meta>

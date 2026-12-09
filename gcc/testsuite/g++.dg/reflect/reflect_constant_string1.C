@@ -1,5 +1,4 @@
 // { dg-do run { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test std::meta::reflect_constant_string.
 
 #include <meta>

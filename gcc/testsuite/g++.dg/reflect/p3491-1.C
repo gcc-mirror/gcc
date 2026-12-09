@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test from P3491R3 3.3
 // https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2025/p3491r3.html#return-type-and-layering
 

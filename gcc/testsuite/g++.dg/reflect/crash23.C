@@ -1,6 +1,5 @@
 // PR c++/124493
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 template<typename T>
 constexpr T Y{};	// { dg-message "but .Y<T>. is a variable template" }

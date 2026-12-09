@@ -1,6 +1,5 @@
 // PR c++/123825
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test std::meta::identifier_of.
 
 #include <meta>

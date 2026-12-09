@@ -1,6 +1,5 @@
 // PR c++/124457
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 template <class T, auto t = ^^T>
 concept True = true;

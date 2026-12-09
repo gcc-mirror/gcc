@@ -1,7 +1,6 @@
 // LWG4483 - Multidimensional arrays are not supported by
 // meta::reflect_constant_array and related functions.
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 #include <ranges>
 #include <meta>

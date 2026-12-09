@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test std::meta::is_copy_assignment.
 
 #include <meta>

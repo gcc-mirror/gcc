@@ -1,6 +1,5 @@
 // PR c++/124494
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 typedef signed char int8_t;
 namespace std {

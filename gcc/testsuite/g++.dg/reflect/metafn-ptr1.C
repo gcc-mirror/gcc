@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Try to invoke a metafunction through a function pointer.
 
 #include <meta>

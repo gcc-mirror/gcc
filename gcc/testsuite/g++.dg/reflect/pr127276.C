@@ -1,6 +1,5 @@
 // PR c++/127276
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 struct A {
   constexpr int &operator[] (int x) { return a[x]; };

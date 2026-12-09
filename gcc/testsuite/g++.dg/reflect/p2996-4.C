@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test from [expr.prim.splice].
 
 struct S { static constexpr int a = 1; };

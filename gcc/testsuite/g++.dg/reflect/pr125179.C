@@ -1,6 +1,5 @@
 // PR c++/125179
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 #define A(x, y) \
   struct S##x##0 { S##y##9 *a; }; \

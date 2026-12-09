@@ -1,6 +1,5 @@
 // CWG3149 - Rvalues in destructuring expansion statements
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 #include <meta>
 #include <tuple>

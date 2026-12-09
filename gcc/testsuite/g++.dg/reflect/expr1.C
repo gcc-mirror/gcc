@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test reflections on id-expression.
 
 int arr[2] = { 1, 2 };

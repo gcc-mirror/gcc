@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test invoking functions with a reflection argument.
 
 using info = decltype(^^int);

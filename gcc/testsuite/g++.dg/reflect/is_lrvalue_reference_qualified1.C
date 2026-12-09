@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test std::meta::is_[lr]value_reference_qualified.
 
 #include <meta>

@@ -1,6 +1,5 @@
 // CWG3130 - Naming function members of anonymous unions
 // { dg-do run { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 #include <meta>
 

@@ -1,6 +1,5 @@
 // PR c++/123695
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test std::meta::object_of with invalid arguments.
 
 #include <meta>

@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test dependent namespaces in typenames.
 
 using info = decltype(^^void);

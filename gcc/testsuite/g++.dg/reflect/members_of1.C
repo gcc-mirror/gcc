@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test std::meta::{,{,non}static_data_}members_of and
 // has_inaccessible_nonstatic_data_members.
 

@@ -1,6 +1,5 @@
 // PR c++/124331
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 struct B { consteval virtual int fn() const { return 1; } };
 struct D : B { consteval int fn() const override { return 2; } };

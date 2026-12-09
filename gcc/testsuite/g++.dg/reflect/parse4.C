@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // From [temp.names].
 
 using size_t = decltype(sizeof(int));

@@ -1,5 +1,4 @@
 // { dg-do run { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Slightly tweaked test from P3394R4 3.2
 // https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2025/p3394r4.html#test-parametrization
 

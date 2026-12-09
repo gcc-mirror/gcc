@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test lexical aspects of reflection.
 
 constexpr int sz = 2;

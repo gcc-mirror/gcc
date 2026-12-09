@@ -1,6 +1,5 @@
 // PR c++/123081
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 template<typename T>
 constexpr auto refl = ^^T;

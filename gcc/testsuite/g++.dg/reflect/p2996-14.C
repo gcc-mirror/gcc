@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test from [expr.reflect]/5.
 
 using info = decltype(^^void);

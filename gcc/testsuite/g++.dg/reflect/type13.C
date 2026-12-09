@@ -1,6 +1,5 @@
 // PR c++/125280
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 template <class T, int N>
 struct Array {

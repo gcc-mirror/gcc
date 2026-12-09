@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // From clang/test/Reflection/splice-exprs.cpp.
 
 using info = decltype(^^int);

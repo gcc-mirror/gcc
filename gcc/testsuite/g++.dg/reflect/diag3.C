@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test that we suggest adding "constexpr" (where allowed).
 
 auto foo = ^^int;  // { dg-error ".foo. is initialized with a consteval-only value" }

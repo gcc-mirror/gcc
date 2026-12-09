@@ -1,6 +1,5 @@
 // PR c++/124756
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 template<typename T>
 consteval void

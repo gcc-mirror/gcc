@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test returning consteval-only exprs.
 
 using info = decltype(^^int);

@@ -1,6 +1,5 @@
 // PR c++/124472
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 using foo = int;
 namespace X {

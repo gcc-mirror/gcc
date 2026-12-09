@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test splice-expressions in decltype.
 
 template<class, class> struct same_type;

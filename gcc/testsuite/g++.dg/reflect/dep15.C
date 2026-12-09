@@ -1,6 +1,5 @@
 // PR c++/124926
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 template <typename T, typename U>
 constexpr bool is_same_v = false;

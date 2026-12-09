@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test feature test macros.
 
 #ifndef __cpp_impl_reflection

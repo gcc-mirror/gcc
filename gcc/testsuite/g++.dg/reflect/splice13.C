@@ -1,6 +1,5 @@
 // PR c++/124944
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 struct A {};
 constexpr auto x = ^^A;

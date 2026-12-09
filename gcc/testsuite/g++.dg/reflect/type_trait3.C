@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test reflection type traits [meta.reflection.traits], reference, sign,
 // array and pointer modifications.
 

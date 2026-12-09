@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // From [dcl.fct.default].
 
 using info = decltype(^^int);

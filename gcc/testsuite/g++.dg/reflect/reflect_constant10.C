@@ -1,6 +1,5 @@
 // PR c++/125649
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 #include <memory>
 #include <meta>

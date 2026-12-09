@@ -1,7 +1,6 @@
 // PR c++/125820
 // P4101R1, Consteval-only Values for C++26
 // { dg-do run { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Like value6.C, but with function-local static.
 
 using info = decltype(^^::);

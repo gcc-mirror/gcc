@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 constexpr int foo (int) { return 42; };
 constexpr auto bar = ^^foo;

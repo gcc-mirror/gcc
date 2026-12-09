@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test std::meta::substitute.  Test the case when undeduced_auto_decl
 // is true after resolve_nondeduced_context.
 

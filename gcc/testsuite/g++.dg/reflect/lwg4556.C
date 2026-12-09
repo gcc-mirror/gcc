@@ -1,6 +1,5 @@
 // LWG4556 - Unclear properties of reflection strings
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 #include <meta>
 

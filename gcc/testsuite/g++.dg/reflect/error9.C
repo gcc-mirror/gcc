@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 template<typename> concept conc = requires { true; };
 constexpr auto r = ^^conc;

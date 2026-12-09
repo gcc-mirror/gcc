@@ -1,6 +1,5 @@
 // PR c++/125208
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 namespace std {
 template <class _E> struct initializer_list {

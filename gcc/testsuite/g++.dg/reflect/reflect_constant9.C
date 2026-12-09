@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Per N5014 [temp.arg.nontype] copying an template
 // parameter object of class type must produce structurally
 // equivalent values, but both clang and GCC does not seem

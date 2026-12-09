@@ -1,6 +1,5 @@
 // P3074R7 - trivial unions (was std::uninitialized<T>)
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 #include <meta>
 #include <ranges>

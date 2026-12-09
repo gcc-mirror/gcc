@@ -1,6 +1,5 @@
 // PR c++/127802
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 template<typename T> int fn (T) { return 0; }
 

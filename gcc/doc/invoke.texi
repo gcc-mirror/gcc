@@ -250,7 +250,7 @@ in the following sections.
 -fnew-ttp-matching
 -fno-nonansi-builtins  -fnothrow-opt  -fno-operator-names
 -fno-optional-diags
--fno-pretty-templates  -frange-for-ext-temps  -freflection
+-fno-pretty-templates  -frange-for-ext-temps  -fno-reflection
 -fno-rtti  -fsized-deallocation
 -fstrict-enums  -fstrong-eval-order@r{[}=@var{kind}@r{]}
 -ftemplate-backtrace-limit=@var{n}
@@ -3744,8 +3744,11 @@ by default.  This option allows enabling that behavior also
 in earlier versions of the standard.
 
 @opindex freflection
+@opindex fno-reflection
 @item -freflection
-Enable experimental C++26 Reflection.
+Enable experimental C++26 Reflection.  With @option{-std=c++26}
+and above this is enabled by default, but can be turned off.  It cannot
+be enabled in older versions of the standard.
 
 @opindex fno-rtti
 @opindex frtti

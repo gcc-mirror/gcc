@@ -1,6 +1,5 @@
 // PR c++/124824
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 template<auto V> void f() { }
 

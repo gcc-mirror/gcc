@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // This used to say ''splice_scope' not supported by
 // dump_type_prefix<typeprefixerror>r'splice_scope' not supported
 // by dump_type_suffix'.  Eeech.

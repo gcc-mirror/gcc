@@ -1,6 +1,5 @@
 // PR c++/125631
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 #include <tuple>
 

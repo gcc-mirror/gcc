@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test that was in [expr.prim.id.qual].
 
 template <int V>

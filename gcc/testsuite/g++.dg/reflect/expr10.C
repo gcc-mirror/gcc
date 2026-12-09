@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test reflections in consteval blocks.
 
 using info = decltype(^^void);

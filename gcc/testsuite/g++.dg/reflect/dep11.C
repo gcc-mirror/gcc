@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Stolen from LLVM's splice-exprs.cpp.
 
 using info = decltype(^^::);

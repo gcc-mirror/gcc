@@ -1,6 +1,5 @@
 // PR c++/128941
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // { dg-ice "PR126811" }
 
 using info = decltype(^^::);

@@ -1,6 +1,5 @@
 // CWG3145 - Uniqueness of annotations
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 #include <meta>
 

@@ -1,6 +1,5 @@
 // PR c++/123823
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 constexpr int i = 42;
 constexpr auto r = ^^i;

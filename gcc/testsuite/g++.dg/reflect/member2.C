@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 struct B { consteval char fn() const { return 'B'; } };
 struct D : B { consteval char fn() const { return 'D'; } };

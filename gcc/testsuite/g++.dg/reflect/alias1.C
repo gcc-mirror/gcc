@@ -1,6 +1,5 @@
 // PR c++/124544
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 using alias = int;
 template<class> using alias_t = int;

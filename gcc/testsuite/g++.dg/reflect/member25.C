@@ -1,6 +1,5 @@
 // PR c++/126794
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 template<class, class> struct same_type;
 template<class T> struct same_type<T, T> {};

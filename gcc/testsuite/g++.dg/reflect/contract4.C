@@ -1,6 +1,5 @@
 // C++26 P3598R0 - CWG 3158 - const-ification of Splice Expressions
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 #include <array>
 #include <meta>

@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Tests std::meta::is_public, std::meta::is_private, std::meta::is_protected
 #include <meta>
 

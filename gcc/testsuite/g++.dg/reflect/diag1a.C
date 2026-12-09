@@ -1,6 +1,5 @@
 // { dg-do compile { target c++26 } }
 // { dg-options "" }
-// { dg-additional-options "-freflection" }
 // Test that we offer some helpful diagnostic.
 
 struct S {

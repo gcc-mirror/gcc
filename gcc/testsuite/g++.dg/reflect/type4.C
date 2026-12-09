@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test reflect-expression -> ^^ type-id.
 // type-id:
 //   type-specifier-seq abstract-declarator(opt)

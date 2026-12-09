@@ -1,6 +1,5 @@
 // P3795R2 - Miscellaneous Reflection Cleanup
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 #include <meta>
 

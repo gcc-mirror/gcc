@@ -1,6 +1,5 @@
 // CWG3124 - Disallow annotations on block-scope externs and non-unique friend declarations
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 void
 foo ()

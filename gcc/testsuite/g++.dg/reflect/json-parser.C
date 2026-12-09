@@ -1,6 +1,5 @@
 // PR c++/123613
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 #include <meta>
 #include <charconv>

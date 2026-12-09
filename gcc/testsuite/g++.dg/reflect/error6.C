@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Detect taking the reflection of a using-declarator as per [expr.reflect]/5.
 
 namespace NS {

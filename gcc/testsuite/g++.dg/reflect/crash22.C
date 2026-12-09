@@ -1,6 +1,5 @@
 // PR c++/124493
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 template<typename T> void Y(T);	// { dg-message "but .Y. is a function template" }
 template<decltype(^^::) R>

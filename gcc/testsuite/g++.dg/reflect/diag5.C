@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test that we decompose reflections in static_asserts, where applicable.
 
 constexpr auto a = ^^int;

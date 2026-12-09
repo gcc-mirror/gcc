@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 template <auto V> constexpr int e = [:V:];  // { dg-error "expected a reflection of an expression" }
 // { dg-message "but .int. is a type" "" { target *-*-* } .-1 }

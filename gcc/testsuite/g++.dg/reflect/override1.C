@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // CWG 3117 - Overriding by a consteval virtual function
 
 using info = decltype(^^::);

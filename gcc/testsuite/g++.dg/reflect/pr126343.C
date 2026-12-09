@@ -1,6 +1,5 @@
 // PR c++/126343
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 namespace std {
   namespace meta {
     using info = decltype (^^::);

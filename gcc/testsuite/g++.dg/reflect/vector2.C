@@ -1,5 +1,4 @@
 // { dg-do run { target c++26 } }
-// { dg-additional-options "-freflection" }
 // No use of Reflection in this test, but it crashed with Reflection
 // enabled.
 

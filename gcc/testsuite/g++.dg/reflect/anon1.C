@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // https://github.com/cplusplus/CWG/issues/705
 
 auto foo() {

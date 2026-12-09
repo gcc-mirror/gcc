@@ -1,6 +1,5 @@
 // PR c++/124689
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test error recovery from bogus <meta> replacement.
 
 namespace std {

@@ -1,6 +1,5 @@
 // PR c++/125631
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 template<auto N> int tv = N;
 struct S { template<int N> static constexpr int vt = N; };

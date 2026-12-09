@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test from [expr.prim.req.type].
 
 template<typename T, typename T::type = 0> struct S;

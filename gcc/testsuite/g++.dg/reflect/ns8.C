@@ -1,6 +1,5 @@
 // PR c++/127349
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 
 template<class> struct Y {};
 namespace M { template<class> struct W {}; }

@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Otherwise, if the id-expression denotes a local entity E for which
 // there is a lambda scope that intervenes between R and the point at
 // which E was introduced, R is ill-formed.

@@ -1,6 +1,5 @@
 // PR c++/123641
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test that we skip STAT_TYPE_HIDDEN_P.
 
 #include <meta>

@@ -1,5 +1,4 @@
 // { dg-do compile { target c++26 } }
-// { dg-additional-options "-freflection" }
 // Test using a splice expression in an explicit destructor call.
 
 struct S { };
