@@ -1263,8 +1263,18 @@ clean_up_loop_closed_phi (function *fun)
 	      rhs = gimple_phi_arg_def (phi, 0);
 	      lhs = gimple_phi_result (phi);
 
-	      if (virtual_operand_p (rhs))
+	      if (virtual_operand_p (rhs)
+		  || (e->flags & EDGE_ABNORMAL))
 		{
+		  /* Dump details.  */
+		  if (dump_file && (dump_flags & TDF_DETAILS))
+		    {
+		      fprintf (dump_file, "  Replacing '");
+		      print_generic_expr (dump_file, lhs, dump_flags);
+		      fprintf (dump_file, "' with '");
+		      print_generic_expr (dump_file, rhs, dump_flags);
+		      fprintf (dump_file, "'\n");
+		    }
 		  imm_use_iterator iter;
 		  use_operand_p use_p;
 		  gimple *stmt;
