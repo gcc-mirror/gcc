@@ -6501,6 +6501,14 @@ users:
   - WriteAfter
   account: jiwang
   inactive: true
+- sn: Wang
+  cn: Jue Wang
+  email:
+  - juewang@linux.alibaba.com
+  - wangjue@gcc.gnu.org
+  roles:
+  - WriteAfter
+  account: wangjue
 - sn: Waterman
   cn: Andrew Waterman
   email:
