@@ -1,3 +1,34 @@
+2026-12-08  David Malcolm  <dmalcolm@redhat.com>
+
+	PR analyzer/127569
+	* diagnostic-manager.cc (dedupe_winners::add): If the diagnostic
+	still doesn't have a useful location after any m_fixer_for_epath,
+	try to find one.
+	* exploded-path.cc
+	(exploded_path::get_final_enode_with_useful_location): New.
+	* exploded-path.h
+	(exploded_path::get_final_enode_with_useful_location): New decl.
+	* ops.cc (greturn_op::execute): Call
+	handle_on_stmt_for_state_machines.
+	* sm-malloc.cc (use_after_free::get_kind): Drop "final".
+	(use_after_free::emit): Likewise.
+	(use_after_free::describe_final_event): Likewise.
+	(use_after_free::m_free_event): Make protected, rather than
+	private.
+	(use_after_free::m_deallocator): Likewise.
+	(class return_of_freed): New subclass of use_after_free.
+	(malloc_state_machine::malloc_state_machine): Fix resource_state
+	of "null".
+	(malloc_state_machine::on_stmt): Complain about return of freed
+	pointers.
+
+2026-12-08  David Malcolm  <dmalcolm@redhat.com>
+
+	* call-summary.cc
+	(call_summary_replay::convert_bit_vector_from_summary): Fix missing
+	check for null return from convert_scalar_from_summary.
+	(call_summary_replay::convert_scalar_from_summary): Likewise.
+
 2026-12-07  David Malcolm  <dmalcolm@redhat.com>
 
 	PR analyzer/126903

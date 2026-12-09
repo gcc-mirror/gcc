@@ -1,3 +1,396 @@
+2026-12-08  John David Anglin  <danglin@gcc.gnu.org>
+
+	* testsuite/23_containers/mdspan/submdspan/selections/left_padded.cc:
+	Increase dg-timeout-factor to 8.
+	* testsuite/23_containers/mdspan/submdspan/selections/right_padded.cc:
+	Increase dg-timeout-factor to 8.
+	* testsuite/std/format/ranges/sequence.cc: Increase
+	dg-timeout-factor to 4.
+	* testsuite/std/ranges/adaptors/lwg3715.cc: Add
+	dg-timeout-factor 4.
+	* testsuite/std/ranges/adaptors/p2770r0.cc: Add
+	dg-timeout-factor 2.
+	* testsuite/std/ranges/adaptors/reverse.cc: Add
+	dg-timeout-factor 2.
+	* testsuite/std/ranges/adaptors/take_while.cc: Add
+	dg-timeout-factor 2.
+	* testsuite/std/ranges/cartesian_product/1.cc: Add
+	dg-timeout-factor 2.
+	Assisted-by: AI (Google Gemini)
+	Signed-off-by: John David Anglin <danglin@gcc.gnu.org>
+
+2026-12-08  Jakub Jelinek  <jakub@redhat.com>
+
+	* config/abi/pre/gnu.ver (CXXABI_1.3.14): Don't export
+	_ZTI*DF16[_b] on powerpc.
+	(CXXABI_1.3.18): New symbol version on powerpc, exporting
+	_ZTI*DF16[_b].
+	* testsuite/util/testsuite_abi.cc (check_version): Add CXXABI_1.3.18
+	on powerpc and make it the latest version.
+
+2026-12-08  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/pstl/execution_defs.h (std::__onedpl::_V1): Remove
+	inline namespace.
+	(sequenced_policy, parallel_policy, parallel_unsequenced_policy)
+	(unsequenced_policy, seq, par, par_unseq, unseq): Declare
+	directly in namespace std::execution then add to namespace
+	std::__onedpl::execution.
+	(is_execution_policy, is_execution_policy_v): Declare directly
+	in namespace std.
+	* include/pstl/glue_execution_defs.h: Disable preprocessor
+	group that added the policies to namespace std::execution.
+
+2026-12-08  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/pstl/glue_numeric_impl.h (exclusive_scan)
+	(inclusive_scan, transform_exclusive_scan)
+	(transform_inclusive_scan): Forward __init parameter as rvalue.
+	* include/pstl/numeric_impl.h (__pattern_transform_reduce):
+	Make lambda return decltype(auto) and forward __init parameter
+	as rvalue.
+	(__brick_transform_scan): Forward __init parameter and __temp
+	accumulator as rvalues.
+	(__pattern_transform_scan): Make lambda return decltype(auto)
+	and forward __init parameter as rvalue.
+	* include/pstl/omp/parallel_transform_scan.h
+	(__parallel_transform_scan): Likewise.
+	* include/pstl/parallel_backend_tbb.h (__trans_scan_body):
+	Likewise.
+	(__parallel_transform_scan): Use std::move for return value.
+	* include/std/numeric (inclusive_scan): Forward __init
+	parameter to __binary_op as rvalue.
+	(inclusive_scan): Use iterator's value_type as intermediate type
+	and do not move from the input range.
+	(transform_inclusive_scan): Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/move_only.cc: Add
+	missing tests for transform_reduce, inclusive_scan,
+	transform_exclusive_scan and transform_inclusive_scan.
+
+2026-12-08  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/pstl/unseq_backend_simd.h (__lane_size): Make an
+	inline variable.
+
+2026-12-08  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/pstl/onedpl_config.h (_ONEDPL_HETERO_BACKEND): Undef
+	and define to 0.
+
+2026-12-08  Jonathan Wakely  <jwakely@redhat.com>
+
+	* testsuite/17_intro/names_pstl.cc: Add names from oneDPL
+	headers.
+
+2026-12-08  Jonathan Wakely  <jwakely@redhat.com>
+
+	* testsuite/20_util/specialized_algorithms/pstl/uninitialized_construct.cc:
+	Replace options and effective target for TBB to also work with
+	OpenMP.
+	* testsuite/20_util/specialized_algorithms/pstl/uninitialized_copy_move.cc:
+	Likewise.
+	* testsuite/20_util/specialized_algorithms/pstl/uninitialized_fill_destroy.cc:
+	Likewise.
+	* testsuite/25_algorithms/default_template_value.cc: Disable
+	both TBB and OpenMP backends to force serial backend.
+	* testsuite/25_algorithms/pstl/110512.cc: Likewise.
+	* testsuite/25_algorithms/pstl/alg_merge/inplace_merge.cc:
+	Replace options and effective target for TBB to also work with
+	OpenMP.
+	* testsuite/25_algorithms/pstl/alg_merge/merge.cc: Likewise.
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/copy_if.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/copy_move.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/fill.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/generate.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/is_partitioned.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/partition.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/partition_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/remove.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/remove_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/replace.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/replace_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/rotate.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/rotate_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/swap_ranges.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/transform_binary.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/transform_unary.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/unique.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/unique_copy_equal.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/adjacent_find.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/all_of.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/any_of.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/count.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/equal.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/find.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/find_end.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/find_first_of.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/find_if.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/for_each.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/mismatch.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/none_of.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/nth_element.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/reverse.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/reverse_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/search_n.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/includes.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/is_heap.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/is_sorted.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/lexicographical_compare.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/minmax_element.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/partial_sort.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/partial_sort_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/set_difference.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/set_intersection.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/set_symmetric_difference.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/set_union.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/sort.cc:
+	Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/108236.cc:
+	Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/adjacent_difference.cc:
+	Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/move_only.cc:
+	Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/reduce.cc:
+	Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/scan.cc:
+	Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/transform_reduce.cc:
+	Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/transform_scan.cc:
+	Likewise.
+	* testsuite/Makefile.am (check-DEJAGNU): Add libgomp_flags to
+	the environment.
+	* testsuite/Makefile.in: Regenerate.
+	* testsuite/lib/dg-options.exp (add_options_for_pstl): New proc.
+	* testsuite/lib/libstdc++.exp (check_effective_target_tbb_backend):
+	Return 0 if _GLIBCXX_USE_OPENMP_PAR_BACKEND was defined explicitly.
+	(check_effective_target_openmp_backend): New proc.
+	(check_effective_target_pstl_backend): New proc.
+
+2026-12-08  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/pstl/algorithm_fwd.h: Use reserved names for template
+	parameters and local variables and local types.
+	* include/pstl/algorithm_impl.h: Likewise.
+	* include/pstl/execution_defs.h: Likewise.
+	* include/pstl/functional_impl.h: Likewise.
+	* include/pstl/glue_algorithm_defs.h (transform_if)
+	(sort_by_key, stable_sort_by_key): Rename.
+	* include/pstl/glue_algorithm_impl.h (transform_if)
+	(sort_by_key, stable_sort_by_key): Likewise.
+	* include/pstl/histogram_impl.h: Adjust to new names.
+	* include/pstl/iterator_impl.h (is_indirectly_device_accessible)
+	(is_onedpl_indirectly_device_accessible, zip_forward_iterator)
+	(counting_iterator, zip_iterator, make_zip_iterator)
+	(transform_iterator, permutation_iterator)
+	(make_permutation_iterator, internal::ignore_copyable)
+	(discard_iterator, make_zipiterator_functor, map_zip): Rename
+	to use reserved names.
+	* include/pstl/memory_impl.h: Use reserved name for function
+	parameters.
+	* include/pstl/numeric_impl.h: Use reserved name for template
+	parameter.
+	* include/pstl/parallel_backend_serial.h: Likewise.
+	(__enumerable_thread_local_storage): Rename member functions to
+	use reserved names.
+	* include/pstl/parallel_backend_tbb.h: Use reserved names for
+	template parameters and private data members.
+	* include/pstl/parallel_backend_utils.h: Remove badname from
+	template-template parameter.
+	(__enumerable_thread_local_storage_base): Rename member
+	functions to use reserved names.
+	* include/pstl/set_algorithms_utils.h: Adjust to new names.
+	* include/pstl/tuple_impl.h (get_value_by_idx)
+	(get_tuple_tail_impl, get_tuple_tail, MapValue, make_tuple)
+	(make_tuplewrapper, get_impl, apply_to_tuple)
+	(make_inner_tuple_functor, make_tuplewrapper_functor)
+	(map_tuple_impl, map_tuple, map_tuplewrapper, tuple::holder)
+	(tuple::next, tuple::tuple_type, AddIndexes, SubTupleFromIndex)
+	(SubIndexFromTuple, subscription_functor): Rename.
+	* include/pstl/unseq_backend_simd.h: Use reserved names for
+	function parameters.
+	(is_arithmetic_plus, is_arithmetic_plus_v): Rename.
+	* include/pstl/utils.h: Likewise for template parameters and
+	function parameters.
+	* include/pstl/utils_ranges.h: Likewise.
+	(test_pipeline_object, is_pipeline_object, pipeline_base)
+	(pipeline_base_range, zip_view, make_zip_view, guard_view)
+	(permutation_view_simple, permutation_discard_view): Rename.
+	* include/pstl/zip_view_impl.h: Adjust to new names.
+	* testsuite/17_intro/names_pstl.cc: Undef some macros defined in
+	the 17_intro/names.cc file which are used in PSTL headers.
+
+2026-12-08  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/bits/c++config: Remove PSTL configuration. Undefine
+	_GLIBCXX_USE_OPENMP_PAR_BACKEND if it would cause an error
+	in onedpl_config.h.
+	* include/pstl/glue_execution_defs.h (std::execution): Define
+	namespace and contents unconditionally.
+	* include/pstl/onedpl_config.h (_ONEDPL_CPP20_CONCEPTS_PRESENT)
+	(_ONEDPL_CPP20_RANGES_PRESENT): Define in terms of
+	__cpp_concepts.
+	(_ONEDPL_STD_FEATURE_MACROS_PRESENT): Define to 1.
+	(_ONEDPL___cplusplus): Define to __cplusplus.
+	(ONEDPL_USE_TBB_BACKEND): Rename to _GLIBCXX_USE_TBB_PAR_BACKEND.
+	(ONEDPL_USE_OPENMP_BACKEND): Rename to
+	_GLIBCXX_USE_OPENMP_PAR_BACKEND.
+	* include/pstl/parallel_backend.h: Adjust for new macro names.
+	* include/std/algorithm: Include pstl/onedpl_config.h.
+	* include/std/execution: Likewise.
+	* include/std/memory: Likewise.
+	* include/std/numeric: Likewise.
+	* src/c++23/std.cc.in: Adjust TBB suppression.
+	* testsuite/25_algorithms/pstl/alg_sorting/partial_sort.cc: Use
+	new macro.
+
+2026-12-08  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/Makefile.am: Add new header.
+	* include/Makefile.in: Regenerate.
+	* include/pstl/algorithm_fwd.h: Update from upstream.
+	* include/pstl/algorithm_impl.h: Likewise.
+	* include/pstl/algorithm_ranges_impl.h: Likewise.
+	* include/pstl/glue_algorithm_defs.h: Likewise.
+	* include/pstl/glue_algorithm_impl.h: Likewise.
+	* include/pstl/glue_algorithm_ranges_defs.h: Likewise.
+	* include/pstl/glue_algorithm_ranges_impl.h: Likewise.
+	* include/pstl/glue_memory_ranges_impl.h: Likewise.
+	* include/pstl/histogram_binhash_utils.h: Likewise.
+	* include/pstl/histogram_impl.h: Likewise.
+	* include/pstl/iterator_impl.h: Likewise.
+	* include/pstl/onedpl_config.h: Likewise.
+	* include/pstl/parallel_backend_tbb.h: Likewise.
+	* include/pstl/parallel_backend_utils.h: Likewise.
+	* include/pstl/utils.h: Likewise.
+	* include/pstl/utils_ranges.h: Likewise.
+	* include/pstl/set_algorithms_utils.h: New file.
+
+2026-12-08  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/Makefile.am: Add new PSTL headers.
+	* include/Makefile.in: Regenerate.
+	* include/pstl/algorithm_fwd.h: Update from upstream.
+	* include/pstl/algorithm_impl.h: Likewise.
+	* include/pstl/execution_defs.h: Likewise.
+	* include/pstl/execution_impl.h: Likewise.
+	* include/pstl/glue_algorithm_defs.h: Likewise.
+	* include/pstl/glue_algorithm_impl.h: Likewise.
+	* include/pstl/glue_execution_defs.h: Likewise.
+	* include/pstl/glue_memory_defs.h: Likewise.
+	* include/pstl/glue_memory_impl.h: Likewise.
+	* include/pstl/glue_numeric_defs.h: Likewise.
+	* include/pstl/glue_numeric_impl.h: Likewise.
+	* include/pstl/memory_impl.h: Likewise.
+	* include/pstl/numeric_fwd.h: Likewise.
+	* include/pstl/numeric_impl.h: Likewise.
+	* include/pstl/parallel_backend.h: Likewise.
+	* include/pstl/parallel_backend_serial.h: Likewise.
+	* include/pstl/parallel_backend_tbb.h: Likewise.
+	* include/pstl/parallel_backend_utils.h: Likewise.
+	* include/pstl/parallel_impl.h: Likewise.
+	* include/pstl/pstl_config.h: Likewise.
+	* include/pstl/unseq_backend_simd.h: Likewise.
+	* include/pstl/utils.h: Likewise.
+	* include/std/algorithm: Add using declarations for parallel
+	algorithms defined in std::__onedpl.
+	* include/std/memory: Likewise.
+	* include/std/numeric: Likewise.
+	* include/std/execution: Fix incorrect macro in condition.
+	* testsuite/25_algorithms/pstl/110512.cc: Adjust reference to
+	internal implementation detail.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/replace.cc:
+	Likewise.
+	* testsuite/util/pstl/test_utils.h: Simplify to not depend on
+	internal implementation details.
+	* include/pstl/algorithm_ranges_impl.h: New file.
+	* include/pstl/functional_impl.h: New file.
+	* include/pstl/glue_algorithm_ranges_defs.h: New file.
+	* include/pstl/glue_algorithm_ranges_impl.h: New file.
+	* include/pstl/glue_memory_ranges_impl.h: New file.
+	* include/pstl/glue_numeric_ranges_defs.h: New file.
+	* include/pstl/glue_numeric_ranges_impl.h: New file.
+	* include/pstl/histogram_binhash_utils.h: New file.
+	* include/pstl/histogram_extension_defs.h: New file.
+	* include/pstl/histogram_impl.h: New file.
+	* include/pstl/iterator_defs.h: New file.
+	* include/pstl/iterator_impl.h: New file.
+	* include/pstl/memory_fwd.h: New file.
+	* include/pstl/memory_ranges_impl.h: New file.
+	* include/pstl/omp/parallel_for.h: New file.
+	* include/pstl/omp/parallel_for_each.h: New file.
+	* include/pstl/omp/parallel_invoke.h: New file.
+	* include/pstl/omp/parallel_merge.h: New file.
+	* include/pstl/omp/parallel_reduce.h: New file.
+	* include/pstl/omp/parallel_scan.h: New file.
+	* include/pstl/omp/parallel_stable_partial_sort.h: New file.
+	* include/pstl/omp/parallel_stable_sort.h: New file.
+	* include/pstl/omp/parallel_transform_reduce.h: New file.
+	* include/pstl/omp/parallel_transform_scan.h: New file.
+	* include/pstl/omp/util.h: New file.
+	* include/pstl/onedpl_config.h: New file.
+	* include/pstl/parallel_backend_omp.h: New file.
+	* include/pstl/parallel_backend_tasq.h: New file.
+	* include/pstl/ranges/nanorange.hpp: New file.
+	* include/pstl/ranges/nanorange_ext.h: New file.
+	* include/pstl/ranges_defs.h: New file.
+	* include/pstl/tuple_impl.h: New file.
+	* include/pstl/utils_ranges.h: New file.
+	* include/pstl/zip_view_impl.h: New file.
+
+2026-12-08  Michele Dionisio  <michele.dionisio@gmail.com>
+
+	PR libstdc++/128548
+	* testsuite/30_threads/thread/members/128548.cc: Do not read t
+	in the new thread before it has been assigned.
+
 2026-12-07  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
 
 	PR libstdc++/128487

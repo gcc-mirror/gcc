@@ -1,3 +1,20 @@
+2026-12-08  liuhongt  <hongtao.liu@intel.com>
+
+	* config/i386/_divhc3.c: Add copyright and license notice.
+	* config/i386/_mulhc3.c: Likewise.
+	* config/i386/avx_resms64.S: Likewise.
+	* config/i386/avx_resms64f.S: Likewise.
+	* config/i386/avx_resms64fx.S: Likewise.
+	* config/i386/avx_resms64x.S: Likewise.
+	* config/i386/avx_savms64.S: Likewise.
+	* config/i386/avx_savms64f.S: Likewise.
+	* config/i386/sse_resms64.S: Likewise.
+	* config/i386/sse_resms64f.S: Likewise.
+	* config/i386/sse_resms64fx.S: Likewise.
+	* config/i386/sse_resms64x.S: Likewise.
+	* config/i386/sse_savms64.S: Likewise.
+	* config/i386/sse_savms64f.S: Likewise.
+
 2026-12-05  Zhongteng Gui  <dragon-archer@outlook.com>
 
 	PR target/127135

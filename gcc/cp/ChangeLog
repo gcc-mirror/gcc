@@ -1,3 +1,26 @@
+2026-12-08  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/128540
+	* cxx-pretty-print.cc (pp_cxx_splice_expr): New.
+	(cxx_pretty_printer::primary_expression) <case SPLICE_EXPR>: New
+	case.
+	(cxx_pretty_printer::unary_expression) <case REFLECT_EXPR>: Don't
+	print a space after ^^.
+	(cxx_pretty_printer::expression) <case SPLICE_EXPR>: Add, call
+	primary_expression.
+	(pp_cxx_namespace_alias_definition): Handle dependent namespaces.
+	* error.cc (dump_expr) <case SPLICE_EXPR>: Maybe print the leading
+	"template".
+
+2026-12-08  Adrian Herrmann  <adrian.herrmann.xyz@gmail.com>
+
+	PR c++/127173
+	* contracts.cc (maybe_apply_function_contracts): Check
+	use_eh_spec_block instead of TYPE_NOEXCEPT_P, allow EH_SPEC_BLOCK
+	as well as MUST_NOT_THROW_EXPR, pop DECL_SAVED_TREE before
+	pushing the replacement list, share apply_preconditions, and
+	rebalance lambda/EH statement lists after finish_compound_stmt.
+
 2026-12-07  Adrian Herrmann  <adrian.herrmann.xyz@gmail.com>
 
 	PR c++/129232

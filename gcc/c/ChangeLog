@@ -1,3 +1,16 @@
+2026-12-08  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR c/128922
+	PR c/128760
+	* c-decl.cc (diagnose_mismatched_decls): Reject a nested function
+	declaration following a declaration with linkage.
+	(merge_decls): Keep DECL_STATIC_CHAIN and C_FUNC_NONLOCAL_CONTEXT
+	from the old decl when the new one is not a definition, and check
+	the static chain assertion only for a definition.  Copy the section
+	name of every function.
+	(finish_decl): Only reset DECL_INITIAL of incomplete local
+	variables.  Check VAR_P before C_DECL_REGISTER.
+
 2026-12-07  Marco Falke  <falke.marco@gmail.com>
 
 	* gimple-parser.cc (c_parser_gimple_statement): Take the

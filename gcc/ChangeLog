@@ -1,3 +1,201 @@
+2026-12-08  Michael Meissner  <meissner@linux.ibm.com>
+
+	PR target/129316
+	* config/rs6000/rs6000.cc (rs6000_sibcall_aix): Do not issue an
+	internal error on power10 for an indirect sibling call.
+
+2026-12-08  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gimple-lower-bitint.cc (optimizable_arith_overflow): Return 0
+	for .UBSAN_CHECK_{ADD,SUB,MUL} whose lhs is used in a store of
+	something else.
+	(bitint_large_huge::lower_stmt): For a VIEW_CONVERT_EXPR from a
+	non-integral type to large/huge _BitInt, view the variable as
+	the unqualified operand type and load an operand of register
+	type which is not a gimple value into an SSA_NAME first.
+	(gimple_lower_bitint): Don't merge a large/huge _BitInt SSA_NAME
+	into a store which stores something else.  Merge a
+	VIEW_CONVERT_EXPR from a non-integral type only into an
+	assignment store to a non-bit-field, and only if its operand is
+	an SSA_NAME which doesn't occur in an abnormal PHI.  Don't sink
+	a bit-field or BIT_FIELD_REF load into a VIEW_CONVERT_EXPR to a
+	non-_BitInt type.  Don't add VIEW_CONVERT_EXPR loads to m_loads.
+
+2026-12-08  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+	    Jakub Jelinek  <jakub@redhat.com>
+
+	PR target/128459
+	* config/s390/s390.md (bitexpanddi3): New expander.
+	(bitcompressdi3): Ditto.
+
+2026-12-08  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/128765
+	* gimple-ssa-sccopy.cc (scc_copy_prop::replace_scc_by_value): Skip
+	statements who bb is null.
+
+2026-12-08  vekumar  <Venkataramanan.Kumar@amd.com>
+
+	* config/i386/avx10v2auxintrin.h (_mm_maskz_unpack_epi8): Use
+	_mm_setzero_si128 instead of _mm_undefined_si128 as merge source
+	in the non-__OPTIMIZE__ macro.
+	(_mm256_maskz_unpack_epi8): Likewise with _mm256_setzero_si256.
+	(_mm512_maskz_unpack_epi8): Likewise with _mm512_setzero_si512.
+
+2026-12-08  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/128998
+	PR target/129199
+	* config/aarch64/aarch64-protos.h (struct simd_vec_cost): Add
+	vec_deconstruct_lane_cost.
+	* config/aarch64/aarch64-json-schema.h: Add
+	vec_deconstruct_lane_cost.
+	* config/aarch64/aarch64-json-tunings-parser-generated.inc: Regenerate.
+	* config/aarch64/aarch64-json-tunings-printer-generated.inc: Likewise.
+	* config/aarch64/aarch64.cc (aarch64_builtin_vectorization_cost):
+	Use vec_deconstruct_lane_cost for vec_deconstruct.
+	(aarch64_vector_costs::add_stmt_cost): Cost each lane of a
+	vec_deconstruct at vec_deconstruct_lane_cost.
+	* config/aarch64/tuning_models/a64fx.h: Initialize
+	vec_deconstruct_lane_cost to the vec_to_scalar_cost.
+	* config/aarch64/tuning_models/ampere1.h: Likewise.
+	* config/aarch64/tuning_models/ampere1b.h: Likewise.
+	* config/aarch64/tuning_models/cortexa57.h: Likewise.
+	* config/aarch64/tuning_models/exynosm1.h: Likewise.
+	* config/aarch64/tuning_models/generic.h: Likewise.
+	* config/aarch64/tuning_models/generic_armv8_a.h: Likewise.
+	* config/aarch64/tuning_models/hip12.h: Likewise.
+	* config/aarch64/tuning_models/qdf24xx.h: Likewise.
+	* config/aarch64/tuning_models/thunderx.h: Likewise.
+	* config/aarch64/tuning_models/thunderx2t99.h: Likewise.
+	* config/aarch64/tuning_models/thunderx3t110.h: Likewise.
+	* config/aarch64/tuning_models/tsv110.h: Likewise.
+	* config/aarch64/tuning_models/xgene1.h: Likewise.
+	* config/aarch64/tuning_models/cortexa320.h: Likewise.  Use 4.
+	* config/aarch64/tuning_models/cortexx925.h: Likewise.  Use 4.
+	* config/aarch64/tuning_models/generic_armv9_a.h: Likewise.  Use 4.
+	* config/aarch64/tuning_models/neoverse512tvb.h: Likewise.  Use 4.
+	* config/aarch64/tuning_models/neoversen2.h: Likewise.  Use 4.
+	* config/aarch64/tuning_models/neoversen3.h: Likewise.  Use 4.
+	* config/aarch64/tuning_models/neoversev1.h: Likewise.  Use 4.
+	* config/aarch64/tuning_models/neoversev3.h: Likewise.  Use 4.
+	* config/aarch64/tuning_models/neoversev3ae.h: Likewise.  Use 4.
+	* config/aarch64/tuning_models/neoversev2.h: Likewise.  Use 2 for
+	the Advanced SIMD and SVE costs.
+	* config/aarch64/tuning_models/olympus.h: Likewise.  Use 1 for the
+	Advanced SIMD and SVE costs.
+
+2026-12-08  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* profile.cc (compute_branch_probabilities): Move the flow of the
+	fake edges of a computed goto back to its abnormal edges.
+
+2026-12-08  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	* rtl.h (class temporary_rtl_hooks): New.
+	* combine.cc (combine_instructions): Use temporary_rtl_hooks
+	instead of assigning rtl_hooks.
+	* cse.cc (cse_main): Likewise.
+
+2026-12-08  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	Revert:
+	2026-11-30  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	PR rtl-optimization/126556
+	* combine.cc (simplify_set): Use subst to replace a comparison
+	with a constant result in the CC user, preserving n_occurrences.
+
+2026-12-08  liuhongt  <hongtao.liu@intel.com>
+	    Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129052
+	* config/i386/i386-features.cc (ix86_get_dominator_for_reg)
+	(ix86_check_flags_reg): Remove.
+	(ix86_tls_call_clobbers_reg_p): New.
+	(struct tls_live_set_data): New.
+	(ix86_check_tls_live_set): New.
+	(ix86_add_tls_at_top_live_regs): New.
+	(ix86_find_tls_call_point): New, split out of ix86_emit_tls_call.
+	Track the clobbered registers set in the block, including partly
+	clobbered and fixed ones.  Treat REG_UNUSED like REG_DEAD.  Ignore
+	a wrong REG_DEAD note of DRAP.  Stop at any control flow insn.
+	Place a TLSDESC call before the GNU2 insn.  Move to the immediate
+	dominator outside of loops.  Return false at the entry block.
+	Use ix86_add_tls_at_top_live_regs.  Remove the assert on the last
+	note of an empty block.
+	(ix86_emit_tls_call): Use ix86_find_tls_call_point.
+	(ix86_tls_cse_kind_p): New.
+	(ix86_tls_call_bb): New, split out of ix86_place_single_tls_call.
+	(ix86_place_single_tls_call): Use it.
+	(pass_x86_cse::x86_cse): Recompute REG notes and live registers.
+	Check that each TLS load has a place for its call before replacing
+	anything.  Always process the deferred rescans.
+
+2026-12-08  Filip Kastl  <fkastl@suse.cz>
+
+	* gimple-ssa-sccopy.cc (scc_copy_prop::replace_scc_by_value):
+	Remove 8 spaces with a tab and remove a meaningless newline.
+
+2026-12-08  Dominic P  <gcc@gcc.dp11.uk>
+
+	* tree-ssa-forwprop.cc (optimize_vector_load): Give the new
+	statements the uid of the load.
+	(recognise_vec_perm_simplify_seq): Require the input vector to have
+	the type of the result.
+	(vec_perm_simplify_seq_v_in_before_p): New function.
+	(can_blend_vec_perm_simplify_seqs_p): Use it for both orders.
+
+2026-12-08  Dominic P  <gcc@gcc.dp11.uk>
+
+	* dwarf2out.cc (dwarf2out_finish): For strict DWARF 2 with
+	multiple function sections, emit only DW_AT_low_pc 0 on the CU,
+	if it has code with debug info.
+
+2026-12-08  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/127693
+	* tree-ssa.cc (execute_update_addresses_taken): Only record decl
+	bases of .ASSUME address arguments in not_reg_needs.
+
+2026-12-08  Dominic P  <gcc@gcc.dp11.uk>
+
+	* config/riscv/riscv.md (riscv_clean_<mode>): Clobber memory.
+	(riscv_flush_<mode>): Likewise.
+	(riscv_inval_<mode>): Likewise.
+
+2026-12-08  wangjue  <juewang@linux.alibaba.com>
+
+	* common/config/riscv/riscv-common.cc
+	(riscv_option_optimization_table): Disable web and register renaming
+	by default.
+	* config/riscv/riscv.cc (riscv_override_options_after_change):
+	Restore implied options for explicit unrolling.
+
+2026-12-08  Jeff Law  <jeffreyalaw@gmail.com>
+
+	PR target/126126
+	* config/sh/sh.cc (prepare_move_operands): Do not modify a PLUS
+	operand in-place.
+
+2026-12-08  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129317
+	* genautomata.cc (output_dfa_insn_code_func): Assert that a newly
+	computed reservation code is nonnegative.
+
+2026-12-08  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* config/i386/i386.cc (ix86_register_move_cost): Calculate the
+	cost of GPR<->SSE by the number of words.
+
+2026-12-08  liuhongt  <hongtao.liu@intel.com>
+
+	PR tree-optimization/129248
+	* tree-ssa-forwprop.cc (simplify_vector_constructor): Replace
+	orig_elem_type[2] with a single orig_elem_type.  Reject a
+	conversion when the extracted elements differ in signedness.
+
 2026-12-07  wangzicong  <wangzicong@masscore.cn>
 
 	* config/riscv/riscv.cc (expand_crc_using_clmul): Select the

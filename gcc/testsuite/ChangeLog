@@ -1,3 +1,181 @@
+2026-12-08  John David Anglin  <danglin@gcc.gnu.org>
+
+	* gcc.dg/pr122715.c: Restrict scan-tree-dump-times to
+	{ { ! hppa*-*-* } || lp64 }.
+	* gfortran.dg/pdt_generic_1.f90: Require effective target
+	fortran_real_16.
+
+2026-12-08  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR c/128922
+	PR c/128760
+	* gcc.dg/pr128922-1.c: New test.
+	* gcc.dg/pr128922-2.c: New test.
+	* gcc.dg/pr128922-3.c: New test.
+	* gcc.dg/pr128922-5.c: New test.
+
+2026-12-08  Michael Meissner  <meissner@linux.ibm.com>
+
+	PR target/129316
+	* gcc.target/powerpc/pr129316.c: New test.
+
+2026-12-08  David Malcolm  <dmalcolm@redhat.com>
+
+	PR analyzer/127569
+	* c-c++-common/analyzer/malloc-ipa-13a.c (calls_free): Drop
+	expected double-free warning, as the "return of freed" happens
+	first and supercedes it.
+	(test_a): Add expected "return of freed pointer" warning.
+	(test_b): Drop expected event message from the superceded
+	double-free warning.
+	* c-c++-common/analyzer/pr110830.c (called_by_test0): Add expected
+	"return of freed" warning.
+	(test0): Drop expected use-after-free and double-free warnings,
+	superceded by the above new warning.
+	* c-c++-common/analyzer/return-of-freed-1.c: New test.
+	* c-c++-common/analyzer/return-of-freed-pr127569.c: New test.
+
+2026-12-08  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/bitint-159.c: New test.
+	* gcc.dg/bitint-160.c: New test.
+	* gcc.dg/bitint-161.c: New test.
+	* gcc.dg/bitint-162.c: New test.
+	* gcc.dg/bitint-163.c: New test.
+	* gcc.target/i386/addr-space-11.c: New test.
+
+2026-12-08  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+	    Jakub Jelinek  <jakub@redhat.com>
+
+	PR target/128459
+	* gcc.target/s390/bitcompress-bitexpand-1.c: New test.
+
+2026-12-08  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/128765
+	* g++.dg/torture/pr128765-1.C: New test.
+
+2026-12-08  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR tree-optimization/128123
+	* gcc.dg/tree-ssa/vect-cmp-cmp-1.c: Only run on x86_64, i?86
+	and aarch64.
+
+2026-12-08  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR tree-optimization/128923
+	* g++.dg/vect/pr128923.cc: Add -fno-fast-math.
+
+2026-12-08  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/128540
+	* g++.dg/reflect/diag8.C: New test.
+	* g++.dg/reflect/diag9.C: New test.
+
+2026-12-08  vekumar  <Venkataramanan.Kumar@amd.com>
+
+	* gcc.target/i386/avx10v2aux-convert-1m.c: New test.
+
+2026-12-08  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/128998
+	PR target/129199
+	* gcc.target/aarch64/aarch64-json-tunings/test-all.c: Check
+	vec_deconstruct_lane_cost.
+	* gcc.target/aarch64/vect-deconstruct-cost-olympus.c: New test.
+	* gcc.target/aarch64/vect-deconstruct-cost-neoverse-v2.c: New test.
+
+2026-12-08  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* gcc.dg/tree-prof/comp-goto-2.c: New test.
+	* gcc.dg/tree-prof/comp-goto-3.c: New test.
+
+2026-12-08  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR debug/129349
+	* gcc.dg/debug/pr129349.c: Accept %progbits as well as @progbits.
+
+2026-12-08  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	Revert:
+	2026-12-08  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	PR rtl-optimization/126556
+	* gcc.dg/torture/pr126556.c: New test.
+
+2026-12-08  liuhongt  <hongtao.liu@intel.com>
+	    Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129052
+	* g++.target/i386/pr129052.C: New test.
+	* g++.target/i386/pr129052-2.C: Ditto.
+	* gcc.target/i386/pr121572-2b.c: Check that the TLS variable
+	isn't accessed before the TLSDESC call.
+	* gcc.target/i386/pr129052-1.c: New test.
+	* gcc.target/i386/pr129052-2.c: Ditto.
+	* gcc.target/i386/pr129052-3.c: Ditto.
+	* gcc.target/i386/pr129052-4.c: Ditto.
+	* gcc.target/i386/pr129052-5.c: Ditto.
+	* gcc.target/i386/pr129052-6.c: Ditto.
+	* gcc.target/i386/pr129052-7.c: Ditto.
+	* gcc.target/i386/pr129052-8.c: Ditto.
+	* gcc.target/i386/pr129052-9.c: Ditto.
+	* gcc.target/i386/pr129052-10.c: Ditto.
+	* gcc.target/i386/pr129052-11.c: Ditto.
+	* gcc.target/i386/pr129052-12.c: Ditto.
+	* gcc.target/i386/pr129052-13.c: Ditto.
+	* gcc.target/i386/pr129052-14.c: Ditto.
+	* gcc.target/i386/x86-cse-tls-empty-bb.c: Ditto.
+
+2026-12-08  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/torture/vec-perm-blend-1.c: New test.
+	* gcc.dg/torture/vec-perm-blend-3.c: New test.
+	* gcc.dg/torture/vec-perm-blend-4.c: New test.
+	* gcc.dg/tree-ssa/vec-perm-blend-2.c: New test.
+	* gcc.dg/vec-perm-blend-5.c: New test.
+
+2026-12-08  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/debug/dwarf2/strict-cu-base-1.c: New test.
+	* gcc.dg/debug/dwarf2/strict-cu-base-2.c: New test.
+	* gcc.dg/lto/strict-cu-base_0.c: New test.
+
+2026-12-08  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/127693
+	* gcc.dg/pr127693.c: New test.
+
+2026-12-08  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/riscv/cmo-zicbom-alias.c: New test.
+
+2026-12-08  wangjue  <juewang@linux.alibaba.com>
+
+	* gcc.target/riscv/bitreverse-2-zbkb.c (br16, br32): Do not require t0.
+	* gcc.target/riscv/bitreverse-3-zbkb.c (br16): Likewise.
+	* gcc.target/riscv/rvv/rvv.exp: Enable web and register renaming for
+	group_overlap tests.
+	* gcc.target/riscv/unroll-small-loop-options.c: New test.
+	* gcc.target/riscv/unroll-small-loop-options-2.c: Likewise.
+	* gcc.target/riscv/unroll-small-loop-options-3.c: Likewise.
+
+2026-12-08  Adrian Herrmann  <adrian.herrmann.xyz@gmail.com>
+
+	PR c++/127173
+	* g++.dg/contracts/cpp26/noexcept-no-exceptions.C: New test.
+	* g++.dg/contracts/cpp26/eh-spec-dynamic.C: New test.
+
+2026-12-08  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* gcc.target/i386/timode-sse-move-cost.c: New test.
+
+2026-12-08  liuhongt  <hongtao.liu@intel.com>
+
+	PR tree-optimization/129248
+	* gcc.dg/torture/pr129248.c: New test.
+	* gcc.target/i386/pr129248.c: New test.
+
 2026-12-07  wangzicong  <wangzicong@masscore.cn>
 
 	* gcc.target/riscv/rvv/base/crc-builtin-zvbc-rv32-run.c: New test.
