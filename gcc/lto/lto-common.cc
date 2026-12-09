@@ -3135,6 +3135,11 @@ read_cgraph_and_symbols (unsigned nfiles, const char **fnames)
       symtab->remove_unreachable_nodes (symtab->dump_file);
     }
 
+  varpool_node *vnode;
+  FOR_EACH_VARIABLE (vnode)
+    SET_DECL_PT_UID (vnode->decl,
+		     DECL_UID (vnode->ultimate_alias_target ()->decl));
+
   /* Indicate that the cgraph is built and ready.  */
   symtab->function_flags_ready = true;
 

@@ -1930,6 +1930,17 @@ symtab_node::set_implicit_section (symtab_node *n,
   return false;
 }
 
+/* Worker for symtab_resolve_alias: set the points-to UID of alias N to the
+   UID of TARGET.  */
+
+static bool
+set_alias_pt_uid (symtab_node *n, void *target)
+{
+  if (n->alias)
+    SET_DECL_PT_UID (n->decl, DECL_UID (((symtab_node *) target)->decl));
+  return false;
+}
+
 /* Add reference recording that symtab node is alias of TARGET.
    The function can fail in the case of aliasing cycles; in this case
    it returns false.  */
@@ -1995,6 +2006,10 @@ symtab_node::resolve_alias (symtab_node *target, bool transparent)
   /* If alias has address taken, so does the target.  */
   if (address_taken)
     target->ultimate_alias_target ()->address_taken = true;
+
+  if (VAR_P (decl))
+    call_for_symbol_and_aliases (set_alias_pt_uid, ultimate_alias_target (),
+				 true);
 
   /* All non-transparent aliases of THIS are now in fact aliases of TARGET.
      If alias is transparent, also all transparent aliases of THIS are now
