@@ -1,3 +1,40 @@
+2026-12-09  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-12-09  Paul-Antoine Arras  <parras@baylibre.com>
+
+	PR middle-end/129348
+	* omp-low.cc (lower_rec_input_clauses): Initialise the private copy
+	of a lastprivate(conditional:) variable from the original when
+	max_vf is 1 and the simd is not combined into a worksharing loop.
+
+2026-12-09  Paul-Antoine Arras  <parras@baylibre.com>
+
+	Backported from master:
+	2026-12-04  Paul-Antoine Arras  <parras@baylibre.com>
+
+	* omp-expand.cc (expand_omp_simd): Adjust iteration variables, bounds
+	and steps for collapsed loops.  Give the alternate IV of collapsed
+	loops the unsigned type of the innermost iteration variable, widened
+	to 64 bits under SIMT.  Limit collapsed SIMT loops with a broken loop
+	to one lane.  Keep the dominator of L2_BB set by
+	expand_omp_for_init_counts.  Unshare the scaled step and VF at each
+	use.
+	* omp-low.cc (struct omp_context): Add lastprivate_iv_map.
+	(delete_omp_context): Delete it.
+	(omp_find_iv_index): New function.
+	(scan_omp_for): Fill lastprivate_iv_map for collapsed simd loops
+	with a _simt_ clause.
+	(simt_collapse_reject, simt_collapse_body, simt_collapse_bind)
+	(simt_collapse_p): New functions.
+	(scan_omp_1_stmt): Also call scan_omp_simd for collapsed loops that
+	simt_collapse_p accepts.
+	(lower_lastprivate_clauses): Under SIMT, copy out lastprivate
+	iteration variables from the loop index instead of using
+	GOMP_SIMT_LAST_LANE and GOMP_SIMT_XCHG_IDX.  For a variable
+	privatized by reference, exchange and assign the per-lane variable
+	instead of its address.
+
 2026-12-04  Andrew Stubbs  <ams@baylibre.com>
 
 	* config/gcn/gcn-simt-cbranch.cc (find_cyclic_sccs): New function.
