@@ -1154,7 +1154,7 @@ find_and_merge_options (int fd, off_t file_offset, const char *prefix,
   char *fopts;
   const char *errmsg;
   int err;
-  vec<cl_decoded_option> fdecoded_options;
+  vec<cl_decoded_option> fdecoded_options = vNULL;
 
   if (!first)
     fdecoded_options = *opts;
