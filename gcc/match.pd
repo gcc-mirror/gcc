@@ -5648,7 +5648,9 @@ DEFINE_INT_AND_FLOAT_ROUND_FN (RINT)
       (with {
 	tree utype = unsigned_type_for (type);
        }
-       (convert (plus (convert:utype @0) (convert:utype @3))))))))))
+       (if (TREE_CODE (utype) == VECTOR_TYPE)
+	(view_convert (plus (view_convert:utype @0) (view_convert:utype @3)))
+	(convert (plus (convert:utype @0) (convert:utype @3)))))))))))
 
 /* Simplifications of shift and rotates.  */
 
