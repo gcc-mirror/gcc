@@ -32,9 +32,17 @@ code_6_gottpoff_reloc
 HAVE_AS_R_X86_64_CODE_6_GOTTPOFF
 assembler and linker support R_X86_64_CODE_6_GOTTPOFF
 
+comdat_group
+HAVE_COMDAT_GROUP
+this target uses COMDAT groups
+
 fentry
 ENABLE_X86_64_MFENTRY
 -mfentry is enabled by default
+
+gas_section_exclude
+HAVE_GAS_SECTION_EXCLUDE
+your assembler supports the SHF_EXCLUDE section flag ('e' or '#exclude')
 
 got32x_reloc
 HAVE_AS_IX86_GOT32X

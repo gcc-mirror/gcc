@@ -3147,6 +3147,9 @@ Target supports @option{-fstack-protector}.
 @item gas
 Target uses GNU @command{as}.
 
+@item gas_section_exclude
+Target assembler accepts the SHF_EXCLUDE section flag (@samp{e} or @samp{#exclude}).
+
 @item gc_sections
 Target supports @option{--gc-sections}.
 

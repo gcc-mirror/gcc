@@ -1,4 +1,5 @@
 // { dg-do compile { target { c++14 && comdat_group } } }
+// { dg-skip-if "mcore named_section drops the section flags" { mcore*-*-elf } }
 // { dg-additional-options -fno-inline }
 
 inline auto lamby () 
