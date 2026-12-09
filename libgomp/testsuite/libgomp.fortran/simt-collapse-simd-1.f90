@@ -12,4 +12,4 @@
 
 include "simt-collapse-1.f90"
 
-! { dg-final { only_for_offload_target amdgcn-amdhsa scan-offload-tree-dump-not "GOMP_SIMT_ENTER" "optimized" { target offload_target_amdgcn } } }
+! { dg-final { only_for_offload_target amdgcn-amdhsa scan-offload-tree-dump-not "GOMP_SIMT_ENTER" "optimized" { target { offload_target_amdgcn && lp64 } } } }

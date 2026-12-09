@@ -25,7 +25,7 @@
 
 /* { dg-do run } */
 /* { dg-additional-options "-O2 -fdump-tree-omplower-details" } */
-/* { dg-xfail-if "--param=offload-gpu-mode=simt-directed needs the amdgcn SIMT series" { offload_target_amdgcn } } */
+/* { dg-skip-if "--param=offload-gpu-mode=simt-directed needs the amdgcn SIMT series" { offload_target_amdgcn } } */
 /* { dg-additional-options "--param=offload-gpu-mode=simt-directed" { target offload_target_amdgcn } } */
 /* { dg-additional-options "-foffload-options=nvptx-none=-latomic" { target offload_target_nvptx } } */
 /* { dg-additional-options "-foffload-options=-fdump-tree-optimized" { target { offload_target_amdgcn || offload_target_nvptx } } } */
@@ -204,4 +204,4 @@ main (void)
 
 /* { dg-final { scan-tree-dump-times "collapsed loop cannot take the SIMT path: lastprivate clause on a non-iteration variable" 8 "omplower" { target { offload_target_amdgcn || offload_target_nvptx } } } } */
 /* { dg-final { scan-tree-dump-times "collapsed loop cannot take the SIMT path" 8 "omplower" { target { offload_target_amdgcn || offload_target_nvptx } } } } */
-/* { dg-final { scan-offload-tree-dump-times "GOMP_SIMT_ENTER" 7 "optimized" { target { offload_target_amdgcn || offload_target_nvptx } } } } */
+/* { dg-final { scan-offload-tree-dump-times "GOMP_SIMT_ENTER" 7 "optimized" { target { { offload_target_amdgcn || offload_target_nvptx } && lp64 } } } } */

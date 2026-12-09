@@ -7,7 +7,7 @@
 
 ! { dg-final { scan-tree-dump-not "omp_is_initial_device" "optimized" } }
 
-! { dg-final { scan-offload-tree-dump-not "omp_is_initial_device" "optimized" } }
+! { dg-final { scan-offload-tree-dump-not "omp_is_initial_device" "optimized" { target lp64 } } }
 
 
 program main

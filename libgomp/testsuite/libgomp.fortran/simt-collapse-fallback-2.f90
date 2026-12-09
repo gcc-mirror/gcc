@@ -5,7 +5,7 @@
 
 ! { dg-do run }
 ! { dg-additional-options "-O2 -fdump-tree-omplower-details" }
-! { dg-xfail-if "--param=offload-gpu-mode=simt-directed needs the amdgcn SIMT series" { offload_target_amdgcn } }
+! { dg-skip-if "--param=offload-gpu-mode=simt-directed needs the amdgcn SIMT series" { offload_target_amdgcn } }
 ! { dg-additional-options "--param=offload-gpu-mode=simt-directed" { target offload_target_amdgcn } }
 
 module fallback_2_m

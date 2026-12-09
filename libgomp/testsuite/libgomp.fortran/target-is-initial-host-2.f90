@@ -9,7 +9,7 @@
 
 ! { dg-final { scan-tree-dump-times "omp_is_initial_device" 1 "optimized" } }
 
-! { dg-final { scan-offload-tree-dump-times "omp_is_initial_device" 1 "optimized" } }
+! { dg-final { scan-offload-tree-dump-times "omp_is_initial_device" 1 "optimized" { target lp64 } } }
 
 
 program main

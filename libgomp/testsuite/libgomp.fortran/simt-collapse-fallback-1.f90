@@ -14,7 +14,7 @@
 
 ! { dg-do run }
 ! { dg-additional-options "-O2 -fdump-tree-omplower-details" }
-! { dg-excess-errors "--param=offload-gpu-mode=simt-directed needs the amdgcn SIMT series" { target offload_target_amdgcn } }
+! { dg-skip-if "--param=offload-gpu-mode=simt-directed needs the amdgcn SIMT series" { offload_target_amdgcn } }
 ! { dg-additional-options "--param=offload-gpu-mode=simt-directed" { target offload_target_amdgcn } }
 
 module fallback_1_m
@@ -29,7 +29,7 @@ contains
     integer :: j
     p => t
     !$omp simd collapse(2)
-    do p = 1, ni	! { dg-warning "has the POINTER attribute" "" { xfail offload_target_amdgcn } }
+    do p = 1, ni	! { dg-warning "has the POINTER attribute" }
       do j = 1, nj
         b(j, p) = j + 1000 * p
         c(j, p) = p
@@ -48,7 +48,7 @@ contains
     p => e(1)
     !$omp simd collapse(2)
     do i = 1, ni
-      do p = 1, nj	! { dg-warning "has the POINTER attribute" "" { xfail offload_target_amdgcn } }
+      do p = 1, nj	! { dg-warning "has the POINTER attribute" }
         b(p, i) = p + 1000 * i
         e(k) = i
         c(p, i) = p
@@ -66,7 +66,7 @@ contains
     p => e(1)
     !$omp simd collapse(2)
     do i = 1, ni
-      do p = 1, nj, s	! { dg-warning "has the POINTER attribute" "" { xfail offload_target_amdgcn } }
+      do p = 1, nj, s	! { dg-warning "has the POINTER attribute" }
         b(p, i) = p + 1000 * i
         e(k) = i
         c(p, i) = p
@@ -110,7 +110,7 @@ contains
     p => t
     !$omp parallel do simd collapse(2)
     do i = 1, ni
-      do p = 1, nj	! { dg-warning "has the POINTER attribute" "" { xfail offload_target_amdgcn } }
+      do p = 1, nj	! { dg-warning "has the POINTER attribute" }
         b(p, i) = p + 1000 * i
         c(p, i) = p
       end do

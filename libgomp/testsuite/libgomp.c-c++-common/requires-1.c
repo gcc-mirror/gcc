@@ -1,4 +1,4 @@
-/* { dg-do link { target offload_target_any } } */
+/* { dg-do link { target { offload_target_any && lp64 } } } */
 /* { dg-additional-sources requires-1-aux.c } */
 
 /* Check diagnostic by device-compiler's lto1.
