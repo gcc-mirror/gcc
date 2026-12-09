@@ -1,3 +1,17 @@
+2026-12-08  Martin Jambor  <mjambor@suse.cz>
+
+	* lto-streamer.h (LTO_minor_version): Bump to 1.
+
+2026-12-08  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-08  liuhongt  <hongtao.liu@intel.com>
+
+	PR tree-optimization/129248
+	* tree-ssa-forwprop.cc (simplify_vector_constructor): Replace
+	orig_elem_type[2] with a single orig_elem_type.  Reject a
+	conversion when the extracted elements differ in signedness.
+
 2026-12-04  Christophe Lyon  <christophe.lyon@arm.com>
 
 	Backported from master:

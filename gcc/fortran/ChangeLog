@@ -1,3 +1,11 @@
+2026-12-08  Harald Anlauf  <anlauf@gmx.de>
+
+	Backported from master:
+	2026-12-07  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/129351
+	* symbol.cc (gen_special_c_interop_ptr): Use gfc_current_locus.
+
 2026-12-05  Harald Anlauf  <anlauf@gmx.de>
 
 	Backported from master:

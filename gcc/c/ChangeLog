@@ -1,3 +1,12 @@
+2026-12-08  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	Backported from master:
+	2026-11-17  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR c/128789
+	* c-typeck.cc (c_type_canonical): Copy the qualifiers of the
+	replaced type directly instead of using qualify_type.
+
 2026-12-06  Martin Uecker  <uecker@tugraz.at>
 
 	Backported from master:

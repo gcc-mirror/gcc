@@ -1,3 +1,12 @@
+2026-12-08  Avi Kivity  <avi@scylladb.com>
+
+	Backported from master:
+	2026-12-07  Avi Kivity  <avi@scylladb.com>
+
+	PR libstdc++/129332
+	* include/bits/stl_iterator_base_funcs.h (__distance()): mark
+	forward declarations as inline.
+
 2026-12-04  Jonathan Wakely  <jwakely@redhat.com>
 
 	Backported from master:

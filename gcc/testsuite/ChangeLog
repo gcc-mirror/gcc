@@ -1,3 +1,28 @@
+2026-12-08  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	Backported from master:
+	2026-11-17  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR c/128789
+	* gcc.target/i386/addr-space-7.c: New test.
+
+2026-12-08  Harald Anlauf  <anlauf@gmx.de>
+
+	Backported from master:
+	2026-12-07  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/129351
+	* gfortran.dg/init_flag_21.f90: New test.
+
+2026-12-08  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-08  liuhongt  <hongtao.liu@intel.com>
+
+	PR tree-optimization/129248
+	* gcc.dg/torture/pr129248.c: New test.
+	* gcc.target/i386/pr129248.c: New test.
+
 2026-12-06  Martin Uecker  <uecker@tugraz.at>
 
 	Backported from master:
