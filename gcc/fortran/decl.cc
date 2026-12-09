@@ -4066,6 +4066,35 @@ gfc_insert_parameter_exprs (gfc_expr *e, gfc_actual_arglist *param_list)
   return res;
 }
 
+
+static bool
+bad_parameter_name (gfc_symbol* instance, gfc_symbol *pdt,
+		    gfc_actual_arglist *param_list)
+{
+  gfc_actual_arglist *parms = param_list;
+  gfc_component *c, *comp;
+  comp = instance->components;
+  for (; parms && comp; parms = parms->next, comp = comp->next)
+    {
+      c = NULL;
+      if (!comp->attr.pdt_kind && !comp->attr.pdt_len)
+	break;
+      if (parms->name == NULL)
+	continue;
+      c = gfc_find_component (instance, parms->name, false, true, NULL);
+      /* An ordinary data component is not a type parameter.  */
+      if (!c || !(c->attr.pdt_kind || c->attr.pdt_len))
+	{
+	  /* The error is lost with gfc_error.  */
+	  gfc_error ("C799: The keyword %qs at %C does not correspond to a "
+		     "name of a type parameter of the type %qs - should it be "
+		     "%qs?", parms->name, pdt->name, comp->name);
+	  return true;
+	}
+    }
+  return false;
+}
+
 /* Determines the instance of a parameterized derived type to be used by
    matching determining the values of the kind parameters and using them
    in the name of the instance. If the instance exists, it is used, otherwise
@@ -4190,7 +4219,7 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
 		kind_expr = gfc_copy_expr (c1->initializer);
 	      else if (!(actual_param && param->attr.pdt_len))
 		{
-		  gfc_error ("The derived parameter %qs at %C does not "
+		  gfc_error ("C797: The derived parameter %qs at %C does not "
 			     "have a default value", param->name);
 		  goto error_return;
 		}
@@ -4352,6 +4381,8 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
         *ext_param_list = type_param_spec_list;
       *sym = instance;
       gfc_commit_symbols ();
+      if (bad_parameter_name (instance, pdt, param_list))
+	m = MATCH_ERROR;
       free (name);
       return m;
     }
@@ -4697,6 +4728,9 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
 	    c2->initializer->ts = c2->ts;
 	}
     }
+
+  if (bad_parameter_name (instance, pdt, param_list))
+    goto error_return;
 
   if (alloc_seen)
     instance->attr.alloc_comp = 1;

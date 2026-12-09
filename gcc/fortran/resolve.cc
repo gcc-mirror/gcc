@@ -2358,6 +2358,59 @@ cleanup:
 }
 
 
+/* Enforce F2023 15.4.2.2 (4)(e): A procedure with a PDT dummy argument
+   requires an explicit interface.  */
+
+static bool
+resolve_external_pdt_args (gfc_expr *expr, gfc_code *c)
+{
+  gfc_actual_arglist *arg = NULL;
+  gfc_symbol *sym = NULL;
+  bool dummy_fcn;
+
+  if (expr && expr->value.function.actual != NULL)
+    {
+      sym = expr->value.function.esym;
+      arg = expr->value.function.actual;
+    }
+  else if (c && c->ext.actual != NULL)
+    {
+      /* Intrinsic subroutines are OK.  */
+      if (c->resolved_isym)
+	return true;
+      sym = c->resolved_sym ? c->resolved_sym : c->symtree->n.sym;
+      arg = c->ext.actual;
+    }
+
+  if (arg == NULL)
+    return true;
+
+  /* Catch dummy procedures with an implicit interface.  */
+  if (!sym && expr && expr->symtree && expr->symtree->n.sym)
+    sym = expr->symtree->n.sym;
+  dummy_fcn = sym && sym->attr.dummy && !sym->attr.external
+	      && sym->attr.if_source == IFSRC_UNKNOWN;
+
+  /* Use all potential filters for intrinsic functions.  */
+  if (!dummy_fcn
+      && (!sym || sym->attr.if_source != IFSRC_UNKNOWN
+	  || sym->attr.proc == PROC_INTRINSIC
+	  || sym->attr.intrinsic
+	  || sym->attr.always_explicit))
+    return true;
+
+  for (; arg; arg = arg->next)
+    if (IS_PDT (arg->expr) || IS_CLASS_PDT (arg->expr))
+      {
+	gfc_error ("F2023 15.4.2.2: Procedure %qs with a PDT dummy argument "
+		   "at %L requires an explicit interface", sym->name,
+		   &arg->expr->where);
+	return false;
+      }
+
+  return true;
+}
+
 /* Do the checks of the actual argument list that are specific to elemental
    procedures.  If called with c == NULL, we have a function, otherwise if
    expr == NULL, we have a subroutine.  */
@@ -3588,6 +3641,10 @@ resolve_function (gfc_expr *expr)
   if (!resolve_elemental_actual (expr, NULL))
     return false;
 
+  /* Enforce F2023 15.4.2.2 (4)(e)  */
+  if (!resolve_external_pdt_args (expr, NULL))
+    return false;
+
   if (omp_workshare_flag
       && expr->value.function.esym
       && ! gfc_elemental (expr->value.function.esym))
@@ -4337,6 +4394,10 @@ resolve_call (gfc_code *c)
 
   /* Some checks of elemental subroutine actual arguments.  */
   if (!resolve_elemental_actual (NULL, c))
+    return false;
+
+  /* Enforce F2023 15.4.2.2 (4)(e)  */
+  if (!resolve_external_pdt_args (NULL, c))
     return false;
 
   /* Deal with complicated dependencies that the scalarizer cannot handle.  */
@@ -16347,6 +16408,42 @@ resolve_fl_variable (gfc_symbol *sym, int mp_flag)
       return false;
     }
 
+  if (IS_PDT (sym) && !sym->attr.dummy
+      && !sym->attr.allocatable && !sym->attr.pointer
+      && !sym->assoc && !sym->attr.select_type_temporary)
+    {
+      gfc_component *c = sym->ts.u.derived->components;
+      gfc_actual_arglist *p = sym->param_list, *pn;
+      bool name_seen = false;
+      for (; c ; c = c->next)
+	{
+	  if (!c->attr.pdt_kind && !c->attr.pdt_len)
+	    break;
+	  if (p && p->name)
+	    name_seen = true;
+	  if (!name_seen)
+	    pn = p;
+	  else
+	    {
+	      pn = NULL;
+	      for (p = sym->param_list; p; p = p->next)
+		if (p->name && !strcmp (p->name, c->name))
+		  pn = p;
+	    }
+	  if ((!name_seen && (!pn || !c->initializer))
+	      || (name_seen && !pn && !c->initializer))
+	    {
+	      gfc_error ("C797: A type-param-spec for %qs at %L is required "
+			 "for the parameter %qs that has no default value",
+			 sym->name, &sym->declared_at, c->name);
+	      gfc_free_actual_arglist (sym->param_list);
+	      sym->param_list = NULL;
+	      return false;
+	    }
+	  if (p && !name_seen) p = p->next;
+	}
+    }
+
 no_init_error:
   if (sym->ts.type == BT_DERIVED || sym->ts.type == BT_CLASS)
     {
@@ -16965,6 +17062,26 @@ gfc_resolve_finalizers (gfc_symbol* derived, bool *finalizable)
 	  gfc_error ("Argument of FINAL procedure at %L must not be"
 		     " INTENT(OUT)", &arg->declared_at);
 	  goto error;
+	}
+
+      if (IS_PDT (arg) && !derived->attr.pdt_template)
+	{
+	  gfc_component *c = arg->ts.u.derived->components;
+	  gfc_actual_arglist *p = arg->param_list;
+	  for (; c; c = c->next)
+	    {
+	      if (c->attr.pdt_len && !(p && p->spec_type == SPEC_ASSUMED))
+		{
+		  gfc_error ("C791: The dummy argument coresponding to the "
+		  "length type parameter %qs of the final subroutine %qs at "
+		  "%L must be assumed.", c->name, list->proc_sym->name,
+		  &list->proc_sym->declared_at);
+		  list->proc_sym->refs++;
+		  goto error;
+		}
+	      if (p)
+		p = p->next;
+	    }
 	}
 
       /* Warn if the procedure is non-scalar and not assumed shape.  */
@@ -17898,6 +18015,62 @@ check_defined_assignments (gfc_symbol *derived)
 }
 
 
+/* gfc_check_kind_exprs has two seperate functions. If 'comp0' is NULL it
+   checks a 'kind_expr', which is required to be a constant expression for any
+   LEN parameters.  Otherwise, if 'comp0' is non-null, it is used to check for
+   forward referencing of type spec parameters. 'comp1' is the current
+   component in resolve_component. If a match to the parameter name is not
+   found and pdt_sym is an extention, recurse up through the parent type.
+   Note that it also prevents self referencing.  */
+
+static bool
+gfc_check_kind_exprs (gfc_expr *e, gfc_symbol *pdt_sym);
+
+static gfc_component *comp1 = NULL;
+
+static bool
+check_kind_exprs (gfc_expr* e, gfc_symbol* pdt_sym,
+		  int* f ATTRIBUTE_UNUSED)
+{
+  gfc_component *comp0 = pdt_sym ? pdt_sym->components : NULL;
+
+  if (!comp0 && e->expr_type == EXPR_VARIABLE
+      && e->symtree->n.sym->attr.pdt_len)
+    return true;
+
+  else if (comp0 && e->expr_type == EXPR_VARIABLE
+	   && e->symtree->n.sym->attr.pdt_kind)
+    {
+      gfc_component *c = comp0;
+      bool forward_ref = true;
+      for (; c; c = c->next)
+	{
+	  if (c->attr.pdt_kind
+	      && !strcmp (e->symtree->n.sym->name, c->name)
+	      && strcmp (comp1->name, c->name))
+	  forward_ref = false;;
+	  if (c == comp1)
+	    break;
+	}
+      /* Recurse into parent PDT if necessary.  */
+      gfc_symbol *parent = gfc_get_derived_super_type (pdt_sym);
+      if (parent && parent->attr.pdt_template && forward_ref)
+	return gfc_check_kind_exprs (e, parent);
+      else if (forward_ref)
+	return true;
+    }
+
+  return false;
+}
+
+
+static bool
+gfc_check_kind_exprs (gfc_expr *e, gfc_symbol *pdt_sym)
+{
+  return gfc_traverse_expr (e, pdt_sym, &check_kind_exprs, 0);
+}
+
+
 /* Resolve a single component of a derived type or structure.  */
 
 static bool
@@ -17978,6 +18151,41 @@ resolve_component (gfc_component *c, gfc_symbol *sym)
     {
       gfc_error ("Component %qs of BIND(C) type at %L must have length one",
 		 c->name, &c->loc);
+      return false;
+    }
+
+  if (sym->attr.pdt_template && c->kind_expr
+      && gfc_check_kind_exprs (c->kind_expr, NULL))
+    {
+      gfc_error ("F2023 10.1.12: Only a KIND parameter may be "
+		 "as a primary a CONSTANT expression. The kind "
+		 "selector at %L contains a LEN parameter.",
+		 &c->kind_expr->where);
+      return false;
+    }
+
+  if (sym->attr.pdt_template && c->initializer
+      && gfc_check_kind_exprs (c->initializer, NULL))
+    {
+      gfc_error ("F2023 10.1.12: Only a KIND parameter may be "
+		 "as a primary a CONSTANT expression. The "
+		 "initializer at %L contains a LEN parameter.",
+		 &c->initializer->where);
+      return false;
+    }
+
+  /* Reset comp0 and comp1 before any return so that later calls to
+     gfc_check_kind_exprs do not see stale state.  */
+  comp1 = c;
+  bool forward_ref = sym->attr.pdt_template && c->initializer
+		     && (c->attr.pdt_kind || c->attr.pdt_len)
+		     && gfc_check_kind_exprs (c->initializer, sym);
+  comp1 = NULL;
+  if (forward_ref)
+    {
+      gfc_error ("F2023 10.1.12 (12): The kind type parameter used in an "
+		 "initializer expression at %L shall be PREVIOUSLY declared",
+		 &c->initializer->where);
       return false;
     }
 
@@ -18442,6 +18650,21 @@ resolve_cyclic_derived_type (gfc_symbol *derived)
     }
 }
 
+/* Return true if the default initializer of a KIND or LEN type parameter of
+   a PDT template is not a constant expression (R733).  Template initializers
+   are not yet resolved here, and gfc_is_constant_expr does not recognize an
+   unresolved intrinsic call such as kind (0.0d0), so resolve first.  If the
+   resolution itself fails, the error has already been reported.  */
+
+static bool
+pdt_init_not_constant (gfc_expr *e)
+{
+  if (!gfc_resolve_expr (e))
+    return false;
+  gfc_simplify_expr (e, 0);
+  return !gfc_is_constant_expr (e);
+}
+
 /* Resolve the components of a derived type. This does not have to wait until
    resolution stage, but can be done as soon as the dt declaration has been
    parsed.  */
@@ -18535,9 +18758,18 @@ resolve_fl_derived0 (gfc_symbol *sym)
       && !ensure_not_abstract (sym, super_type))
     return false;
 
-  /* Check that there is a component for every PDT parameter.  */
+  /* Check that there is a component for every PDT parameter and that the PDT
+     template is compliant with C1802, C745, C759 and R733.  */
   if (sym->attr.pdt_template)
     {
+      if (sym->attr.is_bind_c)
+	gfc_error ("C1802: The derived type at %L with the BIND attribute "
+		   "shall not have type parameters", &sym->declared_at);
+
+      if (sym->attr.sequence)
+	gfc_error ("C745: The SEQUENCE type at %L shall not have any type "
+		   "parameter", &sym->declared_at);
+
       for (f = sym->formal; f; f = f->next)
 	{
 	  if (!f->sym)
@@ -18551,6 +18783,32 @@ resolve_fl_derived0 (gfc_symbol *sym)
 	      break;
 	    }
 	}
+
+      for (c = sym->components; c; c = c->next)
+	if (c->ts.type == BT_DERIVED && c->ts.u.derived->attr.pdt_template
+	    && c->param_list)
+	  {
+	    gfc_actual_arglist *parms = c->param_list;
+	    for (; parms; parms = parms->next)
+	      if (parms->spec_type == SPEC_ASSUMED)
+		{
+		  gfc_error ("C759: The type-param-value in the component-"
+			     "def-stmt for %qs at %L shall be a colon or a "
+			     "component specification expression.", c->name,
+			     &c->loc);
+		  break;
+		}
+	  }
+	else if ((c->attr.pdt_kind || c->attr.pdt_len) && c->initializer
+		 && !(c->initializer->expr_type == EXPR_VARIABLE
+		      && (gfc_expr_attr (c->initializer).pdt_kind
+			  || gfc_expr_attr (c->initializer).pdt_len))
+		 && pdt_init_not_constant (c->initializer))
+	  {
+	    gfc_error ("R733: The type parameter default value at %L shall be "
+			 "a scalar-int-constant-expr", &c->loc);
+	    break;
+	  }
     }
 
   /* Add derived type to the derived type list.  */
