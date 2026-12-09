@@ -7012,6 +7012,15 @@ users:
   - Reviewer: riscv port
   - WriteAfter
   account: juzhe
+- sn: Zhuang
+  cn: Luke Zhuang
+  email:
+  - luke.zhuang@linux.alibaba.com
+  - lukezhuang@gcc.gnu.org
+  - lukezhuang498@gmail.com
+  roles:
+  - WriteAfter
+  account: lukezhuang
 - sn: Zhuykov
   cn: Roman Zhuykov
   email:
