@@ -14,6 +14,7 @@
 #if SANITIZER_APPLE
 #  include "interception/interception.h"
 #  include "sanitizer_mac.h"
+#  include <Availability.h> // __MAC_OS_X_VERSION_MAX_ALLOWED
 
 // Use 64-bit inodes in file operations. ASan does not support OS X 10.5, so
 // the clients will most certainly use 64-bit ones as well.
@@ -136,9 +137,17 @@ extern "C" int __munmap(void *, size_t) SANITIZER_WEAK_ATTRIBUTE;
 #ifndef VM_MEMORY_SANITIZER
 #define VM_MEMORY_SANITIZER 99
 #endif
-#  ifndef VM_MEMORY_DEBUG
-#    define VM_MEMORY_DEBUG 108
-#  endif
+#ifndef VM_MEMORY_DEBUG
+#  define VM_MEMORY_DEBUG 108
+#endif
+// The debug VM range is only available on embedded devices and macOS >= 27.
+#if SANITIZER_EMBEDDED_VM_LAYOUT || \
+   (defined(__MAC_27_0) && defined(__MAC_OS_X_VERSION_MAX_ALLOWED) && \
+    __MAC_OS_X_VERSION_MAX_ALLOWED >= __MAC_27_0)
+#  define SANITIZER_DARWIN_DEBUG_VM_RANGE 1
+#else
+#  define SANITIZER_DARWIN_DEBUG_VM_RANGE 0
+#endif
 
 // XNU on Darwin provides a mmap flag that optimizes allocation/deallocation of
 // giant memory regions (i.e. shadow memory regions).
@@ -151,8 +160,10 @@ uptr internal_mmap(void* addr_hint, size_t length, int prot, int flags, int fd,
                    u64 offset) {
   bool use_debug_vm = false;
   if (fd == -1) {
+#if SANITIZER_DARWIN_DEBUG_VM_RANGE
     use_debug_vm = (debug_region_activated &&
                     (uptr)addr_hint >= DARWIN_DEBUG_MEMORY_START);
+#endif
     fd = VM_MAKE_TAG(use_debug_vm ? VM_MEMORY_DEBUG : VM_MEMORY_SANITIZER);
     if (length >= kXnuFastMmapThreshold) {
       if (use_xnu_fast_mmap) fd |= kXnuFastMmapFd;
@@ -168,6 +179,7 @@ uptr internal_mmap(void* addr_hint, size_t length, int prot, int flags, int fd,
   // If mmap succeeded, check that the return value is within
   // the expected range.
   if (use_debug_vm) {
+# if SANITIZER_DARWIN_DEBUG_VM_RANGE
     // Allocations from the debug region should be >= DARWIN_DEBUG_MEMORY_START
     if (addr < DARWIN_DEBUG_MEMORY_START) {
       Report(
@@ -176,6 +188,7 @@ uptr internal_mmap(void* addr_hint, size_t length, int prot, int flags, int fd,
           addr, DARWIN_DEBUG_MEMORY_START);
       Die();
     }
+#endif
   } else {
     // Allocations NOT from the debug region should be inside the range given by
     // SANITIZER_MMAP_BEGIN and SANITIZER_MMAP_RANGE_SIZE
@@ -404,6 +417,10 @@ uptr internal_execve(const char *filename, char *const argv[],
 uptr internal_waitpid(int pid, int *status, int options) {
   return waitpid(pid, status, options);
 }
+
+#ifndef KERN_DENIED
+#define KERN_DENIED 53
+#endif
 
 kern_return_t internal_mach_vm_region_recurse(vm_map_t target_task,
                                               mach_vm_address_t* address,
@@ -1011,10 +1028,6 @@ void SignalContext::InitPcSpBp() {
   GetPcSpBp(context, &pc, &sp, &bp);
 }
 
-#ifndef KERN_DENIED
-#define KERN_DENIED 53
-#endif
-
 // ASan/TSan use mmap in a way that creates “deallocation gaps” which triggers
 // EXC_GUARD exceptions on macOS 10.15+ (XNU 19.0+).
 static void DisableMmapExcGuardExceptions() {
@@ -1399,12 +1412,14 @@ bool ActivateDebugMemory() {
   return false;
 }
 
+#if SANITIZER_DARWIN_DEBUG_VM_RANGE
 bool GetDebugMemoryRange(mach_vm_range* debug_range) {
   size_t sz = sizeof(*debug_range);
   int ret =
       sysctlbyname("vm.vm_map_user_range_debug", debug_range, &sz, NULL, 0);
   return ret == 0 && sz == sizeof(*debug_range);
 }
+#endif
 
 uptr GetMaxVirtualAddress() {
   return GetMaxUserVirtualAddress();
@@ -1609,6 +1624,7 @@ uptr FindAvailableMemoryRange(uptr size, uptr alignment, uptr left_padding,
   // When using the debug VM range, we restrict our search to start at the
   // reported beginning of that range
   if (use_debug_vm) {
+#  if SANITIZER_DARWIN_DEBUG_VM_RANGE
     struct mach_vm_range debug_range;
     if (!GetDebugMemoryRange(&debug_range)) {
       Report("vm_map_user_range_debug sysctl failed. Denied by sandbox?\n");
@@ -1626,6 +1642,7 @@ uptr FindAvailableMemoryRange(uptr size, uptr alignment, uptr left_padding,
     // Begin our search at the beginning of the debug range.
     address = debug_range.min_address;
     free_begin = debug_range.min_address;
+#endif
   }
 
   // Restrict the search to be after any reserved ranges
