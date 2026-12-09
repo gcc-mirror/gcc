@@ -567,13 +567,23 @@ maybe_warn_operand (ao_ref &ref, gimple *stmt, tree lhs, tree rhs,
   bool has_bit_insert = false;
   use_operand_p luse_p;
   imm_use_iterator liter;
+  /* False if rhs is variable referenced by the access, true if rhs
+     is a pointer to that.  */
+  bool rhs_indirect = lhs == NULL_TREE;
 
   if (get_no_uninit_warning (rhs))
     return NULL_TREE;
 
+  if (rhs_indirect && TREE_CODE (rhs) == ADDR_EXPR)
+    {
+      rhs_indirect = false;
+      rhs = TREE_OPERAND (rhs, 0);
+    }
+
   /* Do not warn if the base was marked so or this is a
      hard register var.  */
   tree base = ao_ref_base (&ref);
+  bool base_indirect = false;
   if ((VAR_P (base)
        && DECL_HARD_REGISTER (base))
       || get_no_uninit_warning (base))
@@ -649,13 +659,16 @@ maybe_warn_operand (ao_ref &ref, gimple *stmt, tree lhs, tree rhs,
   if (fentry_reached)
     {
       if (TREE_CODE (base) == MEM_REF)
-	base = TREE_OPERAND (base, 0);
+	{
+	  base = TREE_OPERAND (base, 0);
+	  base_indirect = true;
+	}
 
       /* Follow the chain of SSA_NAME assignments looking for an alloca
 	 call (or VLA) or malloc/realloc, or for decls.  If any is found
 	 (and in the latter case, the operand is a local variable) issue
 	 a warning.  */
-      while (TREE_CODE (base) == SSA_NAME)
+      while (base_indirect && TREE_CODE (base) == SSA_NAME)
 	{
 	  gimple *def_stmt = SSA_NAME_DEF_STMT (base);
 
@@ -700,26 +713,40 @@ maybe_warn_operand (ao_ref &ref, gimple *stmt, tree lhs, tree rhs,
 
 	  base = gimple_assign_rhs1 (assign);
 	  if (TREE_CODE (base) == ADDR_EXPR)
-	    base = TREE_OPERAND (base, 0);
+	    {
+	      base = TREE_OPERAND (base, 0);
+	      base_indirect = false;
+	    }
 
-	  if (DECL_P (base)
-	      || TREE_CODE (base) == COMPONENT_REF)
-	    rhs = base;
+	  if (!base_indirect
+	      && (DECL_P (base) || TREE_CODE (base) == COMPONENT_REF))
+	    {
+	      rhs = base;
+	      rhs_indirect = false;
+	    }
 
-	  if (TREE_CODE (base) == MEM_REF)
-	    base = TREE_OPERAND (base, 0);
+	  if (!base_indirect && TREE_CODE (base) == MEM_REF)
+	    {
+	      base = TREE_OPERAND (base, 0);
+	      base_indirect = true;
+	    }
 
-	  if (tree ba = get_base_address (base))
-	    base = ba;
+	  if (!base_indirect)
+	    if (tree ba = get_base_address (base))
+	      base = ba;
 	}
 
       /* Replace the RHS expression with BASE so that it
 	 refers to it in the diagnostic (instead of to
 	 '<unknown>').  */
-      if (DECL_P (base)
+      if (!base_indirect
+	  && DECL_P (base)
 	  && EXPR_P (rhs)
 	  && TREE_CODE (rhs) != COMPONENT_REF)
-	rhs = base;
+	{
+	  rhs = base;
+	  rhs_indirect = false;
+	}
     }
 
   /* Do not warn if it can be initialized outside this function.
@@ -727,7 +754,7 @@ maybe_warn_operand (ao_ref &ref, gimple *stmt, tree lhs, tree rhs,
      clobbers on all paths to entry.  */
   if ((!found_alloc && !found_clobber_deref_this) && fentry_reached)
     {
-      if (TREE_CODE (base) == SSA_NAME)
+      if (base_indirect && TREE_CODE (base) == SSA_NAME)
 	{
 	  tree var = SSA_NAME_VAR (base);
 	  if (var && TREE_CODE (var) == PARM_DECL)
@@ -737,8 +764,7 @@ maybe_warn_operand (ao_ref &ref, gimple *stmt, tree lhs, tree rhs,
 	    }
 	}
 
-      if (!VAR_P (base)
-	  || is_global_var (base))
+      if (!VAR_P (base) || is_global_var (base))
 	/* ???  We'd like to use ref_may_alias_global_p but that
 	   excludes global readonly memory and thus we get bogus
 	   warnings from p = cond ? "a" : "b" for example.  */
@@ -746,8 +772,11 @@ maybe_warn_operand (ao_ref &ref, gimple *stmt, tree lhs, tree rhs,
     }
 
   /* Strip the address-of expression from arrays passed to functions. */
-  if (TREE_CODE (rhs) == ADDR_EXPR)
-    rhs = TREE_OPERAND (rhs, 0);
+  if (rhs_indirect && TREE_CODE (rhs) == ADDR_EXPR)
+    {
+      rhs = TREE_OPERAND (rhs, 0);
+      rhs_indirect = false;
+    }
 
   /* Check again since RHS may have changed above.  */
   if (get_no_uninit_warning (rhs))
@@ -757,8 +786,11 @@ maybe_warn_operand (ao_ref &ref, gimple *stmt, tree lhs, tree rhs,
      The first_field() test is important for C++ where the predicate
      alone isn't always sufficient.  */
   tree rhstype = TREE_TYPE (rhs);
-  if (POINTER_TYPE_P (rhstype))
-    rhstype = TREE_TYPE (rhstype);
+  if (rhs_indirect)
+    {
+      gcc_assert (POINTER_TYPE_P (rhstype));
+      rhstype = TREE_TYPE (rhstype);
+    }
   if (is_empty_type (rhstype))
     return NULL_TREE;
 
@@ -769,7 +801,7 @@ maybe_warn_operand (ao_ref &ref, gimple *stmt, tree lhs, tree rhs,
   gimple *use_stmt;
   auto assign = dyn_cast<gassign *> (stmt);
   if (assign
-		  && gimple_assign_load_p (assign)
+      && gimple_assign_load_p (assign)
       && TREE_CODE (lhs) == SSA_NAME
       && single_imm_use (lhs, &luse_p, &use_stmt))
     {
@@ -795,6 +827,8 @@ maybe_warn_operand (ao_ref &ref, gimple *stmt, tree lhs, tree rhs,
   /* We didn't find any may-defs so on all paths either
      reached function entry or a killing clobber.  */
   location_t location = gimple_location (stmt);
+  if (rhs_indirect && (wlims.always_executed || wlims.wmaybe_uninit))
+    rhs = build_simple_mem_ref (rhs);
   if (wlims.always_executed)
     {
       if (warning_at (location, OPT_Wuninitialized,

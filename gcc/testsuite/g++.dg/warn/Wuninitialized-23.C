@@ -16,8 +16,8 @@ struct B {
 
 template<typename T>
 struct C {
-  C() : p(a->fn()) { } // { dg-warning "member .C<int>::a. is used uninitialized" }
-  A *a;
+  C() : p(a->fn()) { }	// { dg-warning "member .C<int>::a. is used uninitialized" }
+  A *a;			// { dg-warning "'\\\*this.C<int>::a' is used uninitialized" "" { target *-*-* } .-1 }
   int *p;
 };
 
