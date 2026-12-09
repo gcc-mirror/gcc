@@ -1307,8 +1307,12 @@ c_common_post_options (const char **pfilename)
 	   "%<-std=gnu++26%>");
 
   if (num_in_fnames > 1)
-    error ("too many filenames given; type %<%s %s%> for usage",
-	   progname, "--help");
+    {
+      error ("too many filenames given; type %<%s %s%> for usage",
+	     progname, "--help");
+      for (unsigned ix = 0; ix != num_in_fnames; ix++)
+	inform (UNKNOWN_LOCATION, "input file %<%s%>", in_fnames[ix]);
+    }
 
   if (flag_preprocess_only)
     {
