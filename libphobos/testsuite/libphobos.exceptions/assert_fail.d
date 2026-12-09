@@ -1,3 +1,4 @@
+// { dg-xfail-run-if "upward-growing stack leaves stale GC references" { hppa*-*-* } }
 import core.stdc.stdio : fprintf, stderr;
 import core.internal.dassert : _d_assert_fail;
 

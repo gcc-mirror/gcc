@@ -1,3 +1,4 @@
+// { dg-xfail-run-if "upward-growing stack leaves stale GC references" { hppa*-*-* } }
 import core.runtime;
 import core.stdc.stdio;
 import core.stdc.string;

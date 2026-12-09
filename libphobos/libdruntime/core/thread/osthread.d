@@ -1469,6 +1469,31 @@ in (fn)
                 "mov %0, sp"       : "=r" (sp);
             }
         }
+        else version (HPPA)
+        {
+            // Callee-save registers, r3-r18.
+            size_t[16] regs = void;
+            asm nothrow @nogc
+            {
+                "stw %%r3, %0"   : "=m" (regs);
+                "stw %%r4, %0"   : "=m" (regs);
+                "stw %%r5, %0"   : "=m" (regs);
+                "stw %%r6, %0"   : "=m" (regs);
+                "stw %%r7, %0"   : "=m" (regs);
+                "stw %%r8, %0"   : "=m" (regs);
+                "stw %%r9, %0"   : "=m" (regs);
+                "stw %%r10, %0"  : "=m" (regs);
+                "stw %%r11, %0"  : "=m" (regs);
+                "stw %%r12, %0"  : "=m" (regs);
+                "stw %%r13, %0"  : "=m" (regs);
+                "stw %%r14, %0"  : "=m" (regs);
+                "stw %%r15, %0"  : "=m" (regs);
+                "stw %%r16, %0"  : "=m" (regs);
+                "stw %%r17, %0"  : "=m" (regs);
+                "stw %%r18, %0"  : "=m" (regs);
+                "copy %%r30, %0" : "=r" (sp) : : "memory";
+            }
+        }
         else
         {
             __builtin_unwind_init();
@@ -1603,6 +1628,15 @@ private extern(D) void* getStackTop() nothrow @nogc
         //asm pure nothrow @nogc { naked; mov x0, SP; ret; }    // TODO AArch64
     {
         return null;
+    }
+    else version (HPPA)
+    {
+        void* sp = void;
+        asm nothrow @nogc
+        {
+            "copy %%r30, %0" : "=r" (sp);
+        }
+        return sp;
     }
     else version (GNU)
         return __builtin_frame_address(0);

@@ -34,6 +34,17 @@ package
 
     extern (C) void fiber_entryPoint() nothrow
     {
+        version (GNU)
+        {
+            version (HPPA)
+            {
+              // Clear saved return pointer so stack unwinding stops at
+              // fiber_entryPoint instead of unwinding below stack base.
+              import gcc.builtins : __builtin_frame_address;
+              *(cast(size_t*)(__builtin_frame_address(0) - 20)) = 0;
+            }
+        }
+
         FiberBase obj = FiberBase.getThis();
         assert( obj );
 

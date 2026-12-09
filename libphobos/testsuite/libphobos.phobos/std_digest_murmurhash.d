@@ -6,7 +6,8 @@
     // the std.digest Template API.
     static assert(isDigest!(MurmurHash3!32));
     // The convenient digest template allows for quick hashing of any data.
-    ubyte[4] hashed = digest!(MurmurHash3!32)([1, 2, 3, 4]);
+    ubyte[4] hashed = digest!(MurmurHash3!32)(
+        cast(ubyte[]) [1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0]);
     assert(hashed == [0, 173, 69, 68]);
 }
 
@@ -59,7 +60,8 @@
 {
     import std.digest.murmurhash;
 
-    ubyte[4] hashed = digest!(MurmurHash3!32)([1, 2, 3, 4]);
+    ubyte[4] hashed = digest!(MurmurHash3!32)(
+        cast(ubyte[]) [1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0]);
     assert(hashed == [0, 173, 69, 68]);
 }
 

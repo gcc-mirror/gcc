@@ -12,7 +12,7 @@ else struct optStrategy { string a; }
 version (GNU_StackGrowsDown)
     version = StackGrowsDown;
 
-enum stackSize = MINSIGSTKSZ;
+enum stackSize = MINSIGSTKSZ < 4096 ? 4096 : MINSIGSTKSZ;
 
 // Simple method that causes a stack overflow
 @optStrategy("none")
@@ -36,7 +36,7 @@ void main()
     }
     else
     {
-        auto m_sz = __traits(getMember, test_fiber, "m_sz");
+        auto m_sz = __traits(getMember, test_fiber, "m_size");
         auto m_pmem = __traits(getMember, test_fiber, "m_pmem");
 
         auto stackTop = m_pmem + m_sz;

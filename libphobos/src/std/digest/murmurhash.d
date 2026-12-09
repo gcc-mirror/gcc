@@ -45,7 +45,8 @@ module std.digest.murmurhash;
     // the std.digest Template API.
     static assert(isDigest!(MurmurHash3!32));
     // The convenient digest template allows for quick hashing of any data.
-    ubyte[4] hashed = digest!(MurmurHash3!32)([1, 2, 3, 4]);
+    ubyte[4] hashed = digest!(MurmurHash3!32)(
+        cast(ubyte[]) [1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0]);
     assert(hashed == [0, 173, 69, 68]);
 }
 
@@ -196,7 +197,7 @@ struct MurmurHash3(uint size /* 32 or 128 */ , uint opt = size_t.sizeof == 8 ? 6
         /// Returns the current hashed value as an ubyte array.
         ubyte[4] getBytes() pure nothrow @nogc
         {
-            return cast(typeof(return)) cast(uint[1])[get()];
+            return cast(typeof(return)) cast(uint[1])[fromLittleEndianBytes(get())];
         }
     }
     else static if (size == 128 && opt == 32)
@@ -337,7 +338,7 @@ struct MurmurHash3(uint size /* 32 or 128 */ , uint opt = size_t.sizeof == 8 ? 6
         /// Returns the current hashed value as an ubyte array.
         ubyte[16] getBytes() pure nothrow @nogc
         {
-            return cast(typeof(return)) get();
+            return cast(typeof(return)) fromLittleEndianBytes(get());
         }
     }
     else static if (size == 128 && opt == 64)
@@ -453,7 +454,7 @@ struct MurmurHash3(uint size /* 32 or 128 */ , uint opt = size_t.sizeof == 8 ? 6
         /// Returns the current hashed value as an ubyte array.
         ubyte[16] getBytes() pure nothrow @nogc
         {
-            return cast(typeof(return)) get();
+            return cast(typeof(return)) fromLittleEndianBytes(get());
         }
     }
     else
@@ -473,6 +474,24 @@ struct MurmurHash3(uint size /* 32 or 128 */ , uint opt = size_t.sizeof == 8 ? 6
             putElement(block);
         }
         element_count += elements.length * Element.sizeof;
+    }
+
+    private static Element fromLittleEndianBytes(Element block) pure nothrow @nogc @safe
+    {
+        version (BigEndian)
+        {
+            import core.bitop : bswap;
+            static if (is(Element == uint))
+                return bswap(block);
+            else
+            {
+                foreach (ref v; block)
+                    v = bswap(v);
+                return block;
+            }
+        }
+        else
+            return block;
     }
 
     //-------------------------------------------------------------------------
@@ -519,7 +538,7 @@ struct MurmurHash3(uint size /* 32 or 128 */ , uint opt = size_t.sizeof == 8 ? 6
         {
             const bufferLeeway = Element.sizeof - bufferSize;
             buffer.data[bufferSize .. $] = data[0 .. bufferLeeway];
-            putElement(buffer.block);
+            putElement(fromLittleEndianBytes(buffer.block));
             element_count += Element.sizeof;
             data = data[bufferLeeway .. $];
         }
@@ -531,7 +550,7 @@ struct MurmurHash3(uint size /* 32 or 128 */ , uint opt = size_t.sizeof == 8 ? 6
         {
             foreach (ref const Element block; cast(const(Element[])) data[0 .. remainderStart])
             {
-                putElement(block);
+                putElement(fromLittleEndianBytes(block));
             }
         }
         else
@@ -543,13 +562,13 @@ struct MurmurHash3(uint size /* 32 or 128 */ , uint opt = size_t.sizeof == 8 ? 6
                 {
                     static if (T.alignof >= Element.alignof)
                     {
-                        putElement(*cast(const(Element)*) chunk.ptr);
+                        putElement(fromLittleEndianBytes(*cast(const(Element)*) chunk.ptr));
                     }
                     else
                     {
                         Element[1] alignedCopy = void;
                         (cast(T[]) alignedCopy)[] = chunk[];
-                        putElement(alignedCopy[0]);
+                        putElement(fromLittleEndianBytes(alignedCopy[0]));
                     }
                 }
             }
