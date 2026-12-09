@@ -627,7 +627,8 @@ gori_compute::~gori_compute ()
 bool
 gori_compute::compute_operand_range_switch (vrange &r, gswitch *s,
 					    const vrange &lhs,
-					    tree name, fur_source &src)
+					    tree name, fur_source &src,
+					    int depth)
 {
   tree op1 = gimple_switch_index (s);
 
@@ -642,7 +643,8 @@ gori_compute::compute_operand_range_switch (vrange &r, gswitch *s,
 
   // If op1 is in the definition chain, pass lhs back.
   if (gimple_range_ssa_p (op1) && m_map.in_chain_p (name, op1))
-    return compute_operand_range (r, SSA_NAME_DEF_STMT (op1), lhs, name, src);
+    return compute_operand_range (r, SSA_NAME_DEF_STMT (op1), lhs, name, src,
+				  NULL, depth);
 
   return false;
 }
@@ -655,7 +657,8 @@ gori_compute::compute_operand_range_switch (vrange &r, gswitch *s,
 bool
 gori_compute::compute_operand_range (vrange &r, gimple *stmt,
 				     const vrange &lhs, tree name,
-				     fur_source &src, value_relation *rel)
+				     fur_source &src, value_relation *rel,
+				     int depth)
 {
   value_relation vrel;
   value_relation *vrel_ptr = rel;
@@ -667,7 +670,7 @@ gori_compute::compute_operand_range (vrange &r, gimple *stmt,
     }
   if (is_a<gswitch *> (stmt))
     return compute_operand_range_switch (r, as_a<gswitch *> (stmt), lhs, name,
-					 src);
+					 src, depth);
   gimple_range_op_handler handler (stmt);
   if (!handler)
     return false;
@@ -765,15 +768,20 @@ gori_compute::compute_operand_range (vrange &r, gimple *stmt,
 	  print_gimple_stmt (dump_file, stmt, 0, TDF_SLIM);
 	}
 
+      // Limit the exponential growth via the logical depth limit.  Beyond
+      // it, walk through only one operand and for only one result.
+      if (++depth > param_ranger_logical_depth && op1_in_chain)
+	op2_in_chain = false;
+
       tree type = TREE_TYPE (name);
       value_range op1_trange (type), op1_frange (type);
       value_range op2_trange (type), op2_frange (type);
       compute_logical_operands (op1_trange, op1_frange, handler,
 				as_a <irange> (lhs),
-				name, src, op1, op1_in_chain);
+				name, src, op1, op1_in_chain, depth);
       compute_logical_operands (op2_trange, op2_frange, handler,
 				as_a <irange> (lhs),
-				name, src, op2, op2_in_chain);
+				name, src, op2, op2_in_chain, depth);
       res = logical_combine (r,
 			     gimple_expr_code (stmt),
 			     as_a <irange> (lhs),
@@ -785,7 +793,7 @@ gori_compute::compute_operand_range (vrange &r, gimple *stmt,
   // Follow the appropriate operands now.
   if (op1_in_chain && op2_in_chain)
     return compute_operand1_and_operand2_range (r, handler, lhs, name, src,
-						vrel_ptr);
+						vrel_ptr, depth + 1);
   value_range vr;
   gimple *src_stmt;
   if (op1_in_chain)
@@ -806,7 +814,7 @@ gori_compute::compute_operand_range (vrange &r, gimple *stmt,
 
   gcc_checking_assert (src_stmt);
   // Then feed this range back as the LHS of the defining statement.
-  return compute_operand_range (r, src_stmt, vr, name, src, vrel_ptr);
+  return compute_operand_range (r, src_stmt, vr, name, src, vrel_ptr, depth);
   // If neither operand is derived, this statement tells us nothing.
 }
 
@@ -1003,7 +1011,7 @@ gori_compute::compute_logical_operands (vrange &true_range, vrange &false_range,
 					gimple_range_op_handler &handler,
 					const irange &lhs,
 					tree name, fur_source &src,
-					tree op, bool op_in_chain)
+					tree op, bool op_in_chain, int depth)
 {
   gimple *stmt = handler.stmt ();
   gimple *src_stmt = gimple_range_ssa_p (op) ? SSA_NAME_DEF_STMT (op) : NULL;
@@ -1028,7 +1036,7 @@ gori_compute::compute_logical_operands (vrange &true_range, vrange &false_range,
   if ((code == BIT_IOR_EXPR || code == TRUTH_OR_EXPR) && lhs.zero_p ())
     {
       if (!compute_operand_range (false_range, src_stmt, m_bool_zero, name,
-				  src))
+				  src, NULL, depth))
 	src.get_operand (false_range, name);
       true_range = false_range;
       return;
@@ -1037,17 +1045,27 @@ gori_compute::compute_logical_operands (vrange &true_range, vrange &false_range,
   // Optimize [1 = x & y], since neither operand can ever be zero.
   if ((code == BIT_AND_EXPR || code == TRUTH_AND_EXPR) && lhs == m_bool_one)
     {
-      if (!compute_operand_range (true_range, src_stmt, m_bool_one, name, src))
+      if (!compute_operand_range (true_range, src_stmt, m_bool_one, name, src,
+				  NULL, depth))
 	src.get_operand (true_range, name);
+      false_range = true_range;
+      return;
+    }
+
+  if (depth > param_ranger_logical_depth)
+    {
+      src.get_operand (true_range, name);
       false_range = true_range;
       return;
     }
 
   // Calculate ranges for true and false on both sides, since the false
   // path is not always a simple inversion of the true side.
-  if (!compute_operand_range (true_range, src_stmt, m_bool_one, name, src))
+  if (!compute_operand_range (true_range, src_stmt, m_bool_one, name, src,
+			      NULL, depth))
     src.get_operand (true_range, name);
-  if (!compute_operand_range (false_range, src_stmt, m_bool_zero, name, src))
+  if (!compute_operand_range (false_range, src_stmt, m_bool_zero, name, src,
+			      NULL, depth))
     src.get_operand (false_range, name);
 }
 
@@ -1338,17 +1356,25 @@ gori_compute::compute_operand1_and_operand2_range (vrange &r,
 						   const vrange &lhs,
 						   tree name,
 						   fur_source &src,
-						   value_relation *rel)
+						   value_relation *rel,
+						   int depth)
 {
   value_range op_range (TREE_TYPE (name));
 
   value_range vr (TREE_TYPE (handler.operand2 ()));
-  // Calculate a good a range through op2.
-  gimple *src_stmt = SSA_NAME_DEF_STMT (handler.operand2 ());
-  gcc_checking_assert (src_stmt);
-  // Then feed this range back as the LHS of the defining statement.
-  bool res = (compute_operand2_range (vr, handler, lhs, src, rel)
-	      && compute_operand_range (r, src_stmt, vr, name, src, rel));
+  gimple *src_stmt;
+  bool res = false;
+  // Limit the exponential growth via the logical depth limit by following
+  // only op1 beyond it.
+  if (depth <= param_ranger_logical_depth)
+    {
+      // Calculate a good a range through op2.
+      src_stmt = SSA_NAME_DEF_STMT (handler.operand2 ());
+      gcc_checking_assert (src_stmt);
+      // Then feed this range back as the LHS of the defining statement.
+      res = (compute_operand2_range (vr, handler, lhs, src, rel)
+	     && compute_operand_range (r, src_stmt, vr, name, src, rel, depth));
+    }
 
   // Now get the range thru op1.
   vr.set_range_class (TREE_TYPE (handler.operand1 ()));
@@ -1356,7 +1382,8 @@ gori_compute::compute_operand1_and_operand2_range (vrange &r,
   gcc_checking_assert (src_stmt);
   // Then feed this range back as the LHS of the defining statement.
   if (!compute_operand1_range (vr, handler, lhs, src, rel)
-      || !compute_operand_range (op_range, src_stmt, vr, name, src, rel))
+      || !compute_operand_range (op_range, src_stmt, vr, name, src, rel,
+				 depth))
     return res;
 
   // Both operands have to be simultaneously true, so perform an intersection.

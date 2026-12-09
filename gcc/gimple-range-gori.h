@@ -175,7 +175,7 @@ public:
   void dump (FILE *f);
   bool compute_operand_range (vrange &r, gimple *stmt, const vrange &lhs,
 			      tree name, class fur_source &src,
-			      value_relation *rel = NULL);
+			      value_relation *rel = NULL, int depth = 0);
 private:
   gori_map &m_map;
   bool refine_using_relation (tree op1, vrange &op1_range,
@@ -184,7 +184,7 @@ private:
   bool may_recompute_p (tree name, edge e, int depth = -1);
   bool may_recompute_p (tree name, basic_block bb = NULL, int depth = -1);
   bool compute_operand_range_switch (vrange &r, gswitch *s, const vrange &lhs,
-				     tree name, fur_source &src);
+				     tree name, fur_source &src, int depth);
   bool compute_operand1_range (vrange &r, gimple_range_op_handler &handler,
 			       const vrange &lhs, fur_source &src,
 			       value_relation *rel = NULL);
@@ -195,11 +195,11 @@ private:
 					    gimple_range_op_handler &handler,
 					    const vrange &lhs, tree name,
 					    fur_source &src,
-					    value_relation *rel = NULL);
+					    value_relation *rel, int depth);
   void compute_logical_operands (vrange &true_range, vrange &false_range,
 				 gimple_range_op_handler &handler,
 				 const irange &lhs, tree name, fur_source &src,
-				 tree op, bool op_in_chain);
+				 tree op, bool op_in_chain, int depth);
   bool logical_combine (vrange &r, enum tree_code code, const irange &lhs,
 			const vrange &op1_true, const vrange &op1_false,
 			const vrange &op2_true, const vrange &op2_false);

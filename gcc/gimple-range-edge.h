@@ -67,7 +67,7 @@ public:
   virtual void dump (FILE *) { }
   virtual bool compute_operand_range (vrange &, gimple *, const vrange &, tree,
 				      class fur_source &,
-				      class value_relation * = NULL)
+				      class value_relation * = NULL, int = 0)
     { return false; }
 private:
   void calc_switch_ranges (gswitch *sw);
