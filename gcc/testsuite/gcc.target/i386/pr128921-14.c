@@ -8,8 +8,7 @@
 struct B { int b : 5; };
 struct S { char a; struct B s; };
 
-int f (struct S s) { return s.a + s.s.b; }
+int f (struct S s) { return s.a + s.s.b; } /* { dg-bogus "the ABI of passing" } */
 
-/* { dg-bogus "the ABI of passing" "" { target *-*-* } 0 } */
 /* { dg-final { scan-assembler "%\[er\]di" } } */
 /* { dg-final { scan-assembler-not "\\(%\[er\]sp\\)" } } */

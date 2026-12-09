@@ -8,6 +8,4 @@
 
 union U { int i; int : 0; };
 
-union U f (int v) { union U u = { v }; return u; }
-
-/* { dg-bogus "the ABI of passing" "" { target *-*-* } 0 } */
+union U f (int v) { union U u = { v }; return u; } /* { dg-bogus "the ABI of passing" } */

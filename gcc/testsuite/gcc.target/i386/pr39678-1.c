@@ -16,7 +16,7 @@ struct X
 
 struct X
 foo (float *p)
-{
+{ /* { dg-bogus "the ABI of passing" } */
   struct X x;
   x.c = -3;
   __real x.val = p[0];
@@ -24,5 +24,3 @@ foo (float *p)
   x.g = p[2];
   return x;
 }
-
-/* { dg-bogus "the ABI of passing" "" { target *-*-* } 0 } */

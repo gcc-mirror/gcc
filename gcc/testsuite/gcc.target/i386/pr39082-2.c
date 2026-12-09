@@ -13,6 +13,4 @@ union un
 
 extern union un bar (union un);
 
-union un foo (union un u) { return bar (u); }
-
-/* { dg-bogus "the ABI of passing" "" { target *-*-* } 0 } */
+union un foo (union un u) { return bar (u); } /* { dg-bogus "the ABI of passing" } */

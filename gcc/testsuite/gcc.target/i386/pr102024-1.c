@@ -8,6 +8,4 @@
 
 struct S { char c; int : 0; };
 
-char f (struct S s) { return s.c; }
-
-/* { dg-bogus "the ABI of passing" "" { target *-*-* } 0 } */
+char f (struct S s) { return s.c; } /* { dg-bogus "the ABI of passing" } */

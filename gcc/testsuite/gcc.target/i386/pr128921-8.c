@@ -11,7 +11,6 @@ struct A { int x; };
 typedef struct A __attribute__((aligned(8))) A_a8;
 struct __attribute__((packed)) S { int pad; A_a8 a; };
 
-int f (struct S s) { return s.a.x + s.pad; }
+int f (struct S s) { return s.a.x + s.pad; } /* { dg-bogus "the ABI of passing" } */
 
-/* { dg-bogus "the ABI of passing" "" { target *-*-* } 0 } */
 /* { dg-final { scan-assembler-not "\\(%\[er\]sp\\)" } } */

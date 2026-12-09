@@ -11,6 +11,4 @@ struct flex
   int x[];
 };
 
-long f (struct flex s) { return s.a; }
-
-/* { dg-bogus "the ABI of passing" "" { target *-*-* } 0 } */
+long f (struct flex s) { return s.a; } /* { dg-bogus "the ABI of passing" } */

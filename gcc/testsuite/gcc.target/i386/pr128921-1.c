@@ -8,6 +8,6 @@
 struct B { int b : 5; };
 struct __attribute__((packed)) S { char a; struct B s; };
 
-char f (struct S s) { return s.a; } /* { dg-message "the ABI of passing structures and unions with unaligned members has changed in GCC 17.1" } */
+char f (struct S s) { return s.a; } /* { dg-note "the ABI of passing structures and unions with unaligned members has changed in GCC 17.1" } */
 
 /* { dg-final { scan-assembler-not "%dil|%edi|%rdi" } } */
