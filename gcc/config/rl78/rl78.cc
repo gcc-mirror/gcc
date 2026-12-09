@@ -4782,7 +4782,7 @@ rl78_asm_ctor_dtor (rtx symbol, int priority, bool is_ctor)
       char buf[18];
 
       sprintf (buf, "%s.%.5u", is_ctor ? ".ctors" : ".dtors",
-	       MAX_INIT_PRIORITY - priority);
+	       (unsigned int) (MAX_INIT_PRIORITY - priority));
       sec = get_section (buf, 0, NULL);
     }
   else

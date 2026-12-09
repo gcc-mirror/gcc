@@ -24126,7 +24126,7 @@ arm_elf_asm_cdtor (rtx symbol, int priority, bool is_ctor)
       char buf[18];
       sprintf (buf, "%s.%.5u",
 	       is_ctor ? ".init_array" : ".fini_array",
-	       priority);
+	       (unsigned int) priority);
       s = get_section (buf, SECTION_WRITE | SECTION_NOTYPE, NULL_TREE);
     }
   else if (is_ctor)
@@ -29087,7 +29087,7 @@ arm_unwind_emit_sequence (FILE * out_file, rtx p)
     }
   fprintf (out_file, "}\n");
   if (padfirst)
-    fprintf (out_file, "\t.pad #%d\n", padfirst);
+    fprintf (out_file, "\t.pad #%u\n", padfirst);
 }
 
 /*  Emit unwind directives for a SET.  */

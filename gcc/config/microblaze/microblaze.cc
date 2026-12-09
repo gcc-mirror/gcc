@@ -2869,7 +2869,7 @@ microblaze_elf_asm_cdtor (rtx symbol, int priority, bool is_ctor)
       char buf[18];
       sprintf (buf, "%s.%.5u",
                is_ctor ? ".ctors" : ".dtors",
-               MAX_INIT_PRIORITY - priority);
+               (unsigned int) (MAX_INIT_PRIORITY - priority));
       s = get_section (buf, SECTION_WRITE, NULL_TREE);
     }
   else if (is_ctor)

@@ -14924,7 +14924,8 @@ aarch64_elf_asm_constructor (rtx symbol, int priority)
          would be enough, the compiler might not know that.  To avoid
          -Wformat-truncation false positive, use a larger size.  */
       char buf[23];
-      snprintf (buf, sizeof (buf), ".init_array.%.5u", priority);
+      snprintf (buf, sizeof (buf), ".init_array.%.5u",
+		(unsigned int) priority);
       s = get_section (buf, SECTION_WRITE | SECTION_NOTYPE, NULL);
       switch_to_section (s);
       assemble_align (POINTER_SIZE);
@@ -14944,7 +14945,8 @@ aarch64_elf_asm_destructor (rtx symbol, int priority)
          would be enough, the compiler might not know that.  To avoid
          -Wformat-truncation false positive, use a larger size.  */
       char buf[23];
-      snprintf (buf, sizeof (buf), ".fini_array.%.5u", priority);
+      snprintf (buf, sizeof (buf), ".fini_array.%.5u",
+		(unsigned int) priority);
       s = get_section (buf, SECTION_WRITE | SECTION_NOTYPE, NULL);
       switch_to_section (s);
       assemble_align (POINTER_SIZE);

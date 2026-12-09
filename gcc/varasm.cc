@@ -1909,7 +1909,7 @@ get_cdtor_priority_section (int priority, bool constructor_p)
 	   /* Invert the numbering so the linker puts us in the proper
 	      order; constructors are run from right to left, and the
 	      linker sorts in increasing order.  */
-	   MAX_INIT_PRIORITY - priority);
+	   (unsigned int) (MAX_INIT_PRIORITY - priority));
   return get_section (buf, SECTION_WRITE, NULL);
 }
 
@@ -8943,7 +8943,7 @@ get_elf_initfini_array_priority_section (int priority,
       char buf[18];
       sprintf (buf, "%s.%.5u",
 	       constructor_p ? ".init_array" : ".fini_array",
-	       priority);
+	       (unsigned int) priority);
       sec = get_section (buf, SECTION_WRITE | SECTION_NOTYPE, NULL_TREE);
     }
   else

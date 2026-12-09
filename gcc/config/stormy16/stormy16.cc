@@ -1787,7 +1787,7 @@ xstormy16_asm_out_destructor (rtx symbol, int priority)
 	       /* Invert the numbering so the linker puts us in the proper
 		  order; constructors are run from right to left, and the
 		  linker sorts in increasing order.  */
-	       MAX_INIT_PRIORITY - priority);
+	       (unsigned int) (MAX_INIT_PRIORITY - priority));
       section = buf;
     }
 
@@ -1809,7 +1809,7 @@ xstormy16_asm_out_constructor (rtx symbol, int priority)
 	       /* Invert the numbering so the linker puts us in the proper
 		  order; constructors are run from right to left, and the
 		  linker sorts in increasing order.  */
-	       MAX_INIT_PRIORITY - priority);
+	       (unsigned int) (MAX_INIT_PRIORITY - priority));
       section = buf;
     }
 
