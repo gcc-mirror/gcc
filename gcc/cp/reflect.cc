@@ -7647,7 +7647,11 @@ extract_ref (location_t loc, const constexpr_ctx *ctx, tree T, tree r,
 	  && adjt != error_mark_node
 	  && is_convertible (adju, adjt)
 	  && (!var_p
-	      || decl_constant_var_p (r)
+	      /* DECL_INITIALIZED_BY_CONSTANT_EXPRESSION_P is already set even
+		 though we haven't yet fully processed the initializer.  Check
+		 DECL_INITIAL only after decl_constant_var_p since it can
+		 instantiate.  */
+	      || (decl_constant_var_p (r) && DECL_INITIAL (r))
 	      || cxx_constexpr_in_eval_lifetime_p (ctx, r)))
 	{
 	  if (TYPE_REF_P (TREE_TYPE (r)))
