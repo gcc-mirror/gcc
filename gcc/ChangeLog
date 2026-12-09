@@ -1,3 +1,16 @@
+2026-12-08  Martin Jambor  <mjambor@suse.cz>
+
+	* lto-streamer.h (LTO_major_version): Bump to 2.
+
+2026-12-08  Martin Jambor  <mjambor@suse.cz>
+
+	Backported from master:
+	2026-11-03  Martin Jambor  <mjambor@suse.cz>
+
+	PR ipa/128106
+	* ipa-sra.cc (scan_expr_access): Add a check that the formal parameter
+	being passed in a call has index fitting an unsigned char.
+
 2026-12-04  Richard Earnshaw  <rearnsha@arm.com>
 
 	Backported from master:
