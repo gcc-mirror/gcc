@@ -6137,15 +6137,20 @@ gimple_fold_partial_load_store_mem_ref (gcall *call, tree vectype)
   return fold_build2 (MEM_REF, vectype, ptr, offset);
 }
 
-/* Try to fold IFN_{MASK,LEN}_LOAD/STORE call CALL.  Return true on success.  */
+/* Try to fold IFN_{MASK,LEN}_LOAD/STORE call CALL. IS_LOAD tells if this was a
+   IFN_*_LOAD or IFN_*_STORE.  Return true on success.  */
 
 static bool
-gimple_fold_partial_load_store (gimple_stmt_iterator *gsi, gcall *call)
+gimple_fold_partial_load_store (gimple_stmt_iterator *gsi, gcall *call,
+				bool is_load)
 {
   internal_fn ifn = gimple_call_internal_fn (call);
   tree lhs = gimple_call_lhs (call);
-  bool is_load = (lhs != NULL_TREE);
   tree vectype;
+
+  /* A masked load with no lhs should be ignored.  */
+  if (is_load && !lhs)
+    return false;
 
   if (is_load)
     vectype = TREE_TYPE (lhs);
@@ -6452,6 +6457,8 @@ gimple_fold_call (gimple_stmt_iterator *gsi, bool inplace)
 	case IFN_MASK_LEN_GATHER_LOAD:
 	case IFN_MASK_LOAD_LANES:
 	case IFN_MASK_LEN_LOAD_LANES:
+	  changed |= gimple_fold_partial_load_store (gsi, stmt, true);
+	  break;
 	case IFN_LEN_STORE:
 	case IFN_MASK_STORE:
 	case IFN_MASK_LEN_STORE:
@@ -6459,7 +6466,7 @@ gimple_fold_call (gimple_stmt_iterator *gsi, bool inplace)
 	case IFN_MASK_LEN_SCATTER_STORE:
 	case IFN_MASK_STORE_LANES:
 	case IFN_MASK_LEN_STORE_LANES:
-	  changed |= gimple_fold_partial_load_store (gsi, stmt);
+	  changed |= gimple_fold_partial_load_store (gsi, stmt, false);
 	  break;
 	default:
 	  break;
