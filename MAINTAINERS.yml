@@ -2842,10 +2842,13 @@ users:
   cn: Tomasz Kamiński
   email:
   - tkaminsk@redhat.com
+  - tomaszkam@gmail.com
   - tkaminsk@gcc.gnu.org
   roles:
+  - Reviewer: c++ runtime libs
   - WriteAfter
   account: tkaminsk
+  forgeid: tkaminsk
 - sn: Kapelli
   cn: Rohith Kapelli
   email:

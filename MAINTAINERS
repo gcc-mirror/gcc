@@ -294,6 +294,7 @@ aarch64 port            Andrea Pinski           <andrew.pinski@oss.qualcomm.com>
 arm port (MVE)          Christophe Lyon         <christophe.lyon@arm.com>
 C front end             Marek Polacek           <polacek@redhat.com>
 c++                     Patrick Palka           <ppalka@gcc.gnu.org>
+c++ runtime libs        Tomasz Kamiński         <tkaminsk@redhat.com>
 callgraph               Martin Jambor           <mjambor@suse.cz>
 CTF, BTF                Indu Bhagat             <indu.bhagat@oracle.com>
 CTF, BTF                David Faust             <david.faust@oss.qualcomm.com>
