@@ -2284,13 +2284,14 @@ set_aggregate_size_and_offset (tree type, HOST_WIDE_INT *fldoff,
    (either object DECL or pointer such as PARM_DECL) Y and return such a Y.
    When X refers to an array element or struct member, set *FLDOFF to
    the offset of the element or member from the beginning of the "most
-   derived" object and *FLDSIZE to its size.  When nonnull, set *OFF to
-   the overall offset from the beginning of the object so that
-   *FLDOFF <= *OFF.  */
+   derived" object and *FLDSIZE to its size.  When an array element's position
+   can't be computed, set *FLDUNKNOWN to true, and *FLDOFF still holds the
+   offset without the unknown element's part.  When nonnull, set *OFF to the
+   overall offset from the beginning of the object so that *FLDOFF <= *OFF.  */
 
 static tree
 get_origin_and_offset_r (tree x, HOST_WIDE_INT *fldoff, HOST_WIDE_INT *fldsize,
-			 HOST_WIDE_INT *off)
+			 bool *fldunknown, HOST_WIDE_INT *off)
 {
   HOST_WIDE_INT sizebuf = -1;
   if (!fldsize)
@@ -2309,7 +2310,7 @@ get_origin_and_offset_r (tree x, HOST_WIDE_INT *fldoff, HOST_WIDE_INT *fldsize,
     {
     case ADDR_EXPR:
       x = TREE_OPERAND (x, 0);
-      return get_origin_and_offset_r (x, fldoff, fldsize, off);
+      return get_origin_and_offset_r (x, fldoff, fldsize, fldunknown, off);
 
     case ARRAY_REF:
       {
@@ -2336,10 +2337,10 @@ get_origin_and_offset_r (tree x, HOST_WIDE_INT *fldoff, HOST_WIDE_INT *fldsize,
 	      *fldoff += byteoff;
 	  }
 	else
-	  *fldoff = HOST_WIDE_INT_MAX;
+	  *fldunknown = true;
 
 	x = TREE_OPERAND (x, 0);
-	return get_origin_and_offset_r (x, fldoff, fldsize, off);
+	return get_origin_and_offset_r (x, fldoff, fldsize, fldunknown, off);
       }
 
     case MEM_REF:
@@ -2361,7 +2362,7 @@ get_origin_and_offset_r (tree x, HOST_WIDE_INT *fldoff, HOST_WIDE_INT *fldsize,
 	  set_aggregate_size_and_offset (xtype, fldoff, fldsize, off);
 	}
 
-      return get_origin_and_offset_r (x, fldoff, fldsize, nullptr);
+      return get_origin_and_offset_r (x, fldoff, fldsize, fldunknown, nullptr);
 
     case COMPONENT_REF:
       {
@@ -2374,9 +2375,9 @@ get_origin_and_offset_r (tree x, HOST_WIDE_INT *fldoff, HOST_WIDE_INT *fldsize,
 		    + (tree_to_shwi (DECL_FIELD_BIT_OFFSET (fld))
 		       / BITS_PER_UNIT));
 
-	get_origin_and_offset_r (fld, fldoff, fldsize, off);
+	get_origin_and_offset_r (fld, fldoff, fldsize, fldunknown, off);
 	x = TREE_OPERAND (x, 0);
-	return get_origin_and_offset_r (x, fldoff, nullptr, off);
+	return get_origin_and_offset_r (x, fldoff, nullptr, fldunknown, off);
       }
 
     case SSA_NAME:
@@ -2388,7 +2389,8 @@ get_origin_and_offset_r (tree x, HOST_WIDE_INT *fldoff, HOST_WIDE_INT *fldsize,
 	    if (code == ADDR_EXPR)
 	      {
 		x = gimple_assign_rhs1 (assign);
-		return get_origin_and_offset_r (x, fldoff, fldsize, off);
+		return get_origin_and_offset_r (x, fldoff, fldsize, fldunknown,
+						off);
 	      }
 
 	    if (code == POINTER_PLUS_EXPR)
@@ -2398,7 +2400,8 @@ get_origin_and_offset_r (tree x, HOST_WIDE_INT *fldoff, HOST_WIDE_INT *fldsize,
 		  *off = tree_to_uhwi (offset);
 
 		x = gimple_assign_rhs1 (assign);
-		x = get_origin_and_offset_r (x, fldoff, fldsize, off);
+		x = get_origin_and_offset_r (x, fldoff, fldsize, fldunknown,
+					     off);
 		if (off && !tree_fits_uhwi_p (offset))
 		  *off = HOST_WIDE_INT_MAX;
 		if (off)
@@ -2411,7 +2414,8 @@ get_origin_and_offset_r (tree x, HOST_WIDE_INT *fldoff, HOST_WIDE_INT *fldsize,
 	    else if (code == VAR_DECL)
 	      {
 		x = gimple_assign_rhs1 (assign);
-		return get_origin_and_offset_r (x, fldoff, fldsize, off);
+		return get_origin_and_offset_r (x, fldoff, fldsize, fldunknown,
+						off);
 	      }
 	  }
 	else if (gimple_nop_p (def) && SSA_NAME_VAR (x))
@@ -2436,8 +2440,8 @@ get_origin_and_offset_r (tree x, HOST_WIDE_INT *fldoff, HOST_WIDE_INT *fldsize,
    The function never returns null unless X is null to begin with.  */
 
 static tree
-get_origin_and_offset (tree x, HOST_WIDE_INT *fldoff, HOST_WIDE_INT *off,
-		       HOST_WIDE_INT *fldsize = nullptr)
+get_origin_and_offset (tree x, HOST_WIDE_INT *fldoff, bool *fldunknown,
+		       HOST_WIDE_INT *off, HOST_WIDE_INT *fldsize = nullptr)
 {
   if (!x)
     return NULL_TREE;
@@ -2449,15 +2453,18 @@ get_origin_and_offset (tree x, HOST_WIDE_INT *fldoff, HOST_WIDE_INT *off,
   /* Invalidate *FLDSIZE.  */
   *fldsize = -1;
   *fldoff = *off = 0;
+  *fldunknown = false;
 
-  return get_origin_and_offset_r (x, fldoff, fldsize, off);
+  return get_origin_and_offset_r (x, fldoff, fldsize, fldunknown, off);
 }
 
 /* If ARG refers to the same (sub)object or array element as described
-   by DST and DST_FLD, return the byte offset into the struct member or
-   array element referenced by ARG and set *ARG_SIZE to the size of
-   the (sub)object.  Otherwise return HOST_WIDE_INT_MIN to indicate
-   that ARG and DST do not refer to the same object.  */
+   by DST and DST_FLD, and the array element's position is known, return the
+   byte offset into the struct member or array element referenced by ARG and
+   set *ARG_SIZE to the size of the (sub)object.  If ARG refers to the same
+   (sub)object but the array element's position is unknown, return
+   HOST_WIDE_INT_MAX.  Otherwise return HOST_WIDE_INT_MIN to indicate that ARG
+   and DST do not refer to the same object.  */
 
 static HOST_WIDE_INT
 alias_offset (tree arg, HOST_WIDE_INT *arg_size,
@@ -2473,11 +2480,18 @@ alias_offset (tree arg, HOST_WIDE_INT *arg_size,
      to a struct member, see if the members are one and the same.  If so,
      return the offset into the member.  */
   HOST_WIDE_INT arg_off = 0, arg_fld = 0;
+  bool fldunknown = false;
 
-  tree arg_orig = get_origin_and_offset (arg, &arg_fld, &arg_off, arg_size);
+  tree arg_orig
+    = get_origin_and_offset (arg, &arg_fld, &fldunknown, &arg_off, arg_size);
 
   if (arg_orig == dst && arg_fld == dst_fld)
-    return arg_off;
+    {
+      if (!fldunknown)
+	return arg_off;
+      else
+	return HOST_WIDE_INT_MAX;
+    }
 
   return HOST_WIDE_INT_MIN;
 }
@@ -4717,13 +4731,18 @@ handle_printf_call (gimple_stmt_iterator *gsi, pointer_query &ptr_qry)
   if (!info.fmtstr)
     return false;
 
+  bool fldunknown = false;
+
   if (warn_restrict)
     {
       /* Compute the origin of the destination pointer and its offset
 	 from the base object/pointer if possible.  */
       info.dst_offset = 0;
       info.dst_origin = get_origin_and_offset (dstptr, &info.dst_field,
-					       &info.dst_offset);
+					       &fldunknown, &info.dst_offset);
+
+      if (fldunknown)
+	info.dst_offset = HOST_WIDE_INT_MAX;
     }
 
   /* The result is the number of bytes output by the formatted function,
