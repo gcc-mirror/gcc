@@ -1369,16 +1369,16 @@ store::set_bits (const symbolic::memory_range &mem_range,
 }
 
 void
-store::set_bit_contents_raw (const region &base_reg,
+store::set_bit_contents_raw (const cluster_region &cluster_reg,
 			     const symbolic::bit_contents &bc,
 			     const region_model &model)
 {
   logger *logger = model.get_manager ()->get_logger ();
   LOG_SCOPE (logger);
 
-  if (base_reg.tracked_p ())
+  if (cluster_reg.tracked_p ())
     {
-      auto *cluster = get_or_create_cluster (&base_reg,
+      auto *cluster = get_or_create_cluster (&cluster_reg,
 					     model.get_baseline_state ());
       cluster->set_bit_contents (bc);
     }

@@ -169,9 +169,10 @@ public:
   /* Dynamically-allocated region instances.
      The number of these within the analysis can grow arbitrarily.
      They are still owned by the manager.  */
-  const region *
+  const cluster_region *
   get_or_create_region_for_heap_alloc (const bitmap &base_regs_in_use);
-  const region *create_region_for_alloca (const frame_region *frame);
+  const cluster_region *
+  create_region_for_alloca (const frame_region *frame);
 
   void log_stats (logger *logger, bool show_objs) const;
 
@@ -313,10 +314,10 @@ private:
 
   known_function_manager m_known_fn_mgr;
 
-  /* "Dynamically-allocated" region instances.
+  /* "Dynamically-allocated" cluster_region instances.
      The number of these within the analysis can grow arbitrarily.
      They are still owned by the manager.  */
-  auto_delete_vec<region> m_managed_dynamic_regions;
+  auto_delete_vec<cluster_region> m_managed_dynamic_regions;
 };
 
 } // namespace ana

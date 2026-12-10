@@ -1884,7 +1884,7 @@ get_region_for_unexpected_tree_code (region_model_context *ctxt,
    Reuse an existing heap_allocated_region is its id is not within
    BASE_REGS_IN_USE.  */
 
-const region *
+const cluster_region *
 region_model_manager::
 get_or_create_region_for_heap_alloc (const bitmap &base_regs_in_use)
 {
@@ -1896,7 +1896,7 @@ get_or_create_region_for_heap_alloc (const bitmap &base_regs_in_use)
 	return existing_reg;
 
   /* All existing ones (if any) are in use; create a new one.  */
-  region *reg
+  cluster_region *reg
     = new heap_allocated_region (alloc_node_id (), m_heap_region);
   m_managed_dynamic_regions.safe_push (reg);
   return reg;
@@ -1904,11 +1904,11 @@ get_or_create_region_for_heap_alloc (const bitmap &base_regs_in_use)
 
 /* Return a new region describing a block of memory allocated within FRAME.  */
 
-const region *
+const cluster_region *
 region_model_manager::create_region_for_alloca (const frame_region *frame)
 {
   gcc_assert (frame);
-  region *reg = new alloca_region (alloc_node_id (), *frame);
+  cluster_region *reg = new alloca_region (alloc_node_id (), *frame);
   m_managed_dynamic_regions.safe_push (reg);
   return reg;
 }

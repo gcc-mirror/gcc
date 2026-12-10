@@ -450,14 +450,16 @@ class region_model
 		       region_model_context *ctxt,
 		       std::unique_ptr<rejected_constraint> *out);
 
-	const region *
-	get_or_create_region_for_heap_alloc (const svalue *size_in_bytes,
-				region_model_context *ctxt,
-				bool update_state_machine = false,
-				const call_details *cd = nullptr);
+  const cluster_region *
+  get_or_create_region_for_heap_alloc (const svalue *size_in_bytes,
+				       region_model_context *ctxt,
+				       bool update_state_machine = false,
+				       const call_details *cd = nullptr);
 
-  const region *create_region_for_alloca (const svalue *size_in_bytes,
-					  region_model_context *ctxt);
+  const cluster_region *
+  create_region_for_alloca (const svalue *size_in_bytes,
+			    region_model_context *ctxt);
+
   void get_referenced_base_regions (auto_bitmap &out_ids) const;
 
   tree get_representative_tree (const svalue *sval,
@@ -539,7 +541,7 @@ class region_model
   get_bit_contents (const cluster_region &cluster_reg) const;
 
   void
-  set_bit_contents_raw (const region &base_reg,
+  set_bit_contents_raw (const cluster_region &cluster_reg,
 			const symbolic::bit_contents &new_bc);
 
   const svalue *scan_for_null_terminator (const region *reg,

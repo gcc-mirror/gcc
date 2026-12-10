@@ -757,7 +757,7 @@ public:
 	    const region_model &model);
 
   void
-  set_bit_contents_raw (const region &base_reg,
+  set_bit_contents_raw (const cluster_region &cluster_reg,
 			const symbolic::bit_contents &bc,
 			const region_model &model);
 
