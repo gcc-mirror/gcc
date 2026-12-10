@@ -13472,6 +13472,11 @@ vect_schedule_slp (vec_info *vinfo, vec<slp_instance> &slp_instances,
   if (place_only)
     return !slp_instances.is_empty ();
 
+  /* All live values have been handled.  Commit their exit-edge insertions
+     before removing scalar statements.  */
+  if (is_a <loop_vec_info> (vinfo))
+    gsi_commit_edge_inserts ();
+
   FOR_EACH_VEC_ELT (slp_instances, i, instance)
     {
       slp_tree root = SLP_INSTANCE_TREE (instance);

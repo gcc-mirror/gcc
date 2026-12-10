@@ -248,7 +248,7 @@ adjust_debug_stmts (tree from, tree to, basic_block bb)
    presumably non-loop-closed references left over from other
    transformations.  */
 
-static void
+void
 adjust_phi_and_debug_stmts (gimple *update_phi, edge e, tree new_def)
 {
   tree orig_def = PHI_ARG_DEF_FROM_EDGE (update_phi, e);
@@ -2294,7 +2294,7 @@ find_loop_location (class loop *loop)
 /* Return true if the phi described by STMT_INFO defines an IV of the
    loop to be vectorized.  */
 
-static bool
+bool
 iv_phi_p (stmt_vec_info stmt_info)
 {
   gphi *phi = as_a <gphi *> (stmt_info->stmt);
@@ -3894,6 +3894,7 @@ vect_do_peeling (loop_vec_info loop_vinfo, tree niters, tree nitersm1,
 	  gimple_call_set_lhs (tmp_call, tmp_niters_vf);
 	  auto header_gsi = gsi_after_labels (loop->header);
 	  gsi_insert_before (&header_gsi, tmp_call, GSI_SAME_STMT);
+	  LOOP_VINFO_EARLY_BRK_NITERS_VAR (loop_vinfo) = tmp_niters_vf;
 
 	  if (!(LOOP_VINFO_NITERS_UNCOUNTED_P (loop_vinfo)
 		&& get_loop_exit_edges (loop).length () == 1)
@@ -3916,8 +3917,6 @@ vect_do_peeling (loop_vec_info loop_vinfo, tree niters, tree nitersm1,
 	    }
 	  if (uncounted_p)
 	    vector_iters_vf = tmp_niters_vf;
-
-	  LOOP_VINFO_EARLY_BRK_NITERS_VAR (loop_vinfo) = tmp_niters_vf;
 	}
 
       vect_update_ivs_after_vectorizer (loop_vinfo, vector_iters_vf,

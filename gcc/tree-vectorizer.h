@@ -1242,6 +1242,10 @@ public:
      we need to peel off iterations at the end to form an epilogue loop.  */
   bool peeling_for_niter;
 
+  /* True if the loop has any live statements that are used outside of the
+     loop.  */
+  bool has_live_stmts;
+
   /* When the loop has early breaks that we can vectorize we need to peel
      the loop for the break finding loop.  */
   bool early_breaks;
@@ -1331,6 +1335,11 @@ public:
      happen.  */
   auto_vec<gimple*> early_break_vuses;
 
+  /* Mapping from an early-exit BB to the vectorized condition associated with
+     that block.  During analysis the value is the required vector type; during
+     transformation it is the SSA name that holds the condition.  */
+  hash_map <basic_block, tree> *early_break_dependencies;
+
   /* The IV adjustment value for inductions that needs to be materialized
      inside the relevant exit blocks in order to adjust for early break.  */
   tree early_break_niters_var;
@@ -1403,6 +1412,7 @@ public:
 #define LOOP_VINFO_REDUCTIONS(L)           (L)->reductions
 #define LOOP_VINFO_PEELING_FOR_GAPS(L)     (L)->peeling_for_gaps
 #define LOOP_VINFO_PEELING_FOR_NITER(L)    (L)->peeling_for_niter
+#define LOOP_VINFO_HAS_LIVE_STMT_P(L)      (L)->has_live_stmts
 #define LOOP_VINFO_EARLY_BREAKS(L)         (L)->early_breaks
 #define LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG(L) (L)->early_break_needs_epilogue
 #define LOOP_VINFO_EARLY_BRK_STORES(L)     (L)->early_break_stores
@@ -1411,8 +1421,12 @@ public:
    || LOOP_VINFO_NITERS_UNCOUNTED_P (L))
 #define LOOP_VINFO_EARLY_BREAKS_LIVE_IVS(L)  \
   (L)->early_break_live_ivs
+#define LOOP_VINFO_EARLY_BREAKS_IV_P(L, S) \
+  ((L) && LOOP_VINFO_EARLY_BREAKS (L) \
+   && LOOP_VINFO_EARLY_BREAKS_LIVE_IVS (L).contains (S))
 #define LOOP_VINFO_EARLY_BRK_DEST_BB(L)    (L)->early_break_dest_bb
 #define LOOP_VINFO_EARLY_BRK_VUSES(L)      (L)->early_break_vuses
+#define LOOP_VINFO_EARLY_BRK_DEPS(L)       (L)->early_break_dependencies
 #define LOOP_VINFO_EARLY_BRK_NITERS_VAR(L) (L)->early_break_niters_var
 #define LOOP_VINFO_EARLY_BRK_IV_TYPE(L)    (L)->early_break_iv_type
 #define LOOP_VINFO_LOOP_CONDS(L)           (L)->conds
@@ -1429,6 +1443,26 @@ public:
 #define LOOP_VINFO_INV_PATTERN_DEF_SEQ(L)  (L)->inv_pattern_def_seq
 #define LOOP_VINFO_DRS_ADVANCED_BY(L)      (L)->drs_advanced_by
 #define LOOP_VINFO_ALTERNATE_DEFS(L)       (L)->alternate_defs
+
+inline bool
+vect_has_early_break_live_outs (loop_vec_info loop_vinfo)
+{
+  return (LOOP_VINFO_HAS_LIVE_STMT_P (loop_vinfo)
+	  || !LOOP_VINFO_EARLY_BREAKS_LIVE_IVS (loop_vinfo).is_empty ());
+}
+
+/* True if no-epilogue early-break transform needs exact vector predicates for
+   each early exit in order to materialize live-out values.  The dependency map
+   is populated by analysis and later rewritten to hold the corresponding SSA
+   names before statement transform.  */
+
+inline bool
+vect_need_early_break_cond_p (loop_vec_info loop_vinfo)
+{
+  return (LOOP_VINFO_EARLY_BREAKS (loop_vinfo)
+	  && !LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo)
+	  && vect_has_early_break_live_outs (loop_vinfo));
+}
 
 #define LOOP_VINFO_FULLY_MASKED_P(L)		\
   (LOOP_VINFO_USING_PARTIAL_VECTORS_P (L)	\
@@ -2569,6 +2603,8 @@ extern bool vect_can_advance_ivs_p (loop_vec_info);
 extern void vect_update_inits_of_drs (loop_vec_info, tree, tree_code);
 extern edge vec_init_loop_exit_info (class loop *);
 extern void vect_iv_increment_position (edge, gimple_stmt_iterator *, bool *);
+extern void adjust_phi_and_debug_stmts (gimple *, edge, tree);
+extern bool iv_phi_p (stmt_vec_info);
 
 /* In tree-vect-stmts.cc.  */
 extern tree get_related_vectype_for_scalar_type (machine_mode, tree,

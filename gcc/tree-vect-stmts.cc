@@ -414,7 +414,7 @@ vect_stmt_relevant_p (stmt_vec_info stmt_info, loop_vec_info loop_vinfo,
 	      gcc_assert (gimple_code (USE_STMT (use_p)) == GIMPLE_PHI);
 
               *live_p = true;
-	      LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo) = true;
+	      LOOP_VINFO_HAS_LIVE_STMT_P (loop_vinfo) = true;
 	    }
 	}
     }
@@ -710,6 +710,15 @@ vect_mark_stmts_to_be_vectorized (loop_vec_info loop_vinfo, bool *fatal)
 		return opt_result::failure_at
 		  (*si, "not vectorized: unhandled relevant PHI: %G", *si);
 	      vect_mark_relevant (&worklist, phi_info, relevant, live_p);
+
+	      /* Repair live linear inductions on early exits.  */
+	      if (live_p
+		  && LOOP_VINFO_EARLY_BREAKS (loop_vinfo)
+		  && STMT_VINFO_DEF_TYPE (phi_info) == vect_induction_def
+		  && (STMT_VINFO_LOOP_PHI_EVOLUTION_TYPE (phi_info)
+		      == vect_step_op_add))
+		LOOP_VINFO_EARLY_BREAKS_LIVE_IVS (loop_vinfo).safe_push
+		  (phi_info);
 	    }
 	}
       for (si = gsi_after_labels (bb); !gsi_end_p (si); gsi_next (&si))
@@ -13224,16 +13233,22 @@ vectorizable_early_exit (loop_vec_info loop_vinfo, stmt_vec_info stmt_info,
   bool flipped = flow_bb_inside_loop_p (LOOP_VINFO_LOOP (loop_vinfo),
 					exit_true_edge->dest);
 
-  /* See if we support ADDHN and use that for the reduction.  */
+  /* See if we support ADDHN and use that for the branch reduction.  Some
+     targets produce all-ones/all-zeroes lanes for boolean comparisons.  ADDHN
+     can compress a 128-bit predicate into a 64-bit scalar cheaply enough for
+     an any-active zero test.  This is only a branch check; if the exit is
+     taken and we need the exact lane index, the target-specific
+     INDEX_FIRST_ACTIVE or COUNT_ACTIVE path can still apply a lane mask later
+     in the exit block.  */
   internal_fn ifn = IFN_VEC_TRUNC_ADD_HIGH;
   bool addhn_supported_p
-    = direct_internal_fn_supported_p (ifn, vectype, OPTIMIZE_FOR_BOTH);
+    = (vec_num > 1
+       && direct_internal_fn_supported_p (ifn, vectype, OPTIMIZE_FOR_BOTH));
   tree narrow_type = NULL_TREE;
   if (addhn_supported_p)
     {
-      /* Calculate the narrowing type for the result.  */
-      auto halfprec = TYPE_PRECISION (TREE_TYPE (vectype)) / 2;
-      auto unsignedp = TYPE_UNSIGNED (TREE_TYPE (vectype));
+      unsigned int halfprec = TYPE_PRECISION (TREE_TYPE (vectype)) / 2;
+      bool unsignedp = TYPE_UNSIGNED (TREE_TYPE (vectype));
       tree itype = build_nonstandard_integer_type (halfprec, unsignedp);
       tree tmp_type = build_vector_type (itype, TYPE_VECTOR_SUBPARTS (vectype));
       narrow_type = truth_type_for (tmp_type);
@@ -13242,10 +13257,10 @@ vectorizable_early_exit (loop_vec_info loop_vinfo, stmt_vec_info stmt_info,
 					       TYPE_MODE (narrow_type)))
 	{
 	  if (dump_enabled_p ())
-	      dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
-			       "can't use ADDHN reduction because cbranch for "
-			       "the narrowed type is not supported by the "
-			       "target.\n");
+	    dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
+			     "can't use ADDHN reduction because cbranch for "
+			     "the narrowed type is not supported by the "
+			     "target.\n");
 	  addhn_supported_p = false;
 	}
     }
@@ -13279,6 +13294,65 @@ vectorizable_early_exit (loop_vec_info loop_vinfo, stmt_vec_info stmt_info,
 
       if (!vect_compute_type_for_early_break_scalar_iv (loop_vinfo))
 	return false;
+
+      tree mask_vectype = (VECTOR_BOOLEAN_TYPE_P (vectype)
+			   ? vectype : truth_type_for (vectype));
+
+      if (!LOOP_VINFO_EARLY_BREAKS_LIVE_IVS (loop_vinfo).is_empty ()
+	  && !LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo))
+	{
+	  /* The no-epilogue live-IV path needs the number of scalar
+	     iterations executed by the vector loop before the early exit.
+	     Targets can provide that directly as INDEX_FIRST_ACTIVE, or
+	     provide a predicate for the lanes before the first active lane and
+	     then count those lanes.  This lets the vector loop update a live IV
+	     without replaying the iteration in a scalar epilogue.  */
+	  if (!direct_internal_fn_supported_p (IFN_INDEX_FIRST_ACTIVE,
+					       mask_vectype,
+					       OPTIMIZE_FOR_BOTH)
+	      && (!direct_internal_fn_supported_p (IFN_TAKE_EXCL_ACTIVE,
+						   mask_vectype,
+						   OPTIMIZE_FOR_BOTH)
+		  || !direct_internal_fn_supported_p (IFN_COUNT_ACTIVE,
+						      mask_vectype,
+						      OPTIMIZE_FOR_BOTH)))
+	    {
+	      if (dump_enabled_p ())
+		dump_printf_loc (
+		  MSG_MISSED_OPTIMIZATION, vect_location,
+		  "epilogue loop is required for live induction because "
+		  "target does not support predicate position operations "
+		  "for type %T\n", mask_vectype);
+	      LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo) = true;
+	    }
+	}
+
+      /* The no-epilogue path uses the vector predicate to compute the exact
+	 scalar iteration at which a live value is needed.  When the early exit
+	 produces more than one vector predicate, the branch condition is
+	 currently a reduction of those predicates.  That is enough to know that
+	 some lane exited, but it loses which vector contained the first active
+	 lane.  Keep the scalar epilogue for both live statements and live IVs in
+	 that case until the no-epilogue path can preserve that information.
+
+	 Use the number of data-lane vectors rather than the number of copies
+	 of the boolean result.  */
+      poly_uint64 cmp_units
+	= LOOP_VINFO_VECT_FACTOR (loop_vinfo) * SLP_TREE_LANES (slp_node);
+      unsigned int cmp_vec_num = vect_get_num_vectors (cmp_units, vectype);
+      if (cmp_vec_num > 1
+	  && !LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo)
+	  && vect_has_early_break_live_outs (loop_vinfo))
+	LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo) = true;
+
+      if (!LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo)
+	  && vect_has_early_break_live_outs (loop_vinfo))
+	{
+	  if (!LOOP_VINFO_EARLY_BRK_DEPS (loop_vinfo))
+	    LOOP_VINFO_EARLY_BRK_DEPS (loop_vinfo)
+	      = new hash_map<basic_block, tree>;
+	  LOOP_VINFO_EARLY_BRK_DEPS (loop_vinfo)->put (bb, vectype);
+	}
 
       return true;
     }
@@ -13398,13 +13472,31 @@ vectorizable_early_exit (loop_vec_info loop_vinfo, stmt_vec_info stmt_info,
 
   gcc_assert (new_temp);
 
+  /* Emit the condition if required.  */
+  if (vect_need_early_break_cond_p (loop_vinfo))
+    {
+      tree mask_type = TREE_TYPE (new_temp);
+      tree cmp_op = *LOOP_VINFO_EARLY_BRK_DEPS (loop_vinfo)->get (bb);
+      gcc_assert (cmp_op);
+      gcc_checking_assert (types_compatible_p (TREE_TYPE (cmp_op), mask_type));
+      gimple *def = SSA_NAME_DEF_STMT (cmp_op);
+      if (gimple_call_internal_p (def, IFN_VARYING))
+	{
+	  gimple_stmt_iterator varying_gsi = gsi_for_stmt (def);
+	  gsi_remove (&varying_gsi, true);
+	}
+      new_stmt = gimple_build_assign (cmp_op, new_temp);
+      vect_finish_stmt_generation (loop_vinfo, stmt_info, new_stmt,
+				    &cond_gsi);
+      new_temp = cmp_op;
+    }
+
   tree cst = build_zero_cst (vectype_out);
   gimple_cond_set_condition (cond_stmt, NE_EXPR, new_temp, cst);
   update_stmt (orig_stmt);
 
   /* ??? */
   SLP_TREE_VEC_DEFS (slp_node).truncate (0);
-
   return true;
 }
 
@@ -15122,4 +15214,3 @@ vect_gen_len (tree len, tree start_index, tree end_index, tree len_limit)
 
   return stmts;
 }
-

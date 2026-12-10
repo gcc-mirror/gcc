@@ -776,6 +776,7 @@ _loop_vec_info::_loop_vec_info (class loop *loop_in, vec_info_shared *shared,
     allow_mutual_alignment (false),
     peeling_for_gaps (false),
     peeling_for_niter (false),
+    has_live_stmts (false),
     early_breaks (false),
     loop_iv_cond (NULL),
     user_unroll (false),
@@ -791,6 +792,7 @@ _loop_vec_info::_loop_vec_info (class loop *loop_in, vec_info_shared *shared,
     vec_epilogue_loop_main_exit (NULL),
     scalar_loop_main_exit (NULL),
     early_break_needs_epilogue (false),
+    early_break_dependencies (NULL),
     early_break_niters_var (NULL)
 {
   nbbs = loop->num_nodes;
@@ -863,6 +865,7 @@ _loop_vec_info::~_loop_vec_info ()
   delete scan_map;
   delete scalar_costs;
   delete vector_costs;
+  delete early_break_dependencies;
   for (auto reduc_info : reduc_infos)
     delete reduc_info;
 
@@ -2500,6 +2503,10 @@ vect_analyze_loop_2 (loop_vec_info loop_vinfo, int masked_p, bool &fatal,
 
   bool saved_can_use_partial_vectors_p
     = LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo);
+  bool saved_early_break_needs_epilogue
+    = LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo);
+  unsigned saved_live_ivs
+    = LOOP_VINFO_EARLY_BREAKS_LIVE_IVS (loop_vinfo).length ();
 
   /* This is the point where we can re-start analysis with single-lane
      SLP forced.  */
@@ -2769,7 +2776,9 @@ start_over:
   /* If an epilogue loop is required make sure we can create one.  */
   if (LOOP_VINFO_PEELING_FOR_GAPS (loop_vinfo)
       || LOOP_VINFO_PEELING_FOR_NITER (loop_vinfo)
-      || LOOP_VINFO_EARLY_BREAKS (loop_vinfo))
+      || (LOOP_VINFO_EARLY_BREAKS (loop_vinfo)
+	  && (LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo)
+	      || LOOP_VINFO_EARLY_BREAKS_VECT_PEELED (loop_vinfo))))
     {
       if (dump_enabled_p ())
         dump_printf_loc (MSG_NOTE, vect_location, "epilog loop required\n");
@@ -2965,6 +2974,11 @@ again:
   LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo) = false;
   LOOP_VINFO_USING_SELECT_VL_P (loop_vinfo) = false;
   LOOP_VINFO_USING_DECREMENTING_IV_P (loop_vinfo) = false;
+  LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo)
+    = saved_early_break_needs_epilogue;
+  LOOP_VINFO_EARLY_BREAKS_LIVE_IVS (loop_vinfo).truncate (saved_live_ivs);
+  if (LOOP_VINFO_EARLY_BRK_DEPS (loop_vinfo))
+    LOOP_VINFO_EARLY_BRK_DEPS (loop_vinfo)->empty ();
 
   if (loop_vinfo->scan_map)
     loop_vinfo->scan_map->empty ();
@@ -5789,13 +5803,13 @@ vect_create_epilog_for_reduction (loop_vec_info loop_vinfo,
       def = vect_get_slp_vect_def (slp_node, i);
       tree new_def = copy_ssa_name (def);
       phi = create_phi_node (new_def, exit_bb);
+      if (LOOP_VINFO_EARLY_BREAKS (loop_vinfo))
+	for (unsigned k = 0; k < gimple_phi_num_args (phi); k++)
+	    SET_PHI_ARG_DEF (phi, k, def);
+
       if (LOOP_VINFO_MAIN_EXIT (loop_vinfo) == loop_exit)
 	SET_PHI_ARG_DEF (phi, loop_exit->dest_idx, def);
-      else
-	{
-	  for (unsigned k = 0; k < gimple_phi_num_args (phi); k++)
-	    SET_PHI_ARG_DEF (phi, k, def);
-	}
+
       new_def = gimple_convert (&stmts, vectype, new_def);
       reduc_inputs.quick_push (new_def);
       gsi_insert_seq_before (&exit_gsi, stmts, GSI_SAME_STMT);
@@ -9955,6 +9969,7 @@ vectorizable_induction (loop_vec_info loop_vinfo,
   if (cost_vec) /* transformation not required.  */
     {
       unsigned inside_cost = 0, prologue_cost = 0;
+
       /* We eventually need to set a vector type on invariant
 	 arguments.  */
       unsigned j;
@@ -10457,7 +10472,6 @@ vectorizable_live_operation (vec_info *vinfo, stmt_vec_info stmt_info,
   tree vectype = SLP_TREE_VECTYPE (slp_node);
   poly_uint64 nunits = TYPE_VECTOR_SUBPARTS (vectype);
   gimple *use_stmt;
-  use_operand_p use_p;
   auto_vec<tree> vec_oprnds;
   int vec_entry = 0;
   poly_uint64 vec_index = 0;
@@ -10472,6 +10486,8 @@ vectorizable_live_operation (vec_info *vinfo, stmt_vec_info stmt_info,
     {
       if (!vec_stmt_p)
 	{
+	  /* Early-break reductions still need a scalar epilogue.  */
+	  LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo) = true;
 	  SLP_TREE_LIVE_LANES (slp_node).safe_push (slp_index);
 	  return true;
 	}
@@ -10491,8 +10507,8 @@ vectorizable_live_operation (vec_info *vinfo, stmt_vec_info stmt_info,
 					  slp_node_instance,
 					  LOOP_VINFO_MAIN_EXIT (loop_vinfo));
 
-      /* If early break we only have to materialize the reduction on the merge
-	 block, but we have to find an alternate exit first.  */
+      /* For early breaks, materialize the reduction on the scalar epilogue
+	 merge block.  */
       if (LOOP_VINFO_EARLY_BREAKS (loop_vinfo))
 	{
 	  slp_tree phis_node = slp_node_instance->reduc_phis;
@@ -10540,6 +10556,40 @@ vectorizable_live_operation (vec_info *vinfo, stmt_vec_info stmt_info,
       int num_scalar = SLP_TREE_LANES (slp_node);
       pos += (num_vec * nunits) - num_scalar;
     }
+  bool live_early_break_iv_p
+    = loop_vinfo && LOOP_VINFO_EARLY_BREAKS_IV_P (loop_vinfo, stmt_info);
+  stmt_vec_info live_iv = NULL;
+
+  /* ??? The live value can be a cast of the scalar IV rather than the IV
+     itself.
+     The early-break IV update code below looks through such casts when it
+     rewrites the exit PHIs, but the analysis here still needs to know that the
+     live statement is covered by that repair.  Otherwise the cast looks like a
+     normal live value with multiple vector results and forces scalar epilog.
+
+     This is deliberately restricted to fixed-length vectors.  For scalable
+     vectors, the regular live-value path can use the target's native
+     extraction sequence, and keeping that path avoids replacing the better
+     variable-length sequence.  */
+  if (!live_early_break_iv_p
+      && loop_vinfo
+      && LOOP_VINFO_EARLY_BREAKS (loop_vinfo)
+      && is_gimple_assign (STMT_VINFO_STMT (stmt_info))
+      && gimple_assign_cast_p (STMT_VINFO_STMT (stmt_info))
+      && TYPE_VECTOR_SUBPARTS (vectype).is_constant ()
+      && SLP_TREE_CHILDREN (slp_node).length () == 1)
+    {
+      slp_tree child = SLP_TREE_CHILDREN (slp_node)[0];
+      stmt_vec_info child_info = SLP_TREE_REPRESENTATIVE (child);
+      if (child_info
+	  && STMT_VINFO_DEF_TYPE (child_info) == vect_induction_def
+	  && (STMT_VINFO_LOOP_PHI_EVOLUTION_TYPE (child_info)
+	      == vect_step_op_add))
+	{
+	  live_iv = child_info;
+	  live_early_break_iv_p = true;
+	}
+    }
 
   /* Calculate which vector contains the result, and which lane of
      that vector we need.  */
@@ -10555,7 +10605,10 @@ vectorizable_live_operation (vec_info *vinfo, stmt_vec_info stmt_info,
   if (!vec_stmt_p)
     {
       /* No transformation required.  */
-      if (loop_vinfo && LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo))
+      /* Live IVs can still need ordinary extraction, for example when an
+	 early break requires a scalar epilogue.  */
+      if (loop_vinfo
+	  && LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo))
 	{
 	  if (SLP_TREE_LANES (slp_node) != 1)
 	    {
@@ -10594,6 +10647,68 @@ vectorizable_live_operation (vec_info *vinfo, stmt_vec_info stmt_info,
 		}
 	    }
 	}
+      /* Check if we have support for the right optabs to not require the scalar
+	 loop.  */
+      if (loop_vinfo
+	  && LOOP_VINFO_EARLY_BREAKS (loop_vinfo)
+	  && !LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo)
+	  && !live_early_break_iv_p)
+	{
+	  /* The exit predicate must have the mask mode expected by the live
+	     vector's EXTRACT_FIRST_ACTIVE operation.  The early-break
+	     dependency map is populated only when the exit condition is
+	     analyzed, after this live statement.  Query the condition's
+	     boolean producer as SLP build does.  */
+	  tree live_mask_type = (VECTOR_BOOLEAN_TYPE_P (vectype)
+			 ? vectype : truth_type_for (vectype));
+	  gcc_checking_assert (LOOP_VINFO_LOOP_CONDS (loop_vinfo).length () == 1);
+	  gcond *cond = LOOP_VINFO_LOOP_CONDS (loop_vinfo)[0];
+	  stmt_vec_info cond_info
+	    = vect_stmt_to_vectorize (loop_vinfo->lookup_stmt (cond));
+	  tree cond_lhs = gimple_cond_lhs (STMT_VINFO_STMT (cond_info));
+	  stmt_vec_info mask_info = loop_vinfo->lookup_def (cond_lhs);
+	  tree exit_type = NULL_TREE;
+	  if (mask_info)
+	    vect_get_vector_types_for_stmt
+	      (loop_vinfo, vect_stmt_to_vectorize (mask_info), &exit_type);
+
+	  if (!exit_type
+	      || TYPE_MODE (VECTOR_BOOLEAN_TYPE_P (exit_type)
+			    ? exit_type : truth_type_for (exit_type))
+		 != TYPE_MODE (live_mask_type))
+	    LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo) = true;
+
+	  if (!direct_internal_fn_supported_p (IFN_EXTRACT_FIRST_ACTIVE,
+						vectype, OPTIMIZE_FOR_BOTH))
+	    {
+	      if (dump_enabled_p ())
+		dump_printf_loc (
+		  MSG_MISSED_OPTIMIZATION, vect_location,
+		  "epilogue loop is required for live value because "
+		  "target does not support extract first active "
+		  "operations for type %T\n", vectype);
+	      LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo) = true;
+	    }
+
+	  /* Unpacking cannot be supported yet without a scalar loop. */
+	  if ((num_vec > 1
+	       || SLP_TREE_LANES (slp_node) != 1
+	       || STMT_VINFO_GROUPED_ACCESS (stmt_info))
+	      && !LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo))
+	    {
+	      if (dump_enabled_p ())
+		dump_printf_loc (
+		  MSG_MISSED_OPTIMIZATION, vect_location,
+		  "epilogue loop is required for live value because "
+		  "grouped or unpacked live values not supported by "
+		  "EXTRACT_FIRST_ACTIVE operations. %T\n", vectype);
+	      LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo) = true;
+	    }
+	}
+
+      if (live_iv && !LOOP_VINFO_EARLY_BREAKS_IV_P (loop_vinfo, live_iv))
+	LOOP_VINFO_EARLY_BREAKS_LIVE_IVS (loop_vinfo).safe_push (live_iv);
+
       record_stmt_cost (cost_vec, 1, vec_to_scalar, slp_node,
 			0, loop_vinfo ? vect_epilogue : vect_body);
       SLP_TREE_LIVE_LANES (slp_node).safe_push (slp_index);
@@ -10648,46 +10763,178 @@ vectorizable_live_operation (vec_info *vinfo, stmt_vec_info stmt_info,
 	 rather than at the end.  */
       edge main_e = LOOP_VINFO_MAIN_EXIT (loop_vinfo);
       bool all_exits_as_early_p = LOOP_VINFO_EARLY_BREAKS_VECT_PEELED (loop_vinfo);
+      /* Collect the exit PHIs before building replacement code.  The builders
+	 below can simplify the new statements, and simplification is allowed
+	 to inspect SSA uses.  Doing that while FOR_EACH_IMM_USE_STMT has an
+	 active iterator for LHS would trip the checking in
+	 first_imm_use_stmt.  */
+      auto_vec<std::pair<gphi *, unsigned>, 4> exit_phi_args;
       FOR_EACH_IMM_USE_STMT (use_stmt, imm_iter, lhs)
 	if (!is_gimple_debug (use_stmt)
 	    && !flow_bb_inside_loop_p (loop, gimple_bb (use_stmt)))
-	  FOR_EACH_IMM_USE_ON_STMT (use_p, imm_iter)
+	  {
+	    use_operand_p use_p;
+	    FOR_EACH_IMM_USE_ON_STMT (use_p, imm_iter)
+	      {
+		exit_phi_args.safe_push
+		  (std::make_pair (as_a <gphi *> (use_stmt),
+				   PHI_ARG_INDEX_FROM_USE (use_p)));
+		/* Ordinary extraction replaces the whole PHI.  The deferred
+		   early-exit path instead updates each incoming edge.  */
+		if (!vect_need_early_break_cond_p (loop_vinfo))
+		  break;
+	      }
+	  }
+
+      for (auto phi_arg : exit_phi_args)
+	{
+	  gphi *use_phi = phi_arg.first;
+	  unsigned int i = phi_arg.second;
+	  edge e = gimple_phi_arg_edge (use_phi, i);
+	  gcc_assert (loop_exit_edge_p (loop, e));
+	  bool main_exit_edge = e == main_e;
+	  tree tmp_vec_lhs = vec_lhs;
+	  tree tmp_bitstart = bitstart;
+
+	  gimple_stmt_iterator exit_gsi;
+	  tree new_tree = NULL_TREE;
+
+	  /* For early exit where the exit is not in the BB that leads
+	     to the latch then we're restarting the iteration in the
+	     scalar loop.  So get the first live value.  */
+	  bool early_break_first_element_p
+	    = all_exits_as_early_p || !main_exit_edge;
+
+	  auto gsi = gsi_for_stmt (use_phi);
+	  if (vect_need_early_break_cond_p (loop_vinfo)
+	      && early_break_first_element_p)
 	    {
-	      edge e = gimple_phi_arg_edge (as_a <gphi *> (use_stmt),
-					   phi_arg_index_from_use (use_p));
-	      gcc_assert (loop_exit_edge_p (loop, e));
-	      bool main_exit_edge = e == main_e;
-	      tree tmp_vec_lhs = vec_lhs;
-	      tree tmp_bitstart = bitstart;
-
-	      /* For early exit where the exit is not in the BB that leads
-		 to the latch then we're restarting the iteration in the
-		 scalar loop.  So get the first live value.  */
-	      bool early_break_first_element_p
-		= all_exits_as_early_p || !main_exit_edge;
-	      if (early_break_first_element_p)
+	      auto cond_bb = e->src;
+	      tree *slot
+		= LOOP_VINFO_EARLY_BRK_DEPS (loop_vinfo)->get (cond_bb);
+	      if (slot)
 		{
-		  tmp_vec_lhs = vec_lhs0;
-		  tmp_bitstart = build_zero_cst (TREE_TYPE (bitstart));
+		  tree cmp_op = *slot;
+
+		  gimple_seq stmts = NULL;
+
+		  /* Reload a simple contiguous load at the first active lane.
+		     For a grouped load, element FIRST of member PLACE is at
+		     (FIRST * GROUP_SIZE + PLACE) * scalar_size bytes from the
+		     group base.  The offset below is only valid when GROUP_SIZE
+		     is 1 and PLACE is 0.  */
+		  data_reference *dr = STMT_VINFO_DATA_REF (stmt_info);
+		  gassign *load = NULL;
+
+		  /* Moved early-break statements and virtual PHIs can change
+		     the VUSE chain.  */
+		  if (single_pred_p (e->dest)
+		      && LOOP_VINFO_EARLY_BRK_STORES (loop_vinfo).is_empty ()
+		      && direct_internal_fn_supported_p
+			   (IFN_INDEX_FIRST_ACTIVE, TREE_TYPE (cmp_op),
+			    OPTIMIZE_FOR_BOTH)
+		      && dr
+		      && SLP_TREE_LANES (slp_node) == 1
+		      && !STMT_VINFO_GROUPED_ACCESS (stmt_info)
+		      && SLP_TREE_MEMORY_ACCESS_TYPE (slp_node) == VMAT_CONTIGUOUS
+		      && TREE_CODE (tmp_vec_lhs) == SSA_NAME
+		      && (load = dyn_cast<gassign *>
+				   (SSA_NAME_DEF_STMT (tmp_vec_lhs)))
+		      && gimple_bb (load) == single_pred (e->dest)
+		      && gimple_assign_rhs_code (load) == MEM_REF)
+		    {
+		      tree reload_vuse = gimple_vuse (load);
+
+		      /* Reuse the vector load's VUSE only if no later statement
+			 changes the virtual memory state.  Stores force a scalar
+			 epilogue, but a lifetime clobber can still do this.  */
+		      for (gimple_stmt_iterator si = gsi_for_stmt (load);
+			   reload_vuse && !gsi_end_p (si); gsi_next (&si))
+			if (gimple_vdef (gsi_stmt (si)))
+			  reload_vuse = NULL_TREE;
+
+		      if (reload_vuse)
+			{
+			  dr_vec_info *dr_info = STMT_VINFO_DR_INFO (stmt_info);
+			  unsigned int dr_size = vect_get_scalar_dr_size (dr_info);
+			  tree vec_ref = gimple_assign_rhs1 (load);
+			  tree scalar_type = TREE_TYPE (DR_REF (dr));
+
+			  /* Preserve any reduced alignment of the vector load.  */
+			  unsigned int align
+			    = MIN (TYPE_ALIGN (scalar_type),
+				   TYPE_ALIGN (TREE_TYPE (vec_ref)));
+			  align = MIN (align, dr_size * BITS_PER_UNIT);
+			  scalar_type = build_aligned_type (scalar_type, align);
+
+			  tree ptr = TREE_OPERAND (vec_ref, 0);
+			  tree first
+			    = gimple_build (&stmts, IFN_INDEX_FIRST_ACTIVE,
+					    unsigned_intDI_type_node, cmp_op);
+			  tree offset = gimple_convert (&stmts, sizetype, first);
+			  offset
+			    = gimple_build (&stmts, MULT_EXPR, sizetype, offset,
+					    size_int (dr_size));
+
+			  tree scalar_ptr_type = build_pointer_type (scalar_type);
+			  tree scalar_ptr
+			    = gimple_convert (&stmts, scalar_ptr_type, ptr);
+			  tree addr
+			    = gimple_build (&stmts, POINTER_PLUS_EXPR,
+					    scalar_ptr_type, scalar_ptr, offset);
+			  tree scalar_ref
+			    = build2 (MEM_REF, scalar_type, addr,
+				      unshare_expr (TREE_OPERAND (vec_ref, 1)));
+			  vect_copy_ref_info (scalar_ref, stmt_info);
+
+			  tree scalar
+			    = make_temp_ssa_name (scalar_type, NULL, "first");
+			  gassign *reload
+			    = gimple_build_assign (scalar, scalar_ref);
+			  gimple_set_vuse (reload, reload_vuse);
+			  gimple_seq_add_stmt (&stmts, reload);
+			  new_tree = gimple_convert (&stmts, lhs_type, scalar);
+			}
+		    }
+
+		  if (!new_tree)
+		    {
+		      tree tmp
+			= gimple_build (&stmts, CFN_EXTRACT_FIRST_ACTIVE,
+					TREE_TYPE (vectype), cmp_op,
+					tmp_vec_lhs);
+		      new_tree = gimple_convert (&stmts, lhs_type, tmp);
+		    }
+
+		  /* Keep the exit PHI and queue its replacement on this edge.
+		     Commit all live-value sequences after SLP scheduling, so
+		     another live lane still sees the original loop exits.  */
+		  gsi_insert_seq_on_edge (e, stmts);
+		  adjust_phi_and_debug_stmts (use_phi, e, new_tree);
+		  continue;
 		}
-
-	      gimple_stmt_iterator exit_gsi;
-	      tree new_tree
-		  = vectorizable_live_operation_1 (loop_vinfo,
-						   e->dest, vectype,
-						   slp_node, bitsize,
-						   tmp_bitstart, tmp_vec_lhs,
-						   lhs_type, &exit_gsi);
-
-	      auto gsi = gsi_for_stmt (use_stmt);
-	      tree lhs_phi = gimple_phi_result (use_stmt);
-	      remove_phi_node (&gsi, false);
-	      gimple *copy = gimple_build_assign (lhs_phi, new_tree);
-	      gsi_insert_before (&exit_gsi, copy, GSI_SAME_STMT);
-	      break;
+	    }
+	  if (early_break_first_element_p)
+	    {
+	      tmp_vec_lhs = vec_lhs0;
+	      tmp_bitstart = build_zero_cst (TREE_TYPE (bitstart));
 	    }
 
-      /* There a no further out-of-loop uses of lhs by LC-SSA construction.  */
+	  if (!new_tree)
+	    new_tree
+	      = vectorizable_live_operation_1 (loop_vinfo,
+					       e->dest, vectype,
+					       slp_node, bitsize,
+					       tmp_bitstart, tmp_vec_lhs,
+					       lhs_type, &exit_gsi);
+
+	  tree lhs_phi = gimple_phi_result (use_phi);
+	  remove_phi_node (&gsi, false);
+	  gimple *copy = gimple_build_assign (lhs_phi, new_tree);
+	  gsi_insert_before (&exit_gsi, copy, GSI_SAME_STMT);
+	}
+
+      /* There are no further out-of-loop uses of lhs by LC-SSA construction.  */
       FOR_EACH_IMM_USE_STMT (use_stmt, imm_iter, lhs)
 	gcc_assert (is_gimple_debug (use_stmt)
 		    || flow_bb_inside_loop_p (loop, gimple_bb (use_stmt)));
@@ -11687,29 +11934,71 @@ move_early_exit_stmts (loop_vec_info loop_vinfo)
 	SET_PHI_ARG_DEF_ON_EDGE (phi, e, last_seen_vuse);
 }
 
-/* Generate adjustment code for early break scalar IVs filling in the value
-   we created earlier on for LOOP_VINFO_EARLY_BRK_NITERS_VAR.  */
+/* Initialize the SSA names used to communicate the vectorized early-exit
+   conditions to later no-epilogue fixups.  Generate adjustment code for early
+   break scalar IVs filling in the value we created earlier on for
+   LOOP_VINFO_EARLY_BRK_NITERS_VAR.  */
 
 static void
 vect_update_ivs_after_vectorizer_for_early_breaks (loop_vec_info loop_vinfo)
 {
   DUMP_VECT_SCOPE ("vect_update_ivs_after_vectorizer_for_early_breaks");
 
-  if (!LOOP_VINFO_EARLY_BREAKS (loop_vinfo)
-      /* If no peeling was done then we have no IV to update.  */
-      || !LOOP_VINFO_EARLY_BRK_NITERS_VAR (loop_vinfo))
+  if (!LOOP_VINFO_EARLY_BREAKS (loop_vinfo))
     return;
+
+  bool needs_live_iv
+    = (!LOOP_VINFO_EARLY_BREAKS_LIVE_IVS (loop_vinfo).is_empty ()
+       && !LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo));
+  bool needs_early_break_conds = vect_need_early_break_cond_p (loop_vinfo);
+
+  if (needs_early_break_conds)
+    {
+      gcc_assert (LOOP_VINFO_EARLY_BRK_DEPS (loop_vinfo));
+
+      for (gcond *gcond : LOOP_VINFO_LOOP_CONDS (loop_vinfo))
+	{
+	  tree *slot
+	    = LOOP_VINFO_EARLY_BRK_DEPS (loop_vinfo)->get (gimple_bb (gcond));
+	  gcc_assert (slot && TYPE_P (*slot));
+
+	  tree cmp_op = make_temp_ssa_name (*slot, NULL, "vexit");
+	  gcall *varying = gimple_build_call_internal (IFN_VARYING, 0);
+	  gimple_call_set_lhs (varying, cmp_op);
+
+	  gimple_stmt_iterator gsi = gsi_for_stmt (gcond);
+	  gsi_insert_before (&gsi, varying, GSI_SAME_STMT);
+
+	  *slot = cmp_op;
+	}
+    }
+
+  if (!LOOP_VINFO_EARLY_BRK_NITERS_VAR (loop_vinfo) && !needs_live_iv)
+    return;
+
+  /* Create early break IV variable if it will be needed by either peeling or
+     a return value.  */
+  if (!LOOP_VINFO_EARLY_BRK_NITERS_VAR (loop_vinfo))
+    {
+      tree tmp_niters_vf
+	= make_ssa_name (LOOP_VINFO_EARLY_BRK_IV_TYPE (loop_vinfo));
+      LOOP_VINFO_EARLY_BRK_NITERS_VAR (loop_vinfo) = tmp_niters_vf;
+    }
+  else
+    {
+      /* Remove the existing dummy GIMPLE statement and just keep the def.  */
+      tree tmp = LOOP_VINFO_EARLY_BRK_NITERS_VAR (loop_vinfo);
+      gimple *def = SSA_NAME_DEF_STMT (tmp);
+      auto def_gsi = gsi_for_stmt (def);
+      gsi_remove (&def_gsi, true);
+    }
 
   tree phi_var = LOOP_VINFO_EARLY_BRK_NITERS_VAR (loop_vinfo);
   tree niters_skip = LOOP_VINFO_MASK_SKIP_NITERS (loop_vinfo);
   tree ty_var = TREE_TYPE (phi_var);
   auto loop = LOOP_VINFO_LOOP (loop_vinfo);
+  edge pe = loop_preheader_edge (loop);
   tree induc_var = niters_skip ? copy_ssa_name (phi_var) : phi_var;
-
-  /* Remove the existing dummy GIMPLE statement and just keep the def.  */
-  gimple *def = SSA_NAME_DEF_STMT (phi_var);
-  auto def_gsi = gsi_for_stmt (def);
-  gsi_remove (&def_gsi, true);
 
   auto induction_phi = create_phi_node (induc_var, loop->header);
   tree induc_def = PHI_RESULT (induction_phi);
@@ -11737,11 +12026,203 @@ vect_update_ivs_after_vectorizer_for_early_breaks (loop_vec_info loop_vinfo)
 
   add_phi_arg (induction_phi, iter_var,
 	       loop_latch_edge (loop), UNKNOWN_LOCATION);
-  add_phi_arg (induction_phi, init_var,
-	       loop_preheader_edge (loop), UNKNOWN_LOCATION);
+  add_phi_arg (induction_phi, init_var, pe, UNKNOWN_LOCATION);
 
-  /* Find the first insertion point in the BB.  */
-  auto pe = loop_preheader_edge (loop);
+  /* Write the init_stmts in the loop-preheader block.  */
+  auto psi = gsi_last_nondebug_bb (pe->src);
+  gsi_insert_seq_after (&psi, init_stmts, GSI_LAST_NEW_STMT);
+
+  /* Write the adjustments at the end of the iv increment.  */
+  bool insert_after;
+  gimple_stmt_iterator incr_gsi;
+  vect_iv_increment_position (LOOP_VINFO_MAIN_EXIT (loop_vinfo), &incr_gsi,
+			      &insert_after);
+
+  if (insert_after)
+    gsi_insert_seq_after (&incr_gsi, stmts, GSI_NEW_STMT);
+  else
+    gsi_insert_seq_before (&incr_gsi, stmts, GSI_NEW_STMT);
+
+  /* Check if we're staying within the vector loop, and if so rewrite the
+     conditions.  This is only needed when live scalar IVs use the early-exit
+     edge: loops without such IVs can still be vectorized as early breaks, but
+     there is no per-exit IV value to repair.  */
+  if (needs_live_iv)
+    {
+      for (auto gcond : LOOP_VINFO_LOOP_CONDS (loop_vinfo))
+	{
+	  if (LOOP_VINFO_LOOP_IV_COND (loop_vinfo) == gcond
+	      && !LOOP_VINFO_EARLY_BREAKS_VECT_PEELED (loop_vinfo))
+	    continue;
+	  auto bb = gcond->bb;
+	  tree cmp_op = *LOOP_VINFO_EARLY_BRK_DEPS (loop_vinfo)->get (bb);
+	  tree mask_type = TREE_TYPE (cmp_op);
+	  /* Now rewrite the code to use the new IV for linear IVs.  */
+	  edge exit_e = EDGE_SUCC (bb, 0);
+	  if (flow_bb_inside_loop_p (loop, exit_e->dest))
+	    exit_e = EDGE_SUCC (bb, 1);
+
+	  /* Split the edge so when we add the new LCSSA PHIs on the exit we
+	     don't confuse things if the destination is shared with a versioning
+	     block.  */
+	  basic_block update_bb = split_loop_exit_edge (exit_e);
+	  gimple_stmt_iterator last_gsi = gsi_after_labels (update_bb);
+
+	  /* Create the mask partitioning if the target cannot count the
+	     position of the first active element directly.  CMP_OP is the
+	     already-masked exit predicate produced by vectorizable_early_exit,
+	     so do not use the COND or COND_LEN forms here; applying loop
+	     controls again would double-mask the value.  The block is reached
+	     only after taking the early-exit edge, so CMP_OP is known to have at
+	     least one active element.  Targets can use that to avoid handling
+	     the empty-predicate case.
+
+	     This distinction lets targets choose either a direct first-active
+	     operation or a partition-and-count sequence.  */
+	  internal_fn active_fn = IFN_INDEX_FIRST_ACTIVE;
+	  tree active_mask = cmp_op;
+	  if (!direct_internal_fn_supported_p (active_fn, mask_type,
+					       OPTIMIZE_FOR_BOTH))
+	    {
+	      active_mask = make_temp_ssa_name (mask_type, NULL, "pred");
+	      gcall *p_call
+		= gimple_build_call_internal (IFN_TAKE_EXCL_ACTIVE, 1,
+					      cmp_op);
+	      gimple_call_set_lhs (p_call, active_mask);
+	      gsi_insert_before (&last_gsi, p_call, GSI_SAME_STMT);
+	      active_fn = IFN_COUNT_ACTIVE;
+	    }
+
+	  gphi_iterator gsi1;
+	  for (gsi1 = gsi_start_phis (update_bb); !gsi_end_p (gsi1);)
+	    {
+	      gphi *phi1 = gsi1.phi ();
+	      tree arg = PHI_ARG_DEF_FROM_EDGE (phi1, exit_e);
+	      if (TREE_CODE (arg) != SSA_NAME)
+		{
+		  gsi_next (&gsi1);
+		  continue;
+		}
+
+	      /* Look through any promotion to find the original IV.  This must
+		 match the casted-live-IV recognition in
+		 vectorizable_live_operation; otherwise the loop could be
+		 accepted as no-epilogue during analysis but would not have
+		 its exit PHI repaired here.  */
+	      gimple *def_stmt = NULL;
+	      auto_vec<gassign *, 4> casts;
+	      while (TREE_CODE (arg) == SSA_NAME
+		     && (def_stmt = SSA_NAME_DEF_STMT (arg))
+		     && is_gimple_assign (def_stmt)
+		     && gimple_assign_cast_p (def_stmt))
+		{
+		  casts.safe_push (as_a <gassign *> (def_stmt));
+		  arg = gimple_assign_rhs1 (def_stmt);
+		  if (gimple_assign_rhs_code (def_stmt) == VIEW_CONVERT_EXPR)
+		    arg = TREE_OPERAND (arg, 0);
+		}
+
+	      if (!def_stmt
+		  || gimple_code (def_stmt) != GIMPLE_PHI
+		  || gimple_bb (def_stmt) != loop->header)
+		{
+		  gsi_next (&gsi1);
+		  continue;
+		}
+
+	      gphi *phi = as_a <gphi *> (def_stmt);
+	      stmt_vec_info phi_info = loop_vinfo->lookup_stmt (phi);
+
+	      /* Only additive inductions have a value that can be rebuilt
+		 as INIT + (VECTOR_ITERS + FIRST_ACTIVE_LANE) * STEP.
+		 Recurrences, in particular, need not have an evolution step.  */
+	      if (!phi_info
+		  || STMT_VINFO_DEF_TYPE (phi_info) != vect_induction_def
+		  || (STMT_VINFO_LOOP_PHI_EVOLUTION_TYPE (phi_info)
+		      != vect_step_op_add))
+		{
+		  if (dump_enabled_p ())
+		    dump_printf_loc (MSG_NOTE, vect_location,
+			       "not an additive induction. skip.\n");
+		  gsi_next (&gsi1);
+		  continue;
+		}
+
+	      tree type = TREE_TYPE (gimple_phi_result (phi));
+	      tree step_expr = STMT_VINFO_LOOP_PHI_EVOLUTION_PART (phi_info);
+	      step_expr = unshare_expr (step_expr);
+
+	      /* FORNOW: We do not support IVs whose evolution function is a
+		 polynomial of degree >= 2 or exponential.  */
+	      gcc_assert (!tree_is_chrec (step_expr));
+
+	      gimple_seq stmts = NULL;
+	      if (dump_enabled_p ())
+		dump_printf_loc (MSG_NOTE, vect_location,
+				 "rewriting live value for : phi: %G",
+				 (gimple *) phi);
+
+	      tree res = PHI_RESULT (phi1);
+	      tree reduc_iv = gimple_build (&stmts, active_fn,
+					    unsigned_intDI_type_node,
+					    active_mask);
+
+	      tree stype = TREE_TYPE (step_expr);
+	      /* The offset can overflow even when every scalar IV value is
+		 representable.  Use wrapping arithmetic for integer offsets.  */
+	      if (INTEGRAL_TYPE_P (stype))
+		stype = unsigned_type_for (stype);
+	      /* Use the raw vector-iteration count here rather than
+		 PHI_VAR.  With masked alignment peeling, the first vector
+		 iteration starts at -skip so that FIRST_ACTIVE_LANE can
+		 compensate for the inactive peeled elements.  PHI_VAR is
+		 the value after the ordinary peeling adjustment below has
+		 clamped the negative count back to zero, which is correct
+		 for the final iteration count but too late for repairing an
+		 early-exit IV.  Cancel the peeled lanes in the iteration-count
+		 type before converting to the IV's arithmetic type.  */
+	      tree niters
+		= fold_build2 (PLUS_EXPR, ty_var, induc_var,
+			       fold_convert (ty_var, reduc_iv));
+	      tree off = fold_build2 (MULT_EXPR, stype,
+				     fold_convert (stype, niters),
+				     fold_convert (stype, step_expr));
+
+	      tree start = PHI_ARG_DEF_FROM_EDGE (phi, pe);
+	      tree ni;
+	      if (POINTER_TYPE_P (type))
+		ni = fold_build_pointer_plus (start, off);
+	      else
+		ni = fold_convert
+		  (type, fold_build2 (PLUS_EXPR, stype,
+				       fold_convert (stype, start), off));
+
+	      gimple_seq new_stmts = NULL;
+	      tree ni_name = force_gimple_operand
+		(ni, &new_stmts, false, create_tmp_var (type, "tmp_iv"));
+
+	      /* Keep each conversion: an intermediate type can round or
+		 truncate the value, or reinterpret its bits.  */
+	      while (!casts.is_empty ())
+		{
+		  gassign *cast = casts.pop ();
+		  ni_name = gimple_build (&new_stmts,
+					 gimple_assign_rhs_code (cast),
+					 TREE_TYPE (gimple_assign_lhs (cast)),
+					 ni_name);
+		}
+
+	      gsi_insert_seq_before (&last_gsi, stmts, GSI_SAME_STMT);
+	      gsi_insert_seq_before (&last_gsi, new_stmts, GSI_SAME_STMT);
+
+	      auto res_g = gimple_build_assign
+		(res, fold_convert (TREE_TYPE (res), ni_name));
+	      gsi_insert_before (&last_gsi, res_g, GSI_SAME_STMT);
+	      remove_phi_node (&gsi1, false);
+	      continue;
+	    }
+	}
+    }
 
   /* If we've done any peeling, calculate the peeling adjustment needed to the
      final IV.  */
@@ -11757,32 +12238,22 @@ vect_update_ivs_after_vectorizer_for_early_breaks (loop_vec_info loop_vinfo)
 				       gimple_convert (&iv_stmts, induc_type,
 						       induc_def));
       gimple_seq_add_stmt_without_update (&iv_stmts, stmt);
-      basic_block exit_bb = NULL;
+      edge exit_e = NULL;
       /* Identify the early exit merge block.  I wish we had stored this.  */
       for (auto e : get_loop_exit_edges (loop))
 	if (e != LOOP_VINFO_MAIN_EXIT (loop_vinfo))
 	  {
-	    exit_bb = e->dest;
+	    exit_e = e;
 	    break;
 	  }
 
-      gcc_assert (exit_bb);
+      gcc_assert (exit_e);
+      basic_block exit_bb = exit_e->dest;
+      if (!dominated_by_p (CDI_DOMINATORS, exit_bb, loop->header))
+	exit_bb = split_loop_exit_edge (exit_e);
       auto exit_gsi = gsi_after_labels (exit_bb);
       gsi_insert_seq_before (&exit_gsi, iv_stmts, GSI_SAME_STMT);
     }
-  /* Write the init_stmts in the loop-preheader block.  */
-  auto psi = gsi_last_nondebug_bb (pe->src);
-  gsi_insert_seq_after (&psi, init_stmts, GSI_LAST_NEW_STMT);
-
-  /* Write the adjustments at the end of the iv increment.  */
-  bool insert_after;
-  gimple_stmt_iterator incr_gsi;
-  standard_iv_increment_position (loop, &incr_gsi, &insert_after);
-
-  if (insert_after)
-    gsi_insert_seq_after (&incr_gsi, stmts, GSI_NEW_STMT);
-  else
-    gsi_insert_seq_before (&incr_gsi, stmts, GSI_NEW_STMT);
 }
 
 /* Function vect_transform_loop.
@@ -11834,7 +12305,9 @@ vect_transform_loop (loop_vec_info loop_vinfo, gimple *loop_vectorized_call)
   /* Make sure there exists a single-predecessor exit bb.  Do this before
      versioning.   */
   edge e = LOOP_VINFO_MAIN_EXIT (loop_vinfo);
-  if (! single_pred_p (e->dest) && !LOOP_VINFO_EARLY_BREAKS (loop_vinfo))
+  if (! single_pred_p (e->dest)
+      && (!LOOP_VINFO_EARLY_BREAKS (loop_vinfo)
+	  || LOOP_VINFO_HAS_LIVE_STMT_P (loop_vinfo)))
     {
       split_loop_exit_edge (e, true);
       if (dump_enabled_p ())

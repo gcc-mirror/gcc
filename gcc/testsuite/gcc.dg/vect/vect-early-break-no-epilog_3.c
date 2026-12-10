@@ -18,4 +18,5 @@ int foo (void)
 }
 
 /* { dg-final { scan-tree-dump "LOOP VECTORIZED" "vect" } } */
-/* { dg-final { scan-tree-dump-not "early break does not require epilog" "vect" } } */
+/* { dg-final { scan-tree-dump "early break does not require epilog" "vect" { target aarch64*-*-* } } } */
+/* { dg-final { scan-tree-dump-not "early break does not require epilog" "vect" { target { ! aarch64*-*-* } } } } */

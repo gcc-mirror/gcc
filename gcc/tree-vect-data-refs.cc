@@ -639,6 +639,14 @@ vect_analyze_early_break_dependences (loop_vec_info loop_vinfo)
 	  auto dr_ref = STMT_VINFO_DATA_REF (stmt_vinfo);
 	  if (!dr_ref)
 	    {
+	      /* SIMD clone calls can write memory without a data reference.
+		 Their vector calls can move before an early exit, even if the
+		 scalar call followed it.  Clobbers only mark object lifetimes.  */
+	      if (gimple_vdef (stmt) && !gimple_clobber_p (stmt))
+		return opt_result::failure_at (stmt,
+			 "early break prevents vectorization of a memory-writing "
+			 "statement without a data reference: %G\n", stmt);
+
 	      /* Trapping statements after the last early exit are fine.  */
 	      if (check_deps)
 		{
