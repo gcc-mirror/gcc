@@ -14409,6 +14409,33 @@ and,
  (if (!(flag_trapping_math || flag_signaling_nans)
       || !FLOAT_TYPE_P (TREE_TYPE (@3)))))
 
+(match (convert_conditional_compare @0 @1 @2 @3)
+ (bit_and:c @0 (tcc_comparison@3 @1 @2))
+ (if (VECTOR_BOOLEAN_TYPE_P (type)
+      && (!(flag_trapping_math || flag_signaling_nans)
+	  || !FLOAT_TYPE_P (TREE_TYPE (@1))))))
+
+/* A mask select with a zero false arm is also an AND of two masks.  */
+(match (convert_conditional_compare @0 @1 @2 @3)
+ (IFN_VCOND_MASK @0 (tcc_comparison@3 @1 @2) integer_zerop)
+ (if (VECTOR_BOOLEAN_TYPE_P (type)
+      && (!(flag_trapping_math || flag_signaling_nans)
+	  || !FLOAT_TYPE_P (TREE_TYPE (@1))))))
+
+(match (convert_conditional_compare @0 @1 @2 @3)
+ (IFN_VCOND_MASK (tcc_comparison@3 @1 @2) @0 integer_zerop)
+ (if (VECTOR_BOOLEAN_TYPE_P (type)
+      && (!(flag_trapping_math || flag_signaling_nans)
+	  || !FLOAT_TYPE_P (TREE_TYPE (@1))))))
+
+/* Transform .VCOND_MASK_LEN (a `cmp` b, {-1, ...}, {0, ...}, len, bias)
+   into cond_len_vec_cmp (cmp, {-1, ...}, a, b, len, bias).  */
+(match (convert_conditional_len_compare @0 @1 @2 @3 @4 @5)
+ (IFN_VCOND_MASK_LEN (tcc_comparison@5 @1 @2)
+		      integer_minus_onep@0 integer_zerop @3 @4)
+ (if (VECTOR_BOOLEAN_TYPE_P (type)
+      && (!(flag_trapping_math || flag_signaling_nans)
+	  || !FLOAT_TYPE_P (TREE_TYPE (@1))))))
 #endif
 
 (simplify

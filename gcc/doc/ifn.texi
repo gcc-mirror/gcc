@@ -165,12 +165,27 @@ The @code{IFN_MASK_LEN_STORE_LANES} internal function directly maps to the
 @cindex @code{IFN_VCOND_MASK} internal function
 @item @samp{IFN_VCOND_MASK}
 The @code{IFN_VCOND_MASK} internal function directly maps to the
-@code{vcond_mask} instruction pattern.
+@code{vcond_mask} instruction pattern.  Its three arguments are a vector
+mask, a true value and a false value.  It selects independently for each lane:
+@smallexample
+for (i = 0; i < N; ++i)
+  result[i] = mask[i] ? true_value[i] : false_value[i];
+@end smallexample
+The mask selects results; it does not predicate the statements that computed
+the true and false values, including their floating-point exceptions.
 
 @cindex @code{IFN_VCOND_MASK_LEN} internal function
 @item @samp{IFN_VCOND_MASK_LEN}
 The @code{IFN_VCOND_MASK_LEN} internal function directly maps to the
-@code{vcond_mask_len} instruction pattern.
+@code{vcond_mask_len} instruction pattern.  It takes the same first three
+arguments as @code{IFN_VCOND_MASK}, followed by a length and a bias:
+@smallexample
+for (i = 0; i < N; ++i)
+  result[i] = (i < len + bias && mask[i]
+               ? true_value[i] : false_value[i]);
+@end smallexample
+As with @code{IFN_VCOND_MASK}, it selects previously computed values rather
+than suppressing their evaluation.
 
 @cindex @code{IFN_VEC_SET} internal function
 @item @samp{IFN_VEC_SET}

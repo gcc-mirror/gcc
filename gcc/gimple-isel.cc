@@ -268,10 +268,14 @@ gimple_expand_vec_cond_expr (gimple_stmt_iterator *gsi)
 		 r = c ? z : c.  */
 	      else if (op2_zerop)
 		{
-		  tree conv_op = build1 (VIEW_CONVERT_EXPR, vtype, op0);
-		  tree new_op2 = make_ssa_name (vtype);
-		  gassign *new_stmt = gimple_build_assign (new_op2, conv_op);
-		  gsi_insert_seq_before (gsi, new_stmt, GSI_SAME_STMT);
+		  tree new_op2 = op0;
+		  if (!useless_type_conversion_p (vtype, TREE_TYPE (op0)))
+		    {
+		      tree conv_op = build1 (VIEW_CONVERT_EXPR, vtype, op0);
+		      new_op2 = make_ssa_name (vtype);
+		      gassign *new_stmt = gimple_build_assign (new_op2, conv_op);
+		      gsi_insert_before (gsi, new_stmt, GSI_SAME_STMT);
+		    }
 		  if (optab_handler (and_optab, vmode) != CODE_FOR_nothing)
 		    /* r = c | z */
 		    return gimple_build_assign (lhs, BIT_AND_EXPR, new_op2,
@@ -327,8 +331,8 @@ maybe_duplicate_comparison (gassign *stmt, basic_block bb)
   tree lhs = gimple_assign_lhs (stmt);
   unsigned cnt = 0;
 
-  /* This is should not be used for -O0 nor it is not useful
-     when ter is turned off. */
+  /* This should not be used for -O0 and is not useful when TER is turned
+     off.  */
   if (!optimize || !flag_tree_ter)
     return;
 
@@ -378,6 +382,9 @@ extern bool gimple_nop_atomic_bit_test_and_p (tree, tree *,
 extern bool gimple_nop_convert (tree, tree*, tree (*) (tree));
 extern bool gimple_masked_comparison (tree, tree *, tree (*) (tree));
 extern bool gimple_len_masked_comparison (tree, tree *, tree (*) (tree));
+extern bool gimple_convert_conditional_compare (tree, tree *, tree (*) (tree));
+extern bool gimple_convert_conditional_len_compare (tree, tree *,
+						   tree (*) (tree));
 
 /* Give a vector branch its own comparison only when expansion can fold it
    into a compare-and-branch instruction.  Leave the other users sharing the
@@ -583,6 +590,95 @@ convert_atomic_bit_not (enum internal_fn fn, gimple *use_stmt,
   gsi = gsi_for_stmt (use_stmt_removal);
   gsi_remove (&gsi, true);
   return use_stmt;
+}
+
+/* Try to replace STMT with a conditional vector comparison internal function.
+   The generated matchers recognize the source patterns and capture the mask,
+   operands and original comparison SSA name.  Remove the original comparison
+   if replacing STMT leaves it unused.  */
+
+static void
+gimple_expand_conditional_compare (gimple_stmt_iterator *gsi)
+{
+  gimple *stmt = gsi_stmt (*gsi);
+  tree lhs = gimple_get_lhs (stmt);
+
+  if (!lhs || TREE_CODE (lhs) != SSA_NAME)
+    return;
+
+  tree ops[6] = {};
+  location_t loc = gimple_location (stmt);
+  bool len_p = false;
+  if (!gimple_convert_conditional_compare (lhs, ops, nullptr)
+      && !gimple_convert_conditional_len_compare (lhs, ops, nullptr))
+    return;
+  len_p = ops[4] != NULL_TREE;
+
+  if (!VECTOR_BOOLEAN_TYPE_P (TREE_TYPE (ops[0]))
+      || !VECTOR_TYPE_P (TREE_TYPE (ops[1]))
+      || TYPE_MODE (TREE_TYPE (lhs)) != TYPE_MODE (TREE_TYPE (ops[0]))
+      || !known_eq (TYPE_VECTOR_SUBPARTS (TREE_TYPE (ops[0])),
+		    TYPE_VECTOR_SUBPARTS (TREE_TYPE (ops[1])))
+      || !known_eq (TYPE_VECTOR_SUBPARTS (TREE_TYPE (lhs)),
+		    TYPE_VECTOR_SUBPARTS (TREE_TYPE (ops[1]))))
+    return;
+
+  /* The operands must remain in their original block when they reach an
+     abnormal PHI.  */
+  for (tree op : ops)
+    if (op && TREE_CODE (op) == SSA_NAME
+	&& SSA_NAME_OCCURS_IN_ABNORMAL_PHI (op))
+      return;
+
+  unsigned int cmp_opno = len_p ? 5 : 3;
+  tree cmp_name = ops[cmp_opno];
+  if (TREE_CODE (cmp_name) != SSA_NAME)
+    return;
+
+  gassign *cmp_def = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (cmp_name));
+  if (!cmp_def)
+    return;
+
+  tree_code code = gimple_assign_rhs_code (cmp_def);
+  if (TREE_CODE_CLASS (code) != tcc_comparison)
+    return;
+
+  internal_fn ifn = len_p ? IFN_COND_LEN_VEC_CMP : IFN_COND_VEC_CMP;
+  bool supported_p
+    = (len_p
+       ? expand_cond_len_vec_cmp_p (code, ops[0], ops[1], ops[2],
+				    ops[3], ops[4])
+       : expand_cond_vec_cmp_p (code, ops[0], ops[1], ops[2]));
+  if (!supported_p)
+    return;
+
+  auto_vec<tree, 6> args;
+  args.quick_push (build_int_cst (integer_type_node, code));
+  args.quick_push (ops[0]);
+  args.quick_push (ops[1]);
+  args.quick_push (ops[2]);
+  if (len_p)
+    {
+      args.quick_push (ops[3]);
+      args.quick_push (ops[4]);
+    }
+
+  gcall *call = gimple_build_call_internal_vec (ifn, args);
+  gimple_call_set_lhs (call, lhs);
+  gimple_set_location (call, loc);
+  /* The matcher excludes comparisons with observable FP exceptions.  */
+  gimple_call_set_nothrow (call, true);
+  use_operand_p use_p;
+  gimple *use_stmt;
+  bool dead_cmp_p
+    = single_imm_use (cmp_name, &use_p, &use_stmt) && use_stmt == stmt;
+  gsi_replace (gsi, call, true);
+  if (dead_cmp_p)
+    {
+      auto cmp_gsi = gsi_for_stmt (cmp_def);
+      gsi_remove (&cmp_gsi, true);
+      release_defs (cmp_def);
+    }
 }
 
 /* Optimize
@@ -1466,6 +1562,9 @@ pass_gimple_isel::execute (struct function *fun)
 	  /* Give the target first try at replacing the instruction.  */
 	  cfg_changed |= targetm.instruction_selection (fun, &gsi);
 
+	  if (gsi_end_p (gsi))
+	    break;
+
 	  /* Pre-expand VEC_COND_EXPRs to .VCOND* internal function
 	     calls mapping to supported optabs.  */
 	  gimple *g = gimple_expand_vec_cond_expr (&gsi);
@@ -1475,6 +1574,8 @@ pass_gimple_isel::execute (struct function *fun)
 	      gimple_set_lhs (g, lhs);
 	      gsi_replace (&gsi, g, false);
 	    }
+
+	  gimple_expand_conditional_compare (&gsi);
 
 	  /* Recognize .VEC_SET and .VEC_EXTRACT patterns.  */
 	  cfg_changed |= gimple_expand_vec_set_extract_expr (fun, &gsi);
@@ -1512,4 +1613,3 @@ make_pass_gimple_isel (gcc::context *ctxt)
 {
   return new pass_gimple_isel (ctxt);
 }
-

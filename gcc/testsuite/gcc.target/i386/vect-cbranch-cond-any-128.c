@@ -13,6 +13,7 @@ double    a_double[3], b_double[3], c_double[3];
 ** f_v4si:
 **	...
 **	vpcmpd	\$4, %xmm[0-9]+, %xmm[0-9]+, %k[0-9]+
+**	...
 **	vpcmpd	\$4, %xmm[0-9]+, %xmm[0-9]+, %k[0-9]+\{%k[0-9]+\}
 **	kortestb	%k[0-9]+, %k[0-9]+
 **	jne	\.L[0-9]+
@@ -32,6 +33,7 @@ void f_v4si (int d, int e)
 ** f_v2di:
 **	...
 **	vpcmpq	\$4, %xmm[0-9]+, %xmm[0-9]+, %k[0-9]+
+**	...
 **	vpcmpq	\$4, %xmm[0-9]+, %xmm[0-9]+, %k[0-9]+\{%k[0-9]+\}
 **	kortestb	%k[0-9]+, %k[0-9]+
 **	jne	\.L[0-9]+
@@ -51,6 +53,7 @@ void f_v2di (long long d, long long e)
 ** f_v4sf:
 **	...
 **	vcmpps	\$4, %xmm[0-9]+, %xmm[0-9]+, %k[0-9]+
+**	...
 **	vcmpps	\$4, %xmm[0-9]+, %xmm[0-9]+, %k[0-9]+\{%k[0-9]+\}
 **	kortestb	%k[0-9]+, %k[0-9]+
 **	jne	\.L[0-9]+
@@ -70,6 +73,7 @@ void f_v4sf (float d, float e)
 ** f_v2df:
 **	...
 **	vcmppd	\$4, %xmm[0-9]+, %xmm[0-9]+, %k[0-9]+
+**	...
 **	vcmppd	\$4, %xmm[0-9]+, %xmm[0-9]+, %k[0-9]+\{%k[0-9]+\}
 **	kortestb	%k[0-9]+, %k[0-9]+
 **	jne	\.L[0-9]+

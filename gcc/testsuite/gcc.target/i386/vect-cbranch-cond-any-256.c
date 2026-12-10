@@ -11,6 +11,7 @@ double    a_double[5], b_double[5], c_double[5];
 ** f_v4di:
 **	...
 **	vpcmpq	\$4, %ymm[0-9]+, %ymm[0-9]+, %k[0-9]+
+**	...
 **	vpcmpq	\$4, %ymm[0-9]+, %ymm[0-9]+, %k[0-9]+\{%k[0-9]+\}
 **	kortestb	%k[0-9]+, %k[0-9]+
 **	jne	\.L[0-9]+
@@ -30,6 +31,7 @@ void f_v4di (long long d, long long e)
 ** f_v4df:
 **	...
 **	vcmppd	\$4, %ymm[0-9]+, %ymm[0-9]+, %k[0-9]+
+**	...
 **	vcmppd	\$4, %ymm[0-9]+, %ymm[0-9]+, %k[0-9]+\{%k[0-9]+\}
 **	kortestb	%k[0-9]+, %k[0-9]+
 **	jne	\.L[0-9]+
