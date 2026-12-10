@@ -28686,6 +28686,11 @@ static unsigned int first_loclabel_num_not_at_text_label;
 static rtx_insn *
 dwarf2out_next_real_insn (rtx_insn *loc_note)
 {
+  /* A call with filled delay slots is processed after the delay slots,
+     so start after the last insn of its SEQUENCE.  */
+  if (final_sequence && loc_note == final_sequence->insn (0))
+    loc_note = final_sequence->insn (final_sequence->len () - 1);
+
   rtx_insn *next_real = NEXT_INSN (loc_note);
 
   while (next_real)

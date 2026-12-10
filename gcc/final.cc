@@ -2707,6 +2707,9 @@ final_scan_insn_1 (rtx_insn *insn, FILE *file, int optimize_p ATTRIBUTE_UNUSED,
 #ifdef DBR_OUTPUT_SEQEND
 	    DBR_OUTPUT_SEQEND (file);
 #endif
+	    if (CALL_P (seq->insn (0))
+		&& !DECL_IGNORED_P (current_function_decl))
+	      debug_hooks->var_location (seq->insn (0));
 	    final_sequence = 0;
 
 	    /* If the insn requiring the delay slot was a CALL_INSN, the
@@ -2876,8 +2879,13 @@ final_scan_insn_1 (rtx_insn *insn, FILE *file, int optimize_p ATTRIBUTE_UNUSED,
 
 	/* Let the debug info back-end know about this call.  We do this only
 	   after the instruction has been emitted because labels that may be
-	   created to reference the call instruction must appear after it.  */
+	   created to reference the call instruction must appear after it.
+	   A call with filled delay slots is done after the delay slots,
+	   because the return address follows them.  */
 	if ((debug_variable_location_views || call_insn != NULL)
+	    && !(call_insn != NULL
+		 && final_sequence
+		 && insn == final_sequence->insn (0))
 	    && !DECL_IGNORED_P (current_function_decl))
 	  debug_hooks->var_location (insn);
 
