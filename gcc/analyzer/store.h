@@ -770,8 +770,8 @@ public:
 			       const region_model &model);
   void purge_state_involving (const symbolic::node &node);
 
-  const binding_cluster *get_cluster (const region *base_reg) const;
-  binding_cluster *get_cluster (const region *base_reg);
+  const binding_cluster *get_cluster (const cluster_region &cluster_reg) const;
+  binding_cluster *get_cluster (const cluster_region &cluster_reg);
   binding_cluster *
   get_or_create_cluster (const cluster_region *cluster_reg,
 			 baseline_state bs);

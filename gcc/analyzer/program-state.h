@@ -300,8 +300,9 @@ public:
     return true;
   }
 
-  bool can_purge_base_region_p (const extrinsic_state &ext_state,
-				const region *base_reg) const;
+  bool
+  can_purge_cluster_region_p (const extrinsic_state &ext_state,
+			      const cluster_region &cluster_reg) const;
 
   bool can_merge_with_p (const program_state &other,
 			 const extrinsic_state &ext_state,

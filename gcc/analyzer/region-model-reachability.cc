@@ -92,9 +92,11 @@ reachable_regions::init_cluster (const cluster_region &cluster_reg)
 	    const initial_svalue *init_sval
 	      = as_a <const initial_svalue *> (ptr);
 	    const region *init_sval_reg = init_sval->get_region ();
-	    const region *other_cluster_reg = init_sval_reg->get_cluster_region ();
+	    const cluster_region *other_cluster_reg
+	      = init_sval_reg->get_cluster_region ();
+	    gcc_assert (other_cluster_reg);
 	    const binding_cluster *other_cluster
-	      = m_store->get_cluster (other_cluster_reg);
+	      = m_store->get_cluster (*other_cluster_reg);
 	    if (other_cluster == nullptr
 		|| !other_cluster->touched_p ())
 	      add (&cluster_reg, true);
@@ -138,7 +140,7 @@ reachable_regions::add (const region *reg, bool is_mutable)
     }
 
   /* Add values within the cluster.  If any are pointers, add the pointee.  */
-  if (binding_cluster *bind_cluster = m_store->get_cluster (cluster_reg))
+  if (binding_cluster *bind_cluster = m_store->get_cluster (*cluster_reg))
     {
       bind_cluster->for_each_value
 	([] (const symbolic::value_node &val,

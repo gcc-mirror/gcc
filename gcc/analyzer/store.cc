@@ -1816,32 +1816,24 @@ store::purge_state_involving (const symbolic::node &node)
     purge_cluster_region (*iter);
 }
 
-/* Get the cluster for BASE_REG, or nullptr (const version).  */
+/* Get the cluster for CLUSTER_REG, or nullptr (const version).  */
 
 const binding_cluster *
-store::get_cluster (const region *base_reg) const
+store::get_cluster (const cluster_region &cluster_reg) const
 {
-  gcc_assert (base_reg);
-  auto *cluster_reg = base_reg->get_cluster_region ();
-  gcc_assert (cluster_reg == base_reg);
-
   if (binding_cluster **slot
-	= const_cast <cluster_map_t &> (m_cluster_map).get (cluster_reg))
+	= const_cast <cluster_map_t &> (m_cluster_map).get (&cluster_reg))
     return *slot;
   else
     return nullptr;
 }
 
-/* Get the cluster for BASE_REG, or nullptr (non-const version).  */
+/* Get the cluster for CLUSTER_REG, or nullptr (non-const version).  */
 
 binding_cluster *
-store::get_cluster (const region *base_reg)
+store::get_cluster (const cluster_region &cluster_reg)
 {
-  gcc_assert (base_reg);
-  auto *cluster_reg = base_reg->get_cluster_region ();
-  gcc_assert (cluster_reg == base_reg);
-
-  if (binding_cluster **slot = m_cluster_map.get (cluster_reg))
+  if (binding_cluster **slot = m_cluster_map.get (&cluster_reg))
     return *slot;
   else
     return nullptr;
@@ -1915,8 +1907,8 @@ store::can_merge_p (const store *store_a, const store *store_b,
 
   for (auto cluster_reg : cluster_regions)
     {
-      const binding_cluster *cluster_a = store_a->get_cluster (cluster_reg);
-      const binding_cluster *cluster_b = store_b->get_cluster (cluster_reg);
+      const binding_cluster *cluster_a = store_a->get_cluster (*cluster_reg);
+      const binding_cluster *cluster_b = store_b->get_cluster (*cluster_reg);
       /* At least one of cluster_a and cluster_b must be non-NULL.  */
       binding_cluster *out_cluster
 	= out_store->get_or_create_cluster
@@ -2143,8 +2135,9 @@ store::replay_call_summary_cluster (call_summary_replay &r,
 {
   const call_details &cd = r.get_call_details ();
   region_model_manager *reg_mgr = r.get_manager ();
+  gcc_assert (summary_base_reg);
   const binding_cluster *summary_cluster
-    = summary.get_cluster (summary_base_reg);
+    = summary.get_cluster (*summary_base_reg);
 
   auto &bit_contents_mgr
     = reg_mgr->get_node_manager ().get_bit_contents_manager ();

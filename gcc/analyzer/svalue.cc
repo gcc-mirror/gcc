@@ -848,7 +848,7 @@ implicitly_live_p (symbolic::liveness_context &liveness_ctxt) const
   /* Pointers into clusters that have escaped should be treated as live.  */
   const cluster_region &cluster_reg = get_cluster_region ();
   const store *store = liveness_ctxt.get_model ()->get_store ();
-  if (const binding_cluster *c = store->get_cluster (&cluster_reg))
+  if (const binding_cluster *c = store->get_cluster (cluster_reg))
     if (c->escaped_p ())
       return true;
 

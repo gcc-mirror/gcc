@@ -1031,9 +1031,9 @@ static const svalue *
 maybe_get_var_arg_svalue (region_model *model,
 			  const var_arg_region *var_arg_reg)
 {
-  /* A var_arg_region has no inherent size.
-   */
-  auto *cluster = model->get_store ()->get_cluster (var_arg_reg);
+  /* A var_arg_region has no inherent size.  */
+  gcc_assert (var_arg_reg);
+  auto *cluster = model->get_store ()->get_cluster (*var_arg_reg);
   if (!cluster)
     return nullptr;
   auto &contents = cluster->get_bit_contents ();

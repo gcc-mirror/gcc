@@ -1404,8 +1404,8 @@ program_state::prune_for_point (exploded_graph &eg,
 		       so that leaks are reported at the end of the function,
 		       rather than at the last place that such a decl is
 		       referred to.  */
-		    if (!new_state.can_purge_base_region_p (eg.get_ext_state (),
-							    reg))
+		    if (!new_state.can_purge_cluster_region_p
+			   (eg.get_ext_state (), *reg))
 		      {
 			/* (currently only state maps can keep things
 			   alive).  */
@@ -1443,14 +1443,15 @@ program_state::prune_for_point (exploded_graph &eg,
   return new_state;
 }
 
-/* Return true if there are no unpurgeable bindings within BASE_REG. */
+/* Return true if there are no unpurgeable bindings within CLUSTER_REG. */
 
 bool
-program_state::can_purge_base_region_p (const extrinsic_state &ext_state,
-					const region *base_reg) const
+program_state::
+can_purge_cluster_region_p (const extrinsic_state &ext_state,
+			    const cluster_region &cluster_reg) const
 {
   binding_cluster *cluster
-    = m_region_model->get_store ()->get_cluster (base_reg);
+    = m_region_model->get_store ()->get_cluster (cluster_reg);
   if (!cluster)
     return true;
 
