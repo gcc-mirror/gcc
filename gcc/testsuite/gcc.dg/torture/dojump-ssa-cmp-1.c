@@ -1,6 +1,7 @@
 /* { dg-do run } */
 /* { dg-additional-options "-ftrapping-math" } */
 /* { dg-add-options ieee } */
+/* { dg-add-options float16 } */
 
 /* A select whose condition is a comparison forwarded into it, tested on
    every ordered, unordered and quiet NaN-aware comparison.  NANRES is the
