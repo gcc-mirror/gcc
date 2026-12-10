@@ -8967,6 +8967,11 @@ ix86_emit_probe_stack_range (HOST_WIDE_INT first, HOST_WIDE_INT size,
 
       get_scratch_register_on_entry (&sr);
 
+      /* If the scratch register was pushed, the offsets are now
+	 relative to a stack pointer that is one word lower.  */
+      if (sr.saved)
+	first -= UNITS_PER_WORD;
+
 
       /* Step 1: round SIZE to the previous multiple of the interval.  */
 
