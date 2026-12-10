@@ -6368,6 +6368,7 @@ expand_clmul (machine_mode mode, machine_mode op_mode, rtx op0, rtx op1,
 	    {
 	      rtx i = gen_reg_rtx (TYPE_MODE (integer_type_node));
 	      emit_move_insn (i, const1_rtx);
+	      do_pending_stack_adjust ();
 	      rtx_code_label *loop_label = gen_label_rtx ();
 	      emit_label (loop_label);
 	      tem = expand_variable_shift (LSHIFT_EXPR, mode, res,
