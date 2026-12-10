@@ -2068,6 +2068,48 @@ DEFINE_INT_AND_FLOAT_ROUND_FN (RINT)
     { build_zero_cst (type); }
     { build_minus_one_cst (type); })))
 
+/* Comparisons of the lowest set bit of X, (X & -X), against a constant C.
+
+   (X & -X) == 0   ->  X == 0
+   (X & -X) != 0   ->  X != 0
+
+   For a power of two C, X & -X is C iff the bits below C are clear and bit C
+   is set, which is exactly (X & ((C << 1) - 1)) == C.  When C is the top bit
+   of the type, C << 1 wraps to 0 and the mask becomes all ones, so this
+   degenerates into X == C.
+
+   (X & -X) == C   ->  (X & ((C << 1) - 1)) == C
+   (X & -X) != C   ->  (X & ((C << 1) - 1)) != C
+
+   If C is nonzero and not a power of two then X & -X can never be equal to C:
+
+   (X & -X) == C   ->  false
+   (X & -X) != C   ->  true
+
+   If X & -X has other uses it stays live, so the masked form, which needs a
+   new statement, is not worth it then.
+
+   The negation of the minimum value of a signed type overflows, so do not
+   remove it if the overflow has to trap (-ftrapv) or be diagnosed
+   (-fsanitize=signed-integer-overflow).  */
+(for cmp (eq ne)
+ (simplify
+  (cmp (bit_and:cs @0 (negate @0)) INTEGER_CST@1)
+  (if (INTEGRAL_TYPE_P (TREE_TYPE (@0))
+       && !TYPE_OVERFLOW_SANITIZED (TREE_TYPE (@0))
+       && !TYPE_OVERFLOW_TRAPS (TREE_TYPE (@0)))
+   (switch
+    (if (integer_zerop (@1))
+     (cmp @0 @1))
+    (if (integer_pow2p (@1))
+     (with { wide_int c = wi::to_wide (@1);
+	     tree mask = wide_int_to_tree (TREE_TYPE (@0),
+					   wi::lshift (c, 1) - 1); }
+      (cmp (bit_and @0 { mask; }) @1)))
+    (if (cmp == EQ_EXPR)
+     { constant_boolean_node (false, type); })
+    { constant_boolean_node (true, type); }))))
+
 /* a & (a == b)  -->  a & b (boolean version of the above). */
 (simplify
  (bit_and:c @0 (nop_convert? (eq:c @0 @1)))
