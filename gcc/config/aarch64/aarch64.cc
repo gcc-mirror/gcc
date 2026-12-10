@@ -18313,6 +18313,11 @@ private:
      iterate, otherwise it is zero.  */
   uint64_t m_num_vector_iterations = 0;
 
+  /* The number of scalar conditions that can break out of the loop before
+     the latch condition.  These form a serial branch-decision chain in the
+     scalar loop.  */
+  unsigned int m_num_early_breaks = 0;
+
   /* Used only when vectorizing loops.  Estimates the number and kind of
      operations that would be needed by one iteration of the scalar
      or vector loop.  There is one entry for each tuning option of
@@ -18450,6 +18455,8 @@ record_potential_advsimd_unrolling (loop_vec_info loop_vinfo)
 void
 aarch64_vector_costs::analyze_loop_vinfo (loop_vec_info loop_vinfo)
 {
+  m_num_early_breaks = LOOP_VINFO_LOOP_CONDS (loop_vinfo).length ();
+
   /* Record the number of times that the vector loop would execute,
      if known.  */
   class loop *loop = LOOP_VINFO_LOOP (loop_vinfo);
@@ -20061,6 +20068,12 @@ determine_suggested_unroll_factor (loop_vec_info loop_vinfo)
       if (use_dot_prod_latency_p)
 	latency = MAX (latency, vec_ops.dot_prod_latency);
       unsigned int factor = latency > 1 ? latency : 1;
+      /* Adv.SIMD early-break loops reduce the vector condition to a scalar
+	 branch decision.  A single-vector loop serializes one compare through
+	 the reduction and the scalar branch.  Two vectors let independent
+	 compares run before the reduction.  */
+      if (!sve && m_num_early_breaks)
+	factor = MAX (factor, 2);
       unsigned int temp;
 
       /* Sanity check, this should never happen.  */
@@ -20089,9 +20102,12 @@ determine_suggested_unroll_factor (loop_vec_info loop_vinfo)
 	  temp = CEIL (factor * vec_issue->general_ops_per_cycle,
 		       vec_ops.general_ops);
 	  unroll_factor = MIN (unroll_factor, temp);
-	 }
+	}
       max_unroll_factor = MAX (max_unroll_factor, unroll_factor);
     }
+
+  if (!sve && m_num_early_breaks)
+    max_unroll_factor = MIN (max_unroll_factor, 2);
 
   /* For known iteration loops, cap suggested unroll factor to avoid redundant
      unrolled chunks.  Use CEIL rather than truncating division to make sure
@@ -20130,6 +20146,26 @@ adjust_body_cost (loop_vec_info loop_vinfo,
 
   fractional_cost scalar_cycles_per_iter
     = scalar_ops.min_cycles_per_iter () * estimated_vf;
+  if (m_num_early_breaks)
+    {
+      /* Counted loops also test the main loop exit each iteration.  */
+      unsigned int num_scalar_branches
+	= m_num_early_breaks + !LOOP_VINFO_NITERS_UNCOUNTED_P (loop_vinfo);
+      fractional_cost scalar_control_cycles_per_iter
+	= fractional_cost (estimated_vf) * num_scalar_branches;
+      if (scalar_cycles_per_iter < scalar_control_cycles_per_iter)
+	{
+	  scalar_cycles_per_iter = scalar_control_cycles_per_iter;
+	  if (dump_enabled_p ())
+	    dump_printf_loc (MSG_NOTE, vect_location,
+			     "Increasing scalar issue estimate to %f cycles"
+			     " per vector iteration to account for %u serial"
+			     " loop-exit gcond%s per scalar iteration\n",
+			     scalar_cycles_per_iter.as_double (),
+			     num_scalar_branches,
+			     num_scalar_branches == 1 ? "" : "s");
+	}
+    }
 
   fractional_cost vector_cycles_per_iter = vector_ops.min_cycles_per_iter ();
 
