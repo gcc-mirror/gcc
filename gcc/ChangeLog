@@ -1,3 +1,28 @@
+2026-12-09  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	Backported from master:
+	2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR target/124053
+	* config/arm/arm.cc (arm_libgcc_floating_mode_supported_p): New.
+	(TARGET_LIBGCC_FLOATING_MODE_SUPPORTED_P): Define.
+
+2026-12-09  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	Backported from master:
+	2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR target/124328
+	* config/arm/arm.cc (arm_hard_regno_mode_ok): Remove the
+	Thumb-2 even-register restriction for MVE and CDE.
+	* config/arm/constraints.md (Tr, Tl): New register constraints.
+	* config/arm/iterators.md (cde_constraint): New mode attribute.
+	* config/arm/arm.md (arm_cx1<mode>, arm_cx1a<mode>,
+	arm_cx2<mode>, arm_cx2a<mode>, arm_cx3<mode>, arm_cx3a<mode>):
+	Use cde_constraint for the destination.
+	* config/arm/mve.md: Use Tr and Tl where an even register
+	pair is required.
+
 2026-12-08  Martin Jambor  <mjambor@suse.cz>
 
 	* lto-streamer.h (LTO_minor_version): Bump to 1.

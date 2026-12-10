@@ -1,3 +1,9 @@
+2026-12-09  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/126870
+	* reflect.cc (extract_ref): Check DECL_INITIAL along with
+	decl_constant_var_p.
+
 2026-12-04  Mishmish Dev  <mishmish@mishmish.dev>
 
 	Backported from master:
