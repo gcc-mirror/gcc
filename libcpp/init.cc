@@ -602,13 +602,13 @@ cpp_init_builtins (cpp_reader *pfile, int hosted)
   if (CPP_OPTION (pfile, cplusplus))
     {
       /* C++29 is not yet a standard.  For now, use an invalid
-	 year/month, 202700L, which is larger than 202603L.  */
+	 year/month, 202700L, which is larger than 202611L.  */
       if (CPP_OPTION (pfile, lang) == CLK_CXX29
 	  || CPP_OPTION (pfile, lang) == CLK_GNUCXX29)
 	_cpp_define_builtin (pfile, "__cplusplus 202700L");
       else if (CPP_OPTION (pfile, lang) == CLK_CXX26
 	       || CPP_OPTION (pfile, lang) == CLK_GNUCXX26)
-	_cpp_define_builtin (pfile, "__cplusplus 202603L");
+	_cpp_define_builtin (pfile, "__cplusplus 202611L");
       else if (CPP_OPTION (pfile, lang) == CLK_CXX23
 	  || CPP_OPTION (pfile, lang) == CLK_GNUCXX23)
 	_cpp_define_builtin (pfile, "__cplusplus 202302L");

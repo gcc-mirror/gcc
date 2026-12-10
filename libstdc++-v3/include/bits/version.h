@@ -1011,7 +1011,7 @@
 #undef __glibcxx_want_bit_cast
 
 #if !defined(__cpp_lib_bitops)
-# if (__cplusplus >  202603L)
+# if (__cplusplus >  202611L)
 #  define __glibcxx_bitops 202607L
 #  if defined(__glibcxx_want_all) || defined(__glibcxx_want_bitops)
 #   define __cpp_lib_bitops 202607L
@@ -2997,7 +2997,7 @@
 #undef __glibcxx_want_hardened_view_interface
 
 #if !defined(__cpp_lib_clmul)
-# if (__cplusplus >  202603L)
+# if (__cplusplus >  202611L)
 #  define __glibcxx_clmul 202611L
 #  if defined(__glibcxx_want_all) || defined(__glibcxx_want_clmul)
 #   define __cpp_lib_clmul 202611L

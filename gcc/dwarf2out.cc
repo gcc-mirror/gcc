@@ -25907,7 +25907,7 @@ gen_compile_unit_die (const char *filename)
 	    {
 	      language = DW_LANG_C_plus_plus_14;
 	      lname = DW_LNAME_C_plus_plus;
-	      lversion = 202603;
+	      lversion = 202611;
 	    }
 	  else if (strcmp (language_string, "GNU C++29") == 0)
 	    {

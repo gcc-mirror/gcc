@@ -2741,8 +2741,8 @@ stds[14] = ">= 201402L";
 stds[17] = ">= 201703L";
 stds[20] = ">= 202002L";
 stds[23] = ">  202002L"; // >= 202302L but Clang 16 uses 202101L
-stds[26] = ">  202302L"; // >= 202603L but Clang 21 uses 202400L
-stds[29] = ">  202603L"; // GCC 17 uses 202700
+stds[26] = ">  202302L"; // >= 202611L but Clang 21 uses 202400L
+stds[29] = ">  202611L"; // GCC 17 uses 202700
 
 // Local Variables:
 // compile-command: "autogen version.def"
