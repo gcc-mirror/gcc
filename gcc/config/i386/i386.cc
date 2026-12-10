@@ -12026,6 +12026,10 @@ ix86_decompose_address (rtx addr, struct ix86_address *out)
   if (!base && index && scale == 1)
     base = index, base_reg = index_reg, index = index_reg = NULL_RTX;
 
+  /* Special case: encode reg+reg instead of reg*2.  */
+  if (!base && index && scale == 2)
+    base = index, base_reg = index_reg, scale = 1;
+
   /* Special case: %ebp cannot be encoded as a base without a displacement.
      Similarly %r13.  */
   if (!disp && base_reg
@@ -12043,10 +12047,6 @@ ix86_decompose_address (rtx addr, struct ix86_address *out)
       && base_reg && !index_reg && !disp
       && REGNO (base_reg) == SI_REG)
     disp = const0_rtx;
-
-  /* Special case: encode reg+reg instead of reg*2.  */
-  if (!base && index && scale == 2)
-    base = index, base_reg = index_reg, scale = 1;
 
   /* Special case: scaling cannot be encoded without base or displacement.  */
   if (!base && !disp && index && scale != 1)

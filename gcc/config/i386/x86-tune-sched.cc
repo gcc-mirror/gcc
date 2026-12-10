@@ -673,14 +673,13 @@ ix86_macro_fusion_pair_p (rtx_insn *condgen, rtx_insn *condjmp)
   if (TARGET_FUSE_MOV_AND_ALU
       && ix86_fuse_mov_alu_p (condgen, condjmp))
     return true;
-  rtx src, imm = NULL_RTX;
   enum rtx_code ccode;
   rtx compare_set = NULL_RTX, test_if, cond;
   rtx alu_set = NULL_RTX, addr = NULL_RTX;
   rtx alu_clobber = NULL_RTX;
   enum attr_type condgen_type;
 
-  if (!any_condjump_p (condjmp))
+  if (!TARGET_FUSE_CMP_AND_BRANCH || !any_condjump_p (condjmp))
     return false;
 
   unsigned int condreg1, condreg2;
@@ -693,21 +692,22 @@ ix86_macro_fusion_pair_p (rtx_insn *condgen, rtx_insn *condjmp)
     return false;
 
   condgen_type = get_attr_type (condgen);
+  bool cmp_test = condgen_type == TYPE_ICMP || condgen_type == TYPE_TEST;
   if (condgen_type == TYPE_MULTI
       && INSN_CODE (condgen) == code_for_stack_protect_test_1 (ptr_mode)
       && TARGET_FUSE_ALU_AND_BRANCH)
     {
-      /* stack_protect_test_<mode> ends with a sub, which subtracts
-	 a non-rip special memory operand from a GPR.  */
-      src = NULL_RTX;
-      alu_set = XVECEXP (PATTERN (condgen), 0, 1);
-      goto handle_stack_protect_test;
+      /* Only the final SUB can fuse.  Its memory source is operand 2,
+	 which can be RIP-relative for a global stack protector guard.  */
+      extract_insn_cached (condgen);
+      addr = XEXP (recog_data.operand[2], 0);
+      alu_clobber = XVECEXP (PATTERN (condgen), 0, 1);
+      goto check_memory_operand;
     }
   /* ??? zen5 can fuse cmp, test, sub, add, inc, dec, or, and xor.
      Cores can not fuse or and xor which will pass the test below
      since type is ALU.  */
-  else if (condgen_type != TYPE_TEST
-	   && condgen_type != TYPE_ICMP
+  else if (!cmp_test
 	   && condgen_type != TYPE_INCDEC
 	   && condgen_type != TYPE_ALU)
     return false;
@@ -735,42 +735,53 @@ ix86_macro_fusion_pair_p (rtx_insn *condgen, rtx_insn *condjmp)
 	    && GENERAL_REG_P (XEXP (XVECEXP (pat, 0, i), 0)))
 	  alu_clobber = XVECEXP (pat, 0, i);
     }
-  if (compare_set == NULL_RTX)
-    return false;
-  src = SET_SRC (compare_set);
-  if (GET_CODE (src) != COMPARE)
+  if (!compare_set || GET_CODE (SET_SRC (compare_set)) != COMPARE)
     return false;
 
-  /* Check for memory operand.  */
-  if (MEM_P (XEXP (src, 0)))
-    addr = XEXP (XEXP (src, 0), 0);
-  else if (MEM_P (XEXP (src, 1)))
-    addr = XEXP (XEXP (src, 1), 0);
-  /* Some CPUs, i.e. tigerlake and cooperlake does not fuse
-     ALU with memory operand.  */
-  if (addr && !TARGET_FUSE_ALU_AND_BRANCH_MEM)
-    return false;
-  if (CONST_INT_P (XEXP (src, 0)))
-    imm = XEXP (src, 0);
-  else if (CONST_INT_P (XEXP (src, 1)))
-    imm = XEXP (src, 1);
-  /* Check that the instruction really has immediate.
-     In particular compare with 0 is done using test with no immediate.  */
-  if (imm && !get_attr_length_immediate (condgen))
-    imm = NULL;
-  /* Macro-fusion for cmp/test MEM-IMM + conditional jmp is not
-     supported.   */
-  if (addr && imm && !TARGET_FUSE_ALU_AND_BRANCH_MEM_IMM)
-    return false;
+  /* TEST and flag-setting ALU patterns can nest the memory reference
+     inside the expression compared with zero.  */
+  extract_insn_cached (condgen);
+  for (int i = 0; i < recog_data.n_operands; ++i)
+    if (MEM_P (recog_data.operand[i]))
+      {
+	addr = XEXP (recog_data.operand[i], 0);
+	break;
+      }
 
-  /* No fusion for RIP-relative address.   */
-  if (addr && !TARGET_FUSE_ALU_AND_BRANCH_RIP_RELATIVE)
+ check_memory_operand:
+  if (addr)
     {
-      ix86_address parts;
-      int ok = ix86_decompose_address (addr, &parts);
-      gcc_assert (ok);
+      if (!TARGET_FUSE_ALU_AND_BRANCH_MEM)
+	return false;
 
-      if (ix86_rip_relative_addr_p (&parts))
+      bool restricted
+	= cmp_test && TARGET_FUSE_CMP_AND_BRANCH_RESTRICTED_ENCODING;
+      /* Register allocation determines the encoded displacement.  */
+      if (restricted && !reload_completed)
+	return false;
+
+      /* M8 fuses memory/register CMP and TEST with Jcc.  M4 and M7
+	 also fuse memory/immediate forms without a displacement.  A zero
+	 used to set flags in RTL need not be an encoded immediate.  */
+      bool has_imm = (condgen_type != TYPE_MULTI
+		      && (restricted || !TARGET_FUSE_ALU_AND_BRANCH_MEM_IMM)
+		      && get_attr_length_immediate (condgen));
+      if (has_imm && !TARGET_FUSE_ALU_AND_BRANCH_MEM_IMM)
+	return false;
+
+      if ((restricted && has_imm) || !TARGET_FUSE_ALU_AND_BRANCH_RIP_RELATIVE)
+	{
+	  ix86_address parts;
+	  if (!ix86_decompose_address (addr, &parts)
+	      || (restricted && has_imm && parts.disp)
+	      || (!TARGET_FUSE_ALU_AND_BRANCH_RIP_RELATIVE
+		  && ix86_rip_relative_addr_p (&parts)))
+	    return false;
+	}
+
+      /* Before branch shortening, use the near Jcc length.  */
+      if (restricted
+	  && get_attr_length (condgen) + get_attr_length (condjmp) > 15)
 	return false;
     }
   /* Znver5 supports fussion fusion with their reg/reg, reg/imm and
@@ -780,7 +791,6 @@ ix86_macro_fusion_pair_p (rtx_insn *condgen, rtx_insn *condjmp)
      immediate.  We do not know the displacement size, so we ignore this
      limitation.  */
 
- handle_stack_protect_test:
   test_if = SET_SRC (pc_set (condjmp));
   cond = XEXP (test_if, 0);
   ccode = GET_CODE (cond);
@@ -790,7 +800,7 @@ ix86_macro_fusion_pair_p (rtx_insn *condgen, rtx_insn *condjmp)
     return false;
 
   /* Return true for TYPE_TEST and TYPE_ICMP.  */
-  if (condgen_type == TYPE_TEST || condgen_type == TYPE_ICMP)
+  if (cmp_test)
     return true;
 
   /* The following is the case that macro-fusion for alu + jmp.  */
