@@ -1574,10 +1574,17 @@ single_set_2 (const rtx_insn *insn, const_rtx pat)
 		  return false;
 		if (df_note)
 		  return !!find_reg_note (insn, REG_UNUSED, dest);
-		return (REG_P (dest)
-			&& !HARD_REGISTER_P (dest)
-			&& REGNO (dest) < df->regs_inited
-			&& DF_REG_USE_COUNT (REGNO (dest)) == 0);
+		if (!REG_P (dest)
+		    || HARD_REGISTER_P (dest)
+		    || REGNO (dest) >= df->regs_inited)
+		  return false;
+		/* Uses in debug insns do not make the SET live.  */
+		for (df_ref use = DF_REG_USE_CHAIN (REGNO (dest)); use;
+		     use = DF_REF_NEXT_REG (use))
+		  if (DF_REF_IS_ARTIFICIAL (use)
+		      || !DEBUG_INSN_P (DF_REF_INSN (use)))
+		    return false;
+		return true;
 	      };
 	      if (!set_verified)
 		{
