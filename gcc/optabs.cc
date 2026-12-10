@@ -5059,63 +5059,105 @@ emit_cmp_and_jump_insns (rtx x, rtx y, enum rtx_code comparison, rtx size,
 	      len_op = cmp_ops[1];
 	      len_bias = cmp_ops[2];
 	    }
+	  else if (gimple_call_internal_p (def_stmt, IFN_COND_VEC_CMP)
+		   || gimple_call_internal_p (def_stmt, IFN_COND_LEN_VEC_CMP))
+	    {
+	      masked_op = gimple_call_arg (def_stmt, 1);
+	      if (gimple_call_internal_p (def_stmt, IFN_COND_LEN_VEC_CMP))
+		{
+		  len_op = gimple_call_arg (def_stmt, 4);
+		  len_bias = gimple_call_arg (def_stmt, 5);
+		}
+	    }
 
 	  enum insn_code icode;
 	  if (def_stmt
-	      && is_gimple_assign (def_stmt)
-	      && TREE_CODE_CLASS (gimple_assign_rhs_code (def_stmt))
-		   == tcc_comparison)
+	      && ((is_gimple_assign (def_stmt)
+		   && TREE_CODE_CLASS (gimple_assign_rhs_code (def_stmt))
+			== tcc_comparison)
+		  || gimple_call_internal_p (def_stmt, IFN_COND_VEC_CMP)
+		  || gimple_call_internal_p (def_stmt, IFN_COND_LEN_VEC_CMP)))
 	    {
 	      class expand_operand ops[5];
 	      rtx_insn *tmp = NULL;
 	      start_sequence ();
-	      tree t_op0 = gimple_assign_rhs1 (def_stmt);
-	      tree t_op1 = gimple_assign_rhs2 (def_stmt);
+	      tree t_op0, t_op1;
+	      tree_code inner_code;
+	      if (is_gimple_call (def_stmt))
+		{
+		  t_op0 = gimple_call_arg (def_stmt, 2);
+		  t_op1 = gimple_call_arg (def_stmt, 3);
+		  tree code_arg = gimple_call_arg (def_stmt, 0);
+		  inner_code = (tree_code) tree_to_uhwi (code_arg);
+		}
+	      else
+		{
+		  t_op0 = gimple_assign_rhs1 (def_stmt);
+		  t_op1 = gimple_assign_rhs2 (def_stmt);
+		  inner_code = gimple_assign_rhs_code (def_stmt);
+		}
 	      rtx op0c = expand_normal (t_op0);
 	      rtx op1c = expand_normal (t_op1);
 	      machine_mode mode2 = GET_MODE (op0c);
 
-	      int nops = masked_op ? 3 : (len_op ? 5 : 2);
+	      int nops = len_op ? 5 : (masked_op ? 3 : 2);
 	      int offset = masked_op || len_op ? 1 : 0;
 	      create_input_operand (&ops[offset + 0], op0c, mode2);
 	      create_input_operand (&ops[offset + 1], op1c, mode2);
-	      if (masked_op)
+	      if (len_op)
 		{
-		  auto mask_mode = TYPE_MODE (TREE_TYPE (masked_op));
-		  rtx mask_op = expand_normal (masked_op);
-		  create_input_operand (&ops[0], mask_op, mask_mode);
-		}
-	      else if (len_op)
-		{
+		  machine_mode mask_mode;
+		  rtx mask_op;
 		  rtx len_rtx = expand_normal (len_op);
 		  rtx len_bias_rtx = expand_normal (len_bias);
-		  tree lhs = gimple_get_lhs (def_stmt);
-		  auto mask_mode = TYPE_MODE (TREE_TYPE (lhs));
+		  if (masked_op)
+		    {
+		      mask_mode = TYPE_MODE (TREE_TYPE (masked_op));
+		      mask_op = expand_normal (masked_op);
+		    }
+		  else
+		    {
+		      tree lhs = gimple_get_lhs (def_stmt);
+		      mask_mode = TYPE_MODE (TREE_TYPE (lhs));
+		      mask_op = CONSTM1_RTX (mask_mode);
+		    }
 		  /* ??? We could use something like internal_fn's
 		     add_mask_else_and_len_args here.  Currently it
 		     only supports a fixed, consecutive order of
 		     mask and len, though.  */
-		  create_input_operand (&ops[0], CONSTM1_RTX (mask_mode),
-					mask_mode);
+		  create_input_operand (&ops[0], mask_op, mask_mode);
 		  create_convert_operand_from
 		    (&ops[3], len_rtx, TYPE_MODE (TREE_TYPE (len_op)),
 		     TYPE_UNSIGNED (TREE_TYPE (len_op)));
 		  create_input_operand (&ops[4], len_bias_rtx, QImode);
 		}
+	      else if (masked_op)
+		{
+		  auto mask_mode = TYPE_MODE (TREE_TYPE (masked_op));
+		  rtx mask_op = expand_normal (masked_op);
+		  create_input_operand (&ops[0], mask_op, mask_mode);
+		}
 
 	      int unsignedp2 = TYPE_UNSIGNED (TREE_TYPE (t_op0));
-	      auto inner_code = gimple_assign_rhs_code (def_stmt);
 	      rtx test2 = NULL_RTX;
 
 	      enum rtx_code comparison2 = get_rtx_code (inner_code, unsignedp2);
 	      if (unsignedp2)
 		comparison2 = unsigned_condition (comparison2);
-	      optab = len_op ? cond_len_vec_cbranch_any_optab
-			    : masked_op ? cond_vec_cbranch_any_optab
-					: vec_cbranch_any_optab;
 
-	      if ((icode = optab_handler (optab, mode2))
-		  != CODE_FOR_nothing
+	      if (comparison == NE)
+		optab = len_op ? cond_len_vec_cbranch_any_optab
+			       : masked_op ? cond_vec_cbranch_any_optab
+					   : vec_cbranch_any_optab;
+	      else
+		optab = len_op ? cond_len_vec_cbranch_none_optab
+			       : masked_op ? cond_vec_cbranch_none_optab
+					   : vec_cbranch_none_optab;
+
+	      /* Predicate comparisons use their own comparison and branch
+		 patterns, which can already test a materialized mask.  */
+	      if (GET_MODE_CLASS (mode2) != MODE_VECTOR_BOOL
+		  && (icode = optab_handler (optab, mode2)) != CODE_FOR_nothing
 		  && maybe_legitimize_operands (icode, 1, nops, ops))
 		{
 		  test2 = gen_rtx_fmt_ee (comparison2, VOIDmode,
@@ -5127,18 +5169,8 @@ emit_cmp_and_jump_insns (rtx x, rtx y, enum rtx_code comparison, rtx size,
 			= (masked_op || len_op) ? ops[0].value : NULL_RTX;
 		      rtx len = len_op ? ops[3].value : NULL_RTX;
 		      rtx bias = len_op ? ops[4].value : NULL_RTX;
-		      /* Equality with zero means no lane matches, rather than
-			 every lane matching the original comparison.  */
-		      rtx_code_label *skip
-			= comparison == EQ ? gen_label_rtx () : nullptr;
 		      emit_cmp_and_jump_insn_1 (test2, mask, len, bias, mode2,
-						skip ? skip : label, optab,
-						skip ? prob.invert () : prob, false);
-		      if (skip)
-			{
-			  emit_jump (as_a<rtx_code_label *> (label));
-			  emit_label (skip);
-			}
+						label, optab, prob, false);
 
 		      tmp = get_insns ();
 		    }

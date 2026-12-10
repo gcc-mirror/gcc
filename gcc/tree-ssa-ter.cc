@@ -33,6 +33,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "tree-ssa-ter.h"
 #include "tree-outof-ssa.h"
 #include "gimple-walk.h"
+#include "internal-fn.h"
 
 
 /* Temporary Expression Replacement (TER)
@@ -689,6 +690,7 @@ find_replaceable_in_bb (temp_expr_table *tab, basic_block bb)
 	 replacement over BUILT_IN calls since many will expand to inline
 	 insns instead of a true call.  */
       if (is_gimple_call (stmt)
+	  && !ter_replaceable_internal_fn_p (stmt)
 	  && !((fndecl = gimple_call_fndecl (stmt))
 	       && fndecl_built_in_p (fndecl)))
 	cur_call_cnt++;

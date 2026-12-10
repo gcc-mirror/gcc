@@ -410,6 +410,13 @@ maybe_duplicate_vector_comparison (gcond *cond)
   if (is_gimple_assign (cmp_def)
       && TREE_CODE_CLASS (gimple_assign_rhs_code (cmp_def)) == tcc_comparison)
     data = gimple_assign_rhs1 (cmp_def);
+  else if (gimple_call_internal_p (cmp_def, IFN_COND_VEC_CMP)
+	   || gimple_call_internal_p (cmp_def, IFN_COND_LEN_VEC_CMP))
+    {
+      data = gimple_call_arg (cmp_def, 2);
+      masked_p = true;
+      len_p = gimple_call_internal_p (cmp_def, IFN_COND_LEN_VEC_CMP);
+    }
   else
     return;
 
@@ -434,11 +441,16 @@ maybe_duplicate_vector_comparison (gcond *cond)
 	  && FLOAT_TYPE_P (TREE_TYPE (data))))
     return;
 
-  direct_optab optab
-    = len_p ? cond_len_vec_cbranch_any_optab
-	    : masked_p ? cond_vec_cbranch_any_optab : vec_cbranch_any_optab;
+  direct_optab optab;
+  if (branch_code == NE_EXPR)
+    optab = len_p ? cond_len_vec_cbranch_any_optab
+		  : masked_p ? cond_vec_cbranch_any_optab : vec_cbranch_any_optab;
+  else
+    optab = len_p ? cond_len_vec_cbranch_none_optab
+		  : masked_p ? cond_vec_cbranch_none_optab
+			     : vec_cbranch_none_optab;
 
-  if (optab_handler (optab, TYPE_MODE (TREE_TYPE (data))) == CODE_FOR_nothing)
+  if (optab_handler (optab, mode) == CODE_FOR_nothing)
     return;
 
   auto gsi = gsi_for_stmt (cond);

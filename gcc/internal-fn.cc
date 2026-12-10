@@ -5901,6 +5901,30 @@ vectorized_internal_fn_supported_p (internal_fn ifn, tree type)
   return false;
 }
 
+/* Return true if STMT is an internal call expanded inline rather than through
+   expand_call.  The caller must still check whether moving it is safe.  */
+
+bool
+ter_replaceable_internal_fn_p (gimple *stmt)
+{
+  if (!is_gimple_call (stmt)
+      || !gimple_call_internal_p (stmt))
+    return false;
+
+  if (direct_internal_fn_p (gimple_call_internal_fn (stmt)))
+    return true;
+
+  switch (gimple_call_internal_fn (stmt))
+    {
+    case IFN_COND_VEC_CMP:
+    case IFN_COND_LEN_VEC_CMP:
+      return true;
+
+    default:
+      return false;
+    }
+}
+
 void
 expand_SHUFFLEVECTOR (internal_fn, gcall *)
 {

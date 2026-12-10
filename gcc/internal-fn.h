@@ -315,6 +315,7 @@ extern bool expand_cond_vec_cmp_p (tree_code, tree, tree, tree);
 extern bool expand_cond_len_vec_cmp_p (tree_code, tree, tree, tree, tree, tree);
 
 extern bool vectorized_internal_fn_supported_p (internal_fn, tree);
+extern bool ter_replaceable_internal_fn_p (gimple *);
 
 enum {
   ATOMIC_OP_FETCH_CMP_0_EQ = 0,

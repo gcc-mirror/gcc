@@ -70,8 +70,7 @@ ssa_is_replaceable_p (gimple *stmt)
   if (!is_gimple_assign (stmt)
       && (!(call = dyn_cast <gcall *> (stmt))
 	  || gimple_call_tail_p (call)
-	  || !gimple_call_internal_p (call)
-	  || !direct_internal_fn_p (gimple_call_internal_fn (call))))
+	  || !ter_replaceable_internal_fn_p (call)))
     return false;
 
   /* If the statement may throw an exception, it cannot be replaced.  */
