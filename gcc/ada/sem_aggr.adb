@@ -2191,6 +2191,10 @@ package body Sem_Aggr is
          if Present (Iterator_Specification (N)) then
             Preanalyze (Iterator_Specification (N));
 
+         elsif Reverse_Present (N) then
+            Error_Msg_N ("REVERSE not allowed for a choice list", N);
+            return Failure;
+
          --  Otherwise, analyze discrete choices and make the index visible
 
          else
@@ -2562,18 +2566,8 @@ package body Sem_Aggr is
                      Choice : constant Node_Id :=
                        First (Discrete_Choices (Assoc));
                      Copy   : Node_Id;
+
                   begin
-
-                     --  A copy of Choice is made before it's analyzed,
-                     --  to preserve prefixed calls in their original form,
-                     --  because otherwise the analysis of Choice can transform
-                     --  such calls to normal form, and the later analysis of
-                     --  the iterator_specification created below may trigger
-                     --  an error on the call (in the case where the function
-                     --  is not directly visible).
-
-                     Copy := Copy_Separate_Tree (Choice);
-
                      --  This is an association with a Defining_Identifier and
                      --  Discrete_Choice_List, but if the latter has a single
                      --  choice denoting an object (including a function call)
@@ -2582,6 +2576,16 @@ package body Sem_Aggr is
                      --  association accordingly.
 
                      if No (Next (Choice)) then
+                        --  A copy of Choice is made before it's analyzed,
+                        --  to preserve prefixed calls in their original form,
+                        --  because otherwise the analysis can transform such
+                        --  calls to normal form, and the later analysis of the
+                        --  iterator_specification created below may trigger an
+                        --  error on the call (in the case where the function
+                        --  is not directly visible).
+
+                        Copy := Copy_Separate_Tree (Choice);
+
                         Analyze (Choice);
 
                         if Is_Object_Reference (Choice)
