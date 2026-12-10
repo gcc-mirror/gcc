@@ -9123,31 +9123,38 @@ gimple_lower_bitint (void)
 	    {
 	      gphi *phi = gsi.phi ();
 	      tree lhs = gimple_phi_result (phi);
-	      if (!BITINT_TYPE_P (TREE_TYPE (lhs))
-		  || (bitint_precision_kind (TREE_TYPE (lhs))
-		      < bitint_prec_large))
+	      tree lhs_type = TREE_TYPE (lhs);
+	      if (TREE_CODE (lhs_type) == COMPLEX_TYPE)
+		lhs_type = TREE_TYPE (lhs_type);
+	      if (!BITINT_TYPE_P (lhs_type)
+		  || (bitint_precision_kind (lhs_type) < bitint_prec_large))
 		continue;
 	      int p1 = var_to_partition (large_huge.m_map, lhs);
 	      gcc_assert (large_huge.m_vars[p1] != NULL_TREE);
 	      tree v1 = large_huge.m_vars[p1];
 	      tree arg = gimple_phi_arg_def (phi, i);
 	      gimple *g;
-	      switch (TREE_CODE (arg))
+	      auto store_int_cst = [&consts, &large_huge] (tree v1, tree arg)
 		{
-		case INTEGER_CST:
-		  if (integer_zerop (arg) && VAR_P (v1))
-		    {
-		      tree zero = build_zero_cst (TREE_TYPE (v1));
-		      g = gimple_build_assign (v1, zero);
-		      gimple_seq_add_stmt (&consts, g);
-		      break;
-		    }
+		  gimple *g;
 		  int ext;
-		  unsigned int min_prec, prec, rem;
 		  tree c;
-		  prec = TYPE_PRECISION (TREE_TYPE (arg));
-		  rem = prec % (2 * limb_prec);
-		  min_prec = bitint_min_cst_precision (arg, ext);
+		  unsigned int prec = TYPE_PRECISION (TREE_TYPE (arg));
+		  unsigned int rem = prec % (2 * limb_prec);
+		  unsigned int min_prec = bitint_min_cst_precision (arg, ext);
+		  auto build_mem_ref = [] (tree type, tree v1, tree off)
+		    {
+		      if (TREE_CODE (v1) != MEM_REF)
+			return build2 (MEM_REF, type,
+				       build_fold_addr_expr (v1), off);
+		      if (!integer_zerop (TREE_OPERAND (v1, 1)))
+			off
+			  = int_const_binop (PLUS_EXPR, off,
+					     fold_convert (TREE_TYPE (off),
+							   TREE_OPERAND (v1,
+									 1)));
+		      return build2 (MEM_REF, type, TREE_OPERAND (v1, 0), off);
+		    };
 		  if (min_prec > prec - rem - 2 * limb_prec
 		      && min_prec > (unsigned) limb_prec)
 		    /* Constant which has enough significant bits that it
@@ -9188,7 +9195,7 @@ gimple_lower_bitint (void)
 					    TREE_TYPE (v1), c);
 			  g = gimple_build_assign (v1, v2);
 			  gimple_seq_add_stmt (&consts, g);
-			  break;
+			  return;
 			}
 		      if (TREE_CODE (TREE_TYPE (c)) == INTEGER_TYPE)
 			{
@@ -9200,9 +9207,7 @@ gimple_lower_bitint (void)
 			      tree off = build_int_cst (ptype,
 							tree_to_uhwi (sz1)
 							- tree_to_uhwi (sz2));
-			      tree vd = build2 (MEM_REF, TREE_TYPE (c),
-						build_fold_addr_expr (v1),
-						off);
+			      tree vd = build_mem_ref (TREE_TYPE (c), v1, off);
 			      g = gimple_build_assign (vd, c);
 			    }
 			  else
@@ -9227,8 +9232,7 @@ gimple_lower_bitint (void)
 			      tree off = build_int_cst (ptype,
 							tree_to_uhwi (sz1)
 							- tree_to_uhwi (sz2));
-			      vd = build2 (MEM_REF, vtype,
-					   build_fold_addr_expr (v1), off);
+			      vd = build_mem_ref (vtype, v1, off);
 			    }
 			  else
 			    vd = build1 (VIEW_CONVERT_EXPR, vtype, v1);
@@ -9238,7 +9242,7 @@ gimple_lower_bitint (void)
 			}
 		      gimple_seq_add_stmt (&consts, g);
 		      if (min_prec == prec)
-			break;
+			return;
 		    }
 		  if (ext == 0)
 		    {
@@ -9255,8 +9259,7 @@ gimple_lower_bitint (void)
 					    TYPE_SIZE_UNIT (TREE_TYPE (c)));
 		      else
 			off = build_zero_cst (ptype);
-		      tree vd = build2 (MEM_REF, vtype,
-					build_fold_addr_expr (v1), off);
+		      tree vd = build_mem_ref (vtype, v1, off);
 		      g = gimple_build_assign (vd, build_zero_cst (vtype));
 		    }
 		  else
@@ -9268,8 +9271,7 @@ gimple_lower_bitint (void)
 			  tree off
 			    = fold_convert (ptype,
 					    TYPE_SIZE_UNIT (TREE_TYPE (c)));
-			  vd = build2 (MEM_REF, large_huge.m_limb_type,
-				       build_fold_addr_expr (v1), off);
+			  vd = build_mem_ref (large_huge.m_limb_type, v1, off);
 			}
 		      vd = build_fold_addr_expr (vd);
 		      unsigned HOST_WIDE_INT nbytes
@@ -9284,7 +9286,47 @@ gimple_lower_bitint (void)
 							    nbytes));
 		    }
 		  gimple_seq_add_stmt (&consts, g);
+		};
+	      switch (TREE_CODE (arg))
+		{
+		case INTEGER_CST:
+		  if (integer_zerop (arg) && VAR_P (v1))
+		    {
+		      tree zero = build_zero_cst (TREE_TYPE (v1));
+		      g = gimple_build_assign (v1, zero);
+		      gimple_seq_add_stmt (&consts, g);
+		      break;
+		    }
+		  store_int_cst (v1, arg);
 		  break;
+		case COMPLEX_CST:
+		  if (integer_zerop (arg) && VAR_P (v1))
+		    {
+		      tree zero = build_zero_cst (TREE_TYPE (v1));
+		      g = gimple_build_assign (v1, zero);
+		      gimple_seq_add_stmt (&consts, g);
+		      break;
+		    }
+		  else
+		    {
+		      tree v1r, v1i;
+		      unsigned HOST_WIDE_INT nelts
+			= (tree_to_uhwi (TYPE_SIZE (TREE_TYPE (v1)))
+			   / (2 * limb_prec));
+		      tree vtype
+			= build_array_type_nelts (large_huge.m_limb_type,
+						  nelts);
+		      tree ptype = build_pointer_type (TREE_TYPE (v1));
+		      tree off = build_zero_cst (ptype);
+		      v1r = build2 (MEM_REF, vtype, build_fold_addr_expr (v1),
+				    off);
+		      off = fold_convert (ptype, TYPE_SIZE_UNIT (vtype));
+		      v1i = build2 (MEM_REF, vtype, build_fold_addr_expr (v1),
+				    off);
+		      store_int_cst (v1r, TREE_REALPART (arg));
+		      store_int_cst (v1i, TREE_IMAGPART (arg));
+		      break;
+		    }
 		default:
 		  gcc_unreachable ();
 		case SSA_NAME:
