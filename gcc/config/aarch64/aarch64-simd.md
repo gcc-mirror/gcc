@@ -1242,6 +1242,23 @@
   }
 )
 
+;; Sum absolute differences of 16-bit lanes, accumulating adjacent pairs
+;; into 32-bit lanes.  The absolute difference is nonnegative, so use UADALP
+;; for both signed and unsigned inputs.
+(define_expand "<su>sad<SAD_SUFFIX>"
+  [(use (match_operand:<VDBLW> 0 "register_operand"))
+   (USMAX:VDQ_HI (match_operand:VDQ_HI 1 "register_operand")
+                 (match_operand:VDQ_HI 2 "register_operand"))
+   (use (match_operand:<VDBLW> 3 "register_operand"))]
+  "TARGET_SIMD"
+  {
+    rtx abd = gen_reg_rtx (<MODE>mode);
+    emit_insn (gen_aarch64_<su>abd<mode> (abd, operands[1], operands[2]));
+    emit_insn (gen_aarch64_uadalp<mode> (operands[0], operands[3], abd));
+    DONE;
+  }
+)
+
 (define_insn "aarch64_<su>aba<mode><vczle><vczbe>"
   [(set (match_operand:VDQ_BHSI 0 "register_operand" "=w")
 	(plus:VDQ_BHSI (minus:VDQ_BHSI

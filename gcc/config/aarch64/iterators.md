@@ -380,6 +380,10 @@
 ;; Advanced SIMD modes for Q and H types.
 (define_mode_iterator VDQQH [V8QI V16QI V4HI V8HI])
 
+;; Advanced SIMD halfword modes used by the SAD optab.
+(define_mode_iterator VDQ_HI [V4HI V8HI])
+(define_mode_attr SAD_SUFFIX [(V4HI "v2siv4hi") (V8HI "v4siv8hi")])
+
 ;; Advanced SIMD modes for H and S types.
 (define_mode_iterator VDQHS [V4HI V8HI V2SI V4SI])
 
