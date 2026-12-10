@@ -252,16 +252,16 @@ region_model::on_asm_stmt (const gasm *stmt, region_model_context *ctxt)
      that were reachable in *this* asm stmt, rather than those that
      escaped, and we don't treat the values as having escaped.
      We also assume that asm stmts don't affect sm-state.  */
-  for (auto iter = reachable_regs.begin_mutable_base_regs ();
-       iter != reachable_regs.end_mutable_base_regs (); ++iter)
+  for (auto iter = reachable_regs.begin_mutable_cluster_regs ();
+       iter != reachable_regs.end_mutable_cluster_regs (); ++iter)
     {
-      const region *base_reg = *iter;
-      if (base_reg->symbolic_for_unknown_ptr_p ()
-	  || !base_reg->tracked_p ())
+      const cluster_region *cluster_reg = *iter;
+      if (cluster_reg->symbolic_for_unknown_ptr_p ()
+	  || !cluster_reg->tracked_p ())
 	continue;
 
       binding_cluster *cluster
-	= m_store.get_or_create_cluster (base_reg,
+	= m_store.get_or_create_cluster (cluster_reg,
 					 get_baseline_state ());
       cluster->on_asm (stmt, conjured_purge (this, ctxt));
     }

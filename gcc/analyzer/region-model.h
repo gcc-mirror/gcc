@@ -428,7 +428,7 @@ class region_model
   mark_region_as_unknown (const region *reg,
 			  uncertainty_t *uncertainty);
   void
-  mark_region_as_conjured (const region &base_reg,
+  mark_region_as_conjured (const cluster_region &cluster_reg,
 			   const gimple &stmt,
 			   region_model_context *ctxt);
 

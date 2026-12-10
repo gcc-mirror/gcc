@@ -576,8 +576,8 @@ struct byte_range
    cluster region.
 
    Invariants:
-   - region->tracked_p () must be true
-   - region->symbolic_for_unknown_ptr_p () must be false (we must not be
+   - cluster_reg->tracked_p () must be true
+   - cluster_reg->symbolic_for_unknown_ptr_p () must be false (we must not be
      dereferencing an UNKNOWN ptr).  */
 
 class binding_cluster
@@ -790,12 +790,12 @@ public:
 			   store *out_store, 
 			   model_merger *merger);
 
-  void mark_as_escaped (const region *base_reg,
+  void mark_as_escaped (const cluster_region *cluster_reg,
 			baseline_state bs);
   void on_unknown_fncall (const gcall &call, 
 			  const conjured_purge &p);
   void
-  mark_region_as_conjured (const region &base_reg,
+  mark_region_as_conjured (const cluster_region &cluster_reg,
 			   baseline_state bs,
 			   const gimple &stmt,
 			   const conjured_purge &p);

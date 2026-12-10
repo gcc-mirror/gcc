@@ -1942,24 +1942,23 @@ store::can_merge_p (const store *store_a, const store *store_b,
   return true;
 }
 
-/* Mark the cluster for BASE_REG as having escaped.
+/* Mark the cluster for CLUSTER_REG as having escaped.
    For use when handling an unrecognized function call, and
    for params to "top-level" calls.
    Further unknown function calls could touch it, even if the cluster
    isn't reachable from args of those calls.  */
 
 void
-store::mark_as_escaped (const region *base_reg,
+store::mark_as_escaped (const cluster_region *cluster_reg,
 			baseline_state bs)
 {
-  gcc_assert (base_reg);
-  gcc_assert (base_reg->get_cluster_region () == base_reg);
+  gcc_assert (cluster_reg);
 
-  if (base_reg->symbolic_for_unknown_ptr_p ()
-      || !base_reg->tracked_p ())
+  if (cluster_reg->symbolic_for_unknown_ptr_p ()
+      || !cluster_reg->tracked_p ())
     return;
 
-  binding_cluster *cluster = get_or_create_cluster (base_reg, bs);
+  binding_cluster *cluster = get_or_create_cluster (cluster_reg, bs);
   cluster->mark_as_escaped ();
 }
 
@@ -1977,22 +1976,20 @@ store::on_unknown_fncall (const gcall &call,
     (*iter).second->on_unknown_fncall (call, p);
 }
 
-/* Mark all of BASE_REG as having conjured contents.  */
+/* Mark all of CLUSTER_REG as having conjured contents.  */
 
 void
-store::mark_region_as_conjured (const region &base_reg,
+store::mark_region_as_conjured (const cluster_region &cluster_reg,
 				baseline_state bs,
 				const gimple &stmt,
 				const conjured_purge &p)
 {
-  gcc_assert (base_reg.get_cluster_region () == &base_reg);
-
   // TODO: what if symbolic?
 
-  if (!base_reg.tracked_p ())
+  if (!cluster_reg.tracked_p ())
     return;
 
-  binding_cluster *cluster = get_or_create_cluster (&base_reg, bs);
+  binding_cluster *cluster = get_or_create_cluster (&cluster_reg, bs);
   cluster->mark_region_as_conjured (stmt, p);
 }
 

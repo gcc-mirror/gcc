@@ -2676,13 +2676,13 @@ region_model::handle_unrecognized_call (const gcall &call,
 
   /* Purge dynamic extents from any regions that have escaped mutably:
      realloc could have been called on them.  */
-  for (hash_set<const region *>::iterator
-	 iter = reachable_regs.begin_mutable_base_regs ();
-       iter != reachable_regs.end_mutable_base_regs ();
+  for (hash_set<const cluster_region *>::iterator
+	 iter = reachable_regs.begin_mutable_cluster_regs ();
+       iter != reachable_regs.end_mutable_cluster_regs ();
        ++iter)
     {
-      const region *base_reg = (*iter);
-      unset_dynamic_extents (base_reg);
+      const cluster_region *cluster_reg = (*iter);
+      unset_dynamic_extents (cluster_reg);
     }
 }
 
@@ -4426,15 +4426,15 @@ region_model::mark_region_as_unknown (const region *reg,
   m_store.mark_region_as_unknown (reg, uncertainty, *this);
 }
 
-/* Conjure a new new bit_contents for the effect of STMT on BASE_REG
+/* Conjure a new new bit_contents for the effect of STMT on CLUSTER_REG
    and update the region in the store accordingly.  */
 
 void
-region_model::mark_region_as_conjured (const region &base_reg,
+region_model::mark_region_as_conjured (const cluster_region &cluster_reg,
 				       const gimple &stmt,
 				       region_model_context *ctxt)
 {
-  m_store.mark_region_as_conjured (base_reg,
+  m_store.mark_region_as_conjured (cluster_reg,
 				   get_baseline_state (),
 				   stmt,
 				   conjured_purge (this, ctxt));
@@ -6088,7 +6088,8 @@ region_model::on_top_level_param (tree param,
       const svalue *init_ptr_sval
 	= m_mgr->get_or_create_initial_value (param_reg);
       const region *pointee_reg = m_mgr->get_symbolic_region (init_ptr_sval);
-      m_store.mark_as_escaped (pointee_reg, get_baseline_state ());
+      m_store.mark_as_escaped (pointee_reg->get_cluster_region (),
+			       get_baseline_state ());
       if (nonnull)
 	{
 	  const svalue *null_ptr_sval
