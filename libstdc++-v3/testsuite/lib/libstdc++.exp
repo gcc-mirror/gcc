@@ -1680,7 +1680,7 @@ proc check_effective_target_openmp_backend { } {
 
         set libgomp_flags ""
         foreach flag $env(libgomp_flags) {
-            append libgomp_flags "additional_flags=$flag"
+            append libgomp_flags "additional_flags=$flag "
         }
 
         set lines [v3_target_compile $src $exe executable "additional_flags=-std=c++17 additional_flags=-fopenmp $libgomp_flags"]
