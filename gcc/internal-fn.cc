@@ -4906,6 +4906,45 @@ check_internal_fn_args (location_t loc, internal_fn fn, unsigned int nargs,
 
   switch (fn)
     {
+    case IFN_COND_VEC_CMP:
+    case IFN_COND_LEN_VEC_CMP:
+      if (nargs != (fn == IFN_COND_VEC_CMP ? 4 : 6))
+	{
+	  error_at (loc, "%<.%s%> call with the wrong number of arguments",
+		    name);
+	  return false;
+	}
+
+      if (!tree_fits_uhwi_p (args[0])
+	  || tree_to_uhwi (args[0]) >= MAX_TREE_CODES
+	  || TREE_CODE_CLASS ((tree_code) tree_to_uhwi (args[0]))
+	     != tcc_comparison)
+	{
+	  error_at (loc, "%<.%s%> call with an invalid comparison code", name);
+	  return false;
+	}
+
+      if (!VECTOR_BOOLEAN_TYPE_P (TREE_TYPE (args[1]))
+	  || !VECTOR_TYPE_P (TREE_TYPE (args[2]))
+	  || !types_compatible_p (TREE_TYPE (args[2]),
+				   TREE_TYPE (args[3]))
+	  || !known_eq (TYPE_VECTOR_SUBPARTS (TREE_TYPE (args[1])),
+			TYPE_VECTOR_SUBPARTS (TREE_TYPE (args[2]))))
+	{
+	  error_at (loc, "%<.%s%> call with incompatible vector operands", name);
+	  return false;
+	}
+
+      if (fn == IFN_COND_LEN_VEC_CMP
+	  && (!INTEGRAL_TYPE_P (TREE_TYPE (args[4]))
+	      || !tree_fits_shwi_p (args[5])))
+	{
+	  error_at (loc, "%<.%s%> call with invalid length or bias", name);
+	  return false;
+	}
+
+      break;
+
     case IFN_CLZ:
     case IFN_CTZ:
       {
@@ -5381,6 +5420,9 @@ internal_fn_len_index (internal_fn fn)
     case IFN_COND_LEN_TAKE_EXCL_ACTIVE:
       return 3;
 
+    case IFN_COND_LEN_VEC_CMP:
+      return 4;
+
     case IFN_COND_LEN_NEG:
     case IFN_MASK_LEN_STORE:
     case IFN_MASK_LEN_STORE_LANES:
@@ -5527,6 +5569,10 @@ internal_fn_mask_index (internal_fn fn)
     case IFN_COND_INDEX_FIRST_ACTIVE:
     case IFN_COND_LEN_INDEX_FIRST_ACTIVE:
       return 0;
+
+    case IFN_COND_VEC_CMP:
+    case IFN_COND_LEN_VEC_CMP:
+      return 1;
 
     default:
       return (conditional_internal_fn_code (fn) != ERROR_MARK
@@ -7077,4 +7123,173 @@ expand_BITEXPAND (internal_fn, gcall *stmt)
   tem = expand_binop (wmode, and_optab, x, m0, NULL_RTX, 1, olw);
   tem = convert_modes (mode, wmode, tem, 1);
   goto do_return;
+}
+
+static bool
+expand_cond_vec_cmp_1_p (optab optab, tree_code tcode, tree mask, tree op0,
+			 tree len = NULL_TREE, tree bias = NULL_TREE)
+{
+  tree lhs_type = TREE_TYPE (mask);
+  tree op_type = TREE_TYPE (op0);
+  machine_mode mask_mode = TYPE_MODE (lhs_type);
+  machine_mode op_mode = TYPE_MODE (op_type);
+
+  gcc_assert (TREE_CODE_CLASS (tcode) == tcc_comparison);
+
+  insn_code icode = convert_optab_handler (optab, op_mode, mask_mode);
+  if (icode == CODE_FOR_nothing)
+    return false;
+
+  enum rtx_code rcode = get_rtx_code_1 (tcode, TYPE_UNSIGNED (op_type));
+  if (rcode == UNKNOWN)
+    return false;
+
+  rtx target = alloca_raw_REG (mask_mode, LAST_VIRTUAL_REGISTER + 1);
+  if (!insn_operand_matches (icode, 0, target))
+    return false;
+
+  rtx pred = alloca_raw_REG (mask_mode, LAST_VIRTUAL_REGISTER + 2);
+  if (!insn_operand_matches (icode, 2, pred))
+    return false;
+
+  rtx reg1 = alloca_raw_REG (op_mode, LAST_VIRTUAL_REGISTER + 3);
+  rtx reg2 = alloca_raw_REG (op_mode, LAST_VIRTUAL_REGISTER + 4);
+  rtx test = alloca_rtx_fmt_ee (rcode, mask_mode, reg1, reg2);
+  if (!insn_operand_matches (icode, 1, test))
+    return false;
+
+  if (len)
+    {
+      gcc_assert (bias);
+      machine_mode len_mode = insn_data[(int) icode].operand[5].mode;
+
+      if (len_mode == VOIDmode)
+	len_mode = TYPE_MODE (TREE_TYPE (len));
+      rtx len_rtx = alloca_raw_REG (len_mode, LAST_VIRTUAL_REGISTER + 5);
+      if (!insn_operand_matches (icode, 5, len_rtx))
+	return false;
+
+      if (!tree_fits_shwi_p (bias)
+	  || !insn_operand_matches (icode, 6, GEN_INT (tree_to_shwi (bias))))
+	return false;
+    }
+
+  return true;
+}
+
+bool
+expand_cond_vec_cmp_p (tree_code tcode, tree mask, tree op0, tree /* op1 */)
+{
+  return expand_cond_vec_cmp_1_p (cond_vec_cmp_optab, tcode, mask, op0);
+}
+
+/* Expand a predicate used by a conditional vector comparison.  Scalar
+   integer mask modes can contain unused bits above the vector lanes.  */
+
+static rtx
+expand_cond_vec_cmp_mask (tree mask)
+{
+  tree type = TREE_TYPE (mask);
+  rtx value = expand_normal (mask);
+  if (SCALAR_INT_MODE_P (TYPE_MODE (type))
+      && maybe_ne (GET_MODE_PRECISION (TYPE_MODE (type)),
+		   TYPE_VECTOR_SUBPARTS (type).to_constant ()))
+    {
+      int nunits = TYPE_VECTOR_SUBPARTS (type).to_constant ();
+      value = expand_binop (TYPE_MODE (type), and_optab, value,
+			    GEN_INT ((HOST_WIDE_INT_1U << nunits) - 1),
+			    NULL_RTX, true, OPTAB_WIDEN);
+    }
+  return value;
+}
+
+void
+expand_COND_VEC_CMP (internal_fn fn, gcall *stmt)
+{
+  gcc_assert (fn == IFN_COND_VEC_CMP);
+
+  tree lhs = gimple_call_lhs (stmt);
+  tree_code tcode = (tree_code) tree_to_uhwi (gimple_call_arg (stmt, 0));
+  tree mask = gimple_call_arg (stmt, 1);
+  tree op0 = gimple_call_arg (stmt, 2);
+  tree op1 = gimple_call_arg (stmt, 3);
+  tree op_type = TREE_TYPE (op0);
+  machine_mode mask_mode = TYPE_MODE (TREE_TYPE (mask));
+  machine_mode op_mode = TYPE_MODE (op_type);
+  bool unsignedp = TYPE_UNSIGNED (op_type);
+
+  gcc_assert (TREE_CODE_CLASS (tcode) == tcc_comparison);
+
+  insn_code icode = convert_optab_handler (cond_vec_cmp_optab, op_mode,
+					   mask_mode);
+  gcc_assert (icode != CODE_FOR_nothing);
+
+  rtx lhs_rtx = (lhs ? expand_expr (lhs, NULL_RTX, VOIDmode, EXPAND_WRITE)
+		     : NULL_RTX);
+  rtx mask_rtx = expand_cond_vec_cmp_mask (mask);
+  rtx comparison = vector_compare_rtx (mask_mode, tcode, op0, op1,
+				       unsignedp, icode, 3);
+
+  class expand_operand ops[5];
+  create_call_lhs_operand (&ops[0], lhs_rtx, mask_mode);
+  create_fixed_operand (&ops[1], comparison);
+  create_input_operand (&ops[2], mask_rtx, TYPE_MODE (TREE_TYPE (mask)));
+  create_fixed_operand (&ops[3], XEXP (comparison, 0));
+  create_fixed_operand (&ops[4], XEXP (comparison, 1));
+  expand_insn (icode, 5, ops);
+  if (lhs)
+    assign_call_lhs (lhs, lhs_rtx, &ops[0]);
+}
+
+bool
+expand_cond_len_vec_cmp_p (tree_code tcode, tree mask, tree op0, tree /* op1 */,
+			   tree len, tree bias)
+{
+  return expand_cond_vec_cmp_1_p (cond_len_vec_cmp_optab, tcode, mask, op0,
+				  len, bias);
+}
+
+void
+expand_COND_LEN_VEC_CMP (internal_fn fn, gcall *stmt)
+{
+  gcc_assert (fn == IFN_COND_LEN_VEC_CMP);
+
+  tree lhs = gimple_call_lhs (stmt);
+  tree_code tcode = (tree_code) tree_to_uhwi (gimple_call_arg (stmt, 0));
+  tree mask = gimple_call_arg (stmt, 1);
+  tree op0 = gimple_call_arg (stmt, 2);
+  tree op1 = gimple_call_arg (stmt, 3);
+  tree len = gimple_call_arg (stmt, 4);
+  tree bias = gimple_call_arg (stmt, 5);
+  tree op_type = TREE_TYPE (op0);
+  machine_mode mask_mode = TYPE_MODE (TREE_TYPE (mask));
+  machine_mode op_mode = TYPE_MODE (op_type);
+  bool unsignedp = TYPE_UNSIGNED (op_type);
+
+  gcc_assert (TREE_CODE_CLASS (tcode) == tcc_comparison);
+
+  insn_code icode = convert_optab_handler (cond_len_vec_cmp_optab, op_mode,
+					   mask_mode);
+  gcc_assert (icode != CODE_FOR_nothing);
+
+  rtx lhs_rtx = (lhs ? expand_expr (lhs, NULL_RTX, VOIDmode, EXPAND_WRITE)
+		     : NULL_RTX);
+  rtx mask_rtx = expand_cond_vec_cmp_mask (mask);
+  rtx len_rtx = expand_normal (len);
+  rtx bias_rtx = expand_normal (bias);
+  rtx comparison = vector_compare_rtx (mask_mode, tcode, op0, op1,
+				       unsignedp, icode, 3);
+
+  class expand_operand ops[7];
+  create_call_lhs_operand (&ops[0], lhs_rtx, mask_mode);
+  create_fixed_operand (&ops[1], comparison);
+  create_input_operand (&ops[2], mask_rtx, TYPE_MODE (TREE_TYPE (mask)));
+  create_fixed_operand (&ops[3], XEXP (comparison, 0));
+  create_fixed_operand (&ops[4], XEXP (comparison, 1));
+  create_convert_operand_from (&ops[5], len_rtx, TYPE_MODE (TREE_TYPE (len)),
+			       TYPE_UNSIGNED (TREE_TYPE (len)));
+  create_input_operand (&ops[6], bias_rtx, QImode);
+  expand_insn (icode, 7, ops);
+  if (lhs)
+    assign_call_lhs (lhs, lhs_rtx, &ops[0]);
 }

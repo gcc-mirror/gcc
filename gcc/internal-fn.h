@@ -308,6 +308,11 @@ extern void expand_CLMUL (internal_fn, gcall *);
 extern void expand_CLMUL_WIDEN (internal_fn, gcall *);
 extern void expand_BITCOMPRESS (internal_fn, gcall *);
 extern void expand_BITEXPAND (internal_fn, gcall *);
+extern void expand_COND_VEC_CMP (internal_fn, gcall *);
+extern void expand_COND_LEN_VEC_CMP (internal_fn, gcall *);
+
+extern bool expand_cond_vec_cmp_p (tree_code, tree, tree, tree);
+extern bool expand_cond_len_vec_cmp_p (tree_code, tree, tree, tree, tree, tree);
 
 extern bool vectorized_internal_fn_supported_p (internal_fn, tree);
 

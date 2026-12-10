@@ -3517,6 +3517,22 @@ verify_gimple_call (gcall *stmt)
       if (!check_internal_fn_args (gimple_location (stmt),
 				   gimple_call_internal_fn (stmt), nargs, args))
 	return true;
+
+      if (gimple_call_internal_p (stmt, IFN_COND_VEC_CMP)
+	  || gimple_call_internal_p (stmt, IFN_COND_LEN_VEC_CMP))
+	{
+	  tree lhs = gimple_call_lhs (stmt);
+	  if (!lhs
+	      || !VECTOR_BOOLEAN_TYPE_P (TREE_TYPE (lhs))
+	      || TYPE_MODE (TREE_TYPE (lhs))
+		 != TYPE_MODE (TREE_TYPE (args[1]))
+	      || !known_eq (TYPE_VECTOR_SUBPARTS (TREE_TYPE (lhs)),
+			    TYPE_VECTOR_SUBPARTS (TREE_TYPE (args[1]))))
+	    {
+	      error ("conditional vector compare result has the wrong mask mode");
+	      return true;
+	    }
+	}
     }
 
   /* ???  The C frontend passes unpromoted arguments in case it
