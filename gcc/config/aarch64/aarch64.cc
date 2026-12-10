@@ -4591,6 +4591,41 @@ aarch64_fold_while_ult_to_ptrue (function *fun, gcall *call,
   return true;
 }
 
+/* If CALL extracts an active lane from a single-use vector conversion,
+   move the conversion after the extraction so that only the selected lane
+   is converted.  GSI points to CALL.  Return true if CALL was rewritten.  */
+
+static bool
+aarch64_convert_active_extract (gcall *call, gimple_stmt_iterator *gsi)
+{
+  tree lhs = gimple_call_lhs (call);
+  tree operands[2];
+  if (!lhs || !gimple_active_extract_conversion (lhs, operands, NULL))
+    return false;
+
+  tree converted = gimple_call_arg (call, 1);
+  gassign *def = as_a<gassign *> (SSA_NAME_DEF_STMT (converted));
+  tree_code code = gimple_assign_rhs_code (def);
+  tree mask = operands[0];
+  tree source = operands[1];
+  tree source_type = TREE_TYPE (source);
+  internal_fn extract_fn = gimple_call_internal_fn (call);
+  if (!direct_internal_fn_supported_p (extract_fn, source_type,
+					    OPTIMIZE_FOR_BOTH))
+    return false;
+
+  tree extracted = make_ssa_name (TREE_TYPE (source_type));
+  gcall *extract = gimple_build_call_internal (extract_fn, 2, mask, source);
+  gimple_call_set_lhs (extract, extracted);
+  gimple_set_location (extract, gimple_location (call));
+  gsi_insert_before (gsi, extract, GSI_SAME_STMT);
+
+  gassign *scalar_convert = gimple_build_assign (lhs, code, extracted);
+  gimple_set_location (scalar_convert, gimple_location (call));
+  gsi_replace (gsi, scalar_convert, false);
+  return true;
+}
+
 /* Implement TARGET_INSTRUCTION_SELECTION.  The target hook is used to
    change generic sequences to a form AArch64 has an easier time expanding
    instructions for.  It's not supposed to be used for generic rewriting that
@@ -4601,7 +4636,12 @@ aarch64_instruction_selection (function *fun, gimple_stmt_iterator *gsi)
 {
   auto stmt = gsi_stmt (*gsi);
   if (gcall *call = dyn_cast<gcall *> (stmt))
-    return aarch64_fold_while_ult_to_ptrue (fun, call, gsi);
+    {
+      if (aarch64_convert_active_extract (call, gsi))
+	return false;
+
+      return aarch64_fold_while_ult_to_ptrue (fun, call, gsi);
+    }
 
   gassign *assign = dyn_cast<gassign *> (stmt);
 

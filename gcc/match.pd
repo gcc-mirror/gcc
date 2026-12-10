@@ -14024,6 +14024,44 @@ and,
       && !TYPE_OVERFLOW_SANITIZED (TREE_TYPE (@0)))
   (convert @0)))
 
+#if GIMPLE
+/* Match a vector conversion that can be moved after an active-lane
+   extraction.  */
+(for extract (IFN_EXTRACT_FIRST_ACTIVE IFN_EXTRACT_LAST_ACTIVE)
+ (match (active_extract_conversion @0 @1)
+  (extract @0 (convert@2 @1))
+  (with { tree source_type = TREE_TYPE (@1);
+	  tree converted_type = TREE_TYPE (@2); }
+   (if (VECTOR_TYPE_P (source_type)
+	&& VECTOR_TYPE_P (converted_type)
+	&& VECTOR_MODE_P (TYPE_MODE (source_type))
+	&& known_eq (TYPE_VECTOR_SUBPARTS (source_type),
+		     TYPE_VECTOR_SUBPARTS (converted_type))
+	&& types_compatible_p (TREE_TYPE (converted_type), type)
+	&& is_truth_type_for (source_type, TREE_TYPE (@0))
+	&& has_single_use (@2)
+	&& (!(FLOAT_TYPE_P (TREE_TYPE (source_type))
+	       || FLOAT_TYPE_P (TREE_TYPE (converted_type)))
+	    || !(flag_trapping_math || flag_rounding_math
+		 || flag_signaling_nans))))))
+
+ (for cvt (float fix_trunc)
+  (match (active_extract_conversion @0 @1)
+   (extract @0 (cvt@2 @1))
+   (with { tree source_type = TREE_TYPE (@1);
+	   tree converted_type = TREE_TYPE (@2); }
+    (if (VECTOR_TYPE_P (source_type)
+	 && VECTOR_TYPE_P (converted_type)
+	 && VECTOR_MODE_P (TYPE_MODE (source_type))
+	 && known_eq (TYPE_VECTOR_SUBPARTS (source_type),
+		      TYPE_VECTOR_SUBPARTS (converted_type))
+	 && types_compatible_p (TREE_TYPE (converted_type), type)
+	 && is_truth_type_for (source_type, TREE_TYPE (@0))
+	 && has_single_use (@2)
+	 && !(flag_trapping_math || flag_rounding_math
+	      || flag_signaling_nans)))))))
+#endif
+
 /* Optimize
    c1 = VEC_PERM_EXPR (a, a, mask)
    c2 = VEC_PERM_EXPR (b, b, mask)
