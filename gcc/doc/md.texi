@@ -8062,6 +8062,40 @@ has vector mode @var{m} while operand 0 has the mode appropriate for one
 element of @var{m}.  Operand 1 has the usual mask mode for vectors of mode
 @var{m}; see @code{TARGET_VECTORIZE_GET_MASK_MODE}.
 
+@mdindex extract_first_active_@var{m}
+@item @code{extract_first_active_@var{m}}
+Find the first set bit in mask operand 1 and extract the associated element
+of vector operand 2.  Store the result in scalar operand 0.  Operand 2
+has vector mode @var{m} while operand 0 has the mode appropriate for one
+element of @var{m}.  Operand 1 has the usual mask mode for vectors of mode
+@var{m}; see @code{TARGET_VECTORIZE_GET_MASK_MODE}.
+
+@mdindex count_active_@var{m}
+@item @code{count_active_@var{m}}
+Count the active elements in vector mask operand 1 and store the result
+in scalar operand 0.  Each active element counts once, regardless of its
+representation.  Operand 0 must have an integer mode wide enough to hold
+the number of vector lanes.
+
+@mdindex index_first_active_@var{m}
+@item @code{index_first_active_@var{m}}
+Find the first set bit in mask operand 1 and store the zero-based element
+index in scalar operand 0.  The result is unspecified if no elements are
+active; this does not cause undefined behavior.  Operand 0 must have an
+integer mode wide enough to hold every valid lane index.
+
+@mdindex take_incl_active_@var{m}
+@item @code{take_incl_active_@var{m}}
+Set every element of mask operand 0 up to and including the first active
+element of mask operand 1, and clear the remaining elements.  If operand 1
+has no active elements, set all elements of operand 0.
+
+@mdindex take_excl_active_@var{m}
+@item @code{take_excl_active_@var{m}}
+Set every element of mask operand 0 before the first active element of mask
+operand 1, and clear the remaining elements.  If operand 1 has no active
+elements, set all elements of operand 0.
+
 @mdindex fold_extract_last_@var{m}
 @item @code{fold_extract_last_@var{m}}
 If any bits of mask operand 2 are set, find the last set bit, extract
@@ -8841,6 +8875,76 @@ for (i = 0; i < GET_MODE_NUNITS (@var{m}); i++)
             : op5[i]);
 @end smallexample
 
+@mdindex cond_count_active_@var{mode}
+@item @samp{cond_count_active_@var{mode}}
+Set operand 0 to the number of active elements in operand 2 under the mask
+in operand 1.  Operand 0 has a scalar integer mode.  Operands 1 and 2 have
+mode @var{mode}.  Operand 0 must be wide enough to hold the number of lanes.
+
+@mdindex cond_len_count_active_@var{mode}
+@item @samp{cond_len_count_active_@var{mode}}
+Like @samp{cond_count_active_@var{mode}}, but additionally ignore elements
+whose index is greater than or equal to operand 3 minus operand 4.
+Operand 3 has whichever integer mode the target prefers, and operand 4 is
+a bias.
+
+@mdindex cond_index_first_active_@var{mode}
+@item @samp{cond_index_first_active_@var{mode}}
+Set operand 0 to the index of the first active element in operand 2 under
+the mask in operand 1.  Operand 0 has a scalar integer mode.  Operands 1
+and 2 have mode @var{mode}.  The result is unspecified if the selected
+mask has no active elements; this does not cause undefined behavior.
+Operand 0 must be wide enough to hold every valid lane index.
+
+@mdindex cond_len_index_first_active_@var{mode}
+@item @samp{cond_len_index_first_active_@var{mode}}
+Like @samp{cond_index_first_active_@var{mode}}, but additionally ignore
+elements whose index is greater than or equal to operand 3 minus operand 4.
+Operand 3 has whichever integer mode the target prefers, and
+operand 4 is a bias.
+
+@mdindex cond_take_incl_active_@var{mode}
+@item @samp{cond_take_incl_active_@var{mode}}
+Find the first element that is active in both operands 1 and 2.  Under the
+mask in operand 1, set operand 0's elements up to and including that element
+and clear the rest.  Copy operand 3 to operand 0 outside the mask.
+Operands 0, 1, 2 and 3 have mode @var{mode}.
+
+@mdindex cond_len_take_incl_active_@var{mode}
+@item @samp{cond_len_take_incl_active_@var{mode}}
+Like @samp{cond_take_incl_active_@var{mode}}, but additionally ignore
+elements whose index is greater than or equal to operand 4 minus operand 5.
+Operand 4 has whichever integer mode the target prefers, and
+operand 5 is a bias.
+
+@mdindex cond_take_excl_active_@var{mode}
+@item @samp{cond_take_excl_active_@var{mode}}
+Find the first element that is active in both operands 1 and 2.  Under the
+mask in operand 1, set operand 0's elements before that element and clear
+the rest.  Copy operand 3 to operand 0 outside the mask.  Operands 0, 1, 2
+and 3 have mode @var{mode}.
+
+@mdindex cond_len_take_excl_active_@var{mode}
+@item @samp{cond_len_take_excl_active_@var{mode}}
+Like @samp{cond_take_excl_active_@var{mode}}, but additionally ignore
+elements whose index is greater than or equal to operand 4 minus operand 5.
+Operand 4 has whichever integer mode the target prefers, and
+operand 5 is a bias.
+
+@mdindex cond_vec_cmp@var{m}@var{n}
+@item @samp{cond_vec_cmp@var{m}@var{n}}
+Set operand 0 to the result of applying comparison operand 1 to operands
+3 and 4, after applying predicate mask operand 2.  Operand 0 has mode
+@var{n}; operands 3 and 4 have mode @var{m}.  Operand 2 has the mode
+returned by @code{TARGET_VECTORIZE_GET_MASK_MODE} for @var{m}.
+
+@mdindex cond_len_vec_cmp@var{m}@var{n}
+@item @samp{cond_len_vec_cmp@var{m}@var{n}}
+Like @samp{cond_vec_cmp@var{m}@var{n}}, but additionally ignore elements
+whose index is greater than or equal to operand 5 minus operand 6.
+Operand 5 has whichever integer mode the target prefers, and operand 6 is
+a bias.
+
 @mdindex cbranch@var{mode}4
 @item @samp{cbranch@var{mode}4}
 Conditional branch instruction combined with a compare instruction.
@@ -8923,26 +9027,34 @@ cond_vec_cbranch_none (GT, @{ 0, 1, 0, 0 @}, @{ 3, 0, 3, 0 @},
 
 @mdindex cond_len_vec_cbranch_any@var{mode}
 @item @samp{cond_len_vec_cbranch_any@var{mode}}
-Len based conditional branch instruction based on a vector compare that branches
-when at least one of the elementwise comparisons of the two input
-vectors is true.
+Conditional branch based on a vector compare that branches when at least
+one active lane satisfies the supplied comparison.  A lane is active when
+its mask element is true and its index is less than the length minus the bias.
 Operand 0 is a comparison operator.  Operand 1 is the mask operand.  Operand 2
 and operand 3 are the first and second operands of the comparison, respectively.
 Operand 4 is the len operand and Operand 5 is the bias operand.  Operand 6 is
 the @code{code_label} to jump to.
 
-@mdindex cond_len_vec_cbranch_all@var{mode}
-@item @samp{cond_len_vec_cbranch_all@var{mode}}
-Len based conditional branch instruction based on a vector compare that branches
-when all of the elementwise comparisons of the two input vectors is true.
-Operand 0 is a comparison operator.  Operand 1 is the mask operand.  Operand 2
-and operand 3 are the first and second operands of the comparison, respectively.
-Operand 4 is the len operand and Operand 5 is the bias operand.  Operand 6 is
-the @code{code_label} to jump to. Inactive lanes in the mask operand should not
-influence the decision to branch.
+@smallexample
+for (i = 0; i < N; ++i)
+  if (i < len - bias && mask[i] && a[i] > b[i])
+    goto L;
 
-Note: In practice, the middle-end invokes the pattern when comparing a vector
-boolean against @{0,@dots{}@}, after dojump.cc has already swapped the branch labels.
+cond_len_vec_cbranch_any (GT, @{ 0, 1, 1, 0 @}, @{ 3, 0, 3, 0 @},
+                         @{ 2, 2, 2, 2 @}, 3, 0, L) -> L
+cond_len_vec_cbranch_any (GT, @{ 0, 1, 1, 0 @}, @{ 3, 0, 3, 0 @},
+                         @{ 2, 2, 2, 2 @}, 3, 1, L) -> fall through
+@end smallexample
+
+@mdindex cond_len_vec_cbranch_none@var{mode}
+@item @samp{cond_len_vec_cbranch_none@var{mode}}
+Like @samp{cond_len_vec_cbranch_any@var{mode}}, with the same operands.  It
+branches when no active lane satisfies the supplied comparison.
+
+@smallexample
+cond_len_vec_cbranch_none (GT, @{ 0, 1, 1, 0 @}, @{ 3, 0, 3, 0 @},
+                          @{ 2, 2, 2, 2 @}, 3, 1, L) -> L
+@end smallexample
 
 @end table
 

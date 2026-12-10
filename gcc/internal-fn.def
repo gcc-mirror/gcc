@@ -96,6 +96,10 @@ along with GCC; see the file COPYING3.  If not see
    - cond_len_binary: a conditional binary optab, such as cond_len_add<mode>
    - cond_len_ternary: a conditional ternary optab, such as
    cond_len_fma_rev<mode>
+   - cond_mask_unary: a unary optab that takes a mask and a predicate operand,
+     such as cond_count_active<mode>
+   - cond_len_mask_unary: a unary optab that takes a mask, a predicate
+     operand, a length and a bias, such as cond_len_count_active<mode>
 
    DEF_INTERNAL_SIGNED_OPTAB_FN defines an internal function that
    maps to one of two optabs, depending on the signedness of an input.
@@ -344,6 +348,31 @@ DEF_INTERNAL_COND_FN (FNMS, ECF_CONST, fnms, ternary)
 DEF_INTERNAL_COND_FN (NEG, ECF_CONST, neg, unary)
 DEF_INTERNAL_COND_FN (NOT, ECF_CONST, one_cmpl, unary)
 
+DEF_INTERNAL_OPTAB_FN (COUNT_ACTIVE, ECF_CONST | ECF_NOTHROW,
+		       count_active, active_unary)
+DEF_INTERNAL_OPTAB_FN (COND_COUNT_ACTIVE, ECF_CONST | ECF_NOTHROW,
+		       cond_count_active, active_cond_mask_unary)
+DEF_INTERNAL_OPTAB_FN (COND_LEN_COUNT_ACTIVE, ECF_CONST | ECF_NOTHROW,
+		       cond_len_count_active, active_cond_len_mask_unary)
+DEF_INTERNAL_OPTAB_FN (INDEX_FIRST_ACTIVE, ECF_CONST | ECF_NOTHROW,
+		       index_first_active, active_unary)
+DEF_INTERNAL_OPTAB_FN (COND_INDEX_FIRST_ACTIVE, ECF_CONST | ECF_NOTHROW,
+		       cond_index_first_active, active_cond_mask_unary)
+DEF_INTERNAL_OPTAB_FN (COND_LEN_INDEX_FIRST_ACTIVE, ECF_CONST | ECF_NOTHROW,
+		       cond_len_index_first_active, active_cond_len_mask_unary)
+DEF_INTERNAL_OPTAB_FN (TAKE_INCL_ACTIVE, ECF_CONST | ECF_NOTHROW,
+		       take_incl_active, active_unary)
+DEF_INTERNAL_OPTAB_FN (COND_TAKE_INCL_ACTIVE, ECF_CONST | ECF_NOTHROW,
+		       cond_take_incl_active, active_cond_unary)
+DEF_INTERNAL_OPTAB_FN (COND_LEN_TAKE_INCL_ACTIVE, ECF_CONST | ECF_NOTHROW,
+		       cond_len_take_incl_active, active_cond_len_unary)
+DEF_INTERNAL_OPTAB_FN (TAKE_EXCL_ACTIVE, ECF_CONST | ECF_NOTHROW,
+		       take_excl_active, active_unary)
+DEF_INTERNAL_OPTAB_FN (COND_TAKE_EXCL_ACTIVE, ECF_CONST | ECF_NOTHROW,
+		       cond_take_excl_active, active_cond_unary)
+DEF_INTERNAL_OPTAB_FN (COND_LEN_TAKE_EXCL_ACTIVE, ECF_CONST | ECF_NOTHROW,
+		       cond_len_take_excl_active, active_cond_len_unary)
+
 DEF_INTERNAL_OPTAB_FN (RSQRT, ECF_CONST, rsqrt, unary)
 
 DEF_INTERNAL_OPTAB_FN (REDUC_PLUS, ECF_CONST | ECF_NOTHROW,
@@ -370,9 +399,11 @@ DEF_INTERNAL_OPTAB_FN (REDUC_SBOOL_XOR, ECF_CONST | ECF_NOTHROW,
 		       reduc_sbool_xor_scal, reduc_sbool)
 
 
-/* Extract the last active element from a vector.  */
+/* Extract the first or last active element from a vector.  */
 DEF_INTERNAL_OPTAB_FN (EXTRACT_LAST_ACTIVE, ECF_CONST | ECF_NOTHROW,
 		       extract_last_active, fold_left)
+DEF_INTERNAL_OPTAB_FN (EXTRACT_FIRST_ACTIVE, ECF_CONST | ECF_NOTHROW,
+		       extract_first_active, fold_left)
 
 /* Same, but return the first argument if no elements are active.  */
 DEF_INTERNAL_OPTAB_FN (FOLD_EXTRACT_LAST, ECF_CONST | ECF_NOTHROW,

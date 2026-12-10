@@ -6531,6 +6531,14 @@ vect_recog_mask_conversion_pattern (vec_info *vinfo,
       if (mask_argno < 0)
 	return NULL;
 
+      /* These calls reduce a vector mask to one scalar value.  The mask
+	 cannot be converted using the scalar result's vector type.  */
+      if (ifn == IFN_COND_COUNT_ACTIVE
+	  || ifn == IFN_COND_LEN_COUNT_ACTIVE
+	  || ifn == IFN_COND_INDEX_FIRST_ACTIVE
+	  || ifn == IFN_COND_LEN_INDEX_FIRST_ACTIVE)
+	return NULL;
+
       bool store_p = internal_store_fn_p (ifn);
       bool load_p = internal_store_fn_p (ifn);
       if (store_p)

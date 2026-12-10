@@ -183,16 +183,23 @@ init_internal_fns ()
 #define vec_set_direct { 3, 3, false, 3, 3 }
 #define vec_extract_direct { 0, -1, false, 2, 2 }
 #define unary_direct { 0, 0, true, 1, 1 }
+#define active_unary_direct { 0, 0, false, 1, 1 }
 #define unary_opt_direct { 0, 0, true, 1, 2 }
 #define unary_convert_direct { -1, 0, true, 1, 1 }
 #define binary_direct { 0, 0, true, 2, 2 }
 #define ternary_direct { 0, 0, true, 3, 3 }
 #define cond_unary_direct { 1, 1, true, 3, 3 }
+#define active_cond_unary_direct { 1, 1, false, 3, 3 }
 #define cond_binary_direct { 1, 1, true, 4, 4 }
 #define cond_ternary_direct { 1, 1, true, 5, 5 }
 #define cond_len_unary_direct { 1, 1, true, 5, 5 }
+#define active_cond_len_unary_direct { 1, 1, false, 5, 5 }
 #define cond_len_binary_direct { 1, 1, true, 6, 6 }
 #define cond_len_ternary_direct { 1, 1, true, 7, 7 }
+#define cond_mask_unary_direct { 0, 0, true, 2, 2 }
+#define cond_len_mask_unary_direct { 0, 0, true, 4, 4 }
+#define active_cond_mask_unary_direct { 0, 0, false, 2, 2 }
+#define active_cond_len_mask_unary_direct { 0, 0, false, 4, 4 }
 #define while_direct { 0, 2, false, 3, 3 }
 #define fold_extract_direct { 2, 2, false, 3, 3 }
 #define fold_len_extract_direct { 2, 2, false, 5, 5 }
@@ -234,7 +241,8 @@ create_call_lhs_operand (expand_operand *op, rtx lhs_rtx, machine_mode mode)
    create_call_lhs_operand.  */
 
 static void
-assign_call_lhs (tree lhs, rtx lhs_rtx, expand_operand *op)
+assign_call_lhs (tree lhs, rtx lhs_rtx, expand_operand *op,
+		 bool unsignedp = false)
 {
   if (rtx_equal_p (lhs_rtx, op->value))
     return;
@@ -252,7 +260,7 @@ assign_call_lhs (tree lhs, rtx lhs_rtx, expand_operand *op)
 	 mode than the declared mode, compute the result into its
 	 declared mode and then convert to the wider mode.  */
       gcc_checking_assert (INTEGRAL_TYPE_P (TREE_TYPE (lhs)));
-      rtx tmp = convert_to_mode (GET_MODE (lhs_rtx), op->value, 0);
+      rtx tmp = convert_to_mode (GET_MODE (lhs_rtx), op->value, unsignedp);
       convert_move (SUBREG_REG (lhs_rtx), tmp,
 		    SUBREG_PROMOTED_SIGN (lhs_rtx));
     }
@@ -261,18 +269,19 @@ assign_call_lhs (tree lhs, rtx lhs_rtx, expand_operand *op)
   else
     {
       gcc_checking_assert (INTEGRAL_TYPE_P (TREE_TYPE (lhs)));
-      convert_move (lhs_rtx, op->value, 0);
+      convert_move (lhs_rtx, op->value, unsignedp);
     }
 }
 
-/* Expand STMT using instruction ICODE.  The instruction has NOUTPUTS
-   output operands and NINPUTS input operands, where NOUTPUTS is either
-   0 or 1.  The output operand (if any) comes first, followed by the
-   NINPUTS input operands.  */
+/* Expand STMT as a call to FN using instruction ICODE.  STMT can be an
+   ordinary builtin call for which FN is a replacement.  The instruction
+   has NOUTPUTS output operands and NINPUTS input operands, where NOUTPUTS
+   is either 0 or 1.  The output operand (if any) comes first, followed by
+   the NINPUTS input operands.  */
 
 static void
-expand_fn_using_insn (gcall *stmt, insn_code icode, unsigned int noutputs,
-		      unsigned int ninputs)
+expand_fn_using_insn (internal_fn fn, gcall *stmt, insn_code icode,
+		      unsigned int noutputs, unsigned int ninputs)
 {
   gcc_assert (icode != CODE_FOR_nothing);
 
@@ -326,7 +335,15 @@ expand_fn_using_insn (gcall *stmt, insn_code icode, unsigned int noutputs,
   gcc_assert (opno == noutputs + ninputs);
   expand_insn (icode, opno, ops);
   if (lhs_rtx)
-    assign_call_lhs (lhs, lhs_rtx, &ops[0]);
+    {
+      bool unsignedp = (fn == IFN_COUNT_ACTIVE
+			|| fn == IFN_COND_COUNT_ACTIVE
+			|| fn == IFN_COND_LEN_COUNT_ACTIVE
+			|| fn == IFN_INDEX_FIRST_ACTIVE
+			|| fn == IFN_COND_INDEX_FIRST_ACTIVE
+			|| fn == IFN_COND_LEN_INDEX_FIRST_ACTIVE);
+      assign_call_lhs (lhs, lhs_rtx, &ops[0], unsignedp);
+    }
 }
 
 /* ARRAY_TYPE is an array of vector modes.  Return the associated insn
@@ -4157,7 +4174,7 @@ expand_direct_optab_fn (internal_fn fn, gcall *stmt, direct_optab optab,
 		       (fn, gimple_call_num_args (stmt)));
   tree_pair types = direct_internal_fn_types (fn, stmt);
   insn_code icode = direct_optab_handler (optab, TYPE_MODE (types.first));
-  expand_fn_using_insn (stmt, icode, 1, nargs);
+  expand_fn_using_insn (fn, stmt, icode, 1, nargs);
 }
 
 /* Expand WHILE_ULT call STMT using optab OPTAB.  */
@@ -4214,7 +4231,7 @@ expand_convert_optab_fn (internal_fn fn, gcall *stmt, convert_optab optab,
   tree_pair types = direct_internal_fn_types (fn, stmt);
   insn_code icode = convert_optab_handler (optab, TYPE_MODE (types.first),
 					  TYPE_MODE (types.second));
-  expand_fn_using_insn (stmt, icode, 1, nargs);
+  expand_fn_using_insn (fn, stmt, icode, 1, nargs);
 }
 
 /* Expand CRC call STMT.  */
@@ -4345,6 +4362,8 @@ expand_reduc_sbool_optab_fn (internal_fn fn, gcall *stmt, direct_optab optab)
 #define expand_unary_optab_fn(FN, STMT, OPTAB) \
   expand_direct_optab_fn (FN, STMT, OPTAB, 1)
 
+#define expand_active_unary_optab_fn expand_unary_optab_fn
+
 #define expand_unary_opt_optab_fn expand_unary_optab_fn
 
 #define expand_binary_optab_fn(FN, STMT, OPTAB) \
@@ -4356,6 +4375,8 @@ expand_reduc_sbool_optab_fn (internal_fn fn, gcall *stmt, direct_optab optab)
 #define expand_cond_unary_optab_fn(FN, STMT, OPTAB) \
   expand_direct_optab_fn (FN, STMT, OPTAB, 3)
 
+#define expand_active_cond_unary_optab_fn expand_cond_unary_optab_fn
+
 #define expand_cond_binary_optab_fn(FN, STMT, OPTAB) \
   expand_direct_optab_fn (FN, STMT, OPTAB, 4)
 
@@ -4365,11 +4386,24 @@ expand_reduc_sbool_optab_fn (internal_fn fn, gcall *stmt, direct_optab optab)
 #define expand_cond_len_unary_optab_fn(FN, STMT, OPTAB) \
   expand_direct_optab_fn (FN, STMT, OPTAB, 5)
 
+#define expand_active_cond_len_unary_optab_fn expand_cond_len_unary_optab_fn
+
 #define expand_cond_len_binary_optab_fn(FN, STMT, OPTAB) \
   expand_direct_optab_fn (FN, STMT, OPTAB, 6)
 
 #define expand_cond_len_ternary_optab_fn(FN, STMT, OPTAB) \
   expand_direct_optab_fn (FN, STMT, OPTAB, 7)
+
+#define expand_cond_mask_unary_optab_fn(FN, STMT, OPTAB) \
+  expand_direct_optab_fn (FN, STMT, OPTAB, 2)
+
+#define expand_active_cond_mask_unary_optab_fn expand_cond_mask_unary_optab_fn
+
+#define expand_cond_len_mask_unary_optab_fn(FN, STMT, OPTAB) \
+  expand_direct_optab_fn (FN, STMT, OPTAB, 4)
+
+#define expand_active_cond_len_mask_unary_optab_fn \
+  expand_cond_len_mask_unary_optab_fn
 
 #define expand_fold_extract_optab_fn(FN, STMT, OPTAB) \
   expand_direct_optab_fn (FN, STMT, OPTAB, 3)
@@ -4472,16 +4506,27 @@ multi_vector_optab_supported_p (convert_optab optab, tree_pair types,
 }
 
 #define direct_unary_optab_supported_p direct_optab_supported_p
+#define direct_active_unary_optab_supported_p direct_unary_optab_supported_p
 #define direct_unary_opt_optab_supported_p direct_optab_supported_p
 #define direct_unary_convert_optab_supported_p convert_optab_supported_p
 #define direct_binary_optab_supported_p direct_optab_supported_p
 #define direct_ternary_optab_supported_p direct_optab_supported_p
 #define direct_cond_unary_optab_supported_p direct_optab_supported_p
+#define direct_active_cond_unary_optab_supported_p \
+  direct_cond_unary_optab_supported_p
 #define direct_cond_binary_optab_supported_p direct_optab_supported_p
 #define direct_cond_ternary_optab_supported_p direct_optab_supported_p
 #define direct_cond_len_unary_optab_supported_p direct_optab_supported_p
+#define direct_active_cond_len_unary_optab_supported_p \
+  direct_cond_len_unary_optab_supported_p
 #define direct_cond_len_binary_optab_supported_p direct_optab_supported_p
 #define direct_cond_len_ternary_optab_supported_p direct_optab_supported_p
+#define direct_cond_mask_unary_optab_supported_p direct_optab_supported_p
+#define direct_active_cond_mask_unary_optab_supported_p \
+  direct_cond_mask_unary_optab_supported_p
+#define direct_cond_len_mask_unary_optab_supported_p direct_optab_supported_p
+#define direct_active_cond_len_mask_unary_optab_supported_p \
+  direct_cond_len_mask_unary_optab_supported_p
 #define direct_crc_optab_supported_p convert_optab_supported_p
 #define direct_mask_load_optab_supported_p convert_optab_supported_p
 #define direct_load_lanes_optab_supported_p multi_vector_optab_supported_p
@@ -5031,7 +5076,9 @@ get_conditional_len_internal_fn (tree_code code)
 }
 
 /* Invoke T(IFN) for each internal function IFN that also has an
-   IFN_COND_* form.  */
+   elementwise IFN_COND_* form.  The conditional TAKE operations are not
+   included: their mask affects the search for the first active lane,
+   rather than just selecting elements of the unconditional result.  */
 #define FOR_EACH_COND_FN_PAIR(T) \
   T (FMAX) \
   T (FMIN) \
@@ -5099,6 +5146,14 @@ get_len_internal_fn (internal_fn fn)
       return IFN_MASK_LEN_LOAD_LANES;
     case IFN_MASK_GATHER_LOAD:
       return IFN_MASK_LEN_GATHER_LOAD;
+    case IFN_COND_COUNT_ACTIVE:
+      return IFN_COND_LEN_COUNT_ACTIVE;
+    case IFN_COND_INDEX_FIRST_ACTIVE:
+      return IFN_COND_LEN_INDEX_FIRST_ACTIVE;
+    case IFN_COND_TAKE_INCL_ACTIVE:
+      return IFN_COND_LEN_TAKE_INCL_ACTIVE;
+    case IFN_COND_TAKE_EXCL_ACTIVE:
+      return IFN_COND_LEN_TAKE_EXCL_ACTIVE;
     default:
       return IFN_LAST;
     }
@@ -5318,6 +5373,14 @@ internal_fn_len_index (internal_fn fn)
     case IFN_MASK_LEN_STRIDED_STORE:
       return 4;
 
+    case IFN_COND_LEN_COUNT_ACTIVE:
+    case IFN_COND_LEN_INDEX_FIRST_ACTIVE:
+      return 2;
+
+    case IFN_COND_LEN_TAKE_INCL_ACTIVE:
+    case IFN_COND_LEN_TAKE_EXCL_ACTIVE:
+      return 3;
+
     case IFN_COND_LEN_NEG:
     case IFN_MASK_LEN_STORE:
     case IFN_MASK_LEN_STORE_LANES:
@@ -5355,6 +5418,10 @@ internal_fn_else_index (internal_fn fn)
     case IFN_COND_LEN_FLOOR:
     case IFN_COND_LEN_ROUND:
     case IFN_COND_LEN_RINT:
+    case IFN_COND_TAKE_INCL_ACTIVE:
+    case IFN_COND_TAKE_EXCL_ACTIVE:
+    case IFN_COND_LEN_TAKE_INCL_ACTIVE:
+    case IFN_COND_LEN_TAKE_EXCL_ACTIVE:
       return 2;
 
     case IFN_LEN_LOAD:
@@ -5448,6 +5515,17 @@ internal_fn_mask_index (internal_fn fn)
 
     case IFN_VCOND_MASK:
     case IFN_VCOND_MASK_LEN:
+    case IFN_COND_TAKE_INCL_ACTIVE:
+    case IFN_COND_TAKE_EXCL_ACTIVE:
+    case IFN_COND_LEN_TAKE_INCL_ACTIVE:
+    case IFN_COND_LEN_TAKE_EXCL_ACTIVE:
+      return 0;
+
+    /* These operations use a mask but have no fallback operand.  */
+    case IFN_COND_COUNT_ACTIVE:
+    case IFN_COND_LEN_COUNT_ACTIVE:
+    case IFN_COND_INDEX_FIRST_ACTIVE:
+    case IFN_COND_LEN_INDEX_FIRST_ACTIVE:
       return 0;
 
     default:

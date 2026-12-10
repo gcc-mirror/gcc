@@ -457,6 +457,293 @@ The @code{IFN_COND_NOT} internal function directly maps to the
 The @code{IFN_COND_LEN_NOT} internal function directly maps to the
 @code{cond_len_one_cmpl} instruction pattern.
 
+@cindex @code{IFN_COUNT_ACTIVE} internal function
+@item @samp{IFN_COUNT_ACTIVE}
+The @code{IFN_COUNT_ACTIVE} internal function directly maps to the
+@code{count_active} instruction pattern.  It returns the number of active
+elements in its vector mask argument.  This counts active lanes, rather
+than the individual set bits used to represent a true mask element.
+@smallexample
+result = 0;
+for (i = 0; i < N; ++i)
+  result += selected[i] ? 1 : 0;
+
+.COUNT_ACTIVE (@{ 1, 0, 1, 0 @}) = 2
+@end smallexample
+
+For an early-exit loop with a live induction variable, the vectorizer can
+count the lanes before the first exit lane as follows, when the target does
+not support @code{IFN_INDEX_FIRST_ACTIVE}.  In this simplified GIMPLE CFG,
+@code{vector_start_2} counts scalar iterations before the current vector
+iteration:
+@smallexample
+<bb 4>:
+  exit_mask_5 = data_3 > needle_1;
+  if (exit_mask_5 != @{ 0, ... @})
+    goto <bb 6>;
+  else
+    goto <bb 5>;
+
+<bb 5>:
+  goto <bb 4>;
+
+<bb 6>:
+  before_7 = .TAKE_EXCL_ACTIVE (exit_mask_5);
+  first_8 = .COUNT_ACTIVE (before_7);
+  iterations_9 = vector_start_2 + first_8;
+  offset_10 = iterations_9 * step_11;
+  live_iv_12 = init_13 + offset_10;
+  goto <bb 7>;
+
+<bb 7>:
+  return live_iv_12;
+@end smallexample
+
+@cindex @code{IFN_COND_COUNT_ACTIVE} internal function
+@item @samp{IFN_COND_COUNT_ACTIVE}
+The @code{IFN_COND_COUNT_ACTIVE} internal function directly maps to the
+@code{cond_count_active} instruction pattern.  It returns the number of
+active elements in its second argument under the mask in its first
+argument.
+@smallexample
+for (i = 0; i < N; ++i)
+  selected[i] = mask[i] && arg[i];
+
+.COND_COUNT_ACTIVE (@{ 1, 0, 1, 1 @}, @{ 1, 1, 1, 0 @}) = 2
+@end smallexample
+
+@cindex @code{IFN_COND_LEN_COUNT_ACTIVE} internal function
+@item @samp{IFN_COND_LEN_COUNT_ACTIVE}
+The @code{IFN_COND_LEN_COUNT_ACTIVE} internal function directly maps to the
+@code{cond_len_count_active} instruction pattern.  It is like
+@code{IFN_COND_COUNT_ACTIVE}, but also ignores elements whose index is
+greater than or equal to the length minus the bias.
+@smallexample
+for (i = 0; i < N; ++i)
+  selected[i] = i < len - bias && mask[i] && arg[i];
+
+.COND_LEN_COUNT_ACTIVE (@{ 1, 0, 1, 1 @}, @{ 1, 1, 1, 0 @}, 3, -1) = 2
+@end smallexample
+
+@cindex @code{IFN_INDEX_FIRST_ACTIVE} internal function
+@item @samp{IFN_INDEX_FIRST_ACTIVE}
+The @code{IFN_INDEX_FIRST_ACTIVE} internal function directly maps to the
+@code{index_first_active} instruction pattern.  It returns the index of the
+first active element in its argument.  The result is unspecified if the
+mask has no active elements; this does not cause undefined behavior.
+@smallexample
+first = N;
+for (i = 0; i < N; ++i)
+  if (selected[i])
+    @{
+      first = i;
+      break;
+    @}
+result = first < N ? first : unspecified;
+@end smallexample
+
+When the target supports this operation, the vectorizer can use it directly
+for the same early-exit induction variable update.  The exit block in the CFG
+above then becomes:
+@smallexample
+<bb 6>:
+  first_8 = .INDEX_FIRST_ACTIVE (exit_mask_5);
+  iterations_9 = vector_start_2 + first_8;
+  offset_10 = iterations_9 * step_11;
+  live_iv_12 = init_13 + offset_10;
+  goto <bb 7>;
+@end smallexample
+The branch from block 4 reaches block 6 only when @code{exit_mask_5} is
+nonzero.  Thus the vectorizer calls @code{IFN_INDEX_FIRST_ACTIVE} here only
+with a predicate that has an active element.  It can also use @code{first_8}
+as an offset to reload a scalar live value from a vector load on this edge.
+
+@cindex @code{IFN_COND_INDEX_FIRST_ACTIVE} internal function
+@item @samp{IFN_COND_INDEX_FIRST_ACTIVE}
+The @code{IFN_COND_INDEX_FIRST_ACTIVE} internal function directly maps to the
+@code{cond_index_first_active} instruction pattern.  It returns the index of
+the first active element in its second argument under the mask in its first
+argument.  The result is unspecified if the selected mask has no active
+elements; this does not cause undefined behavior.
+@smallexample
+.COND_INDEX_FIRST_ACTIVE (@{ 1, 0, 1, 1 @}, @{ 0, 1, 1, 1 @}) = 2
+@end smallexample
+
+@cindex @code{IFN_COND_LEN_INDEX_FIRST_ACTIVE} internal function
+@item @samp{IFN_COND_LEN_INDEX_FIRST_ACTIVE}
+The @code{IFN_COND_LEN_INDEX_FIRST_ACTIVE} internal function directly maps to
+the @code{cond_len_index_first_active} instruction pattern.  It is like
+@code{IFN_COND_INDEX_FIRST_ACTIVE}, but also ignores elements whose index is
+greater than or equal to the length minus the bias.
+@smallexample
+.COND_LEN_INDEX_FIRST_ACTIVE (@{ 1, 0, 1, 1 @}, @{ 0, 1, 1, 1 @}, 3, 0) = 2
+.COND_LEN_INDEX_FIRST_ACTIVE (@{ 1, 0, 1, 1 @}, @{ 0, 1, 1, 1 @}, 3, 1)
+    = unspecified
+@end smallexample
+
+@cindex @code{IFN_TAKE_INCL_ACTIVE} internal function
+@item @samp{IFN_TAKE_INCL_ACTIVE}
+The @code{IFN_TAKE_INCL_ACTIVE} internal function directly maps to the
+@code{take_incl_active} instruction pattern.  Its argument and result are
+vector masks.  It sets every result lane up to and including the first
+active lane of the argument and clears the rest.  If the argument has no
+active lanes, it sets every result lane.
+@smallexample
+for (i = 0; i < N; ++i)
+  incl_result[i] = i <= first;
+
+.TAKE_INCL_ACTIVE (@{ 0, 0, 1, 1 @}) = @{ 1, 1, 1, 0 @}
+@end smallexample
+
+@cindex @code{IFN_COND_TAKE_INCL_ACTIVE} internal function
+@item @samp{IFN_COND_TAKE_INCL_ACTIVE}
+The @code{IFN_COND_TAKE_INCL_ACTIVE} internal function directly maps to the
+@code{cond_take_incl_active} instruction pattern.  It returns a predicate
+that finds the first lane active in both its first and second arguments.
+Under the mask in its first argument, all lanes up to and including that lane
+are set and the remaining lanes are cleared.  Outside the mask, the result
+comes from its third argument.  If no lane is active in both arguments,
+all lanes in the first argument's mask are set.
+@smallexample
+for (i = 0; i < N; ++i)
+  incl_result[i] = mask[i] ? i <= first : else_arg[i];
+
+.COND_TAKE_INCL_ACTIVE (@{ 1, 0, 1, 1 @}, @{ 0, 1, 1, 0 @}, @{ 0, 1, 0, 1 @})
+    = @{ 1, 1, 1, 0 @}
+@end smallexample
+
+@cindex @code{IFN_COND_LEN_TAKE_INCL_ACTIVE} internal function
+@item @samp{IFN_COND_LEN_TAKE_INCL_ACTIVE}
+The @code{IFN_COND_LEN_TAKE_INCL_ACTIVE} internal function directly maps to
+the @code{cond_len_take_incl_active} instruction pattern.  It is like
+@code{IFN_COND_TAKE_INCL_ACTIVE}, but also ignores elements whose index is
+greater than or equal to the length minus the bias.
+@smallexample
+for (i = 0; i < N; ++i)
+  @{
+    active = i < len - bias && mask[i];
+    incl_result[i] = active ? i <= first : else_arg[i];
+  @}
+
+.COND_LEN_TAKE_INCL_ACTIVE (@{ 1, 0, 1, 1 @}, @{ 0, 1, 1, 0 @},
+                            @{ 0, 1, 0, 1 @}, 4, 1) = @{ 1, 1, 1, 1 @}
+@end smallexample
+
+@cindex @code{IFN_TAKE_EXCL_ACTIVE} internal function
+@item @samp{IFN_TAKE_EXCL_ACTIVE}
+The @code{IFN_TAKE_EXCL_ACTIVE} internal function directly maps to the
+@code{take_excl_active} instruction pattern.  Its argument and result are
+vector masks.  It sets every result lane before the first active lane of
+the argument and clears the rest.  If the argument has no active lanes,
+it sets every result lane.
+@smallexample
+for (i = 0; i < N; ++i)
+  excl_result[i] = i < first;
+
+.TAKE_EXCL_ACTIVE (@{ 0, 0, 1, 1 @}) = @{ 1, 1, 0, 0 @}
+@end smallexample
+
+@cindex @code{IFN_COND_TAKE_EXCL_ACTIVE} internal function
+@item @samp{IFN_COND_TAKE_EXCL_ACTIVE}
+The @code{IFN_COND_TAKE_EXCL_ACTIVE} internal function directly maps to the
+@code{cond_take_excl_active} instruction pattern.  It returns a predicate
+that finds the first lane active in both its first and second arguments.
+Under the mask in its first argument, all lanes before that lane are set and
+the remaining lanes are cleared.  Outside the mask, the result comes from
+its third argument.  If no lane is active in both arguments, all lanes in
+the first argument's mask are set.
+@smallexample
+for (i = 0; i < N; ++i)
+  excl_result[i] = mask[i] ? i < first : else_arg[i];
+
+.COND_TAKE_EXCL_ACTIVE (@{ 1, 0, 1, 1 @}, @{ 0, 1, 1, 0 @}, @{ 0, 1, 0, 1 @})
+    = @{ 1, 1, 0, 0 @}
+@end smallexample
+
+@cindex @code{IFN_COND_LEN_TAKE_EXCL_ACTIVE} internal function
+@item @samp{IFN_COND_LEN_TAKE_EXCL_ACTIVE}
+The @code{IFN_COND_LEN_TAKE_EXCL_ACTIVE} internal function directly maps to
+the @code{cond_len_take_excl_active} instruction pattern.  It is like
+@code{IFN_COND_TAKE_EXCL_ACTIVE}, but also ignores elements whose index is
+greater than or equal to the length minus the bias.
+
+@smallexample
+for (i = 0; i < N; ++i)
+  @{
+    active = i < len - bias && mask[i];
+    excl_result[i] = active ? i < first : else_arg[i];
+  @}
+
+.COND_LEN_TAKE_EXCL_ACTIVE (@{ 1, 0, 1, 1 @}, @{ 0, 1, 1, 0 @},
+                            @{ 0, 1, 0, 1 @}, 4, 1) = @{ 1, 1, 0, 1 @}
+@end smallexample
+
+The active-predicate functions above have the following per-lane semantics.
+@code{N} is the number of mask elements.  A true mask element represents one
+active lane, even when its representation contains several set bits.
+For the unconditional forms, @code{selected} is the mask argument.  For the
+conditional forms, let @code{mask} and @code{arg} be the first and second
+arguments.  For the length forms, @code{len} and @code{bias} are the last two
+arguments.  In the examples, @code{first} is the first selected lane or
+@code{N} if there is none, and @code{else_arg} is the third argument of the
+conditional take operations.
+
+@cindex @code{IFN_COND_VEC_CMP} internal function
+@item @samp{IFN_COND_VEC_CMP}
+The @code{IFN_COND_VEC_CMP} internal function directly maps to the
+@code{cond_vec_cmp} instruction pattern.  It performs the comparison
+identified by its first argument on its third and fourth arguments, then
+returns the comparison result after applying the predicate mask in its
+second argument.
+For example, the vectorizer can produce this GIMPLE CFG for a masked
+early-exit comparison:
+@smallexample
+<bb 4>:
+  cmp_7 = a_5 > b_6;
+  masked_8 = cmp_7 & loop_mask_4;
+  if (masked_8 != @{ 0, ... @})
+    goto <bb 6>;
+  else
+    goto <bb 5>;
+
+<bb 5>:
+  goto <bb 4>;
+
+<bb 6>:
+  return 1;
+@end smallexample
+The GIMPLE instruction-selection pass can replace the comparison and mask
+in block 4, leaving the branch and its successors in place:
+@smallexample
+<bb 4>:
+  masked_8 = .COND_VEC_CMP (GT_EXPR, loop_mask_4, a_5, b_6);
+  if (masked_8 != @{ 0, ... @})
+    goto <bb 6>;
+  else
+    goto <bb 5>;
+@end smallexample
+Here @code{GT_EXPR} stands for the integer tree-code argument that identifies
+the comparison.
+
+@cindex @code{IFN_COND_LEN_VEC_CMP} internal function
+@item @samp{IFN_COND_LEN_VEC_CMP}
+The @code{IFN_COND_LEN_VEC_CMP} internal function directly maps to the
+@code{cond_len_vec_cmp} instruction pattern.  It is like
+@code{IFN_COND_VEC_CMP}, but also ignores elements whose index is greater
+than or equal to the length minus the bias.
+For a length-controlled loop, the corresponding CFG has two more arguments
+on the call.  The active length controls which lanes can trigger the early
+exit:
+@smallexample
+<bb 4>:
+  masked_8 = .COND_LEN_VEC_CMP (GT_EXPR, loop_mask_4, a_5, b_6,
+                                 length_7, 0);
+  if (masked_8 != @{ 0, ... @})
+    goto <bb 6>;
+  else
+    goto <bb 5>;
+@end smallexample
+
 @cindex @code{IFN_RSQRT} internal function
 @item @samp{IFN_RSQRT}
 The @code{IFN_RSQRT} internal function directly maps to the @code{rsqrt}
@@ -511,6 +798,31 @@ The @code{IFN_REDUC_SBOOL_XOR} internal function directly maps to the
 @item @samp{IFN_EXTRACT_LAST_ACTIVE}
 The @code{IFN_EXTRACT_LAST_ACTIVE} internal function directly maps to the
 @code{extract_last_active} instruction pattern.
+
+@cindex @code{IFN_EXTRACT_FIRST_ACTIVE} internal function
+@item @samp{IFN_EXTRACT_FIRST_ACTIVE}
+The @code{IFN_EXTRACT_FIRST_ACTIVE} internal function directly maps to the
+@code{extract_first_active} instruction pattern.
+For an early-exit loop with a live vector value, the vectorizer can extract
+the value on the exit edge, before its out-of-loop use:
+@smallexample
+<bb 4>:
+  exit_mask_5 = vector_4 > threshold_3;
+  if (exit_mask_5 != @{ 0, ... @})
+    goto <bb 6>;
+  else
+    goto <bb 5>;
+
+<bb 5>:
+  goto <bb 4>;
+
+<bb 6>:
+  value_9 = .EXTRACT_FIRST_ACTIVE (exit_mask_5, vector_4);
+  goto <bb 7>;
+
+<bb 7>:
+  return value_9;
+@end smallexample
 
 @cindex @code{IFN_FOLD_EXTRACT_LAST} internal function
 @item @samp{IFN_FOLD_EXTRACT_LAST}
@@ -1607,4 +1919,3 @@ definition is still being built by the current pass.  The pass that creates
 it must replace it before finishing; the verifier rejects any remaining calls.
 
 @end table
-
