@@ -1189,6 +1189,8 @@ match_reload (signed char out, signed char *ins, signed char *outs,
 	     pseudos still live where reload pseudos dies.  */
 	  if (REG_P (in_rtx) && (int) REGNO (in_rtx) < lra_new_regno_start
 	      && find_regno_note (curr_insn, REG_DEAD, REGNO (in_rtx))
+	      && (out < 0
+		  || regno_val_use_in (REGNO (in_rtx), out_rtx) == NULL_RTX)
 	      && (!early_clobber_p
 		  || check_conflict_input_operands(REGNO (in_rtx), ins)))
 	    lra_assign_reg_val (REGNO (in_rtx), REGNO (reg));
@@ -1220,6 +1222,9 @@ match_reload (signed char out, signed char *ins, signed char *outs,
 		  && GET_MODE (subreg_reg) == outmode
 		  && known_eq (SUBREG_BYTE (in_rtx), SUBREG_BYTE (new_in_reg))
 		  && find_regno_note (curr_insn, REG_DEAD, REGNO (subreg_reg))
+		  && (out < 0
+		      || (regno_val_use_in (REGNO (subreg_reg), out_rtx)
+			  == NULL_RTX))
 		  && (! early_clobber_p
 		      || check_conflict_input_operands (REGNO (subreg_reg),
 							ins)))
