@@ -214,22 +214,25 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
    *  @param  __b  Another thing of arbitrary type.
   */
   template<typename _Tp>
-#if __glibcxx_concepts // >= C++20
-    requires (! __is_tuple_like<_Tp>::value)
+#if __cplusplus >= 201103L
+# if __glibcxx_concepts // >= C++20
+    requires (!__is_tuple_like<_Tp>::value)
       && is_move_constructible_v<_Tp>
       && is_move_assignable_v<_Tp>
     constexpr void
-#elif __cplusplus >= 201103L
+# else
     _GLIBCXX20_CONSTEXPR inline
     __enable_if_t<__and_<__not_<__is_tuple_like<_Tp>>,
 			 is_move_constructible<_Tp>,
 			 is_move_assignable<_Tp>>::value>
-#else
+# endif
+    swap(_Tp& __a, _Tp& __b) // declared in <type_traits>
+    noexcept(__and_<is_nothrow_move_constructible<_Tp>,
+		    is_nothrow_move_assignable<_Tp>>::value)
+#else // C++98
     inline void
-#endif
     swap(_Tp& __a, _Tp& __b)
-    _GLIBCXX_NOEXCEPT_IF(__and_<is_nothrow_move_constructible<_Tp>,
-				is_nothrow_move_assignable<_Tp>>::value)
+#endif
     {
 #if __cplusplus < 201103L
       // concept requirements
@@ -244,17 +247,20 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
   // DR 809. std::swap should be overloaded for array types.
   /// Swap the contents of two arrays.
   template<typename _Tp, size_t _Nm>
-#if __glibcxx_concepts // >= C++20
-    requires is_swappable_v<_Tp>
+#if __cplusplus >= 201103L
+# if __glibcxx_concepts // >= C++20
+    requires __is_swappable<_Tp>::value
     constexpr void
-#elif __cplusplus >= 201103L
+# else
     _GLIBCXX20_CONSTEXPR inline
     __enable_if_t<__is_swappable<_Tp>::value>
-#else
+# endif
+    swap(_Tp (&__a)[_Nm], _Tp (&__b)[_Nm]) // declared in <type_traits>
+    noexcept(__is_nothrow_swappable<_Tp>::value)
+#else // C++98
     inline void
-#endif
     swap(_Tp (&__a)[_Nm], _Tp (&__b)[_Nm])
-    _GLIBCXX_NOEXCEPT_IF(__is_nothrow_swappable<_Tp>::value)
+#endif
     {
       for (size_t __n = 0; __n < _Nm; ++__n)
 	swap(__a[__n], __b[__n]);
