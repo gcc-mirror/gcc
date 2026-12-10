@@ -1262,6 +1262,10 @@ typedef struct GTY (()) machine_function
      can be reused by other code.  */
   rtx_insn *advsimd_zero_insn;
 
+  /* Like advsimd_zero_insn, but for a predicate with a fixed number of
+     leading true bytes.  */
+  rtx_insn *advsimd_ptrue_insn;
+
   /* During SEH output, this is non-null.  */
   struct seh_frame_state * GTY ((skip (""))) seh;
 

@@ -26180,6 +26180,31 @@ aarch64_gen_shareable_zero (machine_mode mode)
   return lowpart_subreg (mode, reg, GET_MODE (reg));
 }
 
+/* Return a shareable predicate register with one active bit per ELEMENT_SIZE
+   bytes in the first VL bytes, viewed in mode MODE.
+   This is for fixed-width Adv.SIMD sequences that want to use SVE flags for
+   a vector branch.  Hoisting the predicate constant avoids recreating it in
+   every loop iteration.  */
+
+rtx
+aarch64_gen_shareable_ptrue (machine_mode mode, unsigned int vl,
+			    unsigned int element_size)
+{
+  gcc_assert (vl == 8 || vl == 16);
+  gcc_assert (element_size && vl % element_size == 0);
+
+  rtx_vector_builder builder (VNx16BImode, vl, 2);
+  for (unsigned int i = 0; i < vl; ++i)
+    builder.quick_push (i % element_size == 0
+			? CONST1_RTX (BImode) : CONST0_RTX (BImode));
+  for (unsigned int i = 0; i < vl; ++i)
+    builder.quick_push (CONST0_RTX (BImode));
+
+  rtx reg = aarch64_get_shareable_reg (&cfun->machine->advsimd_ptrue_insn,
+				       builder.build ());
+  return lowpart_subreg (mode, reg, GET_MODE (reg));
+}
+
 /* INSN is some form of extension or shift that can be split into a
    permutation involving a shared zero.  Return true if we should
    perform such a split.
@@ -30147,7 +30172,7 @@ aarch64_vectorize_vec_perm_const (machine_mode vmode, machine_mode op_mode,
     {
       d.op1 = op1;
       if (d.op1 && !register_operand (d.op1, op_mode))
-       d.op1 = force_reg (op_mode, d.op1);
+	d.op1 = force_reg (op_mode, d.op1);
     }
   d.testing_p = !target;
 
@@ -30160,6 +30185,7 @@ aarch64_vectorize_vec_perm_const (machine_mode vmode, machine_mode op_mode,
 
   return ret;
 }
+
 /* Generate a byte permute mask for a register of mode MODE,
    which has NUNITS units.  */
 

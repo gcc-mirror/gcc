@@ -1010,6 +1010,7 @@
     UNSPEC_ADDP		; Used in aarch64-simd.md.
     UNSPEC_CMP_NONE	; Used in aarch64-simd.md.
     UNSPEC_CMP_ANY	; Used in aarch64-simd.md.
+    UNSPEC_SIMD_ANY_ACTIVE ; Used in aarch64-simd.md.
     UNSPEC_COND_CMP_NONE	; Used in aarch64-simd.md.
     UNSPEC_COND_CMP_ANY	; Used in aarch64-simd.md.
     UNSPEC_TBL		; Used in vector permute patterns.
@@ -2250,6 +2251,25 @@
 			 (V4HI "v2si") (V8HI "v4si")
 			 (V2SI "di")   (V4SI "v2di")])
 
+;; Source mode for using ADDHN to compress a boolean mask to a scalar.
+(define_mode_attr VADDHN_MASK_WIDE [(V16QI "V8HI") (V8HI "V4SI")
+				    (V4SI "V2DI") (V2DI "V2DI")])
+
+;; Result mode for using ADDHN to compress a boolean mask to a scalar.
+(define_mode_attr VADDHN_MASK_NARROW [(V16QI "V8QI") (V8HI "V4HI")
+				      (V4SI "V2SI") (V2DI "V2SI")])
+
+;; Source mode suffix for using ADDHN to compress a boolean mask to a scalar.
+(define_mode_attr vaddhn_mask_wide [(V16QI "v8hi") (V8HI "v4si")
+				    (V4SI "v2di") (V2DI "v2di")])
+
+;; Scalar mask for the useful bits produced by using ADDHN to compress a
+;; boolean mask to a scalar.
+(define_mode_attr vaddhn_lane_mask [(V16QI "0x1111111111111111")
+				    (V8HI "0x0101010101010101")
+				    (V4SI "0x0001000100010001")
+				    (V2DI "0x0000000100000001")])
+
 (define_mode_attr VQUADW [(V8QI "V4SI") (V16QI "V8SI")
                   (V4HI "V2DI") (V8HI "V4DI")])
 
@@ -3341,6 +3361,9 @@
 ;; Comparison operators for <F>CM.
 (define_code_iterator COMPARISONS [lt le eq ge gt])
 
+;; Comparison operators for TAKE_{EXCL,INCL}_ACTIVE.
+(define_code_iterator TAKE_ACTIVE_CMP [lt le])
+
 ;; Unsigned comparison operators.
 (define_code_iterator UCOMPARISONS [ltu leu geu gtu])
 
@@ -3477,6 +3500,9 @@
 			  (leu "ls")
 			  (geu "hs")
 			  (gtu "hi")])
+
+;; The TAKE_ACTIVE optab suffix associated with an rtl comparison code.
+(define_code_attr take_active [(lt "excl") (le "incl")])
 
 (define_code_attr inv_cmp_op [(lt "ge")
 			  (le "gt")

@@ -4282,8 +4282,8 @@
   [(set (pc)
         (if_then_else
           (match_operator 0 "aarch64_equality_operator"
-            [(match_operand:VDQ_I 1 "register_operand")
-             (match_operand:VDQ_I 2 "aarch64_simd_reg_or_zero")])
+            [(match_operand:VD_BHSI 1 "register_operand")
+             (match_operand:VD_BHSI 2 "aarch64_simd_reg_or_zero")])
           (label_ref (match_operand 3 ""))
           (pc)))]
   "TARGET_SIMD"
@@ -4299,15 +4299,45 @@
       emit_insn (gen_xor<mode>3 (tmp, operands[1], operands[2]));
     }
 
-  /* For 64-bit vectors we need no reductions.  */
-  if (known_eq (128, GET_MODE_BITSIZE (<MODE>mode)))
+  rtx val = gen_reg_rtx (DImode);
+  emit_move_insn (val, gen_lowpart (DImode, tmp));
+
+  rtx cc_reg = aarch64_gen_compare_reg (code, val, const0_rtx);
+  rtx cmp_rtx = gen_rtx_fmt_ee (code, DImode, cc_reg, const0_rtx);
+  emit_jump_insn (gen_aarch64_bcond (cmp_rtx, cc_reg, operands[3]));
+  DONE;
+})
+
+(define_expand "cbranch<mode>4"
+  [(set (pc)
+        (if_then_else
+          (match_operator 0 "aarch64_equality_operator"
+            [(match_operand:VQ_I 1 "register_operand")
+             (match_operand:VQ_I 2 "aarch64_simd_reg_or_zero")])
+          (label_ref (match_operand 3 ""))
+          (pc)))]
+  "TARGET_SIMD"
+{
+  auto code = GET_CODE (operands[0]);
+  rtx tmp = operands[1];
+
+  /* If comparing against a non-zero vector we have to do a comparison first
+     so we can have a != 0 comparison with the result.  */
+  if (operands[2] != CONST0_RTX (<MODE>mode))
     {
-      /* Always reduce using a V4SI.  */
-      rtx reduc = gen_lowpart (V4SImode, tmp);
-      rtx res = gen_reg_rtx (V4SImode);
-      emit_insn (gen_aarch64_umaxpv4si (res, reduc, reduc));
-      emit_move_insn (tmp, gen_lowpart (<MODE>mode, res));
+      tmp = gen_reg_rtx (<MODE>mode);
+      emit_insn (gen_xor<mode>3 (tmp, operands[1], operands[2]));
     }
+
+  /* This expander can be used for arbitrary vector zero tests, for example
+     the XOR result produced by __builtin_memcmp_eq.  ADDHN is only valid for
+     boolean masks whose true lanes are all ones.  Use UMAXP here; the
+     vec_cbranch expanders below still use ADDHN after producing a compare
+     mask.  */
+  rtx reduc = gen_lowpart (V4SImode, tmp);
+  rtx res = gen_reg_rtx (V4SImode);
+  emit_insn (gen_aarch64_umaxpv4si (res, reduc, reduc));
+  tmp = gen_lowpart (<MODE>mode, res);
 
   rtx val = gen_reg_rtx (DImode);
   emit_move_insn (val, gen_lowpart (DImode, tmp));
@@ -4315,6 +4345,387 @@
   rtx cc_reg = aarch64_gen_compare_reg (code, val, const0_rtx);
   rtx cmp_rtx = gen_rtx_fmt_ee (code, DImode, cc_reg, const0_rtx);
   emit_jump_insn (gen_aarch64_bcond (cmp_rtx, cc_reg, operands[3]));
+  DONE;
+})
+
+;; Compress a 128-bit Adv.SIMD boolean vector into a 64-bit scalar value.
+;; ADDHN folds each adjacent pair of lanes into one narrower lane.  This is
+;; enough for zero/nonzero tests: a nonzero bit in any original lane produces
+;; a nonzero bit in the scalar result.
+(define_expand "@aarch64_addhn_scalar<mode>"
+  [(match_operand:DI 0 "register_operand")
+   (match_operand:VQ_I 1 "register_operand")]
+  "TARGET_SIMD"
+{
+  rtx wide = gen_lowpart (<VADDHN_MASK_WIDE>mode, operands[1]);
+  rtx narrow = gen_reg_rtx (<VADDHN_MASK_NARROW>mode);
+  emit_insn (gen_aarch64_addhn<vaddhn_mask_wide> (narrow, wide, wide));
+
+  emit_move_insn (operands[0], gen_lowpart (DImode, narrow));
+  DONE;
+})
+
+;; Compress a 128-bit Adv.SIMD boolean vector into a 64-bit scalar bitmap.
+;; The raw ADDHN result is sparse.  After masking with <vaddhn_lane_mask>,
+;; each original lane has exactly one bit in the scalar result, so ctz and
+;; popcount can recover a lane index or count.
+;; This is the exit-block form used by INDEX_FIRST_ACTIVE and COUNT_ACTIVE.
+(define_expand "@aarch64_addhn_mask_scalar<mode>"
+  [(match_operand:DI 0 "register_operand")
+   (match_operand:VQ_I 1 "register_operand")]
+  "TARGET_SIMD"
+{
+  rtx val = gen_reg_rtx (DImode);
+  emit_insn (gen_aarch64_addhn_scalar<mode> (val, operands[1]));
+  emit_move_insn (operands[0],
+		  gen_rtx_AND (DImode, val,
+			       gen_int_mode (<vaddhn_lane_mask>, DImode)));
+  DONE;
+})
+
+(define_expand "count_active_<mode>"
+  [(match_operand:DI 0 "register_operand")
+   (match_operand:VQ_I 1 "register_operand")]
+  "TARGET_SIMD"
+{
+  /* For example: addhn v0.2s, v1.2d, v1.2d; and; cnt.  */
+  rtx mask = gen_reg_rtx (DImode);
+  emit_insn (gen_aarch64_addhn_mask_scalar<mode> (mask, operands[1]));
+  emit_insn (gen_popcountdi2 (operands[0], mask));
+  DONE;
+})
+
+(define_expand "index_first_active_<mode>"
+  [(match_operand:DI 0 "register_operand")
+   (match_operand:VQ_I 1 "register_operand")]
+  "TARGET_SIMD"
+{
+  /* For example: addhn v0.2s, v1.2d, v1.2d; and; rbit; clz; lsr.  */
+  rtx mask = gen_reg_rtx (DImode);
+  rtx bitno = gen_reg_rtx (DImode);
+  emit_insn (gen_aarch64_addhn_mask_scalar<mode> (mask, operands[1]));
+  if (BYTES_BIG_ENDIAN)
+    emit_insn (gen_clzdi2 (bitno, mask));
+  else
+    emit_insn (gen_ctzdi2 (bitno, mask));
+  emit_move_insn (operands[0],
+		  gen_rtx_LSHIFTRT (DImode, bitno,
+				    GEN_INT (exact_log2
+					     (GET_MODE_UNIT_BITSIZE
+						(<MODE>mode) / 2))));
+  DONE;
+})
+
+(define_expand "extract_first_active_<mode>"
+  [(match_operand:<VEL> 0 "register_operand")
+   (match_operand:<V_INT_EQUIV> 1 "register_operand")
+   (match_operand:VQ_NO2E 2 "register_operand")]
+  "TARGET_SIMD"
+{
+  /* For example: addhn; ctz; dup; add; tbl.  */
+  rtx index = gen_reg_rtx (DImode);
+  emit_insn (gen_index_first_active_<v_int_equiv> (index, operands[1]));
+
+  /* Table lookups use physical byte indices.  */
+  if (BYTES_BIG_ENDIAN)
+    {
+      rtx physical_index = gen_reg_rtx (DImode);
+      emit_insn (gen_xordi3 (physical_index, index, GEN_INT (<nunits> - 1)));
+      index = physical_index;
+    }
+
+  /*  For extracting the first element from an unknown index in a variable `i`
+      and vector `v` we have two ways to do so with Adv. SIMD.  The first is
+      using a normal byte TBL.  Once we calculate the scalar index i we can
+      materialize a byte vector {0, 1, 2, 3, ...} and offset that with the index
+      so we get {0, 1, 2, 3, ...} + {i, i, i, ...} which gives us TBL indexes
+      to use on v which puts the bytes in the lower part of the destination
+      register so we can take a subreg to the scalar type of the result.
+
+      However this requires a constant to be materialized which is not ideal as
+      with Adv. SIMD this means a new load.  To avoid this when the LUT ext is
+      available we can about the constant materialization.
+
+      LUT works by storing in a bit mask encoded in nibbles the indexes to read.
+      using LUT4 gives us 4 bits per index, and so the total tbl indexes 0-15.
+
+      For instance the byte form of LUTI4 with index 0xc3 0b1100_0011 selects
+      bytes at indexes 3 and 12.  To be efficient we select the constants for
+      the stride and base so one madd instruction can compute the final
+      indexes.
+
+      for single byte selectors, the base (first) and stride are:
+
+      base = 0
+      stride = 1
+      index = 0 + 1 * i
+
+      for two bye element selectors (HI, HF, BF):
+
+      base = 0b0001_0000
+      stride = 0b0010_0010
+      index = 0x10 + 0x22*i
+
+      because i occupies byte lanes 2*i and 2*i+1 and so
+      (2*i) + ((2*i+1) << 4) = 0x10 + 0x22*i.
+
+      0x10 because we want to select elements [0, 1] and advancing the index
+      adds 2 to each nibble, hence 0x22.  */
+  if (TARGET_LUT)
+    {
+      /* LUTI4 looks up each byte separately.  Pack the indices of the
+	 selected element's consecutive bytes into the low selector nibbles.
+	 A byte element needs only the first index.  */
+      unsigned int elt_bytes = GET_MODE_UNIT_SIZE (<MODE>mode);
+      rtx packed = index;
+      if (elt_bytes > 1)
+	{
+	  HOST_WIDE_INT stride = elt_bytes == 2 ? 0x22 : 0x4444;
+	  HOST_WIDE_INT first = elt_bytes == 2 ? 0x10 : 0x3210;
+	  packed = gen_reg_rtx (DImode);
+	  emit_insn (gen_madddi (packed, index,
+				 force_reg (DImode, GEN_INT (stride)),
+				 force_reg (DImode, GEN_INT (first))));
+	}
+
+      rtx index_vec = gen_reg_rtx (V8QImode);
+      emit_move_insn (gen_lowpart (DImode, index_vec), packed);
+
+      rtx selected = gen_reg_rtx (V16QImode);
+      emit_insn (gen_aarch64_lutv16qiv8qi
+		 (selected, gen_lowpart (V16QImode, operands[2]), index_vec,
+		  const0_rtx, GEN_INT (4)));
+
+      rtx typed = gen_lowpart (<MODE>mode, selected);
+      emit_move_insn (operands[0], gen_lowpart (<VEL>mode, typed));
+      DONE;
+    }
+
+  /* INDEX_FIRST_ACTIVE gives the active element number.  Turn it into a byte
+     offset, duplicate the offset across a byte vector and add {0, 1, ... 15}.
+     TBL then moves the selected element's bytes down to lane 0.  This avoids
+     transferring both 64-bit halves to general registers before choosing which
+     half contains the first active element.  */
+  unsigned int elt_bytes = GET_MODE_UNIT_SIZE (<MODE>mode);
+  if (elt_bytes > 1)
+    {
+      rtx byte_index = gen_reg_rtx (DImode);
+      emit_move_insn (byte_index,
+		      gen_rtx_ASHIFT (DImode, index,
+				      GEN_INT (exact_log2 (elt_bytes))));
+      index = byte_index;
+    }
+
+  rtx byte_index_vec = gen_reg_rtx (V16QImode);
+  emit_insn (gen_aarch64_simd_dupv16qi (byte_index_vec,
+					gen_lowpart (QImode, index)));
+
+  rtvec v = rtvec_alloc (16);
+  for (unsigned int i = 0; i < 16; ++i)
+    RTVEC_ELT (v, i) = GEN_INT (BYTES_BIG_ENDIAN ? 15 - i : i);
+  rtx byte_numbers = force_reg (V16QImode,
+				gen_rtx_CONST_VECTOR (V16QImode, v));
+
+  rtx selector = gen_reg_rtx (V16QImode);
+  emit_insn (gen_addv16qi3 (selector, byte_index_vec, byte_numbers));
+
+  rtx selected = gen_reg_rtx (V16QImode);
+  emit_insn (gen_aarch64_qtbl1v16qi (selected,
+				     gen_lowpart (V16QImode, operands[2]),
+				     selector));
+
+  rtx typed = gen_lowpart (<MODE>mode, selected);
+  emit_move_insn (operands[0], gen_lowpart (<VEL>mode, typed));
+  DONE;
+})
+
+(define_expand "extract_first_active_<mode>"
+  [(match_operand:<VEL> 0 "register_operand")
+   (match_operand:<V_INT_EQUIV> 1 "register_operand")
+   (match_operand:VQ_2E 2 "register_operand")]
+  "TARGET_SIMD"
+{
+  /* For example: addhn; ctz; umov xlo; umov xhi; csel.  */
+  rtx index = gen_reg_rtx (DImode);
+  emit_insn (gen_index_first_active_<v_int_equiv> (index, operands[1]));
+
+  /* V2DI/V2DF only need to choose between the two 64-bit halves.  This keeps
+     the sequence in the scalar integer domain after INDEX_FIRST_ACTIVE and
+     avoids building a vector table control.  */
+  rtx lo = gen_reg_rtx (DImode);
+  emit_insn (gen_aarch64_get_lanev2di (lo, gen_lowpart (V2DImode, operands[2]),
+				       const0_rtx));
+
+  rtx hi = gen_reg_rtx (DImode);
+  emit_insn (gen_aarch64_get_lanev2di (hi, gen_lowpart (V2DImode, operands[2]),
+				       const1_rtx));
+
+  rtx cc_reg = aarch64_gen_compare_reg (NE, index, const0_rtx);
+  rtx cmp = gen_rtx_NE (VOIDmode, cc_reg, const0_rtx);
+  rtx data = gen_reg_rtx (DImode);
+  emit_insn (gen_rtx_SET (data, gen_rtx_IF_THEN_ELSE (DImode, cmp, hi, lo)));
+
+  emit_move_insn (operands[0], gen_lowpart (<VEL>mode, data));
+  DONE;
+})
+
+(define_expand "take_<take_active>_active_<mode>"
+  [(set (match_operand:VQ_I 0 "register_operand")
+	(neg:VQ_I
+	  (TAKE_ACTIVE_CMP:VQ_I
+	    (match_operand:VQ_I 1 "register_operand")
+	    (match_dup 1))))]
+  "TARGET_SIMD"
+{
+  /* For example: addhn; ctz; dup; cmhs.  */
+  rtx index = gen_reg_rtx (DImode);
+  emit_insn (gen_index_first_active_<mode> (index, operands[1]));
+
+  rtx elt_index = gen_lowpart (<VEL>mode, index);
+  rtx index_vec = gen_reg_rtx (<MODE>mode);
+  emit_insn (gen_aarch64_simd_dup<mode> (index_vec, elt_index));
+
+  rtvec v = rtvec_alloc (<nunits>);
+  for (unsigned int i = 0; i < <nunits>; ++i)
+    RTVEC_ELT (v, i) = GEN_INT (i);
+  rtx lane_numbers = force_reg (<MODE>mode,
+				gen_rtx_CONST_VECTOR (<MODE>mode, v));
+
+  emit_insn (gen_vec_cmp<mode><v_int_equiv> (operands[0],
+					     gen_rtx_<CMP> (VOIDmode,
+							    lane_numbers,
+							    index_vec),
+					     lane_numbers, index_vec));
+  DONE;
+})
+
+;; An Adv.SIMD comparison produces an all-ones or all-zeros mask.
+;; UNSPEC_SIMD_ANY_ACTIVE is zero iff all lanes in that mask are zero.  Keep
+;; the test as a single branch until combine has seen the other uses of the
+;; mask.  If the mask dies at the branch, combine can substitute the compare
+;; below and use an SVE predicate comparison and PTEST instead.  If this
+;; pattern survives until after reload, use its allocated scratch
+;; registers to perform the original Adv.SIMD comparison and mask test.
+(define_insn_and_split "*aarch64_cbranch_cmp_mask<mode>"
+  [(set (pc)
+	(if_then_else
+	  (match_operator 0 "aarch64_equality_operator"
+	    [(unspec:DI
+	       [(neg:VQ_I
+		  (match_operator 1 "comparison_operator"
+		    [(match_operand 2 "register_operand")
+		     (match_operand 3 "aarch64_simd_reg_or_zero")]))]
+	       UNSPEC_SIMD_ANY_ACTIVE)
+	     (const_int 0)])
+	  (label_ref (match_operand 4 ""))
+	  (pc)))
+   (clobber (match_scratch:VQ_I 5 "=&w"))
+   (clobber (match_scratch:DI 6 "=&r"))
+   (clobber (reg:CC CC_REGNUM))]
+  "TARGET_SIMD && TARGET_SVE"
+  "#"
+  "&& 1"
+  [(const_int 0)]
+{
+  /* A lowpart subreg of an Adv. SIMD mask is not the same SVE predicate
+     on big-endian targets.  Keep the original Adv. SIMD mask test there.  */
+  if (BYTES_BIG_ENDIAN || !can_create_pseudo_p ())
+    {
+      bool can_create_pseudo = can_create_pseudo_p ();
+      rtx vec_tmp = can_create_pseudo
+	? gen_reg_rtx (<MODE>mode) : operands[5];
+      rtx val = can_create_pseudo
+	? gen_reg_rtx (DImode) : operands[6];
+      rtx cmp = gen_rtx_fmt_ee (GET_CODE (operands[1]),
+				GET_MODE (vec_tmp), operands[2], operands[3]);
+      emit_insn (gen_rtx_SET (vec_tmp, gen_rtx_NEG (GET_MODE (vec_tmp), cmp)));
+
+      rtx wide = gen_lowpart (<VADDHN_MASK_WIDE>mode, vec_tmp);
+      rtx narrow = can_create_pseudo
+	? gen_reg_rtx (<VADDHN_MASK_NARROW>mode)
+	: gen_lowpart (<VADDHN_MASK_NARROW>mode, vec_tmp);
+      emit_insn (gen_aarch64_addhn<vaddhn_mask_wide> (narrow, wide, wide));
+      emit_move_insn (val, gen_lowpart (DImode, narrow));
+      rtx cc_reg = aarch64_gen_compare_reg (GET_CODE (operands[0]),
+					    val, const0_rtx);
+      rtx test = gen_rtx_fmt_ee (GET_CODE (operands[0]), DImode,
+					cc_reg, const0_rtx);
+      emit_jump_insn (gen_aarch64_bcond (test, cc_reg, operands[4]));
+      DONE;
+    }
+
+  rtx_code cmp_code = GET_CODE (operands[1]);
+  machine_mode cmp_mode = GET_MODE (operands[2]);
+  machine_mode full_mode
+    = aarch64_full_sve_mode (as_a <scalar_mode>
+			     (GET_MODE_INNER (cmp_mode))).require ();
+
+  rtx in1 = force_lowpart_subreg (full_mode, operands[2], cmp_mode);
+  rtx in2;
+  if (CONST0_RTX (cmp_mode) == operands[3])
+    in2 = CONST0_RTX (full_mode);
+  else
+    in2 = force_lowpart_subreg (full_mode, operands[3], cmp_mode);
+
+  machine_mode pred_mode = aarch64_sve_pred_mode (full_mode);
+  unsigned int vl = exact_div (GET_MODE_BITSIZE (<MODE>mode), 8).to_constant ();
+  /* Preserve the element shape as well as the fixed vector length.  */
+  rtx ptrue
+    = aarch64_gen_shareable_ptrue (VNx16BImode, vl,
+				   GET_MODE_UNIT_SIZE (cmp_mode));
+  rtx cast_ptrue = gen_lowpart (pred_mode, ptrue);
+  rtx hint = gen_int_mode (SVE_MAYBE_NOT_PTRUE, SImode);
+  rtx tmp = gen_reg_rtx (pred_mode);
+  if (FLOAT_MODE_P (GET_MODE_INNER (cmp_mode)))
+    {
+      aarch64_expand_sve_vec_cmp_float (tmp, cmp_code, in1, in2);
+      emit_insn (gen_aarch64_ptest (pred_mode, ptrue,
+				    cast_ptrue, hint, tmp));
+    }
+  else
+    emit_insn (gen_aarch64_pred_cmp_ptest (cmp_code, full_mode,
+					   tmp, ptrue, in1, in2,
+					   cast_ptrue, hint, cast_ptrue,
+					   hint));
+
+  rtx cc_reg = gen_rtx_REG (CC_NZCmode, CC_REGNUM);
+  rtx cmp_reg = gen_rtx_fmt_ee (GET_CODE (operands[0]), VOIDmode,
+				cc_reg, const0_rtx);
+  emit_jump_insn (gen_aarch64_bcond (cmp_reg, cc_reg, operands[4]));
+  DONE;
+})
+
+;; If combine cannot fold the compare into the branch, reduce the mask with
+;; ADDHN.
+(define_insn_and_split "@aarch64_cbranch_mask<mode>"
+  [(set (pc)
+	(if_then_else
+	  (match_operator 0 "aarch64_equality_operator"
+	    [(unspec:DI [(match_operand:VQ_I 1 "register_operand" "w")]
+			UNSPEC_SIMD_ANY_ACTIVE)
+	     (const_int 0)])
+	  (label_ref (match_operand 2 ""))
+	  (pc)))
+   (clobber (match_scratch:VQ_I 3 "=&w"))
+   (clobber (match_scratch:DI 4 "=&r"))
+   (clobber (reg:CC CC_REGNUM))]
+  "TARGET_SIMD"
+  "#"
+  "&& 1"
+  [(const_int 0)]
+{
+  rtx vec_tmp = can_create_pseudo_p ()
+    ? gen_reg_rtx (<MODE>mode) : operands[3];
+  rtx val = can_create_pseudo_p () ? gen_reg_rtx (DImode) : operands[4];
+  rtx wide = gen_lowpart (<VADDHN_MASK_WIDE>mode, operands[1]);
+  rtx narrow = gen_lowpart (<VADDHN_MASK_NARROW>mode, vec_tmp);
+  emit_insn (gen_aarch64_addhn<vaddhn_mask_wide> (narrow, wide, wide));
+  emit_move_insn (val, gen_lowpart (DImode, narrow));
+  rtx cc_reg = aarch64_gen_compare_reg (GET_CODE (operands[0]), val,
+					const0_rtx);
+  rtx cmp = gen_rtx_fmt_ee (GET_CODE (operands[0]), DImode, cc_reg,
+			    const0_rtx);
+  emit_jump_insn (gen_aarch64_bcond (cmp, cc_reg, operands[2]));
   DONE;
 })
 
@@ -4333,67 +4744,19 @@
 	 CBRANCH_CMP))]
   "TARGET_SIMD"
 {
-  auto code = GET_CODE (operands[0]);
-  if (TARGET_SVE)
-    {
-      machine_mode full_mode = aarch64_full_sve_mode (<VEL>mode).require ();
-
-      rtx in1 = force_lowpart_subreg (full_mode, operands[1], <MODE>mode);
-      rtx in2;
-      if (CONST0_RTX (<MODE>mode) == operands[2])
-	in2 = CONST0_RTX (full_mode);
-      else
-	in2 = force_lowpart_subreg (full_mode, operands[2], <MODE>mode);
-
-      unsigned lanes
-	= exact_div (GET_MODE_BITSIZE (<MODE>mode), 8).to_constant ();
-      machine_mode pred_mode = aarch64_sve_pred_mode (full_mode);
-      rtx ptrue = aarch64_ptrue_reg (VNx16BImode, lanes);
-      /* The predicate created above limits the VL but does not encapsulate
-	 the element width from the original mode.  However the interface to
-	 aarch64_ptrue_reg doesn't allow this so we have to create 1 predicate
-	 for the length and one for the shape, and AND them together.  Constant
-	 folding takes care of the rest.  This is easier than manually encoding
-	 the bits.  */
-      rtx mask
-	= force_reg (VNx16BImode,
-		     aarch64_ptrue_all (GET_MODE_UNIT_SIZE (<MODE>mode)));
-      emit_insn (gen_and3 (VNx16BImode, ptrue, ptrue, mask));
-      rtx hint = gen_int_mode (SVE_MAYBE_NOT_PTRUE, SImode);
-
-      rtx tmp = gen_reg_rtx (pred_mode);
-      rtx cast_ptrue = gen_lowpart (pred_mode, ptrue);
-
-      if (FLOAT_MODE_P (full_mode))
-	{
-	  aarch64_expand_sve_vec_cmp<sve_cmp_suff> (tmp, code, in1, in2);
-	  emit_insn (gen_and3 (pred_mode, tmp, tmp, cast_ptrue));
-	  emit_insn (gen_aarch64_ptest (pred_mode, ptrue, cast_ptrue, hint,
-					tmp));
-	}
-      else
-	emit_insn (gen_aarch64_pred_cmp_ptest (code, full_mode, tmp, ptrue, in1,
-					       in2, cast_ptrue, hint,
-					       cast_ptrue, hint));
-
-      rtx cc_reg = gen_rtx_REG (CC_NZCmode, CC_REGNUM);
-      rtx cmp_reg = gen_rtx_<cbranch_op> (VOIDmode, cc_reg, const0_rtx);
-      emit_jump_insn (gen_aarch64_bcond (cmp_reg, cc_reg, operands[3]));
-      DONE;
-    }
-
   rtx tmp = gen_reg_rtx (<V_INT_EQUIV>mode);
   emit_insn (gen_vec_cmp<mode><v_int_equiv> (tmp, operands[0], operands[1],
 					     operands[2]));
 
-  /* For 128-bit vectors we need a reduction to 64-bit first.  */
   if (known_eq (128, GET_MODE_BITSIZE (<MODE>mode)))
     {
-      /* Always reduce using a V4SI.  */
-      rtx reduc = gen_lowpart (V4SImode, tmp);
-      rtx res = gen_reg_rtx (V4SImode);
-      emit_insn (gen_aarch64_umaxpv4si (res, reduc, reduc));
-      emit_move_insn (tmp, gen_lowpart (<V_INT_EQUIV>mode, res));
+      rtx mask_test = gen_rtx_UNSPEC (DImode, gen_rtvec (1, tmp),
+				     UNSPEC_SIMD_ANY_ACTIVE);
+      rtx cmp = gen_rtx_fmt_ee (<cbranch_op>, VOIDmode, mask_test,
+				const0_rtx);
+      emit_jump_insn (maybe_gen_aarch64_cbranch_mask
+			      (<V_INT_EQUIV>mode, cmp, tmp, operands[3]));
+      DONE;
     }
 
   rtx val = gen_reg_rtx (DImode);
