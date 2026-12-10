@@ -376,6 +376,91 @@ maybe_duplicate_comparison (gassign *stmt, basic_block bb)
 extern bool gimple_nop_atomic_bit_test_and_p (tree, tree *,
 					      tree (*) (tree));
 extern bool gimple_nop_convert (tree, tree*, tree (*) (tree));
+extern bool gimple_masked_comparison (tree, tree *, tree (*) (tree));
+extern bool gimple_len_masked_comparison (tree, tree *, tree (*) (tree));
+
+/* Give a vector branch its own comparison only when expansion can fold it
+   into a compare-and-branch instruction.  Leave the other users sharing the
+   original value.  */
+
+static void
+maybe_duplicate_vector_comparison (gcond *cond)
+{
+  tree lhs = gimple_cond_lhs (cond);
+  tree_code branch_code = gimple_cond_code (cond);
+  if (!optimize || !flag_tree_ter
+      || TREE_CODE (lhs) != SSA_NAME
+      || !VECTOR_BOOLEAN_TYPE_P (TREE_TYPE (lhs))
+      || (branch_code != EQ_EXPR && branch_code != NE_EXPR)
+      || !integer_zerop (gimple_cond_rhs (cond)))
+    return;
+
+  tree cmp = lhs;
+  tree ops[3];
+  bool masked_p = gimple_masked_comparison (lhs, ops, NULL);
+  bool len_p = false;
+  if (masked_p)
+    cmp = ops[0];
+  else if ((len_p = gimple_len_masked_comparison (lhs, ops, NULL)))
+    cmp = ops[0];
+
+  gimple *def = SSA_NAME_DEF_STMT (lhs);
+  gimple *cmp_def = SSA_NAME_DEF_STMT (cmp);
+  tree data;
+  if (is_gimple_assign (cmp_def)
+      && TREE_CODE_CLASS (gimple_assign_rhs_code (cmp_def)) == tcc_comparison)
+    data = gimple_assign_rhs1 (cmp_def);
+  else
+    return;
+
+  /* Duplicating a use from an abnormal PHI can extend it across a setjmp.  */
+  gimple *defs[] = { cmp_def, def };
+  for (gimple *stmt : defs)
+    for (unsigned i = 0; i < gimple_num_ops (stmt); ++i)
+      {
+	tree op = gimple_op (stmt, i);
+	if (op && TREE_CODE (op) == SSA_NAME
+	    && SSA_NAME_OCCURS_IN_ABNORMAL_PHI (op))
+	  return;
+      }
+
+  machine_mode mode = TYPE_MODE (TREE_TYPE (data));
+  if (GET_MODE_CLASS (mode) == MODE_VECTOR_BOOL
+      || (has_single_use (lhs)
+	  && (cmp == lhs || has_single_use (cmp)))
+      || gimple_bb (def) != gimple_bb (cond)
+      || gimple_bb (cmp_def) != gimple_bb (cond)
+      || ((flag_trapping_math || flag_signaling_nans)
+	  && FLOAT_TYPE_P (TREE_TYPE (data))))
+    return;
+
+  direct_optab optab
+    = len_p ? cond_len_vec_cbranch_any_optab
+	    : masked_p ? cond_vec_cbranch_any_optab : vec_cbranch_any_optab;
+
+  if (optab_handler (optab, TYPE_MODE (TREE_TYPE (data))) == CODE_FOR_nothing)
+    return;
+
+  auto gsi = gsi_for_stmt (cond);
+  gimple *copy = gimple_copy (cmp_def);
+  tree new_cmp = duplicate_ssa_name (cmp, copy);
+  gimple_set_lhs (copy, new_cmp);
+  gsi_insert_before (&gsi, copy, GSI_SAME_STMT);
+  tree new_lhs = new_cmp;
+  if (cmp != lhs)
+    {
+      copy = gimple_copy (def);
+      new_lhs = duplicate_ssa_name (lhs, copy);
+      gimple_set_lhs (copy, new_lhs);
+      for (unsigned i = 1; i < gimple_num_ops (copy); ++i)
+	if (gimple_op (copy, i) == cmp)
+	  gimple_set_op (copy, i, new_cmp);
+      gsi_insert_before (&gsi, copy, GSI_SAME_STMT);
+    }
+
+  gimple_cond_set_lhs (cond, new_lhs);
+  update_stmt (cond);
+}
 
 namespace {
 
@@ -1398,6 +1483,10 @@ pass_gimple_isel::execute (struct function *fun)
 	    maybe_duplicate_comparison (stmt, bb);
 	}
     }
+
+  FOR_EACH_BB_FN (bb, fun)
+    if (gcond *cond = safe_dyn_cast <gcond *> (last_nondebug_stmt (bb)))
+      maybe_duplicate_vector_comparison (cond);
 
   if (optimize)
     disable_ranger (fun);

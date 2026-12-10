@@ -14394,6 +14394,21 @@ and,
 	|| (minmax == MAX_EXPR
 	    && wi::le_p (wi::to_wide (@1), bound, TYPE_SIGN (type))))
     @3)))))
+
+/* Masked comparisons that can be consumed by vector compare-and-branch
+   expansion.  Suppressing the comparison on inactive lanes must not change
+   observable floating-point exceptions.  */
+(match (masked_comparison @0 @1)
+ (bit_and:c (tcc_comparison@0 @2 @3) @1)
+ (if (!(flag_trapping_math || flag_signaling_nans)
+      || !FLOAT_TYPE_P (TREE_TYPE (@2)))))
+
+(match (len_masked_comparison @0 @1 @2)
+ (IFN_VCOND_MASK_LEN (tcc_comparison@0 @3 @4)
+                    integer_minus_onep integer_zerop @1 @2)
+ (if (!(flag_trapping_math || flag_signaling_nans)
+      || !FLOAT_TYPE_P (TREE_TYPE (@3)))))
+
 #endif
 
 (simplify

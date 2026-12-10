@@ -51,6 +51,17 @@ along with GCC; see the file COPYING3.  If not see
 #include "tree-ssa-live.h"
 #include "tree-outof-ssa.h"
 
+extern bool gimple_masked_comparison (tree, tree *, tree (*) (tree));
+extern bool gimple_len_masked_comparison (tree, tree *, tree (*) (tree));
+
+/* Do not look through definitions that TER cannot replace at expansion.  */
+
+static tree
+ter_valueize (tree name)
+{
+  return get_gimple_for_ssa_name (name) ? name : NULL_TREE;
+}
+
 static void prepare_float_lib_cmp (rtx, rtx, enum rtx_code, rtx *,
 				   machine_mode *);
 static rtx expand_unop_direct (machine_mode, optab, rtx, rtx, int);
@@ -5034,56 +5045,19 @@ emit_cmp_and_jump_insns (rtx x, rtx y, enum rtx_code comparison, rtx size,
 	  tree masked_op = NULL_TREE;
 	  tree len_op = NULL_TREE;
 	  tree len_bias = NULL_TREE;
+
 	  /* First determine if the operation should be masked or unmasked.  */
-	  if (is_gimple_assign (def_stmt)
-	      && gimple_assign_rhs_code (def_stmt) == BIT_AND_EXPR)
+	  tree cmp_ops[3];
+	  if (gimple_masked_comparison (val, cmp_ops, ter_valueize))
 	    {
-	      /* See if one side if a comparison, if so use the other side as
-		 the mask.  */
-	      gimple *mask_def = NULL;
-	      tree rhs1 = gimple_assign_rhs1 (def_stmt);
-	      tree rhs2 = gimple_assign_rhs2 (def_stmt);
-	      if (TREE_CODE (rhs1) == SSA_NAME
-		  && (mask_def = get_gimple_for_ssa_name (rhs1))
-		  && is_gimple_assign (mask_def)
-		  && TREE_CODE_CLASS (gimple_assign_rhs_code (mask_def)))
-		masked_op = rhs2;
-	      else if (TREE_CODE (rhs2) == SSA_NAME
-		       && (mask_def = get_gimple_for_ssa_name (rhs2))
-		       && is_gimple_assign (mask_def)
-		       && TREE_CODE_CLASS (gimple_assign_rhs_code (mask_def)))
-		masked_op = rhs1;
-
-	      if (masked_op)
-		def_stmt = mask_def;
+	      def_stmt = get_gimple_for_ssa_name (cmp_ops[0]);
+	      masked_op = cmp_ops[1];
 	    }
-	    /* Else check to see if we're a LEN target.  */
-	  else if (is_gimple_call (def_stmt)
-		   && gimple_call_internal_p (def_stmt)
-		   && gimple_call_internal_fn (def_stmt) == IFN_VCOND_MASK_LEN)
+	  else if (gimple_len_masked_comparison (val, cmp_ops, ter_valueize))
 	    {
-	      /* Example to consume:
-
-		   a = _59 != vect__4.17_75;
-		   vcmp = .VCOND_MASK_LEN (a, { -1, ... }, { 0, ... }, _90, 0);
-		   if (vcmp != { 0, ... })
-
-		and transform into
-
-		   if (cond_len_vec_cbranch_any ({-1, ...}, a, _90, 0)).  */
-	      gcall *call = dyn_cast <gcall *> (def_stmt);
-	      tree true_branch = gimple_call_arg (call, 1);
-	      tree false_branch = gimple_call_arg (call, 2);
-	      if (integer_minus_onep (true_branch)
-		  && integer_zerop (false_branch))
-		{
-		  len_op = gimple_call_arg (call, 3);
-		  len_bias = gimple_call_arg (call, 4);
-		  tree arg0 = gimple_call_arg (call, 0);
-
-		  if (TREE_CODE (arg0) == SSA_NAME)
-		    def_stmt = get_gimple_for_ssa_name (arg0);
-		}
+	      def_stmt = get_gimple_for_ssa_name (cmp_ops[0]);
+	      len_op = cmp_ops[1];
+	      len_bias = cmp_ops[2];
 	    }
 
 	  enum insn_code icode;
@@ -5136,14 +5110,9 @@ emit_cmp_and_jump_insns (rtx x, rtx y, enum rtx_code comparison, rtx size,
 	      enum rtx_code comparison2 = get_rtx_code (inner_code, unsignedp2);
 	      if (unsignedp2)
 		comparison2 = unsigned_condition (comparison2);
-	      if (comparison == NE)
-		optab = masked_op ? cond_vec_cbranch_any_optab
-				  : len_op ? cond_len_vec_cbranch_any_optab
-					   : vec_cbranch_any_optab;
-	      else
-		optab = masked_op ? cond_vec_cbranch_none_optab
-				  : len_op ? cond_len_vec_cbranch_none_optab
-					   : vec_cbranch_none_optab;
+	      optab = len_op ? cond_len_vec_cbranch_any_optab
+			    : masked_op ? cond_vec_cbranch_any_optab
+					: vec_cbranch_any_optab;
 
 	      if ((icode = optab_handler (optab, mode2))
 		  != CODE_FOR_nothing
@@ -5158,8 +5127,19 @@ emit_cmp_and_jump_insns (rtx x, rtx y, enum rtx_code comparison, rtx size,
 			= (masked_op || len_op) ? ops[0].value : NULL_RTX;
 		      rtx len = len_op ? ops[3].value : NULL_RTX;
 		      rtx bias = len_op ? ops[4].value : NULL_RTX;
+		      /* Equality with zero means no lane matches, rather than
+			 every lane matching the original comparison.  */
+		      rtx_code_label *skip
+			= comparison == EQ ? gen_label_rtx () : nullptr;
 		      emit_cmp_and_jump_insn_1 (test2, mask, len, bias, mode2,
-						label, optab, prob, false);
+						skip ? skip : label, optab,
+						skip ? prob.invert () : prob, false);
+		      if (skip)
+			{
+			  emit_jump (as_a<rtx_code_label *> (label));
+			  emit_label (skip);
+			}
+
 		      tmp = get_insns ();
 		    }
 		}
