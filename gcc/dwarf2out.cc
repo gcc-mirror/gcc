@@ -14231,6 +14231,7 @@ modified_type_die (tree type, cv_qualifier cv_quals, tree type_attrs, bool rever
 		if (d)
 		  {
 		    mod_type_die = d;
+		    first_quals |= dwarf_qual_info[i].q;
 		    continue;
 		  }
 	      }
