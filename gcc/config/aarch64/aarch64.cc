@@ -4396,7 +4396,8 @@ aarch64_sve_emit_masked_fp_pred (machine_mode data_mode, rtx pred)
 
 static rtx
 aarch64_sve_emit_int_cmp (rtx target, machine_mode pred_mode, rtx_code cmp,
-			  machine_mode data_mode, rtx op1, rtx op2)
+			  machine_mode data_mode, rtx op1, rtx op2,
+			  rtx pred)
 {
   auto src_pred_mode = aarch64_sve_pred_mode (data_mode);
   insn_code icode;
@@ -4406,8 +4407,13 @@ aarch64_sve_emit_int_cmp (rtx target, machine_mode pred_mode, rtx_code cmp,
     icode = code_for_aarch64_pred_cmp_acle (cmp, data_mode);
   expand_operand ops[5];
   create_output_operand (&ops[0], target, pred_mode);
-  create_input_operand (&ops[1], CONSTM1_RTX (src_pred_mode), src_pred_mode);
-  create_integer_operand (&ops[2], SVE_KNOWN_PTRUE);
+  bool known_ptrue_p = !pred;
+  if (known_ptrue_p)
+    pred = CONSTM1_RTX (src_pred_mode);
+  create_input_operand (&ops[1], pred, src_pred_mode);
+  create_integer_operand (&ops[2], (known_ptrue_p
+				    ? SVE_KNOWN_PTRUE
+				    : SVE_MAYBE_NOT_PTRUE));
   create_input_operand (&ops[3], op1, data_mode);
   create_input_operand (&ops[4], op2, data_mode);
   expand_insn (icode, 5, ops);
@@ -4422,7 +4428,7 @@ aarch64_convert_sve_data_to_pred (rtx target, rtx src)
 {
   machine_mode src_mode = GET_MODE (src);
   return aarch64_sve_emit_int_cmp (target, VNx16BImode, NE, src_mode,
-				   src, CONST0_RTX (src_mode));
+				   src, CONST0_RTX (src_mode), NULL_RTX);
 }
 
 /* Return the assembly token for svprfop value PRFOP.  */
@@ -30247,15 +30253,19 @@ aarch64_reverse_mask (machine_mode mode, unsigned int nunits)
 
 /* Expand an SVE integer comparison using the SVE equivalent of:
 
-     (set TARGET (CODE OP0 OP1)).  */
+     (set TARGET (CODE OP0 OP1)).
+
+   If PRED is nonnull, use it as the governing predicate instead of an
+   all-true predicate.  */
 
 void
-aarch64_expand_sve_vec_cmp_int (rtx target, rtx_code code, rtx op0, rtx op1)
+aarch64_expand_sve_vec_cmp_int (rtx target, rtx_code code, rtx op0, rtx op1,
+				rtx pred)
 {
   machine_mode pred_mode = GET_MODE (target);
   machine_mode data_mode = GET_MODE (op0);
   rtx res = aarch64_sve_emit_int_cmp (target, pred_mode, code, data_mode,
-				      op0, op1);
+				      op0, op1, pred);
   if (!rtx_equal_p (target, res))
     emit_move_insn (target, res);
 }
@@ -30347,14 +30357,21 @@ aarch64_emit_sve_invert_fp_cond (rtx target, rtx_code code, rtx pred,
      (set TARGET (CODE OP0 OP1)).  */
 
 void
-aarch64_expand_sve_vec_cmp_float (rtx target, rtx_code code, rtx op0, rtx op1)
+aarch64_expand_sve_vec_cmp_float (rtx target, rtx_code code, rtx op0, rtx op1,
+				  rtx pred)
 {
   machine_mode data_mode = GET_MODE (op0);
-  rtx pred = aarch64_sve_fp_pred (data_mode, nullptr);
+  bool pred_supplied_p = pred != NULL_RTX;
+  if (!pred)
+    pred = aarch64_sve_fp_pred (data_mode, nullptr);
+  else
+    pred = aarch64_sve_emit_masked_fp_pred (data_mode, pred);
 
   /* The governing and destination modes.  */
   machine_mode pred_mode = GET_MODE (pred);
   machine_mode target_mode = GET_MODE (target);
+  if (!aarch64_simd_reg_or_zero (op1, data_mode))
+    op1 = force_reg (data_mode, op1);
 
   /* For partial vector modes, the choice of predicate mode depends
      on whether we need to suppress exceptions for inactive elements.
@@ -30367,7 +30384,7 @@ aarch64_expand_sve_vec_cmp_float (rtx target, rtx_code code, rtx op0, rtx op1)
      If we don't need to suppress exceptions, the predicate mode matches
      the container size, PRED_MODE == TARGET_MODE, and the predicate is
      thus a ptrue wrt both TARGET_MODE and PRED_MODE.  */
-  bool known_ptrue_p = pred_mode == target_mode;
+  bool known_ptrue_p = !pred_supplied_p && pred_mode == target_mode;
   switch (code)
     {
     case UNORDERED:
@@ -30413,7 +30430,7 @@ aarch64_expand_sve_vec_cmp_float (rtx target, rtx_code code, rtx op0, rtx op1)
 	  aarch64_emit_sve_fp_cond (uo_tmp, UNORDERED,
 				    pred, known_ptrue_p, op0, op1);
 
-	  /* Invert the result.  Governered by PRED so that we only
+	  /* Invert the result.  Governed by PRED so that we only
 	     flip the active bits.  */
 	  rtx ordered = gen_reg_rtx (pred_mode);
 	  uo_tmp = gen_lowpart (pred_mode, uo_tmp);

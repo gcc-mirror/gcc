@@ -1168,8 +1168,10 @@ bool aarch64_gen_adjusted_ldpstp (rtx *, bool, machine_mode, RTX_CODE);
 void aarch64_finish_ldpstp_peephole (rtx *, bool,
 				     enum rtx_code = (enum rtx_code)0);
 
-void aarch64_expand_sve_vec_cmp_int (rtx, rtx_code, rtx, rtx);
-void aarch64_expand_sve_vec_cmp_float (rtx, rtx_code, rtx, rtx);
+void aarch64_expand_sve_vec_cmp_int (rtx, rtx_code, rtx, rtx,
+				     rtx = NULL_RTX);
+void aarch64_expand_sve_vec_cmp_float (rtx, rtx_code, rtx, rtx,
+				       rtx = NULL_RTX);
 
 bool aarch64_prepare_int_fma (rtx *, rtx_code);
 bool aarch64_prepare_sve_cond_int_fma (rtx *, rtx_code);

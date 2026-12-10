@@ -4678,7 +4678,7 @@
   rtx tmp = gen_reg_rtx (pred_mode);
   if (FLOAT_MODE_P (GET_MODE_INNER (cmp_mode)))
     {
-      aarch64_expand_sve_vec_cmp_float (tmp, cmp_code, in1, in2);
+      aarch64_expand_sve_vec_cmp_float (tmp, cmp_code, in1, in2, cast_ptrue);
       emit_insn (gen_aarch64_ptest (pred_mode, ptrue,
 				    cast_ptrue, hint, tmp));
     }
