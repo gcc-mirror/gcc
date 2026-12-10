@@ -96,6 +96,9 @@ struct comparison
      constants.  */
   rtx in_a, in_b;
 
+  /* The source of a non-COMPARE set of the flags register.  */
+  rtx flags_src;
+
   /* The REG_EH_REGION of the comparison.  */
   rtx eh_note;
 
@@ -208,6 +211,38 @@ arithmetic_flags_clobber_p (rtx_insn *insn)
     }
 
   return false;
+}
+
+/* Look for a non-COMPARE set of the flags register.  This is used for
+   target-specific flag-setting operations that can be paired with a
+   previous flags clobber by recog.  */
+
+static rtx
+conforming_flags_set (rtx_insn *insn)
+{
+  /* An asm flag output can have constraints that the merge cannot preserve.  */
+  if (!NONJUMP_INSN_P (insn)
+      || asm_noperands (PATTERN (insn)) >= 0)
+    return NULL_RTX;
+
+  rtx set = single_set (insn);
+  if (set == NULL)
+    return NULL_RTX;
+
+  rtx dest = SET_DEST (set);
+  if (!REG_P (dest) || REGNO (dest) != targetm.flags_regnum)
+    return NULL_RTX;
+
+  rtx src = SET_SRC (set);
+  if (GET_CODE (src) == COMPARE || side_effects_p (src)
+      || may_trap_p (src)
+      || find_reg_note (insn, REG_EH_REGION, NULL_RTX))
+    return NULL_RTX;
+
+  if (reg_overlap_mentioned_p (dest, src))
+    return NULL_RTX;
+
+  return src;
 }
 
 /* Look for uses of FLAGS in INSN.  If we find one we can analyze, record
@@ -391,6 +426,18 @@ find_comparison_dom_walker::before_dom_children (basic_block bb)
 	     also clobber an input, or perhaps a scratch.  */
 	  last_clobber = NULL;
 	  last_cmp_valid = true;
+	}
+      else if ((src = conforming_flags_set (insn)))
+	{
+	  last_cmp = new comparison ();
+	  last_cmp->insn = insn;
+	  last_cmp->prev_clobber = last_clobber;
+	  last_cmp->flags_src = src;
+	  last_cmp->orig_mode = GET_MODE (src);
+	  all_compares.safe_push (last_cmp);
+
+	  last_clobber = NULL;
+	  last_cmp_valid = false;
 	}
 
       else
@@ -745,12 +792,45 @@ try_eliminate_compare (struct comparison *cmp)
 {
   rtx flags, in_a, in_b, cmp_a, cmp_b;
 
-  if (try_merge_compare (cmp))
+  if (!cmp->flags_src && try_merge_compare (cmp))
     return true;
 
   /* We must have found an interesting "clobber" preceding the compare.  */
   if (cmp->prev_clobber == NULL)
     return false;
+
+  rtx_insn *insn = cmp->prev_clobber;
+  rtx x;
+  rtx y;
+
+  if (cmp->flags_src)
+    {
+      if (cmp->missing_uses
+	  || cmp->uses.is_empty ()
+	  || !can_merge_compare_into_arith (cmp->insn, insn))
+	return false;
+
+      rtx flags_set = simple_regno_set (PATTERN (cmp->insn),
+					targetm.flags_regnum);
+      rtx clobber_pat = PATTERN (insn);
+      if (!flags_set
+	  || GET_CODE (clobber_pat) != PARALLEL
+	  || XVECLEN (clobber_pat, 0) != 2)
+	return false;
+
+      rtx value_set = XVECEXP (clobber_pat, 0, 0);
+      if (GET_CODE (value_set) != SET
+	  || side_effects_p (SET_SRC (value_set))
+	  || side_effects_p (SET_SRC (flags_set))
+	  || modified_between_p (SET_DEST (value_set), insn, cmp->insn)
+	  || modified_in_p (SET_SRC (flags_set), insn)
+	  || modified_between_p (SET_SRC (flags_set), insn, cmp->insn))
+	return false;
+
+      x = copy_rtx (value_set);
+      y = copy_rtx (flags_set);
+      goto finalize;
+    }
 
   /* Verify that IN_A is not clobbered in between CMP and PREV_CLOBBER.
      Given that this target requires this pass, we can assume that most
@@ -791,9 +871,8 @@ try_eliminate_compare (struct comparison *cmp)
   /* We've reached PREV_CLOBBER without finding a modification of IN_A.
      Validate that PREV_CLOBBER itself does in fact refer to IN_A.  Do
      recall that we've already validated the shape of PREV_CLOBBER.  */
-  rtx_insn *insn = cmp->prev_clobber;
 
-  rtx x = XVECEXP (PATTERN (insn), 0, 0);
+  x = XVECEXP (PATTERN (insn), 0, 0);
   if (rtx_equal_p (SET_DEST (x), in_a))
     cmp_a = SET_SRC (x);
 
@@ -846,12 +925,13 @@ try_eliminate_compare (struct comparison *cmp)
     flags = gen_rtx_REG (cmp->orig_mode, targetm.flags_regnum);
 
   /* Generate a new comparison for installation in the setter.  */
-  rtx y = cmp->not_in_a
-	  ? gen_rtx_NOT (GET_MODE (cmp_a), copy_rtx (cmp_a))
-	  : copy_rtx (cmp_a);
+  y = cmp->not_in_a
+      ? gen_rtx_NOT (GET_MODE (cmp_a), copy_rtx (cmp_a))
+      : copy_rtx (cmp_a);
   y = gen_rtx_COMPARE (GET_MODE (flags), y, copy_rtx (cmp_b));
   y = gen_rtx_SET (flags, y);
 
+ finalize:
   /* Canonicalize instruction to:
      [(set (reg:CCM) (compare:CCM (operation) (immediate)))
       (set (reg) (operation)]  */
