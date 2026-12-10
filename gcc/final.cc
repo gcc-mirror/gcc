@@ -2157,7 +2157,10 @@ final_scan_insn_1 (rtx_insn *insn, FILE *file, int optimize_p ATTRIBUTE_UNUSED,
   rtx_insn *next;
   rtx_jump_table_data *table;
 
-  insn_counter++;
+  /* Debug options can add or remove notes, so they must not affect the
+     numbers substituted for %=.  */
+  if (!NOTE_P (insn))
+    insn_counter++;
 
   /* Ignore deleted insns.  These can occur when we split insns (due to a
      template of "#") while not optimizing.  */
