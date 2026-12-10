@@ -265,11 +265,6 @@ public:
 
   bool symbolic_p () const;
 
-  /* For most base regions it makes sense to track the bindings of the region
-     within the store.  As an optimization, some are not tracked (to avoid
-     bloating the store object with redundant binding clusters).  */
-  virtual bool tracked_p () const { return true; }
-
   bool is_named_decl_p (const char *decl_name) const;
 
   bool empty_p (region_model_manager &mgr) const;
@@ -534,6 +529,12 @@ namespace ana {
 
 class cluster_region : public region
 {
+public:
+  /* For most cluster regions it makes sense to track the bindings of the region
+     within the store.  As an optimization, some are not tracked (to avoid
+     bloating the store object with redundant binding clusters).  */
+  virtual bool tracked_p () const { return true; }
+
 protected:
   cluster_region (complexity c, symbolic::node::id_t id,
 		  const region &parent, tree type)
