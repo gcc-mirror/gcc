@@ -1,3 +1,31 @@
+2026-12-09  Paul Thomas  <pault@gcc.gnu.org>
+	    Claude Haiku 5.5  <noreply@anthropic.com>
+
+	* decl.cc (bad_parameter_name): New function.
+	(gfc_get_pdt_instance): Call it to reject a type-param-spec keyword that
+	does not name a type parameter (C799).  Give the C797 constraint in the
+	message for a LEN parameter without a default value.
+	* expr.cc (gfc_check_pointer_assign): Check that the type spec.
+	parameters agree on both sides.
+	* resolve.cc (check_kind_exprs): Take the PDT symbol as a parameter
+	instead of file-scope state.  Recurse into a parent PDT for a kind type
+	parameter that is not found in the PDT itself.
+	(gfc_check_kind_exprs): Take the PDT symbol as a parameter.
+	(resolve_component): Pass the PDT symbol, and reset the component state
+	before every return.  Apply the R733 checks to type parameter defaults.
+	(resolve_fl_derived0): Apply the C745, C759 and C1802 checks.
+	(resolve_cyclic_derived_type): Apply the R733 check.
+	(gfc_resolve_finalizers): Apply the C791 check.
+	(resolve_external_pdt_args): New function, enforcing F2023 15.4.2.2 p4e:
+	a procedure with a PDT dummy argument needs an explicit interface, with
+	intrinsic subroutines exempt.
+	(resolve_fl_procedure, resolve_function, resolve_call): Call it.
+
+2026-12-09  Sendao Yan  <yansendao@126.com>
+
+	PR fortran/128590
+	* lang.opt.urls: Regenerate.
+
 2026-12-07  Harald Anlauf  <anlauf@gmx.de>
 
 	PR fortran/129351

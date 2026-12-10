@@ -1,3 +1,8 @@
+2026-12-09  Robert Dubner  <rdubner@symas.com>
+
+	* genapi.cc (parser_intrinsic_numval_c): Include the ANYCASE
+	parameter into the call to the library routine.
+
 2026-12-08  Matthias Klose  <doko@debian.org>
 
 	* gcobol.1, gcobol.3: Fix some lintian warnings.

@@ -1,3 +1,18 @@
+2026-12-09  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	PR fortran/82968
+	* libgfortran.h (get_fpu_state, set_fpu_state): Document that the
+	buffer has no particular alignment.
+	* config/fpu-387.h (get_fpu_state, set_fpu_state): Go through an
+	aligned local struct fenv.
+	* config/fpu-aarch64.h (get_fpu_state, set_fpu_state): Likewise.
+	* config/fpu-aix.h (get_fpu_state, set_fpu_state): Go through an
+	aligned local fenv_t.
+	* config/fpu-glibc.h (get_fpu_state, set_fpu_state): Likewise.
+	* config/fpu-macppc.h (get_fpu_state, set_fpu_state): Likewise.
+	* config/fpu-sysv.h (get_fpu_state, set_fpu_state): Go through an
+	aligned local fpu_state_t.
+
 2026-12-05  Zhongteng Gui  <dragon-archer@outlook.com>
 
 	PR target/127135

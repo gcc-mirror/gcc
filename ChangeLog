@@ -1,3 +1,18 @@
+2026-12-09  Luke Zhuang  <luke.zhuang@linux.alibaba.com>
+
+	* MAINTAINERS: Regenerate.
+	* MAINTAINERS.yml: Add myself.
+
+2026-12-09  Jue Wang  <juewang@linux.alibaba.com>
+
+	* MAINTAINERS: Regenerate.
+	* MAINTAINERS.yml: Add myself.
+
+2026-12-09  Sendao Yan  <yansendao@126.com>
+
+	* MAINTAINERS.yml: Add Sendao Yan.
+	* MAINTAINERS: Regenerate.
+
 2026-12-07  Eugene Rozenfeld  <erozen@amazon.com>
 
 	* MAINTAINERS.yml: Update my email address.

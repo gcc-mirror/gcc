@@ -1,3 +1,33 @@
+2026-12-09  Nathan Myers  <ncm@cantrip.org>
+
+	PR libstdc++/67922
+	* include/bits/hashtable.h (clear): Special-case sparse
+	population.
+	* testsuite/performance/23_containers/hash_clear/README: Add.
+	* testsuite/performance/23_containers/hash_clear/Makefile: Add.
+	* testsuite/performance/23_containers/hash_clear/hashbench.cc:
+	Add.
+	* testsuite/performance/23_containers/hash_clear/bench_int.cc:
+	Add.
+	* testsuite/performance/23_containers/hash_clear/bench_str.cc:
+	Add.
+	* testsuite/performance/23_containers/hash_clear/run: Add.
+
+2026-12-09  Jonathan Wakely  <jwakely@redhat.com>
+
+	* testsuite/25_algorithms/pstl/feature_test-2.cc: Require hosted
+	effective target instead of tbb_backend.
+	* testsuite/25_algorithms/pstl/feature_test-3.cc: Likewise.
+	* testsuite/25_algorithms/pstl/feature_test-5.cc: Likewise.
+	* testsuite/25_algorithms/pstl/feature_test.cc: Likewise.
+
+2026-12-09  Jakub Jelinek  <jakub@redhat.com>
+
+	* config/abi/pre/gnu.ver (CXXABI_1.3.18): Change guard condition
+	to #if defined(__powerpc64__) && defined(__LITTLE_ENDIAN__)
+	from #ifdef __powerpc__.
+	* testsuite/util/testsuite_abi.cc (check_version): Likewise.
+
 2026-12-08  John David Anglin  <danglin@gcc.gnu.org>
 
 	* testsuite/23_containers/mdspan/submdspan/selections/left_padded.cc:

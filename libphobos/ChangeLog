@@ -1,3 +1,27 @@
+2026-12-09  John David Anglin  <danglin@gcc.gnu.org>
+
+	* libdruntime/core/thread/fiber/base.d (fiber_entryPoint): Clear
+	saved return pointer on GNU/HPPA.
+	* libdruntime/core/thread/osthread.d (callWithStackShell): Save
+	r3-r18 and read %r30 on HPPA.
+	(getStackTop): Return %r30 on HPPA.
+	* src/std/complex.d (asin, acos): Guard extended-precision isClose
+	checks with real.mant_dig > 53.
+	* src/std/digest/murmurhash.d (MurmurHash3.fromLittleEndianBytes):
+	New helper.
+	(MurmurHash3.getBytes, MurmurHash3.put): Convert between host and
+	little-endian byte order on BigEndian targets.
+	* testsuite/libphobos.exceptions/assert_fail.d: XFAIL on hppa*-*-*.
+	* testsuite/libphobos.phobos/std_complex.d: Guard
+	extended-precision isClose checks with real.mant_dig > 53.
+	* testsuite/libphobos.phobos/std_digest_murmurhash.d: Use explicit
+	little-endian byte arrays in int[] digest unittests.
+	* testsuite/libphobos.shared/finalize.d: XFAIL on hppa*-*-*.
+	* testsuite/libphobos.thread/fiber_guard_page.d: Clamp stackSize to
+	at least 4096 bytes and use m_size instead of m_sz.
+	Assisted-by: AI (Google Gemini)
+	Signed-off-by: John David Anglin <danglin@gcc.gnu.org>
+
 2026-12-05  Zhongteng Gui  <dragon-archer@outlook.com>
 
 	PR target/127135

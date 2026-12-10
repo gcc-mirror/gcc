@@ -1,3 +1,993 @@
+2026-12-09  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/129266
+	* tree-ssa-propagate.cc (clean_up_loop_closed_phi): Handle
+	abnormal edges like virtual op. Also add a dump for that case.
+
+2026-12-09  Evgeny Karpov  <evgeny.karpov@arm.com>
+
+	* config/aarch64/aarch64.cc: Update.
+
+2026-12-09  Oleksandr Kulkov  <oleksandr.kulkov@grlab.org>
+	    Martin Jambor  <mjambor@suse.cz>
+
+	PR ipa/128092
+	* ipa-cp.cc (ipcp_bits_lattice::meet_with): Extend the source value
+	and mask to the operation type before folding.
+
+2026-12-09  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* config/aarch64/tuning_models/olympus.h (olympus_sve_issue_info):
+	Set int_cmp_ops and fp_cmp_ops to 3.
+
+2026-12-09  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/126946
+	* expr.cc (expand_expr_real_2) <case COND_EXPR>: Do not require
+	safe_from_p for the target of the branch form.
+
+2026-12-09  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/126946
+	* cfgexpand.cc (expand_gimple_cond): Use maybe_optimize_cmp.
+	* dojump.cc: Include gimple.h.
+	(do_jump) <case SSA_NAME>: Jump on a forwarded comparison.
+	* expr.cc (get_def_for_expr_class): Make extern.
+	(maybe_optimize_cmp): New function.
+	(do_store_flag): Use it.
+	* expr.h (get_def_for_expr_class, maybe_optimize_cmp): Declare.
+
+2026-12-09  Jakub Jelinek  <jakub@redhat.com>
+
+	* doc/invoke.texi (-freflection): Adjust for the option being
+	on by default for C++26.
+
+2026-12-09  Christopher Bazley  <chris.bazley@arm.com>
+
+	* tree-vect-stmts.cc (vectorizable_call): Rename
+	local variables.
+	(vectorizable_operation): As above.
+
+2026-12-09  Christopher Bazley  <chris.bazley@arm.com>
+
+	* tree-vect-slp.cc (vect_build_slp_tree_1): Remove the early
+	BB SLP rejection based on vector length.
+	(vect_build_slp_tree): Relax an assertion to permit BB
+	vectorization nodes that aren't a multiple of the vector length
+	if prefer_partial_vectors_p is true and the vector type is long
+	enough.
+	(force_split_matches): Accept a polynomial vector length and use
+	its constant lower bound when choosing a splitting point.  Handle
+	SLP group sizes that are exactly divisible by that lower bound
+	by splitting at the lower bound.
+	(vect_build_slp_tree_2): For BB SLP, only split an indivisible
+	group if it could be wider than the chosen vector type.  Pass the
+	polynomial vector length to force_split_matches instead of
+	assuming a constant number of lanes.
+	Don't call can_duplicate_and_interleave_p when doing basic block
+	SLP vectorization.
+	(vect_analyze_slp_instance): For BB SLP vectorization, use the
+	constant lower bound of a VLA vector type's number of subparts when
+	choosing a point at which to split an SLP group.
+	(vectorizable_slp_permutation_1): Instead of asserting that an
+	SLP tree node's number of lanes is compatible with the chosen
+	vector width, return a failure indication if incompatible.
+	(vectorize_slp_instance_root_stmt): Build a BIT_FIELD_REF instead
+	of a VIEW_CONVERT_EXPR to extract a fixed-length vector from a
+	scalable vector result that could have a different number of
+	subparts, when vectorizing a ctor.
+	(vectorizable_bb_reduc_epilogue): Reject BB reductions that
+	might use partial vectors.
+	(_bb_vec_info::_bb_vec_info): Add prefer_partial_vectors_p
+	parameter.  Initialize prefer_partial_vectors_p and
+	maybe_chose_partial_vector_p.
+	(vect_slp_region): Initialize the preference for partial vectors
+	from param_vect_bb_prefer_partial_vectors and pass it to
+	_bb_vec_info.  Retry analysis of the same vector mode without
+	the preference if vectorization fails after a vector type may
+	have been chosen because of it.  Restore the preference when
+	trying another vector mode.
+	* tree-vect-stmts.cc (get_vectype_for_scalar_type): Use
+	bb_vec_info::prefer_partial_vectors_p to choose between
+	preferring a potentially partial vector type and choosing a
+	narrower type with which to split the group.  Record when a
+	choice of vector type may have depended on the preference for
+	partial vectors.  When preferring partial vectors, if the
+	natural vector type is not VLA and has more subparts than the
+	group size, find the smallest vector type that contains the
+	group.  Prefer a natural hardware vector type over a narrower
+	emulated one.
+	(get_mask_type_for_scalar_type): Update the description.
+	(vect_get_vector_types_for_stmt): As above.
+	* tree-vectorizer.h (_bb_vec_info::_bb_vec_info): Add
+	prefer_partial_vectors_p parameter.
+	(_bb_vec_info::prefer_partial_vectors_p): New member.
+	(_bb_vec_info::maybe_chose_partial_vector_p): Likewise.
+	* config/aarch64/aarch64.cc (aarch64_override_options_internal):
+	Prefer partial vectors to splitting groups for BB vectorization
+	when SVE is available, unless Advanced SIMD has been selected
+	exclusively.
+	* params.opt: Add vect-bb-prefer-partial-vectors parameter.
+
+2026-12-09  Christopher Bazley  <chris.bazley@arm.com>
+
+	* tree-vect-loop.cc (vect_min_prec_for_slp):
+	Permit the elements-to-subelements scaling factor to be other
+	than 1 and use it to scale the partial tail size.
+	(vect_verify_loop_lens): Change parameter type from loop_vec_info
+	to vec_info *.  Use dyn_cast to get a loop_vec_info or null from
+	the argument.
+	Access lengths directly instead of via LOOP_VINFO_LENS.  Avoid
+	calling vect_min_prec_for_max_niters for BB SLP because the
+	concept of iterations is not applicable.  Instead, call
+	vect_min_prec_for_slp to get an alternative value of
+	min_ni_prec.  Set rgroup_compare_type, rgroup_iv_type and
+	partial_vector_style directly instead of via LOOP_VINFO_
+	macros.
+	Disable an early exit that is only applicable to loop
+	vectorisation, to allow more than one vector per BB SLP group
+	even if the target requires a bias of -1.
+	(vect_record_len): Use dyn_cast to get a loop_vec_info or null
+	from the vec_info argument.  If used for BB SLP, derive the no.
+	of active lanes in the tail vector of the sequence from the
+	passed-in vector type and group size.  If the tail vector is not
+	partial then record no length requirement; otherwise, derive the
+	index of the rgroup control to be populated from the partial
+	tail size (instead of the nvectors argument).  When doing BB
+	SLP, use the partial tail size instead of the number of scalar
+	values operated on by each scalar iteration as
+	max_nscalars_per_iter.
+	(vect_get_len): Don't call make_temp_ssa_name with "loop_len"
+	as the name, if used for BB SLP.  For BB SLP, return a constant
+	length for full vectors.  Otherwise, derive the number of active
+	lanes in the partial tail vector from the passed-in vector type
+	and group size and use the partial tail size (instead of the
+	nvectors argument) as the index of the rgroup control.  Set
+	nvectors to 1 and index to 0 because only the partial tail requires
+	a recorded control.  Do not create a secondary temporary SSA name
+	per rgroup for "adjusted_loop_len", nor return that
+	bias_adjusted_ctrl, if used for BB SLP; instead, build an extra
+	PLUS_EXPR to apply the target's bias to the (maybe already scaled)
+	partial tail size if requested by the caller.  If the passed-in
+	elements-to-subelements factor differs from that recorded for the
+	partial tail then calculate the overall scaling factor required to
+	build EXACT_DIV_EXPR or MULT_EXPR using the partial tail size
+	instead of the number of scalars per loop iteration.
+	Do not attempt to scale the partial tail size by the ratio of the
+	two vector types' lane counts when reusing an rgroup control for
+	BB SLP because different tail sizes do not share an rgroup.
+	* tree-vect-slp.cc (vect_bb_vectorization_profitable_p):
+	Use scalar_stmt instead of vector_stmt to cost setup of
+	LEN-style partial vector controls.
+	(vect_slp_analyze_bb_1):  Return false if both mask and length
+	requirements for partial vectors were recorded for a BB SLP
+	vectorization region.  Permit the set of recorded lengths to be
+	non-empty.  If lengths have been recorded for an SLP region then
+	call vect_verify_loop_lens to check whether we can generate the
+	necessary controls.  If not, return false.
+	(vect_set_bb_slp_controls_directly): If the partial vector
+	style is not WHILE_ULT then require it to be LEN and scale the
+	partial tail size in max_nscalars_per_iter by
+	subelements-per-element before using it as the righthand side of
+	the assignment to the SSA name made by vect_get_len.
+	(vect_set_bb_slp_controls_partial_vectors): Permit the set of
+	recorded lengths to be non-empty if the partial vector style is
+	LEN.  If the set of recorded masks is empty then iterate over
+	the set of recorded lengths instead.
+	(vect_count_bb_slp_controls): Permit the set of recorded
+	lengths to be non-empty.  Count length controls instead of
+	mask controls if using LEN-style partial vectors.
+	* tree-vectorizer.h (rgroup_controls): Update the description
+	of max_nscalars_per_iter.
+	(vect_verify_loop_lens): Add function declaration for use by
+	vect_slp_analyze_bb_1.  This function no longer has static
+	linkage.
+
+2026-12-09  Christopher Bazley  <chris.bazley@arm.com>
+
+	* tree-vect-loop.cc (vect_get_mask): For BB SLP, use the
+	partial tail vector size (calculated from the passed-in group
+	size and vector type) to select the rgroup_controls.  Since an
+	instance of rgroup_controls represents one partial tail mask
+	instead of a sequence of masks, assert that the selected mask
+	type has at least as many subparts as the vector type to be
+	masked.  Zero the mask index so that existing code shared with
+	the loop vectorizer always selects the lowest part of the first
+	mask.
+	(vect_verify_full_masking_avx512): Change parameter type from
+	loop_vec_info to vec_info *.  Use dyn_cast to get a loop_vec_info
+	pointer or null.  Access the masks member of vec_info directly
+	instead of via the LOOP_VINFO_MASKS macro.
+	Avoid calling vect_max_vf for BB SLP because the concept of a
+	vectorization factor is not applicable; instead, calculate the
+	minimum precision from the length of rgc_vec, which is also the
+	largest partial tail size, and reuse the same value as
+	iv_precision.  Since max_nscalars_per_iter is unused for BB SLP
+	with AVX512-style partial vectors, set it to 1.
+	Instead of using nscalars_per_iter as the index into the
+	rgroup_controls array for BB SLP, use the second value of each pair
+	in the mask_set, which holds the partial tail size.  Instead of
+	recording the mask type that required the fewest controls (as
+	for loop vectorization), the BB SLP vectorizer records the mask
+	type that has the most subparts.
+	Set the rgroup_compare_type, rgroup_iv_type and partial_vector_style
+	members of vec_info directly instead of using LOOP_VINFO_
+	macros.
+	* tree-vect-slp.cc (vect_count_bb_slp_controls):
+	Update assertion to permit AVX512 as the partial vectors
+	style.  Costing is the same as for WHILE_ULT style.
+	(vect_slp_analyze_bb_1): If vect_verify_full_masking returns
+	false then fall back to trying vect_verify_full_masking_avx512
+	before giving up.
+	(vect_set_bb_slp_controls_partial_vectors_avx512): New
+	function.  Assert that the partial vectors style is AVX512 and
+	that some masks were recorded.  Iterate over all the rgroups.
+	Assert that there is only one control per rgroup (instead of one
+	control per mask in a sequence of NVECTORS recorded for loop
+	vectorization).
+	The rgroup index gives the partial tail size minus 1.  Build an
+	ascending sequence to be compared with another vector created by
+	gimple_build_vector_from_val, in which the partial tail size is
+	broadcast.  Call gimple_build to build an LT_EXPR to create the
+	mask by comparing the two vectors.  Call gimple_build_assign to
+	build an assignment of the vector mask to the temporary SSA name
+	made by vect_get_mask.  Call gimple_seq_add_stmt to add the
+	assignment to a gimple_seq shared by all rgroups.  Use the
+	insert_seq_on_entry method of the bb_vec_info to insert all stmts
+	at entry to the SLP region.
+	(vect_set_bb_slp_controls): If the partial vectors style
+	is AVX512 then call a new function,
+	vect_set_bb_slp_controls_partial_vectors_avx512, instead
+	of vect_set_bb_slp_controls_partial_vectors.
+	* tree-vectorizer.h (rgroup_controls): Update the description
+	of max_nscalars_per_iter.
+	(vect_verify_full_masking_avx512): Declare
+	this function, which no longer has static linkage, to allow it
+	to be called by vect_slp_analyze_bb_1.
+
+2026-12-09  Christopher Bazley  <chris.bazley@arm.com>
+
+	* tree-vect-loop.cc (can_produce_all_loop_masks_p): Renamed as
+	can_produce_all_masks_p.
+	(can_produce_all_masks_p): Change parameter of type
+	loop_vec_info to vec_info *.  Access the recorded masks
+	directly instead of via LOOP_VINFO_MASKS.
+	(vect_get_max_nscalars_per_iter): As above.
+	(vect_min_prec_for_slp): New helper to calculate the minimum
+	precision necessary to represent the maximum partial vector
+	tail size in an SLP region by a linear search through the vector
+	of rgroup_controls.
+	(vect_verify_full_masking): Change parameter of type
+	loop_vec_info to vec_info *.  Access the recorded masks directly
+	instead of via LOOP_VINFO_MASKS.  When this function is used
+	for loop vectorization, the index into the vector of rgroup
+	controls is derived from the number of vectors, which is the
+	second value of each pair in mask_set; when used for BB SLP
+	vectorization, the rgroup index is instead derived from the
+	recorded partial tail size, which is still the second value.
+	For BB SLP, use the partial tail size as nscalars_per_iter, such
+	that the truth type of an rgroup is only replaced by the truth
+	type of a vectype for which a longer partial vector tail is
+	needed, or by a truth type with more subparts if the tail sizes
+	are equal.
+	Call vect_min_prec_for_slp to get an alternative
+	value of min_ni_width for BB SLP.  Avoid calling
+	vect_iv_limit_for_partial_vectors for BB SLP because the concept
+	of an induction variable is not applicable.  Instead, set
+	iv_precision to the calculated min_ni_width.
+	Set rgroup_compare_type, rgroup_iv_type and
+	partial_vector_style directly instead of via LOOP_VINFO_
+	macros.
+	(vect_analyze_loop_2): Reset max_nunits to zero at the same time
+	as emptying the mask_set.
+	(vect_record_mask): If used for BB SLP, derive the number of
+	active lanes in the final vector of the sequence from the
+	passed-in vector type (usually SLP_TREE_VECTYPE) and group size
+	(usually SLP_TREE_LANES).  If the final vector is not partial
+	then record no mask requirement; otherwise, use the partial tail
+	length as the second value of the pair added to mask_set (instead
+	of nvectors).
+	Add code to increase the max_nunits of vec_masks if the passed-in
+	vectype is known to have a greater number of subparts.
+	(vect_get_mask): If used for BB SLP, return an all-bits-set
+	constant for any vector except a final partial vector;
+	otherwise, calculate the number of active lanes in the final
+	vector from the passed-in vector type and group size, and derive
+	the index of the rgroup control to be queried from that value
+	instead of from nvectors.
+	Don't call make_temp_ssa_name with "loop_mask" as the name, if
+	used for BB SLP.
+	* tree-vect-slp.cc (vect_bb_vectorization_profitable_p):
+	Add a parameter for the subgraph's estimated share of the
+	partial vector control setup costs; if non-zero, call
+	record_stmt_cost to assign the costs to location vect_prologue.
+	Later, assign all vect_prologue costs that have no associated
+	node, stmt or vectype to the loop containing the region entry
+	block.
+	(vect_slp_analyze_bb_1): If masks have been recorded for
+	an SLP region then call vect_verify_full_masking to
+	check whether we can generate the necessary controls.
+	If not, return false.
+	(vect_set_bb_slp_controls_directly): New helper.
+	Assert that there is only one control per rgroup (because
+	vect_get_mask creates only one control per rgroup for BB SLP,
+	instead of one control per mask in a sequence of NVECTORS
+	recorded for loop vectorization).
+	Call build_int_cst to build constant bounds for a WHILE_ULT
+	statement.  Call vect_gen_while to generate and return a mask
+	of the truth type and number of lanes chosen by
+	vect_verify_full_masking.  Call gimple_build_assign to build
+	an assignment of the vector mask to the temporary SSA name
+	made by vect_get_mask.  Call gimple_seq_add_stmt to add the
+	assignment to the gimple_seq passed by the caller.
+	(vect_set_bb_slp_controls_partial_vectors): Assert that the
+	partial vectors style is WHILE_ULT and that some masks were
+	recorded.  Iterate over all the rgroups and call
+	vect_set_bb_slp_controls_directly to set up each control,
+	passing the address of a gimple_seq to populate.  Lastly,
+	use the insert_seq_on_entry method of the bb_vec_info to
+	insert the stmts contained in that gimple_seq at entry to
+	the SLP vectorization region.
+	(vect_set_bb_slp_controls): Assert that the partial vectors
+	style is WHILE_ULT and call
+	vect_set_bb_slp_controls_partial_vectors.
+	(vect_count_bb_slp_controls): New helper to count the number of
+	partial vector tail controls required by an SLP region.
+	(vect_slp_region): If analysis succeeds, call
+	vect_count_bb_slp_controls to get the number of partial vector
+	tail controls recorded for the whole SLP region.  Divide that by
+	the number of non-empty subgraphs to get the average per
+	subgraph.  When calling vect_bb_vectorization_profitable_p for
+	each subgraph, spread any remainder of this division across the
+	subgraphs until none is left.  If a partial vectors style has
+	been set by vect_verify_full_masking, call
+	vect_set_bb_slp_controls to set up the rgroup controls for the
+	region.
+	* tree-vectorizer.h (rgroup_controls): Update the description
+	of max_nscalars_per_iter.
+	(vec_masks): Add max_nunits as a member of vec_masks, with a
+	default initial value of 0.  This is used to track the
+	maximum number of subparts of all the vector types recorded
+	in mask_set.
+	(vect_verify_full_masking): Declare function for use by
+	vect_slp_analyze_bb_1.  This function no longer has static
+	linkage.
+
+2026-12-09  Christopher Bazley  <chris.bazley@arm.com>
+
+	* tree-vect-loop.cc (vect_analyze_loop_2): Clear
+	partial_vector_style if the loop does not use partial vectors.
+	* tree-vect-stmts.cc (can_use_partial_vectors_p): New helper
+	function to determine whether partial vectors can (still) be
+	used to vectorize a loop or SLP region.  In the case of SLP,
+	partial vectors can only be used if they might be required
+	(based on the count of subparts passed by the caller, relative
+	to the group size).
+	(vectorizable_call): Call can_use_partial_vectors_p instead of
+	relying on LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P to determine
+	whether partial vectors can be used.  If so, but no
+	conditional operation is available, then return false for BB SLP
+	instead of setting LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P to false.
+	Pass vec_info and the total number of active lanes across the
+	SLP vector sequence instead of loop_vec_info when calling
+	vect_record_len or vect_record_mask.
+	Prevent basic block SLP attempting to vectorize narrowing calls
+	unless the number of vectors is even.
+	(vectorizable_simd_clone_call): Disallow SIMD clones for BB SLP
+	if a partial vector might be required at some possible vector
+	length.
+	(vectorizable_conversion): Call can_use_partial_vectors_p instead
+	of relying on LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P to determine
+	whether partial vectors can be used.  If so, and the conversion
+	is a widening operation on even/odd elements, then return false for
+	BB SLP instead of setting LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P to
+	false.
+	(vectorizable_operation): Call can_use_partial_vectors_p instead of
+	relying on LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P to determine
+	whether partial vectors can be used.  If so, but no
+	conditional operation is available, then return false for BB SLP
+	instead of setting LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P to false.
+	Pass vec_info and the total number of active lanes across the
+	SLP vector sequence instead of loop_vec_info when calling
+	vect_record_len or vect_record_mask.
+	(vectorizable_store): During the analysis phase, if doing BB SLP
+	vectorization, call check_load_store_for_partial_vectors as for
+	loop vectorization but propagate a return value of false up the
+	callstack instead of assigning the return value to
+	LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P.
+	(vectorizable_load): As above.
+	Do not use partial vectors for permuted contiguous BB SLP loads
+	and omit any unused partial input vector.  When transforming a
+	permuted load, pass the size of the containing group to
+	vect_get_mask or vect_get_len (as the number of active lanes),
+	instead of passing the number of lanes in the SLP node.
+	(vectorizable_condition): Call can_use_partial_vectors_p instead
+	of relying on LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P to determine
+	whether partial vectors can be used.  If so, but no
+	conditional operation is available, then return false for BB SLP
+	instead of setting LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P to false.
+	Pass vec_info and the total number of active lanes across the
+	SLP vector sequence instead of loop_vec_info when calling
+	vect_record_len or vect_record_mask.
+	* tree-vectorizer.h (vect_get_num_copies): Use division away from
+	zero for BB SLP to avoid an ICE in vect_get_num_vectors when the
+	SLP group size is not an integral multiple of the number of subparts
+	in the vector type.
+
+2026-12-09  Christopher Bazley  <chris.bazley@arm.com>
+
+	* tree-vect-stmts.cc (check_load_store_for_partial_vectors):
+	Change parameter type from loop_vec_info to vec_info *.  Use
+	dyn_cast to get a loop_vec_info or null.  Return false if doing
+	BB SLP and SLP_TREE_LANES might exceed the number of subparts in
+	the passed-in vector type.  Return false if explicit realignment
+	is required.  Pass vec_info * instead of loop_vec_info to
+	vect_get_num_copies, vect_record_len and vect_record_mask.  Pass
+	the group size to vect_record_len and vect_record_mask.
+	When calculating the number of vectors for BB SLP, get the group
+	size from SLP_TREE_LANES except in the case of permuted loads,
+	for which the containing load group size (DR_GROUP_SIZE) is used
+	instead.  Change the type of group_size to unsigned int to match
+	DR_GROUP_SIZE and SLP_TREE_LANES.
+
+2026-12-09  Christopher Bazley  <chris.bazley@arm.com>
+
+	* tree-vect-stmts.cc (vect_create_vectorized_demotion_stmts):
+	In the loop over vec_oprnds, use build_zero_cst to supply any
+	operand that would otherwise be missing from the final pair.
+	Truncate vec_oprnds to half its length (rounded up) before
+	returning if there's still a conversion after narrowing, rather
+	than only if this function recurses for multi-step demotion.
+	(vectorizable_conversion): Reject conversions for which the
+	number of input vectors cannot be determined.
+	Substitute modifier == NARROW_SRC as the condition for doing the
+	final step of a narrowing conversion to float, to match an
+	existing argument of vect_create_vectorized_demotion_stmts.
+	For such conversions, loop over all operands left in vec_oprnds0
+	instead of only half of them, expecting that
+	vect_create_vectorized_demotion_stmts already truncated
+	vec_oprnds0.
+
+2026-12-09  Nathan Sidwell  <nathan@acm.org>
+
+	* gen-pass-instances.awk (insert_remove_pass): Emit errors using
+	C '#error' with improved contextual information.
+
+2026-12-09  Paul-Antoine Arras  <parras@baylibre.com>
+
+	PR middle-end/129348
+	* omp-low.cc (lower_rec_input_clauses): Initialise the private copy
+	of a lastprivate(conditional:) variable from the original when
+	max_vf is 1 and the simd is not combined into a worksharing loop.
+
+2026-12-09  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/128465
+	* tree-ssa-uninit.cc (maybe_warn_operand): Track and check when
+	rhs and/or base are indirect and when not (i.e. when they point
+	to something being possibly uninitialized vs. when it is what
+	is being possibly uninitialized).  Look through ADDR_EXPR if
+	rhs is indirect also early in the function.  Formatting fix.
+
+2026-12-09  Sendao Yan  <yansendao@126.com>
+
+	PR debug/129349
+	* dwarf2out.cc (output_comdat_type_unit): Pass SECTION_EXCLUDE for
+	split DWARF type units as well.
+
+2026-12-09  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* config/aarch64/aarch64-builtins.cc
+	(AARCH64_SIMD_FCMLA_LANEQ_BUILTINS, FCMLA_LANEQ_BUILTIN,
+	aarch64_fcmla_laneq_builtin_datum, aarch64_fcmla_lane_builtin_data,
+	aarch64_init_fcmla_laneq_builtins, aarch64_expand_fcmla_builtin):
+	Delete.
+	(aarch64_general_init_builtins): Remove call to
+	aarch64_init_fcmla_laneq_builtins.
+	(aarch64_general_expand_builtin): Delete the cases handling the
+	FCMLA_LANEQ builtins.
+	* config/aarch64/aarch64-neon-builtins-base.cc (class gimple_fcmla):
+	New class.
+	* config/aarch64/aarch64-neon-builtins-base.def (vcadd_rot90,
+	vcaddq_rot90, vcadd_rot270, vcaddq_rot270, vcmla, vcmlaq,
+	vcmla_lane, vcmla_laneq, vcmlaq_lane, vcmlaq_laneq,
+	vcmla_rot90, vcmlaq_rot90, vcmla_rot90_lane, vcmla_rot90_laneq,
+	vcmlaq_rot90_lane, vcmlaq_rot90_laneq, vcmla_rot180,
+	vcmlaq_rot180, vcmla_rot180_lane, vcmla_rot180_laneq,
+	vcmlaq_rot180_lane, vcmlaq_rot180_laneq, vcmla_rot270,
+	vcmlaq_rot270, vcmla_rot270_lane, vcmla_rot270_laneq,
+	vcmlaq_rot270_lane, vcmlaq_rot270_laneq): Declare new functions.
+	* config/aarch64/aarch64-neon-builtins-shapes.cc
+	(vector_param_element_count): New function.
+	(lane): Call vector_param_element_count.
+	(complex_arith_lane): New function.
+	* config/aarch64/aarch64-simd-builtins.def (fcadd90, fcadd270,
+	fcmla0, fcmla90, fcmla180, fcmla270, fcmla_lane0, fcmla_lane90,
+	fcmla_lane180, fcmla_lane270, fcmlaq_lane0, fcmlaq_lane90,
+	fcmlaq_lane180, fcmlaq_lane270): Delete builtin function
+	declarations.
+	* config/aarch64/aarch64-simd.md
+	(aarch64_fcadd<rot><mode><vczle><vczbe>): Rename to ...
+	(@aarch64_fcadd<rot><mode><vczle><vczbe>): ... this.
+	(aarch64_fcmla<rot><mode><vczle><vczbe>): Rename to ...
+	(@aarch64_fcmla<rot><mode><vczle><vczbe>): ... this.
+	(aarch64_fcmla_lane<rot><mode><vczle><vczbe>): Rename to ...
+	(@aarch64_fcmla_lane<rot><mode><vczle><vczbe>): ... this.
+	(aarch64_fcmla_laneq<rot>v4hf<vczle><vczbe>): Delete, now that the
+	64-bit lane forms reduce the indexed vector to 64 bits first.
+	(aarch64_fcmlaq_lane<rot><mode>): Rename to ...
+	(@aarch64_fcmlaq_lane<rot><mode>): ... this.
+	* config/aarch64/arm_neon.h (vcadd_rot90_f16, vcaddq_rot90_f16,
+	vcadd_rot270_f16, vcaddq_rot270_f16, vcadd_rot90_f32,
+	vcaddq_rot90_f32, vcaddq_rot90_f64, vcadd_rot270_f32,
+	vcaddq_rot270_f32, vcaddq_rot270_f64, vcmla_f16, vcmlaq_f16,
+	vcmla_lane_f16, vcmla_laneq_f16, vcmlaq_lane_f16,
+	vcmlaq_laneq_f16, vcmla_rot90_f16, vcmlaq_rot90_f16,
+	vcmla_rot90_lane_f16, vcmla_rot90_laneq_f16,
+	vcmlaq_rot90_lane_f16, vcmlaq_rot90_laneq_f16, vcmla_rot180_f16,
+	vcmlaq_rot180_f16, vcmla_rot180_lane_f16,
+	vcmla_rot180_laneq_f16, vcmlaq_rot180_lane_f16,
+	vcmlaq_rot180_laneq_f16, vcmla_rot270_f16, vcmlaq_rot270_f16,
+	vcmla_rot270_lane_f16, vcmla_rot270_laneq_f16,
+	vcmlaq_rot270_lane_f16, vcmlaq_rot270_laneq_f16, vcmla_f32,
+	vcmlaq_f32, vcmlaq_f64, vcmla_lane_f32, vcmla_laneq_f32,
+	vcmlaq_lane_f32, vcmlaq_laneq_f32, vcmla_rot90_f32,
+	vcmlaq_rot90_f32, vcmlaq_rot90_f64, vcmla_rot90_lane_f32,
+	vcmla_rot90_laneq_f32, vcmlaq_rot90_lane_f32,
+	vcmlaq_rot90_laneq_f32, vcmla_rot180_f32, vcmlaq_rot180_f32,
+	vcmlaq_rot180_f64, vcmla_rot180_lane_f32,
+	vcmla_rot180_laneq_f32, vcmlaq_rot180_lane_f32,
+	vcmlaq_rot180_laneq_f32, vcmla_rot270_f32, vcmlaq_rot270_f32,
+	vcmlaq_rot270_f64, vcmla_rot270_lane_f32,
+	vcmla_rot270_laneq_f32, vcmlaq_rot270_lane_f32,
+	vcmlaq_rot270_laneq_f32): Delete function definitions.
+
+2026-12-09  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* config/aarch64/aarch64-neon-builtins-base.cc (code_for_recpe,
+	code_for_rsqrte): New functions.
+	* config/aarch64/aarch64-neon-builtins-base.def (vrecpe, vrecpeq,
+	vrecpes, vrecped, vrecps, vrecpsq, vrecpss, vrecpsd, vrecpxs,
+	vrecpxd, vrsqrte, vrsqrteq, vrsqrtes, vrsqrted, vrsqrts,
+	vrsqrtsq, vrsqrtss, vrsqrtsd): Declare new functions.
+	* config/aarch64/aarch64-simd-builtins.def (frecpe, urecpe,
+	ursqrte): Delete now-unused builtin function declarations.
+	* config/aarch64/aarch64-simd.md (aarch64_frecpx<mode>): Rename
+	to ...
+	(@aarch64_frecpx<mode>): ... this.
+	(aarch64_urecpe<mode>): Rename to ...
+	(@aarch64_urecpe<mode>): ... this.
+	(aarch64_ursqrte<mode>): Rename to ...
+	(@aarch64_ursqrte<mode>): ... this.
+	* config/aarch64/arm_neon.h (vrecpe_f16, vrecpeq_f16, vrecpe_f32,
+	vrecpeq_f32, vrecpe_f64, vrecpeq_f64, vrecpes_f32, vrecped_f64,
+	vrecpe_u32, vrecpeq_u32, vrecps_f16, vrecpsq_f16, vrecps_f32,
+	vrecpsq_f32, vrecps_f64, vrecpsq_f64, vrecpss_f32, vrecpsd_f64,
+	vrecpxs_f32, vrecpxd_f64, vrsqrte_f16, vrsqrteq_f16,
+	vrsqrte_f32, vrsqrteq_f32, vrsqrte_f64, vrsqrteq_f64,
+	vrsqrtes_f32, vrsqrted_f64, vrsqrte_u32, vrsqrteq_u32,
+	vrsqrts_f16, vrsqrtsq_f16, vrsqrts_f32, vrsqrtsq_f32,
+	vrsqrts_f64, vrsqrtsq_f64, vrsqrtss_f32, vrsqrtsd_f64): Delete
+	function definitions.
+
+2026-12-09  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* config/aarch64/aarch64-builtins.cc
+	(aarch64_types_ternop_lane_qualifiers, TYPES_TERNOP_LANE): Delete, now
+	that no builtin uses them.
+	* config/aarch64/aarch64-neon-builtins-base.cc (gimple_sat_mulh):
+	New class.
+	(gimple_sqdmulh, gimple_sqdmulh_n, gimple_sqdmulh_lane, gimple_sqrdmulh,
+	gimple_sqrdmulh_n, gimple_sqrdmulh_lane, gimple_sqrdmlah,
+	gimple_sqrdmlah_lane, gimple_sqrdmlsh, gimple_sqrdmlsh_lane): New
+	aliases.
+	(vqdmulh, vqdmulhq, vqdmulh_n, vqdmulhq_n, vqdmulh_lane, vqdmulhq_lane,
+	vqdmulh_laneq, vqdmulhq_laneq, vqdmulhh, vqdmulhh_lane, vqdmulhh_laneq,
+	vqdmulhs, vqdmulhs_lane, vqdmulhs_laneq, vqrdmulh, vqrdmulhq,
+	vqrdmulh_n, vqrdmulhq_n, vqrdmulh_lane, vqrdmulhq_lane, vqrdmulh_laneq,
+	vqrdmulhq_laneq, vqrdmulhh, vqrdmulhh_lane, vqrdmulhh_laneq, vqrdmulhs,
+	vqrdmulhs_lane, vqrdmulhs_laneq, vqrdmlah, vqrdmlahq, vqrdmlah_lane,
+	vqrdmlahq_lane, vqrdmlah_laneq, vqrdmlahq_laneq, vqrdmlahh,
+	vqrdmlahh_lane, vqrdmlahh_laneq, vqrdmlahs, vqrdmlahs_lane,
+	vqrdmlahs_laneq, vqrdmlsh, vqrdmlshq, vqrdmlsh_lane, vqrdmlshq_lane,
+	vqrdmlsh_laneq, vqrdmlshq_laneq, vqrdmlshh, vqrdmlshh_lane,
+	vqrdmlshh_laneq, vqrdmlshs, vqrdmlshs_lane, vqrdmlshs_laneq): New
+	function bases.
+	* config/aarch64/aarch64-neon-builtins-base.def
+	(vqdmulh, vqdmulhq, vqdmulh_n, vqdmulhq_n, vqdmulh_lane, vqdmulh_laneq,
+	vqdmulhq_lane, vqdmulhq_laneq, vqdmulhh, vqdmulhh_lane, vqdmulhh_laneq,
+	vqdmulhs, vqdmulhs_lane, vqdmulhs_laneq, vqrdmulh, vqrdmulhq,
+	vqrdmulh_n, vqrdmulhq_n, vqrdmulh_lane, vqrdmulh_laneq, vqrdmulhq_lane,
+	vqrdmulhq_laneq, vqrdmulhh, vqrdmulhh_lane, vqrdmulhh_laneq, vqrdmulhs,
+	vqrdmulhs_lane, vqrdmulhs_laneq, vqrdmlah, vqrdmlahq, vqrdmlah_lane,
+	vqrdmlah_laneq, vqrdmlahq_lane, vqrdmlahq_laneq, vqrdmlahh,
+	vqrdmlahh_lane, vqrdmlahh_laneq, vqrdmlahs, vqrdmlahs_lane,
+	vqrdmlahs_laneq, vqrdmlsh, vqrdmlshq, vqrdmlsh_lane, vqrdmlsh_laneq,
+	vqrdmlshq_lane, vqrdmlshq_laneq, vqrdmlshh, vqrdmlshh_lane,
+	vqrdmlshh_laneq, vqrdmlshs, vqrdmlshs_lane, vqrdmlshs_laneq): New
+	function groups.
+	* config/aarch64/aarch64-simd-builtins.def
+	(sqdmulh, sqrdmulh, sqdmulh_n, sqrdmulh_n, sqdmulh_lane, sqdmulh_laneq,
+	sqrdmulh_lane, sqrdmulh_laneq, sqrdmlah, sqrdmlsh, sqrdmlah_lane,
+	sqrdmlsh_lane, sqrdmlah_laneq, sqrdmlsh_laneq): Delete, now that nothing
+	expands to them.
+	* config/aarch64/aarch64-simd.md
+	(aarch64_sq<r>dmulh<mode><vczle><vczbe>): Rename to ...
+	(@aarch64_sq<r>dmulh<mode><vczle><vczbe>): ... this, so that it can be
+	selected by mode.
+	(aarch64_sq<r>dmulh_n<mode><vczle><vczbe>): Rename to ...
+	(@aarch64_sq<r>dmulh_n<mode><vczle><vczbe>): ... this.
+	(aarch64_sq<r>dmulh_lane<mode><vczle><vczbe>): Rename to ...
+	(@aarch64_sq<r>dmulh_lane<mode><vczle><vczbe>): ... this.
+	(aarch64_sq<r>dmulh_laneq<mode><vczle><vczbe>): Rename to ...
+	(@aarch64_sq<r>dmulh_laneq<mode><vczle><vczbe>): ... this.
+	(aarch64_sq<r>dmulh_lane<mode>): Rename to ...
+	(@aarch64_sq<r>dmulh_lane<mode>): ... this.
+	(aarch64_sq<r>dmulh_laneq<mode>): Rename to ...
+	(@aarch64_sq<r>dmulh_laneq<mode>): ... this.
+	(aarch64_sqrdml<SQRDMLH_AS:rdma_as>h<mode><vczle><vczbe>): Rename to ...
+	(@aarch64_sqrdml<SQRDMLH_AS:rdma_as>h<mode><vczle><vczbe>): ... this.
+	(aarch64_sqrdml<SQRDMLH_AS:rdma_as>h_lane<mode><vczle><vczbe>): Rename
+	to ...
+	(@aarch64_sqrdml<SQRDMLH_AS:rdma_as>h_lane<mode><vczle><vczbe>): ...
+	this.
+	(aarch64_sqrdml<SQRDMLH_AS:rdma_as>h_laneq<mode><vczle><vczbe>): Rename
+	to ...
+	(@aarch64_sqrdml<SQRDMLH_AS:rdma_as>h_laneq<mode><vczle><vczbe>): ...
+	this.
+	* config/aarch64/arm_neon.h: Drop the now-empty ARMv8.1-A target pragma
+	block.
+	(vqdmulh_lane_s16, vqdmulh_lane_s32, vqdmulh_laneq_s16,
+	vqdmulh_laneq_s32, vqdmulh_n_s16, vqdmulh_n_s32, vqdmulh_s16,
+	vqdmulh_s32, vqdmulhh_lane_s16, vqdmulhh_laneq_s16, vqdmulhh_s16,
+	vqdmulhq_lane_s16, vqdmulhq_lane_s32, vqdmulhq_laneq_s16,
+	vqdmulhq_laneq_s32, vqdmulhq_n_s16, vqdmulhq_n_s32, vqdmulhq_s16,
+	vqdmulhq_s32, vqdmulhs_lane_s32, vqdmulhs_laneq_s32, vqdmulhs_s32,
+	vqrdmlah_lane_s16, vqrdmlah_lane_s32, vqrdmlah_laneq_s16,
+	vqrdmlah_laneq_s32, vqrdmlah_s16, vqrdmlah_s32, vqrdmlahh_lane_s16,
+	vqrdmlahh_laneq_s16, vqrdmlahh_s16, vqrdmlahq_lane_s16,
+	vqrdmlahq_lane_s32, vqrdmlahq_laneq_s16, vqrdmlahq_laneq_s32,
+	vqrdmlahq_s16, vqrdmlahq_s32, vqrdmlahs_lane_s32, vqrdmlahs_laneq_s32,
+	vqrdmlahs_s32, vqrdmlsh_lane_s16, vqrdmlsh_lane_s32, vqrdmlsh_laneq_s16,
+	vqrdmlsh_laneq_s32, vqrdmlsh_s16, vqrdmlsh_s32, vqrdmlshh_lane_s16,
+	vqrdmlshh_laneq_s16, vqrdmlshh_s16, vqrdmlshq_lane_s16,
+	vqrdmlshq_lane_s32, vqrdmlshq_laneq_s16, vqrdmlshq_laneq_s32,
+	vqrdmlshq_s16, vqrdmlshq_s32, vqrdmlshs_lane_s32, vqrdmlshs_laneq_s32,
+	vqrdmlshs_s32, vqrdmulh_lane_s16, vqrdmulh_lane_s32, vqrdmulh_laneq_s16,
+	vqrdmulh_laneq_s32, vqrdmulh_n_s16, vqrdmulh_n_s32, vqrdmulh_s16,
+	vqrdmulh_s32, vqrdmulhh_lane_s16, vqrdmulhh_laneq_s16, vqrdmulhh_s16,
+	vqrdmulhq_lane_s16, vqrdmulhq_lane_s32, vqrdmulhq_laneq_s16,
+	vqrdmulhq_laneq_s32, vqrdmulhq_n_s16, vqrdmulhq_n_s32, vqrdmulhq_s16,
+	vqrdmulhq_s32, vqrdmulhs_lane_s32, vqrdmulhs_laneq_s32, vqrdmulhs_s32):
+	Delete functions.
+
+2026-12-09  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* config/aarch64/aarch64-builtin-pairs.def (BINOP_LONG_LH_PAIRS,
+	TERNOP_LONG_LH_PAIRS, BINOP_LONG_N_LH_PAIRS, TERNOP_LONG_N_LH_PAIRS):
+	Delete unused definitions.
+	* config/aarch64/aarch64-builtins.cc (LO_HI_PAIRINGS): Drop the
+	deleted pair lists.
+	* config/aarch64/aarch64-neon-builtins-base.cc (gimple_widen_mult):
+	Add a sat_p template argument selecting the saturating doubling
+	forms, give the high forms their `2` spelling, and do not fold them.
+	(gimple_sat_widen_mult, gimple_sat_widen_mult_high,
+	gimple_sat_widen_mult_n, gimple_sat_widen_mult_high_n,
+	gimple_sat_widen_mult_lane, gimple_sat_widen_mult_high_lane): New
+	aliases.
+	(vqdmull, vqdmull_high, vqdmull_n, vqdmull_high_n, vqdmull_lane,
+	vqdmull_high_lane, vqdmull_laneq, vqdmull_high_laneq, vqdmullh,
+	vqdmullh_lane, vqdmullh_laneq, vqdmulls, vqdmulls_lane, vqdmulls_laneq,
+	vqdmlal, vqdmlal_high, vqdmlal_n, vqdmlal_high_n, vqdmlal_lane,
+	vqdmlal_high_lane, vqdmlal_laneq, vqdmlal_high_laneq, vqdmlalh,
+	vqdmlalh_lane, vqdmlalh_laneq, vqdmlals, vqdmlals_lane, vqdmlals_laneq,
+	vqdmlsl, vqdmlsl_high, vqdmlsl_n, vqdmlsl_high_n, vqdmlsl_lane,
+	vqdmlsl_high_lane, vqdmlsl_laneq, vqdmlsl_high_laneq, vqdmlslh,
+	vqdmlslh_lane, vqdmlslh_laneq, vqdmlsls, vqdmlsls_lane, vqdmlsls_laneq):
+	New function bases.
+	* config/aarch64/aarch64-neon-builtins-base.def
+	(vqdmull, vqdmull_high, vqdmull_n, vqdmull_high_n, vqdmull_lane,
+	vqdmull_laneq, vqdmull_high_lane, vqdmull_high_laneq, vqdmullh,
+	vqdmullh_lane, vqdmullh_laneq, vqdmulls, vqdmulls_lane, vqdmulls_laneq,
+	vqdmlal, vqdmlal_high, vqdmlal_n, vqdmlal_high_n, vqdmlal_lane,
+	vqdmlal_laneq, vqdmlal_high_lane, vqdmlal_high_laneq, vqdmlalh,
+	vqdmlalh_lane, vqdmlalh_laneq, vqdmlals, vqdmlals_lane, vqdmlals_laneq,
+	vqdmlsl, vqdmlsl_high, vqdmlsl_n, vqdmlsl_high_n, vqdmlsl_lane,
+	vqdmlsl_laneq, vqdmlsl_high_lane, vqdmlsl_high_laneq, vqdmlslh,
+	vqdmlslh_lane, vqdmlslh_laneq, vqdmlsls, vqdmlsls_lane, vqdmlsls_laneq):
+	New function groups.
+	* config/aarch64/aarch64-simd-builtins.def
+	(sqdmlal, sqdmlsl, sqdmlal_lane, sqdmlsl_lane, sqdmlal_laneq,
+	sqdmlsl_laneq, sqdmlal_n, sqdmlsl_n, sqdmlal2, sqdmlsl2, sqdmlal2_lane,
+	sqdmlsl2_lane, sqdmlal2_laneq, sqdmlsl2_laneq, sqdmlal2_n, sqdmlsl2_n,
+	sqdmull, sqdmull_lane, sqdmull_laneq, sqdmull_n, sqdmull2,
+	sqdmull2_lane, sqdmull2_laneq, sqdmull2_n): Delete, now that nothing
+	expands to them.
+	* config/aarch64/aarch64-simd.md
+	(aarch64_sqdmlal<mode>): Rename to ...
+	(@aarch64_sqdmlal<mode>): ... this.
+	(aarch64_sqdmlsl<mode>): Rename to ...
+	(@aarch64_sqdmlsl<mode>): ... this.
+	(aarch64_sqdmlal_lane<mode>): Rename to ...
+	(@aarch64_sqdmlal_lane<mode>): ... this.
+	(aarch64_sqdmlsl_lane<mode>): Rename to ...
+	(@aarch64_sqdmlsl_lane<mode>): ... this.
+	(aarch64_sqdmlsl_laneq<mode>): Rename to ...
+	(@aarch64_sqdmlsl_laneq<mode>): ... this.
+	(aarch64_sqdmlal_laneq<mode>): Rename to ...
+	(@aarch64_sqdmlal_laneq<mode>): ... this.
+	(aarch64_sqdmlsl_n<mode>): Rename to ...
+	(@aarch64_sqdmlsl_n<mode>): ... this.
+	(aarch64_sqdmlal_n<mode>): Rename to ...
+	(@aarch64_sqdmlal_n<mode>): ... this.
+	(aarch64_sqdml<SBINQOPS:as>l2<mode>): Rename to ...
+	(@aarch64_sqdml<SBINQOPS:as>l2<mode>): ... this.
+	(aarch64_sqdml<SBINQOPS:as>l2_lane<mode>): Rename to ...
+	(@aarch64_sqdml<SBINQOPS:as>l2_lane<mode>): ... this.
+	(aarch64_sqdml<SBINQOPS:as>l2_laneq<mode>): Rename to ...
+	(@aarch64_sqdml<SBINQOPS:as>l2_laneq<mode>): ... this.
+	(aarch64_sqdml<SBINQOPS:as>l2_n<mode>): Rename to ...
+	(@aarch64_sqdml<SBINQOPS:as>l2_n<mode>): ... this.
+	(aarch64_sqdmull<mode>): Rename to ...
+	(@aarch64_sqdmull<mode>): ... this.
+	(aarch64_sqdmull_lane<mode>): Rename to ...
+	(@aarch64_sqdmull_lane<mode>): ... this.
+	(aarch64_sqdmull_laneq<mode>): Rename to ...
+	(@aarch64_sqdmull_laneq<mode>): ... this.
+	(aarch64_sqdmull_n<mode>): Rename to ...
+	(@aarch64_sqdmull_n<mode>): ... this.
+	(aarch64_sqdmull2<mode>): Rename to ...
+	(@aarch64_sqdmull2<mode>): ... this.
+	(aarch64_sqdmull2_lane<mode>): Rename to ...
+	(@aarch64_sqdmull2_lane<mode>): ... this.
+	(aarch64_sqdmull2_laneq<mode>): Rename to ...
+	(@aarch64_sqdmull2_laneq<mode>): ... this.
+	(aarch64_sqdmull2_n<mode>): Rename to ...
+	(@aarch64_sqdmull2_n<mode>): ... this.
+	* config/aarch64/arm_neon.h
+	(vqdmlal_s16, vqdmlal_high_s16, vqdmlal_high_lane_s16,
+	vqdmlal_high_laneq_s16, vqdmlal_high_n_s16, vqdmlal_lane_s16,
+	vqdmlal_laneq_s16, vqdmlal_n_s16, vqdmlal_s32, vqdmlal_high_s32,
+	vqdmlal_high_lane_s32, vqdmlal_high_laneq_s32, vqdmlal_high_n_s32,
+	vqdmlal_lane_s32, vqdmlal_laneq_s32, vqdmlal_n_s32, vqdmlalh_s16,
+	vqdmlalh_lane_s16, vqdmlalh_laneq_s16, vqdmlals_s32, vqdmlals_lane_s32,
+	vqdmlals_laneq_s32, vqdmlsl_s16, vqdmlsl_high_s16,
+	vqdmlsl_high_lane_s16, vqdmlsl_high_laneq_s16, vqdmlsl_high_n_s16,
+	vqdmlsl_lane_s16, vqdmlsl_laneq_s16, vqdmlsl_n_s16, vqdmlsl_s32,
+	vqdmlsl_high_s32, vqdmlsl_high_lane_s32, vqdmlsl_high_laneq_s32,
+	vqdmlsl_high_n_s32, vqdmlsl_lane_s32, vqdmlsl_laneq_s32, vqdmlsl_n_s32,
+	vqdmlslh_s16, vqdmlslh_lane_s16, vqdmlslh_laneq_s16, vqdmlsls_s32,
+	vqdmlsls_lane_s32, vqdmlsls_laneq_s32, vqdmull_s16, vqdmull_high_s16,
+	vqdmull_high_lane_s16, vqdmull_high_laneq_s16, vqdmull_high_n_s16,
+	vqdmull_lane_s16, vqdmull_laneq_s16, vqdmull_n_s16, vqdmull_s32,
+	vqdmull_high_s32, vqdmull_high_lane_s32, vqdmull_high_laneq_s32,
+	vqdmull_high_n_s32, vqdmull_lane_s32, vqdmull_laneq_s32, vqdmull_n_s32,
+	vqdmullh_s16, vqdmullh_lane_s16, vqdmullh_laneq_s16, vqdmulls_s32,
+	vqdmulls_lane_s32, vqdmulls_laneq_s32): Delete functions.
+
+2026-12-09  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* config/aarch64/aarch64-builtin-pairs.def (BINOP_LONG_N_LH_PAIRS,
+	TERNOP_LONG_N_LH_PAIRS): Drop the pairs for the ported intrinsics.
+	* config/aarch64/aarch64-builtins.cc
+	(aarch64_types_ternopu_lane_qualifiers, TYPES_TERNOPU_LANE): Delete,
+	now that no builtin uses them.
+	* config/aarch64/aarch64-neon-builtins-base.cc (gimple_widen_mult):
+	Add an arith_kind template argument selecting how the second
+	multiplicand is given, and only redirect to the high form for the
+	by-element and by-scalar forms.
+	(gimple_widen_mult_n, gimple_widen_mult_high_n, gimple_widen_mult_lane,
+	gimple_widen_mult_high_lane): New aliases.
+	(vmull_n, vmull_lane, vmull_laneq, vmull_high_n, vmull_high_lane,
+	vmull_high_laneq, vmlal_n, vmlal_lane, vmlal_laneq, vmlal_high_n,
+	vmlal_high_lane, vmlal_high_laneq, vmlsl_n, vmlsl_lane, vmlsl_laneq,
+	vmlsl_high_n, vmlsl_high_lane, vmlsl_high_laneq): New function bases.
+	* config/aarch64/aarch64-neon-builtins-base.def
+	(vmull_n, vmull_lane, vmull_laneq, vmull_high_n, vmull_high_lane,
+	vmull_high_laneq, vmlal_n, vmlal_lane, vmlal_laneq, vmlal_high_n,
+	vmlal_high_lane, vmlal_high_laneq, vmlsl_n, vmlsl_lane, vmlsl_laneq,
+	vmlsl_high_n, vmlsl_high_lane, vmlsl_high_laneq): New function groups.
+	* config/aarch64/aarch64-simd-builtins.def
+	(smull_n, umull_n, smull_hi_n, umull_hi_n, smull_hi_lane,
+	smull_hi_laneq, umull_hi_lane, umull_hi_laneq, vec_smult_lane_,
+	vec_smult_laneq_, vec_umult_lane_, vec_umult_laneq_, smlal_n,
+	umlal_n, smlal_hi_n, umlal_hi_n, vec_smlal_lane_, vec_smlal_laneq_,
+	vec_umlal_lane_, vec_umlal_laneq_, smlal_hi_lane, smlal_hi_laneq,
+	umlal_hi_lane, umlal_hi_laneq, smlsl_n, umlsl_n, smlsl_hi_n,
+	umlsl_hi_n, vec_smlsl_lane_, vec_smlsl_laneq_, vec_umlsl_lane_,
+	vec_umlsl_laneq_, smlsl_hi_lane, smlsl_hi_laneq, umlsl_hi_lane,
+	umlsl_hi_laneq): Delete, now that nothing expands to them.
+	* config/aarch64/aarch64-simd.md
+	(aarch64_<su>mull_n<mode>): Rename to ...
+	(@aarch64_<su>mull_n<mode>): ... this.
+	(aarch64_<su>mull_hi_n<mode>): Rename to ...
+	(@aarch64_<su>mull_hi_n<mode>): ... this.
+	(aarch64_<su>mlal_n<mode>): Rename to ...
+	(@aarch64_<su>mlal_n<mode>): ... this.
+	(aarch64_<su>mlal_hi_n<mode>): Rename to ...
+	(@aarch64_<su>mlal_hi_n<mode>): ... this.
+	(aarch64_<su>mlsl_n<mode>): Rename to ...
+	(@aarch64_<su>mlsl_n<mode>): ... this.
+	(aarch64_<su>mlsl_hi_n<mode>): Rename to ...
+	(@aarch64_<su>mlsl_hi_n<mode>): ... this.
+	(aarch64_vec_<su>mult_lane<Qlane>): Rename to ...
+	(@aarch64_vec_<su>mult_lane<Qlane>): ... this.
+	(aarch64_vec_<su>mlal_lane<Qlane>): Rename to ...
+	(@aarch64_vec_<su>mlal_lane<Qlane>): ... this.
+	(aarch64_vec_<su>mlsl_lane<Qlane>): Rename to ...
+	(@aarch64_vec_<su>mlsl_lane<Qlane>): ... this.
+	(aarch64_<su>mull_hi_lane<mode>): Rename to ...
+	(@aarch64_<su>mull_hi_lane<mode>): ... this.
+	(aarch64_<su>mull_hi_laneq<mode>): Rename to ...
+	(@aarch64_<su>mull_hi_laneq<mode>): ... this.
+	(aarch64_<su>mlal_hi_lane<mode>): Rename to ...
+	(@aarch64_<su>mlal_hi_lane<mode>): ... this.
+	(aarch64_<su>mlal_hi_laneq<mode>): Rename to ...
+	(@aarch64_<su>mlal_hi_laneq<mode>): ... this.
+	(aarch64_<su>mlsl_hi_lane<mode>): Rename to ...
+	(@aarch64_<su>mlsl_hi_lane<mode>): ... this.
+	(aarch64_<su>mlsl_hi_laneq<mode>): Rename to ...
+	(@aarch64_<su>mlsl_hi_laneq<mode>): ... this.
+	* config/aarch64/arm_neon.h
+	(vmull_n_s16, vmull_n_s32, vmull_n_u16, vmull_n_u32, vmull_lane_s16,
+	vmull_lane_s32, vmull_lane_u16, vmull_lane_u32, vmull_laneq_s16,
+	vmull_laneq_s32, vmull_laneq_u16, vmull_laneq_u32, vmull_high_n_s16,
+	vmull_high_n_s32, vmull_high_n_u16, vmull_high_n_u32,
+	vmull_high_lane_s16, vmull_high_lane_s32, vmull_high_lane_u16,
+	vmull_high_lane_u32, vmull_high_laneq_s16, vmull_high_laneq_s32,
+	vmull_high_laneq_u16, vmull_high_laneq_u32, vmlal_n_s16,
+	vmlal_n_s32, vmlal_n_u16, vmlal_n_u32, vmlal_lane_s16,
+	vmlal_lane_s32, vmlal_lane_u16, vmlal_lane_u32, vmlal_laneq_s16,
+	vmlal_laneq_s32, vmlal_laneq_u16, vmlal_laneq_u32, vmlal_high_n_s16,
+	vmlal_high_n_s32, vmlal_high_n_u16, vmlal_high_n_u32,
+	vmlal_high_lane_s16, vmlal_high_lane_s32, vmlal_high_lane_u16,
+	vmlal_high_lane_u32, vmlal_high_laneq_s16, vmlal_high_laneq_s32,
+	vmlal_high_laneq_u16, vmlal_high_laneq_u32, vmlsl_n_s16,
+	vmlsl_n_s32, vmlsl_n_u16, vmlsl_n_u32, vmlsl_lane_s16,
+	vmlsl_lane_s32, vmlsl_lane_u16, vmlsl_lane_u32, vmlsl_laneq_s16,
+	vmlsl_laneq_s32, vmlsl_laneq_u16, vmlsl_laneq_u32, vmlsl_high_n_s16,
+	vmlsl_high_n_s32, vmlsl_high_n_u16, vmlsl_high_n_u32,
+	vmlsl_high_lane_s16, vmlsl_high_lane_s32, vmlsl_high_lane_u16,
+	vmlsl_high_lane_u32, vmlsl_high_laneq_s16, vmlsl_high_laneq_s32,
+	vmlsl_high_laneq_u16, vmlsl_high_laneq_u32): Delete functions.
+
+2026-12-09  Andrew Stubbs  <ams@baylibre.com>
+
+	* regrename.cc (scan_rtx_address): Scan all operands of a PLUS
+	that matches none of the recognized address forms.
+
+2026-12-09  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/129165
+	* fold-const.cc (fold_ternary_loc): Don't perform
+	A < 0 ? <sign bit of A> : 0 simplification if A is unsigned.
+
+2026-12-09  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129080
+	* match.pd (bswap optimizations): Formatting fixes.  For
+	(bswap(x) >> C1) & C2 drop bits < element_precision test, instead
+	check that @0 type precision is >= hi + 8.  For bswap(x) >> C1,
+	drop never reachable special case and instead require that
+	type_prec is >= prec.
+
+2026-12-09  Keith Packard  <keithp@keithp.com>
+
+	* config/avr/avr-passes.cc (avr_optimize_2ifelse): Check liveness
+	of a register that would be re-used and bail if it isn't available.
+	(avr_pass_ifelse::execute): Call df_analyze() in preparation for
+	the liveness test.
+
+2026-12-09  Keith Packard  <keithp@keithp.com>
+
+	* config/avr/avr.cc (avr_out_lpm_no_lpmx): Replace $C0 typo
+	with %C0
+
+2026-12-09  Keith Packard  <keithp@keithp.com>
+
+	* config/avr/avr.cc (avr_out_lpm): Unswap ZH/ZL writes when the
+	4-byte destination overlaps Z
+
+2026-12-09  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129281
+	* config/i386/i386.cc (enum psabi_change) <PSABI_BITFIELD_UNION>:
+	New.
+	(inform_psabi_change): Handle PSABI_BITFIELD_UNION.
+	(classify_argument): Classify a bit-field member of a union as
+	INTEGER.  Use integral_bit_field_p to find zero-width bit-fields of
+	unions and to skip the check for misaligned members.
+
+2026-12-09  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129281
+	* config/i386/i386.cc (enum psabi_change)
+	<PSABI_ALIGNED_BITFIELD>: New.
+	(integral_bit_field_p): New function.
+	(classify_argument): Handle a field for which integral_bit_field_p
+	returns true as bit-field.  Do not check it for misalignment.
+	(inform_psabi_change): Handle PSABI_ALIGNED_BITFIELD.
+	(psabi_classification_differs_p): New function.
+	(classify_argument wrapper): Use it.  Compare the changes of the
+	current release together before diagnosing them one at a time.
+	Also test the changes that were already diagnosed.
+
+2026-12-09  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* config/i386/acev1intrin.h (_tile_ace_release):
+	Change to pattern based.
+	(_bsr0_init): Rename to ...
+	(_bsr_init): ... this.
+	* config/i386/i386-builtin.def (BDESC): Add bsrinit
+	and tilerelease builtin.
+	* config/i386/i386-builtins.cc
+	(ix86_init_mmx_sse_builtins): Remove bsrinit builtin.
+	* config/i386/i386-builtins.h: Remove IX86_BUILTIN_BSR0INIT.
+	* config/i386/i386-expand.cc (ix86_expand_ace_builtin):
+	Add VOID_FTYPE_VOID handle.
+	(ix86_expand_builtin): Remove bsrinit builtin.
+	* config/i386/sse.md (tilerelease): New.
+	(bsrinit): Adjust pattern.
+
+2026-12-09  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* config/i386/acev1intrin.h
+	(_tile_cvtrow_epi32_ps): Rename to ...
+	(_tile_ace_cvtrow_epi32_ps): ... this.
+	(_tile_cvtrowh_ps_pbh): Rename to ...
+	(_tile_ace_cvtrowh_ps_pbh): ... this.
+	(_tile_cvtrowl_ps_pbh): Rename to ...
+	(_tile_ace_cvtrowl_ps_pbh): ... this.
+	(_tile_cvtrowh_ps_ph): Rename to ...
+	(_tile_ace_cvtrowh_ps_ph): ... this.
+	(_tile_cvtrowl_ps_ph): Rename to ...
+	(_tile_ace_cvtrowl_ps_ph): ... this.
+	(_tile_extractrow): Rename to ...
+	(_tile_ace_extractrow): ... this.
+
+2026-12-09  Pan Li  <pan2.li@intel.com>
+
+	* config/riscv/vector-crypto.md (@pred_vwsll<mode>_scalar): Drop
+	the early-clobber constraint, use Wvr for the narrow source and
+	split the masked and unmasked alternatives.
+
+2026-12-09  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	PR bootstrap/129396
+	* lto-wrapper.cc (find_and_merge_options): Initialize
+	fdecoded_options to vNULL.
+
+2026-12-09  Yongqiang Tian  <yqtian668@gmail.com>
+
+	PR target/127854
+	* config/pru/pru.cc (pru_repeat_loop_p): Use nondebug neighbour
+	helpers.
+	(pru_reorg_loop): Likewise.
+
+2026-12-09  Nguyen Tran  <nguyentran.drw@gmail.com>
+
+	PR target/91883
+	* explow.cc (round_push, align_dynamic_address): Pass -1 for
+	dividend_prec and OPTAB_LIB_WIDEN for methods.
+	* expmed.cc (choose_multiplier): Prepend comment stating the
+	multiply-shift formula it computes.
+	(adjusted_dividend_prec): New helper.
+	(expand_divmod): Add dividend_prec parameter.  Forward to
+	adjusted_dividend_prec at the unsigned TRUNC, signed TRUNC,
+	and signed FLOOR XOR-sign-flip call sites.  Pass -1 and
+	OPTAB_LIB_WIDEN at the recursive calls.
+	* expmed.h (expand_divmod): Add dividend_prec parameter.  Remove
+	the default argument for methods.
+	* expr.cc (force_operand): Pass -1 for dividend_prec and
+	OPTAB_LIB_WIDEN for methods.
+	(determine_value_range): New helper, queries range_query
+	during pass_expand.
+	(expand_expr_divmod): Compute dividend_prec from treeop0's
+	range and forward to expand_divmod.  Pass OPTAB_LIB_WIDEN for
+	methods.
+	* optabs.cc (expand_doubleword_mod, expand_doubleword_divmod):
+	Pass -1 for dividend_prec.
+
 2026-12-08  Michael Meissner  <meissner@linux.ibm.com>
 
 	PR target/129316

@@ -1,3 +1,81 @@
+2026-12-09  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	* testsuite/libgomp.c-c++-common/requires-1.c:
+	* testsuite/libgomp.fortran/requires-1.f90: Require lp64.
+	* testsuite/libgomp.fortran/target-is-initial-host-2.f90:
+	* testsuite/libgomp.fortran/target-is-initial-host.f:
+	* testsuite/libgomp.fortran/target-is-initial-host.f90: Require lp64
+	for the offload dump scan.
+	* testsuite/libgomp.c++/simt-lastprivate-ref-1.C:
+	* testsuite/libgomp.c-c++-common/simt-collapse-2.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-fallback-1.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-fallback-2.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-fallback-3.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-fallback-4.c:
+	* testsuite/libgomp.fortran/simt-collapse-fallback-2.f90:
+	* testsuite/libgomp.fortran/simt-lastprivate-ref-1.f90: Skip on
+	amdgcn instead of XFAIL.
+	* testsuite/libgomp.c-c++-common/simt-collapse-1.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-3.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-4.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-5.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-1.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-2.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-3.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-4.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-reduction-1.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-vf-1.c:
+	* testsuite/libgomp.fortran/simt-collapse-1.f90:
+	* testsuite/libgomp.fortran/simt-collapse-2.f90: Likewise.  Require
+	lp64 for the offload dump scans.
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-simd-1.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-simd-2.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-simd-3.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-lastprivate-simd-4.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-reduction-simd-1.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-simd-1.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-simd-2.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-simd-3.c:
+	* testsuite/libgomp.c-c++-common/simt-collapse-simd-4.c:
+	* testsuite/libgomp.fortran/simt-collapse-simd-1.f90:
+	* testsuite/libgomp.fortran/simt-collapse-simd-2.f90: Require lp64
+	for the offload dump scans.
+	* testsuite/libgomp.fortran/simt-collapse-fallback-1.f90: Skip on
+	amdgcn instead of expecting excess errors.  Drop the amdgcn XFAILs
+	from the dg-warning directives.
+
+2026-12-09  Paul-Antoine Arras  <parras@baylibre.com>
+
+	PR middle-end/129348
+	* testsuite/libgomp.c-c++-common/lastprivate-conditional-11.c: New test.
+
+2026-12-09  Matthew Malcomson  <mmalcomson@nvidia.com>
+
+	* config/linux/futex_waitv/bar.c (gomp_team_barrier_wait_end):
+	Update assertion to allow BAR_CANCELLED if barrier has
+	completed.
+	* testsuite/libgomp.c/workshare-unregister-cancel-barrier.c: New test.
+
+2026-12-09  Matthew Malcomson  <mmalcomson@nvidia.com>
+
+	* config/gcn/bar.h (gomp_team_barrier_wait_start): New function.
+	* config/linux/bar.h (gomp_team_barrier_wait_start): New
+	function.
+	* config/linux/futex_waitv/bar.h (gomp_team_barrier_wait):
+	Extract start phase into ...
+	(gomp_team_barrier_wait_start): ... here.
+	* config/nvptx/bar.h (gomp_team_barrier_wait_start): New
+	function.
+	* config/posix/bar.h (gomp_team_barrier_wait_start): New
+	function.
+	* config/rtems/bar.h (gomp_team_barrier_wait_start): New
+	function.
+	* work.c (gomp_work_share_end): Use new function
+	`gomp_team_barrier_wait_start` to pair with
+	`gomp_team_barrier_wait_end` instead of the existing
+	`gomp_barrier_wait_start`.
+	* testsuite/libgomp.c/workshare-tasking-barrier.c: New test.
+
 2026-12-07  Yongqiang Tian  <yqtian668@gmail.com>
 
 	PR middle-end/128859

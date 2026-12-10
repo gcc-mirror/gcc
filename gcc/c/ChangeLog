@@ -1,3 +1,7 @@
+2026-12-09  Chung-Lin Tang  <cltang@baylibre.com>
+
+	* c-typeck.cc (c_finish_omp_clauses): Adjust to set 'remove = true' upon error.
+
 2026-12-08  Dominic P  <gcc@gcc.dp11.uk>
 
 	PR c/128922

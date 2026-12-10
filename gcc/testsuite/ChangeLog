@@ -1,3 +1,1090 @@
+2026-12-09  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/125820
+	* g++.dg/cpp23/consteval-if12.C: Remove dg-error.
+	* g++.dg/cpp23/feat-cxx2b.C: Update the expected value of
+	__cpp_consteval.
+	* g++.dg/cpp26/feat-cxx26.C: Likewise.
+	* g++.dg/cpp29/feat-cxx29.C: Likewise.
+	* g++.dg/cpp2a/consteval-prop1.C: Adjust expected diagnostics.
+	* g++.dg/cpp2a/consteval-prop10.C: Likewise.
+	* g++.dg/cpp2a/consteval-prop19.C: Likewise.
+	* g++.dg/cpp2a/consteval-prop2.C: Likewise.
+	* g++.dg/cpp2a/consteval-prop20.C: Likewise.
+	* g++.dg/cpp2a/consteval-prop9.C: Likewise.
+	* g++.dg/cpp2a/consteval20.C: Likewise.
+	* g++.dg/cpp2a/consteval22.C: Remove dg-error.
+	* g++.dg/cpp2a/consteval24.C: Likewise.
+	* g++.dg/cpp2a/consteval3.C: Adjust expected diagnostics.
+	* g++.dg/cpp2a/consteval32.C: Likewise.
+	* g++.dg/cpp2a/consteval7.C: Remove dg-error.
+	* g++.dg/cpp2a/feat-cxx2a.C: Update the expected value of
+	__cpp_consteval.
+	* g++.dg/cpp2a/srcloc20.C: Adjust expected diagnostics.
+	* g++.dg/reflect/diag3.C: Likewise.
+	* g++.dg/reflect/init4.C: Remove an XFAIL.
+	* g++.dg/reflect/init7.C: Adjust expected diagnostics.
+	* g++.dg/reflect/parm4.C: Add a dg-error.
+	* g++.dg/reflect/value1.C: Adjust expected diagnostics.
+	* g++.dg/reflect/value2.C: Likewise.
+	* g++.dg/reflect/value4.C: Likewise.
+	* g++.dg/reflect/value5.C: Likewise.
+	* g++.dg/reflect/consteval-prop1.C: New test.
+	* g++.dg/reflect/value10.C: New test.
+	* g++.dg/reflect/value11.C: New test.
+	* g++.dg/reflect/value12.C: New test.
+	* g++.dg/reflect/value13.C: New test.
+	* g++.dg/reflect/value14.C: New test.
+	* g++.dg/reflect/value15.C: New test.
+	* g++.dg/reflect/value16.C: New test.
+	* g++.dg/reflect/value9.C: New test.
+
+2026-12-09  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/126870
+	* g++.dg/reflect/extract15.C: New test.
+
+2026-12-09  Robert Dubner  <rdubner@symas.com>
+
+	* cobol.dg/group2/FUNCTION_NUMVAL-F.cob: Match the tighter
+	requirements.
+	* cobol.dg/group2/FUNCTION_NUMVAL-F.out: Likewise.
+	* cobol.dg/group2/FUNCTION_SECONDS-FROM-FORMATTED-TIME.cob:
+	Likewise.
+	* cobol.dg/group2/FUNCTION_TEST-FORMATTED-DATETIME_with_times.cob:
+	Likewise.
+
+2026-12-09  Frank Scheiner  <frank.scheiner@web.de>
+
+	* c-c++-common/fhardened-1.c: Allow missing __SSP_STRONG__ on ia64.
+	* c-c++-common/fhardened-2.c: Allow missing __SSP__ on ia64; expect
+	the "'-fstack-protector' not supported for this target" warning.
+
+2026-12-09  Adrian Herrmann  <adrian.herrmann.xyz@gmail.com>
+
+	PR c++/129229
+	PR c++/129229
+	* g++.dg/modules/loc-bound-1_a.C: New test.
+	* g++.dg/modules/loc-bound-1_b.C: New test.
+	* g++.dg/modules/loc-bound-1_c.C: New test.
+	* g++.dg/modules/loc-bound-1_d.C: New test.
+
+2026-12-09  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/129266
+	* gcc.dg/torture/pr129266-1.c: New test.
+
+2026-12-09  Oleksandr Kulkov  <oleksandr.kulkov@grlab.org>
+	    Martin Jambor  <mjambor@suse.cz>
+
+	PR ipa/128092
+	* gcc.dg/ipa/pr128092-1.c: New test.
+	* gcc.dg/ipa/pr128092-2.c: Likewise.
+
+2026-12-09  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* gcc.target/aarch64/sve/cost_model_23.c: New test.
+	* gcc.target/aarch64/sve/cost_model_24.c: Likewise.
+
+2026-12-09  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* gcc.target/aarch64/cond_expr_branch_inplace_1.c: New test.
+
+2026-12-09  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* gcc.dg/torture/dojump-ssa-cmp-1.c: New test.
+	* gcc.target/i386/dojump-mod-cmp-1.c: New test.
+	* gcc.target/i386/pr54855-9.c: Remove xfail.
+
+2026-12-09  Jakub Jelinek  <jakub@redhat.com>
+
+	* g++.dg/reflect/access_context1.C: Remove dg-additional-options
+	-freflection.
+	* g++.dg/reflect/access_context2.C: Likewise.
+	* g++.dg/reflect/access_context3.C: Likewise.
+	* g++.dg/reflect/adl1.C: Likewise.
+	* g++.dg/reflect/alias1.C: Likewise.
+	* g++.dg/reflect/alias2.C: Likewise.
+	* g++.dg/reflect/alias3.C: Likewise.
+	* g++.dg/reflect/alignment_of1.C: Likewise.
+	* g++.dg/reflect/annotations3.C: Likewise.
+	* g++.dg/reflect/annotations5.C: Likewise.
+	* g++.dg/reflect/annotations6.C: Likewise.
+	* g++.dg/reflect/annotations7.C: Likewise.
+	* g++.dg/reflect/annotations8.C: Likewise.
+	* g++.dg/reflect/annotations9.C: Likewise.
+	* g++.dg/reflect/annotations10.C: Likewise.
+	* g++.dg/reflect/annotations11.C: Likewise.
+	* g++.dg/reflect/annotations12.C: Likewise.
+	* g++.dg/reflect/annotations13.C: Likewise.
+	* g++.dg/reflect/annotations14.C: Likewise.
+	* g++.dg/reflect/annotations15.C: Likewise.
+	* g++.dg/reflect/annotations16.C: Likewise.
+	* g++.dg/reflect/annotations17.C: Likewise.
+	* g++.dg/reflect/annotations18.C: Likewise.
+	* g++.dg/reflect/anon1.C: Likewise.
+	* g++.dg/reflect/anon2.C: Likewise.
+	* g++.dg/reflect/anon3.C: Likewise.
+	* g++.dg/reflect/anon4.C: Likewise.
+	* g++.dg/reflect/anon5.C: Likewise.
+	* g++.dg/reflect/anon6.C: Likewise.
+	* g++.dg/reflect/anon8.C: Likewise.
+	* g++.dg/reflect/bases_of1.C: Likewise.
+	* g++.dg/reflect/bases_of2.C: Likewise.
+	* g++.dg/reflect/bases_of3.C: Likewise.
+	* g++.dg/reflect/bases_of4.C: Likewise.
+	* g++.dg/reflect/bases_of5.C: Likewise.
+	* g++.dg/reflect/bases_of6.C: Likewise.
+	* g++.dg/reflect/bit_cast2.C: Likewise.
+	* g++.dg/reflect/bit_cast.C: Likewise.
+	* g++.dg/reflect/bitfield1.C: Likewise.
+	* g++.dg/reflect/bit_size_of1.C: Likewise.
+	* g++.dg/reflect/can_substitute1.C: Likewise.
+	* g++.dg/reflect/can_substitute2.C: Likewise.
+	* g++.dg/reflect/can_substitute3.C: Likewise.
+	* g++.dg/reflect/class1.C: Likewise.
+	* g++.dg/reflect/class2.C: Likewise.
+	* g++.dg/reflect/common_reference1.C: Likewise.
+	* g++.dg/reflect/common_type1.C: Likewise.
+	* g++.dg/reflect/compare1.C: Likewise.
+	* g++.dg/reflect/compare2.C: Likewise.
+	* g++.dg/reflect/compare3.C: Likewise.
+	* g++.dg/reflect/compare4.C: Likewise.
+	* g++.dg/reflect/compare5.C: Likewise.
+	* g++.dg/reflect/compare6.C: Likewise.
+	* g++.dg/reflect/compare7.C: Likewise.
+	* g++.dg/reflect/compare8.C: Likewise.
+	* g++.dg/reflect/compare9.C: Likewise.
+	* g++.dg/reflect/compare10.C: Likewise.
+	* g++.dg/reflect/compare11.C: Likewise.
+	* g++.dg/reflect/compare12.C: Likewise.
+	* g++.dg/reflect/complete1.C: Likewise.
+	* g++.dg/reflect/concept1.C: Likewise.
+	* g++.dg/reflect/constant_of1.C: Likewise.
+	* g++.dg/reflect/constant_of2.C: Likewise.
+	* g++.dg/reflect/constant_of3.C: Likewise.
+	* g++.dg/reflect/constant_of4.C: Likewise.
+	* g++.dg/reflect/constant_of5.C: Likewise.
+	* g++.dg/reflect/constant_of6.C: Likewise.
+	* g++.dg/reflect/constant_of7.C: Likewise.
+	* g++.dg/reflect/constant_of8.C: Likewise.
+	* g++.dg/reflect/constant_of9.C: Likewise.
+	* g++.dg/reflect/contract1.C: Likewise.
+	* g++.dg/reflect/contract2.C: Likewise.
+	* g++.dg/reflect/contract3.C: Likewise.
+	* g++.dg/reflect/contract4.C: Likewise.
+	* g++.dg/reflect/contract5.C: Likewise.
+	* g++.dg/reflect/crash1.C: Likewise.
+	* g++.dg/reflect/crash3.C: Likewise.
+	* g++.dg/reflect/crash5.C: Likewise.
+	* g++.dg/reflect/crash6.C: Likewise.
+	* g++.dg/reflect/crash11.C: Likewise.
+	* g++.dg/reflect/crash12.C: Likewise.
+	* g++.dg/reflect/crash13.C: Likewise.
+	* g++.dg/reflect/crash14.C: Likewise.
+	* g++.dg/reflect/crash16.C: Likewise.
+	* g++.dg/reflect/crash17.C: Likewise.
+	* g++.dg/reflect/crash18.C: Likewise.
+	* g++.dg/reflect/crash19.C: Likewise.
+	* g++.dg/reflect/crash20.C: Likewise.
+	* g++.dg/reflect/crash21.C: Likewise.
+	* g++.dg/reflect/crash22.C: Likewise.
+	* g++.dg/reflect/crash23.C: Likewise.
+	* g++.dg/reflect/crash24.C: Likewise.
+	* g++.dg/reflect/ctad1.C: Likewise.
+	* g++.dg/reflect/ctad2.C: Likewise.
+	* g++.dg/reflect/current_class1.C: Likewise.
+	* g++.dg/reflect/current_class2.C: Likewise.
+	* g++.dg/reflect/current_function1.C: Likewise.
+	* g++.dg/reflect/current_function2.C: Likewise.
+	* g++.dg/reflect/current_namespace1.C: Likewise.
+	* g++.dg/reflect/cwg3149.C: Likewise.
+	* g++.dg/reflect/cwg3153-2.C: Likewise.
+	* g++.dg/reflect/cwg3153.C: Likewise.
+	* g++.dg/reflect/data_member_spec1.C: Likewise.
+	* g++.dg/reflect/data_member_spec2.C: Likewise.
+	* g++.dg/reflect/data_member_spec3.C: Likewise.
+	* g++.dg/reflect/data_member_spec5.C: Likewise.
+	* g++.dg/reflect/data_member_spec6.C: Likewise.
+	* g++.dg/reflect/dealias1.C: Likewise.
+	* g++.dg/reflect/dealias2.C: Likewise.
+	* g++.dg/reflect/dealias3.C: Likewise.
+	* g++.dg/reflect/decltype1.C: Likewise.
+	* g++.dg/reflect/decltype2.C: Likewise.
+	* g++.dg/reflect/decomp1.C: Likewise.
+	* g++.dg/reflect/defarg1.C: Likewise.
+	* g++.dg/reflect/define_aggregate1.C: Likewise.
+	* g++.dg/reflect/define_aggregate2.C: Likewise.
+	* g++.dg/reflect/define_aggregate3.C: Likewise.
+	* g++.dg/reflect/define_aggregate4.C: Likewise.
+	* g++.dg/reflect/define_aggregate5.C: Likewise.
+	* g++.dg/reflect/define_aggregate6.C: Likewise.
+	* g++.dg/reflect/define_aggregate7.C: Likewise.
+	* g++.dg/reflect/define_aggregate8.C: Likewise.
+	* g++.dg/reflect/define_aggregate9.C: Likewise.
+	* g++.dg/reflect/define_aggregate10.C: Likewise.
+	* g++.dg/reflect/define_static_array1.C: Likewise.
+	* g++.dg/reflect/define_static_array2.C: Likewise.
+	* g++.dg/reflect/define_static_array3.C: Likewise.
+	* g++.dg/reflect/define_static_array4.C: Likewise.
+	* g++.dg/reflect/define_static_array5.C: Likewise.
+	* g++.dg/reflect/define_static_array6.C: Likewise.
+	* g++.dg/reflect/define_static_object1.C: Likewise.
+	* g++.dg/reflect/define_static_object2.C: Likewise.
+	* g++.dg/reflect/define_static_string1.C: Likewise.
+	* g++.dg/reflect/dep1.C: Likewise.
+	* g++.dg/reflect/dep2.C: Likewise.
+	* g++.dg/reflect/dep3.C: Likewise.
+	* g++.dg/reflect/dep4.C: Likewise.
+	* g++.dg/reflect/dep6.C: Likewise.
+	* g++.dg/reflect/dep7.C: Likewise.
+	* g++.dg/reflect/dep8.C: Likewise.
+	* g++.dg/reflect/dep9.C: Likewise.
+	* g++.dg/reflect/dep10.C: Likewise.
+	* g++.dg/reflect/dep11.C: Likewise.
+	* g++.dg/reflect/dep12.C: Likewise.
+	* g++.dg/reflect/dep13.C: Likewise.
+	* g++.dg/reflect/dep14.C: Likewise.
+	* g++.dg/reflect/dep15.C: Likewise.
+	* g++.dg/reflect/dep16.C: Likewise.
+	* g++.dg/reflect/diag1a.C: Likewise.
+	* g++.dg/reflect/diag1.C: Likewise.
+	* g++.dg/reflect/diag2.C: Likewise.
+	* g++.dg/reflect/diag3.C: Likewise.
+	* g++.dg/reflect/diag4.C: Likewise.
+	* g++.dg/reflect/diag5.C: Likewise.
+	* g++.dg/reflect/diag6.C: Likewise.
+	* g++.dg/reflect/diag7.C: Likewise.
+	* g++.dg/reflect/display_string_of1.C: Likewise.
+	* g++.dg/reflect/eh1.C: Likewise.
+	* g++.dg/reflect/eh2.C: Likewise.
+	* g++.dg/reflect/eh3.C: Likewise.
+	* g++.dg/reflect/eh4.C: Likewise.
+	* g++.dg/reflect/eh5.C: Likewise.
+	* g++.dg/reflect/eh9.C: Likewise.
+	* g++.dg/reflect/enumerators_of1.C: Likewise.
+	* g++.dg/reflect/error1.C: Likewise.
+	* g++.dg/reflect/error2.C: Likewise.
+	* g++.dg/reflect/error3.C: Likewise.
+	* g++.dg/reflect/error4.C: Likewise.
+	* g++.dg/reflect/error6.C: Likewise.
+	* g++.dg/reflect/error8.C: Likewise.
+	* g++.dg/reflect/error9.C: Likewise.
+	* g++.dg/reflect/error11.C: Likewise.
+	* g++.dg/reflect/error13.C: Likewise.
+	* g++.dg/reflect/error14.C: Likewise.
+	* g++.dg/reflect/error15.C: Likewise.
+	* g++.dg/reflect/expansion-stmt1.C: Likewise.
+	* g++.dg/reflect/expansion-stmt2.C: Likewise.
+	* g++.dg/reflect/expansion-stmt3.C: Likewise.
+	* g++.dg/reflect/expr1.C: Likewise.
+	* g++.dg/reflect/expr2.C: Likewise.
+	* g++.dg/reflect/expr4.C: Likewise.
+	* g++.dg/reflect/expr5.C: Likewise.
+	* g++.dg/reflect/expr6.C: Likewise.
+	* g++.dg/reflect/expr7.C: Likewise.
+	* g++.dg/reflect/expr8.C: Likewise.
+	* g++.dg/reflect/expr9.C: Likewise.
+	* g++.dg/reflect/expr10.C: Likewise.
+	* g++.dg/reflect/expr11.C: Likewise.
+	* g++.dg/reflect/expr12.C: Likewise.
+	* g++.dg/reflect/expr13.C: Likewise.
+	* g++.dg/reflect/expr14.C: Likewise.
+	* g++.dg/reflect/expr15.C: Likewise.
+	* g++.dg/reflect/expr16.C: Likewise.
+	* g++.dg/reflect/expr17.C: Likewise.
+	* g++.dg/reflect/expr18.C: Likewise.
+	* g++.dg/reflect/expr19.C: Likewise.
+	* g++.dg/reflect/extent1.C: Likewise.
+	* g++.dg/reflect/extract1.C: Likewise.
+	* g++.dg/reflect/extract2.C: Likewise.
+	* g++.dg/reflect/extract3.C: Likewise.
+	* g++.dg/reflect/extract4.C: Likewise.
+	* g++.dg/reflect/extract5.C: Likewise.
+	* g++.dg/reflect/extract6.C: Likewise.
+	* g++.dg/reflect/extract7.C: Likewise.
+	* g++.dg/reflect/extract8.C: Likewise.
+	* g++.dg/reflect/extract9.C: Likewise.
+	* g++.dg/reflect/extract10.C: Likewise.
+	* g++.dg/reflect/extract11.C: Likewise.
+	* g++.dg/reflect/extract12.C: Likewise.
+	* g++.dg/reflect/extract13.C: Likewise.
+	* g++.dg/reflect/extract14.C: Likewise.
+	* g++.dg/reflect/feat1.C: Likewise.
+	* g++.dg/reflect/feat2.C: Likewise.
+	* g++.dg/reflect/feat3.C: Likewise.
+	* g++.dg/reflect/has_c_language_linkage1.C: Likewise.
+	* g++.dg/reflect/has_default_argument1.C: Likewise.
+	* g++.dg/reflect/has_default_argument2.C: Likewise.
+	* g++.dg/reflect/has_default_member_initializer1.C: Likewise.
+	* g++.dg/reflect/has_external_linkage1.C: Likewise.
+	* g++.dg/reflect/has_identifier1.C: Likewise.
+	* g++.dg/reflect/has_identifier2.C: Likewise.
+	* g++.dg/reflect/has_identifier3.C: Likewise.
+	* g++.dg/reflect/has_internal_linkage1.C: Likewise.
+	* g++.dg/reflect/has_linkage1.C: Likewise.
+	* g++.dg/reflect/has_parent1.C: Likewise.
+	* g++.dg/reflect/has_template_arguments1.C: Likewise.
+	* g++.dg/reflect/has_template_arguments2.C: Likewise.
+	* g++.dg/reflect/has_template_arguments3.C: Likewise.
+	* g++.dg/reflect/has_template_arguments4.C: Likewise.
+	* g++.dg/reflect/identifier_of1.C: Likewise.
+	* g++.dg/reflect/identifier_of3.C: Likewise.
+	* g++.dg/reflect/info1.C: Likewise.
+	* g++.dg/reflect/init1.C: Likewise.
+	* g++.dg/reflect/init2.C: Likewise.
+	* g++.dg/reflect/init3.C: Likewise.
+	* g++.dg/reflect/init4.C: Likewise.
+	* g++.dg/reflect/init5.C: Likewise.
+	* g++.dg/reflect/init6.C: Likewise.
+	* g++.dg/reflect/init7.C: Likewise.
+	* g++.dg/reflect/init8.C: Likewise.
+	* g++.dg/reflect/init9.C: Likewise.
+	* g++.dg/reflect/init10.C: Likewise.
+	* g++.dg/reflect/init11.C: Likewise.
+	* g++.dg/reflect/init12.C: Likewise.
+	* g++.dg/reflect/init13.C: Likewise.
+	* g++.dg/reflect/init14.C: Likewise.
+	* g++.dg/reflect/init15.C: Likewise.
+	* g++.dg/reflect/init16.C: Likewise.
+	* g++.dg/reflect/init17.C: Likewise.
+	* g++.dg/reflect/init18.C: Likewise.
+	* g++.dg/reflect/init19.C: Likewise.
+	* g++.dg/reflect/is_accessible1.C: Likewise.
+	* g++.dg/reflect/is_accessible2.C: Likewise.
+	* g++.dg/reflect/is_alias_template1.C: Likewise.
+	* g++.dg/reflect/is_assignment1.C: Likewise.
+	* g++.dg/reflect/is_bit_field1.C: Likewise.
+	* g++.dg/reflect/is_class_member1.C: Likewise.
+	* g++.dg/reflect/is_class_template1.C: Likewise.
+	* g++.dg/reflect/is_complete_type1.C: Likewise.
+	* g++.dg/reflect/is_complete_type2.C: Likewise.
+	* g++.dg/reflect/is_concept1.C: Likewise.
+	* g++.dg/reflect/is_const1.C: Likewise.
+	* g++.dg/reflect/is_constructible_type1.C: Likewise.
+	* g++.dg/reflect/is_constructible_type2.C: Likewise.
+	* g++.dg/reflect/is_constructor_template1.C: Likewise.
+	* g++.dg/reflect/is_constuctor1.C: Likewise.
+	* g++.dg/reflect/is_conversion_function1.C: Likewise.
+	* g++.dg/reflect/is_conversion_function_template1.C: Likewise.
+	* g++.dg/reflect/is_copy_assignment1.C: Likewise.
+	* g++.dg/reflect/is_copy_constructor1.C: Likewise.
+	* g++.dg/reflect/is_data_member_spec1.C: Likewise.
+	* g++.dg/reflect/is_default_constructor1.C: Likewise.
+	* g++.dg/reflect/is_defaulted1.C: Likewise.
+	* g++.dg/reflect/is_defaulted2.C: Likewise.
+	* g++.dg/reflect/is_deleted1.C: Likewise.
+	* g++.dg/reflect/is_deleted2.C: Likewise.
+	* g++.dg/reflect/is_destructor1.C: Likewise.
+	* g++.dg/reflect/is_enumerable_type1.C: Likewise.
+	* g++.dg/reflect/is_enumerator1.C: Likewise.
+	* g++.dg/reflect/is_explicit1.C: Likewise.
+	* g++.dg/reflect/is_explicit2.C: Likewise.
+	* g++.dg/reflect/is_explicit_object_parameter1.C: Likewise.
+	* g++.dg/reflect/is_explicit_object_parameter2.C: Likewise.
+	* g++.dg/reflect/is_final1.C: Likewise.
+	* g++.dg/reflect/is_function1.C: Likewise.
+	* g++.dg/reflect/is_function2.C: Likewise.
+	* g++.dg/reflect/is_function3.C: Likewise.
+	* g++.dg/reflect/is_function_parameter1.C: Likewise.
+	* g++.dg/reflect/is_function_parameter2.C: Likewise.
+	* g++.dg/reflect/is_function_template1.C: Likewise.
+	* g++.dg/reflect/is_function_template2.C: Likewise.
+	* g++.dg/reflect/is_function_type1.C: Likewise.
+	* g++.dg/reflect/is_literal_operator1.C: Likewise.
+	* g++.dg/reflect/is_literal_operator_template1.C: Likewise.
+	* g++.dg/reflect/is_lrvalue_reference_qualified1.C: Likewise.
+	* g++.dg/reflect/is_move_assignment1.C: Likewise.
+	* g++.dg/reflect/is_move_constructor1.C: Likewise.
+	* g++.dg/reflect/is_mutable_member1.C: Likewise.
+	* g++.dg/reflect/is_namespace1.C: Likewise.
+	* g++.dg/reflect/is_namespace_alias1.C: Likewise.
+	* g++.dg/reflect/is_namespace_member1.C: Likewise.
+	* g++.dg/reflect/is_noexcept1.C: Likewise.
+	* g++.dg/reflect/is_noexcept2.C: Likewise.
+	* g++.dg/reflect/is_noexcept3.C: Likewise.
+	* g++.dg/reflect/is_noexcept4.C: Likewise.
+	* g++.dg/reflect/is_noexcept5.C: Likewise.
+	* g++.dg/reflect/is_nonstatic_data_member1.C: Likewise.
+	* g++.dg/reflect/is_object1.C: Likewise.
+	* g++.dg/reflect/is_object2.C: Likewise.
+	* g++.dg/reflect/is_operator_function1.C: Likewise.
+	* g++.dg/reflect/is_operator_function_template1.C: Likewise.
+	* g++.dg/reflect/is_override1.C: Likewise.
+	* g++.dg/reflect/is_pure_virtual1.C: Likewise.
+	* g++.dg/reflect/is_special_member_function1.C: Likewise.
+	* g++.dg/reflect/is_static_member1.C: Likewise.
+	* g++.dg/reflect/is_string_literal1.C: Likewise.
+	* g++.dg/reflect/is_structured_binding1.C: Likewise.
+	* g++.dg/reflect/is_structured_binding2.C: Likewise.
+	* g++.dg/reflect/is_template1.C: Likewise.
+	* g++.dg/reflect/is_template2.C: Likewise.
+	* g++.dg/reflect/is_type1.C: Likewise.
+	* g++.dg/reflect/is_type_alias1.C: Likewise.
+	* g++.dg/reflect/is_type_alias2.C: Likewise.
+	* g++.dg/reflect/is_type_alias3.C: Likewise.
+	* g++.dg/reflect/is_user_declared1.C: Likewise.
+	* g++.dg/reflect/is_user_declared2.C: Likewise.
+	* g++.dg/reflect/is_user_provided1.C: Likewise.
+	* g++.dg/reflect/is_user_provided2.C: Likewise.
+	* g++.dg/reflect/is_vararg_function1.C: Likewise.
+	* g++.dg/reflect/is_variable1.C: Likewise.
+	* g++.dg/reflect/is_variable_template1.C: Likewise.
+	* g++.dg/reflect/is_virtual1.C: Likewise.
+	* g++.dg/reflect/is_volatile1.C: Likewise.
+	* g++.dg/reflect/json-parser.C: Likewise.
+	* g++.dg/reflect/lex1.C: Likewise.
+	* g++.dg/reflect/lex2.C: Likewise.
+	* g++.dg/reflect/lwg4556.C: Likewise.
+	* g++.dg/reflect/mangle2.C: Likewise.
+	* g++.dg/reflect/mangle3.C: Likewise.
+	* g++.dg/reflect/mangle4.C: Likewise.
+	* g++.dg/reflect/mangle5.C: Likewise.
+	* g++.dg/reflect/mangle6.C: Likewise.
+	* g++.dg/reflect/mangle7.C: Likewise.
+	* g++.dg/reflect/mangle8.C: Likewise.
+	* g++.dg/reflect/member2.C: Likewise.
+	* g++.dg/reflect/member3.C: Likewise.
+	* g++.dg/reflect/member4.C: Likewise.
+	* g++.dg/reflect/member5.C: Likewise.
+	* g++.dg/reflect/member6.C: Likewise.
+	* g++.dg/reflect/member7.C: Likewise.
+	* g++.dg/reflect/member8.C: Likewise.
+	* g++.dg/reflect/member9.C: Likewise.
+	* g++.dg/reflect/member10.C: Likewise.
+	* g++.dg/reflect/member11.C: Likewise.
+	* g++.dg/reflect/member12.C: Likewise.
+	* g++.dg/reflect/member13.C: Likewise.
+	* g++.dg/reflect/member14.C: Likewise.
+	* g++.dg/reflect/member15.C: Likewise.
+	* g++.dg/reflect/member16.C: Likewise.
+	* g++.dg/reflect/member17.C: Likewise.
+	* g++.dg/reflect/member18.C: Likewise.
+	* g++.dg/reflect/member19.C: Likewise.
+	* g++.dg/reflect/member20.C: Likewise.
+	* g++.dg/reflect/member21.C: Likewise.
+	* g++.dg/reflect/member22.C: Likewise.
+	* g++.dg/reflect/member23.C: Likewise.
+	* g++.dg/reflect/member24.C: Likewise.
+	* g++.dg/reflect/member25.C: Likewise.
+	* g++.dg/reflect/members_of1.C: Likewise.
+	* g++.dg/reflect/members_of2.C: Likewise.
+	* g++.dg/reflect/members_of3.C: Likewise.
+	* g++.dg/reflect/members_of4.C: Likewise.
+	* g++.dg/reflect/members_of5.C: Likewise.
+	* g++.dg/reflect/members_of6.C: Likewise.
+	* g++.dg/reflect/members_of7.C: Likewise.
+	* g++.dg/reflect/members_of8.C: Likewise.
+	* g++.dg/reflect/members_of9.C: Likewise.
+	* g++.dg/reflect/members_of10.C: Likewise.
+	* g++.dg/reflect/members_of11.C: Likewise.
+	* g++.dg/reflect/members_of12.C: Likewise.
+	* g++.dg/reflect/members_of13.C: Likewise.
+	* g++.dg/reflect/members_of14.C: Likewise.
+	* g++.dg/reflect/members_of15.C: Likewise.
+	* g++.dg/reflect/members_of16.C: Likewise.
+	* g++.dg/reflect/members_of17.C: Likewise.
+	* g++.dg/reflect/members_of18.C: Likewise.
+	* g++.dg/reflect/member-visibility1.C: Likewise.
+	* g++.dg/reflect/member-visibility2.C: Likewise.
+	* g++.dg/reflect/metafn-ptr1.C: Likewise.
+	* g++.dg/reflect/ns1.C: Likewise.
+	* g++.dg/reflect/ns3.C: Likewise.
+	* g++.dg/reflect/ns4.C: Likewise.
+	* g++.dg/reflect/ns6.C: Likewise.
+	* g++.dg/reflect/ns7.C: Likewise.
+	* g++.dg/reflect/ns8.C: Likewise.
+	* g++.dg/reflect/ns9.C: Likewise.
+	* g++.dg/reflect/ns10.C: Likewise.
+	* g++.dg/reflect/ns11.C: Likewise.
+	* g++.dg/reflect/ns12.C: Likewise.
+	* g++.dg/reflect/null1.C: Likewise.
+	* g++.dg/reflect/null2.C: Likewise.
+	* g++.dg/reflect/null3.C: Likewise.
+	* g++.dg/reflect/null4.C: Likewise.
+	* g++.dg/reflect/null5.C: Likewise.
+	* g++.dg/reflect/null6.C: Likewise.
+	* g++.dg/reflect/null7.C: Likewise.
+	* g++.dg/reflect/object_of1.C: Likewise.
+	* g++.dg/reflect/object_of2.C: Likewise.
+	* g++.dg/reflect/object_of3.C: Likewise.
+	* g++.dg/reflect/odr1.C: Likewise.
+	* g++.dg/reflect/offset_of1.C: Likewise.
+	* g++.dg/reflect/operator_of1.C: Likewise.
+	* g++.dg/reflect/override1.C: Likewise.
+	* g++.dg/reflect/p2996-2.C: Likewise.
+	* g++.dg/reflect/p2996-3.C: Likewise.
+	* g++.dg/reflect/p2996-4.C: Likewise.
+	* g++.dg/reflect/p2996-5.C: Likewise.
+	* g++.dg/reflect/p2996-7.C: Likewise.
+	* g++.dg/reflect/p2996-8.C: Likewise.
+	* g++.dg/reflect/p2996-9.C: Likewise.
+	* g++.dg/reflect/p2996-10.C: Likewise.
+	* g++.dg/reflect/p2996-11.C: Likewise.
+	* g++.dg/reflect/p2996-13.C: Likewise.
+	* g++.dg/reflect/p2996-14.C: Likewise.
+	* g++.dg/reflect/p2996-15.C: Likewise.
+	* g++.dg/reflect/p2996-16.C: Likewise.
+	* g++.dg/reflect/p2996-17.C: Likewise.
+	* g++.dg/reflect/p2996-18.C: Likewise.
+	* g++.dg/reflect/p2996-19.C: Likewise.
+	* g++.dg/reflect/p2996-20.C: Likewise.
+	* g++.dg/reflect/p2996-21.C: Likewise.
+	* g++.dg/reflect/p3394-1.C: Likewise.
+	* g++.dg/reflect/p3491-1.C: Likewise.
+	* g++.dg/reflect/p3491-2.C: Likewise.
+	* g++.dg/reflect/p3491-3.C: Likewise.
+	* g++.dg/reflect/pack-index1.C: Likewise.
+	* g++.dg/reflect/pack-index2.C: Likewise.
+	* g++.dg/reflect/parameters_of1.C: Likewise.
+	* g++.dg/reflect/parameters_of2.C: Likewise.
+	* g++.dg/reflect/parameters_of3.C: Likewise.
+	* g++.dg/reflect/parameters_of4.C: Likewise.
+	* g++.dg/reflect/parameters_of5.C: Likewise.
+	* g++.dg/reflect/parameters_of6.C: Likewise.
+	* g++.dg/reflect/parameters_of7.C: Likewise.
+	* g++.dg/reflect/parameters_of8.C: Likewise.
+	* g++.dg/reflect/parent_of1.C: Likewise.
+	* g++.dg/reflect/parm1.C: Likewise.
+	* g++.dg/reflect/parm2.C: Likewise.
+	* g++.dg/reflect/parm3.C: Likewise.
+	* g++.dg/reflect/parm4.C: Likewise.
+	* g++.dg/reflect/parm5.C: Likewise.
+	* g++.dg/reflect/parse1.C: Likewise.
+	* g++.dg/reflect/parse2.C: Likewise.
+	* g++.dg/reflect/parse3.C: Likewise.
+	* g++.dg/reflect/parse4.C: Likewise.
+	* g++.dg/reflect/parse5.C: Likewise.
+	* g++.dg/reflect/parse6.C: Likewise.
+	* g++.dg/reflect/pr122634-1.C: Likewise.
+	* g++.dg/reflect/pr122634-2.C: Likewise.
+	* g++.dg/reflect/pr123404.C: Likewise.
+	* g++.dg/reflect/pr123612.C: Likewise.
+	* g++.dg/reflect/pr124012.C: Likewise.
+	* g++.dg/reflect/pr124689.C: Likewise.
+	* g++.dg/reflect/pr124792.C: Likewise.
+	* g++.dg/reflect/pr125007.C: Likewise.
+	* g++.dg/reflect/pr125179.C: Likewise.
+	* g++.dg/reflect/pr125412.C: Likewise.
+	* g++.dg/reflect/pr126036.C: Likewise.
+	* g++.dg/reflect/pr126343.C: Likewise.
+	* g++.dg/reflect/pr127276.C: Likewise.
+	* g++.dg/reflect/qrn1.C: Likewise.
+	* g++.dg/reflect/qrn2.C: Likewise.
+	* g++.dg/reflect/range_args.C: Likewise.
+	* g++.dg/reflect/reflect_constant1.C: Likewise.
+	* g++.dg/reflect/reflect_constant2.C: Likewise.
+	* g++.dg/reflect/reflect_constant3.C: Likewise.
+	* g++.dg/reflect/reflect_constant4.C: Likewise.
+	* g++.dg/reflect/reflect_constant5.C: Likewise.
+	* g++.dg/reflect/reflect_constant6.C: Likewise.
+	* g++.dg/reflect/reflect_constant7.C: Likewise.
+	* g++.dg/reflect/reflect_constant8.C: Likewise.
+	* g++.dg/reflect/reflect_constant9.C: Likewise.
+	* g++.dg/reflect/reflect_constant10.C: Likewise.
+	* g++.dg/reflect/reflect_constant_array1.C: Likewise.
+	* g++.dg/reflect/reflect_constant_array3.C: Likewise.
+	* g++.dg/reflect/reflect_constant_array4.C: Likewise.
+	* g++.dg/reflect/reflect_constant_array5.C: Likewise.
+	* g++.dg/reflect/reflect_constant_array6.C: Likewise.
+	* g++.dg/reflect/reflect_constant_array7.C: Likewise.
+	* g++.dg/reflect/reflect_constant_array8.C: Likewise.
+	* g++.dg/reflect/reflect_constant_array9.C: Likewise.
+	* g++.dg/reflect/reflect_constant_array10.C: Likewise.
+	* g++.dg/reflect/reflect_constant_array11.C: Likewise.
+	* g++.dg/reflect/reflect_constant_string1.C: Likewise.
+	* g++.dg/reflect/reflect_constant_string2.C: Likewise.
+	* g++.dg/reflect/reflect_function1.C: Likewise.
+	* g++.dg/reflect/reflect_function2.C: Likewise.
+	* g++.dg/reflect/reflect_object1.C: Likewise.
+	* g++.dg/reflect/reflect_object2.C: Likewise.
+	* g++.dg/reflect/reflect_object3.C: Likewise.
+	* g++.dg/reflect/reflect_object4.C: Likewise.
+	* g++.dg/reflect/return_type_of1.C: Likewise.
+	* g++.dg/reflect/return_type_of2.C: Likewise.
+	* g++.dg/reflect/size_of1.C: Likewise.
+	* g++.dg/reflect/size_of2.C: Likewise.
+	* g++.dg/reflect/source_location_of1.C: Likewise.
+	* g++.dg/reflect/source_location_of2.C: Likewise.
+	* g++.dg/reflect/splice1.C: Likewise.
+	* g++.dg/reflect/splice2.C: Likewise.
+	* g++.dg/reflect/splice3.C: Likewise.
+	* g++.dg/reflect/splice4.C: Likewise.
+	* g++.dg/reflect/splice6.C: Likewise.
+	* g++.dg/reflect/splice7.C: Likewise.
+	* g++.dg/reflect/splice8.C: Likewise.
+	* g++.dg/reflect/splice9.C: Likewise.
+	* g++.dg/reflect/splice10.C: Likewise.
+	* g++.dg/reflect/splice11.C: Likewise.
+	* g++.dg/reflect/splice12.C: Likewise.
+	* g++.dg/reflect/splice13.C: Likewise.
+	* g++.dg/reflect/splice14.C: Likewise.
+	* g++.dg/reflect/splice17.C: Likewise.
+	* g++.dg/reflect/splice18.C: Likewise.
+	* g++.dg/reflect/splicing-base1.C: Likewise.
+	* g++.dg/reflect/splicing-base2.C: Likewise.
+	* g++.dg/reflect/splicing-base3.C: Likewise.
+	* g++.dg/reflect/splicing-base4.C: Likewise.
+	* g++.dg/reflect/storage_duration1.C: Likewise.
+	* g++.dg/reflect/storage_duration2.C: Likewise.
+	* g++.dg/reflect/storage_duration3.C: Likewise.
+	* g++.dg/reflect/subobjects_of1.C: Likewise.
+	* g++.dg/reflect/substitute1.C: Likewise.
+	* g++.dg/reflect/substitute2.C: Likewise.
+	* g++.dg/reflect/substitute3.C: Likewise.
+	* g++.dg/reflect/substitute4.C: Likewise.
+	* g++.dg/reflect/substitute5.C: Likewise.
+	* g++.dg/reflect/substitute6.C: Likewise.
+	* g++.dg/reflect/substitute7.C: Likewise.
+	* g++.dg/reflect/symbol_of1.C: Likewise.
+	* g++.dg/reflect/template_arguments_of1.C: Likewise.
+	* g++.dg/reflect/template_arguments_of2.C: Likewise.
+	* g++.dg/reflect/template_arguments_of3.C: Likewise.
+	* g++.dg/reflect/template_of1.C: Likewise.
+	* g++.dg/reflect/template_of2.C: Likewise.
+	* g++.dg/reflect/template_of3.C: Likewise.
+	* g++.dg/reflect/trivial-union1.C: Likewise.
+	* g++.dg/reflect/tuple1.C: Likewise.
+	* g++.dg/reflect/tuple2.C: Likewise.
+	* g++.dg/reflect/type1.C: Likewise.
+	* g++.dg/reflect/type2.C: Likewise.
+	* g++.dg/reflect/type3.C: Likewise.
+	* g++.dg/reflect/type4.C: Likewise.
+	* g++.dg/reflect/type5.C: Likewise.
+	* g++.dg/reflect/type6.C: Likewise.
+	* g++.dg/reflect/type8.C: Likewise.
+	* g++.dg/reflect/type10.C: Likewise.
+	* g++.dg/reflect/type11.C: Likewise.
+	* g++.dg/reflect/type12.C: Likewise.
+	* g++.dg/reflect/type13.C: Likewise.
+	* g++.dg/reflect/typeinfo1.C: Likewise.
+	* g++.dg/reflect/type_of1.C: Likewise.
+	* g++.dg/reflect/type_of2.C: Likewise.
+	* g++.dg/reflect/type_of3.C: Likewise.
+	* g++.dg/reflect/type_rels1.C: Likewise.
+	* g++.dg/reflect/type_trait1.C: Likewise.
+	* g++.dg/reflect/type_trait2.C: Likewise.
+	* g++.dg/reflect/type_trait3.C: Likewise.
+	* g++.dg/reflect/type_trait5.C: Likewise.
+	* g++.dg/reflect/type_trait6.C: Likewise.
+	* g++.dg/reflect/type_trait8.C: Likewise.
+	* g++.dg/reflect/type_trait9.C: Likewise.
+	* g++.dg/reflect/type_trait10.C: Likewise.
+	* g++.dg/reflect/type_trait11.C: Likewise.
+	* g++.dg/reflect/type_trait12.C: Likewise.
+	* g++.dg/reflect/type_trait13.C: Likewise.
+	* g++.dg/reflect/type_trait14.C: Likewise.
+	* g++.dg/reflect/type_trait15.C: Likewise.
+	* g++.dg/reflect/type_trait16.C: Likewise.
+	* g++.dg/reflect/type_trait17.C: Likewise.
+	* g++.dg/reflect/type_trait18.C: Likewise.
+	* g++.dg/reflect/type_trait19.C: Likewise.
+	* g++.dg/reflect/u8display_string_of1.C: Likewise.
+	* g++.dg/reflect/u8identifier_of1.C: Likewise.
+	* g++.dg/reflect/u8symbol_of1.C: Likewise.
+	* g++.dg/reflect/underlying_type1.C: Likewise.
+	* g++.dg/reflect/using1.C: Likewise.
+	* g++.dg/reflect/using2.C: Likewise.
+	* g++.dg/reflect/using3.C: Likewise.
+	* g++.dg/reflect/value17.C: Likewise.
+	* g++.dg/reflect/value18.C: Likewise.
+	* g++.dg/reflect/value2.C: Likewise.
+	* g++.dg/reflect/value4.C: Likewise.
+	* g++.dg/reflect/value5.C: Likewise.
+	* g++.dg/reflect/value6.C: Likewise.
+	* g++.dg/reflect/value7.C: Likewise.
+	* g++.dg/reflect/value8.C: Likewise.
+	* g++.dg/reflect/value_or_object1.C: Likewise.
+	* g++.dg/reflect/variable_of1.C: Likewise.
+	* g++.dg/reflect/variable_of2.C: Likewise.
+	* g++.dg/reflect/variable_of3.C: Likewise.
+	* g++.dg/reflect/variant1.C: Likewise.
+	* g++.dg/reflect/variant2.C: Likewise.
+	* g++.dg/reflect/vector1.C: Likewise.
+	* g++.dg/reflect/vector2.C: Likewise.
+	* g++.dg/reflect/crash8.C: Add -fno-reflection as
+	dg-additional-options.
+	* g++.dg/debug/dwarf2/typedef1.C: Add -fno-reflection to
+	dg-options.
+	* g++.dg/debug/dwarf2/typedef7.C: New test.
+
+2026-12-09  Christopher Bazley  <chris.bazley@arm.com>
+
+	* gcc.target/aarch64/sve/slp_pred_16.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_17.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_18.c: New test.
+
+2026-12-09  Christopher Bazley  <chris.bazley@arm.com>
+
+	* gcc.target/aarch64/sve/slp_pred_11.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_12.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_13.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_14.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_15.c: New test.
+
+2026-12-09  Christopher Bazley  <chris.bazley@arm.com>
+
+	* gcc.target/aarch64/sve/slp_pred_1.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_1_run.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_2.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_2_run.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_3.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_3_run.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_4.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_4_run.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_5.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_6.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_6_run.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_7.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_7_run.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_8.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_8_run.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_9.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_9_run.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_10.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_26.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_27.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_28.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_29.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_30.c: New test.
+	* gcc.target/aarch64/sve/slp_pred_harness.h: Test harness
+	shared between tests for vectorization with SVE predication.
+
+2026-12-09  Christopher Bazley  <chris.bazley@arm.com>
+
+	* gcc.dg/vect/vect-over-widen-10.c: Update test expectations to
+	avoid spurious matching of scan-tree-dump-not pattern.
+	* gcc.dg/vect/vect-over-widen-13.c: As above.
+	* gcc.dg/vect/vect-over-widen-14.c: As above.
+	* gcc.dg/vect/vect-over-widen-17.c: As above.
+	* gcc.dg/vect/vect-over-widen-18.c: As above.
+	* gcc.dg/vect/vect-over-widen-5.c: As above.
+	* gcc.dg/vect/vect-over-widen-6.c: As above.
+	* gcc.dg/vect/vect-over-widen-7.c: As above.
+	* gcc.dg/vect/vect-over-widen-8.c: As above.
+	* gcc.dg/vect/vect-over-widen-9.c: As above.
+	* gcc.target/aarch64/sve/slp_6.c: Require ld1b, ld1h and ld1w
+	instructions in the output instead of forbidding them because
+	discovery of reduction groups now succeeds.  Also require
+	the corresponding st1b, st1h and st1w instructions.
+	* gcc.target/aarch64/sve/vec_construct_1.c:
+	Expect SVE instead of ASIMD instructions and add
+	--param=aarch64-autovec-preference=sve-only to stop
+	flip-flopping.
+	* gcc.target/aarch64/sve/vec_construct_2.c: Forbid SVE
+	instructions as well as ASIMD instructions and add
+	--param=aarch64-autovec-preference=sve-only to stop
+	flip-flopping.
+	* gcc.target/aarch64/sve/vec_construct_3.c: Expect SVE instead
+	of ASIMD instructions and add
+	--param=aarch64-autovec-preference=sve-only to avoid
+	flip-flopping. Increase the number of elements stored to
+	ensure vectorization using SVE is deemed profitable despite
+	predicate mask costs.
+	* gcc.target/aarch64/sve/vec_construct_4.c:
+	Forbid SVE instructions as well as ASIMD instructions and add
+	--param=aarch64-autovec-preference=sve-only to stop
+	flip-flopping.  Fix a missing end of comment delimiter.
+	* gcc.target/aarch64/sve/vec_construct_5.c:
+	Expect SVE instead of ASIMD instructions and add
+	--param=aarch64-autovec-preference=sve-only to stop
+	flip-flopping.
+	* gcc.target/aarch64/sve/truncated_concatenation_1.c:
+	Mark one scan-assembler-times check as xfail because code
+	generation regresses (PR 127271).
+	* gcc.target/aarch64/sve/reduce-and3.c: New test expecting
+	"basic block reduction epilogue operation unsupported" in the
+	absence of support for a partial vector tail.
+	* gcc.target/aarch64/sve/narrow-call.c: New test expecting
+	"not vectorized: relevant stmt not supported" in the absence of
+	support for narrowing transformations that do not receive
+	complete pairs of vector operands.
+	* gcc.target/aarch64/popcnt-sve.c: Relax test's expectations to
+	allow ptrue and ldr in either order.
+
+2026-12-09  Christophe Lyon  <christophe.lyon@arm.com>
+
+	* gcc.target/arm/pr51835.c: Remove useless dg-skip-if.
+	* gcc.target/arm/f16_f64_conv_no_dp.c: Likewise.
+	* gcc.c-torture/compile/pr82096.c: Likewise.
+	* gcc.target/arm/fma.c: Likewise.
+	* gcc.target/arm/mve/intrinsics/mve_vector_float.c: Likewise.
+	* gcc.target/arm/mve/intrinsics/mve_vector_float1.c: Likewise.
+	* gcc.target/arm/mve/intrinsics/mve_vector_int1.c: Likewise.
+	* gcc.target/arm/mve/intrinsics/mve_vector_int2.c: Likewise.
+	* gcc.target/arm/pr60650.c: Likewise.
+	* gcc.target/arm/pr65710.c: Likewise.
+	* gcc.target/arm/pr7676.c: Likewise.
+	* gcc.target/arm/pr88850-2.c: Likewise.
+	* gcc.target/arm/pr94743-1-hard.c: Likewise.
+	* gcc.target/arm/pr94743-1-soft.c: Likewise.
+	* gcc.target/arm/pr94743-1-softfp.c: Likewise.
+	* gcc.target/arm/pr94743-3.c: Likewise.
+	* gcc.target/arm/size-optimization-ieee-1.c: Likewise.
+	* gcc.target/arm/size-optimization-ieee-2.c: Likewise.
+	* gcc.target/arm/size-optimization-ieee-3.c: Likewise.
+	* gcc.target/arm/asm-flag-4.c: Remove useless dg-skip-if. Update
+	dg-options.
+	* gcc.target/arm/lob3.c: Likewise.
+	* gcc.target/arm/lob4.c: Likewise.
+	* gcc.target/arm/mve/intrinsics/mve_libcall1.c: Likewise.
+	* gcc.target/arm/mve/intrinsics/mve_libcall2.c: Likewise.
+	* gcc.target/arm/pr51915.c: Likewise.
+	* gcc.target/arm/pr52006.c: Likewise.
+	* gcc.target/arm/pr53187.c: Likewise.
+	* gcc.target/arm/pr70278.c: Likewise.
+	* gcc.target/arm/pr82989.c: Likewise.
+	* gcc.target/arm/pr88850.c: Likewise.
+
+2026-12-09  Uros Bizjak  <ubizjak@gmail.com>
+
+	* g++.target/i386/pr102024-1.C: Use dg-note instead of dg-message.
+	* gcc.target/i386/pr102024.c: Ditto.
+	* gcc.target/i386/pr102024-2.c: Ditto.
+	* gcc.target/i386/pr128921-1.c: Ditto.
+	* gcc.target/i386/pr39082-1.c: Ditto.
+	* gcc.target/i386/pr39545-1.c: Ditto.
+	* gcc.target/i386/pr39545-2.c: Ditto.
+	* gcc.target/i386/pr39678.c: Ditto.
+	* gcc.target/i386/pr102024-1.c: Use dg-bogus
+	on the line of the note instead of on line 0.
+	* gcc.target/i386/pr102024-3.c: Ditto.
+	* gcc.target/i386/pr128921-7.c: Ditto.
+	* gcc.target/i386/pr128921-8.c: Ditto.
+	* gcc.target/i386/pr128921-14.c: Ditto.
+	* gcc.target/i386/pr39082-2.c: Ditto.
+	* gcc.target/i386/pr39545-3.c: Ditto.
+	* gcc.target/i386/pr39678-1.c: Ditto.
+
+2026-12-09  Chung-Lin Tang  <cltang@baylibre.com>
+
+	* c-c++-common/gomp/target-map-iterators-7.c: New test.
+
+2026-12-09  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/128465
+	* g++.dg/warn/uninit-pr128465.C: New test.
+	* g++.dg/warn/Wuninitialized-23.C: Expect another warning.
+
+2026-12-09  Sendao Yan  <yansendao@126.com>
+
+	PR debug/129349
+	* gcc.dg/debug/dwarf2/pr129349-2.c: New test.
+	* gcc.dg/debug/dwarf2/pr129349-3.c: New test.
+
+2026-12-09  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* gcc.target/aarch64/neon/arm_neon_test.h: Enable fcma feature.
+	* gcc.target/aarch64/neon/vcadd.c: New test.
+	* gcc.target/aarch64/neon/vcmla.c: New test.
+	* gcc.target/aarch64/neon/vcmla-be.c: New test.
+	* gcc.target/aarch64/neon/vcmla-laneq-operands.c: New test.
+
+2026-12-09  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* gcc.target/aarch64/neon/vrecpe.c: New test.
+	* gcc.target/aarch64/neon/vrecps.c: New test.
+	* gcc.target/aarch64/neon/vrecpx.c: New test.
+	* gcc.target/aarch64/neon/vrsqrte.c: New test.
+	* gcc.target/aarch64/neon/vrsqrts.c: New test.
+
+2026-12-09  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* gcc.target/aarch64/neon/arm_neon_test.h: Enable +rdma.
+	* gcc.target/aarch64/neon/vqdmulh.c: New test.
+	* gcc.target/aarch64/neon/vqrdmulh.c: Likewise.
+	* gcc.target/aarch64/neon/vqrdmlah.c: Likewise.
+	* gcc.target/aarch64/neon/vqrdmlsh.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmulh_lane_s16_indices_1.c: Update the
+	expected lane index diagnostic.
+	* gcc.target/aarch64/simd/vqdmulh_lane_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmulh_laneq_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmulh_laneq_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmulhh_lane_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmulhq_lane_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmulhq_lane_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmulhq_laneq_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmulhq_laneq_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmulhs_lane_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqrdmulh_lane_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqrdmulh_lane_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqrdmulh_laneq_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqrdmulh_laneq_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqrdmulhh_lane_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqrdmulhq_lane_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqrdmulhq_lane_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqrdmulhq_laneq_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqrdmulhq_laneq_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqrdmulhs_lane_s32_indices_1.c: Likewise.
+
+2026-12-09  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* gcc.target/aarch64/simd/vqdmlal_high_lane_s16_indices_1.c: Update the
+	expected lane index diagnostic.
+	* gcc.target/aarch64/simd/vqdmlal_high_lane_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlal_high_laneq_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlal_high_laneq_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlal_lane_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlal_lane_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlal_laneq_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlal_laneq_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlalh_lane_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlals_lane_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlsl_high_lane_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlsl_high_lane_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlsl_high_laneq_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlsl_high_laneq_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlsl_lane_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlsl_lane_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlsl_laneq_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlsl_laneq_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlslh_lane_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmlsls_lane_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmull_high_lane_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmull_high_lane_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmull_high_laneq_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmull_high_laneq_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmull_lane_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmull_lane_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmull_laneq_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmull_laneq_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmullh_lane_s16_indices_1.c: Likewise.
+	* gcc.target/aarch64/simd/vqdmulls_lane_s32_indices_1.c: Likewise.
+	* gcc.target/aarch64/neon/vqdmull.c: New test.
+	* gcc.target/aarch64/neon/vqdmlal.c: Likewise.
+	* gcc.target/aarch64/neon/vqdmlsl.c: Likewise.
+
+2026-12-09  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* gcc.target/aarch64/neon/arm_neon_test.h (TEST_TERNARY_N): New macro.
+	* gcc.target/aarch64/neon/vmull_lane.c: New test.
+	* gcc.target/aarch64/neon/vmlal_lane.c: Likewise.
+	* gcc.target/aarch64/neon/vmlsl_lane.c: Likewise.
+
+2026-12-09  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	PR fortran/82968
+	* gfortran.dg/ieee/pr82968.f90: New test.
+
+2026-12-09  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/129165
+	* gcc.dg/torture/pr129165.c: New test.
+
+2026-12-09  Paul Thomas  <pault@gcc.gnu.org>
+	    Claude Haiku 5.5  <noreply@anthropic.com>
+
+	* gfortran.dg/pdt_constraints.f90: New test.
+
+2026-12-09  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129080
+	* gcc.dg/builtin-bswap-15.c: New test.
+
+2026-12-09  Keith Packard  <keithp@keithp.com>
+
+	* gcc.target/avr/torture/ifelse-scratch-live.c: New test.
+
+2026-12-09  Keith Packard  <keithp@keithp.com>
+
+	* gcc.target/avr/torture/lpm-zreg-4.c: New test.
+
+2026-12-09  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129281
+	* gcc.target/i386/pr129281-4.c: New test.
+	* gcc.target/i386/pr129281-5.c: Ditto.
+	* gcc.target/i386/pr129281-6.c: Ditto.
+	* gcc.target/i386/pr129281-10.c: Ditto.
+	* gcc.target/i386/pr129281-12.c: Ditto.
+	* gcc.target/i386/pr129281-13.c: Ditto.
+	* gcc.target/i386/pr129281-14.c: Ditto.
+	* gcc.target/i386/pr129281-15.c: Ditto.
+	* gcc.target/i386/pr129281-16.c: Ditto.
+	* g++.target/i386/pr129281-2.C: Ditto.
+
+2026-12-09  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129281
+	* gcc.target/i386/pr129281-1.c: New test.
+	* gcc.target/i386/pr129281-2.c: Ditto.
+	* gcc.target/i386/pr129281-3.c: Ditto.
+	* gcc.target/i386/pr129281-7.c: Ditto.
+	* gcc.target/i386/pr129281-8.c: Ditto.
+	* gcc.target/i386/pr129281-9.c: Ditto.
+	* gcc.target/i386/pr129281-11.c: Ditto.
+	* g++.target/i386/pr129281.C: Ditto.
+
+2026-12-09  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* gcc.target/i386/ace-check.h: Change function call.
+	* gcc.target/i386/acev1-1.c: Ditto.
+	* gcc.target/i386/acev1-bsrinit-2.c: Ditto.
+	* lib/target-supports.exp: Ditto.
+
+2026-12-09  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* gcc.target/i386/ace-check.h: Adjust tests accordingly.
+	* gcc.target/i386/acev1-1.c: Ditto.
+	* gcc.target/i386/acev1-movcol-2.c: Ditto.
+	* gcc.target/i386/sse-14.c: Ditto.
+	* gcc.target/i386/sse-22.c: Ditto.
+
+2026-12-09  Sendao Yan  <yansendao@126.com>
+
+	PR debug/129349
+	* gcc.dg/debug/pr129349.c: Move to...
+	* gcc.dg/debug/dwarf2/pr129349.c: ...here; use -gdwarf-5.
+
+2026-12-09  Pan Li  <pan2.li@intel.com>
+
+	* gcc.target/riscv/rvv/base/pr112431-70.c: New test.
+
+2026-12-09  Pan Li  <pan2.li@intel.com>
+
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u16-m1.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u16-m2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u16-m4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u16-mf2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u16-mf4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u32-m1.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u32-m2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u32-m4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u32-mf2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u8-m1.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u8-m2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u8-m4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u8-mf2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u8-mf4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vwsll_vx-u8-mf8.c: New test.
+
+2026-12-09  Nguyen Tran  <nguyentran.drw@gmail.com>
+
+	PR target/91883
+	* gcc.target/i386/pr115910.c: Adjust shrq assertions for
+	VRP-narrowed multiplier on foo.
+	* gcc.target/i386/divmod-range-1.c: New test: VRP-narrowed
+	multiplier for unsigned /10.
+	* gcc.target/i386/divmod-range-2.c: New test: VRP-narrowed
+	multiplier for unsigned %10.
+	* gcc.target/i386/divmod-range-3.c: New test: VRP-narrowed
+	multiplier for signed /10.
+	* gcc.target/i386/divmod-range-4.c: New test: VRP shifts
+	signed /7 from the long (addl-fixup) path to the short path.
+	* gcc.target/i386/divmod-range-5.c: New test: regression guard,
+	no narrower range preserves baseline unsigned divmod codegen.
+	* gcc.target/i386/divmod-range-6.c: New test: regression guard,
+	no narrower range preserves signed /7 long-path codegen.
+	* gcc.target/i386/divmod-range-7.c: New test: VRP-narrowed
+	multiplier for signed FLOOR_DIV (uses GIMPLE Front End since
+	FLOOR_DIV_EXPR cannot be produced from C source).
+
+2026-12-09  Sendao Yan  <yansendao@126.com>
+
+	PR tree-optimization/128968
+	* gcc.target/aarch64/sve2/niter-convert-range.c: Expect three
+	"bounds on difference of bases: -1 ... 4294967294" instances.
+
 2026-12-08  John David Anglin  <danglin@gcc.gnu.org>
 
 	* gcc.dg/pr122715.c: Restrict scan-tree-dump-times to

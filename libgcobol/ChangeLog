@@ -1,3 +1,20 @@
+2026-12-09  Robert Dubner  <rdubner@symas.com>
+
+	* charmaps.cc (__gg__miconverter): Handle a pointer that might
+	default to nullptr.
+	* intrinsic.cc (mconvert_to_c_string): Eliminate redundant routine.
+	(is_zulu_format): Require the ZULU time indicator to be an uppercase
+	'Z'.
+	(__gg__formatted_current_date): Likewise.
+	(numval_c): Rewrite the state machine to work properly.
+	(__gg__numval_c): Accept ANYCASE parameter.
+	(__gg__test_numval_c): Likewise.
+	(gets_day_of_week): Flag 0 as error; accept 1..7.
+	(fill_cobol_tm): Rewrite the state machine.
+	(floating_format_tester): Rewrite the state machine.
+	(__gg__locale_date): Eliminate call to mconvert_to_c_string().
+	(__gg__locale_time): Likewise.
+
 2026-12-07  Robert Dubner  <rdubner@symas.com>
 
 	* intrinsic.cc (convert_to_zulu): Properly incorporate nanoseconds.

@@ -1,3 +1,65 @@
+2026-12-09  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/125820
+	* constexpr.cc (find_immediate_fndecl): Remove.
+	(cxx_eval_outermost_constant_expr): Don't call it.
+	* cp-gimplify.cc (struct cp_fold_data): New member decl.
+	Initialize it.
+	(taking_address_of_imm_fn_error): No longer static.  New parameter
+	with a default argument.  Use emit_diagnostic instead of error_at.
+	(cp_fold_immediate_r): Do not check flag_reflection before clearing
+	consteval-only DECL_EXPRs.  Consider consteval-only values
+	escalating and diagnose them with check_out_of_consteval_use.
+	Remove unreachable code calling taking_address_of_imm_fn_error.
+	<case BIND_EXPR>: New.  Don't walk the initializer of a constexpr
+	variable.
+	<case INIT_EXPR>: New.  Pass down the decl we're initializing.
+	(cp_genericize_r): Use NULL_TREE instead of NULL.
+	<case ADDR_EXPR>: If check_out_of_consteval_use returns true,
+	overwrite *stmt_p and clear *walk_subtrees.
+	<case BIND_EXPR>: Don't check flag_reflection.
+	(cp_fold_non_odr_use_1): If we've folded to a PTRMEM_CST, copy
+	it and set a new location.
+	(cp_fully_fold_init): New tree parameter.  Use it.
+	* cp-tree.h (cp_fully_fold_init): Adjust declaration.
+	(taking_address_of_imm_fn_error): Declare.
+	(check_out_of_consteval_use): Adjust declaration.
+	* decl.cc (make_rtl_for_nonlocal_decl): Adjust a comment.
+	(cp_finish_decl): Remove an assert.
+	* reflect.cc (immediate_fn_of): New.
+	(consteval_only_value_p): Return true if immediate_fn_of.
+	(type_can_have_consteval_only_values): New.
+	(consteval_only_p): Don't check flag_reflection.  Return
+	early if the tree can't be consteval-only.  Return false
+	for DECL_VIRTUAL_P or DECL_TINFO_P or
+	!DECL_DECLARED_CONSTEXPR_P.  Use tparm_object_argument for
+	DECL_NTTP_OBJECT_P.  Return early if not C++20.
+	(check_out_of_consteval_use): New tree parameter.  Don't check
+	flag_reflection.  Return early if not C++20.  Adjust diagnostics.
+	* typeck2.cc (store_init_value): Don't call cp_fully_fold_init
+	on the initializer of a constexpr variable.  Pass decl to
+	cp_fully_fold_init and check_out_of_consteval_use.  Don't call
+	check_out_of_consteval_use if the value was evaluated to
+	error_mark_node.  Don't emit the "is initialized with"
+	diagnostic here.
+
+2026-12-09  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/126870
+	* decl.cc (cp_make_fname_decl): Don't set
+	DECL_INITIALIZED_BY_CONSTANT_EXPRESSION_P.
+	* decl2.cc (decl_constant_var_p): Check DECL_INITIAL.
+
+2026-12-09  Adrian Herrmann  <adrian.herrmann.xyz@gmail.com>
+
+	PR c++/129229
+	* module.cc (module_state::write_location): Use >= instead of > when
+	checking half-open bounds of macro and ordinary remapped spans.
+
+2026-12-09  Chung-Lin Tang  <cltang@baylibre.com>
+
+	* semantics.cc (finish_omp_clauses): Adjust to set 'remove = true' upon error.
+
 2026-12-08  Marek Polacek  <polacek@redhat.com>
 
 	PR c++/128540
