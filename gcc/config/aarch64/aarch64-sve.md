@@ -8794,13 +8794,51 @@
   }
 )
 
+;; Predicated integer comparisons where the predicate value is provided by the
+;; middle-end.
+;; For example: cmhi p0.d, p1/z, z2.d, z3.d.
+(define_expand "cond_vec_cmp<mode><vpred>"
+  [(set (match_operand:<VPRED> 0 "register_operand")
+	(unspec:<VPRED>
+	  [(match_operand:<VPRED> 2 "register_operand")
+	   (match_operator:<VPRED> 1 "comparison_operator"
+	     [(match_operand:SVE_I 3 "register_operand")
+	      (match_operand:SVE_I 4 "nonmemory_operand")])]
+	  UNSPEC_PRED_Z))]
+  "TARGET_SVE"
+  {
+    aarch64_expand_sve_vec_cmp_int (operands[0], GET_CODE (operands[1]),
+				    operands[3], operands[4], operands[2]);
+    DONE;
+  }
+)
+
+;; Predicated floating-point comparisons where the predicate value is provided
+;; by the middle-end.
+;; For example: fcmgt p0.d, p1/z, z2.d, z3.d.
+(define_expand "cond_vec_cmp<mode><vpred>"
+  [(set (match_operand:<VPRED> 0 "register_operand")
+	(unspec:<VPRED>
+	  [(match_operand:<VPRED> 2 "register_operand")
+	   (match_operator:<VPRED> 1 "comparison_operator"
+	     [(match_operand:SVE_F 3 "register_operand")
+	      (match_operand:SVE_F 4 "nonmemory_operand")])]
+	  UNSPEC_PRED_Z))]
+  "TARGET_SVE"
+  {
+    aarch64_expand_sve_vec_cmp_float (operands[0], GET_CODE (operands[1]),
+				      operands[3], operands[4], operands[2]);
+    DONE;
+  }
+)
+
 ;; Predicated integer comparisons.
 ;;
 ;; For unpacked vectors, only the lowpart element in each input container
 ;; has a defined value, and only the predicate bits associated with
 ;; those elements are defined.  For example, when comparing two VNx2SIs:
 ;;
-;; - The VNx2SIs can be seem as VNx2DIs in which the low halves of each
+;; - The VNx2SIs can be seen as VNx2DIs in which the low halves of each
 ;;   DI container store an SI element.  The upper bits of each DI container
 ;;   are undefined.
 ;;

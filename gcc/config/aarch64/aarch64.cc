@@ -3842,16 +3842,6 @@ aarch64_emit_move (rtx dest, rtx src)
 	  : emit_move_insn_1 (dest, src));
 }
 
-/* Apply UNOPTAB to OP and store the result in DEST.  */
-
-static void
-aarch64_emit_unop (rtx dest, optab unoptab, rtx op)
-{
-  rtx tmp = expand_unop (GET_MODE (dest), unoptab, op, dest, 0);
-  if (dest != tmp)
-    emit_move_insn (dest, tmp);
-}
-
 /* Apply BINOPTAB to OP0 and OP1 and store the result in DEST.  */
 
 static void
@@ -30338,18 +30328,31 @@ aarch64_emit_sve_or_fp_conds (rtx target, rtx_code code1, rtx_code code2,
 /* Emit the SVE equivalent of:
 
       (set TMP (unspec [PRED KNOWN_PTRUE_P OP0 OP1] UNSPEC_COND_<X>))
-      (set TARGET (not TMP))
+      (set TARGET (and (not TMP) INVERT_PRED))
 
    where <X> is the operation associated with comparison CODE.
-   KNOWN_PTRUE_P is true if PRED is known to be a PTRUE.  */
+   KNOWN_PTRUE_P is true if PRED is known to be a PTRUE.  INVERT_PRED
+   controls the inversion and can include unordered lanes excluded by PRED.  */
 
 static void
 aarch64_emit_sve_invert_fp_cond (rtx target, rtx_code code, rtx pred,
-				 bool known_ptrue_p, rtx op0, rtx op1)
+				 bool known_ptrue_p, rtx op0, rtx op1,
+				 rtx invert_pred)
 {
-  rtx tmp = gen_reg_rtx (GET_MODE (target));
+  machine_mode mode = GET_MODE (target);
+  /* Without observable exceptions, compare all lanes and apply the mask
+     during inversion.  This lets combine form NOR from two comparisons
+     instead of serializing them through an inverted predicate.  */
+  if (!known_ptrue_p && !flag_trapping_math && !flag_signaling_nans)
+    {
+      pred = aarch64_sve_fp_pred (GET_MODE (op0), nullptr);
+      known_ptrue_p = GET_MODE (pred) == mode;
+    }
+
+  rtx tmp = gen_reg_rtx (mode);
   aarch64_emit_sve_fp_cond (tmp, code, pred, known_ptrue_p, op0, op1);
-  aarch64_emit_unop (target, one_cmpl_optab, tmp);
+  emit_insn (gen_aarch64_pred_one_cmpl_z (mode, target,
+					gen_lowpart (mode, invert_pred), tmp));
 }
 
 /* Expand an SVE floating-point comparison using the SVE equivalent of:
@@ -30444,7 +30447,7 @@ aarch64_expand_sve_vec_cmp_float (rtx target, rtx_code code, rtx op0, rtx op1,
 	  else
 	    code = reverse_condition_maybe_unordered (code);
 	  aarch64_emit_sve_invert_fp_cond (target, code,
-					   ordered, false, op0, op1);
+					   ordered, false, op0, op1, pred);
 	  return;
 	}
       break;
@@ -30461,7 +30464,7 @@ aarch64_expand_sve_vec_cmp_float (rtx target, rtx_code code, rtx op0, rtx op1,
   /* There is native support for the inverse comparison.  */
   code = reverse_condition_maybe_unordered (code);
   aarch64_emit_sve_invert_fp_cond (target, code,
-				   pred, known_ptrue_p, op0, op1);
+				   pred, known_ptrue_p, op0, op1, pred);
 }
 
 /* Return true if:
