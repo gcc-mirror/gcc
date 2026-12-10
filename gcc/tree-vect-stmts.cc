@@ -2772,13 +2772,30 @@ get_load_store_type (vec_info  *vinfo, stmt_vec_info stmt_info,
 	 the blend.  This is what the x86_64 backend does for instance.  As
 	 such only the first load in the group is aligned, the rest are not.
 	 Because of this the permutes may break the alignment requirements that
-	 have been set, and as such we should for now, reject them.  */
-      if (SLP_TREE_LOAD_PERMUTATION (slp_node).exists ())
+	 have been set, and as such we should for now, reject them.  At VF 1,
+	 an all-zero permutation selects only the first element of the
+	 first input vector, even if the group has gaps.  With a larger VF,
+	 even { 0, 0 } selects successive groups, for example { 0, 0, 2, 2 },
+	 and can require further loads whose alignment is not guaranteed.  The
+	 complete group must also fit into whole vectors, otherwise an unmasked
+	 load could read beyond the group's aligned footprint.  */
+      load_permutation_t perm = SLP_TREE_LOAD_PERMUTATION (slp_node);
+      bool all_zero_p = true;
+      for (unsigned int index : perm)
+	if (index != 0)
+	  {
+	    all_zero_p = false;
+	    break;
+	  }
+
+      if (perm.exists ()
+	  && (!all_zero_p || !known_eq (vf, 1U)
+	      || !multiple_p (group_size, nunits)))
 	{
 	  if (dump_enabled_p ())
 	    dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
 			     "loads with load permutations not supported for "
-			     "speculative early break loads for %G",
+			     "speculative loads for %G",
 			     STMT_VINFO_STMT (stmt_info));
 	  return false;
 	}
