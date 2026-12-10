@@ -744,6 +744,32 @@
   [(set_attr "sve_type" "sve_pred_cnt_scalar")]
 )
 
+;; For example: firstp x0, ptrue, p1.d.
+(define_expand "index_first_active_<mode>"
+  [(set (match_operand:DI 0 "register_operand")
+	(unspec:DI [(match_operand:PRED_ALL 1 "register_operand")]
+		   UNSPEC_FIRSTP))]
+  "TARGET_SVE2p2_OR_SME2p2"
+{
+  rtx ptrue = aarch64_ptrue_reg (<MODE>mode);
+  emit_insn (gen_aarch64_pred_firstp (<MODE>mode, operands[0], ptrue,
+				      operands[1]));
+  DONE;
+})
+
+;; For example: firstp x0, p1, p2.d.
+(define_expand "cond_index_first_active_<mode>"
+  [(set (match_operand:DI 0 "register_operand")
+	(unspec:DI [(match_operand:PRED_ALL 1 "register_operand")
+		    (match_operand:PRED_ALL 2 "register_operand")]
+		   UNSPEC_FIRSTP))]
+  "TARGET_SVE2p2_OR_SME2p2"
+{
+  emit_insn (gen_aarch64_pred_firstp (<MODE>mode, operands[0], operands[1],
+				      operands[2]));
+  DONE;
+})
+
 ;; Count the number of set bits in a predicate.  Operand 3 is true if
 ;; operand 1 is known to be all-true.
 (define_insn "@aarch64_pred_lastp<mode>"

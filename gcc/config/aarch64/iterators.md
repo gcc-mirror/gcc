@@ -5126,6 +5126,8 @@
 			 (UNSPEC_BRKN "n")
 			 (UNSPEC_BRKPA "pa") (UNSPEC_BRKPB "pb")])
 
+(define_int_attr brk_name [(UNSPEC_BRKA "incl") (UNSPEC_BRKB "excl")])
+
 (define_int_attr sve_pred_op [(UNSPEC_PFIRST "pfirst") (UNSPEC_PNEXT "pnext")])
 
 (define_int_attr sve_int_op [(UNSPEC_ADCLB "adclb")

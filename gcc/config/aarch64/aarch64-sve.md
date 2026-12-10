@@ -3258,11 +3258,12 @@
 (define_insn_and_split "*vec_extract<mode><Vel>_0"
   [(set (match_operand:<VEL> 0 "aarch64_simd_nonimmediate_operand" "=r, w, Utv")
 	(vec_select:<VEL>
-	  (match_operand:SVE_FULL 1 "register_operand" "w, 0, w")
+	  (match_operand:SVE_ALL 1 "register_operand" "w, 0, w")
 	  (parallel [(const_int 0)])))]
   "TARGET_SVE"
   {
-    operands[1] = gen_rtx_REG (<V128>mode, REGNO (operands[1]));
+    machine_mode vq_mode = aarch64_v128_mode (<VEL>mode).require ();
+    operands[1] = gen_rtx_REG (vq_mode, REGNO (operands[1]));
     switch (which_alternative)
       {
 	case 0:
@@ -3283,7 +3284,8 @@
     emit_note (NOTE_INSN_DELETED);
     DONE;
   }
-  [(set_attr "type" "neon_to_gp_q, untyped, neon_store1_one_lane_q")]
+  [(set_attr "type" "neon_to_gp_q, untyped, neon_store1_one_lane_q")
+   (set_attr "arch" "*,*,simd")]
 )
 
 ;; Extract an element from the Advanced SIMD portion of the register.
@@ -10494,19 +10496,38 @@
 
 ;; Like EXT, but start at the first active element.
 (define_insn "@aarch64_sve_splice<mode>"
-  [(set (match_operand:SVE_FULL 0 "register_operand")
-	(unspec:SVE_FULL
+  [(set (match_operand:SVE_ALL 0 "register_operand")
+	(unspec:SVE_ALL
 	  [(match_operand:<VPRED> 1 "register_operand")
-	   (match_operand:SVE_FULL 2 "register_operand")
-	   (match_operand:SVE_FULL 3 "register_operand")]
+	   (match_operand:SVE_ALL 2 "register_operand")
+	   (match_operand:SVE_ALL 3 "register_operand")]
 	  UNSPEC_SVE_SPLICE))]
   "TARGET_SVE"
   {@ [ cons: =0 , 1   , 2 , 3 ; attrs: movprfx ]
-     [ w        , Upl , 0 , w ; *              ] splice\t%0.<Vetype>, %1, %0.<Vetype>, %3.<Vetype>
-     [ ?&w      , Upl , w , w ; yes            ] movprfx\t%0, %2\;splice\t%0.<Vetype>, %1, %0.<Vetype>, %3.<Vetype>
+     [ w        , Upl , 0 , w ; *              ] splice\t%0.<Vctype>, %1, %0.<Vctype>, %3.<Vctype>
+     [ ?&w      , Upl , w , w ; yes            ] movprfx\t%0, %2\;splice\t%0.<Vctype>, %1, %0.<Vctype>, %3.<Vctype>
   }
   [(set_attr "sve_type" "sve_int_extract")]
 )
+
+;; Vectorizer EXTRACT_FIRST_ACTIVE implementation.
+;; For example: splice z0.d, p1, z0.d, z2.d; mov x0, z0.d[0].
+(define_expand "extract_first_active_<mode>"
+  [(set (match_operand:<VEL> 0 "register_operand")
+	(unspec:<VEL>
+	  [(match_operand:<VPRED> 1 "register_operand")
+	   (match_operand:SVE_ALL 2 "register_operand")]
+	  UNSPEC_SVE_SPLICE))]
+  "TARGET_SVE"
+{
+  rtx dest = gen_reg_rtx (<MODE>mode);
+  emit_insn (gen_aarch64_sve_splice (<MODE>mode, dest, operands[1],
+				     operands[2], operands[2]));
+  rtx sel = gen_rtx_PARALLEL (VOIDmode, gen_rtvec (1, const0_rtx));
+  emit_insn (gen_rtx_SET (operands[0],
+			  gen_rtx_VEC_SELECT (<VEL>mode, dest, sel)));
+  DONE;
+})
 
 ;; Permutes that take half the elements from one vector and half the
 ;; elements from the other.
@@ -11748,6 +11769,52 @@
   [(set_attr "sve_type" "sve_pred_cnt_ctrl")]
 )
 
+;; Vectorizer implementations for take_*_active and cond_take_*_active.
+;; For example: brka p0.b, ptrue/z, p1.b.
+(define_expand "take_<brk_name>_active_<mode>"
+  [(set (match_operand:PRED_ALL 0 "register_operand")
+	(unspec:PRED_ALL
+	  [(match_operand:PRED_ALL 1 "register_operand")]
+	  SVE_BRK_UNARY))]
+  "TARGET_SVE"
+{
+  rtx dest = gen_reg_rtx (VNx16BImode);
+  rtx mask = force_reg (VNx16BImode, aarch64_ptrue_all (<data_bytes>));
+  rtx pred = force_lowpart_subreg (VNx16BImode, operands[1], <MODE>mode);
+  emit_insn (gen_aarch64_brk<brk_op> (dest, mask, pred,
+				      CONST0_RTX (VNx16BImode)));
+  emit_move_insn (operands[0],
+		  force_lowpart_subreg (<MODE>mode, dest, VNx16BImode));
+  DONE;
+})
+
+;; For example: brkb p0.b, p1/m, p2.b.
+(define_expand "cond_take_<brk_name>_active_<mode>"
+  [(set (match_operand:PRED_ALL 0 "register_operand")
+	(unspec:PRED_ALL
+	  [(match_operand:PRED_ALL 1 "register_operand")
+	   (match_operand:PRED_ALL 2 "register_operand")
+	   (match_operand:PRED_ALL 3 "aarch64_simd_reg_or_zero")]
+	  SVE_BRK_UNARY))]
+  "TARGET_SVE"
+{
+  rtx dest = gen_reg_rtx (VNx16BImode);
+  rtx tmp1 = force_lowpart_subreg (VNx16BImode, operands[1], <MODE>mode);
+  rtx tmp2 = force_lowpart_subreg (VNx16BImode, operands[2], <MODE>mode);
+  rtx tmp3 = force_lowpart_subreg (VNx16BImode, operands[3], <MODE>mode);
+  if (<MODE>mode != VNx16BImode)
+    {
+      /* BRK operates bytewise.  Ignore bits between predicate elements.  */
+      rtx mask = force_reg (VNx16BImode, aarch64_ptrue_all (<data_bytes>));
+      emit_insn (gen_andvnx16bi3 (dest, tmp1, mask));
+      tmp1 = dest;
+    }
+  emit_insn (gen_aarch64_brk<brk_op> (dest, tmp1, tmp2, tmp3));
+  emit_move_insn (operands[0],
+		  force_lowpart_subreg (<MODE>mode, dest, VNx16BImode));
+  DONE;
+})
+
 ;; Same, but also producing a flags result.
 (define_insn "*aarch64_brk<brk_op>_cc"
   [(set (reg:CC_NZC CC_REGNUM)
@@ -12445,6 +12512,39 @@
   "cntp\t%x0, %1, %3.<Vetype>"
   [(set_attr "sve_type" "sve_pred_cnt_scalar")]
 )
+
+
+;; Vectorizer implementation of CNTP including special support for partial
+;; vectors which need to not double count.
+;; For example: cntp x0, ptrue, p1.d.
+(define_expand "count_active_<mode>"
+  [(set (match_operand:DI 0 "register_operand" "=r")
+	(zero_extend:DI
+	  (unspec:SI [(match_operand:PRED_ALL 1 "register_operand")]
+		     UNSPEC_CNTP)))]
+  "TARGET_SVE"
+{
+  rtx ptrue = aarch64_ptrue_reg (<MODE>mode);
+  rtx gp_flag = gen_int_mode (SVE_KNOWN_PTRUE, SImode);
+  emit_insn (gen_aarch64_pred_cntp (<MODE>mode, operands[0], ptrue,
+				    gp_flag, operands[1]));
+  DONE;
+})
+
+;; For example: cntp x0, p1, p2.d.
+(define_expand "cond_count_active_<mode>"
+  [(set (match_operand:DI 0 "register_operand" "=r")
+	(zero_extend:DI
+	  (unspec:SI [(match_operand:PRED_ALL 1 "register_operand" "Upl")
+		      (match_operand:PRED_ALL 2 "register_operand" "Upa")]
+		     UNSPEC_CNTP)))]
+  "TARGET_SVE"
+{
+  rtx gp_flag = gen_int_mode (SVE_MAYBE_NOT_PTRUE, SImode);
+  emit_insn (gen_aarch64_pred_cntp (<MODE>mode, operands[0], operands[1],
+				    gp_flag, operands[2]));
+  DONE;
+})
 
 ;; -------------------------------------------------------------------------
 ;; ---- [INT] Increment by the number of elements in a predicate (scalar)
