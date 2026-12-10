@@ -573,7 +573,7 @@ private:
   sarif_result &m_parent;
   const unsigned m_idx_within_parent;
 
-  hash_map<int_hash<paths::thread_id_t, -1, -2>,
+  std::map<paths::thread_id_t,
 	   sarif_thread_flow *> m_thread_id_map; // borrowed ptr
   json::array *m_thread_flows_arr; // borrowed
 
@@ -1017,7 +1017,7 @@ private:
   std::unique_ptr<json::array> m_rules_arr;
 
   /* The set of all CWE IDs we've seen, if any.  */
-  hash_set <int_hash <int, 0, 1> > m_cwe_id_set;
+  std::set<int> m_cwe_id_set;
 
   std::unique_ptr<sarif_array_of_unique<sarif_logical_location>> m_cached_logical_locs;
 
@@ -1617,14 +1617,14 @@ sarif_thread_flow &
 sarif_code_flow::get_or_append_thread_flow (const paths::thread &thread,
 					    paths::thread_id_t thread_id)
 {
-  sarif_thread_flow **slot = m_thread_id_map.get (thread_id);
-  if (slot)
-    return **slot;
+  auto iter = m_thread_id_map.find (thread_id);
+  if (iter != m_thread_id_map.end ())
+    return *iter->second;
 
   unsigned next_thread_flow_idx = m_thread_flows_arr->size ();
   auto thread_flow_obj
     = std::make_unique<sarif_thread_flow> (*this, thread, next_thread_flow_idx);
-  m_thread_id_map.put (thread_id, thread_flow_obj.get ()); // borrowed
+  m_thread_id_map[thread_id] = thread_flow_obj.get (); // borrowed
   sarif_thread_flow *result = thread_flow_obj.get ();
   m_thread_flows_arr->append<sarif_thread_flow> (std::move (thread_flow_obj));
   return *result;
@@ -1633,9 +1633,9 @@ sarif_code_flow::get_or_append_thread_flow (const paths::thread &thread,
 sarif_thread_flow &
 sarif_code_flow::get_thread_flow (paths::thread_id_t thread_id)
 {
-  sarif_thread_flow **slot = m_thread_id_map.get (thread_id);
-  gcc_assert (slot); // it must already have one
-  return **slot;
+  auto iter = m_thread_id_map.find (thread_id);
+  gcc_assert (iter != m_thread_id_map.end ()); // it must already have one
+  return *iter->second;
 }
 
 void
@@ -2246,7 +2246,7 @@ make_reporting_descriptor_reference_object_for_cwe_id (int cwe_id)
 
   /* Add CWE_ID to our set.  */
   gcc_assert (cwe_id > 0);
-  m_cwe_id_set.add (cwe_id);
+  m_cwe_id_set.insert (cwe_id);
 
   return desc_ref_obj;
 }
@@ -3635,7 +3635,7 @@ sarif_builder::maybe_make_taxonomies_array () const
 std::unique_ptr<sarif_tool_component>
 sarif_builder::maybe_make_cwe_taxonomy_object () const
 {
-  if (m_cwe_id_set.is_empty ())
+  if (m_cwe_id_set.empty ())
     return nullptr;
 
   auto taxonomy_obj = std::make_unique<sarif_tool_component> ();
