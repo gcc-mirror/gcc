@@ -320,6 +320,15 @@ process_constraint (constraint_t t)
       && lhs.var == anything_id)
     t->lhs.type = lhs.type = DEREF;
 
+  /* A store to a constant address gives NONLOCAL as the lhs, and a store
+     to a component of a null pointer gives INTEGER.  The solver does not
+     track stores to these special variables.  Let the stored value escape
+     instead, as do_ds_constraint does for a store through a pointer to
+     NONLOCAL.  */
+  if (lhs.type == SCALAR
+      && (lhs.var == nonlocal_id || lhs.var == integer_id))
+    t->lhs.var = lhs.var = escaped_id;
+
   /* ADDRESSOF on the lhs is invalid.  */
   gcc_assert (lhs.type != ADDRESSOF);
 
@@ -3815,11 +3824,13 @@ init_base_vars (void)
   rhs.type = ADDRESSOF;
   rhs.var = nonlocal_id;
   rhs.offset = 0;
-  process_constraint (new_constraint (lhs, rhs));
+  /* These do not use process_constraint, which would rewrite them to
+     ESCAPED = &NONLOCAL and ESCAPED = &ESCAPED.  */
+  constraints.safe_push (new_constraint (lhs, rhs));
   rhs.type = ADDRESSOF;
   rhs.var = escaped_id;
   rhs.offset = 0;
-  process_constraint (new_constraint (lhs, rhs));
+  constraints.safe_push (new_constraint (lhs, rhs));
 
   /* Transitively close ESCAPED_RETURN.
      ESCAPED_RETURN = ESCAPED_RETURN + UNKNOWN_OFFSET
@@ -3867,7 +3878,9 @@ init_base_vars (void)
   rhs.type = ADDRESSOF;
   rhs.var = anything_id;
   rhs.offset = 0;
-  process_constraint (new_constraint (lhs, rhs));
+  /* This does not use process_constraint, which would rewrite it to
+     ESCAPED = &ANYTHING.  */
+  constraints.safe_push (new_constraint (lhs, rhs));
 }
 
 /* Associate node with varinfo DATA.  Worker for
