@@ -4587,9 +4587,14 @@ factor_out_conditional_load (edge e0, edge e1, basic_block merge, gphi *phi,
      newptr = p0;
 
   /* Build the combined load RES = *PTR, reusing the PHI result so any range
-     info on it is preserved (as factor_out_conditional_operation does).  */
+     info on it is preserved (as factor_out_conditional_operation does).
+     Keep a TARGET_MEM_REF even without an index if either load was one:
+     IVOPTs creates TARGET_MEM_REF bases that may point outside of the
+     accessed object, which is not valid for a MEM_REF (see
+     create_mem_ref_raw).  */
   tree nref;
-  if (index || step || index2)
+  if (TREE_CODE (ref0) == TARGET_MEM_REF
+      || TREE_CODE (ref1) == TARGET_MEM_REF)
     nref = build5 (TARGET_MEM_REF, TREE_TYPE (ref0), newptr,
 		   newindex, index, step, index2);
   else
