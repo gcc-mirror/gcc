@@ -1475,6 +1475,14 @@ is_a_helper <const string_region *>::test (const region *reg)
   return reg->get_kind () == RK_STRING;
 }
 
+template <>
+template <>
+inline bool
+is_a_helper <const string_region *>::test (const cluster_region *reg)
+{
+  return reg->get_kind () == RK_STRING;
+}
+
 namespace ana {
 
 /* A region for a specific range of bits within another region.  */

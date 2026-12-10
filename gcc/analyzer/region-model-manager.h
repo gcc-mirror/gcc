@@ -234,7 +234,8 @@ private:
 		   setjmp_svalue *> setjmp_values_map_t;
   setjmp_values_map_t m_setjmp_values_map;
 
-  typedef std::map<const region *, initial_svalue *> initial_values_map_t;
+  typedef std::map<const cluster_region *,
+		   initial_svalue *> initial_values_map_t;
   initial_values_map_t m_initial_values_map;
 
   typedef std::map<pointer_svalue::key_t, pointer_svalue *> pointer_values_map_t;

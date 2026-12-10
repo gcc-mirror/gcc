@@ -1186,16 +1186,13 @@ poisoned_svalue::accept (visitor *v) const
 
 /* Implementation of svalue::dump_to_pp vfunc for initial_svalue.  */
 
-initial_svalue::initial_svalue (symbolic::node::id_t id, tree type, const region *reg)
-: svalue (complexity (reg), id, type), m_reg (reg)
+initial_svalue::initial_svalue (symbolic::node::id_t id,
+				tree type,
+				const cluster_region &reg)
+: svalue (complexity (reg), id, type), m_cluster_reg (reg)
 {
-  gcc_assert (m_reg != nullptr);
-
-  /* Must be a base region.  */
-  gcc_assert (m_reg->base_region_p ());
-
   /* TODO(once we have a m_node_mgr):
-     assert that m_reg->region_has_meaningful_size_p (m_node_mgr) ???  */
+     assert that m_cluster_reg.region_has_meaningful_size_p (m_node_mgr) ???  */
 }
 
 void
@@ -1204,7 +1201,7 @@ initial_svalue::dump_to_pp (pretty_printer *pp, bool simple) const
   if (simple)
     {
       pp_string (pp, "INIT_VAL(");
-      m_reg->dump_to_pp (pp, simple);
+      m_cluster_reg.dump_to_pp (pp, simple);
       pp_string (pp, ")");
     }
   else
@@ -1215,7 +1212,7 @@ initial_svalue::dump_to_pp (pretty_printer *pp, bool simple) const
 	  print_quoted_type (pp, get_type ());
 	  pp_string (pp, ", ");
 	}
-      m_reg->dump_to_pp (pp, simple);
+      m_cluster_reg.dump_to_pp (pp, simple);
       pp_string (pp, ")");
     }
 }
@@ -1238,21 +1235,21 @@ add_dump_widget_children (text_art::tree_widget &w,
 			  symbolic::node_dump_state &nds) const
 {
   svalue::add_dump_widget_children (w, nds);
-  w.add_child (m_reg->make_dump_widget (nds, "m_reg"));
+  w.add_child (m_cluster_reg.make_dump_widget (nds, "m_cluster_reg"));
 }
 
 void
 initial_svalue::accept_node_visitor (symbolic::node_visitor &v) const
 {
   if (v.visit_svalue (*this))
-    m_reg->accept_node_visitor (v);
+    m_cluster_reg.accept_node_visitor (v);
 }
 
 std::unique_ptr<json::object>
 initial_svalue::to_json () const
 {
   auto obj = svalue::make_json_obj ("initial_svalue");
-  obj->set ("reg", m_reg->to_json ());
+  obj->set ("reg", m_cluster_reg.to_json ());
   return obj;
 }
 
@@ -1260,7 +1257,7 @@ std::unique_ptr<diagnostics::markup::node>
 initial_svalue::make_markup_node (symbolic::markup_context &markup_ctxt) const
 {
   // TODO: show 'initial_value()' ?
-  return m_reg->make_markup_node (markup_ctxt);
+  return m_cluster_reg.make_markup_node (markup_ctxt);
 }
 
 /* Implementation of svalue::accept vfunc for initial_svalue.  */
@@ -1268,7 +1265,7 @@ initial_svalue::make_markup_node (symbolic::markup_context &markup_ctxt) const
 void
 initial_svalue::accept (visitor *v) const
 {
-  m_reg->accept (v);
+  m_cluster_reg.accept (v);
   v->visit_initial_svalue (this);
 }
 
@@ -1285,9 +1282,9 @@ implicitly_live_p (symbolic::liveness_context &liveness_ctxt) const
      INIT_VAL(R) as still being implicitly reachable if R is in
      a popped stack frame.  */
   auto *model = liveness_ctxt.get_model ();
-  if (model->region_exists_p (m_reg))
+  if (model->region_exists_p (&m_cluster_reg))
     {
-      const svalue *reg_sval = model->get_store_value (m_reg, nullptr);
+      const svalue *reg_sval = model->get_store_value (&m_cluster_reg, nullptr);
       if (reg_sval == this)
 	return true;
     }
@@ -1296,7 +1293,7 @@ implicitly_live_p (symbolic::liveness_context &liveness_ctxt) const
      are still live, because (presumably) they're still
      live in the external caller.  */
   if (initial_value_of_param_p ())
-    if (const frame_region *frame_reg = m_reg->maybe_get_frame_region ())
+    if (const frame_region *frame_reg = m_cluster_reg.maybe_get_frame_region ())
       if (frame_reg->get_calling_frame () == nullptr)
 	return true;
 
@@ -1308,7 +1305,7 @@ implicitly_live_p (symbolic::liveness_context &liveness_ctxt) const
 bool
 initial_svalue::initial_value_of_param_p () const
 {
-  if (tree reg_decl = m_reg->maybe_get_decl ())
+  if (tree reg_decl = m_cluster_reg.maybe_get_decl ())
     if (TREE_CODE (reg_decl) == SSA_NAME)
       {
 	tree ssa_name = reg_decl;

@@ -337,7 +337,8 @@ region_model_manager::get_or_create_initial_value (const region *reg,
     return get_or_create_unknown_svalue (reg->get_type ());
 
   auto mem_range = reg->get_memory_range (*this);
-  if (&mem_range.get_cluster_region () != reg)
+  auto &cluster_reg = mem_range.get_cluster_region ();
+  if (&cluster_reg != reg)
     {
       // Express as a cropping:
       auto &bc_mgr = get_node_manager ().get_bit_contents_manager ();;
@@ -348,13 +349,15 @@ region_model_manager::get_or_create_initial_value (const region *reg,
       return get_svalue_from_bit_vector (reg->get_type (), init_bv);
     }
 
-  auto iter = m_initial_values_map.find (reg);
+  auto iter = m_initial_values_map.find (&cluster_reg);
   if (iter != m_initial_values_map.end ())
     return iter->second;
   initial_svalue *initial_sval
-    = new initial_svalue (alloc_node_id (), reg->get_type (), reg);
+    = new initial_svalue (alloc_node_id (),
+			  cluster_reg.get_type (),
+			  cluster_reg);
   RETURN_UNKNOWN_IF_TOO_COMPLEX (initial_sval);
-  m_initial_values_map.insert ({reg, initial_sval});
+  m_initial_values_map.insert ({&cluster_reg, initial_sval});
   return initial_sval;
 }
 

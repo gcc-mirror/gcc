@@ -590,7 +590,7 @@ is_a_helper <const setjmp_svalue *>::test (const svalue *sval)
 namespace ana {
 
 /* Concrete subclass of svalue representing the initial value of a
-   specific base region.
+   specific cluster_region.
 
    This represents the initial value at the start of the analysis path,
    as opposed to the first time the region is accessed during the path.
@@ -598,12 +598,14 @@ namespace ana {
    unmodelled globals become implicitly "unknown" rathen than "initial".
 
   Consolidation/canonicalization:
-  - the region must be a "base region".  */
+  - the region must be a cluster_region.  */
 
 class initial_svalue : public svalue
 {
 public:
-  initial_svalue (symbolic::node::id_t id, tree type, const region *reg);
+  initial_svalue (symbolic::node::id_t id,
+		  tree type,
+		  const cluster_region &cluster_reg);
 
   enum svalue_kind get_kind () const final override { return SK_INITIAL; }
   const initial_svalue *
@@ -630,10 +632,10 @@ public:
 
   bool initial_value_of_param_p () const;
 
-  const region *get_region () const { return m_reg; }
+  const cluster_region *get_region () const { return &m_cluster_reg; }
 
  private:
-  const region *m_reg;
+  const cluster_region &m_cluster_reg;
 };
 
 } // namespace ana
