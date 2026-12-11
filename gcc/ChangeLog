@@ -1,3 +1,208 @@
+2026-12-10  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	Backported from master:
+	2026-11-30  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR target/129054
+	* config/riscv/riscv.cc (riscv_legitimize_poly_move): Use ctz
+	instead of loop.
+	* config/riscv/riscv.h (MAX_POLY_VARIANT): Remove
+
+2026-12-09  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	Backported from master:
+	2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR target/124053
+	* config/arm/arm.cc (arm_libgcc_floating_mode_supported_p): New.
+	(TARGET_LIBGCC_FLOATING_MODE_SUPPORTED_P): Define.
+
+2026-12-09  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	Backported from master:
+	2026-12-03  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR target/124328
+	* config/arm/arm.cc (arm_hard_regno_mode_ok): Remove the
+	Thumb-2 even-register restriction for MVE and CDE.
+	* config/arm/constraints.md (Tr, Tl): New register constraints.
+	* config/arm/iterators.md (cde_constraint): New mode attribute.
+	* config/arm/arm.md (arm_cx1<mode>, arm_cx1a<mode>,
+	arm_cx2<mode>, arm_cx2a<mode>, arm_cx3<mode>, arm_cx3a<mode>):
+	Use cde_constraint for the destination.
+	* config/arm/mve.md: Use Tr and Tl where an even register
+	pair is required.
+
+2026-12-08  Martin Jambor  <mjambor@suse.cz>
+
+	* lto-streamer.h (LTO_minor_version): Bump to 1.
+
+2026-12-08  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-08  liuhongt  <hongtao.liu@intel.com>
+
+	PR tree-optimization/129248
+	* tree-ssa-forwprop.cc (simplify_vector_constructor): Replace
+	orig_elem_type[2] with a single orig_elem_type.  Reject a
+	conversion when the extracted elements differ in signedness.
+
+2026-12-04  Christophe Lyon  <christophe.lyon@arm.com>
+
+	Backported from master:
+	2026-11-18  Christophe Lyon  <christophe.lyon@arm.com>
+
+	PR target/128039
+	* config.gcc: Add arm-builtins.h to target_gtfiles.
+	* config/arm/arm-builtins.cc (arm_simd_types, arm_fp16_type_node):
+	Declare with GTY annotation.
+	* config/arm/arm-builtins.h (struct arm_simd_type_info): Add GTY
+	annotation.
+
+2026-12-04  Richard Earnshaw  <rearnsha@arm.com>
+
+	Backported from master:
+	2026-12-02  Richard Earnshaw  <rearnsha@arm.com>
+
+	PR target/128995
+	* config/arm/arm.cc (gen_const_stm_seq): New argument unique_regs.
+	If true, don't permit two regs to overlap.
+	* config/arm/arm-protos.h (gen_const_stm_seq): Update prototype.
+	* config/arm/ldmstm.md (peep2 patterns for stm of constants): Update
+	callers.
+	* config/arm/ldrdstrd.md (peep2 for strd of constants): Ensure the
+	two MOV instructions write distinct registers.
+
+2026-12-04  Eric Botcazou  <ebotcazou@adacore.com>
+
+	PR middle-end/129249
+	* gimple-fold.cc (clear_padding_bitfield): Add REVERSEP parameter
+	and flip the test on the target's endianness based on it.
+	(clear_padding_union): Adjust call to clear_padding_bitfield.
+	(clear_padding_type): Likewise.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	Backported from master:
+	2026-12-03  Jakub Jelinek  <jakub@redhat.com>
+
+	PR rtl-optimization/129193
+	* combine.cc (force_int_to_mode) <case XOR>: Make sure
+	for non-HWI_COMPUTABLE_MODE_Ps we don't shift away significant bits.
+	<case NOT>: Likewise.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	Backported from master:
+	2026-12-03  Jakub Jelinek  <jakub@redhat.com>
+
+	PR rtl-optimization/129222
+	* ifcvt.cc (noce_try_sign_bit_splat): Add 1 in exact_log2
+	operands in unsigned HOST_WIDE_INT type rather than
+	HOST_WIDE_INT type.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	Backported from master:
+	2026-12-02  Jakub Jelinek  <jakub@redhat.com>
+
+	PR rtl-optimization/129169
+	* combine.cc (combine_simplify_rtx, simplify_shift_const_1):
+	Don't use exact_log2 on CONST_INTs with MSB set.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	Backported from master:
+	2026-11-29  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129090
+	* tree-ssa-math-opts.cc (match_uaddc_usubc): Punt if ovf1 == ovf2.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	Backported from master:
+	2026-11-28  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129081
+	* gimple-lower-bitint.cc (bitint_large_huge::lower_bit_query): Move
+	bb with gimple_build_builtin_unreachable to get_loop (cfun, 0) because
+	it is noreturn.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	Backported from master:
+	2026-11-28  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/129091
+	* expmed.cc (store_split_bit_field): Use HOST_WIDE_INT_1U
+	instead of HOST_WIDE_INT_1 in 2 left shifts.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	Backported from master:
+	2026-11-27  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/128699
+	PR middle-end/128982
+	* gimple-lower-bitint.cc (requires_upwards_2limb): New function.
+	(gimple_lower_bitint): Make sure chains of mergeable_op and
+	gimple_assign_cast_p without large_huge.m_names entry which
+	include PLUS/MINUS/NEGATE/LSHIFT aren't merged into a
+	non-m_upwards_2limb outermost stmt.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	Backported from master:
+	2026-11-27  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/128994
+	* gimple-lower-bitint.cc (gimple_lower_bitint): Remove rotate
+	or minmax/abs stmts with zero lhs uses instead of trying to
+	lower them.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	Backported from master:
+	2026-11-20  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/128869
+	* gimple-lower-bitint.cc (bitint_large_huge::lower_complexexpr_stmt):
+	Also handle COMPLEX_CST.
+	(bitint_large_huge::lower_stmt): Likewise.
+	(gimple_lower_bitint): Handle COMPLEX_TYPE of BITINT_TYPE_P as well.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	Backported from master:
+	2026-11-20  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/128302
+	* gimple-fold.cc (clear_padding_bitfield): New function, mostly
+	moved code from clear_padding_type.
+	(clear_padding_union): Use it to handle DECL_BIT_FIELD inside
+	of a union.
+	(clear_padding_type): Handle DECL_BIT_FIELD using the outlined
+	new clear_padding_bitfield function.
+
+2026-12-04  Jakub Jelinek  <jakub@redhat.com>
+
+	Backported from master:
+	2026-11-20  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/128302
+	* gimple-fold.cc (clear_padding_type): Handle very large
+	_BitInt bit-fields in RECORD_TYPEs.
+
+2026-12-04  Hu, Lin1  <lin1.hu@intel.com>
+
+	Backported from master:
+	2026-12-04  Hu, Lin1  <lin1.hu@intel.com>
+
+	PR target/129188
+	* config/i386/i386-expand.cc (ix86_gen_ccmp_first): Reject x87
+	compares.  Only accept SF/DF compares with SSE math and without
+	x87 math.
+
 2026-12-03  Uros Bizjak  <ubizjak@gmail.com>
 
 	Backported from master:

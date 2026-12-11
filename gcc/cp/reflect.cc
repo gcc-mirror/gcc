@@ -3877,6 +3877,7 @@ eval_template_arguments_of (location_t loc, const constexpr_ctx *ctx, tree r,
 
   vec<constructor_elt, va_gc> *elts = nullptr;
   tree args = NULL_TREE;
+  r = MAYBE_BASELINK_FUNCTIONS (r);
   if (TYPE_P (r) && typedef_variant_p (r))
     {
       if (tree tinfo = TYPE_ALIAS_TEMPLATE_INFO (r))
@@ -6574,7 +6575,7 @@ eval_reflect_constant_string (location_t loc, const constexpr_ctx *ctx,
   tree decl = get_template_parm_object (str,
 					mangle_template_parm_object (str));
   DECL_MERGEABLE (decl) = 1;
-  return get_reflection_raw (loc, decl);
+  return get_reflection_raw (loc, decl, REFLECT_OBJECT);
 }
 
 /* Implement std::meta::reflect_constant_array.
@@ -6603,7 +6604,7 @@ eval_reflect_constant_array (location_t loc, const constexpr_ctx *ctx,
   tree decl = get_template_parm_object (str,
 					mangle_template_parm_object (str));
   DECL_MERGEABLE (decl) = 1;
-  return get_reflection_raw (loc, decl);
+  return get_reflection_raw (loc, decl, REFLECT_OBJECT);
 }
 
 /* Return CURRENT-SCOPE(P).  */
@@ -7648,7 +7649,11 @@ extract_ref (location_t loc, const constexpr_ctx *ctx, tree T, tree r,
 	  && adjt != error_mark_node
 	  && is_convertible (adju, adjt)
 	  && (!var_p
-	      || decl_constant_var_p (r)
+	      /* DECL_INITIALIZED_BY_CONSTANT_EXPRESSION_P is already set even
+		 though we haven't yet fully processed the initializer.  Check
+		 DECL_INITIAL only after decl_constant_var_p since it can
+		 instantiate.  */
+	      || (decl_constant_var_p (r) && DECL_INITIAL (r))
 	      || cxx_constexpr_in_eval_lifetime_p (ctx, r)))
 	{
 	  if (TYPE_REF_P (TREE_TYPE (r)))

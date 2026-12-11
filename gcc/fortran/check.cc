@@ -1140,6 +1140,21 @@ check_minrange4 (gfc_expr *e, int n)
 }
 
 
+/* Check if an argument is not a coindexed variable.  */
+
+static bool
+check_not_coindexed (gfc_expr *e, int n)
+{
+  if (!gfc_is_coindexed (e))
+    return true;
+
+  gfc_error ("%qs argument of %qs intrinsic at %L shall not be coindexed",
+	     gfc_current_intrinsic_arg[n]->name,
+	     gfc_current_intrinsic, &e->where);
+  return false;
+}
+
+
 /* Make sure an expression is a variable.  */
 
 static bool
@@ -4764,11 +4779,42 @@ gfc_check_move_alloc (gfc_expr *from, gfc_expr *to, gfc_expr *stat,
   struct sync_stat sync_stat = {stat, errmsg};
 
   if ((stat || errmsg)
-      && !gfc_notify_std (GFC_STD_F2008, "STAT= or ERRMSG= at %L not supported",
-			  &to->where))
+      && !gfc_notify_std (GFC_STD_F2018, "STAT= or ERRMSG= argument at %L",
+			  stat ? &stat->where : &errmsg->where))
     return false;
 
-  gfc_resolve_sync_stat (&sync_stat);
+  if (stat)
+    {
+      if (!type_check (stat, 2, BT_INTEGER) || !scalar_check (stat, 2))
+	return false;
+      if (!check_minrange4 (stat, 2))
+	return false;
+      if (!variable_check (stat, 2, false))
+	return false;
+      if (!check_not_coindexed (stat, 2))
+	return false;
+      if (!gfc_check_vardef_context (stat, false, false, false,
+				     "argument 'STAT' with INTENT(OUT)"))
+	return false;
+    }
+
+  if (errmsg)
+    {
+      if (!type_check (errmsg, 3, BT_CHARACTER) || !scalar_check (errmsg, 3))
+	return false;
+      if (!kind_value_check (errmsg, 3, gfc_default_character_kind))
+	return false;
+      if (!variable_check (errmsg, 3, false))
+	return false;
+      if (!check_not_coindexed (errmsg, 3))
+	return false;
+      if (!gfc_check_vardef_context (errmsg, false, false, false,
+				     "argument 'ERRMSG' with INTENT(INOUT)"))
+	return false;
+    }
+
+  if (!gfc_resolve_sync_stat (&sync_stat))
+    return false;
 
   if (!variable_check (from, 0, false))
     return false;

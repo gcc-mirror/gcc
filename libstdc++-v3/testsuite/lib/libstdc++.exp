@@ -983,6 +983,62 @@ proc check_v3_target_fileio { } {
     }]
 }
 
+# Return 1 if std::stacktrace can resolve symbol names and source locations.
+# This is not the case on e.g. bare-metal targets without access to debug info.
+proc check_effective_target_stacktrace_has_syms { } {
+    if {![check_v3_target_cpp_feature_test "__cpp_lib_stacktrace"]} {
+	return 0
+    }
+    return [check_v3_target_prop_cached et_stacktrace_has_syms {
+	global tool
+
+	# Set up, compile, and execute a C++ test program that tries to
+	# resolve the symbol name and source location of its own frame
+	set src stacktrace_has_syms[pid].cc
+	set exe stacktrace_has_syms[pid].x
+
+	set f [open $src "w"]
+	puts $f "#include <stacktrace>"
+	puts $f "int main ()"
+	puts $f "{"
+	puts $f "  const auto line = __LINE__; auto t = std::stacktrace::current(0, 1);"
+	puts $f "  if (t.empty ())"
+	puts $f "    return 1;"
+	puts $f "  const std::stacktrace_entry& e = t\[0\];"
+	puts $f "  if (e.source_line () != line)"
+	puts $f "    return 2;"
+	puts $f "  if (e.source_file ().find (\"$src\") == std::string::npos)"
+	puts $f "    return 3;"
+	puts $f "  if (e.description ().find (\"main\") == std::string::npos)"
+	puts $f "    return 4;"
+	puts $f "  return 0;"
+	puts $f "}"
+	close $f
+
+	set lines [v3_target_compile $src $exe executable \
+		       [list "additional_flags=-std=gnu++23" \
+			    "additional_flags=-funwind-tables" \
+			    "additional_flags=-lstdc++exp"]]
+	file delete $src
+
+	if [string match "" $lines] {
+	    # No error message, compilation succeeded.
+	    set result [${tool}_load "./$exe" "" ""]
+	    set status [lindex $result 0]
+	    remote_file build delete $exe
+
+	    verbose "check_effective_target_stacktrace_has_syms: status is <$status>" 2
+
+	    if { $status == "pass" } {
+		return 1
+	    }
+	} else {
+	    verbose "check_effective_target_stacktrace_has_syms: compilation failed" 2
+	}
+	return 0
+    }]
+}
+
 # Eventually we want C90/C99 determining and switching from this.
 proc check_v3_target_c_std { } {
     return [check_v3_target_prop_cached et_c_std {

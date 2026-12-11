@@ -270,6 +270,7 @@ static bool arm_allocate_stack_slots_for_args (void);
 static bool arm_warn_func_return (tree);
 static tree arm_promoted_type (const_tree t);
 static bool arm_scalar_mode_supported_p (scalar_mode);
+static bool arm_libgcc_floating_mode_supported_p (scalar_float_mode);
 static bool arm_frame_pointer_required (void);
 static bool arm_can_eliminate (const int, const int);
 static void arm_asm_trampoline_template (FILE *);
@@ -725,6 +726,10 @@ static const scoped_attribute_specs *const arm_attribute_table[] =
 
 #undef TARGET_SCALAR_MODE_SUPPORTED_P
 #define TARGET_SCALAR_MODE_SUPPORTED_P arm_scalar_mode_supported_p
+
+#undef TARGET_LIBGCC_FLOATING_MODE_SUPPORTED_P
+#define TARGET_LIBGCC_FLOATING_MODE_SUPPORTED_P \
+  arm_libgcc_floating_mode_supported_p
 
 #undef TARGET_COMPUTE_FRAME_LAYOUT
 #define TARGET_COMPUTE_FRAME_LAYOUT arm_compute_frame_layout
@@ -25809,8 +25814,9 @@ arm_hard_regno_mode_ok (unsigned int regno, machine_mode mode)
 
   /* We allow almost any value to be stored in the general registers.
      Restrict doubleword quantities to even register pairs in ARM state
-     so that we can use ldrd. The same restriction applies for MVE
-     in order to support Armv8.1-M Mainline instructions.
+     so that we can use ldrd.  Thumb-2 has no such requirement;
+     instructions that need an even register pair enforce it through
+     their operand constraints instead.
      Do not allow very large Neon structure  opaque modes in general
      registers; they would use too many.  */
   if (regno <= LAST_ARM_REGNUM)
@@ -25818,11 +25824,10 @@ arm_hard_regno_mode_ok (unsigned int regno, machine_mode mode)
       if (ARM_NUM_REGS (mode) > 4)
 	return false;
 
-      if (TARGET_THUMB2 && !(TARGET_HAVE_MVE || TARGET_CDE))
+      if (TARGET_THUMB2)
 	return true;
 
-      return !((TARGET_LDRD || TARGET_CDE)
-	       && GET_MODE_SIZE (mode) > 4 && (regno & 1) != 0);
+      return !TARGET_LDRD || GET_MODE_SIZE (mode) <= 4 || (regno & 1) == 0;
     }
 
   if (regno == FRAME_POINTER_REGNUM
@@ -26026,6 +26031,20 @@ arm_scalar_mode_supported_p (scalar_mode mode)
     return true;
   else
     return default_scalar_mode_supported_p (mode);
+}
+
+/* Implement TARGET_LIBGCC_FLOATING_MODE_SUPPORTED_P.  HFmode is only
+   supported with the IEEE fp16 format, as that is the format libgcc's
+   HFmode routines are built with.  Other modes are handled by the
+   default implementation.  */
+
+static bool
+arm_libgcc_floating_mode_supported_p (scalar_float_mode mode)
+{
+  if (mode == HFmode)
+    return (arm_fp16_format == ARM_FP16_FORMAT_IEEE);
+  else
+    return default_libgcc_floating_mode_supported_p (mode);
 }
 
 /* Set the value of FLT_EVAL_METHOD.

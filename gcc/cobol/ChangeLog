@@ -1,3 +1,7 @@
+2026-12-08  Matthias Klose  <doko@debian.org>
+
+	* gcobol.1: Fix some lintian warnings.
+
 2026-08-07  Release Manager
 
 	* GCC 16.2.0 released.

@@ -12016,7 +12016,7 @@ resolve_team_argument (gfc_expr *team)
     }
 }
 
-static void
+static bool
 resolve_scalar_variable_as_arg (const char *name, bt exp_type, int exp_kind,
 				gfc_expr *e)
 {
@@ -12024,18 +12024,25 @@ resolve_scalar_variable_as_arg (const char *name, bt exp_type, int exp_kind,
   if (e
       && (e->ts.type != exp_type || e->ts.kind < exp_kind || e->rank != 0
 	  || e->expr_type != EXPR_VARIABLE))
-    gfc_error ("%s argument at %L must be a scalar %s variable of at least "
-	       "kind %d", name, &e->where, gfc_basic_typename (exp_type),
-	       exp_kind);
+    {
+      gfc_error ("%s argument at %L must be a scalar %s variable of at least "
+		 "kind %d", name, &e->where, gfc_basic_typename (exp_type),
+		 exp_kind);
+      return false;
+    }
+  return true;
 }
 
-void
+bool
 gfc_resolve_sync_stat (struct sync_stat *sync_stat)
 {
-  resolve_scalar_variable_as_arg ("STAT=", BT_INTEGER, 2, sync_stat->stat);
-  resolve_scalar_variable_as_arg ("ERRMSG=", BT_CHARACTER,
-				  gfc_default_character_kind,
-				  sync_stat->errmsg);
+  if (!resolve_scalar_variable_as_arg ("STAT=", BT_INTEGER, 2, sync_stat->stat))
+    return false;
+  if (!resolve_scalar_variable_as_arg ("ERRMSG=", BT_CHARACTER,
+				       gfc_default_character_kind,
+				       sync_stat->errmsg))
+    return false;
+  return true;
 }
 
 static void

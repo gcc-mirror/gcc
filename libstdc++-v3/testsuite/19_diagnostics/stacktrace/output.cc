@@ -1,6 +1,7 @@
 // { dg-options "-funwind-tables -lstdc++exp" }
 // { dg-do run { target c++23 } }
 // { dg-require-cpp-feature-test __cpp_lib_stacktrace }
+// { dg-additional-options "-DSTACKTRACE_HAS_SYMS" { target stacktrace_has_syms } }
 // { dg-add-options no_pch }
 
 #include <stacktrace>
@@ -18,8 +19,11 @@ test_to_string()
 {
   auto trace = std::stacktrace::current();
   std::string s1 = std::to_string(trace.at(0));
+#ifdef STACKTRACE_HAS_SYMS
   VERIFY( s1.contains("test_to_string()") );
-  VERIFY( s1.contains("output.cc:19") );
+  VERIFY( s1.contains("output.cc:20") );
+#endif
+  VERIFY( s1.contains(std::format("[{:#x}]", trace.at(0).native_handle())) );
   std::string s2 = std::to_string(trace);
   VERIFY( s2.contains(s1) );
 }

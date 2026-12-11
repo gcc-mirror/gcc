@@ -3137,6 +3137,9 @@ merge_decls (tree newdecl, tree olddecl, tree newtype, tree oldtype)
 	    DECL_ABSTRACT_ORIGIN (newdecl)
 	      = DECL_ABSTRACT_ORIGIN (olddecl);
 	}
+
+      /* If a new declaration requires a static chain, the old one must too. */
+      gcc_assert (!DECL_STATIC_CHAIN (newdecl) || DECL_STATIC_CHAIN (olddecl));
     }
 
   /* Merge the USED information.  */
@@ -5806,6 +5809,13 @@ start_decl (struct c_declarator *declarator, struct c_declspecs *declspecs,
   /* Make sure the size expression is evaluated at this point.  */
   if (expr && !current_scope->parm_flag)
     add_stmt (fold_convert (void_type_node, expr));
+
+  /* Mark a forward declaration of a nested function as requiring
+     a static chain (see start_function).  */
+  if (TREE_CODE (decl) == FUNCTION_DECL
+      && declspecs->storage_class == csc_auto
+      && current_function_decl != NULL_TREE)
+    DECL_STATIC_CHAIN (decl) = 1;
 
   if (TREE_CODE (decl) != FUNCTION_DECL && MAIN_NAME_P (DECL_NAME (decl))
       && TREE_PUBLIC (decl))
@@ -10636,12 +10646,15 @@ build_enumerator (location_t decl_loc, location_t loc,
     }
   else
     {
+      tree tmp = value;
+
       /* In a redeclaration the type can already be the enumeral type.  */
       if (TREE_CODE (TREE_TYPE (value)) == ENUMERAL_TYPE)
-	value = convert (ENUM_UNDERLYING_TYPE (TREE_TYPE (value)), value);
+	tmp = convert (ENUM_UNDERLYING_TYPE (TREE_TYPE (tmp)), tmp);
+
       the_enum->enum_next_value
 	= build_binary_op (EXPR_LOC_OR_LOC (value, input_location),
-			   PLUS_EXPR, value, integer_one_node, false);
+			   PLUS_EXPR, tmp, integer_one_node, false);
     }
   the_enum->enum_overflow = tree_int_cst_lt (the_enum->enum_next_value, value);
   if (the_enum->enum_overflow
@@ -10790,6 +10803,12 @@ start_function (struct c_declspecs *declspecs, struct c_declarator *declarator,
      Make sure the size expression is evaluated at this point.  */
   if (expr && !current_scope->parm_flag)
     add_stmt (fold_convert (void_type_node, expr));
+
+  /* Mark nested functions as needing a static chain initially.
+     The flag is cleared at the end of the function if no static
+     chain is needed.  */
+  if (current_function_decl != NULL_TREE)
+    DECL_STATIC_CHAIN (decl1) = 1;
 
   loc = DECL_SOURCE_LOCATION (decl1);
 
@@ -11561,6 +11580,10 @@ finish_function (location_t end_loc)
 
   if (c_dialect_objc ())
     objc_finish_function ();
+
+  /* Clear the static chain for nested functions that do not need one.  */
+  if (!C_FUNC_NONLOCAL_CONTEXT (fndecl))
+    DECL_STATIC_CHAIN (fndecl) = 0;
 
   if (DECL_INITIAL (fndecl) && DECL_INITIAL (fndecl) != error_mark_node)
     BLOCK_SUPERCONTEXT (DECL_INITIAL (fndecl)) = fndecl;

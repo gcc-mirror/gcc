@@ -7812,6 +7812,17 @@ proc check_effective_target_arm_eabi { } {
     }]
 }
 
+# Return 1 if this is a target that uses the Arm EABI unwinding table format.
+# Most Arm EABI targets do this, as does the TIC6X port.
+proc check_effective_target_arm_eabi_eh { } {
+    return [check_no_compiler_messages arm_eabi_eh object {
+	#include <unwind.h>
+	#if !defined (__ARM_EABI_UNWINDER__) || defined (__ARM_DWARF_EH__)
+	#error Not using the Arm EABI unwinder
+	#endif
+    }]
+}
+
 # Return 1 if this is an ARM target that adheres to the hard-float variant of
 # the ABI for the ARM Architecture (e.g. -mfloat-abi=hard).
 
@@ -11164,6 +11175,19 @@ proc check_effective_target_cfi { } {
 	#error unsupported
 	#endif
     } ""]
+}
+
+# Return 1 if GCC was configured with checking enabled, i.e. if
+# "-Q --help=common" shows -fchecking as enabled by default.
+
+proc check_effective_target_checking { } {
+    global tool
+
+    return [check_cached_effective_target checking {
+	set options [list "additional_flags=-Q --help=common"]
+	set output [${tool}_target_compile "" "" "none" $options]
+	regexp -line {^\s*-fchecking\s+\[enabled\]} $output
+    }]
 }
 
 # Return 1 if the target provides the D runtime.

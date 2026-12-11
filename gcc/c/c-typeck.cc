@@ -622,7 +622,9 @@ c_type_canonical (tree type)
 	  tree new_node = make_node (TREE_CODE (m));
 	  TYPE_NAME (new_node) = TYPE_NAME (m);
 	  SET_TYPE_STRUCTURAL_EQUALITY (new_node);
-	  new_node = qualify_type (new_node, m);
+	  new_node = c_build_qualified_type
+		       (new_node, TYPE_QUALS_NO_ADDR_SPACE_NO_ATOMIC (m)
+				  | ENCODE_QUAL_ADDR_SPACE (TYPE_ADDR_SPACE (m)));
 	  TREE_TYPE (f) = c_reconstruct_complex_type (TREE_TYPE (x),
 						      new_node);
 	}
@@ -2363,10 +2365,10 @@ function_to_pointer_conversion (location_t loc, tree exp)
 
   tree exp2 = build_unary_op (loc, ADDR_EXPR, exp, false);
 
-  /* If the function is defined and known to not require a non-local
+  /* If the function is known to not require a non-local
      context, make sure no trampoline is generated.  */
   if (TREE_CODE (exp) == FUNCTION_DECL
-      && DECL_INITIAL (exp) && !C_FUNC_NONLOCAL_CONTEXT (exp))
+      && !DECL_STATIC_CHAIN (exp))
    TREE_NO_TRAMPOLINE (exp2) = 1;
 
   return exp2;
@@ -3826,7 +3828,7 @@ mark_decl_used (tree ref, bool address)
       {
       case FUNCTION_DECL:
 	/* Use of another local function that requires no context is ok.  */
-	if (!C_FUNC_NONLOCAL_CONTEXT (ref) && DECL_INITIAL (ref))
+	if (!DECL_STATIC_CHAIN (ref) || ref == current_function_decl)
 	  return;
 	break;
       case VAR_DECL:
