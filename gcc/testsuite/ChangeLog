@@ -1,3 +1,39 @@
+2026-12-10  Marek Polacek  <polacek@redhat.com>
+
+	Backported from master:
+	2026-12-10  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/128850
+	* g++.dg/reflect/template_arguments_of4.C: New test.
+
+2026-12-10  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	Backported from master:
+	2026-11-30  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR target/129054
+	* gcc.target/riscv/rvv/autovec/pr129054.c: New test.
+
+2026-12-10  Marek Polacek  <polacek@redhat.com>
+
+	Backported from master:
+	2026-12-10  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/128425
+	* g++.dg/reflect/constant_of7.C: Adjust the expected result of
+	is_object.  Remove a stale comment.
+	* g++.dg/reflect/reflect_constant_array1.C: Adjust the expected
+	result of is_variable.  Test is_object.  Uncomment a test.
+	* g++.dg/reflect/reflect_constant_string1.C: Adjust the expected
+	result of is_variable.  Test is_object.
+	* g++.dg/reflect/has_identifier4.C: New test.
+	* g++.dg/reflect/reflect_constant_array12.C: New test.
+	* g++.dg/reflect/reflect_constant_string3.C: New test.
+
+2026-12-10  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gnat.dg/aggr37.adb: New test.
+
 2026-12-09  Marek Polacek  <polacek@redhat.com>
 
 	PR c++/126870

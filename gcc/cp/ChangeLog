@@ -1,3 +1,21 @@
+2026-12-10  Marek Polacek  <polacek@redhat.com>
+
+	Backported from master:
+	2026-12-10  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/128850
+	* reflect.cc (eval_template_arguments_of): Strip BASELINKs.
+
+2026-12-10  Marek Polacek  <polacek@redhat.com>
+
+	Backported from master:
+	2026-12-10  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/128425
+	* reflect.cc (eval_reflect_constant_string): Pass REFLECT_OBJECT
+	to get_reflection_raw.
+	(eval_reflect_constant_array): Likewise.
+
 2026-12-09  Marek Polacek  <polacek@redhat.com>
 
 	PR c++/126870
