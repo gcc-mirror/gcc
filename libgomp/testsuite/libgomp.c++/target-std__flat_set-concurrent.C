@@ -8,6 +8,7 @@
 #include <algorithm>
 
 #define N 4000
+#undef MAX
 #define MAX 16384
 
 void init (int data[])

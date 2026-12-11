@@ -9,6 +9,7 @@
 
 // MAX should be less than N to ensure that some duplicates occur.
 #define N 4000
+#undef MAX
 #define MAX 1000
 
 void init (int data[])
