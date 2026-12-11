@@ -14400,6 +14400,12 @@ for programs that depend on that behavior.
 This option is enabled by default on most targets.
 On AVR and MSP430, this option is completely disabled.
 
+The option is about the generic address space.  In a named address
+space where the target allows objects at address zero, such as
+@code{__seg_fs} and @code{__seg_gs} on x86, an access through a null
+pointer is not assumed to trap, and a null pointer may point to an
+object.
+
 Passes that use the dataflow information
 are enabled independently at different optimization levels.
 
