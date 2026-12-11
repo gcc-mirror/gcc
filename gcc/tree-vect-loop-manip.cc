@@ -2120,7 +2120,9 @@ slpeel_tree_duplicate_loop_to_edge_cfg (class loop *loop, edge loop_exit,
 	{
 	  for (edge alt_e : loop_exits)
 	    {
-	      if ((alt_e == loop_exit) && !create_main_e)
+	      /* The prologue keeps a copy of the main exit only when it
+		 has a separate count exit and was copied from LOOP itself.  */
+	      if (alt_e == loop_exit && (!create_main_e || loop != scalar_loop))
 		continue;
 	      basic_block old_dom
 		= get_immediate_dominator (CDI_DOMINATORS, alt_e->dest);
