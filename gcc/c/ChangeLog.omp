@@ -1,3 +1,9 @@
+2026-12-11  Tobias Burnus  <tburnus@baylibre.com>
+
+	* c-typeck.cc (c_type_canonical): Update r16-10084 change
+	to use r17-6368's variant as OG16 contains mainline's
+	qualifier change.
+
 2026-12-02  Arsen Arsenović  <aarsenovic@baylibre.com>
 
 	* c-decl.cc (c_make_keyword): Implement.
