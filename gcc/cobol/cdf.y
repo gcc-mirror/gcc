@@ -713,7 +713,13 @@ cdf_relexpr:	cdf_relexpr '<' cdf_expr { $$ = $1(@1) <  $3(@3); }
 cdf_expr:	cdf_expr '+' cdf_expr { $$ = $1(@1) + $3(@3); }
         |       cdf_expr '-' cdf_expr { $$ = $1(@1) - $3(@3); }
         |       cdf_expr '*' cdf_expr { $$ = $1(@1) * $3(@3); }
-        |       cdf_expr '/' cdf_expr { $$ = $1(@1) / $3(@3); }
+        |       cdf_expr '/' cdf_expr {
+		  if( $3(@3) == 0 ) {
+		    error_msg(@3, "dividing by zero");
+		  } else {
+		  $$ = $1(@1) / $3(@3);
+		  }
+		}
 	|	         '+' cdf_expr %prec NEG { $$ = $2(@2); }
 	|	         '-' cdf_expr %prec NEG { $$ = negate($2(@2)); }
 	|	         '(' cdf_bool_expr ')'  { $$ = $2(@2); }

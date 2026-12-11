@@ -11964,10 +11964,9 @@ intrinsic:      function_udf
 		    }
                   }
                   if( $1 == NUMVAL_F ) {
-		    if( is_literal($r1->field) && ! is_numeric($r1->field->type) ) {
-		      // The parameter might be literal, but could be "hello".
-                      auto input = $r1->field->data.initial;
-		      error_msg(@r1, "'%s' is not a numeric literal", input);
+		    if(    $r1->field->type != FldAlphanumeric
+			&& $r1->field->type != FldLiteralA ) {
+		      error_msg(@r1, "The parameter is not alphanumeric");
                     }
                   }
                   if( ! intrinsic_call_1($$, $1, $r1, @r1)) YYERROR;

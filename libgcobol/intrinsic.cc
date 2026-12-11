@@ -5823,6 +5823,11 @@ __gg__numval_f( cblc_field_t *dest,
     while( data < data_end )
       {
       char ch = *data++;
+      if( ch == __gg__decimal_point )
+        {
+        // This handles both DECIMAL IS COMMA and DECIMAL IS PERIOD
+        ch = ascii_period;
+        }
       if( ch != ascii_space )
         {
         *p++ = ch;

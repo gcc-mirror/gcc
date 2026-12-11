@@ -2474,19 +2474,19 @@ USE({SPC}FOR)?		{ return USE; }
 <datetime_fmt>{
   [(] 				{ return *yytext; }
 
-  ['']{DATETIME_FMT}['']	|
-  [""]{DATETIME_FMT}[""]	{ yylval.string = xstrdup(yytext + 1);
-				  yylval.string[yyleng-2] = '\0';
+  N?['']{DATETIME_FMT}['']	|
+  N?[""]{DATETIME_FMT}[""]	{ auto offset = TOUPPER(yytext[0]) == 'N'? 2 : 1;
+				  yylval.string = xstrndup(yytext + offset, yyleng - offset - 1);
 				  pop_return DATETIME_FMT; }
 
-  ['']{DATE_FMT}['']		|
-  [""]{DATE_FMT}[""]		{ yylval.string = xstrdup(yytext + 1);
-				  yylval.string[yyleng-2] = '\0';
+  N?['']{DATE_FMT}['']		|
+  N?[""]{DATE_FMT}[""]		{ auto offset = TOUPPER(yytext[0]) == 'N'? 2 : 1;
+				  yylval.string = xstrndup(yytext + offset, yyleng - offset - 1);
 				  pop_return DATE_FMT; }
 
-  ['']{TIME_FMT}['']		|
-  [""]{TIME_FMT}[""]		{ yylval.string = xstrdup(yytext + 1);
-				  yylval.string[yyleng-2] = '\0';
+  N?['']{TIME_FMT}['']		|
+  N?[""]{TIME_FMT}[""]		{ auto offset = TOUPPER(yytext[0]) == 'N'? 2 : 1;
+				  yylval.string = xstrndup(yytext + offset, yyleng - offset - 1);
 				  pop_return TIME_FMT; }
 
   {SPC}				// ignore
@@ -2494,6 +2494,12 @@ USE({SPC}FOR)?		{ return USE; }
 				  int token = NAME;
 				  char type = 0;
 				  auto elem = symbol_field(PROGRAM, 0, yytext);
+				  yylval.string = xstrdup(yytext);
+
+				  if( ! elem ) {
+				    error_msg(yylloc, "%qs is not defined", yytext);
+				    pop_return YYerror;
+				  }
 
 				  if( elem->type == SymField ) {
 				    auto f = cbl_field_of(elem);
@@ -2501,8 +2507,6 @@ USE({SPC}FOR)?		{ return USE; }
 				      type = date_time_fmt(f->data.original());
 				      yylval.string = xstrdup(f->data.original());
 				    }
-				  } else {
-				    yylval.string = xstrdup(yytext);
 				  }
 				  switch(type) {
 				  case 'D': token = DATETIME_FMT; break;

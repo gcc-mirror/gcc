@@ -1154,7 +1154,7 @@ parse_replace_text( filespan_t& mfile, const source_format_t& source_format ) {
       replace_directives.pop();
     }
   } else {
-    gcc_assert(TOUPPER(cm[1].first[0]) == 'A');
+    gcc_assert(TOUPPER(cm[1].first[0]) == 'A' || TOUPPER(cm[1].first[1]) == 'A');
   }
 
   span_t replace_stmt(cm[0].first, cm[0].second);
