@@ -5642,16 +5642,17 @@ users:
   email:
   - igor.shevlyakov@gmail.com
   - ishevlyakov@gcc.gnu.org
-  - igor@tachyum.com
   roles:
   - WriteAfter
   account: ishevlyakov
   inactive_email:
   - igor@microunity.com
   - igor@windriver.com
-  DCO:
   - igor@tachyum.com
+  DCO:
   - igor.shevlyakov@gmail.com
+  inactive_DCO:
+  - igor@tachyum.com
 - sn: Sidwell
   cn: Nathan Sidwell
   email:
