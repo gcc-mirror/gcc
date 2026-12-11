@@ -12289,8 +12289,11 @@ x == ~x is impossible, so le/ge behave like lt/gt. */
       (if (INTEGRAL_TYPE_P (TREE_TYPE (@0))
 	   && INTEGRAL_TYPE_P (TREE_TYPE (@1))
 	   && (GIMPLE || !TREE_SIDE_EFFECTS (@3))
-	   && TYPE_PRECISION (TREE_TYPE (@0))
-	      >= TYPE_PRECISION (TREE_TYPE (@1)))
+	   && (TYPE_PRECISION (TREE_TYPE (@0))
+	       == TYPE_PRECISION (TREE_TYPE (@1))
+		  || (TYPE_UNSIGNED (TREE_TYPE (@1))
+		      && TYPE_PRECISION (TREE_TYPE (@0))
+			 > TYPE_PRECISION (TREE_TYPE (@1)))))
 	(with { tree type0 = TREE_TYPE (@0); }
 	  (parity (convert:type0 @2)))))))
 
