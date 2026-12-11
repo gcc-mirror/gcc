@@ -1,5 +1,6 @@
 /* { dg-do run } */
 /* { dg-require-effective-target "riscv_zvbb_ok" } */
+/* { dg-require-effective-target "riscv_v_ok" } */
 /* { dg-add-options "riscv_v" } */
 /* { dg-add-options "riscv_zvbb" } */
 /* { dg-additional-options "-std=c99" } */
