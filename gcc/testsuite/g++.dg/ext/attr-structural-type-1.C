@@ -21,10 +21,10 @@ static_assert (__builtin_is_structural (A));
 static_assert (__builtin_is_structural (B <int>));
 static_assert (!__builtin_is_structural (B <E>));
 static_assert (__builtin_is_structural (B <F>));
-static_assert (!__builtin_is_structural (C));
-static_assert (!__builtin_is_structural (D <int>));
+static_assert (!__builtin_is_structural (C)); // { dg-error "assertion" "" { target implicit_constexpr } }
+static_assert (!__builtin_is_structural (D <int>)); // { dg-error "assertion" "" { target implicit_constexpr } }
 static_assert (!__builtin_is_structural (D <E>));
-static_assert (!__builtin_is_structural (D <F>));
+static_assert (!__builtin_is_structural (D <F>)); // { dg-error "assertion" "" { target implicit_constexpr } }
 static_assert (!__builtin_is_structural (E));
 static_assert (__builtin_is_structural (F));
 static_assert (__builtin_is_structural (G <F>));
