@@ -8220,6 +8220,18 @@ ix86_add_queued_cfa_restore_notes (rtx_insn *insn)
   RTX_FRAME_RELATED_P (insn) = 1;
 }
 
+/* Return true if R11 can be clobbered by a stack adjustment
+   in the prologue or the epilogue.  */
+
+static bool
+ix86_stack_adjust_r11_ok_p (void)
+{
+  return (!fixed_regs[R11_REG]
+	  && crtl->abi->clobbers_full_reg_p (R11_REG)
+	  && !(crtl->drap_reg && REGNO (crtl->drap_reg) == R11_REG)
+	  && cfun->machine->split_stack_varargs_pointer == NULL_RTX);
+}
+
 /* Expand prologue or epilogue stack adjustment.
    The pattern exist to put a dependency on all ebp-based memory accesses.
    STYLE should be negative if instructions should be marked as frame related,
@@ -8238,18 +8250,47 @@ pro_epilogue_adjust_stack (rtx dest, rtx src, rtx offset,
   if (!x86_64_immediate_operand (offset, Pmode))
     {
       /* r11 is used by indirect sibcall return as well, set before the
-	 epilogue and used after the epilogue.  */
-      if (style)
-        addend = gen_rtx_REG (Pmode, R11_REG);
+	 epilogue and used after the epilogue.  If r11 cannot be used,
+	 split the adjustment into steps that fit in an immediate.  */
+      if (style == 0 || !ix86_stack_adjust_r11_ok_p ())
+	{
+	  HOST_WIDE_INT left = INTVAL (offset);
+	  /* Keep the stack pointer 16-byte aligned between the steps.  */
+	  HOST_WIDE_INT step = (left < 0
+				? -HOST_WIDE_INT_C (0x80000000)
+				: HOST_WIDE_INT_C (0x7ffffff0));
+
+	  /* SEH unwind info cannot describe a prologue allocation done
+	     in several steps.  Also give up on adjustments that would
+	     need more than 512 steps (about 1TB).  */
+	  if ((TARGET_SEH && style < 0) || left / step > 512)
+	    {
+	      sorry_at (DECL_SOURCE_LOCATION (current_function_decl),
+			"stack frame too large");
+	      /* Emit a valid insn; the code is not used.  */
+	      addend = GEN_INT (step);
+	    }
+	  else
+	    {
+	      while (!IN_RANGE (left, -HOST_WIDE_INT_C (0x80000000),
+				HOST_WIDE_INT_C (0x7fffffff)))
+		{
+		  pro_epilogue_adjust_stack (dest, src, GEN_INT (step),
+					     style, set_cfa);
+		  src = dest;
+		  left -= step;
+		}
+	      return pro_epilogue_adjust_stack (dest, src, GEN_INT (left),
+						style, set_cfa);
+	    }
+	}
       else
 	{
-	  gcc_assert (src != hard_frame_pointer_rtx
-		      && dest != hard_frame_pointer_rtx);
-	  addend = hard_frame_pointer_rtx;
+	  addend = gen_rtx_REG (Pmode, R11_REG);
+	  emit_insn (gen_rtx_SET (addend, offset));
+	  if (style < 0)
+	    add_frame_related_expr = true;
 	}
-      emit_insn (gen_rtx_SET (addend, offset));
-      if (style < 0)
-	add_frame_related_expr = true;
     }
 
   /*  Shrink wrap separate may insert prologue between TEST and JMP.  In order
