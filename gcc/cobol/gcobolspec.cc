@@ -158,7 +158,7 @@ lang_specific_driver (struct cl_decoded_option **in_decoded_options,
   // saw_OPT_no_main means "don't expect -main"
   bool saw_OPT_no_main = false;
 
-  // The number of incoming OPT_main and OPT_main_ options seen
+  // The number of incoming OPT_main and OPT_cobol_main_ options seen
   int n_mains = 0;
 
   bool saw_OPT_c = false;
@@ -307,7 +307,7 @@ lang_specific_driver (struct cl_decoded_option **in_decoded_options,
         break;
 
       case OPT_main:
-      case OPT_main_:
+      case OPT_cobol_main_:
         n_mains += 1;
         break;
 
@@ -477,7 +477,7 @@ lang_specific_driver (struct cl_decoded_option **in_decoded_options,
               ach = entry_point;
             else
               ach = decoded_options[i].arg;
-            append_option(OPT_main_, ach, 1);
+            append_option(OPT_cobol_main_, ach, 1);
             prior_main = false;
             entry_point = NULL;
             }
@@ -495,7 +495,7 @@ lang_specific_driver (struct cl_decoded_option **in_decoded_options,
         prior_main = true;
         break;
 
-      case OPT_main_: // Note the trailing underscore
+      case OPT_cobol_main_: // The canonical form of -main=<arg>.
         if( prior_main )
           {
           char ach[] = "Multiple \"-main\" without a source file";

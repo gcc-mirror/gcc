@@ -590,7 +590,7 @@ cobol_langhook_handle_option (size_t scode,
             exit(1);
             return true;
 
-        case OPT_main_:
+        case OPT_cobol_main_:
             register_main_switch(cobol_main_string);
             return true;
 

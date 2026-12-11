@@ -483,8 +483,13 @@ Cobol
 -main	The first program-id in the next source file is called by a generated main() entry point.
 
 main=
-Cobol Joined Var(cobol_main_string)
+Cobol Joined Alias(cobol-main=)
 -main=<source_file> source_file/PROGRAM-ID is called by the generated main().
+
+; Use a spelling outside the shared cc1_options spec's m* wildcard so that
+; only the COBOL language spec forwards this option to a compiler proper.
+cobol-main=
+Cobol Joined Undocumented Var(cobol_main_string)
 
 nomain
 Cobol
