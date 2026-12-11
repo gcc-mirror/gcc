@@ -8612,15 +8612,16 @@ DEFINE_INT_AND_FLOAT_ROUND_FN (RINT)
      (scmp @0 @2)
      (cmp @0 @2))))))
 
-/* For integral types with undefined overflow fold
+/* For integral types where x * C1 cannot overflow, because the type has
+   undefined overflow or the range of x shows it, fold
    x * C1 == C2 into x == C2 / C1 or false.
    If overflow wraps and C1 is odd, simplify to x == C2 / C1 in the ring
    Z / 2^n Z.  */
 (for cmp (eq ne)
  (simplify
-  (cmp (mult @0 INTEGER_CST@1) INTEGER_CST@2)
+  (cmp (mult@3 @0 INTEGER_CST@1) INTEGER_CST@2)
   (if (INTEGRAL_TYPE_P (TREE_TYPE (@0))
-       && TYPE_OVERFLOW_UNDEFINED (TREE_TYPE (@0))
+       && gimple_match_no_overflow_p (MULT_EXPR, TREE_TYPE (@0), @0, @1, @3)
        && wi::to_wide (@1) != 0)
    (with { widest_int quot; }
     (if (wi::multiple_of_p (wi::to_widest (@2), wi::to_widest (@1),

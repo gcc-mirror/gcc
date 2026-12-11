@@ -20,5 +20,5 @@ init_emit_once (enum machine_mode double_mode, enum machine_mode mode)
   oof (double_mode);
 }
 /* { dg-final { scan-assembler-not "addi\t\[a-x0-9\]+,\[a-x0-9\]+,-64" } } */
-/* { dg-final { scan-assembler "addi\t\[a-x0-9\]+,\[a-x0-9\]+,-8" } } */
+/* { dg-final { scan-assembler "addi\t\[a-x0-9\]+,\[a-x0-9\]+,-8|li\t\[a-x0-9\]+,8" } } */
 
