@@ -2818,10 +2818,10 @@
 	   (match_operand:SI 2 "const_int_operand")))
      (clobber (reg:CC CRIS_CC0_REGNUM))])
    (parallel
-    [(set (match_operand 3 "register_operand")
-	  (and
-	   (match_operand 4 "register_operand")
-	   (match_operand 5 "const_int_operand")))
+    [(set (match_operand:BWD 3 "register_operand")
+	  (and:BWD
+	   (match_operand:BWD 4 "register_operand")
+	   (match_operand:BWD 5 "const_int_operand")))
      (clobber (reg:CC CRIS_CC0_REGNUM))])]
   "REGNO (operands[0]) == REGNO (operands[1])
    && REGNO (operands[0]) == REGNO (operands[3])

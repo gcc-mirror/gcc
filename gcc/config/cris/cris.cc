@@ -2707,6 +2707,13 @@ cris_split_constant (HOST_WIDE_INT wval, enum rtx_code code,
   int32_t ival = (int32_t) wval;
   uint32_t uval = (uint32_t) wval;
 
+  /* Certain operands for certain operations can be improved here for
+     DImode (too), like dropping "and" of all-ones parts.  However,
+     trivially separable operations (and, or) are typically split when
+     this code runs, so that seems less worthwhile.  */
+  if (GET_MODE_SIZE (mode) > UNITS_PER_WORD)
+    return 0;
+
   /* Can we do with two addq or two subq, improving chances of filling a
      delay-slot?  At worst, we break even, both performance and
      size-wise.  */
