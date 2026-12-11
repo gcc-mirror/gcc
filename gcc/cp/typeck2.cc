@@ -659,8 +659,7 @@ build_disable_temp_cleanup (tree f)
   tree i = boolean_false_node;
   if (TREE_CODE (f) == TREE_LIST)
     {
-      /* To disable a build_vec_init cleanup, set
-	 iterator = maxindex.  */
+      /* build_vec_init cleanup, do the assignment it specified.  */
       d = TREE_PURPOSE (f);
       i = TREE_VALUE (f);
       ggc_free (f);
