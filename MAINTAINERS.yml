@@ -373,13 +373,13 @@ users:
 - sn: Beulich
   cn: Jan Beulich
   email:
-  - jbeulich@suse.com
   - jbeulich@gcc.gnu.org
   roles:
   - WriteAfter
   account: jbeulich
   inactive_email:
   - jbeulich@novell.com
+  - jbeulich@suse.com
 - sn: Bhagat
   cn: Indu Bhagat
   email:
