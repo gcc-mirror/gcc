@@ -541,9 +541,10 @@ static void bitmap_set_copy (bitmap_set_t, bitmap_set_t);
 static bool bitmap_set_contains_value (bitmap_set_t, unsigned int);
 static void bitmap_insert_into_set (bitmap_set_t, pre_expr);
 static bitmap_set_t bitmap_set_new (void);
-static tree create_expression_by_pieces (basic_block, pre_expr, gimple_seq *,
-					 tree);
-static tree find_or_generate_expression (basic_block, tree, gimple_seq *);
+static tree create_expression_by_pieces (basic_block, bitmap, pre_expr,
+					 gimple_seq *, tree);
+static tree find_or_generate_expression (basic_block, bitmap, tree,
+					 gimple_seq *);
 static unsigned int get_expr_value_id (pre_expr);
 
 /* We can add and remove elements and entries to and from sets
@@ -2783,7 +2784,8 @@ static bitmap inserted_exprs;
 /* The actual worker for create_component_ref_by_pieces.  */
 
 static tree
-create_component_ref_by_pieces_1 (basic_block block, vn_reference_t ref,
+create_component_ref_by_pieces_1 (basic_block block, bitmap valid_exprs,
+				  vn_reference_t ref,
 				  unsigned int *operand, gimple_seq *stmts)
 {
   vn_reference_op_t currop = &ref->operands[*operand];
@@ -2796,8 +2798,8 @@ create_component_ref_by_pieces_1 (basic_block block, vn_reference_t ref,
 
     case MEM_REF:
       {
-	tree baseop = create_component_ref_by_pieces_1 (block, ref, operand,
-							stmts);
+	tree baseop = create_component_ref_by_pieces_1 (block, valid_exprs,
+							ref, operand, stmts);
 	if (!baseop)
 	  return NULL_TREE;
 	tree offset = currop->op0;
@@ -2825,19 +2827,21 @@ create_component_ref_by_pieces_1 (basic_block block, vn_reference_t ref,
       {
 	tree genop0 = NULL_TREE, genop1 = NULL_TREE;
 	vn_reference_op_t nextop = &ref->operands[(*operand)++];
-	tree baseop = create_component_ref_by_pieces_1 (block, ref, operand,
-							stmts);
+	tree baseop = create_component_ref_by_pieces_1 (block, valid_exprs,
+							ref, operand, stmts);
 	if (!baseop)
 	  return NULL_TREE;
 	if (currop->op0)
 	  {
-	    genop0 = find_or_generate_expression (block, currop->op0, stmts);
+	    genop0 = find_or_generate_expression (block, valid_exprs,
+						  currop->op0, stmts);
 	    if (!genop0)
 	      return NULL_TREE;
 	  }
 	if (nextop->op0)
 	  {
-	    genop1 = find_or_generate_expression (block, nextop->op0, stmts);
+	    genop1 = find_or_generate_expression (block, valid_exprs,
+						  nextop->op0, stmts);
 	    if (!genop1)
 	      return NULL_TREE;
 	  }
@@ -2860,8 +2864,8 @@ create_component_ref_by_pieces_1 (basic_block block, vn_reference_t ref,
     case IMAGPART_EXPR:
     case VIEW_CONVERT_EXPR:
       {
-	tree genop0 = create_component_ref_by_pieces_1 (block, ref, operand,
-							stmts);
+	tree genop0 = create_component_ref_by_pieces_1 (block, valid_exprs,
+							ref, operand, stmts);
 	if (!genop0)
 	  return NULL_TREE;
 	return build1 (currop->opcode, currop->type, genop0);
@@ -2869,11 +2873,12 @@ create_component_ref_by_pieces_1 (basic_block block, vn_reference_t ref,
 
     case WITH_SIZE_EXPR:
       {
-	tree genop0 = create_component_ref_by_pieces_1 (block, ref, operand,
-							stmts);
+	tree genop0 = create_component_ref_by_pieces_1 (block, valid_exprs,
+							ref, operand, stmts);
 	if (!genop0)
 	  return NULL_TREE;
-	tree genop1 = find_or_generate_expression (block, currop->op0, stmts);
+	tree genop1 = find_or_generate_expression (block, valid_exprs,
+						   currop->op0, stmts);
 	if (!genop1)
 	  return NULL_TREE;
 	return build2 (currop->opcode, currop->type, genop0, genop1);
@@ -2881,8 +2886,8 @@ create_component_ref_by_pieces_1 (basic_block block, vn_reference_t ref,
 
     case BIT_FIELD_REF:
       {
-	tree genop0 = create_component_ref_by_pieces_1 (block, ref, operand,
-							stmts);
+	tree genop0 = create_component_ref_by_pieces_1 (block, valid_exprs,
+							ref, operand, stmts);
 	if (!genop0)
 	  return NULL_TREE;
 	tree op1 = currop->op0;
@@ -2902,11 +2907,12 @@ create_component_ref_by_pieces_1 (basic_block block, vn_reference_t ref,
 	tree genop1 = currop->op0;
 	tree genop2 = currop->op1;
 	tree genop3 = currop->op2;
-	genop0 = create_component_ref_by_pieces_1 (block, ref, operand,
-						   stmts);
+	genop0 = create_component_ref_by_pieces_1 (block, valid_exprs, ref,
+						   operand, stmts);
 	if (!genop0)
 	  return NULL_TREE;
-	genop1 = find_or_generate_expression (block, genop1, stmts);
+	genop1 = find_or_generate_expression (block, valid_exprs, genop1,
+					      stmts);
 	if (!genop1)
 	  return NULL_TREE;
 	if (genop2)
@@ -2919,7 +2925,8 @@ create_component_ref_by_pieces_1 (basic_block block, vn_reference_t ref,
 	      genop2 = NULL_TREE;
 	    else
 	      {
-		genop2 = find_or_generate_expression (block, genop2, stmts);
+		genop2 = find_or_generate_expression (block, valid_exprs,
+						      genop2, stmts);
 		if (!genop2)
 		  return NULL_TREE;
 	      }
@@ -2943,7 +2950,8 @@ create_component_ref_by_pieces_1 (basic_block block, vn_reference_t ref,
 	      genop3 = NULL_TREE;
 	    else
 	      {
-		genop3 = find_or_generate_expression (block, genop3, stmts);
+		genop3 = find_or_generate_expression (block, valid_exprs,
+						      genop3, stmts);
 		if (!genop3)
 		  return NULL_TREE;
 	      }
@@ -2956,14 +2964,16 @@ create_component_ref_by_pieces_1 (basic_block block, vn_reference_t ref,
 	tree op0;
 	tree op1;
 	tree genop2 = currop->op1;
-	op0 = create_component_ref_by_pieces_1 (block, ref, operand, stmts);
+	op0 = create_component_ref_by_pieces_1 (block, valid_exprs,
+						ref, operand, stmts);
 	if (!op0)
 	  return NULL_TREE;
 	/* op1 should be a FIELD_DECL, which are represented by themselves.  */
 	op1 = currop->op0;
 	if (genop2)
 	  {
-	    genop2 = find_or_generate_expression (block, genop2, stmts);
+	    genop2 = find_or_generate_expression (block, valid_exprs,
+						  genop2, stmts);
 	    if (!genop2)
 	      return NULL_TREE;
 	  }
@@ -2972,7 +2982,8 @@ create_component_ref_by_pieces_1 (basic_block block, vn_reference_t ref,
 
     case SSA_NAME:
       {
-	genop = find_or_generate_expression (block, currop->op0, stmts);
+	genop = find_or_generate_expression (block, valid_exprs,
+					     currop->op0, stmts);
 	return genop;
       }
     case STRING_CST:
@@ -3007,21 +3018,23 @@ create_component_ref_by_pieces_1 (basic_block block, vn_reference_t ref,
    are doing.  */
 
 static tree
-create_component_ref_by_pieces (basic_block block, vn_reference_t ref,
-				gimple_seq *stmts)
+create_component_ref_by_pieces (basic_block block, bitmap valid_exprs,
+				vn_reference_t ref, gimple_seq *stmts)
 {
   unsigned int op = 0;
-  return create_component_ref_by_pieces_1 (block, ref, &op, stmts);
+  return create_component_ref_by_pieces_1 (block, valid_exprs, ref, &op, stmts);
 }
 
 /* Find a simple leader for an expression, or generate one using
-   create_expression_by_pieces from a NARY expression for the value.
+   create_expression_by_pieces from a NARY expression in VALID_EXPRS
+   (or any, if that is NULL) for the value.
    BLOCK is the basic_block we are looking for leaders in.
    OP is the tree expression to find a leader for or generate.
    Returns the leader or NULL_TREE on failure.  */
 
 static tree
-find_or_generate_expression (basic_block block, tree op, gimple_seq *stmts)
+find_or_generate_expression (basic_block block, bitmap valid_exprs,
+			     tree op, gimple_seq *stmts)
 {
   /* Constants are always leaders.  */
   if (is_gimple_min_invariant (op))
@@ -3070,10 +3083,20 @@ find_or_generate_expression (basic_block block, tree op, gimple_seq *stmts)
 	    if (depth > 8)
 	      return NULL_TREE;
 
+	    if (valid_exprs && !bitmap_bit_p (valid_exprs, i))
+	      continue;
+
 	    depth++;
-	    tree res = create_expression_by_pieces (block, temp, stmts,
-						    TREE_TYPE (op));
+	    tree res = create_expression_by_pieces (block, valid_exprs, temp,
+						    stmts, TREE_TYPE (op));
 	    depth--;
+	    if (depth == 0 && res && dump_file && (dump_flags & TDF_DETAILS))
+	      {
+		fprintf (dump_file,
+			 "Materialized dependent expression ");
+		print_pre_expr (dump_file, temp);
+		fprintf (dump_file, " (%04d)\n", lookfor);
+	      }
 	    return res;
 	  }
       }
@@ -3099,8 +3122,8 @@ find_or_generate_expression (basic_block block, tree op, gimple_seq *stmts)
    ones).  */
 
 static tree
-create_expression_by_pieces (basic_block block, pre_expr expr,
-			     gimple_seq *stmts, tree type)
+create_expression_by_pieces (basic_block block, bitmap valid_exprs,
+			     pre_expr expr, gimple_seq *stmts, tree type)
 {
   tree name;
   tree folded;
@@ -3140,21 +3163,24 @@ create_expression_by_pieces (basic_block block, pre_expr expr,
 	  tree fn = NULL_TREE;
 	  if (currop->op0)
 	    {
-	      fn = find_or_generate_expression (block, currop->op0, stmts);
+	      fn = find_or_generate_expression (block, valid_exprs,
+						currop->op0, stmts);
 	      if (!fn)
 		return NULL_TREE;
 	    }
 	  if (currop->op1)
 	    {
-	      sc = find_or_generate_expression (block, currop->op1, stmts);
+	      sc = find_or_generate_expression (block, valid_exprs,
+						currop->op1, stmts);
 	      if (!sc)
 		return NULL_TREE;
 	    }
 	  auto_vec<tree> args (ref->operands.length () - 1);
 	  while (operand < ref->operands.length ())
 	    {
-	      tree arg = create_component_ref_by_pieces_1 (block, ref,
-							   &operand, stmts);
+	      tree arg = create_component_ref_by_pieces_1 (block, valid_exprs,
+							   ref, &operand,
+							   stmts);
 	      if (!arg)
 		return NULL_TREE;
 	      args.quick_push (arg);
@@ -3194,7 +3220,7 @@ create_expression_by_pieces (basic_block block, pre_expr expr,
 	}
       else
 	{
-	  folded = create_component_ref_by_pieces (block,
+	  folded = create_component_ref_by_pieces (block, valid_exprs,
 						   PRE_EXPR_REFERENCE (expr),
 						   stmts);
 	  if (!folded)
@@ -3214,9 +3240,13 @@ create_expression_by_pieces (basic_block block, pre_expr expr,
 	unsigned i;
 	for (i = 0; i < nary->length; ++i)
 	  {
-	    genop[i] = find_or_generate_expression (block, nary->op[i], stmts);
+	    genop[i] = find_or_generate_expression (block, valid_exprs,
+						    nary->op[i], stmts);
 	    if (!genop[i])
-	      return NULL_TREE;
+	      {
+		gimple_seq_discard (forced_stmts);
+		return NULL_TREE;
+	      }
 	    /* Ensure genop[] is properly typed for POINTER_PLUS_EXPR.  It
 	       may have conversions stripped.  */
 	    if (nary->opcode == POINTER_PLUS_EXPR)
@@ -3375,7 +3405,8 @@ create_expression_by_pieces (basic_block block, pre_expr expr,
    NODE.  Return true if we have inserted new stuff.  */
 
 static bool
-insert_into_preds_of_block (basic_block block, unsigned int exprnum,
+insert_into_preds_of_block (basic_block block, vec<bitmap> &valid_exprs,
+			    unsigned int exprnum,
 			    vec<pre_expr> &avail)
 {
   pre_expr expr = expression_for_id (exprnum);
@@ -3422,8 +3453,9 @@ insert_into_preds_of_block (basic_block block, unsigned int exprnum,
       tree builtexpr;
       bprime = pred->src;
       eprime = avail[pred->dest_idx];
-      builtexpr = create_expression_by_pieces (bprime, eprime,
-					       &stmts, type);
+      builtexpr = create_expression_by_pieces (bprime,
+					       valid_exprs[pred->dest_idx],
+					       eprime, &stmts, type);
       gcc_assert (!(pred->flags & EDGE_ABNORMAL));
       if (!gimple_seq_empty_p (stmts))
 	{
@@ -3566,9 +3598,12 @@ do_pre_regular_insertion (basic_block block, basic_block dom,
   bool new_stuff = false;
   pre_expr expr;
   auto_vec<pre_expr, 2> avail;
+  auto_vec<bitmap, 2> exprs_bitmap;
+  bool exprs_bitmap_initialized = false;
   int i;
 
   avail.safe_grow (EDGE_COUNT (block->preds), true);
+  exprs_bitmap.safe_grow_cleared (EDGE_COUNT (block->preds), true);
 
   FOR_EACH_VEC_ELT (exprs, i, expr)
     {
@@ -3688,7 +3723,24 @@ do_pre_regular_insertion (basic_block block, basic_block dom,
 		      fprintf (dump_file, " (%04d)\n",
 			       get_expr_value_id (expr));
 		    }
-		  if (insert_into_preds_of_block (block,
+		  if (!exprs_bitmap_initialized)
+		    {
+		      FOR_EACH_EDGE (pred, ei, block->preds)
+			{
+			  bitmap b = BITMAP_ALLOC (NULL);
+			  bitmap_tree_view (b);
+			  for (pre_expr e : exprs)
+			    {
+			      e = phi_translate (NULL, e, ANTIC_IN (block),
+						 NULL, pred);
+			      if (e)
+				bitmap_set_bit (b, get_expression_id (e));
+			    }
+			  exprs_bitmap[pred->dest_idx] = b;
+			}
+		      exprs_bitmap_initialized = true;
+		    }
+		  if (insert_into_preds_of_block (block, exprs_bitmap,
 						  get_expression_id (expr),
 						  avail))
 		    new_stuff = true;
@@ -3731,6 +3783,10 @@ do_pre_regular_insertion (basic_block block, basic_block dom,
 	}
     }
 
+  for (bitmap b : exprs_bitmap)
+    if (b)
+      BITMAP_FREE (b);
+
   return new_stuff;
 }
 
@@ -3748,9 +3804,11 @@ do_pre_partial_partial_insertion (basic_block block, basic_block dom,
   bool new_stuff = false;
   pre_expr expr;
   auto_vec<pre_expr, 2> avail;
+  auto_vec<bitmap, 2> exprs_bitmap;
   int i;
 
   avail.safe_grow (EDGE_COUNT (block->preds), true);
+  exprs_bitmap.safe_grow_cleared (EDGE_COUNT (block->preds), true);
 
   FOR_EACH_VEC_ELT (exprs, i, expr)
     {
@@ -3855,7 +3913,7 @@ do_pre_partial_partial_insertion (basic_block block, basic_block dom,
 		      fprintf (dump_file, " (%04d)\n",
 			       get_expr_value_id (expr));
 		    }
-		  if (insert_into_preds_of_block (block,
+		  if (insert_into_preds_of_block (block, exprs_bitmap,
 						  get_expression_id (expr),
 						  avail))
 		    new_stuff = true;
@@ -3972,6 +4030,8 @@ do_hoist_insertion (basic_block block)
 
   /* Now finally construct the topological-ordered expression set.  */
   vec<pre_expr> exprs = sorted_array_from_bitmap_set (&hoistable_set, true);
+  auto_bitmap exprs_bitmap;
+  bool exprs_bitmap_initialized = false;
 
   /* If there are candidate values for hoisting, insert expressions
      strategically to make the hoistable expressions fully redundant.  */
@@ -4022,8 +4082,17 @@ do_hoist_insertion (basic_block block)
 	  fprintf (dump_file, " (%04d)\n", value_id);
 	}
 
+      if (!exprs_bitmap_initialized)
+	{
+	  bitmap_tree_view (exprs_bitmap);
+	  for (pre_expr expr : exprs)
+	    bitmap_set_bit (exprs_bitmap, get_expression_id (expr));
+	  exprs_bitmap_initialized = true;
+	}
+
       gimple_seq stmts = NULL;
-      tree res = create_expression_by_pieces (block, expr, &stmts,
+      tree res = create_expression_by_pieces (block, exprs_bitmap,
+					      expr, &stmts,
 					      get_expr_type (expr));
 
       /* Do not return true if expression creation ultimately
