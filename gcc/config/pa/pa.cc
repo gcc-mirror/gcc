@@ -8429,10 +8429,12 @@ pa_output_call (rtx_insn *insn, rtx call_dest, int sibcall)
 	    indirect_call = 1;
 
 	  if (seq_length != 0
-	      && !sibcall
-	      && (!TARGET_PA_20
-		  || indirect_call
-		  || ((TARGET_LONG_ABS_CALL || local_call) && !flag_pic)))
+	      && ((!sibcall
+		   && (!TARGET_PA_20
+		       || indirect_call
+		       || ((TARGET_LONG_ABS_CALL || local_call) && !flag_pic)))
+		  || reg_mentioned_p (gen_rtx_REG (word_mode, 1),
+						   NEXT_INSN (insn))))
 	    {
 	      /* A non-jump insn in the delay slot.  By definition we can
 		 emit this insn before the call (and in fact before argument
