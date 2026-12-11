@@ -1664,6 +1664,19 @@ code to iterate.  2 allows partial vector loads and stores in all loops.
 The parameter only has an effect on targets that support partial
 vector loads and stores.
 
+@paindex vect-bb-prefer-partial-vectors
+@item vect-bb-prefer-partial-vectors
+Controls whether the basic block vectorizer prefers using partial vectors
+to splitting groups of isomorphic statements.  0 stops the basic block
+vectorizer from ever using partial vector loads and stores.  1 allows
+partial vector loads and stores to be used.  If vectorization of a region
+fails with a preference for partial vectors (e.g., because of lack of
+target support for the required stmts), and that preference might have
+affected vector type selection, then GCC can retry without allowing
+partial vectors.
+
+The default choice depends on the target.
+
 @paindex vect-inner-loop-cost-factor
 @item vect-inner-loop-cost-factor
 The maximum factor that the loop vectorizer applies to the cost of statements
