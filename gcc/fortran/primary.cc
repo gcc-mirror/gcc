@@ -3265,7 +3265,7 @@ gfc_variable_attr (gfc_expr *expr)
 	    optional = false;
 	    attr = comp->attr;
 	  }
-	current_ts = &sym->ts;
+	current_ts = &comp->ts;
 
 	if (comp->ts.type == BT_CLASS)
 	  {
