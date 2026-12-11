@@ -1,3 +1,11 @@
+2026-12-10  Andrew Stubbs  <ams@baylibre.com>
+
+	Backported from master:
+	2026-12-09  Andrew Stubbs  <ams@baylibre.com>
+
+	* regrename.cc (scan_rtx_address): Scan all operands of a PLUS
+	that matches none of the recognized address forms.
+
 2026-12-09  Paul-Antoine Arras  <parras@baylibre.com>
 
 	Backported from master:
