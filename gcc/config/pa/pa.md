@@ -196,7 +196,8 @@
 (define_attr "in_call_delay" "false,true"
   (if_then_else (and (eq_attr "type" "!uncond_branch,branch,cbranch,fbranch,call,sibcall,dyncall,multi,milli,sh_func_adrs,parallel_branch,trap")
 		     (eq_attr "length" "4")
-		     (not (match_test "RTX_FRAME_RELATED_P (insn)")))
+		     (not (match_test "RTX_FRAME_RELATED_P (insn)"))
+		     (not (match_test "reg_mentioned_p (gen_rtx_REG (Pmode, 1), insn)")))
 		(const_string "true")
 		(const_string "false")))
 
