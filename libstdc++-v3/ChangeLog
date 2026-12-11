@@ -1,3 +1,29 @@
+2026-12-10  Jonathan Wakely  <jwakely@redhat.com>
+
+	* testsuite/lib/libstdc++.exp
+	(check_effective_target_openmp_backend): Add missing space
+	between each component of libgomp_flags.
+
+2026-12-10  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	Revert:
+	2026-11-13  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/bits/stl_pair.h (std::get(const tuple<...>&)): Moved
+	from...
+	* include/std/tuple (std::get<_Int>): Move deleted overload for out
+	of bounds index to bits/stl_pair.h. Qualify remaining definitions.
+	* include/std/array (std::get<_Int>): Qualify definitions.
+	* include/std/complex (std::get<_Int>): Qualify definitions.
+
+2026-12-10  Jakub Jelinek  <jakub@redhat.com>
+
+	* doc/doxygen/user.cfg.in (PREDEFINED): Use __cplusplus=202611L
+	rather than __cplusplus=202603L.
+	* include/bits/version.def (stds[29]): Change from > 202603L
+	to > 202611L.
+	* include/bits/version.h: Regenerate.
+
 2026-12-09  Nathan Myers  <ncm@cantrip.org>
 
 	PR libstdc++/67922

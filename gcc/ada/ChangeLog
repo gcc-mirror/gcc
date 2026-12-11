@@ -1,3 +1,11 @@
+2026-12-10  Eric Botcazou  <ebotcazou@adacore.com>
+
+	PR ada/129397
+	* sem_aggr.adb (Resolve_Iterated_Component_Association): Give an
+	error if "reverse" is present for a choice list.
+	(Resolve_Array_Aggregate): Make a copy only when it will be used.
+	* sinfo.ads (Iterated component Association): Fix pasto.
+
 2026-12-07  Alexandre Oliva  <oliva@adacore.com>
 
 	* libgnat/a-assert.adb: Fix package name in comments.

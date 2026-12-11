@@ -1,3 +1,8 @@
+2026-12-10  Jakub Jelinek  <jakub@redhat.com>
+
+	* init.cc (cpp_init_builtins): Bump __cplusplus for C++26
+	to 202611L.
+
 2026-12-05  Oleg Tolmatcev  <oleg.tolmatcev@gmail.com>
 
 	* internal.h (struct lexer_state): Add in_paste.

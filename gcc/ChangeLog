@@ -1,3 +1,592 @@
+2026-12-10  Stian Halseth  <stian@itx.no>
+
+	PR debug/128929
+	* dwarf2out.cc (dwarf2out_next_real_insn): For the call of the
+	SEQUENCE being output, start after the last insn of the SEQUENCE.
+	* final.cc (final_scan_insn_1): For a call with filled delay
+	slots, call debug_hooks->var_location after the delay slots.
+
+2026-12-10  Davey Hughes  <davidralphhughes@gmail.com>
+
+	PR tree-optimization/114644
+	* gimple-ssa-sprintf.cc (get_origin_and_offset_r): Add FLDUNKNOWN
+	parameter.  Set it instead of setting *FLDOFF to HOST_WIDE_INT_MAX.
+	Pass it to recursive calls.
+	(get_origin_and_offset): Add FLDUNKNOWN parameter.  Reset it and pass
+	it on.
+	(alias_offset): Return HOST_WIDE_INT_MAX when the members match but
+	the argument's array element position is unknown.
+	(handle_printf_call): Set info.dst_offset to HOST_WIDE_INT_MAX when
+	the destination's array element position is unknown.
+
+2026-12-10  Yongqiang Tian  <yqtian668@gmail.com>
+
+	PR middle-end/128668
+	* final.cc (final_scan_insn_1): Do not advance insn_counter for
+	notes.
+
+2026-12-10  SubodhHumne  <ssunilhu@amd.com>
+
+	PR tree-optimization/126626
+	* match.pd: Add (x & -x) ==/!= CST simplifications.
+
+2026-12-10  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/126568
+	* tree-ssa-phiopt.cc (factor_out_conditional_operation): Reject
+	if either statement could throw.
+
+2026-12-10  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/128489
+	* match.pd (`x != CST1 ? x + CST2 : CST3`): Use VCE for vector
+	conversion to/from unsigned type.
+
+2026-12-10  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR middle-end/128798
+	* builtins.cc (fold_builtin_carg): Disable folding
+	when math errno is enabled.
+
+2026-12-10  Roger Sayle  <roger@nextmovesoftware.com>
+	    Uros Bizjak  <ubizjak@gmail.com>
+
+	PR middle-end/123015
+	* config/i386/i386.md (isnansf2): New define_expand.
+	(isnandf2): Likewise.
+
+2026-12-10  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR debug/94847
+	* dwarf2out.cc (modified_type_die): Add the qualifier to
+	first_quals when an existing qualified DIE is used.
+
+2026-12-10  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR tree-optimization/129445
+	* gimple-ssa-pta-constraints.cc (process_constraint): Turn a
+	store to NONLOCAL or INTEGER into a store to ESCAPED.
+	(init_base_vars): Add the constraints that initialize NONLOCAL
+	and INTEGER directly.
+
+2026-12-10  Roger Sayle  <roger@nextmovesoftware.com>
+	    Richard Biener  <rguenther@suse.de>
+
+	PR middle-end/128643
+	* fold-const.cc (int_expr_fits_real_p): New function to determine
+	whether an integral expression can be represented by a floating
+	point type, without generating an infinity.
+	(tree_expr_finite_p) <case FLOAT_EXPR>: Use int_expr_fits_real_p.
+	(tree_expr_maybe_infinite_p): Likewise.
+
+2026-12-10  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129381
+	* tree-vectorizer.h (_slp_tree::cost_vec): New.
+	(vect_analyze_stmt): Adjust.
+	* tree-vect-stmts.cc (vect_analyze_stmt): Adjust.
+	* tree-vect-slp.cc (_slp_tree::_slp_tree): Initialize cost_vec.
+	(_slp_tree::~_slp_tree): Release it.
+	(vect_slp_analyze_node_operations_1): Adjust.
+	(vect_slp_analyze_node_operations): Likewise.
+	(vect_bb_slp_mark_live_stmts): Likewise.
+	(vectorizable_bb_reduc_epilogue): Likewise.
+	(vect_collect_slp_cost): New function collecting SLP
+	graph cost in post-order.
+	(vect_slp_analyze_operations): Adjust.
+	(vect_bb_vectorization_profitable_p): Collect SLP graph cost.
+
+2026-12-10  David Malcolm  <dmalcolm@redhat.com>
+
+	* diagnostics/sarif-sink.cc (sarif_code_flow::m_thread_id_map):
+	Convert from hash_map to std::map.
+	(sarif_builder::m_cwe_id_set): Convert from hash_set to std::set.
+	Note that in doing so, the deprecated CWE 1 is now representable,
+	rather than 1 being used as a sentinel value to mark a deleted
+	hash slot.
+	(sarif_code_flow::get_or_append_thread_flow): Update for above
+	m_thread_id_map change.
+	(sarif_code_flow::get_thread_flow): Likewise.
+	(make_reporting_descriptor_reference_object_for_cwe_id): Update
+	for above m_cwe_id_set changes.
+	(sarif_builder::maybe_make_cwe_taxonomy_object): Likewise.
+
+2026-12-10  Christopher Bazley  <chris.bazley@arm.com>
+
+	* doc/sourcebuild.texi (Effective-Target Keywords): Document
+	avx512bw_runtime and avx512vl_runtime.
+
+2026-12-10  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129424
+	* gimple-lower-bitint.cc (gimple_lower_bitint): For PHIs handle also
+	PHIs with COMPLEX_TYPE of large/huge _BitInt and handle COMPLEX_CST
+	args.
+
+2026-12-10  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/129420
+	* internal-fn.cc (expand_clmul): Call do_pedning_stack_adjust before
+	emitting loop label.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* tree-vect-stmts.cc (get_load_store_type): Allow all-zero SLP load
+	permutations for speculative loads at VF 1 when the group size is a
+	multiple of the number of vector elements.  Update the diagnostic.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* config/aarch64/aarch64.cc (aarch64_convert_active_extract): New.
+	(aarch64_instruction_selection): Call it for internal functions.
+	* match.pd (active_extract_conversion): Match active extraction from
+	a single-use, lane-preserving vector conversion when moving the
+	conversion cannot change observable floating-point behavior.
+	* config/aarch64/aarch64-protos.h (gimple_active_extract_conversion):
+	New.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* compare-elim.cc (comparison::flags_src): New member.
+	(conforming_flags_set): New function.  Recognize non-COMPARE flag
+	setters that do not read the flags register.
+	(find_comparison_dom_walker::before_dom_children): Record them and
+	their preceding flags clobber without treating them as ordinary
+	comparisons for dominance-based reuse.
+	(try_eliminate_compare): Merge non-COMPARE flag setters with a
+	preceding value-producing instruction when all flag uses are known,
+	the operands are unchanged and the merged instruction is recognized.
+	Reject a merge if the producer changes an input to the flags test
+	or its result is overwritten before the test.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* config/aarch64/aarch64-sve.md (cond_vec_cmp<mode><vpred>): New
+	integer and floating-point expanders using the supplied predicate.
+	(@aarch64_pred_cmp<cmp_op><mode>): Fix comment typo.
+	* config/aarch64/aarch64.cc (aarch64_emit_unop): Remove.
+	(aarch64_emit_sve_invert_fp_cond): Use a separate predicate for
+	inversion.  Compare all lanes when floating-point exceptions
+	are unobservable, and mask the result during inversion.
+	(aarch64_expand_sve_vec_cmp_float): Pass the inversion predicate.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* config/aarch64/aarch64-protos.h (aarch64_expand_sve_vec_cmp_int):
+	Add an optional governing predicate parameter.
+	(aarch64_expand_sve_vec_cmp_float): Likewise.
+	* config/aarch64/aarch64.cc (aarch64_sve_emit_int_cmp): Accept a
+	governing predicate and mark it as possibly not all true when supplied.
+	(aarch64_convert_sve_data_to_pred): Pass NULL_RTX for the predicate.
+	(aarch64_expand_sve_vec_cmp_int): Pass the predicate through.
+	(aarch64_expand_sve_vec_cmp_float): Use the supplied predicate when
+	present without assuming that it is all true.  Force the second
+	operand to a register unless it is a register or zero.  Fix comment
+	typo.
+	* config/aarch64/aarch64-simd.md (*aarch64_cbranch_cmp_mask<mode>):
+	Pass the governing predicate to the floating-point compare helper.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* gimple-isel.cc (gimple_convert_conditional_compare): Declare.
+	(gimple_convert_conditional_len_compare): Likewise.
+	(maybe_duplicate_comparison): Fix comment.
+	(gimple_expand_conditional_compare): New function.  Form conditional
+	vector compare IFNs when supported and identify a dead original
+	comparison for removal.
+	(pass_gimple_isel::execute): Use it and remove the original comparison
+	when it has no remaining uses.
+	* match.pd (convert_conditional_compare): Match masked vector
+	comparisons subject to floating-point exception requirements.
+	(convert_conditional_len_compare): Likewise for length-masked
+	vector comparisons.
+	* doc/ifn.texi (IFN_VCOND_MASK, IFN_VCOND_MASK_LEN): Describe
+	lane selection and the evaluation of operands.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* internal-fn.cc (ter_replaceable_internal_fn_p): New function.
+	* internal-fn.h (ter_replaceable_internal_fn_p): Declare.
+	* optabs.cc (emit_cmp_and_jump_insns): Handle IFN_COND_VEC_CMP and
+	IFN_COND_LEN_VEC_CMP definitions. Select the any or all optab
+	from the outer comparison. Preserve the original comparison
+	and signedness, mask, length and bias. Skip predicate modes.
+	* tree-outof-ssa.cc (ssa_is_replaceable_p): Allow selected internal
+	calls that are not direct internal functions.
+	* tree-ssa-ter.cc: Include internal-fn.h.
+	(find_replaceable_in_bb): Do not count TER-replaceable internal
+	functions as calls.
+	* gimple-isel.cc (maybe_duplicate_vector_comparison): Recognize
+	conditional vector compare IFNs. Check the corresponding any or
+	all optab and leave predicate modes alone.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* doc/generic.texi (Vector Expressions): Document IFN_COND_VEC_CMP
+	and IFN_COND_LEN_VEC_CMP.
+	* internal-fn.cc (check_internal_fn_args): Validate the argument
+	count, vector operands, and length and bias for the new IFNs.
+	Require the comparison code to be an integer constant in range
+	with tree-code class tcc_comparison.
+	(internal_fn_len_index): Handle IFN_COND_LEN_VEC_CMP.
+	(internal_fn_mask_index): Handle both new IFNs.
+	(expand_cond_vec_cmp_1_p): New function.  Check target support for
+	the result, predicate and comparison, and length and bias if present.
+	(expand_cond_vec_cmp_p): New function.
+	(expand_COND_VEC_CMP): Likewise.
+	(expand_cond_len_vec_cmp_p): Likewise.
+	(expand_COND_LEN_VEC_CMP): Likewise.
+	* internal-fn.def (COND_VEC_CMP): New internal function.
+	(COND_LEN_VEC_CMP): Likewise.
+	* internal-fn.h (expand_COND_VEC_CMP): Declare.
+	(expand_COND_LEN_VEC_CMP): Likewise.
+	(expand_cond_vec_cmp_p): Likewise.
+	(expand_cond_len_vec_cmp_p): Likewise.
+	* optabs.def (cond_vec_cmp_optab): New optab.
+	(cond_len_vec_cmp_optab): Likewise.
+	* tree-cfg.cc (verify_gimple_call): Check the result mask mode of
+	conditional vector comparisons.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* optabs.cc (ter_valueize): New.
+	(emit_cmp_and_jump_insns): Use the masked comparison matchers.
+	Treat equality with zero as the complement of an any-lane test.
+	* gimple-isel.cc (maybe_duplicate_vector_comparison): New.
+	(pass_gimple_isel::execute): Give vector branches a separate
+	comparison when compare-and-branch expansion can use it.
+	* match.pd (masked_comparison, len_masked_comparison): New
+	matchers.  Preserve observable floating-point exceptions.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* config/aarch64/aarch64-sve.md (*vec_extract<mode><Vel>_0): Use
+	SVE_ALL and derive the 128-bit container mode from the element mode.
+	(@aarch64_sve_splice<mode>): Use SVE_ALL and Vctype.  Add an
+	alternative allowing the output and both inputs to share a register.
+	(extract_first_active_<mode>): New expander.
+	(take_<brk_name>_active_<mode>): Likewise.
+	(cond_take_<brk_name>_active_<mode>): Likewise.
+	(count_active_<mode>): Likewise.
+	(cond_count_active_<mode>): Likewise.
+	* config/aarch64/aarch64-sve2.md (index_first_active_<mode>): New
+	expander for SVE2.2 or SME2.2.
+	(cond_index_first_active_<mode>): Likewise.
+	* config/aarch64/iterators.md (brk_name): New int attribute.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* config/aarch64/aarch64.cc
+	(aarch64_vector_costs::m_num_early_breaks): New member.
+	(aarch64_vector_costs::analyze_loop_vinfo): Record the number of
+	early-break conditions.
+	(aarch64_vector_costs::determine_suggested_unroll_factor): Prefer
+	two-vector Adv.SIMD early-break loops and cap their unrolling at two.
+	(aarch64_vector_costs::adjust_body_cost): Set a lower bound on the
+	scalar cycle estimate based on the number of serial early-break
+	conditions per scalar iteration, using fractional cost arithmetic.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* config/aarch64/aarch64-protos.h (aarch64_gen_shareable_ptrue):
+	Declare.
+	* config/aarch64/aarch64-simd.md (cbranch<mode>4): Separate 64-bit
+	and 128-bit forms.  Keep UMAXP for arbitrary 128-bit vector zero tests.
+	(@aarch64_addhn_scalar<mode>): New expander for compressing boolean
+	masks for zero tests.
+	(@aarch64_addhn_mask_scalar<mode>): New expander for producing a
+	scalar lane bitmap.
+	(count_active_<mode>): New expander.
+	(index_first_active_<mode>): Likewise.  Account for endianness.
+	(extract_first_active_<mode>): New expanders using TBL or LUTI4 for
+	byte, halfword and word elements, and scalar selection for doubleword
+	elements.  Account for endianness.
+	(take_<take_active>_active_<mode>): New expander.
+	(*aarch64_cbranch_cmp_mask<mode>): New pattern.  Delay selection of
+	SVE comparisons until combine and provide an Adv. SIMD fallback after
+	reload using allocated scratches.
+	(@aarch64_cbranch_mask<mode>): New pattern for testing a compressed
+	Adv. SIMD boolean mask.
+	(<optab><mode>): Use the mask branch pattern for 128-bit comparisons
+	instead of selecting SVE instructions during expansion.
+	* config/aarch64/aarch64.cc (aarch64_gen_shareable_ptrue): New
+	function to share a fixed-width predicate constant.
+	(aarch64_vectorize_vec_perm_const): Fix whitespace.
+	* config/aarch64/aarch64.h (machine_function::advsimd_ptrue_insn):
+	New member.
+	* config/aarch64/iterators.md (UNSPEC_SIMD_ANY_ACTIVE): New unspec.
+	(VADDHN_MASK_WIDE, VADDHN_MASK_NARROW, vaddhn_mask_wide,
+	vaddhn_lane_mask): New mode attributes.
+	(TAKE_ACTIVE_CMP): New code iterator.
+	(take_active): New code attribute.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* tree-vect-loop-manip.cc (adjust_phi_and_debug_stmts): Expose.
+	(iv_phi_p): Likewise.
+	(vect_do_peeling): Record LOOP_VINFO_EARLY_BRK_NITERS_VAR when its
+	placeholder is created.
+	* tree-vect-loop.cc (_loop_vec_info::_loop_vec_info): Initialize
+	has_live_stmts and early_break_dependencies.
+	(_loop_vec_info::~_loop_vec_info): Delete early_break_dependencies.
+	(vect_analyze_loop_2): Check that an early-break epilogue can be
+	created when one is needed.  Restore the epilogue flag and live IV
+	list and clear the exit predicates when retrying analysis.
+	(vect_create_epilog_for_reduction): Initialize reduction exit PHI
+	arguments for early-break loops.
+	(vectorizable_live_operation): Analyze no-epilogue live values and
+	extract the first active element on early-exit edges.  Recognize
+	casts of linear IVs for fixed-length vectors.  Keep a scalar epilogue
+	for grouped or unpacked live values and for incompatible exit
+	predicate modes.  Reload simple live loads when a first-active
+	index is available and the virtual memory state permits it.  Collect
+	exit PHIs before building statements and defer insertions on exit edges.
+	Keep a scalar epilogue for reductions and unsupported live values.
+	(vect_update_ivs_after_vectorizer_for_early_breaks): Initialize
+	early-exit predicate placeholders and repair live linear IVs using
+	first-active indices or prefix-and-count operations.  Use wrapping
+	integer offset arithmetic and account for masked alignment peeling
+	before clamping the iteration count.  Split shared exits as needed
+	and use vect_iv_increment_position for the scalar iteration count.
+	(vect_transform_loop): Split a shared main exit when live values
+	need materialization.
+	* tree-vect-stmts.cc (vect_stmt_relevant_p): Set
+	LOOP_VINFO_HAS_LIVE_STMT_P when a definition is used outside the
+	loop.  Defer the decision to require a scalar epilogue.
+	(vect_mark_stmts_to_be_vectorized): Record live additive induction
+	PHIs for repair on early exits.
+	(vectorizable_early_exit): Record the required predicate type and
+	retain the vectorized predicate for live-out extraction.  Require
+	an epilogue when precise first-lane recovery is unsupported.  Only
+	use ADDHN for branch reduction with multiple vectors.
+	* tree-vectorizer.h (_loop_vec_info::has_live_stmts): New member.
+	(_loop_vec_info::early_break_dependencies): Likewise.
+	(LOOP_VINFO_HAS_LIVE_STMT_P): New macro.
+	(LOOP_VINFO_EARLY_BREAKS_IV_P): Likewise.
+	(LOOP_VINFO_EARLY_BRK_DEPS): Likewise.
+	(vect_has_early_break_live_outs): New inline function.
+	(vect_need_early_break_cond_p): Likewise.
+	(adjust_phi_and_debug_stmts): Declare.
+	(iv_phi_p): Likewise.
+	* tree-vect-data-refs.cc (vect_analyze_early_break_dependences):
+	Reject memory-writing statements without a data reference.
+	* tree-vect-slp.cc (vect_schedule_slp): Materialize queued loop
+	exit-edge insertions after scheduling the live values.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* doc/ifn.texi: Document the active-predicate IFNs with
+	per-lane examples and early-exit uses. Document the conditional
+	vector compare IFNs.
+	* doc/md.texi: Document the active-predicate and conditional
+	vector compare patterns.
+	* internal-fn.cc (active_unary_direct, active_cond_unary_direct,
+	active_cond_len_unary_direct, active_cond_mask_unary_direct,
+	active_cond_len_mask_unary_direct): New descriptors.
+	(cond_mask_unary_direct): Add conditional active-predicate direct
+	optab descriptors.
+	(cond_len_mask_unary_direct): Add length-limited descriptors.
+	(expand_cond_mask_unary_optab_fn): Expand conditional unary IFNs.
+	(expand_cond_len_mask_unary_optab_fn): Expand length forms.
+	(direct_cond_mask_unary_optab_supported_p): Query optab support.
+	(direct_cond_len_mask_unary_optab_supported_p): Likewise.
+	(assign_call_lhs, expand_fn_using_insn): Use unsigned conversion for
+	active-predicate count and first-index results.
+	(expand_direct_optab_fn, expand_convert_optab_fn): Pass the IFN to
+	expand_fn_using_insn.
+	(expand_active_unary_optab_fn, expand_active_cond_unary_optab_fn,
+	expand_active_cond_len_unary_optab_fn,
+	expand_active_cond_mask_unary_optab_fn,
+	expand_active_cond_len_mask_unary_optab_fn): New aliases.
+	(direct_active_unary_optab_supported_p,
+	direct_active_cond_unary_optab_supported_p,
+	direct_active_cond_len_unary_optab_supported_p,
+	direct_active_cond_mask_unary_optab_supported_p,
+	direct_active_cond_len_mask_unary_optab_supported_p): Likewise.
+	(FOR_EACH_COND_FN_PAIR): Explain why conditional TAKE operations
+	are absent from the elementwise mapping.
+	(get_len_internal_fn): Map conditional active-predicate IFNs
+	to their length forms.
+	(internal_fn_len_index): Return length operand positions for the
+	active-predicate IFNs.
+	(internal_fn_else_index): Return else operand positions.
+	(internal_fn_mask_index): Return the mask operand position for
+	conditional count, first-active index, and TAKE operations.
+	* internal-fn.def (COUNT_ACTIVE): New internal function.
+	(COND_COUNT_ACTIVE): Likewise.
+	(COND_LEN_COUNT_ACTIVE): Likewise.
+	(INDEX_FIRST_ACTIVE): Likewise.
+	(COND_INDEX_FIRST_ACTIVE): Likewise.
+	(COND_LEN_INDEX_FIRST_ACTIVE): Likewise.
+	(TAKE_INCL_ACTIVE): Likewise.
+	(COND_TAKE_INCL_ACTIVE): Likewise.
+	(COND_LEN_TAKE_INCL_ACTIVE): Likewise.
+	(TAKE_EXCL_ACTIVE): Likewise.
+	(COND_TAKE_EXCL_ACTIVE): Likewise.
+	(COND_LEN_TAKE_EXCL_ACTIVE): Likewise.
+	(EXTRACT_FIRST_ACTIVE): Likewise.
+	* optabs.def (extract_first_active_optab, count_active_optab,
+	cond_count_active_optab, cond_len_count_active_optab,
+	index_first_active_optab, cond_index_first_active_optab,
+	cond_len_index_first_active_optab, take_incl_active_optab,
+	take_excl_active_optab, cond_take_incl_active_optab,
+	cond_take_excl_active_optab, cond_len_take_incl_active_optab,
+	cond_len_take_excl_active_optab): New.
+	* tree-vect-patterns.cc (vect_recog_mask_conversion_pattern): Reject
+	active-predicate reductions, whose scalar result type cannot be used
+	to convert the vector mask.
+
+2026-12-10  Karl Meakin  <karl.meakin@arm.com>
+
+	* config/aarch64/aarch64-acle-builtins.h (TYPES_h_unsigned,
+	h_unsigned): New type array.
+	* config/aarch64/aarch64-builtins.cc (TYPES_BINOP_UUS): Delete
+	global variable.
+	(aarch64_general_gimple_fold_builtin): Delete cases handling
+	sadd, usadd, ssub and ussub.
+	* config/aarch64/aarch64-neon-builtins-base.def (vuqaddb,
+	vuqaddh, vuqadds, vuqaddd, vuqadd, vuqaddq, vsqaddb, vsqaddh,
+	vsqadds, vsqaddd, vsqadd, vsqaddq): Declare new intrinsics.
+	* config/aarch64/aarch64-neon-builtins-base.cc (vuqaddb,
+	vuqaddh, vuqadds, vuqaddd, vuqadd, vuqaddq, vsqaddb, vsqaddh,
+	vsqadds, vsqaddd, vsqadd, vsqaddq): Register
+	expanders for new functions.
+	* config/aarch64/aarch64-simd-builtins.def (ssadd, usadd, ssub,
+	ussub, suqadd, usqadd): Delete builtin functions.
+	* config/aarch64/aarch64-simd.md
+	(aarch64_<sur>qadd<mode><vczle><vczbe>): Rename to ...
+	(@aarch64_<sur>qadd<mode><vczle><vczbe>): ...this.
+	* config/aarch64/arm_neon.h
+	(vsqadd_u8, vsqadd_u16, vsqadd_u32, vsqadd_u64, vsqaddq_u8,
+	vsqaddq_u16, vsqaddq_u32, vsqaddq_u64, vsqaddb_u8, vsqaddh_u16,
+	vsqadds_u32, vsqaddd_u64, vuqadd_s8, vuqadd_s16, vuqadd_s32,
+	vuqadd_s64, vuqaddq_s8, vuqaddq_s16, vuqaddq_s32, vuqaddq_s64,
+	vuqaddb_s8, vuqaddh_s16, vuqadds_s32, vuqaddd_s64):
+	Delete intrinsic function wrappers.
+
+2026-12-10  Karl Meakin  <karl.meakin@arm.com>
+
+	* config/aarch64/aarch64-neon-builtins-base.cc (struct
+	saturating_neg, struct saturating_abs): New structs.
+	* config/aarch64/aarch64-neon-builtins-base.def (vqnegb, vqnegh,
+	vqnegs, vqnegd, vqneg, vqnegq, vqabsb, vqabsh, vqabss, vqabsd,
+	vqabs, vqabsq): Declare new intrinsics.
+	* config/aarch64/aarch64-simd-builtins.def (sqabs, sqneg):
+	Delete builtin functions.
+	* config/aarch64/arm_neon.h
+	(vqneg_s8, vqneg_s16, vqneg_s32, vqneg_s64, vqnegq_s8,
+	vqnegq_s16, vqnegq_s32, vqabs_s8, vqabs_s16, vqabs_s32,
+	vqabs_s64, vqabsq_s8, vqabsq_s16, vqabsq_s32, vqabsq_s64,
+	vqabsb_s8, vqabsh_s16, vqabss_s32, vqabsd_s64, vqnegq_s64,
+	vqnegb_s8, vqnegh_s16, vqnegs_s32, vqnegd_s64): Delete intrinsic
+	function wrappers.
+	* config/aarch64/aarch64-simd.md (ssneg<mode>2, ssabs<mode>2):
+	New expanders.
+	(*aarch64_ssub_zero<mode><vczle><vczbe>): New insn.
+
+2026-12-10  Chris Copeland  <chris@chrisnc.net>
+
+	PR ipa/124218
+	* ipa-fnsummary.h (ipa_fn_summary): Add asm_memory_clobber field.
+	* ipa-fnsummary.cc (analyze_function_body): Set asm_memory_clobber
+	when a GIMPLE_ASM with a memory clobber is found.
+	(ipa_merge_fn_summary_after_inlining): Merge asm_memory_clobber.
+	(inline_read_section): Stream in asm_memory_clobber.
+	(ipa_fn_summary_write): Stream out asm_memory_clobber.
+	* ipa-reference.cc (analyze_function): Use asm_memory_clobber from
+	fn summary, or the absence of a summary, to mark all module
+	statics as read and written.
+	* passes.def: Move pass_ipa_reference before pass_ipa_free_fn_summary.
+
+2026-12-10  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	* config/aarch64/iterators.md (VDQ_HI): New mode iterator.
+	(SAD_SUFFIX): New mode attribute.
+	* config/aarch64/aarch64-simd.md (<su>sadv<SAD_SUFFIX>): New
+	define_expand.
+
+2026-12-10  Richard Earnshaw  <rearnsha@arm.com>
+
+	PR target/129436
+	* configure.ac: Disable EH-compatible garbage collection on platforms
+	using Arm EABI unwind tables.
+	* configure: Regenerate.
+
+2026-12-10  Juergen Christ  <jchrist@linux.ibm.com>
+
+	* config/s390/9175.md: Update call insn latency.
+
+2026-12-10  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128872
+	* match-sat-alu.pd (unsigned_integer_sat_sub): Require integral
+	operands in the cond^ forms with convert?, and that the subtraction
+	is wider than the operands, or unsigned and as wide as them.
+	* tree-ssa-math-opts.cc
+	(build_saturation_binary_arith_call_and_replace): Convert the
+	call result to the type of lhs if it differs from the operand type.
+	Assert that a non-constant second operand has the type of the first.
+	(build_saturation_binary_arith_call_and_insert): Likewise.
+
+2026-12-10  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/129208
+	* tree-vect-patterns.cc (vect_recog_mulhs_pattern): Return NULL
+	unless the shift type is twice as wide as the multiplication
+	operands.
+
+2026-12-10  Jin Ma  <jinma@linux.alibaba.com>
+
+	* config/riscv/riscv.cc (riscv_callee_save_cost): New.
+	(TARGET_CALLEE_SAVE_COST): Define.
+
+2026-12-10  Craig Blackmore  <craig.blackmore@embecosm.com>
+
+	* common.opt (ffuse-ops-with-volatile-access): Remove Target
+	keyword.  Add Common and Optimization keywords.
+
+2026-12-10  Evgeny Karpov  <evgeny.karpov@arm.com>
+	    Radek Barton  <radek.barton@microsoft.com>
+
+	* config.build: Add aarch64-w64-mingw32 and reuse ix86 files.
+	* config.gcc: Likewise.
+	* config.host: Likewise.
+	* config/i386/x-mingw32: Move to...
+	* config/mingw/x-mingw32: ...here.
+	* config/i386/xm-mingw32.h: Move to...
+	* config/mingw/xm-mingw32.h: ...here.
+
+2026-12-10  Yongqiang Tian  <yqtian668@gmail.com>
+
+	PR rtl-optimization/127938
+	* rtlanal.cc (single_set_2): Ignore uses in debug insns when
+	checking whether a SET destination is unused.
+
+2026-12-10  Jakub Jelinek  <jakub@redhat.com>
+
+	* doc/cpp.texi (__cplusplus): Bump value for C++26
+	to 202611L and C++29 unspecified value above it.
+	* dwarf2out.cc (gen_compile_unit_die): Bump lversion for C++26
+	to 202611.
+
+2026-12-10  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129347
+	* config/i386/i386.cc (classify_argument): Do not check the
+	alignment of a field for which DECL_FIELD_IS_BASE is true.
+	Return 0 for a type that spans more than MAX_CLASSES eightbytes.
+
+2026-12-10  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129347
+	* tree-core.h (struct tree_decl_common): Add decl_field_is_base.
+	* tree.h (DECL_FIELD_IS_BASE): New, moved from cp/cp-tree.h.
+	* tree-streamer-out.cc (pack_ts_decl_common_value_fields):
+	Stream DECL_FIELD_IS_BASE.
+	* tree-streamer-in.cc (unpack_ts_decl_common_value_fields):
+	Ditto.
+	* lto-streamer-out.cc (hash_tree): Hash DECL_FIELD_IS_BASE.
+
 2026-12-09  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
 
 	PR tree-optimization/129266

@@ -1,3 +1,9 @@
+2026-12-10  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
+
+	PR fortran/129409
+	* trans-io.cc (gfc_trans_transfer): Skip element references
+	when looking for the array reference of the item.
+
 2026-12-09  Paul Thomas  <pault@gcc.gnu.org>
 	    Claude Haiku 5.5  <noreply@anthropic.com>
 

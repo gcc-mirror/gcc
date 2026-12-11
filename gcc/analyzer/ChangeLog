@@ -1,3 +1,164 @@
+2026-12-10  David Malcolm  <dmalcolm@redhat.com>
+
+	* call-summary.cc
+	(call_summary_replay::convert_bit_contents_from_summary): Update
+	for get_cluster taking a reference.
+	* program-state.cc (program_state::prune_for_point): Update for
+	renaming.
+	(program_state::can_purge_base_region_p): Rename to...
+	(program_state::can_purge_cluster_region_p): ...this,
+	strengthening param from "const region *" to
+	"const cluster_region &" and renaming from "base_reg" to
+	"cluster_reg".
+	* program-state.h (program_state::can_purge_base_region_p): Rename
+	to...
+	(program_state::can_purge_cluster_region_p): ...this, with the
+	same changes to the decl as to the defn above.
+	* region-model-reachability.cc (reachable_regions::init_cluster):
+	Strengthen local from region to cluster_region.  Update for
+	get_cluster taking a reference.
+	(reachable_regions::add): Update for get_cluster taking a
+	reference.
+	* store.cc (store::get_cluster): Strengthen param from
+	"const region *" to "const cluster_region &" and rename it from
+	"base_reg" to "cluster_reg".  Drop redundant call to
+	get_cluster_region and assertion.  Make a similar change to the
+	non-const overload.
+	(store::can_merge_p): Update for get_cluster taking a reference.
+	(store::replay_call_summary_cluster): Likewise.
+	* store.h (store::get_cluster): Strengthen param from
+	"const region *" to "const cluster_region &" and rename it from
+	"base_reg" to "cluster_reg".  Make a similar change to the
+	non-const overload.
+	* svalue.cc (implicitly_live_p): Update for get_cluster taking a
+	reference.
+	* varargs.cc (maybe_get_var_arg_svalue): Likewise.
+
+2026-12-10  David Malcolm  <dmalcolm@redhat.com>
+
+	* region-model-manager.cc
+	(region_model_manager::get_or_create_initial_value): Handle the
+	"is cluster region" case by introducing a new local "cluster_reg"
+	and using that rather than "reg", allowing for use of
+	cluster_region rather than region in m_initial_values_map and
+	initial_svalue itself.
+	* region-model-manager.h
+	(region_model_manager::initial_values_map_t): Strengthen in key
+	type from region to cluster_region.
+	* region.h (is_a_helper <const string_region *>::test): Add
+	overload for cluster_region.
+	* svalue.cc (initial_svalue::initial_svalue): Convert param from
+	"const region *" to "const cluster_region &" and update for field
+	change.  Drop two now-redundante assertions.
+	(initial_svalue::dump_to_pp): Update for field change.
+	(initial_svalue::add_dump_widget_children): Likewise.
+	(initial_svalue::accept_node_visitor): Likewise.
+	(initial_svalue::to_json): Likewise.
+	(initial_svalue::make_markup_node): Likewise.
+	(initial_svalue::accept): Likewise.
+	(initial_svalue::implicitly_live_p): Likewise.
+	(initial_svalue::initial_value_of_param_p): Likewise.
+	* svalue.h (class initial_svalue): Update leading comment.
+	(initial_svalue::initial_svalue): Convert param from
+	"const region *" to "const cluster_region &".
+	(initial_svalue::get_region): Update for field change, and
+	strengthen return type from region to cluster_region.
+	(initial_svalue::m_reg): Rename to...
+	(initial_svalue::m_cluster_reg): ...this, and strengthen from
+	"const region *" to "const cluster_region &".
+
+2026-12-10  David Malcolm  <dmalcolm@redhat.com>
+
+	* region.h (region::tracked_p): Move to...
+	(cluster_region::tracked_p): ...here.
+	* store.cc (store::get_or_create_cluster): Strengthen param from
+	region to cluster_region, renaming from "base_reg" to
+	"cluster_reg".  Drop now-redundant assertion that it is its own
+	cluster_region.
+	(store::can_merge_p): Use cluster_region rather than region in
+	various places, using symbolic::node_set rather than hash_set to
+	get ID sorting "for free".
+	(store::replay_call_summary_cluster): Strengthen local from region
+	to cluster_region.
+	(store::replay_call_summary_bit_contents): Likewise.
+	* store.h (store::get_or_create_cluster): Strengthen param from
+	region to cluster_region, renaming from "base_reg" to
+	"cluster_reg".
+
+2026-12-10  David Malcolm  <dmalcolm@redhat.com>
+
+	* region-model-asm.cc (region_model::on_asm_stmt): Update for
+	renamings.  Strengthen local from region to cluster_region and
+	rename it  from "base_reg" to "cluster_reg".
+	* region-model-reachability.cc
+	(reachable_regions::reachable_regions): Update for renamings.
+	(reachable_regions::add): Likewise.
+	(reachable_regions::mark_escaped_clusters): Likewise.  Strengthen
+	locals from region to cluster_region and rename from "base_reg" to
+	"cluster_reg".
+	(reachable_regions::dump_to_pp): Update for renamings.
+	* region-model-reachability.h
+	(reachable_regions::begin): Update for use of cluster_region and
+	renaming.
+	(reachable_regions::end): Likewise.
+	renaming.
+	(reachable_regions::begin_mutable_base_regs): Likewise, renaming
+	to...
+	(reachable_regions::begin_mutable_cluster_regs): ...this.
+	(reachable_regions::end_mutable_base_regs): Likewise, renaming
+	to...
+	(reachable_regions::end_mutable_cluster_regs): ...this.
+	(reachable_regions::m_reachable_base_regs): Likewise, renaming
+	to...
+	(reachable_regions::m_reachable_cluster_regs): ...this.
+	(reachable_regions::m_mutable_base_regs): Likewise, renaming to...
+	(reachable_regions::m_mutable_cluster_regs): ...this.
+	* region-model.cc (region_model::handle_unrecognized_call):
+	Likewise.
+	(region_model::mark_region_as_conjured): Likewise for param.
+	(region_model::on_top_level_param): Add call to get_cluster_region
+	when calling pointee_reg to appease type-checking, as
+	get_symbolic_region doesn't necessarily return a cluster_region,
+	though it does in this case.
+	* region-model.h (region_model::mark_region_as_conjured):
+	Strengthen param from region to cluster_region and rename from
+	"base_reg" to "cluster_reg".
+	* store.cc (store::mark_as_escaped): Likewise, dropping
+	now-redundant assertion.
+	(store::mark_region_as_conjured): Likewise.
+	* store.h (class binding_cluster): Rename "region" to "cluster_reg"
+	in leading comment.
+	(store::mark_as_escaped): Strengthen param from region to
+	cluster_region and rename from "base_reg" to "cluster_reg".
+	(store::mark_region_as_conjured): Likewise.
+
+2026-12-10  David Malcolm  <dmalcolm@redhat.com>
+
+	* region-model-manager.cc
+	(region_model_manager::get_or_create_region_for_heap_alloc):
+	Strengthen return type from region to cluster_region.
+	(region_model_manager::create_region_for_alloca): Likewise.
+	* region-model-manager.h
+	(region_model_manager::get_or_create_region_for_heap_alloc):
+	Likewise for decl.
+	(region_model_manager::create_region_for_alloca): Likewise.
+	(region_model_manager::m_managed_dynamic_regions): Likewise for
+	elements.
+	* region-model.cc
+	(exception_thrown_from_unrecognized_call::update_model): Likewise
+	for local "exception_reg".
+	(region_model::set_bit_contents_raw): Likewise for param, renaming
+	from "base_reg" to "cluster_reg".
+	(region_model::get_or_create_region_for_heap_alloc): Likewise
+	for return values.  Fix indentation.
+	(region_model::create_region_for_alloca): Likewise.
+	* region-model.h
+	(region_model::get_or_create_region_for_heap_alloc): Likewise.
+	(region_model::create_region_for_alloca): Likewise.
+	(region_model::set_bit_contents_raw): Likewise for param.
+	* store.cc (store::set_bit_contents_raw): Likewise.
+	* store.h (store::set_bit_contents_raw): Likewise for decl.
+
 2026-12-08  David Malcolm  <dmalcolm@redhat.com>
 
 	PR analyzer/127569

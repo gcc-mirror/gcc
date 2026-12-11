@@ -1,3 +1,302 @@
+2026-12-10  Stian Halseth  <stian@itx.no>
+
+	PR debug/128929
+	* gcc.target/sparc/pr128929.c: New test.
+
+2026-12-10  Davey Hughes  <davidralphhughes@gmail.com>
+
+	PR tree-optimization/114644
+	* gcc.dg/Wrestrict-27.c: New test.
+	* gcc.dg/Wrestrict-28.c: New test.
+
+2026-12-10  Yongqiang Tian  <yqtian668@gmail.com>
+
+	PR middle-end/128668
+	* gcc.target/i386/asm-unique-debug.c: New test.
+
+2026-12-10  SubodhHumne  <ssunilhu@amd.com>
+
+	PR tree-optimization/126626
+	* gcc.dg/lowbit-cmp-trapv-1.c: New test.
+	* gcc.dg/tree-ssa/lowbit-cmp-1.c: New test.
+	* gcc.dg/tree-ssa/lowbit-cmp-2.c: New test.
+	* gcc.dg/tree-ssa/lowbit-cmp-3.c: New test.
+	* gcc.dg/tree-ssa/lowbit-cmp-4.c: New test.
+	* gcc.dg/torture/lowbit-cmp-1.c: New test.
+
+2026-12-10  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/128850
+	* g++.dg/reflect/template_arguments_of4.C: New test.
+
+2026-12-10  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/126568
+	* g++.dg/torture/phiopt-factor-noncall-eh-1.C: New test.
+
+2026-12-10  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR middle-end/128798
+	* gcc.dg/tree-ssa/atan-carg-1.c: New test.
+
+2026-12-10  Roger Sayle  <roger@nextmovesoftware.com>
+	    Uros Bizjak  <ubizjak@gmail.com>
+
+	PR middle-end/123015
+	* gcc.target/i386/builtin-isnan-1.c: New test case.
+	* gcc.target/i386/builtin-isnan-2.c: Likewise.
+
+2026-12-10  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR debug/94847
+	* gcc.dg/debug/dwarf2/pr94847.c: New test.
+	* gcc.dg/debug/dwarf2/pr94847-2.c: New test.
+
+2026-12-10  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR tree-optimization/129445
+	* gcc.dg/tree-ssa/pr129445-1.c: New test.
+	* gcc.dg/tree-ssa/pr129445-2.c: New test, for a null pointer.
+	* gcc.dg/tree-ssa/pr129445-3.c: New test, for -fipa-pta.
+
+2026-12-10  Roger Sayle  <roger@nextmovesoftware.com>
+	    Richard Biener  <rguenther@suse.de>
+
+	PR middle-end/128643
+	* gcc.dg/pr128643-1.c: New test case.
+
+2026-12-10  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129381
+	* gcc.dg/vect/bb-slp-pr129381.c: New testcase.
+
+2026-12-10  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/128425
+	* g++.dg/reflect/constant_of7.C: Adjust the expected result of
+	is_object.  Remove a stale comment.
+	* g++.dg/reflect/reflect_constant_array1.C: Adjust the expected
+	result of is_variable.  Test is_object.  Uncomment a test.
+	* g++.dg/reflect/reflect_constant_string1.C: Adjust the expected
+	result of is_variable.  Test is_object.
+	* g++.dg/reflect/has_identifier4.C: New test.
+	* g++.dg/reflect/reflect_constant_array12.C: New test.
+	* g++.dg/reflect/reflect_constant_string3.C: New test.
+
+2026-12-10  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gnat.dg/aggr37.adb: New test.
+
+2026-12-10  Christopher Bazley  <chris.bazley@arm.com>
+
+	* lib/target-supports.exp (check_effective_target_avx512bw_runtime):
+	New effective-target predicate.
+	(check_effective_target_avx512vl_runtime): As above.
+	* gcc.dg/vect/bb-slp-partial-add-7hi.c: New test.
+	* gcc.dg/vect/bb-slp-partial-inc-15hi-run.c: As above.
+	* gcc.dg/vect/bb-slp-partial-inc-15hi.c: As above.
+	* gcc.dg/vect/bb-slp-partial-inc-15qi-run.c: As above.
+	* gcc.dg/vect/bb-slp-partial-inc-15qi.c: As above.
+	* gcc.dg/vect/bb-slp-partial-inc-16qi-run.c: As above.
+	* gcc.dg/vect/bb-slp-partial-inc-16qi.c: As above.
+	* gcc.dg/vect/bb-slp-partial-inc-17qi-run.c: As above.
+	* gcc.dg/vect/bb-slp-partial-inc-17qi.c: As above.
+	* gcc.dg/vect/bb-slp-partial-inc-23qi.c: As above.
+	* gcc.dg/vect/bb-slp-partial-inc-23qi-run.c: As above.
+	* gcc.dg/vect/bb-slp-partial-inc-7hi-run.c: As above.
+	* gcc.dg/vect/bb-slp-partial-inc-7qi.c: As above.
+	* gcc.dg/vect/bb-slp-partial-share-6hi.c: As above.
+	* gcc.dg/vect/bb-slp-partial-inc-run.h: New test harness.
+	* gcc.dg/vect/bb-slp-partial-inc.h: New shared test body.
+
+2026-12-10  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129424
+	* gcc.dg/bitint-158.c: New test.
+
+2026-12-10  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/129420
+	* c-c++-common/builtin-clmulg-6.c: New test.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* g++.dg/vect/vect-early-break-pr-spec-find.cc: New test.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* gcc.target/aarch64/sve/extract_active_convert_isel_1.c: New test.
+	* gcc.target/aarch64/sve/extract_active_convert_isel_2.c: Likewise.
+	* gcc.target/aarch64/sve/extract_first_convert_mask_1.c: Likewise.
+	* gcc.target/aarch64/sve/extract_last_convert_1.c: Likewise.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* gcc.target/aarch64/sve/cmpelim-predicate-overlap-run.c: New test.
+	* gcc.target/aarch64/sve/cmpelim-sve-ptest-2.c: New test.
+	* gcc.target/aarch64/sve/cmpelim-sve-ptest.c: New test.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* gcc.dg/vect/vect-cond-cmp-1.c: New test.
+	* gcc.target/aarch64/sve/cond_vec_cmp_1.c: New test.
+	* gcc.target/aarch64/sve/cond_vec_cmp_2.c: New test.
+	* gcc.target/aarch64/sve/cond_vec_cmp_2_run.c: New test.
+	* gcc.target/aarch64/sve/cond_vec_cmp_inverse_run.c: New test.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* gcc.target/aarch64/sve/cond_vec_cmp_float_1.c: New test.
+	* gcc.target/aarch64/sve/cond_vec_cmp_float_2.c: New test.
+	* gcc.target/aarch64/sve/cond_vec_cmp_float_3.c: New test.
+	* gcc.target/aarch64/sve/cond_vec_cmp_select_1.c: New test.
+	* gcc.target/i386/vect-cbranch-cond-any-128.c: Update.
+	* gcc.target/i386/vect-cbranch-cond-any-256.c: Update.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* gcc.dg/gimplefe-error-cond-vec-cmp.c: New test for invalid IFN
+	arguments, including an in-range tree code outside tcc_comparison.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* gcc.dg/gimplefe-vector-shared-zero.c: New test.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* gcc.target/aarch64/sve/noeffect3.c: Expect BRKB and INCP instead
+	of scalar replay and allow either branch polarity.
+	* gcc.target/aarch64/sve/noeffect4.c: Expect SPLICE and scalar
+	extraction instead of scalar replay.
+	* gcc.target/aarch64/sve/noeffect5.c: Expect BRKB and INCP instead
+	of scalar replay and allow either branch polarity.
+	* gcc.target/aarch64/sve/noeffect6.c: Check vector loads, compare,
+	branch and SPLICE without requiring a particular schedule.
+	* gcc.target/aarch64/sve/noeffect7.c: Remove redundant PTEST and
+	allow instructions between scalar loads and their comparison.
+	* gcc.target/aarch64/sve2/vect-early-break-firstp_1.c: New test.
+	* gcc.target/aarch64/sve/early-break-live-predicate-spacing.c: New test.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* gcc.target/aarch64/noeffect11.c: Update expected code generation.
+	* gcc.target/aarch64/noeffect12.c: New test.
+	* gcc.target/aarch64/noeffect13-run.c: New test.
+	* gcc.target/aarch64/noeffect13.c: New test.
+	* gcc.target/aarch64/noeffect2.c: Update expected code generation.
+	* gcc.target/aarch64/noeffect3.c: Update test.
+	* gcc.target/aarch64/noeffect4.c: Update test.
+	* gcc.target/aarch64/noeffect5.c: Update test.
+	* gcc.target/aarch64/noeffect6.c: Update test.
+	* gcc.target/aarch64/noeffect7.c: Update test.
+	* gcc.target/aarch64/noeffect8.c: Update test.
+	* gcc.target/aarch64/vect-early-break-active-run.c: New test.
+	* gcc.target/aarch64/vect-early-break-cbranch-sve-any.c: New test.
+	* gcc.target/aarch64/vect-early-break-cbranch.c: Update expected
+	code generation.
+	* gcc.target/aarch64/vect-early-break-cbranch_2.c: Update test.
+	* gcc.target/aarch64/vect-early-break-cbranch_3.c: Update test.
+	* gcc.target/aarch64/vect-early-break-cbranch_4.c: Update test.
+	* gcc.target/aarch64/vect-early-break-cbranch_5.c: Update test.
+	* gcc.target/aarch64/vect-early-break-cbranch_7.c: New test.
+	* gcc.target/aarch64/vect-early-break-live-float.c: New test.
+	* gcc.target/aarch64/vect-early-break-live-lanes64.c: New test.
+	* gcc.target/aarch64/vect-early-break-live-view-convert.c: New test.
+	* gcc.target/aarch64/vect-early-break-cbranch-sve-any-be.c: New test.
+
+2026-12-10  Tamar Christina  <tamar.christina@arm.com>
+
+	* gcc.dg/vect/vect-early-break-live-overflow.c: New test.
+	* gcc.dg/vect/vect-early-break-no-epilog_3.c: Expect no scalar
+	epilogue on AArch64.
+	* gcc.dg/vect/vect-early-break-no-epilog_4.c: Update test.
+	* gcc.dg/vect/vect-early-break-no-epilog_5.c: Update test.
+	* gcc.dg/vect/vect-early-break-no-epilog_6.c: Update test.
+	* gcc.dg/vect/vect-early-break-nonlinear-live-1-run.c: New test.
+	* gcc.dg/vect/vect-early-break-nonlinear-live-1.c: New test.
+	* gcc.dg/vect/vect-early-break-nonlinear-live-2.c: New test.
+	* gcc.dg/vect/vect-uncounted-run_1.c: Expect first-active extraction
+	on AArch64 and scalar replay on other targets.
+	* gcc.dg/vect/vect-uncounted_1.c: Update test.
+	* gcc.target/aarch64/sve/early-break-live-peel-float.c: New test.
+	* gcc.target/aarch64/vect-early-break-live-cast-chain.c: New test.
+	* gcc.target/aarch64/vect-early-break-live-cast-narrow.c: New test.
+	* gcc.target/aarch64/vect-early-break-live-grouped-iv.c: New test.
+	* gcc.target/aarch64/vect-early-break-live-recurrence.c: New test.
+	* gcc.target/aarch64/vect-early-break-simd-clone-store.c: New test.
+	* gcc.target/aarch64/vect-live-grouped-lane.c: New test.
+	* gcc.dg/vect/vect-early-break-store-live.c: New test.
+
+2026-12-10  Karl Meakin  <karl.meakin@arm.com>
+
+	* gcc.target/aarch64/neon/vqadd.c: Add tests for `vuqadd` and
+	`vsqadd`.
+
+2026-12-10  Karl Meakin  <karl.meakin@arm.com>
+
+	* gcc.target/aarch64/neon/vqabs.c: New test.
+	* gcc.target/aarch64/neon/vqneg.c: New test.
+	* gcc.target/aarch64/vqneg_s64_1.c: Add `-O1` to `dg-options`.
+
+2026-12-10  Chris Copeland  <chris@chrisnc.net>
+
+	PR ipa/124218
+	* gcc.dg/ipa/pr124218.c: New test.
+	* g++.dg/guality/pr55665.C: Remove memory clobber. This memory clobber
+	was being ignored before, and leaving it in now triggers PR124864,
+	breaking the test. Correct the PR number in first comment.
+
+2026-12-10  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	* gcc.target/aarch64/sadv4hi.c: New test.
+	* gcc.target/aarch64/sadv8hi.c: New test.
+
+2026-12-10  Richard Earnshaw  <rearnsha@arm.com>
+
+	PR target/129436
+	* lib/target-supports.exp (check_effective_target_arm_eabi_eh): New
+	target check.
+	* g++.dg/eh/pr129436.C: New test.
+	* g++.dg/eh/pr119507.C: Change skip from arm_eabi to arm_eabi_eh.
+
+2026-12-10  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128872
+	* gcc.c-torture/execute/pr128872.c: New test.
+	* gcc.dg/pr128872.c: New test.
+
+2026-12-10  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/129208
+	* gcc.dg/vect/pr129208.c: New test.
+
+2026-12-10  Jin Ma  <jinma@linux.alibaba.com>
+
+	* gcc.target/riscv/callee-save-cost-fusion.c: New test.
+	* gcc.target/riscv/callee-save-cost-mempair.c: Likewise.
+
+2026-12-10  Jakub Jelinek  <jakub@redhat.com>
+
+	* gcc.dg/torture/dojump-ssa-cmp-1.c: Add dg-add-options float16
+	directive.
+
+2026-12-10  Jakub Jelinek  <jakub@redhat.com>
+
+	* g++.dg/cpp26/cplusplus.C: Expect __cplusplus == 202611L.
+	* g++.dg/cpp29/cplusplus.C: Expect __cplusplus > 202611L.
+
+2026-12-10  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129347
+	* g++.target/i386/pr129347-1.C: New test.
+	* g++.target/i386/pr129347-2.C: Ditto.
+	* g++.target/i386/pr129347-3.C: Ditto.
+
+2026-12-10  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
+
+	PR fortran/129409
+	* gfortran.dg/io_component_of_element_1.f90: New test.
+
 2026-12-09  Marek Polacek  <polacek@redhat.com>
 
 	PR c++/125820

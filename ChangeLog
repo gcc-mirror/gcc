@@ -1,3 +1,9 @@
+2026-12-10  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* MAINTAINERS: Regenerate.
+	* MAINTAINERS.yml: Add Reviewer: c++ runtime libs role,
+	additional e-mail, and forgeid.
+
 2026-12-09  Luke Zhuang  <luke.zhuang@linux.alibaba.com>
 
 	* MAINTAINERS: Regenerate.

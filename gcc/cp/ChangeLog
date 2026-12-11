@@ -1,3 +1,22 @@
+2026-12-10  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/128850
+	* reflect.cc (eval_template_arguments_of): Strip BASELINKs.
+
+2026-12-10  Marek Polacek  <polacek@redhat.com>
+
+	PR c++/128425
+	* reflect.cc (eval_reflect_constant_string): Pass REFLECT_OBJECT
+	to get_reflection_raw.
+	(eval_reflect_constant_array): Likewise.
+
+2026-12-10  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129347
+	* cp-tree.h (DECL_FIELD_IS_BASE): Move to tree.h.
+	* module.cc (trees_out::core_bools): Write decl_field_is_base.
+	(trees_in::core_bools): Read decl_field_is_base.
+
 2026-12-09  Marek Polacek  <polacek@redhat.com>
 
 	PR c++/125820

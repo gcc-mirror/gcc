@@ -1,3 +1,8 @@
+2026-12-10  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129347
+	* backend/rust-tree.h (DECL_FIELD_IS_BASE): Remove.
+
 2026-11-24  Ata Borla  <chessy.gnu.org@gmail.com>
 
 	* typecheck/rust-typecheck-context.cc (TypeCheckContext::insert_type_by_node_id):
