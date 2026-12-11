@@ -125,11 +125,15 @@ gen_log2 (tree op, location_t loc, tree *result, tree type)
     tmp1 = gimple_convert (&stmts, loc, type, op);
   else
     tmp1 = op;
-  /* Build FFS (op) - 1.  */
-  tree tmp2 = gimple_build (&stmts, loc, IFN_FFS, orig_type, tmp1);
+  /* Build FFS (op) - 1. Compute in TYPE rather than ORIG_TYPE so that
+     the range [0, precision-of-TYPE] is representable without wrapping.  */
+  tree tmp2 = gimple_build (&stmts, loc, IFN_FFS, type, tmp1);
   tree tmp3 = gimple_build (&stmts, loc, MINUS_EXPR,
-			    orig_type, tmp2, build_one_cst (orig_type));
-  *result = tmp3;
+			    type, tmp2, build_one_cst (type));
+  if (type != orig_type)
+    *result = gimple_convert (&stmts, loc, orig_type, tmp3);
+  else
+    *result = tmp3;
   return stmts;
 }
 
