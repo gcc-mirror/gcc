@@ -176,8 +176,40 @@ public:
 
   void log_stats (logger *logger, bool show_objs) const;
 
+
+  /* The analyzer has two phases:
+
+     (a) exploring/creating the exploded_graph and recording possible
+     diagnostics, with somewhat loose constraint-tracking
+
+     (b) emitting those diagnostics, with stricter feasibility-checking
+     along the execution path (to try to filter out false positives)
+
+     This flag indicates that we want the stricter checking for phase (b).
+
+     It affects:
+
+     (i) complexity-checking in region_model_manager: When we're building
+     the exploded graph we want to simplify overly-complicated symbolic
+     values down to "UNKNOWN" to try to avoid state explosions and unbounded
+     chains of exploration.
+
+     However, when we're building the feasibility graph for a diagnostic
+     (actually a tree), we don't want UNKNOWN values, as conditions on them
+     are also unknown: we don't want to have a contradiction such as a path
+     where (VAL != 0) and then (VAL == 0) along the same path.
+
+     (ii) the creation of unknown_svalue instances in general.  During
+     feasibility-checking we create unique svalues instead, to avoid
+     paradoxes in paths.
+
+     (iii) whether to honor param_analyzer_max_constraints: during
+     feasibility checking we ignore this limit, so that we don't reject
+     storing constraints.  */
+
   void begin_checking_feasibility (void) { m_checking_feasibility = true; }
   void end_checking_feasibility (void) { m_checking_feasibility = false; }
+  bool checking_feasibility_p () const { return m_checking_feasibility; }
 
   logger *get_logger () const { return m_logger; }
 

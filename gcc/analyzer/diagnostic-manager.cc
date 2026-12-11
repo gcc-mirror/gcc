@@ -323,21 +323,8 @@ private:
   const shortest_paths<eg_traits, exploded_path> &m_sep;
 };
 
-/* When we're building the exploded graph we want to simplify
-   overly-complicated symbolic values down to "UNKNOWN" to try to avoid
-   state explosions and unbounded chains of exploration.
-
-   However, when we're building the feasibility graph for a diagnostic
-   (actually a tree), we don't want UNKNOWN values, as conditions on them
-   are also unknown: we don't want to have a contradiction such as a path
-   where (VAL != 0) and then (VAL == 0) along the same path.
-
-   Hence this is an RAII class for temporarily disabling complexity-checking
-   in the region_model_manager, for use within
-   epath_finder::explore_feasible_paths.
-
-   We also disable the creation of unknown_svalue instances during feasibility
-   checking, instead creating unique svalues, to avoid paradoxes in paths.  */
+/* This is an RAII class for use within epath_finder::explore_feasible_paths.
+   to set/clear the checking_feasibility_p () flag in region_model_manager.  */
 
 class auto_checking_feasibility
 {

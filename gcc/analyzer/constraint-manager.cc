@@ -1990,8 +1990,11 @@ constraint_manager::add_constraint_internal (equiv_class_id lhs_id,
 					     enum constraint_op c_op,
 					     equiv_class_id rhs_id)
 {
-  if (m_constraints.length () >= (unsigned)param_analyzer_max_constraints)
-    return;
+  /* Impose an upper limit on the number of constraints, but not during
+     feasibility-checking.  */
+  if (!m_mgr->checking_feasibility_p ())
+    if (m_constraints.length () >= (unsigned)param_analyzer_max_constraints)
+      return;
 
   constraint new_c (lhs_id, c_op, rhs_id);
 
