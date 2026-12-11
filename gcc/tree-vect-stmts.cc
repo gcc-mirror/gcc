@@ -7120,19 +7120,23 @@ vectorizable_operation (vec_info *vinfo,
   internal_fn cond_fn = get_conditional_internal_fn (code);
   internal_fn cond_len_fn = get_conditional_len_internal_fn (code);
 
+  bool use_partial_vectors_p
+    = can_use_partial_vectors_p (vinfo, slp_node, nunits_in);
+
   /* If operating on inactive elements could generate spurious traps,
-     we need to restrict the operation to active lanes.  Note that this
-     specifically doesn't apply to unhoisted invariants, since they
-     operate on the same value for every lane.
+     we need to restrict the operation to active lanes.  In loop
+     vectorization, this specifically doesn't apply to unhoisted invariants
+     since they are broadcast to all lanes (including inactive ones) and
+     therefore operate on the same safe value for every lane.  In BB
+     vectorization with partial vectors, inactive lanes are zero-padded
+     rather than replicated, so the invariant exemption is unsafe there.
 
      Similarly, if this operation is part of a reduction, a fully-masked
      loop should only change the active lanes of the reduction chain,
      keeping the inactive lanes as-is.  */
-  bool mask_out_inactive = ((!is_invariant && gimple_could_trap_p (stmt))
-			    || reduc_idx >= 0);
-
-  bool use_partial_vectors_p
-    = can_use_partial_vectors_p (vinfo, slp_node, nunits_in);
+  bool mask_out_inactive = ((!is_invariant || (bb_vinfo && use_partial_vectors_p))
+			    && gimple_could_trap_p (stmt))
+			   || reduc_idx >= 0;
 
   if (cost_vec) /* transformation not required.  */
     {
