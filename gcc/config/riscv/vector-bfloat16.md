@@ -58,19 +58,19 @@
 	(symbol_ref "riscv_vector::get_frm_mode (operands[8])"))])
 
 (define_insn "@pred_extend_bf16_to_<mode>"
-  [(set (match_operand:VWEXTF_ZVFBF 0 "register_operand"          "=&vr,  &vr")
+  [(set (match_operand:VWEXTF_ZVFBF 0 "register_operand"          "=vr, vr, vd, vd")
     (if_then_else:VWEXTF_ZVFBF
       (unspec:<VM>
-        [(match_operand:<VM> 1 "vector_mask_operand"              "vmWc1,vmWc1")
-         (match_operand 4 "vector_length_operand"                 "   rK,   rK")
-         (match_operand 5 "const_int_operand"                     "    i,    i")
-         (match_operand 6 "const_int_operand"                     "    i,    i")
-         (match_operand 7 "const_int_operand"                     "    i,    i")
+        [(match_operand:<VM> 1 "vector_mask_operand"              "Wc1,Wc1, vm, vm")
+         (match_operand 4 "vector_length_operand"                 " rK, rK, rK, rK")
+         (match_operand 5 "const_int_operand"                     "  i,  i,  i,  i")
+         (match_operand 6 "const_int_operand"                     "  i,  i,  i,  i")
+         (match_operand 7 "const_int_operand"                     "  i,  i,  i,  i")
          (reg:SI VL_REGNUM)
          (reg:SI VTYPE_REGNUM)] UNSPEC_VPREDICATE)
       (float_extend:VWEXTF_ZVFBF
-         (match_operand:<V_FP32TOBF16_TRUNC> 3 "register_operand" "   vr,   vr"))
-      (match_operand:VWEXTF_ZVFBF 2 "vector_merge_operand"        "   vu,    0")))]
+         (match_operand:<V_FP32TOBF16_TRUNC> 3 "register_operand" "Wvr,Wvr,Wvr,Wvr"))
+      (match_operand:VWEXTF_ZVFBF 2 "vector_merge_operand"        " vu,  0, vu,  0")))]
   "TARGET_ZVFBFMIN"
   "vfwcvtbf16.f.f.v\t%0,%3%p1"
   [(set_attr "type" "vfwcvtbf16")
