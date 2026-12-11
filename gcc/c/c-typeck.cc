@@ -623,8 +623,8 @@ c_type_canonical (tree type)
 	  TYPE_NAME (new_node) = TYPE_NAME (m);
 	  SET_TYPE_STRUCTURAL_EQUALITY (new_node);
 	  new_node = c_build_qualified_type
-		       (new_node, TYPE_QUALS_NO_ADDR_SPACE_NO_ATOMIC (m)
-				  | ENCODE_QUAL_ADDR_SPACE (TYPE_ADDR_SPACE (m)));
+		       (new_node, {TYPE_QUALS_NO_ADDR_SPACE_NO_ATOMIC (m),
+				  TYPE_ADDR_SPACE (m)});
 	  TREE_TYPE (f) = c_reconstruct_complex_type (TREE_TYPE (x),
 						      new_node);
 	}
