@@ -3713,6 +3713,13 @@ vect_recog_average_pattern (vec_info *vinfo,
     new_type = build_nonstandard_integer_type (target_precision,
 					       TYPE_UNSIGNED (new_type));
 
+  /* vect_narrow_unprom_to_range may narrow unprom[i].type without updating
+     unprom[i].op; ensure new_type is wide enough for the actual operands
+     to avoid truncation in vect_convert_inputs.  */
+  for (unsigned i = 0; i < 2; i++)
+    if (!vect_joust_widened_type (type, TREE_TYPE (unprom[i].op), &new_type))
+      return NULL;
+
   /* Check for target support.  */
   tree new_vectype = get_vectype_for_scalar_type (vinfo, new_type);
   if (!new_vectype)
