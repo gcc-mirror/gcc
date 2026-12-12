@@ -1,3 +1,160 @@
+2026-12-11  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	Backported from master:
+	2026-11-30  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR target/129054
+	* config/riscv/riscv.cc (riscv_legitimize_poly_move): Use ctz
+	instead of loop.
+	* config/riscv/riscv.h (MAX_POLY_VARIANT): Remove
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-07-28  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR middle-end/126405
+	* tree-outof-ssa.cc (split_overlapping_partition_decls): Also split
+	partitions of PARM_DECLs and RESULT_DECLs.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-07-28  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR middle-end/126405
+	* cfgexpand.cc (leader_merge): Rename to...
+	(expand_leader_merge): ...this.  Make external.
+	* cfgexpand.h (expand_leader_merge): Declare.
+	* tree-outof-ssa.cc: Include cfgexpand.h.
+	(split_overlapping_partition_decls): Determine the variable of a
+	partition from all of its names.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-07-21  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR middle-end/126341
+	* tree-outof-ssa.cc (split_overlapping_partition_decls): Preserve
+	DECL_IGNORED_P.  Check that the replacement uses memory.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-07-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/123625
+	PR target/121957
+	* tree-outof-ssa.cc (split_overlapping_partition_decls): New function.
+	Use use_register_for_decl to identify memory partitions.
+	(remove_ssa_form): Call split_overlapping_partition_decls.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-12-03  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/128913
+	* config/aarch64/aarch64.cc (aarch64_expand_sve_const_pred_trn):
+	Encode A and B with at least 2 * PERMUTE_SIZE patterns.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-12-01  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128919
+	* tree-ssa-strlen.cc (member_address_p): New function.
+	(get_maxbound): Use it to limit the narrowing to member addresses.
+	(get_range_strlen_dynamic): Pass SRC to get_maxbound instead of
+	the pointer of the strinfo.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-20  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128641
+	* tree-predcom.cc (refs_tbaa_equivalent_p): New.
+	(pcom_worker::determine_offset): Use it.
+	(pcom_worker::valid_initializer_p): Also require the initializer and
+	ROOT to be TBAA-equivalent.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-19  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128641
+	* tree-predcom.cc (pcom_worker::determine_offset): Also require
+	refs_same_for_tbaa_p in both directions for the two references.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-18  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128269
+	* gimple-ssa-sprintf.cc (format_character): Pass -1 as the negative
+	bound to get_int_range.  Check the maximum of the range in the ASCII
+	case.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128588
+	* gimple-if-to-switch.cc (find_conditions): Reject an IOR of
+	anti-ranges.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128580
+	* tree-chrec.cc (chrec_fold_multiply_poly_poly): Multiply
+	CHREC_RIGHT by the invariant chrec in the nested-loop cases.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128424
+	* tree-ssa-loop-unswitch.cc (find_unswitching_predicates_for_bb):
+	Reject conditions that may trap unless they are in the loop
+	header.  Do not hoist them out of enclosing loops.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128147
+	* tree-ssa-sink.cc (statement_sink_location): Do not sink
+	statements that may throw when !cfun->can_delete_dead_exceptions.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/128284
+	* config/aarch64/aarch64.md (aarch64_gcsss1): Add a memory clobber.
+	(aarch64_gcsss2): Likewise.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-02  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128013
+	* tree-ssa-forwprop.cc (simplify_vector_constructor): Do not use
+	an SSA name that occurs in an abnormal PHI.
+
 2026-12-08  Martin Jambor  <mjambor@suse.cz>
 
 	* lto-streamer.h (LTO_major_version): Bump to 2.
