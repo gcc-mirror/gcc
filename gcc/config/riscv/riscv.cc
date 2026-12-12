@@ -1023,6 +1023,22 @@ static constexpr struct riscv_tune_param arcv_rmx100_tune_info = {
 			 feature::prefer_agnostic}),
 };
 
+/* Costs to use when optimizing for Gaisler GR765.  */
+static constexpr struct riscv_tune_param gaisler_gr765_tune_info = {
+  {COSTS_N_INSNS (5), COSTS_N_INSNS (5)},	/* fp_add */
+  {COSTS_N_INSNS (4), COSTS_N_INSNS (4)},	/* fp_mul */
+  {COSTS_N_INSNS (17), COSTS_N_INSNS (20)},	/* fp_div */
+  {COSTS_N_INSNS (2), COSTS_N_INSNS (2)},	/* int_mul */
+  {COSTS_N_INSNS (19), COSTS_N_INSNS (35)},	/* int_div */
+  2,						/* issue_rate */
+  4,						/* branch_cost */
+  3,						/* memory_cost */
+  4,						/* fmv_cost */
+  riscv_tune::features ({feature::use_divmod_expansion,
+			 feature::use_zero_stride_load,
+			 feature::prefer_agnostic}),
+};
+
 static bool riscv_avoid_shrink_wrapping_separate ();
 static tree riscv_handle_fndecl_attribute (tree *, tree, tree, int, bool *);
 static tree riscv_handle_type_attribute (tree *, tree, tree, int, bool *);

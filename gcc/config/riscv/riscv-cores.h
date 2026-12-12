@@ -104,6 +104,7 @@ static constexpr core_id unknown_id = (core_id) -1;
 /* The JEDEC vendor IDs that mvendorid reads.  */
 enum class vendor : core_id
 {
+  gaisler = 0x324,
   sifive = 0x489,
   spacemit = 0x710
 };

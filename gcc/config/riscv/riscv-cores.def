@@ -159,6 +159,7 @@ RISCV_TUNE("andes-25-series", andes_25_series, andes_25_tune_info)
 RISCV_TUNE("andes-23-series", andes_23_series, andes_23_tune_info)
 RISCV_TUNE("andes-45-series", andes_45_series, andes_45_tune_info)
 RISCV_TUNE("arc-v-rmx-100-series", arcv_rmx100, arcv_rmx100_tune_info)
+RISCV_TUNE("gaisler-gr765", gaisler_gr765, gaisler_gr765_tune_info)
 
 #undef RISCV_TUNE
 
@@ -432,6 +433,13 @@ RISCV_CORE("spacemit-a100",   "rva23u64_zfh_zbc_zbkc_zfbfmin_smepmp_smnpm_"
 			      features ({feature::unaligned_scalar_mem}),
 			      ids (vendor::spacemit, 0x8000000041000002ULL,
 				   0x10000000d5686200ULL))
+
+RISCV_CORE("gaisler-gr765",   "rv64imafdcb_zic64b_zicbom_zicfiss_zicntr_"
+			      "zicond_zifencei_zihpm_zimop_zfa_zfbfmin_zfh_"
+			      "zfhmin_zcb_zcmop_zbc_zkn_zkt",
+			      "gaisler-gr765",
+			      ids (vendor::gaisler, 0x8000000000000005ULL,
+				   0x000000000f400300ULL))
 
 #undef RISCV_CORE
 #undef RISCV_CORE_ALIAS

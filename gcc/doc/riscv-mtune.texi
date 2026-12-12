@@ -84,4 +84,6 @@ particular CPU name.  Permissible values for this option are:
 
 @samp{arc-v-rmx-100-series},
 
+@samp{gaisler-gr765},
+
 and all valid options for @option{-mcpu=}.

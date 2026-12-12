@@ -106,4 +106,6 @@ by particular CPU name.  Permissible values for this option are:
 
 @samp{spacemit-x100},
 
-@samp{spacemit-a100}.
+@samp{spacemit-a100},
+
+@samp{gaisler-gr765}.
