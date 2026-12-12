@@ -20,7 +20,8 @@ test3(int a)
 		bar ();
 	return ret;
 }
-/* All three functions should produce bslr.
-   Only test and test3 needs xor to break false dependency.  */
-/* { dg-final { scan-assembler-times "blsi\[ \\t\]+" 3 } } */
+/* test and test3 produce blsi; test2's a & -a is only tested for zero,
+   which folds to a != 0, so it needs no blsi.
+   Only test and test3 need xor to break the false dependency.  */
+/* { dg-final { scan-assembler-times "blsi\[ \\t\]+" 2 } } */
 /* { dg-final { scan-assembler-times "xor" 2 } } */
