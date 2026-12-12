@@ -1,3 +1,8 @@
+2026-12-11  Nathan Sidwell  <nathan@acm.org>
+
+	* c-opts.cc (c_common_post_options): Inform the user of what
+	the excess input file names are.
+
 2026-12-09  Marek Polacek  <polacek@redhat.com>
 
 	PR c++/125820

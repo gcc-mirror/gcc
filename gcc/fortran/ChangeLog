@@ -1,3 +1,9 @@
+2026-12-11  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/127637
+	* primary.cc (gfc_variable_attr): Update the current type with the
+	component type as we walk component references.
+
 2026-12-10  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
 
 	PR fortran/129409

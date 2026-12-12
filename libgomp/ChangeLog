@@ -1,3 +1,15 @@
+2026-12-11  John David Anglin  <danglin@gcc.gnu.org>
+
+	* testsuite/libgomp.c++/target-std__flat_multiset-concurrent.C:
+	Undefine MAX before defining it.
+	* testsuite/libgomp.c++/target-std__flat_set-concurrent.C: Likewise.
+	* testsuite/libgomp.c++/target-std__multiset-concurrent.C: Likewise.
+	* testsuite/libgomp.c++/target-std__set-concurrent.C: Likewise.
+	* testsuite/libgomp.c++/target-std__unordered_multiset-concurrent.C:
+	Likewise.
+	* testsuite/libgomp.c++/target-std__unordered_set-concurrent.C:
+	Likewise.
+
 2026-12-09  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	* testsuite/libgomp.c-c++-common/requires-1.c:

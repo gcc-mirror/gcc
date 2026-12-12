@@ -1,3 +1,16 @@
+2026-12-11  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	PR libstdc++/128657
+	* include/bits/move.h (std::swap): Separate C++11 definitions
+	that are forward declarations in <type_traits>,
+	* include/std/type_traits (std::is_move_constructible_v)
+	(std::is_move_assignable_v): Move before swap declaration,
+	as it is used there.
+	(std::swap) [__glibcxx_concepts]: Use requires clause to
+	match bits/move.h redeclaration.
+	* testsuite/20_util/is_swappable/pr128657.cc: New test.
+	* testsuite/20_util/is_swappable/pr128657_neg.cc: New test.
+
 2026-12-10  Jonathan Wakely  <jwakely@redhat.com>
 
 	* testsuite/lib/libstdc++.exp

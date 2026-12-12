@@ -1,3 +1,413 @@
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR target/113065
+	* expr.cc (try_casesi, do_tablejump): Use do_compare_rtx_and_jump
+	for the range check.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR target/71175
+	* varasm.cc (get_cdtor_priority_section): Cast the priority to
+	unsigned int to match the %.5u format.
+	(get_elf_initfini_array_priority_section): Likewise.
+	* config/aarch64/aarch64.cc (aarch64_elf_asm_constructor): Likewise.
+	(aarch64_elf_asm_destructor): Likewise.
+	* config/arm/arm.cc (arm_elf_asm_cdtor): Likewise.
+	(arm_unwind_emit_sequence): Print the unsigned padfirst with %u
+	rather than %d.
+	* config/microblaze/microblaze.cc (microblaze_elf_asm_cdtor): Cast
+	the priority to unsigned int to match the %.5u format.
+	* config/pru/pru.cc (pru_elf_asm_constructor): Likewise.
+	(pru_elf_asm_destructor): Likewise.
+	* config/rl78/rl78.cc (rl78_asm_ctor_dtor): Likewise.
+	* config/rs6000/rs6000.cc (rs6000_elf_asm_out_constructor): Likewise.
+	(rs6000_elf_asm_out_destructor): Likewise.
+	* config/rx/rx.cc (rx_elf_asm_cdtor): Likewise.
+	* config/stormy16/stormy16.cc (xstormy16_asm_out_destructor):
+	Likewise.
+	(xstormy16_asm_out_constructor): Likewise.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gimple-range-edge.h
+	(gimple_outgoing_range::compute_operand_range): Add a depth
+	parameter.
+	* gimple-range-gori.h (gori_compute::compute_operand_range): Add
+	a depth parameter, defaulting to 0.
+	(gori_compute::compute_operand_range_switch): Add a depth
+	parameter.
+	(gori_compute::compute_operand1_and_operand2_range): Likewise,
+	and remove the default for REL.
+	(gori_compute::compute_logical_operands): Add a depth parameter.
+	* gimple-range-gori.cc (gori_compute::compute_operand_range_switch):
+	Add a depth parameter and pass it on.
+	(gori_compute::compute_operand_range): Pass the depth on.  Count
+	logical statements and walks through both operands, and beyond
+	param_ranger_logical_depth do not walk through the second operand
+	of a logical statement.
+	(gori_compute::compute_logical_operands): Add a depth parameter and
+	pass it on.  Beyond param_ranger_logical_depth use the known range
+	instead of walking for both results.
+	(gori_compute::compute_operand1_and_operand2_range): Add a depth
+	parameter and pass it on.  Beyond param_ranger_logical_depth follow
+	only the first operand.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* tree-scalar-evolution.cc (final_value_replacement_loop): Do not
+	handle a bitwise induction if niter_desc.may_be_zero is not zero.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* coverage.cc (read_counts_file): Report corrupted profile data
+	when a repeated counter record has a different number of counters.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* tree-vect-slp-patterns.cc (compatible_complex_nodes_p): Require
+	loads from the same group, or the same load if not grouped, instead
+	of same_data_refs, whatever their codes.  Remove the shortcut for
+	REALPART_EXPR and IMAGPART_EXPR.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* tree-vect-slp-patterns.cc (compatible_complex_nodes_p): Require
+	compatible types for internal nodes.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* tree-vect-slp-patterns.cc (linear_loads_p): Do not stop at
+	PERM_TOP, and cache the result when stopping at PERM_UNKNOWN.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* tree-vectorizer.h (slp_compat_nodes_map_t): Also key on an int.
+	* tree-vect-slp-patterns.cc (compatible_complex_nodes_p): Document.
+	Include PA and PB in the cache key.  For external nodes, compare
+	the lanes of each pair that hold the same element.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* tree-vect-slp-patterns.cc (compatible_complex_nodes_p): Return
+	false for VEC_PERM_EXPR nodes and for calls to IFN_VEC_ADDSUB,
+	IFN_VEC_FMADDSUB and IFN_VEC_FMSUBADD.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/128648
+	* gimple-loop-interchange.cc (loop_cand::can_interchange_p):
+	Reject a load of the location a reduction is stored to.
+	(loop_cand::classify_simple_reduction): Require a single use of
+	the loaded initial value.
+	(tree_loop_interchange::valid_data_dependences): Handle unknown
+	self-dependences.
+	(tree_loop_interchange_compute_ddrs): Compute the self-dependence
+	of writes in outer loops.  Keep their unknown self-dependences.
+	Add the distance vectors of the store of an inner loop reduction.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* builtins.cc (expand_builtin_atomic_fetch_op): Do not pass TARGET
+	to the library call.
+	* optabs.cc (atomic_target): New function.
+	(expand_sync_lock_test_and_set): Use it to drop TARGET if it
+	overlaps MEM or VAL.
+	(expand_atomic_exchange): Likewise.
+	(expand_atomic_fetch_op): Likewise.
+	(expand_atomic_test_and_set): Use it to drop TARGET if it overlaps
+	MEM.
+	(expand_atomic_compare_and_swap): Use it to keep the old-value and
+	boolean targets apart from MEM, EXPECTED as passed in and DESIRED.
+
+2026-12-11  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	* Makefile.in (sym-exec-warn): Set.
+	(stdbackport-warn): Likewise.
+
+2026-12-11  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR middle-end/79619
+	* gimple-ssa-pta-constraints.cc: Include target.h.
+	(points_into_zero_address_space_p): New function.
+	(get_constraint_for_1): Let a null pointer into an address space
+	where address 0 is valid point to nonlocal memory.
+	(create_variable_info_for): Let an SSA name of a pointer into
+	such an address space point to nonlocal memory.
+	* doc/invoke.texi (-fdelete-null-pointer-checks): Say that it is
+	about the generic address space.
+
+2026-12-11  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129123
+	* tree-ssa-pre.cc (create_component_ref_by_pieces_1): Add
+	valid_exprs parameter and pass through.
+	(create_component_ref_by_pieces): Likewise.
+	(create_expression_by_pieces): Likewise.
+	(insert_into_preds_of_block): Likewise.
+	(find_or_generate_expression): Likewise.  Validate
+	expression before creating it.  Dump successfully
+	materialized dependent expression.
+	(do_hoist_insertion): Compute a bitmap from the hoistable
+	expression vector and pass it to create_expression_by_pieces.
+	(do_pre_regular_insertion): Likewise.
+	(do_pre_partial_partial_insertion): Pass NULL as valid
+	expressions.
+
+2026-12-11  John David Anglin  <danglin@gcc.gnu.org>
+
+	PR target/127142
+	* config/pa/pa.cc (pa_output_call): Emit delay slot instruction
+	before the call sequence if it mentions register %r1.
+	* config/pa/pa.md (in_call_delay): Disallow instructions that
+	mention register %r1.
+
+2026-12-11  Christopher Bazley  <chris.bazley@arm.com>
+
+	* doc/params.texi: (General Parameters): Document
+	vect-bb-prefer-partial-vectors.
+
+2026-12-11  Andrew MacLeod  <amacleod@redhat.com>
+
+	PR tree-optimization/109112
+	* tree-ssa-loop-niter.cc (loop_exits_before_overflow): Check types
+	before LT_EXPR or GT_EXPR are built with incompatible types.
+	* value-range.h (value_range::range_class): New.
+	(range_compatible_p): Also check underlying range class.
+
+2026-12-11  Sendao Yan  <yansendao@126.com>
+
+	PR debug/129349
+	* doc/sourcebuild.texi (gas_section_exclude): Document.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128589
+	* tree-loop-distribution.cc (generate_strlen_builtin_1): Add
+	START_LEN in the unsigned variant of the reduction type.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128639
+	* tree-tailcall.cc (find_tail_calls): Do not move statements that
+	could trap before the call.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/129463
+	* match.pd (x * C1 == C2): Also fold when the ranges of the
+	operands show that the multiplication does not overflow.
+
+2026-12-11  Kael Andrew Franco  <kaelfandrew@gmail.com>
+
+	PR tree-optimization/129412
+	* match.pd: Fix parity(rotate(X Y)).
+
+2026-12-11  ramsha  <ramsha@medios.digiscrypt.com>
+
+	* doc/invoke.texi (-flto): Document that per-function options are
+	recorded for each function at compile time and are not affected by
+	being specified only at link time.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* config/aarch64/aarch64.cc (aarch64_noce_mentions_any_p)
+	(aarch64_noce_reg_in_p, aarch64_noce_forget_reg)
+	(aarch64_noce_recurrence_p): New functions.
+	(aarch64_noce_conversion_profitable_p): Reject sequences that put
+	a select on a loop-carried dependence when the branch probability
+	is not reliable.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* ifcvt.h (struct noce_if_info): Replace in_loop with loop_header.
+	* ifcvt.cc (bbs_in_loops): Replace with...
+	(bb_loop_headers): ...this.
+	(noce_find_if_block): Set loop_header.  Assert that a recorded
+	header still exists.
+	(find_if_case_1): Update comment.
+	(if_convert): Record the innermost loop header of each block.
+	* config/aarch64/aarch64.cc (aarch64_noce_conversion_profitable_p):
+	Use loop_header.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/129343
+	* config/arm/arm.md (*ior_scc_scc_cmp): Require that the CC mode
+	equals arm_select_dominance_cc_mode.
+	(*and_scc_scc_cmp): Likewise.
+
+2026-12-11  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	PR tree-optimization/129427
+	* tree-vect-patterns.cc (vect_recog_average_pattern): Ensure new_type
+	covers the actual unpromoted operands.
+
+2026-12-11  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	PR tree-optimization/129430
+	* tree-switch-conversion.cc (gen_log2): Compute IFN_FFS and the
+	subtraction in the widened type; convert the result back to the
+	original type.
+
+2026-12-11  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	PR middle-end/129443
+	* tree-vect-stmts.cc (vectorizable_operation): Mask potentially
+	trapping operations in BB vectorization even when all operands
+	are invariant.
+
+2026-12-11  Tamar Christina  <tamar.christina@arm.com>
+
+	PR tree-optimization/129472
+	* tree-vect-loop-manip.cc (slpeel_tree_duplicate_loop_to_edge_cfg):
+	Don't set the dominator if the loop that's being copied is not being
+	dominated by the loop to be vectorized.
+
+2026-12-11  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR rtl-optimization/129422
+	* lra-constraints.cc (match_reload): Do not assign the same
+	value to the input pseudo and the reload pseudo when the input
+	pseudo is used in the output operand.
+
+2026-12-11  Jiawei  <jiawei@iscas.ac.cn>
+
+	* config/riscv/riscv-profiles.def (rva23s64, rvb23s64): Add ss1p13.
+
+2026-12-11  Jiawei  <jiawei@iscas.ac.cn>
+
+	* config.gcc (riscv*-*-*): Accept the new profiles as defaults.
+	* config/riscv/riscv-profiles.def (rva20s64, rva22s64): New profiles.
+	* doc/invoke.texi (RISC-V Options): Document the new profile names.
+
+2026-12-11  Jiawei  <jiawei@iscas.ac.cn>
+
+	* common/config/riscv/riscv-common.cc (riscv_subset_list::to_string):
+	Pass the selected Ss version to the assembler.
+	* config/riscv/riscv-ext.def (ss): New extension.
+	* config/riscv/riscv-ext.opt: Regenerate.
+	* doc/riscv-ext.texi: Ditto.
+
+2026-12-11  Jiawei  <jiawei@iscas.ac.cn>
+
+	* config/riscv/riscv-ext.def (smpmpdeleg, sspmp, sspmpen): New
+	extensions.
+	* config/riscv/riscv-ext.opt: Regenerate.
+	* doc/riscv-ext.texi: Ditto.
+
+2026-12-11  Jiawei  <jiawei@iscas.ac.cn>
+
+	* config/riscv/riscv-ext.def (smpmpmt): New extension.
+	* config/riscv/riscv-ext.opt: Regenerate.
+	* doc/riscv-ext.texi: Ditto.
+
+2026-12-11  Jiawei  <jiawei@iscas.ac.cn>
+
+	* config/riscv/riscv-ext.def (sdext): New extension.
+	* config/riscv/riscv-ext.opt: Regenerate.
+	* doc/riscv-ext.texi: Ditto.
+
+2026-12-11  Kito Cheng  <kito.cheng@sifive.com>
+
+	* common/config/riscv/riscv-common.cc (riscv_cpu_tables): Build
+	with the riscv_cpu_info constructor.
+	* config/riscv/riscv-cores.h: New file.
+	* config/riscv/riscv-protos.h (enum riscv_cpu_feature): Remove.
+	(struct riscv_cpu_info): Move to riscv-cores.h.
+	* config/riscv/riscv-cores.def (RISCV_CORE): Make the features and
+	ids optional, and add errata.
+	(RISCV_CORE_ERRATUM, UNKNOWN_ID): Remove.
+	* config/riscv/riscv-errata.def: Update comment.
+	* config/riscv/riscv.cc (riscv_cpu_errata): Use the errata of the
+	CPU entry.
+	(riscv_cpu_features): Replace with...
+	(riscv_cpu_has_feature_p): ...this.
+	(riscv_vector_unaligned_access_allowed_p)
+	(riscv_override_options_internal): Use it.
+	* config/riscv/riscv-target-attr.cc: Include riscv-cores.h.
+	* config/riscv/driver-riscv.cc (riscv_core_ids): Build from
+	riscv_cpu_info.
+	* config/riscv/gen-riscv-mcpu-texi.cc (RISCV_CORE): Update.
+	* config/riscv/t-riscv: Add dependencies.
+	* config/riscv/x-riscv: Likewise.
+
+2026-12-11  Kito Cheng  <kito.cheng@sifive.com>
+
+	* config/riscv/riscv-cores.def (RISCV_FUSION): New.
+	* config/riscv/riscv-protos.h (riscv_tune::fusion): New enum
+	class.
+	(enum riscv_fusion_pairs): Generate from RISCV_FUSION.
+	* config/riscv/riscv.cc (riscv_tune::fuse): Take
+	riscv_tune::fusion.
+	(sifive_p400_tune_info, sifive_p600_tune_info)
+	(sifive_p550_tune_info, sifive_p870_tune_info)
+	(xiangshan_nanhu_tune_info, xt_c9501_tune_info): List the fusion
+	pairs as riscv_tune::fusion.
+	* config/riscv/t-riscv (TM_H): Add riscv-cores.def.
+
+2026-12-11  Kito Cheng  <kito.cheng@sifive.com>
+
+	* config/riscv/riscv-cores.def (RISCV_TUNE_FEATURE): New.
+	(RISCV_TUNE_PARAM): New.
+	* config/riscv/riscv.cc (riscv_tune::feature): New enum class.
+	(riscv_tune::num_features): New.
+	(riscv_tune::features): New class.
+	(riscv_tune::fuse): New struct.
+	(riscv_tune::autoprefetcher): New enum class.
+	(struct riscv_tune_param): Replace the bool fields with
+	tune_features and an accessor for each feature.  Declare the
+	fields listed by RISCV_TUNE_PARAM.  Add a constexpr constructor
+	that takes the costs, then riscv_tune options in any order.
+	(riscv_tune_param::riscv_autoprefetch_model): Remove.
+	(generic_tune_info, rocket_tune_info, sifive_7_tune_info)
+	(sifive_p400_tune_info, sifive_p600_tune_info)
+	(sifive_p550_tune_info, sifive_p870_tune_info)
+	(thead_c906_tune_info, xiangshan_nanhu_tune_info)
+	(generic_ooo_tune_info, xt_c9501_tune_info)
+	(tt_ascalon_d8_tune_info, optimize_size_tune_info)
+	(mips_p8700_tune_info, mips_i8500_tune_info, andes_25_tune_info)
+	(xt_c908_tune_info, spacemit_x60_tune_info)
+	(spacemit_x100_tune_info, andes_23_tune_info, andes_45_tune_info)
+	(arcv_rhx100_tune_info, arcv_rmx100_tune_info): Make constexpr.
+	Give only the options that are set.
+	(riscv_sched_can_speculate_insn): Use the
+	speculative_sched_vsetvl accessor.
+	(riscv_override_options_internal): Use the has_ras accessor and
+	riscv_tune::autoprefetcher.
+	(riscv_overlap_op_by_pieces): Use the overlap_op_by_pieces
+	accessor.
+	(strided_load_broadcast_p): Use the use_zero_stride_load accessor.
+	(riscv_prefer_agnostic_p): Use the prefer_agnostic accessor.
+	(riscv_use_divmod_expander): Use the use_divmod_expansion
+	accessor.
+
+2026-12-11  Kito Cheng  <kito.cheng@sifive.com>
+
+	* config/riscv/riscv.cc (riscv_overlap_op_by_pieces): Return false
+	if riscv_slow_unaligned_access_p.
+
+2026-12-11  liuhongt  <hongtao.liu@intel.com>
+
+	PR rtl-optimization/129428
+	* tree-ssa-phiopt.cc (factor_out_conditional_load): Build a
+	TARGET_MEM_REF if either load is a TARGET_MEM_REF.
+
+2026-12-11  Jiahao Xu  <xujiahao@loongson.cn>
+
+	PR rtl-optimization/127550
+	* combine.cc (simplify_comparison): Require the AND masks to be
+	nonnegative and to fit in the inner mode of the paradoxical SUBREGs.
+
+2026-12-11  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/129442
+	* gimple-fold.cc (gimple_fold_partial_load_store): Add
+	is_load argument and don't assume when lhs is null it is a
+	store. Return early for loads without a lhs.
+	(gimple_fold_call): Split IFN_*LOAD from the IFN_*_STORE cases
+	and pass true to gimple_fold_partial_load_store for the load variants.
+	and false for the store variants.
+
 2026-12-10  Stian Halseth  <stian@itx.no>
 
 	PR debug/128929

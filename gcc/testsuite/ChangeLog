@@ -1,3 +1,259 @@
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR target/113065
+	* gcc.target/arm/pr113065-5.c: New test.
+	* gcc.target/arm/pr113065-6.c: New test.
+	* gcc.target/aarch64/pr113065.c: New test.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/tree-ssa/vrp126.c: New test.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/torture/final-value-bitwise-1.c: New test.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.misc-tests/gcda-repeated-ident.exp: New test.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/vect/complex/complex-mul-clobber-run.c: New test.
+	* gcc.dg/vect/complex/complex-mul-group-run.c: New test.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/vect/complex/complex-mul-types-run.c: New test.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/vect/complex/complex-mul-lanes-run.c: New test.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/vect/complex/complex-mul-invariant-2.c: New test.
+	* gcc.dg/vect/complex/complex-mul-invariant-3.c: New test.
+	* gcc.dg/vect/complex/complex-mul-invariant-run.c: New test.
+	* gcc.dg/vect/complex/complex-mul-mask-2.c: New test.
+	* gcc.dg/vect/complex/complex-mul-mask-3.c: New test.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/vect/complex/complex-mul-blend.c: New test.
+	* gcc.dg/vect/complex/complex-mul-mask-1.c: New test.
+	* gcc.dg/vect/complex/complex-mul-perm-run.c: New test.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/128648
+	* gcc.dg/tree-ssa/pr128648-5.c: New test.
+	* gcc.dg/tree-ssa/pr128648-6.c: New test.
+	* gcc.dg/tree-ssa/pr128648-7.c: New test.
+	* gcc.dg/tree-ssa/pr128648-8.c: New test.
+	* gcc.dg/tree-ssa/pr128648-9.c: New test.
+	* gcc.dg/tree-ssa/pr128648-10.c: New test.
+	* gcc.dg/tree-ssa/pr128648-11.c: New test.
+	* gcc.dg/tree-ssa/pr128648-12.c: New test.
+	* gfortran.dg/pr128648.f90: New test.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/atomic-target-overlap-4.c: Require sync_char_short.
+	(set_p): New function.
+	(C): Use it.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/atomic-target-overlap-1.c: New test.
+	* gcc.dg/atomic-target-overlap-2.c: New test.
+	* gcc.dg/atomic-target-overlap-2-aux.c: New file.
+	* gcc.dg/atomic-target-overlap-3.c: New test.
+	* gcc.dg/atomic-target-overlap-4.c: New test.
+	* gcc.target/aarch64/atomic-target-overlap-1.c: New test.
+	* gcc.target/aarch64/atomic-target-overlap-2.c: New test.
+	* gcc.target/i386/atomic-target-overlap-1.c: New test.
+	* gcc.target/i386/atomic-target-overlap-2.c: New test.
+	* gcc.target/i386/atomic-target-overlap-3.c: New test.
+
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/attr-alias-redef-1.c: New test.
+	* gcc.dg/attr-alias-redef-2.c: New test.
+	* gcc.dg/attr-alias-redef-3.c: New test.
+	* gcc.dg/gomp/threadprivate-redef-1.c: New test.
+
+2026-12-11  Robert Dubner  <rdubner@symas.com>
+
+	* cobol.dg/main-mixed-helper.c: New test.
+	* cobol.dg/main-mixed.cob: New test.
+
+2026-12-11  David Malcolm  <dmalcolm@redhat.com>
+
+	PR analyzer/129358
+	* gcc.dg/analyzer/feasibility-pr129358-1.c: New test.
+	* gcc.dg/analyzer/feasibility-pr129358-2.c: New test.
+
+2026-12-11  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR middle-end/79619
+	* gcc.target/i386/pr79619-1.c: New test.
+	* gcc.target/i386/pr79619-2.c: New test.
+	* gcc.target/i386/pr79619-3.c: New test.
+	* gcc.target/i386/pr79619-4.c: New test.
+	* gcc.target/i386/pr79619-6.c: New test.
+	* gcc.target/i386/pr79619-7.c: New test.
+	* gcc.target/i386/pr79619-8.c: New test.
+	* gcc.target/gcn/pr79619.c: New test.
+
+2026-12-11  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129123
+	* gcc.dg/torture/pr129123-1.c: New testcase.
+	* gcc.dg/torture/pr129123-2.c: Likewise.
+	* gcc.dg/tree-ssa/ssa-pre-38.c: Likewise.
+
+2026-12-11  Andrew MacLeod  <amacleod@redhat.com>
+
+	PR tree-optimization/80603
+	* gcc.dg/tree-ssa/vrp113.c: Check VRP listing for return 3.
+
+2026-12-11  Sendao Yan  <yansendao@126.com>
+
+	PR debug/129349
+	* gcc.dg/debug/dwarf2/pr129349.c: Require ELF, COMDAT group and GNU
+	as SHF_EXCLUDE support; accept a quoted section name; skip mcore.
+	* gcc.dg/debug/dwarf2/pr129349-2.c: Likewise.
+	* gcc.dg/debug/dwarf2/pr129349-3.c: Likewise.
+	* g++.dg/abi/lambda-static-1.C: Skip mcore (named_section drops the
+	section flags).
+	* lib/et-static.def (comdat_group, gas_section_exclude): New.
+	* lib/target-supports.exp (check_effective_target_comdat_group):
+	Remove; now generated from HAVE_COMDAT_GROUP.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128589
+	* gcc.dg/torture/pr128589.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128639
+	* gcc.dg/torture/pr128639.c: New test.
+	* gcc.dg/tree-ssa/pr128639.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/129463
+	* gcc.dg/tree-ssa/mult-cmp-range-1.c: New test.
+	* gcc.target/riscv/test-equal.c: Also accept a li of 8.
+
+2026-12-11  Kael Andrew Franco  <kaelfandrew@gmail.com>
+
+	PR tree-optimization/129412
+	* gcc.dg/torture/pr129412.c: New test.
+
+2026-12-11  Wang Jinghao  <zheng.xianyuwang@gmail.com>
+
+	PR c++/125771
+	* g++.dg/eh/aggregate3.C: New test.
+	* g++.dg/eh/aggregate4.C: New file.
+
+2026-12-11  Jason Merrill  <jason@redhat.com>
+
+	* g++.dg/ext/attr-structural-type-1.C: Adjust for
+	-fimplicit-constexpr.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* gcc.target/aarch64/noce-loop-carried-1.c: New test.
+	* gcc.target/aarch64/noce-loop-carried-2.c: New test.
+	* gcc.target/aarch64/noce-loop-carried-3.c: New test.
+	* gcc.target/aarch64/noce-loop-carried-4.c: New test.
+	* gcc.target/aarch64/noce-loop-carried-5.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/129343
+	* gcc.target/arm/pr129343.c: New test.
+
+2026-12-11  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	PR tree-optimization/129427
+	* gcc.dg/vect/vect-avg-18.c: New test.
+
+2026-12-11  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	PR tree-optimization/129430
+	* gcc.dg/bitint-164.c: New test
+
+2026-12-11  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	PR middle-end/129443
+	* gcc.target/aarch64/sve/pr129443.c: New test.
+
+2026-12-11  Tamar Christina  <tamar.christina@arm.com>
+
+	PR tree-optimization/129472
+	* gcc.dg/vect/vect-early-break-pr129472.c: New test.
+
+2026-12-11  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR rtl-optimization/129422
+	* gcc.target/i386/pr129422.c: New test.
+
+2026-12-11  Jiawei  <jiawei@iscas.ac.cn>
+
+	* gcc.target/riscv/arch-rva23s.c: Check __riscv_ss and match the complete
+	architecture attribute once, including ss1p13.
+	* gcc.target/riscv/arch-rvb23s.c: Ditto.
+
+2026-12-11  Jiawei  <jiawei@iscas.ac.cn>
+
+	* gcc.target/riscv/arch-rva20s.c: New test.
+	* gcc.target/riscv/arch-rva22s.c: Ditto.
+
+2026-12-11  Jiawei  <jiawei@iscas.ac.cn>
+
+	* gcc.target/riscv/arch-ss-version.c: New test.
+
+2026-12-11  Jiawei  <jiawei@iscas.ac.cn>
+
+	* gcc.target/riscv/arch-smpmpdeleg.c: New test.
+	* gcc.target/riscv/arch-sspmp.c: Ditto.
+	* gcc.target/riscv/arch-sspmpen.c: Ditto.
+
+2026-12-11  Jiawei  <jiawei@iscas.ac.cn>
+
+	* gcc.target/riscv/arch-smpmpmt.c: New test.
+
+2026-12-11  Jiawei  <jiawei@iscas.ac.cn>
+
+	* gcc.target/riscv/arch-sdext.c: New test.
+
+2026-12-11  Kito Cheng  <kito.cheng@sifive.com>
+
+	* gcc.target/riscv/overlap-by-pieces-1.c: New test.
+	* gcc.target/riscv/overlap-by-pieces-2.c: New test.
+	* gcc.target/riscv/setmem-nolibcall.c: Add -mcpu=thead-c906.
+
+2026-12-11  liuhongt  <hongtao.liu@intel.com>
+
+	PR rtl-optimization/129428
+	* gcc.dg/torture/pr129428.c: New test.
+	Assisted-by: Claude Opus 5.5
+	Assisted-by: Gemini 4 Neon
+
+2026-12-11  Jiahao Xu  <xujiahao@loongson.cn>
+
+	PR rtl-optimization/127550
+	* gcc.dg/torture/pr127550.c: New test.
+
+2026-12-11  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/129442
+	* gcc.target/aarch64/sve/pr129442-1.c: New test.
+
 2026-12-10  Stian Halseth  <stian@itx.no>
 
 	PR debug/128929

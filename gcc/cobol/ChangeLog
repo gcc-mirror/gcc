@@ -1,3 +1,20 @@
+2026-12-11  Robert Dubner  <rdubner@symas.com>
+
+	* cobol1.cc (cobol_langhook_handle_option): Register OPT_cobol_main_.
+	* gcobolspec.cc (lang_specific_driver): Replace "OPT_main_" with
+	"OPT_cobol_main_".
+	* lang-specs.h: Establish the internal use of "-cobol-main".
+	* lang.opt: Likewise.
+
+2026-12-11  Robert Dubner  <rdubner@symas.com>
+
+	* cdf.y: Eliminate ICE caused by divide-by-zero.
+	* lexio.cc (parse_replace_text): Eliminate ICE by repairing an
+	assert().
+	* parse.y: Parsing NUMVAL_F now checks for alphanumeric rather than
+	checking for numeric.
+	* scan.l: DATE & TIME scanning now accepts NATIONAL strings.
+
 2026-12-09  Robert Dubner  <rdubner@symas.com>
 
 	* genapi.cc (parser_intrinsic_numval_c): Include the ANYCASE

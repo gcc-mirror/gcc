@@ -1,3 +1,8 @@
+2026-12-11  Robert Dubner  <rdubner@symas.com>
+
+	* intrinsic.cc (__gg__numval_f): Handle both default decimal point
+	and DECIMAL IS COMMA.
+
 2026-12-09  Robert Dubner  <rdubner@symas.com>
 
 	* charmaps.cc (__gg__miconverter): Handle a pointer that might

@@ -1,3 +1,13 @@
+2026-12-11  Jan Beulich  <jbeulich@suse.com>
+
+	* MAINTAINERS.yml: Update email address.
+	* MAINTAINERS: Re-generate.
+
+2026-12-11  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	* MAINTAINERS.yml: Move my Tachyum address to inactive_email and
+	inactive_DCO.
+
 2026-12-10  Tomasz Kamiński  <tkaminsk@redhat.com>
 
 	* MAINTAINERS: Regenerate.

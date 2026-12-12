@@ -1,3 +1,14 @@
+2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
+
+	* c-tree.h (C_DECL_THREAD_LOCAL_DEF_P): New macro.
+	* c-decl.cc (c_decl_defined_p): New function.
+	(locate_old_decl): Use it.
+	(diagnose_mismatched_decls): Use it for variable redefinitions,
+	replacing the C23 thread-local check, and -Wredundant-decls.
+	(merge_decls): Keep the location of an alias or C23 thread-local
+	definition.  Merge C_DECL_THREAD_LOCAL_DEF_P.
+	(grokdeclarator): Set C_DECL_THREAD_LOCAL_DEF_P.
+
 2026-12-09  Chung-Lin Tang  <cltang@baylibre.com>
 
 	* c-typeck.cc (c_finish_omp_clauses): Adjust to set 'remove = true' upon error.

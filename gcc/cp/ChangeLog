@@ -1,3 +1,15 @@
+2026-12-11  Wang Jinghao  <zheng.xianyuwang@gmail.com>
+
+	PR c++/125771
+	* typeck2.cc (disable_temp_cleanups_since): New function.
+	(split_nonconstant_init_1): Disable recursive-level cleanups when
+	the constructor is only partially split.
+
+2026-12-11  Jason Merrill  <jason@redhat.com>
+
+	* init.cc (build_vec_init): Expand cleanup comment.
+	* typeck2.cc (build_disable_temp_cleanup): Genericize comment.
+
 2026-12-10  Marek Polacek  <polacek@redhat.com>
 
 	PR c++/128850

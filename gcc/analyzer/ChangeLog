@@ -1,3 +1,17 @@
+2026-12-11  David Malcolm  <dmalcolm@redhat.com>
+
+	PR analyzer/129358
+	* constraint-manager.cc
+	(constraint_manager::add_constraint_internal): Ignore
+	param_analyzer_max_constraints during feasibility-checking.
+	* diagnostic-manager.cc (class auto_checking_feasibility): Rewrite
+	leading comment, moving existing one to...
+	* region-model-manager.h
+	(region_model_manager::begin_checking_feasibility): ...here,
+	rewriting to cover the existing two points (i) and (ii), and adding
+	a third relating to the add_constraint_internal change above.
+	(region_model_manager::checking_feasibility_p): New accessor.
+
 2026-12-10  David Malcolm  <dmalcolm@redhat.com>
 
 	* call-summary.cc
