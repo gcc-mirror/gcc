@@ -1,3 +1,100 @@
+2026-12-11  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	Backported from master:
+	2026-11-30  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR target/129054
+	* gcc.target/riscv/rvv/autovec/pr129054.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-12-03  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/128913
+	* gcc.target/aarch64/sve/pr128913.c: New test.
+	* gcc.target/aarch64/sve/pr128913_2.c: Likewise.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-12-01  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128919
+	* gcc.dg/pr128919.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-20  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128641
+	* gcc.dg/torture/pr128641-3.c: New test.
+	* gcc.dg/torture/pr128641-4.c: Likewise.
+	* gcc.dg/torture/pr128641-5.c: Likewise.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-19  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128641
+	* gcc.dg/torture/pr128641.c: New test.
+	* gcc.dg/torture/pr128641-2.c: Likewise.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-18  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128269
+	* gcc.dg/torture/pr128269.c: New test.
+	* gcc.dg/tree-ssa/pr128269.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128588
+	* gcc.dg/torture/pr128588.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128580
+	* gcc.dg/torture/pr128580.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128424
+	* gcc.dg/torture/pr128424.c: New test.
+	* gcc.dg/tree-ssa/loop-unswitch-trap-1.c: New test.
+	* gcc.dg/tree-ssa/loop-unswitch-trap-2.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128147
+	* g++.dg/torture/pr128147.C: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-10-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* gcc.target/aarch64/simd/addp-same-low_1.c: Also run on big-endian
+	targets.
+	* gcc.target/aarch64/simd/vpadd_lane_1.c: New test.
+	* gcc.target/aarch64/simd/vpadd_lane_2.c: Likewise.
+
 2026-12-08  Harald Anlauf  <anlauf@gmx.de>
 
 	Backported from master:
