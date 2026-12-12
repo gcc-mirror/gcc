@@ -5831,7 +5831,12 @@ vectorizable_conversion (vec_info *vinfo,
 	  && !nested_in_vect_loop_p (LOOP_VINFO_LOOP (loop_vinfo), stmt_info)
 	  /* For a SLP reduction we cannot swizzle lanes, detecting a
 	     reduction chain isn't possible here.  */
-	  && SLP_TREE_LANES (slp_node) == 1)
+	  && SLP_TREE_LANES (slp_node) == 1
+	  /* Invariant inputs can have more lanes than the VF needs.
+	     Only the first part of the widened result is computed then,
+	     and an even/odd split would mix the zero-padded excess lanes
+	     into it.  */
+	  && multiple_p (LOOP_VINFO_VECT_FACTOR (loop_vinfo), nunits_in))
 	{
 	  /* ???  There is no way to look for SLP uses, so work on
 	     the stmt and what the stmt-based cycle detection gives us.  */
