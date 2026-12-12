@@ -1,3 +1,153 @@
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-12-03  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/128913
+	* gcc.target/aarch64/sve/pr128913.c: New test.
+	* gcc.target/aarch64/sve/pr128913_2.c: Likewise.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-12-01  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128919
+	* gcc.dg/pr128919.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-26  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR rtl-optimization/128885
+	* gcc.dg/torture/pr128885.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-20  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128641
+	* gcc.dg/torture/pr128641-3.c: New test.
+	* gcc.dg/torture/pr128641-4.c: Likewise.
+	* gcc.dg/torture/pr128641-5.c: Likewise.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-19  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128641
+	* gcc.dg/torture/pr128641.c: New test.
+	* gcc.dg/torture/pr128641-2.c: Likewise.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-18  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128269
+	* gcc.dg/torture/pr128269.c: New test.
+	* gcc.dg/tree-ssa/pr128269.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128588
+	* gcc.dg/torture/pr128588.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128580
+	* gcc.dg/torture/pr128580.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128424
+	* gcc.dg/torture/pr128424.c: New test.
+	* gcc.dg/tree-ssa/loop-unswitch-trap-1.c: New test.
+	* gcc.dg/tree-ssa/loop-unswitch-trap-2.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128147
+	* g++.dg/torture/pr128147.C: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/128284
+	* gcc.target/aarch64/pr128284.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-03  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128406
+	* gcc.target/aarch64/pr128406.c: New test.
+	* gcc.target/i386/pr128406.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-02  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128013
+	* gcc.dg/torture/pr128013.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-08-19  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/126597
+	* gcc.target/aarch64/pr126597.c: New test.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-08-04  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR middle-end/116815
+	* gcc.target/aarch64/pr116815-4.c: New test.
+
+2026-12-11  Richard Earnshaw  <rearnsha@arm.com>
+
+	Backported from master:
+	2026-12-10  Richard Earnshaw  <rearnsha@arm.com>
+
+	PR target/129436
+	* lib/target-supports.exp (check_effective_target_arm_eabi_eh): New
+	target check.
+	* g++.dg/eh/pr129436.C: New test.
+	* g++.dg/eh/pr119507.C: Change skip from arm_eabi to arm_eabi_eh.
+
+2026-12-11  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	Backported from master:
+	2026-11-05  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR testsuite/124872
+	* lib/target-supports.exp (check_effective_target_checking): New
+	effective target.
+	* gcc.dg/plugin/crash-test-nested-ice.c: Require checking.
+	* gcc.dg/plugin/crash-test-nested-write-through-null.c: Likewise.
+
 2026-12-10  Marek Polacek  <polacek@redhat.com>
 
 	Backported from master:

@@ -1,3 +1,173 @@
+2026-12-11  John David Anglin  <danglin@gcc.gnu.org>
+
+	PR target/127142
+	* config/pa/pa.cc (pa_output_call): Emit delay slot instruction
+	before the call sequence if it mentions register %r1.
+	* config/pa/pa.md (in_call_delay): Disallow instructions that
+	mention register %r1.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-12-03  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/128913
+	* config/aarch64/aarch64.cc (aarch64_expand_sve_const_pred_trn):
+	Encode A and B with at least 2 * PERMUTE_SIZE patterns.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-12-01  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128919
+	* tree-ssa-strlen.cc (member_address_p): New function.
+	(get_maxbound): Use it to limit the narrowing to member addresses.
+	(get_range_strlen_dynamic): Pass SRC to get_maxbound instead of
+	the pointer of the strinfo.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-26  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR rtl-optimization/128885
+	* simplify-rtx.cc (simplify_context::simplify_truncation): Check
+	the AND mask against the narrowed shift directly.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-20  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128641
+	* tree-predcom.cc (refs_tbaa_equivalent_p): New.
+	(pcom_worker::determine_offset): Use it.
+	(pcom_worker::valid_initializer_p): Also require the initializer and
+	ROOT to be TBAA-equivalent.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-19  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128641
+	* tree-predcom.cc (pcom_worker::determine_offset): Also require
+	refs_same_for_tbaa_p in both directions for the two references.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-18  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128269
+	* gimple-ssa-sprintf.cc (format_character): Pass -1 as the negative
+	bound to get_int_range.  Check the maximum of the range in the ASCII
+	case.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128588
+	* gimple-if-to-switch.cc (find_conditions): Reject an IOR of
+	anti-ranges.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128580
+	* tree-chrec.cc (chrec_fold_multiply_poly_poly): Multiply
+	CHREC_RIGHT by the invariant chrec in the nested-loop cases.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128424
+	* tree-ssa-loop-unswitch.cc (find_unswitching_predicates_for_bb):
+	Reject conditions that may trap unless they are in the loop
+	header.  Do not hoist them out of enclosing loops.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128147
+	* tree-ssa-sink.cc (statement_sink_location): Do not sink
+	statements that may throw when !cfun->can_delete_dead_exceptions.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/128284
+	* config/aarch64/aarch64.md (aarch64_gcsss1): Add a memory clobber.
+	(aarch64_gcsss2): Likewise.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-03  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128406
+	* tree-ssa-forwprop.cc (simplify_vector_constructor): Do not splat
+	the element of a uniform vector if it is an SSA name that occurs in
+	an abnormal PHI.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-11-02  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128013
+	* tree-ssa-forwprop.cc (simplify_vector_constructor): Do not use
+	an SSA name that occurs in an abnormal PHI.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-08-19  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/126597
+	* config/aarch64/aarch64.cc (aarch64_expand_vec_perm_const_1): Swap
+	zero_op0_p and zero_op1_p along with the operands.
+
+2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-08-04  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR middle-end/116815
+	* config/aarch64/aarch64.md
+	(*aarch64_plus_within_<optab><mode>3_<ovf_commutate>): Add a
+	clobber of CC_REGNUM.
+	(*aarch64_minus_within_<optab><mode>3): Likewise.
+
+2026-12-11  Richard Earnshaw  <rearnsha@arm.com>
+
+	Backported from master:
+	2026-12-10  Richard Earnshaw  <rearnsha@arm.com>
+
+	PR target/129436
+	* configure.ac: Disable EH-compatible garbage collection on platforms
+	using Arm EABI unwind tables.
+	* configure: Regenerate.
+
+2026-12-11  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	Backported from master:
+	2026-11-05  Torbjörn SVENSSON  <torbjorn.svensson@foss.st.com>
+
+	PR testsuite/124872
+	* doc/sourcebuild.texi: Document checking.
+
 2026-12-10  Robin Dapp  <robin.dapp@oss.qualcomm.com>
 
 	Backported from master:
