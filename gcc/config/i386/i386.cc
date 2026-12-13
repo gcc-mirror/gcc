@@ -7368,12 +7368,24 @@ ix86_pro_and_epilogue_can_use_push2pop2 (int nregs)
 	 && (nregs + aligned) >= 3;
 }
 
-/* Check if push/pop should be used to save/restore registers.  */
+/* Return true if ix86_adjust_stack_and_probe uses a probing loop,
+   which needs a scratch register, to allocate SIZE bytes.  */
+
 static bool
-save_regs_using_push_pop (HOST_WIDE_INT to_allocate)
+ix86_stack_probe_loop_p (HOST_WIDE_INT size)
+{
+  return size > 4 * get_probe_interval ();
+}
+
+/* Check if push/pop should be used to save/restore registers.
+   TO_ALLOCATE is the size of the frame below the register save areas
+   and ALLOCATE is the size the prologue allocates when the registers
+   are saved with moves.  */
+static bool
+save_regs_using_push_pop (HOST_WIDE_INT to_allocate, HOST_WIDE_INT allocate)
 {
   return ((!to_allocate && cfun->machine->frame.nregs <= 1)
-	  || (TARGET_64BIT && to_allocate >= HOST_WIDE_INT_C (0x80000000))
+	  || (TARGET_64BIT && allocate >= HOST_WIDE_INT_C (0x80000000))
 	  /* If static stack checking is enabled and done with probes,
 	     the registers need to be saved before allocating the frame.  */
 	  || flag_stack_check == STATIC_BUILTIN_STACK_CHECK
@@ -7382,10 +7394,12 @@ save_regs_using_push_pop (HOST_WIDE_INT to_allocate)
 	     to be safe to use after register saves are complete.  So if
 	     stack clash protections are enabled and the allocated frame is
 	     larger than the probe interval, then use pushes to save
-	     callee saved registers.  */
+	     callee saved registers.  Also use pushes when the whole
+	     allocation needs the probing loop.  */
 	  || (flag_stack_clash_protection
 	      && !ix86_target_stack_probe ()
-	      && to_allocate > get_probe_interval ()));
+	      && (to_allocate > get_probe_interval ()
+		  || ix86_stack_probe_loop_p (allocate))));
 }
 
 /* Fill structure ix86_frame about frame of currently computed function.  */
@@ -7678,7 +7692,11 @@ ix86_compute_frame_layout (void)
   /* Size prologue needs to allocate.  */
   to_allocate = offset - frame->sse_reg_save_offset;
 
-  if (save_regs_using_push_pop (to_allocate))
+  /* When registers are saved with moves, the prologue allocates
+     everything below the saved frame pointer, including any alignment
+     padding.  */
+  if (save_regs_using_push_pop (to_allocate,
+				offset - frame->hfp_save_offset))
     frame->save_regs_using_mov = false;
 
   if (ix86_using_red_zone ()
@@ -8704,7 +8722,7 @@ ix86_adjust_stack_and_probe (HOST_WIDE_INT size,
   /* We're allocating a large enough stack frame that we need to
      emit probes.  Either emit them inline or in a loop depending
      on the size.  */
-  if (size <= 4 * probe_interval)
+  if (!ix86_stack_probe_loop_p (size))
     {
       HOST_WIDE_INT i;
       for (i = probe_interval; i <= size; i += probe_interval)
@@ -30471,8 +30489,11 @@ ix86_get_separate_components (void)
     return components;
 
   /* Since shrink wrapping separate uses MOV instead of PUSH/POP.
-     Disable shrink wrap separate when MOV is prohibited.  */
-  if (save_regs_using_push_pop (to_allocate))
+     Disable shrink wrap separate when MOV is prohibited.  With MOV,
+     the prologue allocates everything below the saved frame pointer,
+     including any alignment padding.  */
+  if (save_regs_using_push_pop (to_allocate,
+				offset - m->frame.hfp_save_offset))
     return components;
 
   for (unsigned int regno = 0; regno < FIRST_PSEUDO_REGISTER; regno++)
