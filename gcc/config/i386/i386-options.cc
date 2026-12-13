@@ -4067,7 +4067,7 @@ ix86_handle_call_saved_registers_attribute (tree *node, tree name, tree,
       /* Disallow no_callee_saved_registers and no_caller_saved_registers
 	 attributes.  */
       attr1 = "preserve_none";
-      if (lookup_attribute ("no_callee_saved_registers",
+      if (lookup_attribute ("no_caller_saved_registers",
 			    TYPE_ATTRIBUTES (*node)))
 	attr2 = "no_caller_saved_registers";
       else if (lookup_attribute ("no_callee_saved_registers",
