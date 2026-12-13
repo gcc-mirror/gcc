@@ -28,6 +28,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "tree-pass.h"
 #include "ssa.h"
 #include "gimple-iterator.h"
+#include "gimple-fold.h"
 #include "tree-cfg.h"
 #include "cfgloop.h"
 #include "tree-scalar-evolution.h"
@@ -1248,10 +1249,6 @@ crc_optimization::optimize_crc_loop (class loop *loop, gphi *output_crc)
       m_data_arg = build_int_cstu (type, 0);
     }
 
-  /* Build tree node for the polynomial from its constant value.  */
-  tree polynomial_arg = build_int_cstu (TREE_TYPE (m_crc_arg), m_polynomial);
-  gcc_assert (polynomial_arg);
-
   internal_fn ifn;
   if (m_is_bit_forward)
     ifn = IFN_CRC;
@@ -1262,14 +1259,24 @@ crc_optimization::optimize_crc_loop (class loop *loop, gphi *output_crc)
   location_t loc;
   loc = EXPR_LOCATION (phi_result);
 
+  tree type = TREE_TYPE (phi_result);
+  unsigned prec = TYPE_PRECISION (type);
+  scalar_int_mode mode;
+  if (!is_a <scalar_int_mode> (TYPE_MODE (type), &mode)
+      || !is_a <scalar_int_mode> (TYPE_MODE (TREE_TYPE (m_data_arg)))
+      || GET_MODE_PRECISION (mode) > HOST_BITS_PER_WIDE_INT)
+    return false;
+  unsigned shift = GET_MODE_PRECISION (mode) - prec;
+  if (shift)
+    type = build_nonstandard_integer_type (prec + shift, 1);
+
   /* If the target does not have an expansion for CRC optimally then the table
      based lookup will need at least 255-bytes of RODATA and won't be smaller
      than the original code itself.  */
   if (!optimize_loop_for_speed_p (loop))
     {
       tree data_type = TREE_TYPE (m_data_arg);
-      tree result_type = TREE_TYPE (phi_result);
-      auto ty_pair = tree_pair (data_type, result_type);
+      auto ty_pair = tree_pair (data_type, type);
       if (!direct_internal_fn_supported_p (ifn, ty_pair, OPTIMIZE_FOR_BOTH))
 	return false;
     }
@@ -1278,14 +1285,38 @@ crc_optimization::optimize_crc_loop (class loop *loop, gphi *output_crc)
   reset_debug_uses_outside_loop (loop, bbs, loop->num_nodes);
   free (bbs);
 
+  gimple_stmt_iterator si = gsi_after_labels (gimple_bb (output_crc));
+  tree crc_arg = m_crc_arg;
+  tree lhs = phi_result;
+  if (shift)
+    {
+      crc_arg = gimple_convert (&si, true, GSI_SAME_STMT, loc,
+				build_nonstandard_integer_type (prec, 1),
+				crc_arg);
+      crc_arg = gimple_convert (&si, true, GSI_SAME_STMT, loc, type, crc_arg);
+      if (m_is_bit_forward)
+	crc_arg = gimple_build (&si, true, GSI_SAME_STMT, loc, LSHIFT_EXPR,
+				type, crc_arg, build_int_cst (type, shift));
+      lhs = make_ssa_name (type);
+    }
+
   /* Add IFN call and write the return value in the phi_result.  */
-  gcall *call = gimple_build_call_internal (ifn, 3, m_crc_arg, m_data_arg,
+  tree polynomial_arg = build_int_cstu (type, m_polynomial << shift);
+  gcall *call = gimple_build_call_internal (ifn, 3, crc_arg, m_data_arg,
 					    polynomial_arg);
 
-  gimple_call_set_lhs (call, phi_result);
+  gimple_call_set_lhs (call, lhs);
   gimple_set_location (call, loc);
-  gimple_stmt_iterator si = gsi_after_labels (gimple_bb (output_crc));
   gsi_insert_before (&si, call, GSI_SAME_STMT);
+
+  if (shift)
+    {
+      if (m_is_bit_forward)
+	lhs = gimple_build (&si, true, GSI_SAME_STMT, loc, RSHIFT_EXPR, type,
+			    lhs, build_int_cst (type, shift));
+      gsi_insert_before (&si, gimple_build_assign (phi_result, NOP_EXPR, lhs),
+			 GSI_SAME_STMT);
+    }
 
   /* Remove phi statement, which was holding CRC result.  */
   gimple_stmt_iterator tmp_gsi = gsi_for_stmt (output_crc);

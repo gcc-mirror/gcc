@@ -14812,7 +14812,7 @@ calculate_table_based_CRC (rtx *crc, const rtx &input_data,
 			   unsigned short data_bit_size)
 {
   machine_mode mode = GET_MODE (*crc);
-  unsigned short crc_bit_size = GET_MODE_BITSIZE (mode).to_constant ();
+  unsigned short crc_bit_size = GET_MODE_PRECISION (mode).to_constant ();
   gcc_assert (data_bit_size % 8 == 0);
   unsigned short data_size = data_bit_size / 8;
   rtx tab = generate_crc_table (UINTVAL (polynomial), crc_bit_size);
@@ -14843,9 +14843,9 @@ calculate_table_based_CRC (rtx *crc, const rtx &input_data,
       /* ((crc >> (crc_bit_size - 8)) ^ data_8bit) & 0xFF.  */
       rtx index = expand_and (mode, in, gen_int_mode (255, mode),
 			      NULL_RTX);
-      int log_crc_size = exact_log2 (GET_MODE_SIZE (mode).to_constant ());
-      index = expand_shift (LSHIFT_EXPR, mode, index,
-			    log_crc_size, NULL_RTX, 0);
+      index = expand_mult (mode, index,
+			   gen_int_mode (GET_MODE_SIZE (mode), mode),
+			   NULL_RTX, 1);
 
       rtx addr = gen_reg_rtx (Pmode);
       convert_move (addr, index, 1);
@@ -14883,7 +14883,7 @@ calculate_table_based_reversed_CRC (rtx *crc, const rtx &input_data,
 				    unsigned short data_bit_size)
 {
   machine_mode mode = GET_MODE (*crc);
-  unsigned short crc_bit_size = GET_MODE_BITSIZE (mode).to_constant ();
+  unsigned short crc_bit_size = GET_MODE_PRECISION (mode).to_constant ();
   gcc_assert (data_bit_size % 8 == 0);
   unsigned short data_size = data_bit_size / 8;
   rtx tab = generate_reversed_crc_table (UINTVAL (polynomial), crc_bit_size);
@@ -14910,9 +14910,9 @@ calculate_table_based_reversed_CRC (rtx *crc, const rtx &input_data,
       /* (crc ^ data) & 0xFF.  */
       rtx index = expand_and (mode, in, gen_int_mode (255, mode),
 			      NULL_RTX);
-      int log_crc_size = exact_log2 (GET_MODE_SIZE (mode).to_constant ());
-      index = expand_shift (LSHIFT_EXPR, mode, index,
-			    log_crc_size, NULL_RTX, 0);
+      index = expand_mult (mode, index,
+			   gen_int_mode (GET_MODE_SIZE (mode), mode),
+			   NULL_RTX, 1);
 
       rtx addr = gen_reg_rtx (Pmode);
       convert_move (addr, index, 1);
