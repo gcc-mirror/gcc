@@ -106,6 +106,19 @@ namespace contracts
 
   void invoke_default_contract_violation_handler(const contract_violation&) noexcept;
 
+  namespace controls
+  {
+    struct _Cpp26Enforced;
+    extern const _Cpp26Enforced __cpp26enforced;
+
+    // In [contracts.syn] this is
+    // inline constexpr unspecified enforced = unspecified;
+    // with the intent that the type and initializer will eventually change
+    // in C++29.  Use a reference to external undefined symbol with an
+    // incomplete type, so users can't rely on its details too much.
+    inline constexpr const _Cpp26Enforced& enforced = __cpp26enforced;
+  }
+
 } // namespace contracts
 
 _GLIBCXX_END_NAMESPACE_VERSION

@@ -47,7 +47,7 @@
 #define __cpp_constexpr_virtual_inheritance 202506L // { dg-error "'__cpp_constexpr_virtual_inheritance' redefined" "" { target c++26 } }
 #define __cpp_consteval 202211L			// { dg-error "'__cpp_consteval' redefined" "" { target c++20 } }
 #define __cpp_constinit 201907L			// { dg-error "'__cpp_constinit' redefined" "" { target c++20 } }
-#define __cpp_contracts 202502L			// { dg-error "'__cpp_contracts' redefined" "" { target c++26 } }
+#define __cpp_contracts 202611L			// { dg-error "'__cpp_contracts' redefined" "" { target c++26 } }
 #define __cpp_decltype 200707L			// { dg-error "'__cpp_decltype' redefined" "" { target c++20 } }
 #define __cpp_decltype_auto 201304L		// { dg-error "'__cpp_decltype_auto' redefined" "" { target c++20 } }
 #define __cpp_deduction_guides 201907L		// { dg-error "'__cpp_deduction_guides' redefined" "" { target c++17 } }

@@ -177,6 +177,18 @@ mismatched_contracts_p (tree old_contract, tree new_contract)
       return true;
     }
 
+  /* Both C1 and C2 have assertion-control-specifier s or neither does.  */
+  if (CONTRACT_EXPLICITLY_ENFORCED (old_contract)
+      != CONTRACT_EXPLICITLY_ENFORCED (new_contract))
+    {
+      auto_diagnostic_group d;
+      error_at (EXPR_LOCATION (new_contract),
+		"mismatched contract assertion control specifier in "
+		"declaration");
+      inform (EXPR_LOCATION (old_contract), "previous contract here");
+      return true;
+    }
+
   /* A deferred contract tentatively matches.  */
   if (CONTRACT_CONDITION_DEFERRED_P (new_contract))
     return false;
@@ -2136,16 +2148,66 @@ grok_contract (tree contract_spec, tree mode, tree result, cp_expr condition,
   else
     gcc_unreachable ();
 
+  /* In C++26: The id-expression shall not be type-dependent or value-dependent
+     and shall denote std::contracts::controls::enforced.  */
+  if (mode)
+    {
+      if (mode == error_mark_node)
+	mode = NULL_TREE;
+      else if (TREE_CODE (mode) != VAR_DECL
+	       || !DECL_NAME (mode)
+	       || !id_equal (DECL_NAME (mode), "enforced")
+	       || type_dependent_expression_p (mode)
+	       /* value_dependent_expression_p fails when
+		  std::contracts::controls::enforced is a reference.
+		  As we check that it is a VAR_DECL in the right
+		  namespace and just perform lookup on it if it is
+		  an identifier, even cases like enforced being a variable
+		  template with value dependent initializer are already
+		  rejected earlier, so omit this check.  */
+	       /* || value_dependent_expression_p (mode) */)
+	{
+	  error_at (loc, "assertion control specifier does not denote %qs",
+		    "std::contracts::controls::enforced");
+	  mode = NULL_TREE;
+	}
+      else
+	{
+	  tree ctx = CP_DECL_CONTEXT (mode);
+	  int i = 3;
+	  static const char *names[] = { "std", "contracts", "controls" };
+	  while (ctx && i)
+	    {
+	      if (TREE_CODE (ctx) != NAMESPACE_DECL)
+		break;
+	      if (DECL_NAMESPACE_INLINE_P (ctx))
+		;
+	      else if (DECL_NAME (ctx)
+		       && id_equal (DECL_NAME (ctx), names[i - 1]))
+		--i;
+	      else
+		break;
+	      ctx = CP_DECL_CONTEXT (ctx);
+	    }
+	  if (i || ctx != global_namespace)
+	    {
+	      error_at (loc, "assertion control specifier does not denote %qs",
+			"std::contracts::controls::enforced");
+	      mode = NULL_TREE;
+	    }
+	}
+    }
+
   /* Build the contract. The condition is added later.  In the case that
      the contract is deferred, result an plain identifier, not a result
      variable.  */
   tree contract;
   if (code != POSTCONDITION_STMT)
-    contract = build5_loc (loc, code, void_type_node, mode,
+    contract = build5_loc (loc, code, void_type_node, NULL_TREE,
 			   NULL_TREE, NULL_TREE, NULL_TREE, NULL_TREE);
   else
     {
-      contract = build_nt (code, mode, NULL_TREE, NULL_TREE,
+      contract = build_nt (code, NULL_TREE, NULL_TREE, NULL_TREE,
 			   NULL_TREE, NULL_TREE, result);
       TREE_TYPE (contract) = void_type_node;
       SET_EXPR_LOCATION (contract, loc);
@@ -2154,11 +2216,28 @@ grok_contract (tree contract_spec, tree mode, tree result, cp_expr condition,
   /* Determine the assertion kind.  */
   CONTRACT_ASSERTION_KIND (contract) = build_int_cst (uint16_type_node, kind);
 
-  /* Determine the evaluation semantic.  This is now an override, so that if
-     not set we will get the default (currently enforce).  */
-  CONTRACT_EVALUATION_SEMANTIC (contract)
-    = build_int_cst (uint16_type_node, (uint16_t)
-		     flag_contract_evaluation_semantic);
+  /* Determine the evaluation semantic.  If explicitly enforced, choose
+     a terminating semantics based on the default, otherwise use semantics
+     requested on the command line (which defaults to enforce).  */
+  if (mode)
+    {
+      CONTRACT_EXPLICITLY_ENFORCED (contract) = 1;
+      switch (flag_contract_evaluation_semantic)
+	{
+	case CES_IGNORE:
+	case CES_QUICK:
+	  mode = build_int_cst (uint16_type_node, CES_QUICK);
+	  break;
+	case CES_OBSERVE:
+	case CES_ENFORCE:
+	default:
+	  mode = build_int_cst (uint16_type_node, CES_ENFORCE);
+	  break;
+	}
+    }
+  else
+    mode = build_int_cst (uint16_type_node, flag_contract_evaluation_semantic);
+  CONTRACT_EVALUATION_SEMANTIC (contract) = mode;
 
   /* If the contract is deferred, don't do anything with the condition.  */
   if (TREE_CODE (condition) == DEFERRED_PARSE)

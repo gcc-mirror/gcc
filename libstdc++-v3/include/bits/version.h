@@ -2724,7 +2724,12 @@
 #undef __glibcxx_want_is_implicit_lifetime
 
 #if !defined(__cpp_lib_contracts)
-# if (__cplusplus >  202302L) && (__cpp_contracts >= 202502L)
+# if (__cplusplus >  202302L) && (__cpp_contracts >= 202611L)
+#  define __glibcxx_contracts 202611L
+#  if defined(__glibcxx_want_all) || defined(__glibcxx_want_contracts)
+#   define __cpp_lib_contracts 202611L
+#  endif
+# elif (__cplusplus >  202302L) && (__cpp_contracts >= 202502L)
 #  define __glibcxx_contracts 202502L
 #  if defined(__glibcxx_want_all) || defined(__glibcxx_want_contracts)
 #   define __cpp_lib_contracts 202502L

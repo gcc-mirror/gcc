@@ -61,6 +61,11 @@ enum detection_mode : uint16_t {
 #define CONTRACT_ASSERTION_KIND(NODE) \
   (TREE_OPERAND (CONTRACT_CHECK (NODE), 1))
 
+/* True if a terminating semantics is explicit through
+   assertion-control-specifier.  */
+#define CONTRACT_EXPLICITLY_ENFORCED(NODE) \
+  (TREE_LANG_FLAG_4 (CONTRACT_CHECK (NODE)))
+
 #define CONTRACT_CHECK(NODE) \
   (TREE_CHECK3 (NODE, ASSERTION_STMT, PRECONDITION_STMT, POSTCONDITION_STMT))
 

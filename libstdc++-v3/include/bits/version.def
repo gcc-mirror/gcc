@@ -2478,6 +2478,13 @@ ftms = {
 
 ftms = {
   name = contracts;
+  // 202611 P4451R2 Early Adoption of an Always-Enforced Label
+  values = {
+    v = 202611;
+    cxxmin = 26;
+    extra_cond = "__cpp_contracts >= 202611L";
+  };
+  // 202502 P2900R14 Contracts for C++
   values = {
     v = 202502;
     cxxmin = 26;

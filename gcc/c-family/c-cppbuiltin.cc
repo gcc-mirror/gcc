@@ -1151,7 +1151,7 @@ c_cpp_builtins (cpp_reader *pfile)
       else if (cxx_dialect >= cxx20)
 	cpp_warn (pfile, "__cpp_concepts");
       if (flag_contracts)
-	cpp_define (pfile, "__cpp_contracts=202502L");
+	cpp_define (pfile, "__cpp_contracts=202611L");
       else if (cxx_dialect >= cxx26)
 	cpp_warn (pfile, "__cpp_contracts");
       if (flag_modules)

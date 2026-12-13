@@ -1040,6 +1040,10 @@ export namespace std::contracts
   using std::contracts::detection_mode;
   using std::contracts::contract_violation;
   using std::contracts::invoke_default_contract_violation_handler;
+  namespace controls
+  {
+    using std::contracts::controls::enforced;
+  }
 }
 #endif // __cpp_lib_contracts
 
