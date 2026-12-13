@@ -649,6 +649,23 @@ bpf_addr_space_diagnose_usage (addr_space_t as, location_t loc)
 #undef TARGET_ADDR_SPACE_DIAGNOSE_USAGE
 #define TARGET_ADDR_SPACE_DIAGNOSE_USAGE bpf_addr_space_diagnose_usage
 
+/* Implement TARGET_ADDR_SPACE_ZERO_ADDRESS_VALID.
+
+   The JIT adds the arena's kernel base to the lower 32 bits of every
+   arena pointer, 0 included, so an access through an arena null
+   pointer is not erroneous.  This also keeps the conversion of an
+   arena null pointer from folding to a generic null pointer, which
+   would turn the access into a trap.  */
+
+static bool
+bpf_addr_space_zero_address_valid (addr_space_t as)
+{
+  return as == ADDR_SPACE_ARENA;
+}
+
+#undef TARGET_ADDR_SPACE_ZERO_ADDRESS_VALID
+#define TARGET_ADDR_SPACE_ZERO_ADDRESS_VALID bpf_addr_space_zero_address_valid
+
 /* Convert the pointer expression OP, of type FROM_TYPE, into a pointer
    of TO_TYPE, which points into a different named address space.  */
 
