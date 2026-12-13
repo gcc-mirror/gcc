@@ -1,3 +1,37 @@
+2026-12-12  Jørgen Kvalsvik  <j@lambda.is>
+
+	* gimplify.cc (gimple_associate_condition_with_expr): Make
+	non-static.
+	* gimplify.h (gimple_associate_condition_with_expr): Declare
+	it.
+	* tree-inline.cc (copy_bb): Remove conditional expr uid
+	handling.
+	(next_free_cond_uid): New function.
+	(rebase_condition_uids): New function.
+	(copy_cfg_body): Remap conditional expr uids when inlining.
+
+2026-12-12  Daniel Cederman  <cederman@gaisler.com>
+
+	* config/riscv/gaisler-gr765.md: New file.
+	* config/riscv/riscv-cores.def (RISCV_TUNE): Add gaisler-gr765.
+	(RISCV_CORE): Add gaisler-gr765.
+	* config/riscv/riscv-cores.h (enum class vendor): Add gaisler.
+	* config/riscv/riscv-opts.h (enum riscv_microarchitecture_type):
+	Add gaisler_gr765.
+	* config/riscv/riscv.cc (gaisler_gr765_tune_info): New.
+	* config/riscv/riscv.md (tune): Add gaisler_gr765.
+	Include gaisler-gr765.md.
+	* doc/riscv-mcpu.texi: Regenerate.
+	* doc/riscv-mtune.texi: Regenerate.
+
+2026-12-12  Hans-Peter Nilsson  <hp@axis.com>
+
+	PR target/113226
+	* config/cris/cris.cc (cris_split_constant): Guard against
+	applying on multi-word entities.
+	* config/cris/cris.md (lsrandsplit1): Apply BWD mode iterator
+	for previously modeless pattern parts.
+
 2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
 
 	PR target/113065

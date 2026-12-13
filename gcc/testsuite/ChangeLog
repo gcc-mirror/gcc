@@ -1,3 +1,19 @@
+2026-12-12  Jørgen Kvalsvik  <j@lambda.is>
+
+	* gcc.misc-tests/gcov-19.c: New test.
+
+2026-12-12  Sendao Yan  <yansendao@126.com>
+
+	PR tree-optimization/126626
+	* gcc.target/i386/blsi.c: test2 uses a & -a only in a truth test,
+	which folds to a != 0, so expect two blsi instead of three.
+	* gcc.target/i386/pr98567-1.c: the four functions now fold to
+	x == 0 / x != 0, so expect test + sete/setne instead of blsi.
+
+2026-12-12  Hans-Peter Nilsson  <hp@axis.com>
+
+	* gcc.dg/torture/pr113226.c: New test.
+
 2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
 
 	PR target/113065
