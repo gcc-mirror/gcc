@@ -618,6 +618,13 @@ switch_conversion::check_final_bb ()
       if (virtual_operand_p (gimple_phi_result (phi)))
 	continue;
 
+      if (TREE_CODE (TYPE_SIZE (TREE_TYPE (gimple_phi_result (phi))))
+	  != INTEGER_CST)
+	{
+	  m_reason = "value has a variable-sized type";
+	  return false;
+	}
+
       m_phi_count++;
 
       for (i = 0; i < gimple_phi_num_args (phi); i++)
