@@ -5996,6 +5996,10 @@ cxx_eval_conditional_expression (const constexpr_ctx *ctx, tree t,
     val = TREE_OPERAND (t, 1);
   if (TREE_CODE (t) == IF_STMT && !val)
     val = void_node;
+  else if (TREE_CODE (t) == COND_EXPR
+	   && lval == vc_prvalue
+	   && is_bitfield_expr_with_lowered_type (val))
+    val = fold_convert_loc (EXPR_LOCATION (t), TREE_TYPE (t), val);
 
   /* P2564: If we aren't in immediate function context (including a manifestly
      constant-evaluated expression), check any uses of immediate functions in
