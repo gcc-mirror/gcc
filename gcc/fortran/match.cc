@@ -2262,6 +2262,14 @@ match_association_list (bool for_change_team = false)
 	  goto assocListError;
 	}
 
+      /* The target expression cannot be a Hollerith constant.  */
+      if (newAssoc->target->ts.type == BT_HOLLERITH)
+	{
+	  gfc_error ("Association target at %L cannot be a Hollerith "
+		     "constant", &newAssoc->target->where);
+	  goto assocListError;
+	}
+
       if (newAssoc->target->expr_type == EXPR_VARIABLE
 	  && newAssoc->target->symtree->n.sym->as
 	  && newAssoc->target->symtree->n.sym->as->type == AS_ASSUMED_RANK)

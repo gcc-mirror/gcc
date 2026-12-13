@@ -5622,6 +5622,9 @@ gfc_type_compatible (gfc_typespec *ts1, gfc_typespec *ts2)
   if (ts1->type == BT_BOZ || ts2->type == BT_BOZ)
     return false;
 
+  if (ts1->type == BT_HOLLERITH || ts2->type == BT_HOLLERITH)
+    return false;
+
   if (is_class1
       && ts1->u.derived->components
       && ((ts1->u.derived->attr.is_class

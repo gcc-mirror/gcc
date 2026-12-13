@@ -441,7 +441,7 @@ gfc_conv_constant (gfc_se * se, gfc_expr * expr)
 
   /* If this is a CHARACTER string, set its length in the simplifier
      structure, too.  */
-  if (expr->ts.type == BT_CHARACTER)
+  if (expr->ts.type == BT_CHARACTER || expr->ts.type == BT_HOLLERITH)
     se->string_length = TYPE_MAX_VALUE (TYPE_DOMAIN (TREE_TYPE (se->expr)));
 
   if (se->want_pointer)

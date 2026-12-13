@@ -8840,6 +8840,9 @@ gfc_conv_intrinsic_transfer (gfc_se * se, gfc_expr * expr)
 	  tmp = size_of_string_in_bytes (arg->expr->ts.kind,
 					 argse.string_length);
 	  break;
+	case BT_HOLLERITH:
+	  tmp = fold_convert (gfc_array_index_type, argse.string_length);
+	  break;
 	case BT_CLASS:
 	  if (class_ref != NULL_TREE)
 	    {

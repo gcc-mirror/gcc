@@ -1384,6 +1384,14 @@ resolve_structure_cons (gfc_expr *expr, int init)
 	  continue;
 	}
 
+      if (cons->expr->ts.type == BT_HOLLERITH)
+	{
+	  gfc_error ("Hollerith constant at %L is not allowed in structure "
+		     "constructor", &cons->expr->where);
+	  t = false;
+	  continue;
+	}
+
       rank = comp->as ? comp->as->rank : 0;
       if (comp->ts.type == BT_CLASS
 	  && !comp->ts.u.derived->attr.unlimited_polymorphic
@@ -11172,6 +11180,11 @@ resolve_assoc_var (gfc_symbol* sym, bool resolve_target)
   else if (target->ts.type == BT_UNKNOWN)
     {
       gfc_error ("Selector at %L has no type", &target->where);
+      return;
+    }
+  else if (target->ts.type == BT_HOLLERITH)
+    {
+      gfc_error ("Selector at %L cannot be of type Hollerith", &target->where);
       return;
     }
 

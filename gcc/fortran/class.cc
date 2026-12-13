@@ -3173,6 +3173,7 @@ gfc_find_vtab (gfc_typespec *ts)
   switch (ts->type)
     {
     case BT_UNKNOWN:
+    case BT_HOLLERITH:
       return NULL;
     case BT_DERIVED:
       return gfc_find_derived_vtab (ts->u.derived);

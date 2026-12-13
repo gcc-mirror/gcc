@@ -1027,6 +1027,15 @@ same_type_check (gfc_expr *e, int n, gfc_expr *f, int m, bool assoc = false)
 	fts = &f->symtree->n.sym->ts;
     }
 
+  /* Prevent same-type-checks to succeed for Hollerith.  */
+  if (ets->type == BT_HOLLERITH && fts->type == BT_HOLLERITH)
+    {
+      gfc_error ("Arguments of %qs intrinsic at %L and %L cannot both be "
+		 "Hollerith constants", gfc_current_intrinsic,
+		 &e->where, &f->where);
+      return false;
+    }
+
   if (gfc_compare_types (ets, fts))
     return true;
 
@@ -1625,6 +1634,19 @@ gfc_check_x_yd (gfc_expr *x, gfc_expr *y)
     return false;
 
   return true;
+}
+
+static bool
+gfc_invalid_hollerith_arg (gfc_expr *x)
+{
+  if (x->ts.type == BT_HOLLERITH)
+    {
+      gfc_error ("Hollerith constant at %L is not permitted as "
+		 "actual argument to %qs intrinsic function", &x->where,
+		 gfc_current_intrinsic);
+      return true;
+    }
+  return false;
 }
 
 bool
@@ -2827,6 +2849,9 @@ gfc_check_cshift (gfc_expr *array, gfc_expr *shift, gfc_expr *dim)
   if (!array_check (array, 0))
     return false;
 
+  if (gfc_invalid_hollerith_arg (array))
+    return false;
+
   if (!type_check (shift, 1, BT_INTEGER))
     return false;
 
@@ -3134,6 +3159,9 @@ gfc_check_eoshift (gfc_expr *array, gfc_expr *shift, gfc_expr *boundary,
   int d;
 
   if (!array_check (array, 0))
+    return false;
+
+  if (gfc_invalid_hollerith_arg (array))
     return false;
 
   if (!type_check (shift, 1, BT_INTEGER))
@@ -4686,6 +4714,10 @@ gfc_check_merge (gfc_expr *tsource, gfc_expr *fsource, gfc_expr *mask)
   if (gfc_invalid_null_arg (fsource))
     return false;
 
+  if (gfc_invalid_hollerith_arg (tsource)
+      || gfc_invalid_hollerith_arg (fsource))
+    return false;
+
   if (!same_type_check (tsource, 0, fsource, 1))
     return false;
 
@@ -5056,6 +5088,9 @@ gfc_check_pack (gfc_expr *array, gfc_expr *mask, gfc_expr *vector)
   if (!array_check (array, 0))
     return false;
 
+  if (gfc_invalid_hollerith_arg (array))
+    return false;
+
   if (!type_check (mask, 1, BT_LOGICAL))
     return false;
 
@@ -5407,6 +5442,9 @@ gfc_check_reshape (gfc_expr *source, gfc_expr *shape,
   bool shape_is_const;
 
   if (!array_check (source, 0))
+    return false;
+
+  if (gfc_invalid_hollerith_arg (source))
     return false;
 
   if (!rank_check (shape, 1, 1))
@@ -5943,6 +5981,12 @@ is_c_interoperable (gfc_expr *expr, const char **msg, bool c_loc, bool c_f_ptr)
   if (expr->ts.type == BT_BOZ)
     {
       *msg = _("BOZ literal constant");
+      return false;
+    }
+
+  if (expr->ts.type == BT_HOLLERITH)
+    {
+      *msg = _("Hollerith constant");
       return false;
     }
 
@@ -6637,6 +6681,9 @@ bool
 gfc_check_spread (gfc_expr *source, gfc_expr *dim, gfc_expr *ncopies)
 {
   if (gfc_invalid_null_arg (source))
+    return false;
+
+  if (gfc_invalid_hollerith_arg (source))
     return false;
 
   if (source->rank >= GFC_MAX_DIMENSIONS)
@@ -7395,6 +7442,9 @@ gfc_check_unpack (gfc_expr *vector, gfc_expr *mask, gfc_expr *field)
   mpz_t vector_size;
 
   if (!rank_check (vector, 0, 1))
+    return false;
+
+  if (gfc_invalid_hollerith_arg (vector))
     return false;
 
   if (!array_check (mask, 1))
