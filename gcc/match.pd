@@ -14588,3 +14588,20 @@ and,
      (convert (bitopcall (convert:ntype @0) (convert:ntype @1)))))))
 #endif
 )
+/* Simplify narrowing conversions of IFN_BITEXPAND.  */
+(simplify
+ (convert (IFN_BITEXPAND:s @0 @1))
+ (if (INTEGRAL_TYPE_P (type)
+      && INTEGRAL_TYPE_P (TREE_TYPE (@0))
+      && TYPE_UNSIGNED (TREE_TYPE (@0))
+      && TYPE_PRECISION (type) < TYPE_PRECISION (TREE_TYPE (@0))
+      && !(TYPE_MODE (TREE_TYPE (@0)) != BLKmode
+	   && (optab_handler (bitexpand_optab, TYPE_MODE (TREE_TYPE (@0)))
+	       != CODE_FOR_nothing)))
+  (with { tree utype = NULL_TREE;
+	  if (TYPE_PRECISION (type) <= MAX_FIXED_MODE_SIZE)
+	    utype = build_nonstandard_integer_type (TYPE_PRECISION (type), 1);
+	  else if (BITINT_TYPE_P (type))
+	    utype = build_bitint_type (TYPE_PRECISION (type), 1); }
+   (if (utype)
+    (convert (IFN_BITEXPAND:utype (convert:utype @0) (convert:utype @1)))))))
