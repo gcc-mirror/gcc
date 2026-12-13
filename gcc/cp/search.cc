@@ -1155,6 +1155,8 @@ build_baselink (tree binfo, tree access_binfo, tree functions, tree optype)
   BASELINK_ACCESS_BINFO (baselink) = access_binfo;
   BASELINK_FUNCTIONS (baselink) = functions;
   BASELINK_OPTYPE (baselink) = optype;
+  BASELINK_USING_P (baselink)
+    = TREE_CODE (functions) == OVERLOAD && OVL_USING_P (functions);
 
   if (binfo == access_binfo
       && TYPE_BEING_DEFINED (BINFO_TYPE (access_binfo)))

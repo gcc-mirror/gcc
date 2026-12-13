@@ -509,6 +509,7 @@ extern GTY(()) tree cp_global_trees[CPTI_MAX];
       MUST_NOT_THROW_CATCH_P (in MUST_NOT_THROW_EXPR)
       MULTIPLE_NAMES_PARM_P (in PARM_DECL)
       SPLICE_EXPR_ADDRESS_P (in SPLICE_EXPR)
+      BASELINK_USING_P (in BASELINK)
    3: IMPLICIT_RVALUE_P (in NON_LVALUE_EXPR or STATIC_CAST_EXPR)
       ICS_BAD_FLAG (in _CONV)
       FN_TRY_BLOCK_P (in TRY_BLOCK)
@@ -1192,6 +1193,9 @@ struct GTY(()) tree_template_decl {
    to the lookup being performed from an incomplete-class context.  */
 #define BASELINK_FUNCTIONS_MAYBE_INCOMPLETE_P(NODE) \
   TREE_LANG_FLAG_1 (BASELINK_CHECK (NODE))
+/* Nonzero if created for OVL_USING_P OVERLOAD.  */
+#define BASELINK_USING_P(NODE) \
+  TREE_LANG_FLAG_2 (BASELINK_CHECK (NODE))
 
 struct GTY(()) tree_baselink {
   struct tree_common common;

@@ -408,6 +408,30 @@ find_local_binding (cp_binding_level *b, tree name)
   return NULL;
 }
 
+/* Return true if using declaration of DECL into namespace NS
+   is reflection-transparent.  */
+
+static bool
+reflection_transparent_p (tree ns, tree decl)
+{
+  tree ctx = CP_DECL_CONTEXT (decl);
+  ns = ORIGINAL_NAMESPACE (ns);
+  if (ctx == ns)
+    return true;
+  if (TREE_CODE (ctx) != NAMESPACE_DECL)
+    return false;
+  while (DECL_NAMESPACE_INLINE_P (ctx)
+	 || DECL_NAME (ctx) == NULL_TREE)
+    {
+      ctx = CP_DECL_CONTEXT (ctx);
+      if (ctx == ns)
+	return true;
+      if (TREE_CODE (ctx) != NAMESPACE_DECL)
+	return false;
+    }
+  return false;
+}
+
 class name_lookup
 {
 public:
@@ -1161,6 +1185,23 @@ name_lookup::search_unqualified (tree scope, cp_binding_level *level)
 	}
       while (ix < queue.length ());
     done:;
+      if (found
+	  && value
+	  && TREE_CODE (value) == OVERLOAD
+	  && (LIKELY (!cp_preserve_using_decl)
+	      || (OVL_USING_P (value)
+		  && reflection_transparent_p (scope, OVL_FUNCTION (value)))))
+	{
+	  if (TREE_TYPE (value) != unknown_type_node)
+	    value = OVL_FUNCTION (value);
+	  else if (UNLIKELY (cp_preserve_using_decl))
+	    {
+	      tree copy = copy_node (value);
+	      OVL_USING_P (copy) = 0;
+	      OVL_CHAIN (copy) = OVL_CHAIN (value);
+	      value = copy;
+	    }
+	}
       if (scope == global_namespace)
 	break;
 
@@ -2716,6 +2757,11 @@ pop_local_binding (tree id, tree decl)
     binding->value = NULL_TREE;
   else if (binding->type == decl)
     binding->type = NULL_TREE;
+  else if (flag_reflection
+	   && TREE_CODE (binding->value) == USING_DECL
+	   && TREE_CODE (decl) == CONST_DECL
+	   && strip_using_decl (binding->value) == decl)
+    /* pop_local_binding will be called on the USING_DECL later.  */;
   /* Ignore DECL_NAME given to unnamed TYPE_DECLs named for linkage
      purposes.  */
   else if (!TYPE_DECL_WAS_UNNAMED (decl))
@@ -2776,10 +2822,13 @@ strip_using_decl (tree decl)
   if (decl == NULL_TREE)
     return NULL_TREE;
 
+  tree ctx;
   while (TREE_CODE (decl) == USING_DECL
 	 && !DECL_DEPENDENT_P (decl)
 	 && (LIKELY (!cp_preserve_using_decl)
-	     || TREE_CODE (USING_DECL_DECLS (decl)) == NAMESPACE_DECL))
+	     || TREE_CODE (USING_DECL_DECLS (decl)) == NAMESPACE_DECL
+	     || (TREE_CODE (ctx = CP_DECL_CONTEXT (decl)) == NAMESPACE_DECL
+		 && reflection_transparent_p (ctx, USING_DECL_DECLS (decl)))))
     decl = USING_DECL_DECLS (decl);
 
   if (TREE_CODE (decl) == USING_DECL && DECL_DEPENDENT_P (decl)
@@ -2954,9 +3003,17 @@ supplement_binding (cxx_binding *binding, tree decl)
   else if (binding->scope->kind != sk_class
 	   && TREE_CODE (decl) == USING_DECL
 	   && decls_match (target_bval, target_decl))
-    /* Since P1787 (DR 36) it is OK to redeclare entities via using-decl,
-       except in class scopes.  */
-    ok = false;
+    {
+      /* Since P1787 (DR 36) it is OK to redeclare entities via using-decl,
+         except in class scopes.  For -freflection we need to remember the
+         USING_DECL though if it wasn't USING_DECL before.  */
+      if (flag_reflection
+	  && TREE_CODE (target_decl) == CONST_DECL
+	  && TREE_CODE (bval) == CONST_DECL)
+	binding->value = decl;
+      else
+	ok = false;
+    }
   else
     {
       if (!error_operand_p (bval))
@@ -5673,8 +5730,11 @@ do_nonmember_using_decl (name_lookup &lookup, bool fn_scope_p,
 	 location for the using-decl that we can use in diagnostics.
 
 	 But this is unnecessary if we're just redeclaring the same decl;
-	 in that case we can just mark it purview or exported directly.  */
-      if (value != lookup.value)
+	 in that case we can just mark it purview or exported directly.
+	 For -freflection we need to do it anyway unless it is
+	 reflection-transparent.  */
+      if (value != lookup.value
+	  || (flag_reflection && TREE_CODE (value) == CONST_DECL))
 	{
 	  value = build_lang_decl (USING_DECL, lookup.name, NULL_TREE);
 	  USING_DECL_DECLS (value) = lookup.value;
@@ -7721,9 +7781,20 @@ lookup_qualified_name (tree scope, tree name, LOOK_want want, bool complain)
 	  /* If we have a known type overload, pull it out.  This can happen
 	     for using decls.  */
 	  if (TREE_CODE (t) == OVERLOAD
-	      && TREE_TYPE (t) != unknown_type_node
-	      && LIKELY (!cp_preserve_using_decl))
-	    t = OVL_FUNCTION (t);
+	      && (LIKELY (!cp_preserve_using_decl)
+		  || (OVL_USING_P (t)
+		      && reflection_transparent_p (scope, OVL_FUNCTION (t)))))
+	    {
+	      if (TREE_TYPE (t) != unknown_type_node)
+		t = OVL_FUNCTION (t);
+	      else if (UNLIKELY (cp_preserve_using_decl))
+		{
+		  tree copy = copy_node (t);
+		  OVL_USING_P (copy) = 0;
+		  OVL_CHAIN (copy) = OVL_CHAIN (t);
+		  t = copy;
+		}
+	    }
 	}
     }
   else if (cxx_dialect != cxx98 && TREE_CODE (scope) == ENUMERAL_TYPE)
@@ -8429,14 +8500,18 @@ lookup_name (tree name, LOOK_where where, LOOK_want want)
   if (!val && bool (where & LOOK_where::NAMESPACE))
     {
       name_lookup lookup (name, want);
-      if (lookup.search_unqualified
-	  (current_decl_namespace (), current_binding_level))
+      if (lookup.search_unqualified (current_decl_namespace (),
+				     current_binding_level))
 	val = lookup.value;
     }
-
   /* If we have a known type overload, pull it out.  This can happen
      for both using decls and unhidden functions.  */
-  if (val && TREE_CODE (val) == OVERLOAD && TREE_TYPE (val) != unknown_type_node)
+  else if (val
+	   && TREE_CODE (val) == OVERLOAD
+	   && TREE_TYPE (val) != unknown_type_node
+	   /* OVL_USING_P at block or class scope aren't
+	      reflection transparent.  */
+	   && (LIKELY (!cp_preserve_using_decl) || !OVL_USING_P (val)))
     val = OVL_FUNCTION (val);
 
   return val;
