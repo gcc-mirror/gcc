@@ -2281,8 +2281,7 @@ enum
   CP_PARSER_FLAGS_CONSTEVAL = 0x80,
   /* When parsing a parameter declaration.  */
   CP_PARSER_FLAGS_PARAMETER = 0x100,
-  /* When parsing trailing-return-type if possibly followed by
-     function-contract-specifier.  */
+  /* When parsing trailing-return-type.  */
   CP_PARSER_FLAGS_IN_TRAILING_RETURN = 0x200
 };
 
@@ -2778,7 +2777,7 @@ static cp_ref_qualifier cp_parser_ref_qualifier_opt
 static tree cp_parser_tx_qualifier_opt
   (cp_parser *);
 static tree cp_parser_late_return_type_opt
-  (cp_parser *, cp_declarator *, tree &, tree);
+  (cp_parser *);
 static tree cp_parser_declarator_id
   (cp_parser *, bool);
 static tree cp_parser_type_id
@@ -27565,7 +27564,6 @@ cp_parser_direct_declarator (cp_parser* parser,
 	      if (member_p || cp_parser_parse_definitely (parser))
 		{
 		  cp_cv_quals cv_quals;
-		  cp_virt_specifiers virt_specifiers;
 		  cp_ref_qualifier ref_qual;
 		  tree exception_specification;
 		  tree late_return;
@@ -27609,6 +27607,8 @@ cp_parser_direct_declarator (cp_parser* parser,
 
 		  attrs = cp_parser_std_attribute_spec_seq (parser);
 
+		  late_return = cp_parser_late_return_type_opt (parser);
+
 		  cp_omp_declare_simd_data odsd;
 		  if ((flag_openmp || flag_openmp_simd)
 		      && declarator
@@ -27619,25 +27619,39 @@ cp_parser_direct_declarator (cp_parser* parser,
 		      cp_parser_handle_directive_omp_attributes (parser, pa,
 								 &odsd, false);
 		    }
-
-		  /* In here, we handle cases where attribute is used after
-		     the function declaration.  For example:
-		     void func (int x) __attribute__((vector(..)));  */
-		  tree gnu_attrs = NULL_TREE;
-		  tree requires_clause = NULL_TREE;
-		  late_return
-		    = cp_parser_late_return_type_opt (parser, declarator,
-						      requires_clause, params);
-
+		  if (parser->omp_declare_simd
+		      && declarator && declarator->kind == cdk_id)
+		    declarator->attributes
+		      = (cp_parser_late_parsing_omp_declare_simd
+			 (parser, declarator->attributes, params));
+		  if (parser->oacc_routine
+		      && declarator && declarator->kind == cdk_id)
+		    declarator->attributes
+		      = (cp_parser_late_parsing_oacc_routine
+			 (parser, declarator->attributes));
 		  cp_finalize_omp_declare_simd (parser, &odsd);
 
-		  /* Parse the virt-specifier-seq.  */
-		  virt_specifiers = cp_parser_virt_specifier_seq_opt (parser);
-
+		  /* These do not apply to a trailing return type, only the
+		     primary function declarator.  Really they're not even in
+		     the declarator nonterminal (rather init-declarator
+		     /member-declarator/function-definition), but parsing them
+		     here keeps helps with function parameter scope and
+		     diagnostic quality.  */
+		  tree requires_clause = NULL_TREE;
+		  cp_virt_specifiers virt_specifiers = VIRT_SPEC_UNSPECIFIED;
 		  tree contract_specifiers = NULL_TREE;
-		  if (flag_contracts)
-		    contract_specifiers
-		      = cp_parser_function_contract_specifier_seq (parser);
+		  if (!(flags & CP_PARSER_FLAGS_IN_TRAILING_RETURN))
+		    {
+		      requires_clause = cp_parser_requires_clause_opt (parser,
+								       false);
+
+		      virt_specifiers
+			= cp_parser_virt_specifier_seq_opt (parser);
+
+		      if (flag_contracts)
+			contract_specifiers
+			  = cp_parser_function_contract_specifier_seq (parser);
+		    }
 
 		  location_t parens_loc = make_location (parens_start,
 							 parens_start,
@@ -27655,7 +27669,6 @@ cp_parser_direct_declarator (cp_parser* parser,
 						     contract_specifiers,
 						     attrs,
 						     parens_loc);
-		  declarator->attributes = gnu_attrs;
 		  declarator->parameter_pack_p |= pack_expansion_p;
 		  /* Any subsequent parameter lists are to do with
 		     return type, so are not those of the declared
@@ -28495,38 +28508,17 @@ parsing_function_declarator ()
 
    -> trailing-type-specifier-seq abstract-declarator(opt)
 
-   Returns the type indicated by the type-id.
-
-   In addition to this, parse any queued up #pragma omp declare simd
-   clauses, and #pragma acc routine clauses.
-
-   QUALS is either a bitmask of cv_qualifiers or -1 for a non-member
-   function.  */
+   Returns the type indicated by the type-id.  */
 
 static tree
-cp_parser_late_return_type_opt (cp_parser *parser, cp_declarator *declarator,
-				tree &requires_clause, tree parms)
+cp_parser_late_return_type_opt (cp_parser *parser)
 {
   cp_token *token;
   tree type = NULL_TREE;
-  bool declare_simd_p = (parser->omp_declare_simd
-			 && declarator
-			 && declarator->kind == cdk_id);
-
-  bool oacc_routine_p = (parser->oacc_routine
-			 && declarator
-			 && declarator->kind == cdk_id);
 
   /* Peek at the next token.  */
   token = cp_lexer_peek_token (parser->lexer);
   /* A late-specified return type is indicated by an initial '->'. */
-  if (token->type != CPP_DEREF
-      && token->keyword != RID_REQUIRES
-      && !(token->type == CPP_NAME
-	   && token->u.value == ridpointers[RID_REQUIRES])
-      && !(declare_simd_p || oacc_routine_p))
-    return NULL_TREE;
-
   if (token->type == CPP_DEREF)
     {
       /* Consume the ->.  */
@@ -28554,19 +28546,6 @@ cp_parser_late_return_type_opt (cp_parser *parser, cp_declarator *declarator,
 
       type = cp_parser_trailing_type_id (parser);
     }
-
-  /* Function declarations may be followed by a trailing
-     requires-clause.  */
-  requires_clause = cp_parser_requires_clause_opt (parser, false);
-
-  if (declare_simd_p)
-    declarator->attributes
-      = cp_parser_late_parsing_omp_declare_simd (parser, declarator->attributes,
-						 parms);
-  if (oacc_routine_p)
-    declarator->attributes
-      = cp_parser_late_parsing_oacc_routine (parser,
-					     declarator->attributes);
 
   return type;
 }
@@ -28676,7 +28655,7 @@ cp_parser_type_id_1 (cp_parser *parser, cp_parser_flags flags,
       /* Look for the declarator.  */
       abstract_declarator
 	= cp_parser_declarator (parser, CP_PARSER_DECLARATOR_ABSTRACT,
-				flag_contracts && is_trailing_return
+				is_trailing_return
 				? CP_PARSER_FLAGS_IN_TRAILING_RETURN
 				: CP_PARSER_FLAGS_NONE, NULL,
 				/*parenthesized_p=*/NULL,

@@ -440,7 +440,7 @@ get_evaluation_semantic (const_tree contract)
 
 /* Get location of the last contract in CONTRACTS.  */
 
-static location_t
+location_t
 get_contract_end_loc (tree contracts)
 {
   gcc_checking_assert (contracts && TREE_VEC_LENGTH (contracts) > 0);

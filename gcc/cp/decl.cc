@@ -15961,6 +15961,15 @@ grokdeclarator (const cp_declarator *declarator,
 		  returned_attrs = attr_chainon (returned_attrs, att);
 	      }
 
+	    if (!funcdecl_p)
+	      {
+		if (declarator->u.function.virt_specifiers)
+		  error ("virt-specifier on non-function declaration");
+		if (tree c = declarator->u.function.contract_specifiers)
+		  error_at (get_contract_end_loc (c),
+			    "contract on non-function declaration");
+	      }
+
 	    /* Actually apply the contract specifiers to the declaration.  */
 	    if (flag_contracts)
 	      contract_specifiers

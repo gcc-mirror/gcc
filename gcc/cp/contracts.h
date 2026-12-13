@@ -154,6 +154,7 @@ enum contract_match_kind
 extern void init_contracts			(void);
 
 extern tree grok_contract			(tree, tree, tree, cp_expr, location_t);
+extern location_t get_contract_end_loc		(tree);
 extern tree build_contract_specifiers		(vec<tree, va_gc> *);
 extern tree contract_specifiers_concat		(tree, tree);
 extern tree finish_contract_condition		(cp_expr);
