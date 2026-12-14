@@ -2196,6 +2196,14 @@ ftms = {
 };
 
 ftms = {
+  name = view_interface;
+  values = {
+    v = 202606;
+    cxxmin = 29;
+  };
+};
+
+ftms = {
   name = observable_checkpoint;
   values = {
     v = 202506;

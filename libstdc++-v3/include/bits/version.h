@@ -2413,6 +2413,16 @@
 #endif /* !defined(__cpp_lib_unreachable) */
 #undef __glibcxx_want_unreachable
 
+#if !defined(__cpp_lib_view_interface)
+# if (__cplusplus >  202611L)
+#  define __glibcxx_view_interface 202606L
+#  if defined(__glibcxx_want_all) || defined(__glibcxx_want_view_interface)
+#   define __cpp_lib_view_interface 202606L
+#  endif
+# endif
+#endif /* !defined(__cpp_lib_view_interface) */
+#undef __glibcxx_want_view_interface
+
 #if !defined(__cpp_lib_observable_checkpoint)
 # if (__cplusplus >  202302L) && (__has_builtin(__builtin_observable_checkpoint))
 #  define __glibcxx_observable_checkpoint 202506L

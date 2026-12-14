@@ -199,6 +199,18 @@ namespace ranges
 	operator[](range_difference_t<_Range> __n) const
 	{ return ranges::begin(_M_derived())[__n]; }
 
+#if __glibcxx_view_interface // >= C++29
+      template<random_access_range _Range = _Derived>
+	requires sized_range<_Range>
+	constexpr decltype(auto)
+	at(range_difference_t<_Range> __n);
+
+      template<random_access_range _Range = const _Derived>
+	requires sized_range<_Range>
+	constexpr decltype(auto)
+	at(range_difference_t<_Range> __n) const;
+#endif
+
 #if __cplusplus > 202002L
       constexpr auto
       cbegin() requires input_range<_Derived>
