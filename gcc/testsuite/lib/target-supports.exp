@@ -4961,37 +4961,57 @@ proc check_effective_target_fixed_point { } {
 # Return 1 if the target supports _BitInt(N), 0 otherwise.
 
 proc check_effective_target_bitint { } {
+    if [check_effective_target_c++] {
+	set opts "-std=c++29"
+    } else {
+	set opts "-std=c23"
+    }
     return [check_no_compiler_messages bitint object {
 	_BitInt (2) a = 1wb;
 	unsigned _BitInt (__BITINT_MAXWIDTH__) b = 0uwb;
-    } "-std=c23"]
+    } $opts]
 }
 
 # Return 1 if the target supports _BitInt(128), 0 otherwise.
 
 proc check_effective_target_bitint128 { } {
+    if [check_effective_target_c++] {
+	set opts "-std=c++29"
+    } else {
+	set opts "-std=c23"
+    }
     return [check_no_compiler_messages bitint128 object {
 	_BitInt (2) a = 1wb;
 	unsigned _BitInt (128) b = 0uwb;
-    } "-std=c23"]
+    } $opts]
 }
 
 # Return 1 if the target supports _BitInt(575), 0 otherwise.
 
 proc check_effective_target_bitint575 { } {
+    if [check_effective_target_c++] {
+	set opts "-std=c++29"
+    } else {
+	set opts "-std=c23"
+    }
     return [check_no_compiler_messages bitint575 object {
 	_BitInt (2) a = 1wb;
 	unsigned _BitInt (575) b = 0uwb;
-    } "-std=c23"]
+    } $opts]
 }
 
 # Return 1 if the target supports _BitInt(65535), 0 otherwise.
 
 proc check_effective_target_bitint65535 { } {
+    if [check_effective_target_c++] {
+	set opts "-std=c++29"
+    } else {
+	set opts "-std=c23"
+    }
     return [check_no_compiler_messages bitint65535 object {
 	_BitInt (2) a = 1wb;
 	unsigned _BitInt (65535) b = 0uwb;
-    } "-std=c23"]
+    } $opts]
 }
 
 # Return 1 if the target supports compiling decimal floating point,

@@ -400,7 +400,7 @@ const struct c_common_resword c_common_reswords[] =
   { "_Maxof",		RID_MAXOF,     D_CONLY },
   { "_Minof",		RID_MINOF,     D_CONLY },
   { "_Atomic",		RID_ATOMIC,    D_CONLY },
-  { "_BitInt",		RID_BITINT,    D_CONLY },
+  { "_BitInt",		RID_BITINT,     0 },
   { "_Bool",		RID_BOOL,      D_CONLY },
   { "_Complex",		RID_COMPLEX,	0 },
   { "_Imaginary",	RID_IMAGINARY, D_CONLY },
@@ -2829,7 +2829,10 @@ c_common_signed_or_unsigned_type (int unsignedp, tree type)
 
   if (BITINT_TYPE_P (type)
       /* signed _BitInt(1) is invalid before C2Y, avoid creating that.  */
-      && (unsignedp || flag_isoc2y || TYPE_PRECISION (type) > 1))
+      && (unsignedp
+	  || TYPE_PRECISION (type) > 1
+	  || flag_isoc2y
+	  || c_dialect_cxx ()))
     return build_bitint_type (TYPE_PRECISION (type), unsignedp);
 
 #define TYPE_OK(node)							    \
@@ -3962,8 +3965,9 @@ c_common_get_alias_set (tree t)
 	{
 	  /* There is no signed _BitInt(1) before C2Y.  */
 	  if (TREE_CODE (t) == BITINT_TYPE
+	      && TYPE_PRECISION (t) == 1
 	      && !flag_isoc2y
-	      && TYPE_PRECISION (t) == 1)
+	      && !c_dialect_cxx ())
 	    return -1;
 	  tree t1 = c_common_signed_type (t);
 	  gcc_checking_assert (t != t1);

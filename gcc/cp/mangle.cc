@@ -2554,7 +2554,8 @@ write_type (tree type)
 	      if (!VOID_TYPE_P (type)
 		  && TREE_CODE (type) != INTEGER_TYPE
 		  && TREE_CODE (type) != REAL_TYPE
-		  && TREE_CODE (type) != BOOLEAN_TYPE)
+		  && TREE_CODE (type) != BOOLEAN_TYPE
+		  && TREE_CODE (type) != BITINT_TYPE)
 		add_substitution (type);
 	      return;
 	    }
@@ -2566,6 +2567,7 @@ write_type (tree type)
 	    case INTEGER_TYPE:  /* Includes wchar_t.  */
 	    case REAL_TYPE:
 	    case FIXED_POINT_TYPE:
+	    case BITINT_TYPE:
 	      {
 		/* If this is a typedef, TYPE may not be one of
 		   the standard builtin type nodes, but an alias of one.  Use
@@ -2940,7 +2942,16 @@ write_CV_qualifiers_for_type (const tree type)
 		    ::= f   # float
 		    ::= d   # double
 		    ::= e   # long double, __float80
-		    ::= g   # __float128          [not supported]
+		    ::= g   # __float128
+		    ::= Di  # char32_t
+		    ::= Ds  # char16_t
+		    ::= Du  # char8_t
+		    ::= DB <number> _ # C++29 signed _BitInt(N)
+		    ::= DB <instantiation-dependent expression> _
+				      # C++29 signed _BitInt(N)
+		    ::= DU <number> _ # C++29 unsigned _BitInt(N)
+		    ::= DU <instantiation-dependent expression> _
+				      # C++29 unsigned _BitInt(N)
 		    ::= u <source-name>  # vendor extended type */
 
 static void
@@ -3054,6 +3065,18 @@ write_builtin_type (tree type)
 	write_string ("DF16b");
       else
 	gcc_unreachable ();
+      break;
+
+    case BITINT_TYPE:
+      if (TYPE_UNSIGNED (type))
+	write_string ("DU");
+      else
+	write_string ("DB");
+      if (TYPE_PRECISION (type) != 0)
+	write_number (TYPE_PRECISION (type), /*unsigned_p=*/1, 10);
+      else
+	write_expression (BITINT_PREC (type));
+      write_char ('_');
       break;
 
     default:

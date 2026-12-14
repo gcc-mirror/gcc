@@ -1094,7 +1094,8 @@ interpret_integer (const cpp_token *token, unsigned int flags,
 	}
 
       prec = wi::min_precision (wval, UNSIGNED);
-      if (prec == 0 && ((flags & CPP_N_UNSIGNED) != 0 || !flag_isoc2y))
+      if (prec == 0 && ((flags & CPP_N_UNSIGNED) != 0
+			|| (!flag_isoc2y && !c_dialect_cxx ())))
 	prec = 1;
       if ((flags & CPP_N_UNSIGNED) == 0)
 	++prec;

@@ -5385,11 +5385,14 @@ finish_make_signed (tree type, bool unsignedp, tsubst_flags_t complain)
       return error_mark_node;
     }
   tree ret = type;
-  if (TREE_CODE (type) == ENUMERAL_TYPE
-      || TYPE_MAIN_VARIANT (type) == wchar_type_node
-      || TYPE_MAIN_VARIANT (type) == char8_type_node
-      || TYPE_MAIN_VARIANT (type) == char16_type_node
-      || TYPE_MAIN_VARIANT (type) == char32_type_node)
+  if (TREE_CODE (type) == ENUMERAL_TYPE && BITINT_TYPE_P (type))
+    ret = c_common_signed_or_unsigned_type (unsignedp,
+					    ENUM_UNDERLYING_TYPE (type));
+  else if (TREE_CODE (type) == ENUMERAL_TYPE
+	   || TYPE_MAIN_VARIANT (type) == wchar_type_node
+	   || TYPE_MAIN_VARIANT (type) == char8_type_node
+	   || TYPE_MAIN_VARIANT (type) == char16_type_node
+	   || TYPE_MAIN_VARIANT (type) == char32_type_node)
     ret = lowest_rank_type_for_size (unsignedp, type);
   else if (TYPE_MAIN_VARIANT (type) == char_type_node)
     ret = unsignedp ? unsigned_char_type_node : signed_char_type_node;
@@ -11929,7 +11932,8 @@ handle_omp_for_class_iterator (int i, location_t locus, enum tree_code code,
   diff = cp_fully_fold (diff);
   if (error_operand_p (diff))
     return true;
-  if (TREE_CODE (TREE_TYPE (diff)) != INTEGER_TYPE)
+  if (TREE_CODE (TREE_TYPE (diff)) != INTEGER_TYPE
+      && TREE_CODE (TREE_TYPE (diff)) != BITINT_TYPE)
     {
       error_at (elocus, "difference between %qE and %qD does not have integer type",
 		TREE_OPERAND (cond, 1), iter);
@@ -11972,7 +11976,9 @@ handle_omp_for_class_iterator (int i, location_t locus, enum tree_code code,
 	  if (TREE_OPERAND (rhs, 0) == iter)
 	    {
 	      if (TREE_CODE (TREE_TYPE (TREE_OPERAND (rhs, 1)))
-		  != INTEGER_TYPE)
+		  != INTEGER_TYPE
+		  && (TREE_CODE (TREE_TYPE (TREE_OPERAND (rhs, 1)))
+		      != BITINT_TYPE))
 		incr = error_mark_node;
 	      else
 		{
@@ -12000,7 +12006,10 @@ handle_omp_for_class_iterator (int i, location_t locus, enum tree_code code,
 	    }
 	  else if (TREE_OPERAND (rhs, 1) == iter)
 	    {
-	      if (TREE_CODE (TREE_TYPE (TREE_OPERAND (rhs, 0))) != INTEGER_TYPE
+	      if ((TREE_CODE (TREE_TYPE (TREE_OPERAND (rhs, 0)))
+		   != INTEGER_TYPE
+		   && (TREE_CODE (TREE_TYPE (TREE_OPERAND (rhs, 0)))
+		       != BITINT_TYPE))
 		  || TREE_CODE (rhs) != PLUS_EXPR)
 		incr = error_mark_node;
 	      else

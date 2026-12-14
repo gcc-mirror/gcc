@@ -4248,6 +4248,15 @@ find_parameter_packs_r (tree *tp, int *walk_subtrees, void* data)
       *walk_subtrees = 0;
       return NULL_TREE;
 
+    case BITINT_TYPE:
+      if (TYPE_PRECISION (t) == 0)
+	{
+	  cp_walk_tree (&BITINT_PREC (t), &find_parameter_packs_r,
+			ppd, ppd->visited);
+	}
+      *walk_subtrees = 0;
+      return NULL_TREE;
+
     case IDENTIFIER_NODE:
       cp_walk_tree (&TREE_TYPE (t), &find_parameter_packs_r, ppd,
 		    ppd->visited);
@@ -17432,6 +17441,16 @@ tsubst (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 	return compute_array_index_type (NULL_TREE, max, complain);
       }
 
+    case BITINT_TYPE:
+      if (TYPE_PRECISION (t))
+	return t;
+      else
+	{
+	  tree prec = tsubst_expr (BITINT_PREC (t), args, complain, in_decl);
+	  return finish_bitint (input_location, prec, TYPE_UNSIGNED (t),
+	  			complain);
+	}
+
     case TEMPLATE_TYPE_PARM:
       if (TEMPLATE_TYPE_LEVEL (t) == 0)
 	{
@@ -25054,6 +25073,11 @@ uses_deducible_template_parms (tree type)
     return (uses_deducible_template_parms (TREE_TYPE (type))
 	    || deducible_array_bound (TYPE_DOMAIN (type)));
 
+  /* _BitInt(i)  */
+  if (TREE_CODE (type) == BITINT_TYPE
+      && TYPE_PRECISION (type) == 0)
+    return deducible_expression (BITINT_PREC (type));
+
   /* T type ::*
      type T::*
      T T::*
@@ -25225,6 +25249,12 @@ array_deduction_r (tree t, void *data)
 		   UNIFY_ALLOW_NONE, /*explain*/false);
 	}
 
+  if (TREE_CODE (t) == BITINT_TYPE
+      && TYPE_PRECISION (t) == 0
+      && TREE_CODE (BITINT_PREC (t)) == TEMPLATE_PARM_INDEX)
+    unify (tparms, targs, TREE_TYPE (BITINT_PREC (t)), size_type_node,
+	   UNIFY_ALLOW_NONE, /*explain*/false);
+
   /* Keep walking.  */
   return 0;
 }
@@ -25232,7 +25262,7 @@ array_deduction_r (tree t, void *data)
 /* Try to deduce any not-yet-deduced template type arguments from the type of
    an array bound.  This is handled separately from unify because 14.8.2.5 says
    "The type of a type parameter is only deduced from an array bound if it is
-   not otherwise deduced."  */
+   not otherwise deduced."  Also handles _BitInt width deduction.  */
 
 static void
 try_array_deduction (tree tparms, tree targs, tree parm)
@@ -27006,6 +27036,28 @@ unify (tree tparms, tree targs, tree parm, tree arg, int strict,
 
       /* As far as unification is concerned, this wins.	 Later checks
 	 will invalidate it if necessary.  */
+      return unify_success (explain_p);
+
+    case BITINT_TYPE:
+      if (TREE_CODE (arg) != BITINT_TYPE
+	  || TYPE_UNSIGNED (arg) != TYPE_UNSIGNED (parm))
+	return unify_type_mismatch (explain_p, parm, arg);
+      if (TYPE_PRECISION (arg) == 0 || TYPE_PRECISION (parm) == 0)
+	{
+	  tree arg_prec, parm_prec;
+	  if (TYPE_PRECISION (arg) == 0)
+	    arg_prec = BITINT_PREC (arg);
+	  else
+	    arg_prec = size_int (TYPE_PRECISION (arg));
+	  if (TYPE_PRECISION (parm) == 0)
+	    parm_prec = BITINT_PREC (parm);
+	  else
+	    parm_prec = size_int (TYPE_PRECISION (parm));
+	  return unify (tparms, targs, parm_prec, arg_prec,
+			UNIFY_ALLOW_INTEGER, explain_p);
+	}
+      if (!same_type_ignoring_top_level_qualifiers_p (arg, parm))
+	return unify_type_mismatch (explain_p, parm, arg);
       return unify_success (explain_p);
 
       /* Types INTEGER_CST and MINUS_EXPR can come from array bounds.  */
@@ -29975,6 +30027,12 @@ dependent_type_p_r (tree type)
   if (TREE_CODE (type) == TYPEOF_TYPE
       || TREE_CODE (type) == DECLTYPE_TYPE
       || TREE_CODE (type) == TRAIT_TYPE)
+    return true;
+
+  /* Bit-precise integer types with value-dependent width are dependent.  */
+  if (TREE_CODE (type) == BITINT_TYPE
+      && TYPE_PRECISION (type) == 0
+      && BITINT_PREC (type))
     return true;
 
   /* A template argument pack is dependent if any of its packed

@@ -7841,6 +7841,7 @@ reshape_init_array_1 (tree elt_type, tree max_index, reshape_iter *d,
       check_array_designated_initializer (d->cur, index);
       if (TREE_CODE (d->cur->value) == RAW_DATA_CST
 	  && (TREE_CODE (elt_type) == INTEGER_TYPE
+	      || TREE_CODE (elt_type) == BITINT_TYPE
 	      || is_byte_access_type (elt_type))
 	  && TYPE_PRECISION (elt_type) == CHAR_BIT
 	  && (!sized_array_p || index < max_index_cst)
@@ -14387,6 +14388,7 @@ grokdeclarator (const cp_declarator *declarator,
   bool constexpr_p = decl_spec_seq_has_spec_p (declspecs, ds_constexpr);
   bool constinit_p = decl_spec_seq_has_spec_p (declspecs, ds_constinit);
   bool consteval_p = decl_spec_seq_has_spec_p (declspecs, ds_consteval);
+  bool bitint_p = decl_spec_seq_has_spec_p (declspecs, ds_bitint);
   bool late_return_type_p = false;
   bool array_parameter_p = false;
   tree reqs = NULL_TREE;
@@ -14908,15 +14910,19 @@ grokdeclarator (const cp_declarator *declarator,
 	complain_about_incompatible_declspecs
 	  ("long", declspecs->locations[ds_long],
 	   "short", declspecs->locations[ds_short]);
-      else if (TREE_CODE (type) != INTEGER_TYPE
+      else if ((TREE_CODE (type) != INTEGER_TYPE
+		&& TREE_CODE (type) != BITINT_TYPE)
 	       || type == char8_type_node
 	       || type == char16_type_node
 	       || type == char32_type_node
 	       || ((long_p || short_p)
-		   && (explicit_char || explicit_intN)))
+		   && (explicit_char
+		       || explicit_intN
+		       || TREE_CODE (type) == BITINT_TYPE)))
 	error_at (loc, "%qs specified with %qT", key, type);
       else if (!explicit_int && !defaulted_int
-	       && !explicit_char && !explicit_intN)
+	       && !explicit_char && !explicit_intN
+	       && !bitint_p)
 	{
 	  if (typedef_decl)
 	    {
@@ -14979,6 +14985,16 @@ grokdeclarator (const cp_declarator *declarator,
 	type = short_unsigned_type_node;
       else if (type == char_type_node)
 	type = unsigned_char_type_node;
+      else if (TREE_CODE (type) == BITINT_TYPE)
+	{
+	  if (TYPE_PRECISION (type))
+	    type = c_common_unsigned_type (type);
+	  else
+	    {
+	      type = build_distinct_type_copy (type);
+	      TYPE_UNSIGNED (type) = 1;
+	    }
+	}
       else if (typedef_decl)
 	type = c_common_unsigned_type (type);
       else

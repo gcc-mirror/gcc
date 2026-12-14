@@ -766,6 +766,7 @@ dump_type (cxx_pretty_printer *pp, tree t, int flags)
     case COMPLEX_TYPE:
     case VECTOR_TYPE:
     case FIXED_POINT_TYPE:
+    case BITINT_TYPE:
       pp_type_specifier_seq (pp, t);
       break;
 
@@ -1148,6 +1149,7 @@ dump_type_prefix (cxx_pretty_printer *pp, tree t, int flags)
     case NULLPTR_TYPE:
     case PACK_INDEX_TYPE:
     case SPLICE_SCOPE:
+    case BITINT_TYPE:
       dump_type (pp, t, flags);
       pp->set_padding (pp_before);
       break;
@@ -1282,6 +1284,7 @@ dump_type_suffix (cxx_pretty_printer *pp, tree t, int flags)
     case NULLPTR_TYPE:
     case PACK_INDEX_TYPE:
     case SPLICE_SCOPE:
+    case BITINT_TYPE:
       break;
 
     default:
@@ -3173,6 +3176,7 @@ dump_expr (cxx_pretty_printer *pp, tree t, int flags)
     case COMPLEX_TYPE:
     case VECTOR_TYPE:
     case DECLTYPE_TYPE:
+    case BITINT_TYPE:
       pp_type_specifier_seq (pp, t);
       break;
 

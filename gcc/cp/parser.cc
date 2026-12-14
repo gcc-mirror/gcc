@@ -1341,6 +1341,7 @@ cp_keyword_starts_decl_specifier_p (enum rid keyword)
     case RID_DOUBLE:
     CASE_RID_FLOATN_NX:
     case RID_VOID:
+    case RID_BITINT:
       /* CV qualifiers.  */
     case RID_CONST:
     case RID_VOLATILE:
@@ -23252,6 +23253,14 @@ cp_parser_type_specifier (cp_parser* parser,
 
      nested-name-specifier(opt) template-name
 
+   C++29 extension:
+
+   simple-type-specifier:
+     bit-precise-int-type-specifier
+
+   bit-precise-int-type-specifier:
+     _BitInt ( constant-expression )
+
    computed-type-specifier:
      decltype-specifier
      pack-index-specifier
@@ -23370,6 +23379,38 @@ cp_parser_simple_type_specifier (cp_parser* parser,
     case RID_VOID:
       type = void_type_node;
       break;
+    case RID_BITINT:
+      {
+	location_t loc = token->location;
+	if (cxx_dialect < cxx29 && pedantic)
+	  pedwarn (loc, OPT_Wc__29_extensions,
+		   "%<_BitInt%> only available with "
+		   "%<-std=c++2d%> or %<-std=gnu++2d%>");
+	/* Consume the `_BitInt' token.  */
+	cp_lexer_consume_token (parser->lexer);
+	matching_parens parens;
+	if (!parens.require_open (parser))
+	  return error_mark_node;
+        auto gr = make_temp_override (parser->greater_than_is_operator_p,
+				      true);
+	tree prec
+	  = cp_parser_constant_expression (parser,
+					   /*allow_non_constant_p=*/false,
+					   /*non_constant_p=*/nullptr,
+					   /*strict_p=*/true);
+	if (!parens.require_close (parser))
+	  cp_parser_skip_to_closing_parenthesis (parser, /*recovering=*/true,
+						 /*or_comma=*/false,
+						 /*consume_paren=*/true);
+	if (check_for_bare_parameter_packs (prec))
+	  prec = error_mark_node;
+	type = finish_bitint (loc, prec, false, tf_warning_or_error);
+	set_and_check_decl_spec_loc (decl_specs, ds_bitint, token);
+	if (decl_specs)
+	  cp_parser_set_decl_spec_type (decl_specs, type, token,
+					/*type_definition_p=*/false);
+	return type;
+      }
 
     case RID_AUTO:
       maybe_warn_cpp0x (CPP0X_AUTO);
@@ -38675,6 +38716,7 @@ set_and_check_decl_spec_loc (cp_decl_specifier_seq *decl_specs,
 	    "__complex",
 	    "constinit",
 	    "consteval",
+	    "_BitInt",
 	    "this"
 	  };
 	  gcc_rich_location richloc (location);

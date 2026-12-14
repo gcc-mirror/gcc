@@ -1,6 +1,7 @@
 /* Test __builtin_bswapg.  */
 /* { dg-do run { target { c || c++11 } } } */
 /* { dg-options "-O2" } */
+/* { dg-additional-options "-Wno-c++29-extensions" { target c++26_down } } */
 
 #if !__has_builtin(__builtin_bswapg)
 #error __builtin_bswapg unsupported

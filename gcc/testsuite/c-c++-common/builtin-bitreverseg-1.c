@@ -1,6 +1,7 @@
 /* Test __builtin_bitreverseg.  */
 /* { dg-do run { target { c || c++11 } } } */
 /* { dg-options "-O2" } */
+/* { dg-additional-options "-Wno-c++29-extensions" { target c++26_down } } */
 
 #if !__has_builtin(__builtin_bitreverseg)
 #error __builtin_bitreverseg unsupported

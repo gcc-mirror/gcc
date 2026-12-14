@@ -386,8 +386,6 @@ interpret_int_suffix (cpp_reader *pfile, const uchar *s, size_t len)
 
   if (wb)
     {
-      if (CPP_OPTION (pfile, cplusplus))
-	return 0;
       if (l > 0 || i > 0 || z > 0)
 	return 0;
     }
@@ -897,26 +895,37 @@ cpp_classify_number (cpp_reader *pfile, const cpp_token *token,
 				 virtual_location, 0, message);
        }
 
-      if ((result & CPP_N_BITINT) != 0
-	  && CPP_OPTION (pfile, cpp_warn_c11_c23_compat) != 0)
+      if ((result & CPP_N_BITINT) != 0)
 	{
-	  if (CPP_OPTION (pfile, cpp_warn_c11_c23_compat) > 0)
+	  if (CPP_OPTION (pfile, cplusplus))
 	    {
-	      const char *message = N_("ISO C does not support literal "
-				       "%<wb%> suffixes before C23");
-	      if (CPP_PEDANTIC (pfile) && !CPP_OPTION (pfile, true_false))
-		cpp_pedwarning_with_line (pfile, CPP_W_C11_C23_COMPAT,
-					  virtual_location, 0, message);
-	      else
-		cpp_warning_with_line (pfile, CPP_W_C11_C23_COMPAT,
-				       virtual_location, 0, message);
+	      if (CPP_OPTION (pfile, lang) < CLK_GNUCXX29
+		  && CPP_PEDANTIC (pfile))
+		cpp_pedwarning_with_line (pfile, CPP_W_CXX29_EXTENSIONS,
+					  virtual_location, 0,
+					  "%<wb%> literal suffixes before "
+					  "C++29 are a GCC extension");
 	    }
-	  else if (!CPP_OPTION (pfile, true_false))
+	  else if (CPP_OPTION (pfile, cpp_warn_c11_c23_compat) != 0)
 	    {
-	      const char *message = N_("ISO C does not support literal "
-				       "%<wb%> suffixes before C23");
-	      cpp_pedwarning_with_line (pfile, CPP_W_PEDANTIC,
-					virtual_location, 0, message);
+	      if (CPP_OPTION (pfile, cpp_warn_c11_c23_compat) > 0)
+		{
+		  const char *message = N_("ISO C does not support literal "
+					   "%<wb%> suffixes before C23");
+		  if (CPP_PEDANTIC (pfile) && !CPP_OPTION (pfile, true_false))
+		    cpp_pedwarning_with_line (pfile, CPP_W_C11_C23_COMPAT,
+					      virtual_location, 0, message);
+		  else
+		    cpp_warning_with_line (pfile, CPP_W_C11_C23_COMPAT,
+					   virtual_location, 0, message);
+		}
+	      else if (!CPP_OPTION (pfile, true_false))
+		{
+		  const char *message = N_("ISO C does not support literal "
+					   "%<wb%> suffixes before C23");
+		  cpp_pedwarning_with_line (pfile, CPP_W_PEDANTIC,
+					    virtual_location, 0, message);
+		}
 	    }
 	}
 

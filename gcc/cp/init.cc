@@ -4930,6 +4930,7 @@ build_vec_init (tree base, tree maxindex, tree init,
 	    {
 	      if (digested
 		  && (TREE_CODE (type) == INTEGER_TYPE
+		      || TREE_CODE (type) == BITINT_TYPE
 		      || is_byte_access_type (type))
 		  && TYPE_PRECISION (type) == CHAR_BIT)
 		{

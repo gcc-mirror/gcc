@@ -9803,6 +9803,17 @@ trees_out::type_node (tree type)
 	}
       break;
 
+    case BITINT_TYPE:
+      tree_node (BITINT_PREC (type));
+      if (streaming_p ())
+	{
+	  unsigned prec = TYPE_PRECISION (type);
+	  bool unsigned_p = TYPE_UNSIGNED (type);
+
+	  u ((prec << 1) | unsigned_p);
+	}
+      break;
+
     case METHOD_TYPE:
     case FUNCTION_TYPE:
       {
@@ -10611,6 +10622,26 @@ trees_in::tree_node (bool is_use)
 		if (!get_overrun ())
 		  res = build_nonstandard_integer_type (enc >> 1, enc & 1);
 	      }
+	    break;
+
+	  case BITINT_TYPE:
+	    {
+	      tree prec = tree_node ();
+	      unsigned enc = u ();
+	      if (!get_overrun ())
+		{
+		  if ((enc & ~1) != 0)
+		    res = build_bitint_type (enc >> 1, enc & 1);
+		  else
+		    {
+		      res = make_node (BITINT_TYPE);
+		      TYPE_PRECISION (res) = 0;
+		      TYPE_UNSIGNED (res) = enc & 1;
+		      BITINT_PREC (res) = prec;
+		      SET_TYPE_STRUCTURAL_EQUALITY (res);
+		    }
+		}
+	    }
 	    break;
 
 	  case FUNCTION_TYPE:

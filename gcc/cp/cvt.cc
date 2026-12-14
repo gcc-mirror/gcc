@@ -1868,6 +1868,7 @@ build_expr_type_conversion (int desires, tree expr, bool complain)
     switch (TREE_CODE (basetype))
       {
       case INTEGER_TYPE:
+      case BITINT_TYPE:
 	if ((desires & WANT_NULL) && null_ptr_cst_p (expr))
 	  return expr;
 	/* fall through.  */
@@ -1897,6 +1898,7 @@ build_expr_type_conversion (int desires, tree expr, bool complain)
 	switch (TREE_CODE (TREE_TYPE (basetype)))
 	  {
 	  case INTEGER_TYPE:
+	  case BITINT_TYPE:
 	  case BOOLEAN_TYPE:
 	    return (desires & WANT_INT) ? expr : NULL_TREE;
 	  case ENUMERAL_TYPE:
@@ -1937,6 +1939,7 @@ build_expr_type_conversion (int desires, tree expr, bool complain)
 	{
 	case BOOLEAN_TYPE:
 	case INTEGER_TYPE:
+	case BITINT_TYPE:
 	  win = (desires & WANT_INT); break;
 	case ENUMERAL_TYPE:
 	  win = (desires & WANT_ENUM); break;

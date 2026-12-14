@@ -1464,6 +1464,21 @@ cxx_pretty_printer::simple_type_specifier (tree t)
       pp_cxx_trait (this, t);
       break;
 
+    case BITINT_TYPE:
+      if (TYPE_NAME (t) == NULL_TREE
+	  && TYPE_PRECISION (t) == 0
+	  && BITINT_PREC (t))
+	{
+	  if (TYPE_UNSIGNED (t))
+	    pp_c_ws_string (this, "unsigned");
+	  pp_c_ws_string (this, "_BitInt(");
+	  expression (BITINT_PREC (t));
+	  pp_right_paren (this);
+	  break;
+	}
+      c_pretty_printer::simple_type_specifier (t);
+      break;
+
     case OPAQUE_TYPE:
       if (REFLECTION_TYPE_P (t))
 	{

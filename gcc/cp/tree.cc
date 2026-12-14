@@ -36,6 +36,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "attribs.h"
 #include "flags.h"
 #include "selftest.h"
+#include "target.h"
 
 static tree bot_manip (tree *, int *, void *);
 static tree bot_replace (tree *, int *, void *);
@@ -5126,6 +5127,39 @@ type_has_unique_obj_representations (const_tree t, bool explain/*=false*/)
 	inform (loc, "%qT is a fixed-point type", t);
       return false;
 
+    case BITINT_TYPE:
+      {
+	struct bitint_info info;
+	bool ok = targetm.c.bitint_type_info (TYPE_PRECISION (t), &info);
+	gcc_assert (ok);
+	if (info.extended == bitint_ext_full)
+	  return true;
+	scalar_int_mode abi_limb_mode
+	  = as_a <scalar_int_mode> (info.abi_limb_mode);
+	if (TYPE_PRECISION (t) < GET_MODE_PRECISION (abi_limb_mode))
+	  {
+	    if (info.extended == bitint_ext_partial)
+	      return true;
+	  }
+	else if (TYPE_PRECISION (t) == GET_MODE_PRECISION (abi_limb_mode))
+	  return true;
+	else if ((((unsigned) TYPE_PRECISION (t))
+		  % GET_MODE_PRECISION (abi_limb_mode)) == 0)
+	  return true;
+	else if (info.extended == bitint_ext_partial)
+	  {
+	    scalar_int_mode limb_mode
+	      = as_a <scalar_int_mode> (info.limb_mode);
+	    if ((ROUND_UP ((unsigned) TYPE_PRECISION (t),
+			   (unsigned) GET_MODE_PRECISION (limb_mode))
+		 % GET_MODE_PRECISION (abi_limb_mode)) == 0)
+	      return true;
+	  }
+	if (explain)
+	  inform (loc, "%qT has padding bits", t);
+	return false;
+      }
+
     case OFFSET_TYPE:
       return true;
 
@@ -6640,6 +6674,11 @@ cp_walk_subtrees (tree *tp, int *walk_subtrees_p, walk_tree_fn func,
       /* Removed from walk_type_fields in r119481.  */
       WALK_SUBTREE (TYPE_MIN_VALUE (t));
       WALK_SUBTREE (TYPE_MAX_VALUE (t));
+      break;
+
+    case BITINT_TYPE:
+      if (TYPE_PRECISION (t) == 0)
+	WALK_SUBTREE (BITINT_PREC (t));
       break;
 
     case SPLICE_SCOPE:

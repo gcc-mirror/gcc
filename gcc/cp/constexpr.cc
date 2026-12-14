@@ -6920,7 +6920,8 @@ cxx_eval_bit_field_ref (const constexpr_ctx *ctx, tree t,
       STRIP_ANY_LOCATION_WRAPPER (value);
       if (bitpos == start && DECL_SIZE (field) == TREE_OPERAND (t, 1))
 	return value;
-      if (TREE_CODE (TREE_TYPE (field)) == INTEGER_TYPE
+      if ((TREE_CODE (TREE_TYPE (field)) == INTEGER_TYPE
+	   || TREE_CODE (TREE_TYPE (field)) == BITINT_TYPE)
 	  && TREE_CODE (value) == INTEGER_CST
 	  && tree_fits_shwi_p (bitpos)
 	  && tree_fits_shwi_p (DECL_SIZE (field)))
@@ -11715,7 +11716,9 @@ cxx_eval_outermost_constant_expr (tree t, bool allow_non_constant,
 	 we don't shortcut all vector constructors.  */
       if (fndecl && DECL_CONSTRUCTOR_P (fndecl) && allow_non_constant
 	  && is_std_class (type, "vector") && call_expr_nargs (x) > 1
-	  && TREE_CODE (TREE_TYPE (get_nth_callarg (x, 1))) == INTEGER_TYPE)
+	  && (TREE_CODE (TREE_TYPE (get_nth_callarg (x, 1))) == INTEGER_TYPE
+	      || (TREE_CODE (TREE_TYPE (get_nth_callarg (x, 1)))
+		  == BITINT_TYPE)))
 	return t;
     }
   if (AGGREGATE_TYPE_P (type) || VECTOR_TYPE_P (type))

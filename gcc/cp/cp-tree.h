@@ -614,7 +614,8 @@ extern GTY(()) tree cp_global_trees[CPTI_MAX];
      For a FUNCTION_TYPE or METHOD_TYPE, this is TYPE_RAISES_EXCEPTIONS.
      For a POINTER_TYPE (to a METHOD_TYPE), this is TYPE_PTRMEMFUNC_TYPE.
      For an ENUMERAL_TYPE, BOUND_TEMPLATE_TEMPLATE_PARM_TYPE,
-     RECORD_TYPE or UNION_TYPE this is TYPE_TEMPLATE_INFO,
+     RECORD_TYPE or UNION_TYPE this is TYPE_TEMPLATE_INFO.
+     For a BITINT_TYPE, this is BITINT_PREC.
 
   BINFO_VIRTUALS
      For a binfo, this is a TREE_LIST.  There is an entry for each
@@ -4945,29 +4946,29 @@ get_vec_init_expr (tree t)
 #define DECL_EXTERNAL_LINKAGE_P(DECL) \
   (decl_linkage (DECL) == lk_external)
 
-/* Keep these codes in ascending code order.  */
-
-#define INTEGRAL_CODE_P(CODE)	\
-  ((CODE) == ENUMERAL_TYPE	\
-   || (CODE) == BOOLEAN_TYPE	\
-   || (CODE) == INTEGER_TYPE)
-
 /* [basic.fundamental]
 
-   Types  bool, char, wchar_t, and the signed and unsigned integer types
+   Types bool, char, wchar_t, and the signed and unsigned integer types
    are collectively called integral types.
 
    Note that INTEGRAL_TYPE_P, as defined in tree.h, allows enumeration
    types as well, which is incorrect in C++.  Keep these checks in
    ascending code order.  */
-#define CP_INTEGRAL_TYPE_P(TYPE)		\
-  (TREE_CODE (TYPE) == BOOLEAN_TYPE		\
-   || TREE_CODE (TYPE) == INTEGER_TYPE)
+#define CP_INTEGRAL_CODE_P(CODE)		\
+  ((CODE) == BOOLEAN_TYPE			\
+   || (CODE) == INTEGER_TYPE			\
+   || (CODE) == BITINT_TYPE)
 
-/* Returns true if TYPE is an integral or enumeration name.  Keep
-   these checks in ascending code order.  */
+#define CP_INTEGRAL_TYPE_P(TYPE)		\
+  CP_INTEGRAL_CODE_P (TREE_CODE (TYPE))
+
+/* Keep these codes in ascending code order.  */
+#define INTEGRAL_CODE_P(CODE)	\
+  ((CODE) == ENUMERAL_TYPE || CP_INTEGRAL_CODE_P (CODE))
+
+/* Returns true if TYPE is an integral or enumeration name.  */
 #define INTEGRAL_OR_ENUMERATION_TYPE_P(TYPE) \
-   (TREE_CODE (TYPE) == ENUMERAL_TYPE || CP_INTEGRAL_TYPE_P (TYPE))
+  INTEGRAL_CODE_P (TREE_CODE (TYPE))
 
 /* Returns true if TYPE is an integral or unscoped enumeration type.  */
 #define INTEGRAL_OR_UNSCOPED_ENUMERATION_TYPE_P(TYPE) \
@@ -5248,6 +5249,10 @@ get_vec_init_expr (tree t)
 /* Returns true if NODE is a pointer or a reference.  */
 #define INDIRECT_TYPE_P(NODE)			\
   (TYPE_PTR_P (NODE) || TYPE_REF_P (NODE))
+
+/* Precision of BITINT_TYPE when dependent.  */
+#define BITINT_PREC(NODE) \
+  TYPE_LANG_SLOT_1 (BITINT_TYPE_CHECK (NODE))
 
 /* Returns true if NODE is an object type:
 
@@ -7012,6 +7017,7 @@ enum cp_decl_spec {
   ds_complex,
   ds_constinit,
   ds_consteval,
+  ds_bitint,
   ds_this, /* Index of last element of decl_spec_names.  */
   ds_thread,
   ds_type_spec,
@@ -9153,6 +9159,8 @@ extern tree finish_binary_fold_expr          (location_t, tree, tree, int);
 extern tree treat_lvalue_as_rvalue_p	     (tree, bool);
 extern bool decl_in_std_namespace_p	     (tree);
 extern void maybe_warn_pessimizing_move	     (tree, tree, bool);
+extern tree finish_bitint			(location_t, tree, bool,
+						 tsubst_flags_t);
 
 /* in typeck2.cc */
 extern void require_complete_eh_spec_types	(tree, tree);

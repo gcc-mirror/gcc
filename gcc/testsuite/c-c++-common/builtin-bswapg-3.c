@@ -1,6 +1,7 @@
 /* Test __builtin_bswapg.  */
 /* { dg-do compile } */
 /* { dg-options "" } */
+/* { dg-additional-options "-Wno-c++29-extensions" { target c++26_down } } */
 
 int
 main ()
