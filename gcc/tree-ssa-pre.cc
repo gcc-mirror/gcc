@@ -1559,7 +1559,8 @@ get_representative_for (const pre_expr e, basic_block b = NULL)
 		   is available in B.  */
 		if (! b
 		    || gimple_nop_p (def)
-		    || dominated_by_p (CDI_DOMINATORS, b, gimple_bb (def)))
+		    || (gimple_bb (def)
+			&& dominated_by_p (CDI_DOMINATORS, b, gimple_bb (def))))
 		  return name;
 	      }
 	    else if (rep->kind == CONSTANT)
@@ -4753,8 +4754,9 @@ pre_valueize (tree name)
 	     do not have a definition (yet) but are not default defs either
 	     assume they are fine to use.  */
 	  basic_block def_bb = gimple_bb (SSA_NAME_DEF_STMT (tem));
-	  if (! def_bb
-	      || dominated_by_p (CDI_DOMINATORS, vn_context_bb, def_bb))
+	  if (gimple_nop_p (SSA_NAME_DEF_STMT (tem))
+	      || (def_bb
+		  && dominated_by_p (CDI_DOMINATORS, vn_context_bb, def_bb)))
 	    return tem;
 	  /* ??? Now we could look for a leader.  Ideally we'd somehow
 	     expose RPO VN leaders and get rid of AVAIL_OUT as well...  */
