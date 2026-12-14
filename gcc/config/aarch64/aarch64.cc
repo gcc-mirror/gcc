@@ -2438,29 +2438,35 @@ aarch64_noce_forget_reg (vec<rtx> &regs, rtx reg)
       }
 }
 
-/* Return true if SEQ contains a conditional select that updates a register
-   X from a value computed from X, as in
+/* Return true if SEQ, the replacement for the if-region described by
+   IF_INFO, contains a conditional select that updates a register X from a
+   value computed from X, as in
 
      (set (reg A) (plus (reg X) (reg Y)))
      (set (reg X) (if_then_else (cond) (reg A) (reg X)))
 
-   where the unmodified value of X may reach the select through a copy, and
-   X is live into LOOP_HEADER, so that its value is carried around the loop
-   containing SEQ.  Executing such a sequence unconditionally puts the
-   update and the select on the carried dependence on every iteration,
-   whereas a branch only pays for them on the iterations that take it.
+   where the unmodified value of X may reach the select through a copy, X is
+   live into the loop header, so that its value is carried around the loop
+   containing SEQ, and SEQ computes from X another register that is live
+   into the join block.  Executing such a sequence unconditionally puts the
+   update and the select on the carried dependence on every iteration, and
+   the other value waits for them, whereas a branch only pays for them on
+   the iterations that take it.  If X is the only live register computed
+   from X, the select delays only the next update of X and the cost limit
+   decides.
 
    The registers computed from X are found conservatively, from the
-   registers mentioned by the source of each earlier set in SEQ.  A set
-   that overwrites a register with a value independent of X removes it.  Only
+   registers mentioned by the source of each set in SEQ.  A set that
+   overwrites a register with a value independent of X removes it.  Only
    selects that write X, directly or through a temporary that a later move
    copies into X, and only single-register REG destinations are
    considered.  For anything else return false, so that the caller
    converts as it would without this check.  */
 
 static bool
-aarch64_noce_recurrence_p (rtx_insn *seq, basic_block loop_header)
+aarch64_noce_recurrence_p (rtx_insn *seq, const noce_if_info *if_info)
 {
+  bitmap live = df_get_live_in (if_info->join_bb);
   for (rtx_insn *insn = seq; insn; insn = next_nondebug_insn (insn))
     {
       rtx set = single_set (insn);
@@ -2481,16 +2487,31 @@ aarch64_noce_recurrence_p (rtx_insn *seq, basic_block loop_header)
 	    }
 	}
       if (!REG_P (x) || REG_NREGS (x) != 1
-	  || !REGNO_REG_SET_P (df_get_live_in (loop_header), REGNO (x)))
+	  || !REGNO_REG_SET_P (df_get_live_in (if_info->loop_header),
+				REGNO (x)))
 	continue;
 
       /* Collect the registers holding the original value of X, and the
-	 registers computed from it, in the sets that precede the select.  */
+	 registers computed from it, over the sets of SEQ.  UPDATE_P is true
+	 if the select chooses between the original value of X and a value
+	 computed from it.  */
       auto_vec<rtx> copies;
       auto_vec<rtx> derived;
+      bool update_p = false;
       copies.safe_push (x);
-      for (rtx_insn *def = seq; def != insn; def = next_nondebug_insn (def))
+      for (rtx_insn *def = seq; def; def = next_nondebug_insn (def))
 	{
+	  if (def == insn)
+	    {
+	      rtx a = XEXP (SET_SRC (set), 1);
+	      rtx b = XEXP (SET_SRC (set), 2);
+	      update_p = ((aarch64_noce_reg_in_p (copies, a)
+			   && aarch64_noce_reg_in_p (derived, b))
+			  || (aarch64_noce_reg_in_p (copies, b)
+			      && aarch64_noce_reg_in_p (derived, a)));
+	      if (!update_p)
+		break;
+	    }
 	  rtx dset = single_set (def);
 	  if (!dset)
 	    continue;
@@ -2509,13 +2530,14 @@ aarch64_noce_recurrence_p (rtx_insn *seq, basic_block loop_header)
 	    derived.safe_push (SET_DEST (dset));
 	}
 
-      rtx a = XEXP (SET_SRC (set), 1);
-      rtx b = XEXP (SET_SRC (set), 2);
-      if ((aarch64_noce_reg_in_p (copies, a)
-	   && aarch64_noce_reg_in_p (derived, b))
-	  || (aarch64_noce_reg_in_p (copies, b)
-	      && aarch64_noce_reg_in_p (derived, a)))
-	return true;
+      /* A register other than X that is computed from X and used after SEQ
+	 waits for the update of X.  */
+      if (update_p)
+	for (rtx r : derived)
+	  if (REG_P (r)
+	      && !rtx_equal_p (r, x)
+	      && REGNO_REG_SET_P (live, REGNO (r)))
+	    return true;
     }
   return false;
 }
@@ -2618,12 +2640,13 @@ aarch64_noce_conversion_profitable_p (rtx_insn *seq,
     {
       /* A branch probability that is only an estimate says nothing about how
 	 well the branch predicts, so do not trade a branch for latency on a
-	 loop-carried dependence.  With a reliable probability the limit
-	 below already distinguishes predictable from unpredictable
-	 branches.  An explicitly set cost limit always applies.  */
+	 loop-carried dependence that other values wait for.  With a reliable
+	 probability the limit below already distinguishes predictable from
+	 unpredictable branches.  An explicitly set cost limit always
+	 applies.  */
       if (!OPTION_SET_P (param_max_rtl_if_conversion_unpredictable_cost)
 	  && !BRANCH_EDGE (if_info->test_bb)->probability.reliable_p ()
-	  && aarch64_noce_recurrence_p (seq, if_info->loop_header))
+	  && aarch64_noce_recurrence_p (seq, if_info))
 	return false;
 
       unsigned cost = noce_parallel_seq_cost (seq, true);

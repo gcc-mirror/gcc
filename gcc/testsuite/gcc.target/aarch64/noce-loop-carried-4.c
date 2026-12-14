@@ -1,9 +1,9 @@
 /* { dg-do compile } */
 /* { dg-options "-O3 -mcpu=neoverse-v2 -fno-tree-vectorize" } */
 
-/* POS is carried around the loop and updated by a single conditional add.
-   The branch should be kept rather than putting a select on the recurrence
-   of POS.  */
+/* POS is carried around the loop, but only its own update uses it.  The
+   select delays only the next update of POS and no other computation, so
+   the cost limit decides and the update is if-converted.  */
 
 unsigned long
 f (const unsigned char *eb, unsigned long pos, int n)
@@ -17,5 +17,4 @@ f (const unsigned char *eb, unsigned long pos, int n)
   return pos;
 }
 
-/* { dg-final { scan-assembler-not "\tcsel\t" } } */
-/* { dg-final { scan-assembler "\ttbn?z\t" } } */
+/* { dg-final { scan-assembler "\tcsel\t" } } */

@@ -36,7 +36,13 @@ multi (const int *a, int n, int lim)
       if (v > lim)
 	{
 	  cnt++;
-	  s += v * 3;
+	  int w = v * 3;
+	  w += 1;
+	  w ^= 0x55;
+	  w *= 0x55;
+	  w -= 0x5;
+	  w &= 0xFE;
+	  s += w;
 	  t ^= v * 5;
 	}
     }
