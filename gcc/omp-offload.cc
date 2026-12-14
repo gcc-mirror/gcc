@@ -2893,14 +2893,23 @@ execute_omp_device_lower ()
       }
   if (regimplify)
     FOR_EACH_BB_REVERSE_FN (bb, cfun)
-      for (gsi = gsi_last_bb (bb); !gsi_end_p (gsi); gsi_prev (&gsi))
-	if (walk_gimple_stmt (&gsi, NULL, find_simtpriv_var_op, NULL))
-	  {
-	    if (gimple_clobber_p (gsi_stmt (gsi)))
-	      gsi_remove (&gsi, true);
-	    else
+      for (gsi = gsi_last_bb (bb); !gsi_end_p (gsi);)
+	{
+	  if (walk_gimple_stmt (&gsi, NULL, find_simtpriv_var_op, NULL))
+	    {
+	      if (gimple_clobber_p (gsi_stmt (gsi)))
+		{
+		  /* If it is the last statement of BB, GSI would be at the
+		     end after removing it, so step back first.  */
+		  gimple_stmt_iterator gsi_rm = gsi;
+		  gsi_prev (&gsi);
+		  gsi_remove (&gsi_rm, true);
+		  continue;
+		}
 	      gimple_regimplify_operands (gsi_stmt (gsi), &gsi);
-	  }
+	    }
+	  gsi_prev (&gsi);
+	}
   if (vf != 1)
     cfun->has_force_vectorize_loops = false;
   return cleanup_cfg ? TODO_cleanup_cfg : 0;
