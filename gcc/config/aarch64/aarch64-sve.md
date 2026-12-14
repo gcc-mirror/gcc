@@ -10889,6 +10889,43 @@
   }
 )
 
+;; Round floating-point values and convert to signed integers.
+;; Disable these expanders with trapping math since the vectorizer
+;; does not currently treat integer-result rounding calls as
+;; potentially trapping operations.  This also avoids spurious
+;; inexact exceptions for narrowing lrint conversions (PR81800).
+(define_expand "l<optab><SVE_F:mode><SVE_HSDI:mode>2"
+  [(set (match_dup 2)
+	(unspec:SVE_F
+	  [(match_dup 3)
+	   (match_dup 4)
+	   (match_operand:SVE_F 1 "register_operand")]
+	  SVE_FRINT_TO_INT))
+   (set (match_operand:SVE_HSDI 0 "register_operand")
+	(unspec:SVE_HSDI
+	  [(match_dup 5)
+	   (match_dup 6)
+	   (match_dup 2)]
+	  UNSPEC_COND_FCVTZS))]
+  "TARGET_SVE
+   && !flag_trapping_math
+   && <SVE_F:container_bits> == <SVE_HSDI:container_bits>
+   && (<SVE_F:VEL>mode == HFmode || <SVE_HSDI:VEL>mode != HImode)"
+  {
+    machine_mode src_mode = <SVE_F:MODE>mode;
+    machine_mode dst_mode = <SVE_HSDI:MODE>mode;
+
+    operands[2] = gen_reg_rtx (src_mode);
+    operands[3] = aarch64_sve_fp_pred (src_mode, &operands[4]);
+
+    /* FCVTZS uses the predicate for the wider of the two element sizes.  */
+    machine_mode cvt_mode = dst_mode;
+    if (GET_MODE_UNIT_SIZE (src_mode) > GET_MODE_UNIT_SIZE (dst_mode))
+      cvt_mode = src_mode;
+    operands[5] = aarch64_sve_fp_pred (cvt_mode, &operands[6]);
+  }
+)
+
 ;; Predicated float-to-integer conversion, either to the same width or wider.
 (define_insn "@aarch64_sve_<optab>_nontrunc<SVE_FULL_F:mode><SVE_FULL_HSDI:mode>"
   [(set (match_operand:SVE_FULL_HSDI 0 "register_operand")
