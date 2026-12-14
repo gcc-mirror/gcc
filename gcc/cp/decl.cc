@@ -15385,6 +15385,8 @@ grokdeclarator (const cp_declarator *declarator,
 
   /* Skip over build_memfn_type when a FUNCTION_DECL is an xobj memfn.  */
   bool is_xobj_member_function = false;
+  /* The outermost function-declarator.  */
+  const cp_declarator *outer_fn = nullptr;
   /* Determine the type of the entity declared by recurring on the
      declarator.  */
   for (; declarator; declarator = declarator->declarator)
@@ -15481,8 +15483,6 @@ grokdeclarator (const cp_declarator *declarator,
 
 	    /* Pick up type qualifiers which should be applied to `this'.  */
 	    memfn_quals = declarator->u.function.qualifiers;
-	    /* Pick up virt-specifiers.  */
-            virt_specifiers = declarator->u.function.virt_specifiers;
 	    /* And ref-qualifier, too */
 	    rqual = declarator->u.function.ref_qualifier;
 	    /* And tx-qualifier.  */
@@ -15579,9 +15579,28 @@ grokdeclarator (const cp_declarator *declarator,
 			"valid explicit object parameter declared here");
 	    }
 
-	    if (reqs)
-	      error_at (location_of (reqs), "requires-clause on return type");
-	    reqs = declarator->u.function.requires_clause;
+	    /* These are parsed in cp_parser_direct_declarator but in the
+	       standard are part of init-declarator et al, so we should only
+	       see them on the outermost function-declarator.  */
+	    if (!outer_fn)
+	      {
+		outer_fn = declarator;
+		reqs = declarator->u.function.requires_clause;
+		virt_specifiers = declarator->u.function.virt_specifiers;
+		contract_specifiers
+		  = declarator->u.function.contract_specifiers;
+	      }
+	    else
+	      {
+		if (tree r = declarator->u.function.requires_clause)
+		  error_at (location_of (r),
+			    "requires-clause on inner declarator");
+		if (declarator->u.function.virt_specifiers)
+		  error ("virt-specifier on inner declarator");
+		if (tree c = declarator->u.function.contract_specifiers)
+		  error_at (get_contract_end_loc (c),
+			    "contract on inner declarator");
+	      }
 
 	    /* Say it's a definition only for the CALL_EXPR
 	       closest to the identifier.  */
@@ -15960,22 +15979,6 @@ grokdeclarator (const cp_declarator *declarator,
 		else
 		  returned_attrs = attr_chainon (returned_attrs, att);
 	      }
-
-	    if (!funcdecl_p)
-	      {
-		if (declarator->u.function.virt_specifiers)
-		  error ("virt-specifier on non-function declaration");
-		if (tree c = declarator->u.function.contract_specifiers)
-		  error_at (get_contract_end_loc (c),
-			    "contract on non-function declaration");
-	      }
-
-	    /* Actually apply the contract specifiers to the declaration.  */
-	    if (flag_contracts)
-	      contract_specifiers
-		= contract_specifiers_concat
-		    (contract_specifiers,
-		     declarator->u.function.contract_specifiers);
 
 	    if (attrs)
 	      /* [dcl.fct]/2:
@@ -16453,6 +16456,11 @@ grokdeclarator (const cp_declarator *declarator,
 
       if (reqs)
 	error_at (location_of (reqs), "requires-clause on typedef");
+      if (virt_specifiers)
+	error ("virt-specifier on typedef");
+      if (contract_specifiers)
+	error_at (get_contract_end_loc (contract_specifiers),
+		  "contract on typedef");
 
       if (id_declarator && declarator->u.id.qualifying_scope)
 	{
@@ -16630,6 +16638,11 @@ grokdeclarator (const cp_declarator *declarator,
 
       if (reqs)
 	error_at (location_of (reqs), "requires-clause on type-id");
+      if (virt_specifiers)
+	error ("virt-specifier on type-id");
+      if (contract_specifiers)
+	error_at (get_contract_end_loc (contract_specifiers),
+		  "contract on type-id");
 
       return type;
     }
@@ -16656,6 +16669,12 @@ grokdeclarator (const cp_declarator *declarator,
 	error_at (location_of (reqs),
 		  "requires-clause on declaration of non-function type %qT",
 		  type);
+      if (virt_specifiers)
+	error ("virt-specifier on declaration of non-function type %qT",
+	       type);
+      if (contract_specifiers)
+	error_at (get_contract_end_loc (contract_specifiers),
+		  "contract on declaration of non-function type %qT", type);
     }
 
   /* We don't check parameter types here because we can emit a better
@@ -16674,6 +16693,14 @@ grokdeclarator (const cp_declarator *declarator,
     {
       if (ctype || in_namespace)
 	error ("cannot use %<::%> in parameter declaration");
+
+      if (reqs)
+	error_at (location_of (reqs), "requires-clause on parameter");
+      if (virt_specifiers)
+	error ("virt-specifier on parameter");
+      if (contract_specifiers)
+	error_at (get_contract_end_loc (contract_specifiers),
+		  "contract on parameter");
 
       tree auto_node = type_uses_auto (type);
       if (auto_node && !(cxx_dialect >= cxx17 && template_parm_flag))

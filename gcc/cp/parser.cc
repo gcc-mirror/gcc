@@ -27636,7 +27636,9 @@ cp_parser_direct_declarator (cp_parser* parser,
 		     the declarator nonterminal (rather init-declarator
 		     /member-declarator/function-definition), but parsing them
 		     here keeps helps with function parameter scope and
-		     diagnostic quality.  */
+		     diagnostic quality.  Note that this will still attach
+		     these to the (non-trailing) return type of a function, and
+		     grokdeclarator will need to untangle that.  */
 		  tree requires_clause = NULL_TREE;
 		  cp_virt_specifiers virt_specifiers = VIRT_SPEC_UNSPECIFIED;
 		  tree contract_specifiers = NULL_TREE;
