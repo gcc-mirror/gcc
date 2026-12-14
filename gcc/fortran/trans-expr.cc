@@ -8642,7 +8642,12 @@ gfc_conv_procedure_call (gfc_se * se, gfc_symbol * sym,
 	  if (expr->value.function.isym)
 	    ts.deferred = false;
 	  if (ts.deferred)
-	    cl.backend_decl = gfc_create_var (gfc_charlen_type_node, "slen");
+	    {
+	      /* Set the length before the type of the result refers to it.  */
+	      cl.backend_decl = gfc_create_var (gfc_charlen_type_node, "slen");
+	      gfc_add_modify (&se->pre, cl.backend_decl,
+			      build_zero_cst (gfc_charlen_type_node));
+	    }
 	  else if (!sym->attr.dummy)
 	    cl.backend_decl = (*stringargs)[0];
 	  else
@@ -8864,7 +8869,6 @@ gfc_conv_procedure_call (gfc_se * se, gfc_symbol * sym,
 	  tmp = len;
 	  if (!VAR_P (tmp))
 	    tmp = gfc_evaluate_now (len, &se->pre);
-	  TREE_STATIC (tmp) = 1;
 	  gfc_add_modify (&se->pre, tmp,
 			  build_int_cst (TREE_TYPE (tmp), 0));
 	  tmp = gfc_build_addr_expr (NULL_TREE, tmp);
