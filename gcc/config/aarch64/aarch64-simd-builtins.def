@@ -55,10 +55,6 @@
   BUILTIN_VDQV_L (UNOP, saddlp, 0, DEFAULT)
   BUILTIN_VDQV_L (UNOPU, uaddlp, 0, DEFAULT)
 
-  /* Implemented by aarch64_<su>addlv<mode>.  */
-  BUILTIN_VDQV_L (UNOP, saddlv, 0, DEFAULT)
-  BUILTIN_VDQV_L (UNOPU, uaddlv, 0, DEFAULT)
-
   BUILTIN_VDQV_L (BINOP, sadalp, 0, DEFAULT)
   BUILTIN_VDQV_L (BINOPU, uadalp, 0, DEFAULT)
 

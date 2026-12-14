@@ -241,6 +241,15 @@ one_element_vector_type_p (tree type)
   return VECTOR_TYPE_P (type) && known_eq (TYPE_VECTOR_SUBPARTS (type), 1U);
 }
 
+/* Build a vector type with enough elements for a 128-bit vector register.  */
+static tree
+build_128bit_vector_type (tree elem_type)
+{
+  gcc_assert (128 % tree_to_uhwi (TYPE_SIZE (elem_type)) == 0);
+  return build_vector_type (elem_type,
+			    128 / tree_to_uhwi (TYPE_SIZE (elem_type)));
+}
+
 /* Build a call to the internal function IFN.
    Handles singleton vector arguments specially: they are cast to their
    inner element type before the function is called, and then the return value
@@ -1102,6 +1111,20 @@ public:
   rtx expand (function_expander &e) const override
   {
     return e.use_exact_insn (CODE_FOR_aarch64_xarqv2di);
+  }
+};
+
+struct gimple_widening_reduce : public gimple_function_base
+{
+  gimple *fold (gimple_folder &f) const override
+  {
+    auto arg = gimple_call_arg (f.call, 0);
+    auto ret_type = f.ret_type;
+    auto wide_type = build_128bit_vector_type (ret_type);
+    auto widened = f.force_val (
+      fold_build2 (WIDEN_SUM_EXPR, wide_type, arg, build_zero_cst (wide_type)));
+    auto call = build_ifn_call (f, IFN_REDUC_PLUS, f.ret_type, {widened});
+    return gimple_build_assign (f.lhs (), call);
   }
 };
 
@@ -3285,6 +3308,7 @@ NEON_FUNCTION (vminnm, vminnmq, gimple_ifn,  (IFN_FMIN))
 
 // Reductions
 NEON_FUNCTION (vaddv,   vaddvq,   gimple_ifn, (IFN_REDUC_PLUS))
+NEON_FUNCTION (vaddlv,  vaddlvq,  gimple_widening_reduce,)
 NEON_FUNCTION (vmaxv,   vmaxvq,   gimple_reduce_minmax<false>,)
 NEON_FUNCTION (vminv,   vminvq,   gimple_reduce_minmax<true>,)
 NEON_FUNCTION (vmaxnmv, vmaxnmvq, gimple_ifn, (IFN_REDUC_FMAX))

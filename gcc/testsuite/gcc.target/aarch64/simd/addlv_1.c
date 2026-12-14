@@ -1,5 +1,5 @@
 /* { dg-do compile } */
-/* { dg-additional-options "-O" } */
+/* { dg-additional-options "-O2" } */
 /* { dg-final { check-function-bodies "**" "" "" } } */
 #include <arm_neon.h>
 

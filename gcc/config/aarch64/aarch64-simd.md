@@ -3885,6 +3885,25 @@
   [(set_attr "type" "neon_reduc_add<VDQV_L:q>")]
 )
 
+(define_insn "*aarch64_<su>addlv<VDQV_L:mode>_ze<GPI:mode>_2"
+ [(set (match_operand:GPI 0 "register_operand" "=w")
+       (zero_extend:GPI
+	  (unspec:<VWIDE_S>
+	    [(plus:<VDBLW>
+	      (vec_select:<VDBLW>
+		(ANY_EXTEND:<VDQV_L:V2XWIDE> (match_operand:VDQV_L 1 "register_operand" "w"))
+		(match_operand:<VDQV_L:V2XWIDE> 2 "vect_par_cnst_select_half"))
+	      (vec_select:<VDBLW>
+		(ANY_EXTEND:<VDQV_L:V2XWIDE> (match_dup 1))
+		(match_operand:<VDQV_L:V2XWIDE> 3 "vect_par_cnst_select_half")))]
+	    UNSPEC_ADDV)))]
+ "TARGET_SIMD
+  && (GET_MODE_SIZE (<GPI:MODE>mode) > GET_MODE_SIZE (<VWIDE_S>mode))
+  && !aarch64_pars_overlap_p (operands[2], operands[3])"
+ "<su>addl<vp>\\t%<VDQV_L:Vwstype>0<VDQV_L:Vwsuf>, %1.<VDQV_L:Vtype>"
+  [(set_attr "type" "neon_reduc_add<VDQV_L:q>")]
+)
+
 (define_expand "@aarch64_<su>addlp<mode>"
   [(set (match_operand:<VDBLW> 0 "register_operand")
 	(plus:<VDBLW>
