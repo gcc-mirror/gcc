@@ -28,10 +28,10 @@ void test01()
   using std::make_signed;
 
   // Negative tests.
-  using T1 = make_signed<bool>::type; // { dg-error "incomplete" }
-  using T2 = make_signed<const bool>::type; // { dg-error "incomplete" }
-  using T3 = make_signed<volatile bool>::type; // { dg-error "incomplete" }
-  using T4 = make_signed<const volatile bool>::type; // { dg-error "incomplete" }
+  using T1 = make_signed<bool>::type; // { dg-error "incomplete|here" }
+  using T2 = make_signed<const bool>::type; // { dg-error "incomplete|here" }
+  using T3 = make_signed<volatile bool>::type; // { dg-error "incomplete|here" }
+  using T4 = make_signed<const volatile bool>::type; // { dg-error "incomplete|here" }
 
   using T5 = make_signed<pod_class>::type; // { dg-error "here" }
 
@@ -43,4 +43,4 @@ void test01()
   using T8 = make_signed<float>::type; // { dg-error "here" }
 }
 
-// { dg-error "invalid use of incomplete type" "" { target *-*-* } 0 }
+// { dg-error "invalid use of incomplete type|'make_signed' on non-integral or 'bool' type" "" { target *-*-* } 0 }

@@ -35,7 +35,7 @@ test02()
   C c;
   std::ssize(c);  // { dg-error "no matching function" }
 }
-// { dg-error "incomplete type .*make_signed.*bool" "" { target *-*-* } 0 }
+// { dg-error "incomplete type .*make_signed.*bool|'make_signed' on non-integral or 'bool' type 'bool'" "" { target *-*-* } 0 }
 
 void
 test03()
@@ -45,4 +45,4 @@ test03()
   C c;
   std::ssize(c);  // { dg-error "no matching function" }
 }
-// { dg-error "incomplete type .*make_signed.*S" "" { target *-*-* } 0 }
+// { dg-error "incomplete type .*make_signed.*S|'make_signed' on non-integral or 'bool' type 'test03\\\(\\\)::S'" "" { target *-*-* } 0 }

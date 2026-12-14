@@ -1323,7 +1323,9 @@ namespace simd
       static_assert(is_arithmetic_v<_From>);
       if constexpr (!__value_preserving_convertible_to<_From, _To>)
 	{
-	  using _Up = typename __make_unsigned<_From>::__type;
+	  using _Up = typename __conditional_t<integral<_From>,
+					       make_unsigned<_From>,
+					       type_identity<_From>>::type;
 	  if (static_cast<_Up>(static_cast<_To>(__x)) != static_cast<_Up>(__x))
 	    __glibcxx_on_bad_value_preserving_cast();
 	  else if constexpr (is_signed_v<_From> && is_unsigned_v<_To>)

@@ -53,3 +53,4 @@ test01()
 // { dg-prune-output "does not have integral type" }
 // { dg-prune-output "non-integral type" }
 // { dg-prune-output "invalid specialization" }
+// { dg-prune-output "'make_unsigned' on non-integral or 'bool' type" }

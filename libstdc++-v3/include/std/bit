@@ -133,7 +133,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 #endif
 
       // Fallback implementation that handles even __int24 etc.
-      using _Up = typename __make_unsigned<__remove_cv_t<_Tp>>::__type;
+      using _Up = typename make_unsigned<__remove_cv_t<_Tp>>::type;
       size_t __diff = __CHAR_BIT__ * (sizeof(_Tp) - 1);
       _Up __mask1 = static_cast<unsigned char>(~0);
       _Up __mask2 = __mask1 << __diff;

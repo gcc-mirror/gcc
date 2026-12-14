@@ -5537,41 +5537,8 @@ eval_make_signed (location_t loc, const constexpr_ctx *ctx, tree type,
     return throw_exception (loc, ctx, "reflection represents non-integral "
 				      "or bool type", fun, non_constant_p,
 				      jump_target);
-  tree ret = type;
-  if (TREE_CODE (type) == ENUMERAL_TYPE
-      || TYPE_MAIN_VARIANT (type) == wchar_type_node
-      || TYPE_MAIN_VARIANT (type) == char8_type_node
-      || TYPE_MAIN_VARIANT (type) == char16_type_node
-      || TYPE_MAIN_VARIANT (type) == char32_type_node)
-    {
-      tree unit = TYPE_SIZE_UNIT (type);
-      tree types[] = {
-	signed_char_type_node,
-	short_integer_type_node,
-	integer_type_node,
-	long_integer_type_node,
-	long_long_integer_type_node };
-      ret = NULL_TREE;
-      for (unsigned i = 0; i < ARRAY_SIZE (types); ++i)
-	if (tree_int_cst_equal (TYPE_SIZE_UNIT (types[i]), unit))
-	  {
-	    ret = c_common_signed_or_unsigned_type (unsignedp, types[i]);
-	    break;
-	  }
-      if (!ret)
-	ret = c_common_type_for_size (TYPE_PRECISION (type), unsignedp);
-    }
-  else if (TYPE_MAIN_VARIANT (type) == char_type_node)
-    ret = unsignedp ? unsigned_char_type_node : signed_char_type_node;
-  else if (unsignedp ^ (!!TYPE_UNSIGNED (type)))
-    ret = c_common_signed_or_unsigned_type (unsignedp, type);
-  if (ret != type)
-    {
-      auto quals = cp_type_quals (type);
-      quals &= (TYPE_QUAL_CONST | TYPE_QUAL_VOLATILE);
-      ret = cp_build_qualified_type (ret, quals);
-    }
-  else
+  tree ret = finish_make_signed (type, unsignedp, tf_warning_or_error);
+  if (ret == type)
     ret = strip_typedefs (type);
   return get_reflection_raw (loc, ret);
 }

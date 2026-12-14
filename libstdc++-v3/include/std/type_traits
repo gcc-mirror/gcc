@@ -1961,6 +1961,8 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     };
 
   // Utility for finding the unsigned versions of signed integral types.
+#if !(_GLIBCXX_USE_BUILTIN_TRAIT(__make_unsigned) \
+      && _GLIBCXX_USE_BUILTIN_TRAIT(__make_signed))
   template<typename _Tp>
     struct __make_unsigned
     { using __type = _Tp; };
@@ -2113,12 +2115,19 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       using __type
 	= typename __make_unsigned_selector<char32_t, false, true>::__type;
     };
+#endif
   /// @endcond
 
   // Given an integral/enum type, return the corresponding unsigned
   // integer type.
   // Primary template.
   /// make_unsigned
+#if _GLIBCXX_USE_BUILTIN_TRAIT(__make_unsigned) \
+    && _GLIBCXX_USE_BUILTIN_TRAIT(__make_signed)
+  template<typename _Tp>
+    struct make_unsigned
+    { using type = __make_unsigned(_Tp); };
+#else
   template<typename _Tp>
     struct make_unsigned
     { using type = typename __make_unsigned_selector<_Tp>::__type; };
@@ -2128,10 +2137,12 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
   template<> struct make_unsigned<bool const>;
   template<> struct make_unsigned<bool volatile>;
   template<> struct make_unsigned<bool const volatile>;
-
+#endif
   /// @cond undocumented
 
   // Utility for finding the signed versions of unsigned integral types.
+#if !(_GLIBCXX_USE_BUILTIN_TRAIT(__make_unsigned) \
+      && _GLIBCXX_USE_BUILTIN_TRAIT(__make_signed))
   template<typename _Tp>
     struct __make_signed
     { using __type = _Tp; };
@@ -2251,12 +2262,19 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       using __type
 	= typename __make_signed_selector<char32_t, false, true>::__type;
     };
+#endif
   /// @endcond
 
   // Given an integral/enum type, return the corresponding signed
   // integer type.
   // Primary template.
   /// make_signed
+#if _GLIBCXX_USE_BUILTIN_TRAIT(__make_unsigned) \
+    && _GLIBCXX_USE_BUILTIN_TRAIT(__make_signed)
+  template<typename _Tp>
+    struct make_signed
+    { using type = __make_signed(_Tp); };
+#else
   template<typename _Tp>
     struct make_signed
     { using type = typename __make_signed_selector<_Tp>::__type; };
@@ -2266,6 +2284,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
   template<> struct make_signed<bool const>;
   template<> struct make_signed<bool volatile>;
   template<> struct make_signed<bool const volatile>;
+#endif
 
 #if __cplusplus > 201103L
   /// Alias template for make_signed

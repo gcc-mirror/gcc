@@ -53,3 +53,5 @@ test01()
 // { dg-prune-output "does not have integral type" }
 // { dg-prune-output "non-integral type" }
 // { dg-prune-output "invalid specialization" }
+// { dg-prune-output "make_unsigned' on non-integral or 'bool' type" }
+// { dg-prune-output "argument 3 in call to function '__builtin_mul_overflow' has pointer to boolean type" }

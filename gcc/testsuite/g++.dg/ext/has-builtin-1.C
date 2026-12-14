@@ -38,6 +38,12 @@
 #if !__has_builtin (__decay)
 # error "__has_builtin (__decay) failed"
 #endif
+#if !__has_builtin (__make_signed)
+# error "__has_builtin (__make_signed) failed"
+#endif
+#if !__has_builtin (__make_unsigned)
+# error "__has_builtin (__make_unsigned) failed"
+#endif
 #if !__has_builtin (__has_nothrow_assign)
 # error "__has_builtin (__has_nothrow_assign) failed"
 #endif
