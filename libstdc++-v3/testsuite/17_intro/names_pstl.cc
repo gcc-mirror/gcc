@@ -1,4 +1,5 @@
-// { dg-do compile { target c++17 } }
+// See the comment in badnames.cc for why we restrict the target.
+// { dg-do compile { target { c++17 && x86_64-*-linux* } } }
 // { dg-require-effective-target pstl_backend }
 // { dg-add-options pstl }
 // { dg-add-options no_pch }
@@ -32,7 +33,11 @@
 #undef identity
 #undef maximum
 #undef minimum
-// And finally, include all the headers that have PSTL content:
+// And finally, include all the headers that have PSTL content.
+// In practice, everything except <execution> was already included via
+// bits/stdc++.h which was included in names.cc. But including <execution>
+// pulls in all the PSTL code in pstl/glue_algorithm_impl.h etc. which is
+// what we want to test here.
 #include <execution>
 #include <algorithm>
 #include <memory>
