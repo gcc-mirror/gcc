@@ -1,3 +1,10 @@
+2026-12-13  Jakub Jelinek  <jakub@redhat.com>
+
+	P4451R2
+	PR c++/129102
+	* c-cppbuiltin.cc (c_cpp_builtins): Change __cpp_contracts value from
+	202502L to 202611L.
+
 2026-12-11  Nathan Sidwell  <nathan@acm.org>
 
 	* c-opts.cc (c_common_post_options): Inform the user of what

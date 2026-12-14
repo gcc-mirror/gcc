@@ -1,3 +1,41 @@
+2026-12-13  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/129363
+	* check.cc (same_type_check): Do not allow Hollerith for both
+	expressions.
+	(gfc_invalid_hollerith_arg): New helper.
+	(gfc_check_cshift): Use it.
+	(gfc_check_eoshift): Likewise.
+	(gfc_check_merge): Likewise.
+	(gfc_check_pack): Likewise.
+	(gfc_check_reshape): Likewise.
+	(gfc_check_spread): Likewise.
+	(gfc_check_uppack): Likewise.
+	(is_c_interoperable): Hollerith is not C interoperable.
+	* class.cc (gfc_find_vtab): Do not build vtab for Hollerith.
+	* interface.cc (compare_parameter): Reject a Hollerith constant
+	when associated with a polymorphic, derived type, or assumed type
+	dummy.
+	(gfc_compare_types): Hollerith is incompatible with derived type,
+	polymorphic, assumed-type, and assumed-rank dummies.
+	(gfc_compare_actual_formal): Do not build vtab for Hollerith
+	arguments.
+	* match.cc: (match_association_list): Reject a Hollerith constant
+	as association target.
+	* resolve.cc (resolve_structure_cons): Reject a Hollerith constant
+	in structure constructor.
+	(resolve_assoc_var): Reject Hollerith as association target.
+	* symbol.cc (gfc_type_compatible): Hollerith does not have a
+	defined type that can be compared with another one.
+	* trans-const.cc (gfc_conv_constant): Handle Hollerith constants
+	like character.
+	* trans-expr.cc (gfc_conv_procedure_call): Do not keep length of
+	Hollerith constants when passing to a dummy other than character.
+	(gfc_conv_expr_reference): Handle Hollerith constants like
+	character.
+	* trans-intrinsic.cc (gfc_conv_intrinsic_transfer): Get length of
+	Hollerith constants passed as SOURCE from string length.
+
 2026-12-11  Mikael Morin  <mikael@gcc.gnu.org>
 
 	PR fortran/127637

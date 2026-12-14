@@ -1,3 +1,16 @@
+2026-12-13  Jakub Jelinek  <jakub@redhat.com>
+
+	P4451R2
+	PR c++/129102
+	* include/bits/version.def (__cpp_lib_contracts): Bump FTM if
+	__cpp_contracts >= 202611L.
+	* include/bits/version.h: Regenerate.
+	* include/std/contracts (std::contracts::controls::_Cpp26Enforced):
+	New incomplete type.
+	(std::contracts::controls::__cpp26enforced): New extern var.
+	(std::contracts::controls::enforced): New inline constexpr var.
+	* src/c++23/std.cc.in: Export std::contracts::controls::enforced.
+
 2026-12-11  Tomasz Kamiński  <tkaminsk@redhat.com>
 
 	PR libstdc++/128657

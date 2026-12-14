@@ -1,3 +1,23 @@
+2026-12-13  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR target/124974
+	* config/bpf/bpf.cc (bpf_addr_space_zero_address_valid): New
+	function.
+	(TARGET_ADDR_SPACE_ZERO_ADDRESS_VALID): Define.
+
+2026-12-13  Lewis Hyatt  <lhyatt@gmail.com>
+
+	PR diagnostics/124240
+	* diagnostics/option-classifier.cc
+	(option_classifier::classify_diagnostic): Always record a disabled
+	diagnostic option as being ignored.
+
+2026-12-13  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/128459
+	* match.pd ((convert (IFN_BITEXPAND @0 @1))): New simplification for
+	narrowing conversions of IFN_BITEXPAND.
+
 2026-12-12  Jørgen Kvalsvik  <j@lambda.is>
 
 	* gimplify.cc (gimple_associate_condition_with_expr): Make

@@ -1,3 +1,65 @@
+2026-12-13  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR target/124974
+	* gcc.target/bpf/arena-null-1.c: New test.
+	* gcc.target/bpf/arena-null-2.c: New test.
+	* gcc.target/bpf/arena-null-3.c: New test.
+
+2026-12-13  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/129363
+	* gfortran.dg/unlimited_polymorphic_14.f90: Change to compile test.
+	* gfortran.dg/hollerith_10.f: New test.
+	* gfortran.dg/hollerith_11.f90: New test.
+
+2026-12-13  Lewis Hyatt  <lhyatt@gmail.com>
+
+	PR diagnostics/124240
+	* c-c++-common/pr124240-1.c: New test.
+	* c-c++-common/pr124240-2.c: New test.
+	* c-c++-common/pr124240-3.c: New test.
+
+2026-12-13  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/128459
+	* c-c++-common/builtin-bitexpandg-3.c: New test.
+
+2026-12-13  Jakub Jelinek  <jakub@redhat.com>
+
+	P4451R2
+	PR c++/129102
+	* g++.dg/DRs/dr2581-2.C: Change __cpp_contracts value.
+	* g++.dg/contracts/cpp26/p4451-1.C: New test.
+	* g++.dg/contracts/cpp26/p4451-2.C: New test.
+	* g++.dg/contracts/cpp26/p4451-3.C: New test.
+	* g++.dg/contracts/cpp26/p4451-4.C: New test.
+	* g++.dg/contracts/cpp26/p4451-5.C: New test.
+	* g++.dg/contracts/cpp26/p4451-6.C: New test.
+	* g++.dg/contracts/cpp26/p4451-7.C: New test.
+
+2026-12-13  Jakub Jelinek  <jakub@redhat.com>
+	    Jason Merrill  <jason@redhat.com>
+
+	P4466R2
+	PR c++/129101
+	PR c++/128888
+	* g++.dg/modules/p4466-1_a.C: New test.
+	* g++.dg/modules/p4466-1_b.C: New test.
+	* g++.dg/reflect/p4466-1.C: New test.
+	* g++.dg/reflect/p4466-2.C: New test.
+	* g++.dg/reflect/p4466-3.C: New test.
+	* g++.dg/reflect/p4466-4.C: New test.
+	* g++.dg/reflect/p4466-5.C: New test.
+	* g++.dg/reflect/p4466-6.C: New test.
+	* g++.dg/reflect/p4466-7.C: New test.
+	* g++.dg/reflect/p4466-8.C: New test.
+	* g++.dg/reflect/p4466-9.C: New test.
+
+2026-12-13  Jakub Jelinek  <jakub@redhat.com>
+
+	PR c++/128633
+	* g++.dg/cpp0x/constexpr-128633.C: New test.
+
 2026-12-12  Jørgen Kvalsvik  <j@lambda.is>
 
 	* gcc.misc-tests/gcov-19.c: New test.

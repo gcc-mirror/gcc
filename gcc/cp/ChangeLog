@@ -1,3 +1,84 @@
+2026-12-13  Jakub Jelinek  <jakub@redhat.com>
+
+	P4451R2
+	PR c++/129102
+	* parser.cc (CP_PARSER_FLAGS_IN_TRAILING_RETURN): New enumerator.
+	(cp_parser_declarator): Parse
+	flags & CP_PARSER_FLAGS_IN_TRAILING_RETURN as new last argument to
+	cp_parser_ptr_operator.
+	(cp_parser_ptr_operator): Add new argument defaulted to false.  If
+	it is true and cp_maybe_function_contract_specifier as well, just
+	call cp_parser_error instead of trying to tentatively parse a
+	pointer-to-member.
+	(cp_parser_type_id_1): If cp_parser_type_specifier_seq
+	returns true, don't try to tentatively parse abstract declarator.
+	If flag_contracts && is_trailing_return, pass
+	CP_PARSER_FLAGS_IN_TRAILING_RETURN rather than CP_PARSER_FLAGS_NONE
+	to cp_parser_declarator.
+	(cp_parser_type_specifier_seq): Change return type from void to
+	bool.  Don't call cp_maybe_function_contract_specifier if
+	type_specifier_seq->type is NULL and none of signed, unsigned, short,
+	long or _Complex were seen.  If cp_maybe_function_contract_specifier
+	returns true, return true from cp_parser_type_specifier_seq.  In all
+	other cases return false.
+	(cp_parser_assertion_control_specifier): New function.
+	(cp_parser_contract_assert): Parse optional
+	assertion-control-specifier.
+	(cp_maybe_function_contract_specifier): Parse it tentatively.
+	(cp_parser_function_contract_specifier): Parse optional
+	assertion-control-specifier.
+	(cp_parser_skip_to_end_of_template_parame): Handle CPP_OPEN_SPLICE
+	and CPP_CLOSE_SPLICE.
+	* contracts.cc (mismatched_contracts_p): Diagnose different
+	CONTRACT_EXPLICITLY_ENFORCED.
+	(grok_contract): Verify if mode (if non-NULL) is a valid
+	assertion control specifier, force a terminating semantics
+	and remember in CONTRACT_EXPLICITLY_ENFORCED flag that it was
+	explicit.
+	* cp-tree.h: Remove line mentioning CONTRACT_CONST, replace
+	with CONTRACT_EXPLICITLY_ENFORCED.
+	* contracts.h (CONTRACT_EXPLICITLY_ENFORCED): Define.
+
+2026-12-13  Jakub Jelinek  <jakub@redhat.com>
+	    Jason Merrill  <jason@redhat.com>
+
+	P4466R2
+	PR c++/129101
+	PR c++/128888
+	* name-lookup.cc: Implement C++26 P4466R2 - Selectively transparent
+	using-declarators (response to FI-067).
+	(reflection_transparent_p): New function.
+	(name_lookup::search_unqualified): If found and value is OVERLOAD,
+	for !cp_preserve_using_decl for known type pull out OVL_FUNCTION,
+	for cp_preserve_using_decl if reflection-transparent do similarly
+	or otherwise strip OVL_USING_P flag.
+	(pop_local_binding): For flag_reflection ignore decl being CONST_DECL
+	and binding->value being USING_DECL corresponding to it.
+	(strip_using_decl): Strip also reflection-transparent USING_DECLs.
+	(supplement_binding): For flag_reflection and USING_DECL for
+	already present CONST_DECL update binding->value.
+	(do_nonmember_using_decl): For flag_reflection create USING_DECLs
+	even for CONST_DECLs when value == lookup.value.
+	(lookup_qualified_name): If cp_preserve_using_decl if
+	reflection-transparent also pull out OVL_FUNCTION or strip
+	OVL_USING_P flag.
+	(lookup_name): When calling lookup.search_unqualified, don't
+	pull out OVL_FUNCTION from OVERLOAD.  When not calling
+	lookup.search_unqualified and val is OVERLOAD with OVL_USING_P
+	when cp_preserve_using_decl don't pull OVL_FUNCTION from it.
+	Formatting fix.
+	* search.cc (build_baselink): Set BASELINK_USING_P to true if
+	functions is OVERLOAD with OVL_USING_P set.
+	* cp-tree.h (BASELINK_USING_P): Define.
+	* reflect.cc (get_reflection): Also reject BASELINK with
+	BASELINK_USING_P flag.
+
+2026-12-13  Jakub Jelinek  <jakub@redhat.com>
+
+	PR c++/128633
+	* constexpr.cc (cxx_eval_conditional_expression): For COND_EXPR if
+	lval is vc_prvalue and val is bit-field, convert it to COND_EXPR type.
+
 2026-12-11  Wang Jinghao  <zheng.xianyuwang@gmail.com>
 
 	PR c++/125771
