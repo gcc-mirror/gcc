@@ -11944,12 +11944,15 @@ dc_scan_code (gfc_code **cp, int *, void *data)
 
   /* Parallel execution would reorder I/O, and an OpenMP or OpenACC
      directive in the body could not nest in the synthesized construct.  */
-  if (c->op >= EXEC_OPEN && c->op <= EXEC_FLUSH)
+  if (c->op >= EXEC_FIRST_IO_EXEC && c->op <= EXEC_LAST_IO_EXEC)
     {
       scan->ok = false;
       dc_note (&scan->host_why, DC_WHY_IO, NULL, &c->loc);
     }
-  else if (c->op >= EXEC_OACC_KERNELS_LOOP)
+  else if ((c->op >= EXEC_OACC_FIRST_OPENACC_EXEC
+	    && c->op <= EXEC_OACC_LAST_OPENACC_EXEC)
+	   || (c->op >= EXEC_OMP_FIRST_OPENMP_EXEC
+	       && c->op <= EXEC_OMP_LAST_OPENMP_EXEC))
     {
       scan->ok = false;
       dc_note (&scan->host_why, DC_WHY_DIRECTIVE, NULL, &c->loc);
