@@ -591,6 +591,10 @@ namespace ranges
 	    return input_iterator_tag{};
 	}
 
+	constexpr explicit
+	_Iterator(_Winc __value)
+	: _M_value(__value) { }
+
       public:
 	using iterator_concept = decltype(_S_iter_concept());
 	// iterator_category defined in __iota_view_iter_cat
@@ -598,10 +602,6 @@ namespace ranges
 	using difference_type = __detail::__iota_diff_t<_Winc>;
 
 	_Iterator() requires default_initializable<_Winc> = default;
-
-	constexpr explicit
-	_Iterator(_Winc __value)
-	: _M_value(__value) { }
 
 	constexpr _Winc
 	operator*() const noexcept(is_nothrow_copy_constructible_v<_Winc>)
@@ -767,12 +767,12 @@ namespace ranges
       private:
 	_Bound _M_bound = _Bound();
 
-      public:
-	_Sentinel() = default;
-
 	constexpr explicit
 	_Sentinel(_Bound __bound)
 	: _M_bound(__bound) { }
+
+      public:
+	_Sentinel() = default;
 
 	friend constexpr bool
 	operator==(const _Iterator& __x, const _Sentinel& __y)
@@ -986,11 +986,6 @@ namespace views
 	using difference_type = ptrdiff_t;
 	using value_type = _Val;
 
-	constexpr explicit
-	_Iterator(basic_istream_view* __parent) noexcept
-	  : _M_parent(__parent)
-	{ }
-
 	_Iterator(const _Iterator&) = delete;
 	_Iterator(_Iterator&&) = default;
 	_Iterator& operator=(const _Iterator&) = delete;
@@ -1016,7 +1011,14 @@ namespace views
 	{ return !*__x._M_parent->_M_stream; }
 
       private:
+	constexpr explicit
+	_Iterator(basic_istream_view* __parent) noexcept
+	  : _M_parent(__parent)
+	{ }
+
 	basic_istream_view* _M_parent;
+
+	friend basic_istream_view;
       };
 
       friend _Iterator;
@@ -1772,6 +1774,12 @@ namespace views::__adaptor
 	_Base_iter _M_current = _Base_iter();
 	_Parent* _M_parent = nullptr;
 
+	constexpr
+	_Iterator(_Parent* __parent, _Base_iter __current)
+	  : _M_current(std::move(__current)),
+	    _M_parent(__parent)
+	{ }
+
       public:
 	using iterator_concept = decltype(_S_iter_concept());
 	// iterator_category defined in __filter_view_iter_cat
@@ -1779,12 +1787,6 @@ namespace views::__adaptor
 	using difference_type = range_difference_t<_Base>;
 
 	_Iterator() requires default_initializable<_Base_iter> = default;
-
-	constexpr
-	_Iterator(_Parent* __parent, _Base_iter __current)
-	  : _M_current(std::move(__current)),
-	    _M_parent(__parent)
-	{ }
 
 	constexpr
 	_Iterator(_Iterator<!_Const> __i)
@@ -1874,15 +1876,16 @@ namespace views::__adaptor
 	using _Base = __maybe_const_t<_Const, _Vp>;
 	sentinel_t<_Base> _M_end = sentinel_t<_Base>();
 
-	friend _Sentinel<!_Const>;
-
-      public:
-	_Sentinel() = default;
-
 	constexpr explicit
 	_Sentinel(_Parent* __parent)
 	  : _M_end(ranges::end(__parent->_M_base))
 	{ }
+
+	friend filter_view;
+	friend _Sentinel<!_Const>;
+
+      public:
+	_Sentinel() = default;
 
 	constexpr
 	_Sentinel(_Sentinel<!_Const> __i)
@@ -2081,16 +2084,6 @@ namespace views::__adaptor
 	  _Base_iter _M_current = _Base_iter();
 	  [[no_unique_address]] _Func_handle _M_fun;
 
-	public:
-	  using iterator_concept = decltype(_S_iter_concept());
-	  // iterator_category defined in __transform_view_iter_cat
-	  using value_type
-	    = remove_cvref_t<invoke_result_t<__maybe_const_t<_Const, _Fp>&,
-					     range_reference_t<_Base>>>;
-	  using difference_type = range_difference_t<_Base>;
-
-	  _Iterator() requires default_initializable<_Base_iter> = default;
-
 	  constexpr
 	  _Iterator(_Func_handle __fun, _Base_iter __current)
 	    : _M_current(std::move(__current)), _M_fun(__fun)
@@ -2100,6 +2093,16 @@ namespace views::__adaptor
 	  _Iterator(_Parent* __parent, _Base_iter __current)
 	    : _M_current(std::move(__current)), _M_fun(*__parent->_M_fun)
 	  {}
+
+	public:
+	  using iterator_concept = decltype(_S_iter_concept());
+	  // iterator_category defined in __transform_view_iter_cat
+	  using value_type
+	    = remove_cvref_t<invoke_result_t<__maybe_const_t<_Const, _Fp>&,
+					     range_reference_t<_Base>>>;
+	  using difference_type = range_difference_t<_Base>;
+
+	  _Iterator() requires default_initializable<_Base_iter> = default;
 
 	  constexpr
 	  _Iterator(_Iterator<!_Const> __i)
@@ -2238,6 +2241,7 @@ namespace views::__adaptor
 	      return *__i;
 	  }
 
+	  friend transform_view;
 	  friend _Iterator<!_Const>;
 	  template<bool> friend struct _Sentinel;
 	};
@@ -2251,13 +2255,13 @@ namespace views::__adaptor
 
 	  sentinel_t<_Base> _M_end = sentinel_t<_Base>();
 
-	public:
-	  _Sentinel() = default;
-
 	  constexpr explicit
 	  _Sentinel(sentinel_t<_Base> __end)
 	    : _M_end(__end)
 	  { }
+
+	public:
+	  _Sentinel() = default;
 
 	  constexpr
 	  _Sentinel(_Sentinel<!_Const> __i)
@@ -2291,6 +2295,7 @@ namespace views::__adaptor
 	    operator-(const _Sentinel& __y, const _Iterator<_Const2>& __x)
 	    { return __y._M_end - __x._M_current; }
 
+	  friend transform_view;
 	  friend _Sentinel<!_Const>;
 	};
 
@@ -2399,13 +2404,13 @@ namespace views::__adaptor
 	  using _Base = __detail::__maybe_const_t<_Const, _Vp>;
 	  sentinel_t<_Base> _M_end = sentinel_t<_Base>();
 
-	public:
-	  _Sentinel() = default;
-
 	  constexpr explicit
 	  _Sentinel(sentinel_t<_Base> __end)
 	    : _M_end(__end)
 	  { }
+
+	public:
+	  _Sentinel() = default;
 
 	  constexpr
 	  _Sentinel(_Sentinel<!_Const> __s)
@@ -2428,6 +2433,7 @@ namespace views::__adaptor
 	  operator==(const _CI<_OtherConst>& __y, const _Sentinel& __x)
 	  { return __y.count() == 0 || __y.base() == __x._M_end; }
 
+	  friend take_view;
 	  friend _Sentinel<!_Const>;
 	};
 
@@ -2641,13 +2647,13 @@ namespace views::__adaptor
 	  sentinel_t<_Base> _M_end = sentinel_t<_Base>();
 	  const _Pred* _M_pred = nullptr;
 
-	public:
-	  _Sentinel() = default;
-
 	  constexpr explicit
 	  _Sentinel(sentinel_t<_Base> __end, const _Pred* __pred)
 	    : _M_end(__end), _M_pred(__pred)
 	  { }
+
+	public:
+	  _Sentinel() = default;
 
 	  constexpr
 	  _Sentinel(_Sentinel<!_Const> __s)
@@ -2669,6 +2675,7 @@ namespace views::__adaptor
 	  operator==(const iterator_t<_Base2>& __x, const _Sentinel& __y)
 	  { return __y._M_end == __x || !std::__invoke(*__y._M_pred, *__x); }
 
+	  friend take_while_view;
 	  friend _Sentinel<!_Const>;
 	};
 
@@ -3346,13 +3353,13 @@ namespace views::__adaptor
 
 	  sentinel_t<_Base> _M_end = sentinel_t<_Base>();
 
-	public:
-	  _Sentinel() = default;
-
 	  constexpr explicit
 	  _Sentinel(_Parent* __parent)
 	    : _M_end(ranges::end(__parent->_M_base))
 	  { }
+
+	public:
+	  _Sentinel() = default;
 
 	  constexpr
 	  _Sentinel(_Sentinel<!_Const> __s)
@@ -3367,6 +3374,7 @@ namespace views::__adaptor
 	    operator==(const _Iterator<_Const2>& __x, const _Sentinel& __y)
 	    { return __x._M_get_outer() == __y._M_end; }
 
+	  friend join_view;
 	  friend _Sentinel<!_Const>;
 	};
 
@@ -3570,6 +3578,18 @@ namespace views::__adaptor
 	      = decltype(_M_current)();
 	  bool _M_trailing_empty = false;
 
+	  constexpr explicit
+	  _OuterIter(_Parent* __parent) requires (!forward_range<_Base>)
+	    : _M_parent(__parent)
+	  { }
+
+	  constexpr
+	  _OuterIter(_Parent* __parent, iterator_t<_Base> __current)
+	    requires forward_range<_Base>
+	    : _M_parent(__parent),
+	      _M_current(std::move(__current))
+	  { }
+
 	public:
 	  using iterator_concept = __conditional_t<forward_range<_Base>,
 						   forward_iterator_tag,
@@ -3603,18 +3623,6 @@ namespace views::__adaptor
 	  };
 
 	  _OuterIter() = default;
-
-	  constexpr explicit
-	  _OuterIter(_Parent* __parent) requires (!forward_range<_Base>)
-	    : _M_parent(__parent)
-	  { }
-
-	  constexpr
-	  _OuterIter(_Parent* __parent, iterator_t<_Base> __current)
-	    requires forward_range<_Base>
-	    : _M_parent(__parent),
-	      _M_current(std::move(__current))
-	  { }
 
 	  constexpr
 	  _OuterIter(_OuterIter<!_Const> __i)
@@ -3697,6 +3705,7 @@ namespace views::__adaptor
 	      && !__x._M_trailing_empty;
 	  }
 
+	  friend lazy_split_view;
 	  friend _OuterIter<!_Const>;
 	  friend _InnerIter<_Const>;
 	};
@@ -3751,6 +3760,11 @@ namespace views::__adaptor
 	  _OuterIter<_Const> _M_i = _OuterIter<_Const>();
 	  bool _M_incremented = false;
 
+	  constexpr explicit
+	  _InnerIter(_OuterIter<_Const> __i)
+	    : _M_i(std::move(__i))
+	  { }
+
 	public:
 	  using iterator_concept
 	    = typename _OuterIter<_Const>::iterator_concept;
@@ -3759,11 +3773,6 @@ namespace views::__adaptor
 	  using difference_type = range_difference_t<_Base>;
 
 	  _InnerIter() = default;
-
-	  constexpr explicit
-	  _InnerIter(_OuterIter<_Const> __i)
-	    : _M_i(std::move(__i))
-	  { }
 
 	  constexpr const iterator_t<_Base>&
 	  base() const& noexcept
@@ -3821,6 +3830,8 @@ namespace views::__adaptor
 						__y._M_i_current())))
 	    requires indirectly_swappable<iterator_t<_Base>>
 	  { ranges::iter_swap(__x._M_i_current(), __y._M_i_current()); }
+	  
+	  friend _OuterIter<_Const>::value_type;
 	};
 
       _Vp _M_base = _Vp();
@@ -4025,15 +4036,8 @@ namespace views::__adaptor
       subrange<iterator_t<_Vp>> _M_next = subrange<iterator_t<_Vp>>();
       bool _M_trailing_empty = false;
 
-      friend struct _Sentinel;
-
-    public:
-      using iterator_concept = forward_iterator_tag;
-      using iterator_category = input_iterator_tag;
-      using value_type = subrange<iterator_t<_Vp>>;
-      using difference_type = range_difference_t<_Vp>;
-
-      _Iterator() = default;
+      friend split_view;
+      friend _Sentinel;
 
       constexpr
       _Iterator(split_view* __parent,
@@ -4043,6 +4047,14 @@ namespace views::__adaptor
 	  _M_cur(std::move(__current)),
 	  _M_next(std::move(__next))
       { }
+
+    public:
+      using iterator_concept = forward_iterator_tag;
+      using iterator_category = input_iterator_tag;
+      using value_type = subrange<iterator_t<_Vp>>;
+      using difference_type = range_difference_t<_Vp>;
+
+      _Iterator() = default;
 
       constexpr iterator_t<_Vp>
       base() const
@@ -4093,13 +4105,15 @@ namespace views::__adaptor
     private:
       sentinel_t<_Vp> _M_end = sentinel_t<_Vp>();
 
-    public:
-      _Sentinel() = default;
-
       constexpr explicit
       _Sentinel(split_view* __parent)
 	: _M_end(ranges::end(__parent->_M_base))
       { }
+ 
+      friend split_view;
+
+    public:
+      _Sentinel() = default;
 
       friend constexpr bool
       operator==(const _Iterator& __x, const _Sentinel& __y)
@@ -4566,6 +4580,12 @@ namespace views::__adaptor
 	      return input_iterator_tag{};
 	  }
 
+	  constexpr explicit
+	  _Iterator(iterator_t<_Base> __current)
+	    : _M_current(std::move(__current))
+	  { }
+
+	  friend elements_view;
 	  friend _Iterator<!_Const>;
 
 	public:
@@ -4576,11 +4596,6 @@ namespace views::__adaptor
 	  using difference_type = range_difference_t<_Base>;
 
 	  _Iterator() requires default_initializable<iterator_t<_Base>> = default;
-
-	  constexpr explicit
-	  _Iterator(iterator_t<_Base> __current)
-	    : _M_current(std::move(__current))
-	  { }
 
 	  constexpr
 	  _Iterator(_Iterator<!_Const> __i)
@@ -4720,13 +4735,15 @@ namespace views::__adaptor
 	  using _Base = elements_view::_Base<_Const>;
 	  sentinel_t<_Base> _M_end = sentinel_t<_Base>();
 
-	public:
-	  _Sentinel() = default;
-
 	  constexpr explicit
 	  _Sentinel(sentinel_t<_Base> __end)
 	    : _M_end(std::move(__end))
 	  { }
+
+	  friend elements_view;
+
+	public:
+	  _Sentinel() = default;
 
 	  constexpr
 	  _Sentinel(_Sentinel<!_Const> __other)
