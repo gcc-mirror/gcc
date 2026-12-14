@@ -3566,6 +3566,21 @@ typedef struct gfc_finalizer
 gfc_finalizer;
 #define gfc_get_finalizer() XCNEW (gfc_finalizer)
 
+/* Used in trans-openmp.cc and openmp.cc to distinguish the OpenMP/OpenACC
+   region.  Value < vs. >= GFC_ORT_ACC can be used to distinguish OpenMP vs.
+   OpenACC.  */
+
+enum gfc_omp_region_type
+{
+  GFC_ORT_OMP,
+  GFC_ORT_OMP_DECLARE_SIMD,
+  GFC_ORT_OMP_DECLARE_MAPPER,
+  GFC_ORT_OMP_EXIT_DATA,
+  GFC_ORT_ACC,
+  GFC_ORT_ACC_DECLARE,
+  GFC_ORT_ACC_EXIT_DATA
+};
+
 
 /************************ Function prototypes *************************/
 

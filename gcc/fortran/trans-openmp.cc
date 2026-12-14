@@ -3418,13 +3418,12 @@ static vec<tree, va_heap, vl_embed> *doacross_steps;
 /* Map an array section or array element.
    BLOCK will hold any output statements generated; if there are iterators,
      it's a block for the current iterator group.
-   OP is the construct containing the map clause.
+   ORT is the OpenMP region type of the construct containing the map clause.
    N is the entry that appears in the clause namelist.  It may contain iterator
      variables.
    DECL is the base object associated with the namelist entry.  It can be an
      array descriptor, a bare array, or pointer to an array.
    ELEMENT is true for an array element, false for an array section.
-   OPENMP is true for OpenMP, false for OpenACC.
    PTR_KIND is the map operation.
    NODE is an input operand representing the map clause.
    NODE2, NODE3, and NODE4 are output operands that will hold new map clauses
@@ -3435,12 +3434,15 @@ static vec<tree, va_heap, vl_embed> *doacross_steps;
      TREE_CHAIN.  */
 
 static void
-gfc_trans_omp_array_section (stmtblock_t *block, gfc_exec_op op,
+gfc_trans_omp_array_section (stmtblock_t *block, gfc_omp_region_type ort,
 			     gfc_omp_namelist *n, tree decl, bool element,
-			     bool openmp, gomp_map_kind ptr_kind, tree &node,
+			     gomp_map_kind ptr_kind, tree &node,
 			     tree &node2, tree &node3, tree &node4,
 			     tree iterator)
 {
+  bool openmp = (ort < GFC_ORT_ACC);
+  bool omp_exit_data = (ort == GFC_ORT_OMP_EXIT_DATA);
+  bool oacc_exit_data = (ort == GFC_ORT_ACC_EXIT_DATA);
   gfc_se se;
   /* PTR is the array expression from n->expr.  If iterators are this
      involved expression can involve iterator variables.  BASE points to the
@@ -3507,7 +3509,7 @@ gfc_trans_omp_array_section (stmtblock_t *block, gfc_exec_op op,
   if (POINTER_TYPE_P (TREE_TYPE (decl))
       && GFC_DESCRIPTOR_TYPE_P (TREE_TYPE (TREE_TYPE (decl)))
       && ptr_kind == GOMP_MAP_POINTER
-      && op != EXEC_OMP_TARGET_EXIT_DATA
+      && !omp_exit_data
       && OMP_CLAUSE_MAP_KIND (node) != GOMP_MAP_RELEASE
       && OMP_CLAUSE_MAP_KIND (node) != GOMP_MAP_DELETE)
 
@@ -3528,8 +3530,7 @@ gfc_trans_omp_array_section (stmtblock_t *block, gfc_exec_op op,
       gomp_map_kind map_kind;
       if (OMP_CLAUSE_MAP_KIND (node) == GOMP_MAP_DELETE)
 	map_kind = OMP_CLAUSE_MAP_KIND (node);
-      else if (op == EXEC_OMP_TARGET_EXIT_DATA
-	       || OMP_CLAUSE_MAP_KIND (node) == GOMP_MAP_RELEASE)
+      else if (omp_exit_data || OMP_CLAUSE_MAP_KIND (node) == GOMP_MAP_RELEASE)
 	map_kind = GOMP_MAP_RELEASE;
       else
 	map_kind = GOMP_MAP_TO;
@@ -3549,8 +3550,8 @@ gfc_trans_omp_array_section (stmtblock_t *block, gfc_exec_op op,
       OMP_CLAUSE_SIZE (node2) = TYPE_SIZE_UNIT (type);
       if (OMP_CLAUSE_MAP_KIND (node) == GOMP_MAP_DELETE
 	  || OMP_CLAUSE_MAP_KIND (node) == GOMP_MAP_RELEASE
-	  || op == EXEC_OMP_TARGET_EXIT_DATA
-	  || op == EXEC_OACC_EXIT_DATA)
+	  || omp_exit_data
+	  || oacc_exit_data)
 	{
 	  gomp_map_kind map_kind
 	    = OMP_CLAUSE_MAP_KIND (node) == GOMP_MAP_DELETE ? GOMP_MAP_DELETE
@@ -3813,7 +3814,8 @@ get_symbol_rooted_namelist (hash_map<gfc_symbol *,
 static bool
 gfc_map_array_descriptor (
   tree &node, tree &node2, tree &node3, tree &node4, tree descr, bool openacc,
-  location_t map_loc, stmtblock_t *block, gfc_exec_op op, gfc_omp_namelist *n,
+  location_t map_loc, stmtblock_t *block, gfc_omp_region_type ort,
+  gfc_omp_namelist *n,
   hash_map<gfc_symbol *, gfc_omp_namelist *> *&sym_rooted_nl, gfc_se se,
   gfc_omp_clauses *clauses, bool mid_desc_p)
 {
@@ -3846,7 +3848,7 @@ gfc_map_array_descriptor (
     }
   else if (n->u.map.op == OMP_MAP_RELEASE || n->u.map.op == OMP_MAP_DELETE)
     ;
-  else if (op == EXEC_OMP_TARGET_EXIT_DATA || op == EXEC_OACC_EXIT_DATA)
+  else if (ort == GFC_ORT_OMP_EXIT_DATA || ort == GFC_ORT_ACC_EXIT_DATA)
     map_kind = GOMP_MAP_RELEASE;
   else if (mid_desc_p)
     {
@@ -3984,9 +3986,11 @@ gfc_map_array_descriptor (
 
 static tree
 gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
-		       locus where, bool declare_simd = false,
-		       bool openacc = false, gfc_exec_op op = EXEC_NOP)
+		       locus where, gfc_omp_region_type ort = GFC_ORT_OMP)
 {
+  bool declare_simd = (ort == GFC_ORT_OMP_DECLARE_SIMD);
+  bool openacc = (ort >= GFC_ORT_ACC);
+  bool omp_exit_data = (ort == GFC_ORT_OMP_EXIT_DATA);
   tree omp_clauses = NULL_TREE, prev_clauses, chunk_size, c;
   tree iterator = NULL_TREE;
   tree tree_block = NULL_TREE;
@@ -4641,6 +4645,9 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 		case OMP_MAP_FORCE_DEVICEPTR:
 		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_FORCE_DEVICEPTR);
 		  break;
+		case OMP_MAP_UNSET:
+		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_UNSET);
+		  break;
 		default:
 		  gcc_unreachable ();
 		}
@@ -4686,7 +4693,7 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 			  || n->sym->attr.omp_declare_target_link
 			  || n->sym->attr.omp_declare_target_local)
 		      && (always_modifier || n->sym->attr.pointer)
-		      && op != EXEC_OMP_TARGET_EXIT_DATA
+		      && !omp_exit_data
 		      && n->u.map.op != OMP_MAP_DELETE
 		      && n->u.map.op != OMP_MAP_RELEASE)
 		    {
@@ -4770,14 +4777,13 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 			  goto finalize_map_clause;
 			}
 		      /* For descriptor types, the unmapping happens below.  */
-		      if (op != EXEC_OMP_TARGET_EXIT_DATA
+		      if (!omp_exit_data
 			  || !GFC_DESCRIPTOR_TYPE_P (TREE_TYPE (decl)))
 			{
 			  enum gomp_map_kind gmk = GOMP_MAP_POINTER;
-			  if (op == EXEC_OMP_TARGET_EXIT_DATA
-			      && n->u.map.op == OMP_MAP_DELETE)
+			  if (omp_exit_data && n->u.map.op == OMP_MAP_DELETE)
 			    gmk = GOMP_MAP_DELETE;
-			  else if (op == EXEC_OMP_TARGET_EXIT_DATA)
+			  else if (omp_exit_data)
 			    gmk = GOMP_MAP_RELEASE;
 			  tree size;
 			  if (gmk == GOMP_MAP_RELEASE || gmk == GOMP_MAP_DELETE)
@@ -4796,10 +4802,9 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 			      || GFC_DECL_GET_SCALAR_ALLOCATABLE (orig_decl)))
 			{
 			  enum gomp_map_kind gmk;
-			  if (op == EXEC_OMP_TARGET_EXIT_DATA
-			      && n->u.map.op == OMP_MAP_DELETE)
+			  if (omp_exit_data && n->u.map.op == OMP_MAP_DELETE)
 			    gmk = GOMP_MAP_DELETE;
-			  else if (op == EXEC_OMP_TARGET_EXIT_DATA)
+			  else if (omp_exit_data)
 			    gmk = GOMP_MAP_RELEASE;
 			  else
 			    gmk = GOMP_MAP_POINTER;
@@ -4831,14 +4836,13 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 		      OMP_CLAUSE_SIZE (node2) = TYPE_SIZE_UNIT (type);
 		      if (n->u.map.op == OMP_MAP_DELETE)
 			map_kind = GOMP_MAP_DELETE;
-		      else if (op == EXEC_OMP_TARGET_EXIT_DATA
-			       || n->u.map.op == OMP_MAP_RELEASE)
+		      else if (omp_exit_data || n->u.map.op == OMP_MAP_RELEASE)
 			map_kind = GOMP_MAP_RELEASE;
 		      else
 			map_kind = GOMP_MAP_TO_PSET;
 		      OMP_CLAUSE_SET_MAP_KIND (node2, map_kind);
 
-		      if (op != EXEC_OMP_TARGET_EXIT_DATA
+		      if (!omp_exit_data
 			  && n->u.map.op != OMP_MAP_DELETE
 			  && n->u.map.op != OMP_MAP_RELEASE)
 			{
@@ -5065,9 +5069,9 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 		      && !(POINTER_TYPE_P (type)
 			   && GFC_DESCRIPTOR_TYPE_P (TREE_TYPE (type))))
 		    k = GOMP_MAP_FIRSTPRIVATE_POINTER;
-		  gfc_trans_omp_array_section (&iter_block, op, n, decl,
-					       element, !openacc, k,
-					       node, node2, node3, node4,
+		  gfc_trans_omp_array_section (&iter_block,
+					       ort, n, decl, element,
+					       k, node, node2, node3, node4,
 					       iterator);
 		}
 	      else if (n->expr
@@ -5127,7 +5131,7 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 			  gomp_map_kind kind;
 			  if (n->u.map.op == OMP_MAP_DELETE)
 			    kind = GOMP_MAP_DELETE;
-			  else if (op == EXEC_OMP_TARGET_EXIT_DATA)
+			  else if (omp_exit_data)
 			    kind = GOMP_MAP_RELEASE;
 			  else
 			    kind = GOMP_MAP_TO;
@@ -5344,7 +5348,7 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 			{
 			  bool drop_mapping = gfc_map_array_descriptor (
 			    node, node2, node3, node4, inner, openacc, map_loc,
-			    &iter_block, op, n, sym_rooted_nl, se, clauses,
+			    &iter_block, ort, n, sym_rooted_nl, se, clauses,
 			    false);
 			  if (drop_mapping)
 			    continue;
@@ -5357,8 +5361,8 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 		      /* An array element or section.  */
 		      bool element = lastref->u.ar.type == AR_ELEMENT;
 		      gomp_map_kind kind = GOMP_MAP_ATTACH_DETACH;
-		      gfc_trans_omp_array_section (&iter_block, op, n, inner,
-						   element, !openacc, kind,
+		      gfc_trans_omp_array_section (&iter_block, ort, n, inner,
+						   element, kind,
 						   node, node2, node3, node4,
 						   iterator);
 		    }
@@ -5379,7 +5383,7 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 			  gfc_map_array_descriptor (node1, node2, node3, node4,
 						    mid_descr[i], openacc,
 						    map_loc, &iter_block,
-						    op, n,
+						    ort, n,
 						    sym_rooted_nl, se, clauses,
 						    true);
 
@@ -6549,7 +6553,7 @@ gfc_trans_oacc_construct (gfc_code *code)
 
   gfc_start_block (&block);
   oacc_clauses = gfc_trans_omp_clauses (&block, code->ext.omp_clauses,
-					code->loc, false, true);
+					code->loc, GFC_ORT_ACC);
   pushlevel ();
   stmt = gfc_trans_omp_code (code->block->next, true);
   stmt = build3_v (BIND_EXPR, NULL, stmt, poplevel (1, 0));
@@ -6590,8 +6594,11 @@ gfc_trans_oacc_executable_directive (gfc_code *code)
     }
 
   gfc_start_block (&block);
-  oacc_clauses = gfc_trans_omp_clauses (&block, code->ext.omp_clauses,
-					code->loc, false, true, code->op);
+  oacc_clauses
+    = gfc_trans_omp_clauses (&block, code->ext.omp_clauses, code->loc,
+			     construct_code == OACC_EXIT_DATA
+			     ? GFC_ORT_ACC_EXIT_DATA
+			     : GFC_ORT_ACC);
   stmt = build1_loc (input_location, construct_code, void_type_node,
 		     oacc_clauses);
   gfc_add_expr_to_block (&block, stmt);
@@ -7916,7 +7923,7 @@ gfc_trans_oacc_combined_directive (gfc_code *code)
       if (construct_code == OACC_KERNELS)
 	construct_clauses.lists[OMP_LIST_REDUCTION] = NULL;
       oacc_clauses = gfc_trans_omp_clauses (&block, &construct_clauses,
-					    code->loc, false, true);
+					    code->loc, GFC_ORT_ACC);
     }
   if (!loop_clauses.seq)
     pblock = &block;
@@ -9946,7 +9953,7 @@ gfc_trans_omp_target_exit_data (gfc_code *code)
 
   gfc_start_block (&block);
   omp_clauses = gfc_trans_omp_clauses (&block, code->ext.omp_clauses,
-				       code->loc, false, false, code->op);
+				       code->loc, GFC_ORT_OMP_EXIT_DATA);
   stmt = build1_loc (input_location, OMP_TARGET_EXIT_DATA, void_type_node,
 		     omp_clauses);
   gfc_add_expr_to_block (&block, stmt);
@@ -10157,7 +10164,7 @@ gfc_trans_oacc_declare (gfc_code *code)
   gfc_start_block (&block);
 
   oacc_clauses = gfc_trans_omp_clauses (&block, code->ext.oacc_declare->clauses,
-					code->loc, false, true);
+					code->loc, GFC_ORT_ACC_DECLARE);
   stmt = gfc_trans_omp_code (code->block->next, true);
   stmt = build2_loc (input_location, construct_code, void_type_node, stmt,
 		     oacc_clauses);
@@ -10340,7 +10347,8 @@ gfc_trans_omp_declare_simd (gfc_namespace *ns)
   gfc_omp_declare_simd *ods;
   for (ods = ns->omp_declare_simd; ods; ods = ods->next)
     {
-      tree c = gfc_trans_omp_clauses (NULL, ods->clauses, ods->where, true);
+      tree c = gfc_trans_omp_clauses (NULL, ods->clauses, ods->where,
+				      GFC_ORT_OMP_DECLARE_SIMD);
       tree fndecl = ns->proc_name->backend_decl;
       if (c != NULL_TREE)
 	c = tree_cons (NULL_TREE, c, NULL_TREE);
@@ -10420,7 +10428,8 @@ gfc_trans_omp_set_selector (gfc_omp_set_selector *gfc_selectors, locus where)
 		  break;
 		case OMP_TRAIT_PROPERTY_CLAUSE_LIST:
 		  properties = gfc_trans_omp_clauses (NULL, otp->clauses,
-						      where, true);
+						      where,
+						      GFC_ORT_OMP_DECLARE_SIMD);
 		  break;
 		default:
 		  gcc_unreachable ();
