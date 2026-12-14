@@ -977,10 +977,23 @@ strdup_object_size (const gcall *call, int object_size_type, bool is_strndup)
   tree src = gimple_call_arg (call, 0);
   tree sz = size_unknown (object_size_type);
   tree n = NULL_TREE;
+  /* True if SZ is the object size of SRC, which need not hold a NUL.  */
+  bool src_object_size_p = false;
+  /* The strndup bound plus one for the NUL, saturated in the type of the
+     bound so that it does not wrap around.  */
+  tree n1 = NULL_TREE;
 
   if (is_strndup)
-    n = fold_build2 (PLUS_EXPR, sizetype, size_one_node,
-		     gimple_call_arg (call, 1));
+    {
+      tree arg = gimple_call_arg (call, 1);
+      n = fold_convert (sizetype, arg);
+      n1 = fold_convert (sizetype,
+			 fold_build2 (MAX_EXPR, TREE_TYPE (arg),
+				      fold_build2 (PLUS_EXPR, TREE_TYPE (arg),
+						   arg,
+						   build_one_cst (TREE_TYPE (arg))),
+				      arg));
+    }
   /* For strdup, simply emit strlen (SRC) + 1 and let the optimizer fold it the
      way it likes.  */
   else
@@ -1018,7 +1031,10 @@ strdup_object_size (const gcall *call, int object_size_type, bool is_strndup)
 	 source.  */
       if (size_unknown_p (sz, object_size_type)
 	  && !(object_size_type & OST_MINIMUM))
-	compute_builtin_object_size (src, object_size_type, &sz);
+	{
+	  compute_builtin_object_size (src, object_size_type, &sz);
+	  src_object_size_p = !size_unknown_p (sz, object_size_type);
+	}
     }
 
   /* String duplication allocates at least one byte, so we should never fail
@@ -1028,8 +1044,23 @@ strdup_object_size (const gcall *call, int object_size_type, bool is_strndup)
       && (object_size_type & OST_MINIMUM))
     sz = size_one_node;
 
-  /* Factor in the N.  */
-  return n ? fold_build2 (MIN_EXPR, sizetype, n, sz) : sz;
+  if (!n)
+    return sz;
+
+  /* Factor in the N.  Here N is the bound passed to strndup, without the
+     terminating NUL.  If SZ is the object size of SRC, strndup copies at
+     most SZ bytes when N > SZ, and appends a NUL to the N bytes it copies
+     otherwise, since SRC need not hold a NUL.  Otherwise SZ already includes
+     the NUL of a string, so the result is at most MIN (N, SZ - 1) + 1.
+     N1 is N + 1, saturated.  */
+  if (src_object_size_p)
+    return fold_build3 (COND_EXPR, sizetype,
+			fold_build2 (GT_EXPR, boolean_type_node, n, sz),
+			sz, n1);
+
+  tree len = fold_build2 (MINUS_EXPR, sizetype, sz, size_one_node);
+  return fold_build2 (PLUS_EXPR, sizetype,
+		      fold_build2 (MIN_EXPR, sizetype, n, len), size_one_node);
 }
 
 /* If object size is propagated from one of function's arguments directly
