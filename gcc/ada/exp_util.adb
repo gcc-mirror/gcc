@@ -11886,9 +11886,10 @@ package body Exp_Util is
             while Present (Prim_Elmt) loop
                Deriv_Prim := Node (Prim_Elmt);
 
-               if Is_Subprogram (Deriv_Prim)
-                 and then Find_Dispatching_Type (Deriv_Prim) = Deriv_Typ
-               then
+               --  Skip the internal primitives generated for covered interface
+               --  primitives by Add_Internal_Interface_Entities.
+
+               if No (Interface_Alias (Deriv_Prim)) then
                   Add_Primitive (Deriv_Prim, Par_Typ);
                end if;
 
