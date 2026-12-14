@@ -1051,7 +1051,9 @@ switch_conversion::build_one_array (int num, tree arr_index_type,
 
       if (offloading_function_p (cfun->decl))
 	DECL_ATTRIBUTES (decl)
-	  = tree_cons (get_identifier ("omp declare target"), NULL_TREE,
+	  = tree_cons (get_identifier ("omp declare target"),
+		       /* Keep it out of the offload variable table.  */
+		       build_tree_list (NULL_TREE, get_identifier ("local")),
 		       NULL_TREE);
       varpool_node::finalize_decl (decl);
 
