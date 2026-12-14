@@ -1,5 +1,6 @@
 ! { dg-do run }
 ! { dg-additional-options "-fdo-concurrent-to-openmp=device" }
+! { dg-additional-options "-foffload-options=nvptx-none=-latomic" { target offload_target_nvptx } }
 ! PR 128590
 !
 ! DO CONCURRENT constructs lowered to offloaded OpenMP loops.  Results
