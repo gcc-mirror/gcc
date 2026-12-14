@@ -1046,6 +1046,8 @@ cxx_pretty_printer::conditional_expression (tree e)
       pp_space (this);
       expression (TREE_OPERAND (e, 1));
       pp_space (this);
+      pp_colon (this);
+      pp_space (this);
       assignment_expression (TREE_OPERAND (e, 2));
     }
   else
