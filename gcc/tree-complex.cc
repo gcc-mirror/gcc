@@ -635,6 +635,21 @@ set_component_ssa_name (tree ssa_name, bool imag_p, tree value)
   return list;
 }
 
+/* Return an inner type of TYPE qualified with TYPE's address space suitable
+   for use in component accesses.  */
+
+static tree
+inner_type_for_access (tree type)
+{
+  gcc_checking_assert (TREE_CODE (type) == COMPLEX_TYPE);
+  tree inner_type = TREE_TYPE (type);
+  addr_space_t as = TYPE_ADDR_SPACE (type);
+  if (TYPE_ADDR_SPACE (inner_type) != as)
+    inner_type = build_qualified_type (inner_type,
+				       TYPE_QUALS (inner_type).with_as (as));
+  return inner_type;
+}
+
 /* Extract the real or imaginary part of a complex variable or constant.
    Make sure that it's a proper gimple_val and gimplify it if not.
    Emit any new code before gsi.  */
@@ -653,7 +668,7 @@ extract_component (gimple_stmt_iterator *gsi, tree t, bool imagpart_p,
 
     case BIT_FIELD_REF:
       {
-	tree inner_type = TREE_TYPE (TREE_TYPE (t));
+	tree inner_type = inner_type_for_access (TREE_TYPE (t));
 	t = unshare_expr (t);
 	TREE_TYPE (t) = inner_type;
 	TREE_OPERAND (t, 1) = TYPE_SIZE (inner_type);
@@ -692,7 +707,7 @@ extract_component (gimple_stmt_iterator *gsi, tree t, bool imagpart_p,
 
 	  tree new_lhs = make_ssa_name (TREE_TYPE (TREE_TYPE (t)));
 	  t = build1 ((imagpart_p ? IMAGPART_EXPR : REALPART_EXPR),
-		      TREE_TYPE (TREE_TYPE (t)), new_cplx);
+		      inner_type_for_access (TREE_TYPE (t)), new_cplx);
 	  gimple *new_ri = gimple_build_assign (new_lhs, t);
 	  gsi_insert_before (gsi, new_ri, GSI_SAME_STMT);
 	  t = new_lhs;
@@ -706,7 +721,7 @@ extract_component (gimple_stmt_iterator *gsi, tree t, bool imagpart_p,
     case ARRAY_REF:
     case MEM_REF:
       {
-	tree inner_type = TREE_TYPE (TREE_TYPE (t));
+	tree inner_type = inner_type_for_access (TREE_TYPE (t));
 
 	t = fold_build1 ((imagpart_p ? IMAGPART_EXPR : REALPART_EXPR),
 			 inner_type, unshare_expr (t));
@@ -880,7 +895,7 @@ update_phi_components (basic_block bb)
 static void
 expand_complex_move (gimple_stmt_iterator *gsi, tree type)
 {
-  tree inner_type = TREE_TYPE (type);
+  tree inner_type = inner_type_for_access (type);
   tree r, i, lhs, rhs;
   gimple *stmt = gsi_stmt (*gsi);
 
