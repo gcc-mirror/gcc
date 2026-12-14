@@ -1,3 +1,19 @@
+2026-12-13  Keith Packard  <keithp@keithp.com>
+
+	Backported from master:
+	2026-12-09  Keith Packard  <keithp@keithp.com>
+
+	PR target/129514
+	* gcc.target/avr/torture/ifelse-scratch-live.c: New test.
+
+2026-12-13  Keith Packard  <keithp@keithp.com>
+
+	Backported from master:
+	2026-12-09  Keith Packard  <keithp@keithp.com>
+
+	PR target/129512
+	* gcc.target/avr/torture/lpm-zreg-4.c: New test.
+
 2026-12-11  Kyrylo Tkachov  <ktkachov@nvidia.com>
 
 	Backported from master:

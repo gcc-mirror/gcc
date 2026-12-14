@@ -1,3 +1,32 @@
+2026-12-13  Keith Packard  <keithp@keithp.com>
+
+	Backported from master:
+	2026-12-09  Keith Packard  <keithp@keithp.com>
+
+	PR target/129514
+	* config/avr/avr-passes.cc (avr_optimize_2ifelse): Check liveness
+	of a register that would be re-used and bail if it isn't available.
+	(avr_pass_ifelse::execute): Call df_analyze() in preparation for
+	the liveness test.
+
+2026-12-13  Keith Packard  <keithp@keithp.com>
+
+	Backported from master:
+	2026-12-09  Keith Packard  <keithp@keithp.com>
+
+	PR target/129513
+	* config/avr/avr.cc (avr_out_lpm_no_lpmx): Replace $C0 typo
+	with %C0
+
+2026-12-13  Keith Packard  <keithp@keithp.com>
+
+	Backported from master:
+	2026-12-09  Keith Packard  <keithp@keithp.com>
+
+	PR target/129512
+	* config/avr/avr.cc (avr_out_lpm): Unswap ZH/ZL writes when the
+	4-byte destination overlaps Z
+
 2026-12-11  John David Anglin  <danglin@gcc.gnu.org>
 
 	PR target/127142
