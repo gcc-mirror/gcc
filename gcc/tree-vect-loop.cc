@@ -9808,6 +9808,60 @@ vect_slp_induction_reuse_p (tree *steps, tree *inits, unsigned group_size,
   return true;
 }
 
+/* Return true if multi-lane SLP induction NODE can be vectorized with a
+   single IV whose initial value and step vectors repeat with a period
+   that can divide it's length.  For VLA vector, the values must be
+   buildable by duplicate_and_interleave.  */
+
+static bool
+vect_slp_periodic_induction_p (loop_vec_info loop_vinfo, slp_tree node,
+			       tree vectype, tree step_vectype)
+{
+  if (!LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
+    return false;
+
+  poly_uint64 nunits = TYPE_VECTOR_SUBPARTS (vectype);
+  unsigned group_size = SLP_TREE_LANES (node);
+  if (group_size == 1
+      || !multiple_p (nunits, group_size))
+    return false;
+
+  /* For VLA vector, bail out if either init or step vector
+     cannot be built with duplicate_and_interleave.  */
+  if (!nunits.is_constant ()
+      && (!can_duplicate_and_interleave_p (loop_vinfo, group_size,
+					   TREE_TYPE (vectype))
+	  || !can_duplicate_and_interleave_p (loop_vinfo, group_size,
+					      TREE_TYPE (step_vectype))))
+    return false;
+
+  return true;
+}
+
+/* A wrapper that builds vector by repeating elements of ELTS,
+   by calling gimple_build_vector for fixed length vector or if all encoded
+   elements are constant, and using duplicate_and_interleave otherwise.
+   ELTS needs to have one element per pattern.  */
+
+static tree
+vect_build_periodic_vector (vec_info *vinfo, gimple_seq *seq,
+			    tree_vector_builder &elts)
+{
+  tree vectype = elts.type ();
+  if (TYPE_VECTOR_SUBPARTS (vectype).is_constant ())
+    return gimple_build_vector (seq, &elts);
+
+  for (auto elt: elts)
+    if (!CONSTANT_CLASS_P (elt))
+      {
+	auto_vec<tree, 1> res;
+	duplicate_and_interleave (vinfo, seq, vectype, elts, 1, res);
+	return res[0];
+      }
+
+  return gimple_build_vector (seq, &elts);
+}
+
 /* Function vectorizable_induction
 
    Check if STMT_INFO performs an induction computation that can be vectorized.
@@ -9908,16 +9962,6 @@ vectorizable_induction (loop_vec_info loop_vinfo,
     iv_loop = loop;
   gcc_assert (iv_loop == (gimple_bb (phi))->loop_father);
 
-  if (!nunits.is_constant () && SLP_TREE_LANES (slp_node) != 1)
-    {
-      /* The current SLP code creates the step value element-by-element.  */
-      if (dump_enabled_p ())
-	dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
-			 "SLP induction not supported for variable-length"
-			 " vectors.\n");
-      return false;
-    }
-
   if (FLOAT_TYPE_P (vectype) && !param_vect_induction_float)
     {
       if (dump_enabled_p ())
@@ -9942,6 +9986,22 @@ vectorizable_induction (loop_vec_info loop_vinfo,
     = (!INTEGRAL_TYPE_P (stept) ? vectype
        : signed_or_unsigned_type_for (TYPE_UNSIGNED (stept), vectype));
   stept = TREE_TYPE (step_vectype);
+
+  /* Vectorize multi-lane induction whose group_size divides vector length,
+     with single periodic IV for both VLS and VLA vectors.  */
+  bool periodic_p = (!nested_in_vect_loop
+		    && vect_slp_periodic_induction_p (loop_vinfo, slp_node,
+						      vectype, step_vectype));
+
+  if (!nunits.is_constant () && SLP_TREE_LANES (slp_node) != 1 && !periodic_p)
+    {
+      /* The current SLP code creates the step value element-by-element.  */
+      if (dump_enabled_p ())
+	dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
+			 "SLP induction not supported for variable-length"
+			 " vectors.\n");
+      return false;
+    }
 
   /* Check for target support of the vectorized arithmetic used here.  */
   if (!target_supports_op_p (step_vectype, PLUS_EXPR, optab_default)
@@ -10050,6 +10110,14 @@ vectorizable_induction (loop_vec_info loop_vinfo,
   unsigned HOST_WIDE_INT const_nunits;
   if (nested_in_vect_loop)
     nivs = nvects;
+  else if (periodic_p)
+    {
+      gcc_assert (!init_node);
+      /* Since nunits is a multiple of group_size, a single vectorized IV with
+	 encoding (group_size, 3) should suffice.  Each further copy should
+	 advance by nunits/group_size iterations.  */
+      nivs = 1;
+    }
   else if (nunits.is_constant (&const_nunits)
 	   && LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
     {
@@ -10139,8 +10207,98 @@ vectorizable_induction (loop_vec_info loop_vinfo,
     {
       gimple_seq stmts = NULL;
       bool invariant = true;
-      if (nunits.is_constant (&const_nunits)
-	  && LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
+      if (periodic_p)
+	{
+	  /* step and init are built with initial encoding (group_size, 1),
+	     and mul is built with encoding (group_size, 3) as follows:
+
+	       step[p] = steps[p % G]	G patterns of 1 element
+	       init[p] = inits[p % G]	G patterns of 1 element
+	       mul[p]  = p / G		G patterns of 3 elements (stepped)
+
+	     The vectorized IV would then be given by init + step * mul;
+
+	     For eg:
+	     init = {3, 2, 0, 1, ... } // (4, 1)
+	     step = {4, ... } // (1, 1)
+	     mul = {0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, ...} // (4, 3)
+
+	     the vectorized IV would be:
+	     {3, 2, 0, 1, 7, 6, 4, 5, 11, 10, 8, 9, ...} // (4, 3)
+
+	     init and step need not be constants, vect_build_periodic_vector
+	     uses duplicate_and_interleave for variable values in VLA
+	     vector.  */
+
+	  /* Build the init vector of shape (group_size, 1).  */
+	  tree_vector_builder init_elts (vectype, group_size, 1);
+	  for (unsigned i = 0; i < group_size; i++)
+	    {
+	      tree elt = inits[i];
+	      if (!useless_type_conversion_p (TREE_TYPE (vectype),
+					      TREE_TYPE (elt)))
+		elt = gimple_build (&init_stmts, VIEW_CONVERT_EXPR,
+				    TREE_TYPE (vectype), elt);
+	      init_elts.quick_push (elt);
+	    }
+	  vec_init = vect_build_periodic_vector (loop_vinfo, &init_stmts,
+						 init_elts);
+
+	  /* Build step vector of shape (group_size, 1).  */
+	  tree_vector_builder step_elts (step_vectype, group_size, 1);
+	  for (unsigned i = 0; i < group_size; i++)
+	    {
+	      tree elt = gimple_convert (&init_stmts, TREE_TYPE (step_vectype),
+					 steps[i]);
+	      step_elts.quick_push (elt);
+	    }
+	  vec_step = vect_build_periodic_vector (loop_vinfo, &init_stmts,
+						 step_elts);
+
+	  /* Build mul vector of shape (group_size, 3).
+	     FIXME: For float inductions with VLS vector mul vector is built
+	     directly element by element, to preserve existing behavior.
+	     This is strictly not necessary and could be merged with below
+	     code that builds VLA vector and needs conversion to to FLOAT_EXPR
+	     for float induction, which would get immediately constant folded
+	     yielding the same result as build_real_from_wide.  */
+	  if (SCALAR_FLOAT_TYPE_P (stept)
+	      && nunits.is_constant (&const_nunits))
+	    {
+	      tree_vector_builder mul_elts (step_vectype, const_nunits, 1);
+	      for (unsigned i = 0; i < const_nunits; i++)
+		{
+		  tree elt = build_real_from_wide (stept, i / group_size,
+						   UNSIGNED);
+		  mul_elts.quick_push (elt);
+		}
+	      step_mul = mul_elts.build ();
+	    }
+	  else
+	    {
+	      tree mul_vectype = step_vectype;
+	      if (SCALAR_FLOAT_TYPE_P (stept))
+		{
+		  gcc_assert (index_vectype);
+		  mul_vectype = index_vectype;
+		}
+
+	      tree_vector_builder mul_elts (mul_vectype, group_size, 3);
+	      for (unsigned i = 0; i < group_size * 3; i++)
+		{
+		  tree elt = build_int_cstu (TREE_TYPE (mul_vectype),
+					     i / group_size);
+		  mul_elts.quick_push (elt);
+		}
+
+	      step_mul = mul_elts.build ();
+	      if (SCALAR_FLOAT_TYPE_P (stept))
+		step_mul = gimple_build (&init_stmts, FLOAT_EXPR, step_vectype,
+					 step_mul);
+	    }
+	}
+      else if (nunits.is_constant (&const_nunits)
+	       && LOOP_VINFO_IV_INCREMENT_INVARIANT_P (loop_vinfo))
 	{
 	  tree_vector_builder step_elts (step_vectype, const_nunits, 1);
 	  tree_vector_builder init_elts (vectype, const_nunits, 1);
@@ -10318,13 +10476,16 @@ vectorizable_induction (loop_vec_info loop_vinfo,
 	}
       else
 	{
+	  /* Each vector covers nunits/group_size iterations, which is the
+	     distance between consecutive vector defs.  */
+	  poly_uint64 vfp = exact_div (nunits, group_size);
 	  if (SCALAR_FLOAT_TYPE_P (stept))
 	    {
-	      tree tem = build_int_cst (integer_type_node, nunits);
+	      tree tem = build_int_cst (integer_type_node, vfp);
 	      lupdate_mul = gimple_build (&init_stmts, FLOAT_EXPR, stept, tem);
 	    }
 	  else
-	    lupdate_mul = build_int_cst (stept, nunits);
+	    lupdate_mul = build_int_cstu (stept, vfp);
 	  lupdate_mul = gimple_build_vector_from_val (&init_stmts, step_vectype,
 						      lupdate_mul);
 	}
