@@ -862,6 +862,11 @@ bool
 cfn_toupper_tolower::get_letter_range (tree type, irange &lowers,
 				       irange &uppers) const
 {
+  // We don't track exec-charset in LTO and lhd_to_target_charset
+  // is just dummy.
+  if (in_lto_p)
+    return false;
+
   // ASCII
   int a = lang_hooks.to_target_charset ('a');
   int z = lang_hooks.to_target_charset ('z');
@@ -886,30 +891,150 @@ bool
 cfn_toupper_tolower::fold_range (irange &r, tree type, const irange &lh,
 				 const irange &, relation_trio) const
 {
-  int_range<3> lowers;
-  int_range<3> uppers;
+  int_range<2> lowers;
+  int_range<2> uppers;
+  int_range_max basic;
+  int_range_max r1, r2;
+  wide_int w;
   if (!get_letter_range (type, lowers, uppers))
     return false;
 
-  r = lh;
+  /* C basic character set + '\0', '\n', '\r'.
+     We rely e.g. on POSIX: "If the encoded values associated with each member
+     of the portable character set are not invariant across all locales
+     supported by the implementation, if an application uses any pair of
+     locales where the character encodings differ, or accesses data from
+     an application using a locale which has different encodings from the
+     locales used by the application, the results are unspecified."
+     But need to be prepared to have letters (lowercase or uppercase) in other
+     codepoints.  */
+  const char *basic_set = "\t\n\v\f\r !\"#%&'()*+,-./0123456789:;<=>?[\\]^_{|}~";
+  basic = lowers;
+  basic.union_ (uppers);
+  for (const char *p = basic_set; ; ++p)
+    {
+      int c = lang_hooks.to_target_charset (*p);
+      wide_int w = wi::shwi (c, TYPE_PRECISION (type));
+      basic.union_ (int_range<1> (type, w, w));
+      if (!*p)
+	break;
+    }
+  // For ASCII we expect [0,0][9,13][32,35][37,63][65,95][97,126], so 6 pairs.
+  if (basic.num_pairs () != 6)
+    return false;
+
+  int i = lang_hooks.to_target_charset ('i');
+  int I = lang_hooks.to_target_charset ('I');
+  r1 = lh;
   if (m_toupper)
     {
-      // Return the range passed in without any lower case characters,
-      // but including all the upper case ones.
+      /* Values in intersection of lh and lowers should have i - I
+	 subtracted.  */
+      r1.intersect (lowers);
+      if (r1.undefined_p ())
+	r2 = r1;
+      else if (i > I)
+	{
+	  w = wi::shwi (i - I, TYPE_PRECISION (type));
+	  range_op_handler (MINUS_EXPR).fold_range (r2, type, r1,
+						    int_range<1> (type, w, w));
+	}
+      else
+	{
+	  w = wi::shwi (I - i, TYPE_PRECISION (type));
+	  range_op_handler (PLUS_EXPR).fold_range (r2, type, r1,
+						   int_range<1> (type, w, w));
+	}
+      r1 = lh;
+      r1.intersect (basic);
       bool res = lowers.invert ();
       gcc_checking_assert (res);
-      r.intersect (lowers);
-      r.union_ (uppers);
+      r1.intersect (lowers);
+      /* Values in lh not in lowers but in basic are not going to change
+	 values by toupper.  */
+      r1.union_ (r2);
+      res = basic.invert ();
+      gcc_checking_assert (res);
+      r2 = lh;
+      r2.intersect (basic);
+      /* If lh has any possible values outside of basic, we don't know
+	 where in the locale charset they will map to, so need to
+	 union inverted basic.  We need to union uppers as well, e.g.
+	 lh could include LATIN SMALL LETTER DOTLESS I in some charset and
+	 the corresponding return value would be 'I'.  */
+      if (!r2.undefined_p ())
+	{
+	  r1.union_ (basic);
+	  r1.union_ (uppers);
+	}
+      /* Similarly if lh contains the 'i' character which in some locales
+	 maps to LATIN CAPITAL LETTER I WITH DOT ABOVE which unfortunately has
+	 different encoding in different ASCII compatible character sets.
+	 In that case we union inverted basic and furthermore add 'i' itself,
+	 because e.g. in tr_TR.UTF-8 locale toupper ('i') == 'i' as the
+	 required uppercase character has 2-byte representation.  */
+      if (lh.contains_p (wi::shwi (i, TYPE_PRECISION (type))))
+	{
+	  r1.union_ (basic);
+	  w = wi::shwi (i, TYPE_PRECISION (type));
+	  r1.union_ (int_range<1> (type, w, w));
+	}
     }
   else
     {
-      // Return the range passed in without any lower case characters,
-      // but including all the upper case ones.
+      /* Values in intersection of lh and uppers should have i - I
+	 added.  */
+      r1.intersect (uppers);
+      if (r1.undefined_p ())
+	r2 = r1;
+      else if (i > I)
+	{
+	  w = wi::shwi (i - I, TYPE_PRECISION (type));
+	  range_op_handler (PLUS_EXPR).fold_range (r2, type, r1,
+						   int_range<1> (type, w, w));
+	}
+      else
+	{
+	  w = wi::shwi (I - i, TYPE_PRECISION (type));
+	  range_op_handler (MINUS_EXPR).fold_range (r2, type, r1,
+						    int_range<1> (type, w, w));
+	}
+      r1 = lh;
+      r1.intersect (basic);
       bool res = uppers.invert ();
       gcc_checking_assert (res);
-      r.intersect (uppers);
-      r.union_ (lowers);
+      r1.intersect (uppers);
+      /* Values in lh not in uppers but in basic are not going to change
+	 values by tolower.  */
+      r1.union_ (r2);
+      res = basic.invert ();
+      gcc_checking_assert (res);
+      r2 = lh;
+      r2.intersect (basic);
+      /* If lh has any possible values outside of basic, we don't know
+	 where in the locale charset they will map to, so need to
+	 union inverted basic.  We need to union lowers as well, e.g.
+	 lh could include LATIN CAPITAL LETTER I WITH DOT ABOVE in some
+	 charset and the corresponding return value would be 'i'.  */
+      if (!r2.undefined_p ())
+	{
+	  r1.union_ (basic);
+	  r1.union_ (lowers);
+	}
+      /* Similarly if lh contains the 'I' character which in some locales
+	 maps to LATIN SMALL LETTER DOTLESS I which unfortunately has
+	 different encoding in different ASCII compatible character sets.
+	 In that case we union inverted basic and furthermore add 'I' itself,
+	 because e.g. in tr_TR.UTF-8 locale toupper ('I') == 'I' as the
+	 required lowercase character has 2-byte representation.  */
+      if (lh.contains_p (wi::shwi (I, TYPE_PRECISION (type))))
+	{
+	  r1.union_ (basic);
+	  w = wi::shwi (I, TYPE_PRECISION (type));
+	  r1.union_ (int_range<1> (type, w, w));
+	}
     }
+  r = r1;
   return true;
 }
 
