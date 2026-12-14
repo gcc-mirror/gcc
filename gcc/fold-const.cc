@@ -7979,6 +7979,8 @@ native_encode_initializer (tree init, unsigned char *ptr, int len,
       return r;
     case CONSTRUCTOR:
       tree type = TREE_TYPE (init);
+      if (AGGREGATE_TYPE_P (type) && TYPE_REVERSE_STORAGE_ORDER (type))
+	return 0;
       HOST_WIDE_INT total_bytes = int_size_in_bytes (type);
       if (total_bytes < 0)
 	return 0;
