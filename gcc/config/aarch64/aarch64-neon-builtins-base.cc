@@ -1485,7 +1485,7 @@ public:
   {
     tree arg = gimple_call_arg (f.call, 0);
     tree arg_type = TREE_TYPE (arg);
-    tree ret_type = TREE_TYPE (f.lhs ());
+    tree ret_type = f.ret_type;
     const auto &to = f.type_suffix (0);
     const auto &from = f.type_suffix (1);
     if (!VECTOR_TYPE_P (arg_type) || !VECTOR_TYPE_P (ret_type))
