@@ -3587,11 +3587,17 @@ vect_do_peeling (loop_vec_info loop_vinfo, tree niters, tree nitersm1,
   /* Prolog loop may be skipped.  */
   bool skip_prolog = (prolog_peeling != 0);
 
-  /* A peeled early-break loop tests its counted exit once without running
-     the body, so full vectors need one more scalar iteration.  */
+  /* If alignment peeling can exhaust the loop, the guard needs a scalar
+     destination even when the early exit needs no scalar replay.  */
+  bool guard_prolog = prolog_peeling && !epilog_peeling;
+
+  /* Leave one iteration after the alignment prologue.  A peeled early-break
+     loop using full vectors also needs an extra iteration for its exit
+     test.  */
   auto min_niters = bound_prolog + bound_epilog;
-  if (LOOP_VINFO_EARLY_BREAKS_VECT_PEELED (loop_vinfo)
-      && !LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo))
+  if (guard_prolog
+      || (LOOP_VINFO_EARLY_BREAKS_VECT_PEELED (loop_vinfo)
+	  && !LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo)))
     min_niters += 1;
 
   /* Skip this loop to epilog when there are not enough iterations to enter this
@@ -3612,6 +3618,9 @@ vect_do_peeling (loop_vec_info loop_vinfo, tree niters, tree nitersm1,
 		   ? maybe_lt (LOOP_VINFO_INT_NITERS (loop_vinfo), min_niters)
 		   : (!LOOP_VINFO_USE_VERSIONING_WITHOUT_PEELING (loop_vinfo)
 		      || vect_epilogues));
+
+  if (skip_vector && guard_prolog)
+    epilog_peeling = true;
 
   /* Epilog loop must be executed if the number of iterations for epilog
      loop is known at compile time, otherwise we need to add a check at
