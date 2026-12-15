@@ -5332,7 +5332,11 @@ riscv_insn_cost (rtx_insn *insn, bool speed)
 static unsigned
 riscv_loop_unroll_adjust (unsigned nunroll, class loop *loop)
 {
-  if (riscv_unroll_only_small_loops && !loop->unroll)
+  /* Lift the small-loop restriction when the loop has real profile
+     feedback, unless -munroll-only-small-loops was given explicitly.  */
+  if (riscv_unroll_only_small_loops && !loop->unroll
+      && (OPTION_SET_P (riscv_unroll_only_small_loops)
+	  || !loop->header->count.reliable_p ()))
     {
       if (loop->ninsns <= tune_param->small_loop_unroll_ninsns)
 	return MIN (tune_param->small_loop_unroll_factor, nunroll);

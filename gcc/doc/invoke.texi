@@ -31881,9 +31881,10 @@ count does not exceed a tune-specific threshold are unrolled, and the
 unroll factor is capped by a tune-specific parameter.  This gives better
 utilization of the instruction decoding pipeline without enlarging bigger
 loops.  You can disable it with @option{-mno-unroll-only-small-loops}; it
-is also turned off when @option{-funroll-loops} or
-@option{-funroll-all-loops} is explicitly enabled, so that an explicit
-unrolling request applies to loops of any size.
+is also not applied when @option{-funroll-loops} or
+@option{-funroll-all-loops} is explicitly enabled, or, per loop, when
+@option{-fprofile-use} provides profile feedback, so that an unrolling
+request applies to loops of any size.
 
 @opindex mrvv-vector-bits
 @item -mrvv-vector-bits=@var{value}
