@@ -28725,8 +28725,11 @@ ix86_loop_unroll_adjust (unsigned nunroll, class loop *loop)
   unsigned mem_count = 0;
 
   /* Unroll small size loop when unroll factor is not explicitly
-     specified.  */
-  if (ix86_unroll_only_small_loops && !loop->unroll)
+     specified.  Lift the restriction when the loop has real profile
+     feedback, unless -munroll-only-small-loops was given explicitly.  */
+  if (ix86_unroll_only_small_loops && !loop->unroll
+      && (OPTION_SET_P (ix86_unroll_only_small_loops)
+	  || !loop->header->count.reliable_p ()))
     {
       if (loop->ninsns <= ix86_cost->small_unroll_ninsns)
 	return MIN (nunroll, ix86_cost->small_unroll_factor);

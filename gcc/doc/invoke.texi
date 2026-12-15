@@ -37896,8 +37896,9 @@ Controls conservative small loop unrolling.  It is enabled by default with
 @option{-O2}, and unrolls loops with less than 4 instructions by 1 time.
 This gives better utilization of the instruction decoding pipeline on modern
 processors.  You can disable this with @option{-mno-unroll-only-small-loops},
-and it is also disabled if the more general options @option{-funroll-loops}
-or @option{-funroll-all-loops} are either enabled or explicitly disabled.
+and it is also not applied if the more general options @option{-funroll-loops}
+or @option{-funroll-all-loops} are either enabled or explicitly disabled,
+or, per loop, when @option{-fprofile-use} provides profile feedback.
 
 @opindex mdispatch-scheduler
 @item -mdispatch-scheduler
