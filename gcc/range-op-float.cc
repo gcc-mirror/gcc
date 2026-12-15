@@ -2156,6 +2156,12 @@ foperator_unordered_equal::op1_range (frange &r, tree type,
   switch (get_bool_state (r, lhs, type))
     {
     case BRS_TRUE:
+      // x u== NAN is true for any x.
+      if (op2.maybe_isnan ())
+	{
+	  r.set_varying (type);
+	  break;
+	}
       // If it's true, the result is the same as OP2 plus a NAN.
       r = op2;
       // Add both zeros if there's the possibility of zero equality.
@@ -2253,6 +2259,12 @@ foperator_ltgt::op1_range (frange &r, tree type,
       break;
 
     case BRS_FALSE:
+      // x LTGT NAN is false for any x.
+      if (op2.maybe_isnan ())
+	{
+	  r.set_varying (type);
+	  break;
+	}
       // If it's false, the result is the same as OP2 plus a NAN.
       r = op2;
       // Add both zeros if there's the possibility of zero equality.
@@ -3365,6 +3377,34 @@ range_op_float_tests ()
   ASSERT_FALSE (r.contains_p (val));	// not the cross product's negatives
   real_from_string (&val, "3.0");
   ASSERT_FALSE (r.contains_p (val));	// tighter than the hull [0, 9]
+
+  // When "NAN u== x" is true, x can be anything.
+  if (HONOR_NANS (float_type_node))
+    {
+      int_range<2> bool_true = range_true ();
+      r0.set_nan (float_type_node);
+      range_op_handler (UNEQ_EXPR).op2_range (r, float_type_node,
+					      bool_true, r0);
+      ASSERT_TRUE (r.varying_p ());
+
+      // Likewise for "[1, 2] +-NAN u== x".
+      r0 = frange_float ("1", "2");
+      r0.update_nan ();
+      range_op_handler (UNEQ_EXPR).op2_range (r, float_type_node,
+					      bool_true, r0);
+      ASSERT_TRUE (r.varying_p ());
+    }
+
+  // When "[1, 2] +-NAN LTGT x" is false, x can be anything.
+  if (HONOR_NANS (float_type_node))
+    {
+      int_range<2> bool_false = range_false ();
+      r0 = frange_float ("1", "2");
+      r0.update_nan ();
+      range_op_handler (LTGT_EXPR).op2_range (r, float_type_node,
+					      bool_false, r0);
+      ASSERT_TRUE (r.varying_p ());
+    }
 }
 
 } // namespace selftest
