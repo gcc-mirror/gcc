@@ -5758,8 +5758,7 @@ vect_create_epilog_for_reduction (loop_vec_info loop_vinfo,
       /* Create an induction variable.  */
       gimple_stmt_iterator incr_gsi;
       bool insert_after;
-      vect_iv_increment_position (LOOP_VINFO_MAIN_EXIT (loop_vinfo),
-				  &incr_gsi, &insert_after);
+      standard_iv_increment_position (loop, &incr_gsi, &insert_after);
       create_iv (series_vect, PLUS_EXPR, vec_step, NULL_TREE, loop, &incr_gsi,
 		 insert_after, &indx_before_incr, &indx_after_incr);
 
@@ -5798,7 +5797,11 @@ vect_create_epilog_for_reduction (loop_vec_info loop_vinfo,
 					 ccompare,
 					 new_phi_tree, indx_before_incr);
 	}
-      gsi_insert_seq_before (&incr_gsi, stmts, GSI_SAME_STMT);
+      /* The epilogue needs the last matching indices on the exiting
+      iteration, even when the IV increment is in the latch.  */
+      gimple_stmt_iterator index_gsi
+	= gsi_last_bb (LOOP_VINFO_MAIN_EXIT (loop_vinfo)->src);
+      gsi_insert_seq_before (&index_gsi, stmts, GSI_SAME_STMT);
 
       /* Update the phi with the vec cond.  */
       induction_index = new_phi_tree;
@@ -12450,8 +12453,7 @@ vect_update_ivs_after_vectorizer_for_early_breaks (loop_vec_info loop_vinfo)
   /* Write the adjustments at the end of the iv increment.  */
   bool insert_after;
   gimple_stmt_iterator incr_gsi;
-  vect_iv_increment_position (LOOP_VINFO_MAIN_EXIT (loop_vinfo), &incr_gsi,
-			      &insert_after);
+  standard_iv_increment_position (loop, &incr_gsi, &insert_after);
 
   if (insert_after)
     gsi_insert_seq_after (&incr_gsi, stmts, GSI_NEW_STMT);

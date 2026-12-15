@@ -486,20 +486,6 @@ vect_adjust_loop_lens_control (tree iv_type, gimple_seq *seq,
     }
 }
 
-/* Stores the standard position for induction variable increment in belonging to
-   LOOP_EXIT (just before the exit condition of the given exit to BSI.
-   INSERT_AFTER is set to true if the increment should be inserted after
-   *BSI.  */
-
-void
-vect_iv_increment_position (edge loop_exit, gimple_stmt_iterator *bsi,
-			    bool *insert_after)
-{
-  basic_block bb = loop_exit->src;
-  *bsi = gsi_last_bb (bb);
-  *insert_after = false;
-}
-
 /* Get the virtual operand live on E.  The precondition on this is valid
    immediate dominators and an actual virtual definition dominating E.  */
 /* ???  Costly band-aid.  For the use in question we can populate a

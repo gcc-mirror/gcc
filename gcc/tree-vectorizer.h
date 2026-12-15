@@ -2732,7 +2732,6 @@ extern dump_user_location_t find_loop_location (class loop *);
 extern bool vect_can_advance_ivs_p (loop_vec_info);
 extern void vect_update_inits_of_drs (loop_vec_info, tree, tree_code);
 extern edge vec_init_loop_exit_info (class loop *);
-extern void vect_iv_increment_position (edge, gimple_stmt_iterator *, bool *);
 extern void adjust_phi_and_debug_stmts (gimple *, edge, tree);
 extern bool iv_phi_p (stmt_vec_info);
 
