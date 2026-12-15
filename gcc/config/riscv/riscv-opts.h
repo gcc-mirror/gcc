@@ -70,7 +70,7 @@ enum riscv_microarchitecture_type {
   arcv_rmx100,
   arcv_rhx100,
   arcv_rpx100,
-  xt_c908,
+  xt_c9081,
   gaisler_gr765
 };
 extern enum riscv_microarchitecture_type riscv_microarchitecture;

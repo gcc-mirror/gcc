@@ -698,8 +698,8 @@ static constexpr struct riscv_tune_param sifive_p870_tune_info = {
   riscv_tune::vec_costs (&generic_vector_cost),
 };
 
-/* Costs to use when optimizing for T-HEAD c906.  */
-static constexpr struct riscv_tune_param thead_c906_tune_info = {
+/* Costs to use when optimizing for XuanTie C9061.  */
+static constexpr struct riscv_tune_param xt_c9061_tune_info = {
   {COSTS_N_INSNS (4), COSTS_N_INSNS (5)}, /* fp_add */
   {COSTS_N_INSNS (4), COSTS_N_INSNS (5)}, /* fp_mul */
   {COSTS_N_INSNS (20), COSTS_N_INSNS (20)}, /* fp_div */
@@ -912,7 +912,7 @@ static constexpr struct riscv_tune_param andes_25_tune_info = {
 			 feature::prefer_agnostic}),
 };
 
-static constexpr struct riscv_tune_param xt_c908_tune_info = {
+static constexpr struct riscv_tune_param xt_c9081_tune_info = {
   {COSTS_N_INSNS (3), COSTS_N_INSNS (3)},	/* fp_add */
   {COSTS_N_INSNS (4), COSTS_N_INSNS (4)},	/* fp_mul */
   {COSTS_N_INSNS (7), COSTS_N_INSNS (7)},	/* fp_div */

@@ -1,7 +1,9 @@
 /* { dg-do compile { target { ! riscv_abi_e } } } */
 /* { dg-skip-if "-march given" { *-*-* } { "-march=*" } } */
-/* { dg-options "-mcpu=xt-c920" { target { rv64 } } } */
-/* XuanTie c920 => rv64imafdc_zicntr_zicsr_zifencei_zihpm_zfh_"xtheadba_xtheadbb_xtheadbs_xtheadcmo_xtheadcondmov_xtheadfmemidx_xtheadmac_xtheadmemidx_xtheadmempair_xtheadsync_xtheadvector */
+/* { dg-options "-mcpu=xt-c9101fdvt" { target { rv64 } } } */
+/* XuanTie C9101FDVT => rv64imafdc_zicntr_zicsr_zifencei_zihpm_zfh_xtheadba_
+   xtheadbb_xtheadbs_xtheadcmo_xtheadcondmov_xtheadfmemidx_xtheadmac_
+   xtheadmemidx_xtheadmempair_xtheadsync_xtheadvector */
 
 #if !((__riscv_xlen == 64)		\
       && !defined(__riscv_32e)		\

@@ -1,10 +1,10 @@
 /* { dg-do compile { target { ! riscv_abi_e } } } */
 /* { dg-skip-if "-march given" { *-*-* } { "-march=*" } } */
-/* { dg-options "-mcpu=xt-c908v" { target { rv64 } } } */
-/* XuanTie C908v => rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicsr_zifencei_
-zihintpause_zihpm_zfh_zba_zbb_zbc_zbs_sstc_svinval_svnapot_svpbmt_xtheadba_
-xtheadbb_xtheadbs_xtheadcmo_xtheadcondmov_xtheadfmemidx_xtheadmac_
-xtheadmemidx_xtheadmempair_xtheadsync */
+/* { dg-options "-mcpu=xt-c9081fdt" { target { rv64 } } } */
+/* XuanTie C9081FDT => rv64imafdc_zicbom_zicbop_zicboz_zicntr_zicsr_
+   zifencei_zihintpause_zihpm_zfh_zba_zbb_zbc_zbs_sstc_svinval_svnapot_
+   svpbmt_xtheadba_xtheadbb_xtheadbs_xtheadcmo_xtheadcondmov_xtheadfmemidx_
+   xtheadmac_xtheadmemidx_xtheadmempair_xtheadsync */
 
 #if !((__riscv_xlen == 64)		\
       && !defined(__riscv_32e)		\
@@ -12,7 +12,6 @@ xtheadmemidx_xtheadmempair_xtheadsync */
       && defined(__riscv_atomic)	\
       && (__riscv_flen == 64)		\
       && defined(__riscv_compressed)	\
-      && defined(__riscv_v)		\
       && defined(__riscv_zicbom)		\
       && defined(__riscv_zicbop)		\
       && defined(__riscv_zicboz)		\

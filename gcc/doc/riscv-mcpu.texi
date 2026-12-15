@@ -50,21 +50,23 @@ by particular CPU name.  Permissible values for this option are:
 
 @samp{sifive-p870-d},
 
-@samp{thead-c906},
+@samp{xt-c9061fdt},
 
-@samp{xt-c908},
+@samp{xt-c9081fdt},
 
-@samp{xt-c908v},
+@samp{xt-c9081fdvt},
 
-@samp{xt-c910},
+@samp{xt-c9101fdt},
 
-@samp{xt-c910v2},
+@samp{xt-c9101fdvt},
 
-@samp{xt-c920},
+@samp{xt-c9202fdt},
 
-@samp{xt-c920v2},
+@samp{xt-c9202fdvt},
 
 @samp{xt-c9501fdvt},
+
+@samp{xt-c9501fdvkt},
 
 @samp{tt-ascalon-x},
 

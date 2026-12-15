@@ -1,7 +1,9 @@
 /* { dg-do compile } */
 /* { dg-skip-if "-march given" { *-*-* } { "-march=*" } } */
-/* { dg-options "-mcpu=thead-c906" { target { rv64 } } } */
-/* T-Head XuanTie C906 => rv64imafdc */
+/* { dg-options "-mcpu=xt-c9061fdt" { target { rv64 } } } */
+/* XuanTie C9061FDT => rv64imafdc_zicntr_zicsr_zifencei_zihpm_zfh_xtheadba_
+   xtheadbb_xtheadbs_xtheadcmo_xtheadcondmov_xtheadfmemidx_xtheadmac_
+   xtheadmemidx_xtheadmempair_xtheadsync */
 
 #if !((__riscv_xlen == 64)		\
       && !defined(__riscv_32e)		\
@@ -9,6 +11,11 @@
       && defined(__riscv_atomic)	\
       && (__riscv_flen == 64)		\
       && defined(__riscv_compressed)	\
+      && defined(__riscv_zicntr)	\
+      && defined(__riscv_zicsr)		\
+      && defined(__riscv_zifencei)	\
+      && defined(__riscv_zihpm)		\
+      && defined(__riscv_zfh)		\
       && defined(__riscv_xtheadba)	\
       && defined(__riscv_xtheadbb)	\
       && defined(__riscv_xtheadbs)	\
