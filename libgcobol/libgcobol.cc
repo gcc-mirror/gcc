@@ -3224,7 +3224,7 @@ __gg__get_integer_binary_value(cblc_field_t *var)
   return retval;
   }
 
-static int
+int
 get_scaled_rdigits(const cblc_field_t *field)
   {
   int retval;

@@ -873,7 +873,7 @@ ftime_replace(char *dest,
   const char *plooker = source + stride;
   while( plooker < source_end )
     {
-    if(    charmap->getch(plooker, size_t(0))        == decimal_point 
+    if(    charmap->getch(plooker, size_t(0))        == decimal_point
         && charmap->getch(plooker-3*stride, size_t(0)) == source_m
         && charmap->getch(plooker-stride, size_t(0)) == source_s
         && charmap->getch(plooker+stride, size_t(0)) == source_s )
@@ -1332,16 +1332,33 @@ __gg__combined_datetime(cblc_field_t *dest,
                         size_t arg2_offset,
                         size_t arg2_size)
   {
+  // FUNCTION COMBINED-DATETIME
+
+  /* The specified computation is val1 + val2/100,000.  So, when val2 has
+     no decimal places, we multiply val1 by 100,000, add in val2, and specify
+     five rdigits.
+
+     When val2 does have additional rdigits, that gets added to five to get
+     the final rdigits value.  */
+
   __int128 val1 = (int)(__gg__int128_from_qualified_field(arg1,
                                                           arg1_offset,
                                                           arg1_size));
   __int128 val2 = (int)(__gg__int128_from_qualified_field(arg2,
                                                           arg2_offset,
                                                           arg2_size));
-  __int128 value = val1 * 1000000 + val2;
+  int rdigits = get_scaled_rdigits(arg2);
+  if( arg2->rdigits < 0 )
+    {
+    val2 *= __gg__power_of_ten(-arg2->rdigits);
+    }
+
+  rdigits += 5;
+
+  __int128 value = val1 * __gg__power_of_ten(rdigits) + val2;
   __gg__int128_to_field(dest,
                         value,
-                        6,
+                        rdigits,
                         truncation_e,
                         NULL);
   }

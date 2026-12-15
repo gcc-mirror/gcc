@@ -164,5 +164,7 @@ extern "C" int __gg__move_literala( cblc_field_t *field,
                                     cbl_round_t   rounded_,
                                     const char   *str,
                                     size_t        strlen );
+extern int get_scaled_rdigits(const cblc_field_t *field);
+
 
 #endif

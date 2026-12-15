@@ -241,7 +241,7 @@
 
         move "COMBINED-DATETIME" to checking
         MOVE "19450601.123456" TO should-be
-        MOVE FUNCTION COMBINED-DATETIME(19450601 123456) TO but-is-n
+        MOVE FUNCTION COMBINED-DATETIME(19450601 12345.6) TO but-is-n
         perform checkit
 
         move "CURRENT_DATE" to checking
