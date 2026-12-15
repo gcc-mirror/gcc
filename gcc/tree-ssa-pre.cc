@@ -1527,7 +1527,7 @@ get_expr_type (const pre_expr e)
    them to be usable without finding leaders).  */
 
 static tree
-get_representative_for (const pre_expr e, basic_block b = NULL)
+get_representative_for (const pre_expr e, basic_block b)
 {
   tree name, valnum = NULL_TREE;
   unsigned int value_id = get_expr_value_id (e);
@@ -1765,7 +1765,7 @@ phi_translate_1 (bitmap_set_t dest,
 		opresult = phi_translate (dest, leader, set1, set2, e);
 		if (opresult)
 		  {
-		    tree name = get_representative_for (opresult);
+		    tree name = get_representative_for (opresult, pred);
 		    changed |= name != op[n];
 		    op[n] = name;
 		  }
