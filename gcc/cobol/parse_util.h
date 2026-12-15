@@ -265,7 +265,7 @@ static const function_descr_t function_descrs[] = {
    {         UVALID,                       "UVALID",
       "__gg__uvalid",                      "X",   {}, FldAlphanumeric },
    {         UWIDTH,                       "UWIDTH",
-      "__gg__uwidth",                      "XI",  {}, FldAlphanumeric },
+      "__gg__uwidth",                      "XI",  {}, FldNumericBin5 },
    {         VARIANCE,                     "VARIANCE",
       "__gg__variance",                    "n",   {}, FldFloat },
    {         WHEN_COMPILED,                "WHEN-COMPILED",

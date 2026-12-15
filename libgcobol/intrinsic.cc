@@ -4387,24 +4387,16 @@ __gg__variance( cblc_field_t *dest,
 
 extern "C"
 void
-__gg__when_compiled(cblc_field_t *dest, size_t tv_sec, long tv_nsec)
+__gg__when_compiled(cblc_field_t *dest, const char *when_compiled_string)
   {
-  struct cbl_timespec tp = {};
-  tp.tv_sec  = tv_sec;
-  tp.tv_nsec = tv_nsec;
-  char retval[DATE_STRING_BUFFER_SIZE];
-  timespec_to_string(retval, tp);
-
-  // Do these before the iconverter, because that routine can clobber the
-  // return value 'converted'
   charmap_t *charmap = __gg__get_charmap(dest->encoding);
   cbl_char_t space = charmap->mapped_character(ascii_space);
 
   size_t nbytes;
   const char *converted = __gg__iconverter(DEFAULT_SOURCE_ENCODING,
                                            dest->encoding,
-                                           retval,
-                                           strlen(retval),
+                                           when_compiled_string,
+                                           strlen(when_compiled_string),
                                            &nbytes);
   __gg__adjust_dest_size(dest, nbytes);
   size_t dest_length = dest->capacity;

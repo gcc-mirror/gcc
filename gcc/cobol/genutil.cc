@@ -1212,7 +1212,7 @@ scale_by_power_of_ten(tree value,
 
   return retval;
   }
-  
+
 void
 hex_dump(tree data, size_t bytes)
   {
@@ -1739,15 +1739,15 @@ get_time_nanoseconds()
 #ifdef HAVE_CLOCK_GETTIME
   struct timespec ts;
   clock_gettime (CLOCK_REALTIME, &ts);
-  retval = static_cast<uint64_t>(ts.tv_sec) * 1000000000 
+  retval = static_cast<uint64_t>(ts.tv_sec) * 1000000000
                                           + static_cast<uint64_t>(ts.tv_nsec);
   return retval;
 #endif
 #ifdef HAVE_GETTIMEOFDAY
   struct timeval tv;
   gettimeofday (&tv, NULL);
-  retval = static_cast<uint64_t>(ts.tv_sec) * 1000000000 
-                                          + static_cast<uint64_t>(ts.tv_nsec);
+  retval = static_cast<uint64_t>(tv.tv_sec) * 1000000000
+                                     + static_cast<uint64_t>(tv.tv_usec)*1000;
   return retval;
 #endif
   return retval;
@@ -2464,7 +2464,7 @@ b_from_c3(tree &value, const cbl_field_t *field, tree location, tree type)
   tree x0f = build_int_cst_type(UCHAR, 0x0F);
   tree x0d = build_int_cst_type(UCHAR, 0x0D);
   working = gg_cast(source_type, gg_add(d_and_q_10, final_digit));
-  
+
   tree sign_nybble = gg_bitwise_and(gg_indirect(sign_location), x0f);
   tree is_negative = gg_logical_eq(sign_nybble, x0d);
   working = if_condition(is_negative,

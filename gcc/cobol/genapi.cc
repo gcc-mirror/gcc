@@ -66,9 +66,12 @@
 
 extern int yylineno;
 
-// This timespec, established just once in parser_enter_file, is used by
-// both the WHEN_COMPILED variable, and the intrinsic FUNCITON WHEN-COMPILED.
-static struct timespec compilation_tp;
+/* These timestrings, established just once in parser_enter_file, are used
+   to establish the WHEN-COMPILED special register, and to establish the return
+   value from FUNCTION WHEN-COMPILED.  */
+
+static char when_compiled_register[17];
+static char when_compiled_function[22];
 
 #define TSI_BACK (tsi_last(current_function->statement_list_stack.back()))
 
@@ -3075,11 +3078,30 @@ parser_enter_file(const char *filename)
   if( first_time )
     {
     first_time = false;
-    // Here is where we calculate a common WHEN-COMPILED string to be used
-    // both by the WHEN-COMPILED variable and the FUNCTION WHEN-COMPILED
+    // Capture the compilation instant and its local representations once.
     uint64_t now = get_time_nanoseconds();
-    compilation_tp.tv_sec  = now / 1000000000;
-    compilation_tp.tv_nsec = now % 1000000000;
+    struct timespec comp_tp;
+    comp_tp.tv_sec  = now / 1000000000;
+    comp_tp.tv_nsec = now % 1000000000;
+
+    struct tm local_time = {};
+    if( !localtime_r(&comp_tp.tv_sec, &local_time)
+        || strftime(when_compiled_register,
+                    sizeof(when_compiled_register),
+                    "%m/%d/%y%H.%M.%S",
+                    &local_time) != sizeof(when_compiled_register) - 1
+        || strftime(when_compiled_function,
+                    sizeof(when_compiled_function),
+                    "%Y%m%d%H%M%S00%z",
+                    &local_time) != sizeof(when_compiled_function) - 1 )
+      {
+      fatal_error(UNKNOWN_LOCATION, "cannot format compilation date and time");
+      }
+
+    // Replace the fractional-second placeholders with truncated hundredths.
+    const long hundredths = comp_tp.tv_nsec / 10000000L;
+    when_compiled_function[14] = '0' + hundredths / 10;
+    when_compiled_function[15] = '0' + hundredths % 10;
     }
 
   current_filename.push_back(filename);
@@ -11209,13 +11231,12 @@ parser_intrinsic_call_0(cbl_field_t *tgt,
     }
   else if( strcmp(function_name, "__gg__when_compiled") == 0 )
     {
-    // Pass __gg__when_compiled() the time from parser_enter_file
+    // Pass __gg__when_compiled() the string from parser_enter_file
     store_location_stuff(function_name);
     gg_call(VOID,
             function_name,
             gg_get_address_of(tgt->var_decl_node),
-            build_int_cst(SIZE_T, compilation_tp.tv_sec),
-            build_int_cst(LONG,   compilation_tp.tv_nsec),
+            gg_string_literal(when_compiled_function),
             NULL_TREE);
     }
   else
@@ -15687,18 +15708,7 @@ parser_symbol_add(struct cbl_field_t *new_var )
 
     if( strcmp(new_var->name, "WHEN-COMPILED") == 0 )
       {
-      // Convert the epoch seconds
-      struct tm tm = {};
-      localtime_r(&compilation_tp.tv_sec, &tm);
-      snprintf(const_cast<char *>(new_var->data.initial),
-               17,
-               "%2.2d/%2.2d/%2.2d%2.2d.%2.2d.%2.2d",
-               static_cast<unsigned int>(tm.tm_mon + 1),
-               static_cast<unsigned int>(tm.tm_mday),
-               static_cast<unsigned int>(tm.tm_year % 100),
-               static_cast<unsigned int>(tm.tm_hour),
-               static_cast<unsigned int>(tm.tm_min),
-               static_cast<unsigned int>(tm.tm_sec));
+      new_var->data.initial = when_compiled_register;
       }
 
     switch( new_var->type )
