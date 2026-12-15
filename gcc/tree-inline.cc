@@ -387,9 +387,13 @@ remap_decl (tree decl, copy_body_data *id)
 	    }
 	}
 
-      /* Remap sizes as necessary.  */
+      /* Remap sizes as necessary.  Like type sizes, these must not create
+	 copies of decls from outside copy_gimple_seq_and_replace_locals's
+	 sequence.  */
+      id->remapping_type_depth++;
       walk_tree (&DECL_SIZE (t), copy_tree_body_r, id, NULL);
       walk_tree (&DECL_SIZE_UNIT (t), copy_tree_body_r, id, NULL);
+      id->remapping_type_depth--;
 
       /* If fields, do likewise for offset and qualifier.  */
       if (TREE_CODE (t) == FIELD_DECL)
@@ -6003,7 +6007,17 @@ replace_locals_stmt (gimple_stmt_iterator *gsip,
   if (gbind *stmt = dyn_cast <gbind *> (gs))
     {
       tree block = gimple_bind_block (stmt);
+      tree old_var, decls = gimple_bind_vars (stmt);
 
+      /* Remap the decls that VLA types can refer to before the BLOCK, whose
+	 BLOCK_VARS usually are the same chain.  */
+      for (old_var = decls; old_var; old_var = DECL_CHAIN (old_var))
+	if (!can_be_nonlocal (old_var, id)
+	    && ! variably_modified_type_p (TREE_TYPE (old_var), id->src_fn))
+	  remap_decl (old_var, id);
+
+      gcc_checking_assert (!id->prevent_decl_creation_for_types);
+      id->prevent_decl_creation_for_types = true;
       if (block)
 	{
 	  remap_block (&block, id);
@@ -6012,20 +6026,9 @@ replace_locals_stmt (gimple_stmt_iterator *gsip,
 
       /* This will remap a lot of the same decls again, but this should be
 	 harmless.  */
-      if (gimple_bind_vars (stmt))
-	{
-	  tree old_var, decls = gimple_bind_vars (stmt);
-
-	  for (old_var = decls; old_var; old_var = DECL_CHAIN (old_var))
-	    if (!can_be_nonlocal (old_var, id)
-		&& ! variably_modified_type_p (TREE_TYPE (old_var), id->src_fn))
-	      remap_decl (old_var, id);
-
-	  gcc_checking_assert (!id->prevent_decl_creation_for_types);
-	  id->prevent_decl_creation_for_types = true;
-	  gimple_bind_set_vars (stmt, remap_decls (decls, NULL, id));
-	  id->prevent_decl_creation_for_types = false;
-	}
+      if (decls)
+	gimple_bind_set_vars (stmt, remap_decls (decls, NULL, id));
+      id->prevent_decl_creation_for_types = false;
     }
 
   /* Keep iterating.  */
