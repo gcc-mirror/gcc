@@ -1,6 +1,6 @@
 /* Convert arms that hold a comparison and a conditional select.  */
 /* { dg-do compile } */
-/* { dg-options "-O3 -fdump-rtl-ce1" } */
+/* { dg-options "-O3 -fdump-rtl-ce1 --param=max-rtl-if-conversion-unpredictable-cost=100" } */
 
 /* Keep MAX as a comparison and a conditional select.  */
 #pragma GCC target "+nocssc"
