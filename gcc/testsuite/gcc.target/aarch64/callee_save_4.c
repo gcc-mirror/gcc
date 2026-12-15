@@ -1,4 +1,4 @@
-/* { dg-options "-O2 -fno-omit-frame-pointer -mtune=generic" } */
+/* { dg-options "-O2 -fno-omit-frame-pointer -mtune=generic -fno-late-combine-instructions" } */
 
 struct s { int x; unsigned char flag; };
 void set_off (struct s *, int);

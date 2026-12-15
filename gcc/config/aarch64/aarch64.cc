@@ -16143,6 +16143,9 @@ aarch64_rtx_costs (rtx x, machine_mode mode, int outer ATTRIBUTE_UNUSED,
       switch (GET_CODE (op0))
 	{
 	case MEM:
+	  /* A store is at least one instruction.  The costs below are deltas
+	     over that.  */
+	  *cost = COSTS_N_INSNS (1);
 	  if (speed)
 	    {
 	      rtx address = XEXP (op0, 0);
