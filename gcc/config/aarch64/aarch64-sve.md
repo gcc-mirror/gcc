@@ -8832,6 +8832,65 @@
   }
 )
 
+;; Operand 1 selects exactly the lanes of the low 128 bits.  Keep this
+;; conversion intact until combine can see how the mask was produced.
+(define_insn_and_split "@aarch64_simd_mask_to_pred<mode>"
+  [(set (match_operand:<VPRED> 0 "register_operand" "=Upa")
+	(unspec:<VPRED>
+	  [(match_operand:<VPRED> 1 "register_operand" "Upl")
+	   (match_operand:VQ_I 2 "register_operand" "w")]
+	  UNSPEC_SIMD_MASK_TO_PRED))
+   (clobber (reg:CC_NZC CC_REGNUM))]
+  "TARGET_SIMD && TARGET_SVE && !BYTES_BIG_ENDIAN"
+  "#"
+  "&& 1"
+  [(const_int 0)]
+  {
+    machine_mode full
+      = aarch64_full_sve_mode (GET_MODE_INNER (<MODE>mode)).require ();
+    rtx data = force_lowpart_subreg (full, operands[2], <MODE>mode);
+    aarch64_expand_sve_vec_cmp_int (operands[0], NE, data, CONST0_RTX (full),
+				    operands[1]);
+    DONE;
+  }
+)
+
+;; Compare the original operands under the low-Q predicate.  For floating
+;; point this evaluates exactly the lanes that the Adv. SIMD compare would.
+(define_insn_and_split "*aarch64_simd_cmp_to_pred<mode>"
+  [(set (match_operand:<VPRED> 0 "register_operand" "=Upa")
+	(unspec:<VPRED>
+	  [(match_operand:<VPRED> 1 "register_operand" "Upl")
+	   (neg:<V_INT_EQUIV>
+	     (match_operator:<V_INT_EQUIV> 2 "ordered_comparison_operator"
+	       [(match_operand:VQ_ADDP 3 "register_operand" "w")
+		(match_operand:VQ_ADDP 4 "aarch64_simd_reg_or_zero" "wDz")]))]
+	  UNSPEC_SIMD_MASK_TO_PRED))
+   (clobber (reg:CC_NZC CC_REGNUM))]
+  "TARGET_SIMD && TARGET_SVE && !BYTES_BIG_ENDIAN"
+  "#"
+  "&& 1"
+  [(const_int 0)]
+  {
+    machine_mode full
+      = aarch64_full_sve_mode (GET_MODE_INNER (<MODE>mode)).require ();
+    rtx lhs = force_lowpart_subreg (full, operands[3], <MODE>mode);
+    rtx rhs;
+    if (CONSTANT_P (operands[4]))
+      rhs = CONST0_RTX (full);
+    else
+      rhs = force_lowpart_subreg (full, operands[4], <MODE>mode);
+
+    rtx_code code = GET_CODE (operands[2]);
+    if (FLOAT_MODE_P (<MODE>mode))
+      aarch64_expand_sve_vec_cmp_float (operands[0], code, lhs, rhs,
+					operands[1]);
+    else
+      aarch64_expand_sve_vec_cmp_int (operands[0], code, lhs, rhs, operands[1]);
+    DONE;
+  }
+)
+
 ;; Predicated integer comparisons.
 ;;
 ;; For unpacked vectors, only the lowpart element in each input container

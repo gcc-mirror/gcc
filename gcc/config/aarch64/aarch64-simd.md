@@ -4400,6 +4400,27 @@
    (match_operand:VQ_I 1 "register_operand")]
   "TARGET_SIMD"
 {
+  if (TARGET_SVE && !BYTES_BIG_ENDIAN)
+    {
+      rtx pg;
+      rtx hit = aarch64_simd_mask_to_pred (operands[1], pg);
+      rtx pred = gen_lowpart (<VPRED>mode, pg);
+      if (TARGET_SVE2p2_OR_SME2p2)
+	emit_insn (gen_aarch64_pred_firstp (<VPRED>mode, operands[0],
+					    pred, hit));
+      else
+	{
+	  rtx before = gen_reg_rtx (VNx16BImode);
+	  emit_insn (gen_aarch64_brkb (before, pg,
+				       gen_lowpart (VNx16BImode, hit),
+				       CONST0_RTX (VNx16BImode)));
+	  emit_insn (gen_aarch64_pred_cntp (<VPRED>mode, operands[0], pred,
+					    GEN_INT (SVE_MAYBE_NOT_PTRUE),
+					    gen_lowpart (<VPRED>mode, before)));
+	}
+      DONE;
+    }
+
   /* For example: addhn v0.2s, v1.2d, v1.2d; and; rbit; clz; lsr.  */
   rtx mask = gen_reg_rtx (DImode);
   rtx bitno = gen_reg_rtx (DImode);
@@ -4730,8 +4751,7 @@
 })
 
 ;; Define vec_cbranch_any and vec_cbranch_none
-;; Vector comparison and branch for Adv. SIMD Integer types using SVE
-;; instructions.
+;; Compare Adv. SIMD vectors and branch on the result.
 (define_expand "<optab><mode>"
   [(set (pc)
 	(unspec:VALL
@@ -4750,6 +4770,21 @@
 
   if (known_eq (128, GET_MODE_BITSIZE (<MODE>mode)))
     {
+      /* Expose the same predicate as INDEX_FIRST_ACTIVE so that CSE can
+	 share it when the mask is live on the branch target.  */
+      if (TARGET_SVE && !BYTES_BIG_ENDIAN)
+	{
+	  rtx pg;
+	  rtx hit = aarch64_simd_mask_to_pred (tmp, pg);
+	  machine_mode pred = GET_MODE (hit);
+	  emit_insn (gen_aarch64_ptest (pred, pg, gen_lowpart (pred, pg),
+					GEN_INT (SVE_MAYBE_NOT_PTRUE), hit));
+	  rtx cc = gen_rtx_REG (CC_NZCmode, CC_REGNUM);
+	  rtx test = gen_rtx_<cbranch_op> (VOIDmode, cc, const0_rtx);
+	  emit_jump_insn (gen_aarch64_bcond (test, cc, operands[3]));
+	  DONE;
+	}
+
       rtx mask_test = gen_rtx_UNSPEC (DImode, gen_rtvec (1, tmp),
 				     UNSPEC_SIMD_ANY_ACTIVE);
       rtx cmp = gen_rtx_fmt_ee (<cbranch_op>, VOIDmode, mask_test,

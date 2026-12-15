@@ -1011,6 +1011,7 @@
     UNSPEC_CMP_NONE	; Used in aarch64-simd.md.
     UNSPEC_CMP_ANY	; Used in aarch64-simd.md.
     UNSPEC_SIMD_ANY_ACTIVE ; Used in aarch64-simd.md.
+    UNSPEC_SIMD_MASK_TO_PRED
     UNSPEC_COND_CMP_NONE	; Used in aarch64-simd.md.
     UNSPEC_COND_CMP_ANY	; Used in aarch64-simd.md.
     UNSPEC_TBL		; Used in vector permute patterns.
@@ -3021,6 +3022,7 @@
 			 (V8QI "VNx8BI") (V16QI "VNx16BI")
 			 (V4HI "VNx4BI") (V8HI "VNx8BI") (V2SI "VNx2BI")
 			 (V4SI "VNx4BI") (V2DI "VNx2BI") (V1DI "VNx2BI")
+			 (V8HF "VNx8BI") (V4SF "VNx4BI") (V2DF "VNx2BI")
 			 (HF "VNx8BI") (SF "VNx4BI") (DF "VNx2BI")])
 
 ;; ...and again in lower case.

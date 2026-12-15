@@ -4591,6 +4591,22 @@ aarch64_convert_sve_data_to_pred (rtx target, rtx src)
 				   src, CONST0_RTX (src_mode), NULL_RTX);
 }
 
+/* Return a predicate for the nonzero lanes of the Adv. SIMD mask MASK.
+   Set PG to the byte view of the governing predicate for those lanes.  */
+
+rtx
+aarch64_simd_mask_to_pred (rtx mask, rtx &pg)
+{
+  machine_mode mode = GET_MODE (mask);
+  unsigned int elt_size = GET_MODE_UNIT_SIZE (mode);
+  machine_mode pred = aarch64_sve_pred_mode (elt_size).require ();
+  pg = aarch64_gen_shareable_ptrue (VNx16BImode, 16, elt_size);
+  rtx result = gen_reg_rtx (pred);
+  emit_insn (gen_aarch64_simd_mask_to_pred (mode, result,
+					    gen_lowpart (pred, pg), mask));
+  return result;
+}
+
 /* Return the assembly token for svprfop value PRFOP.  */
 
 static const char *
