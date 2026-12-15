@@ -28124,25 +28124,28 @@
   "TARGET_AVX2"
   {
     int mask = INTVAL (operands[3]);
-    if ((mask & 0xbb) == 16)
+    switch (mask & 0xbb)
       {
+      case 0x10:
 	if (rtx_equal_p (operands[0], operands[1]))
 	  return "";
-	else
-	  return "vmovaps\t{%1, %0|%0, %1}";
-      }
-    if ((mask & 0xbb) == 50)
-      {
+	return "vmovaps\t{%1, %0|%0, %1}";
+      case 0x12:
+	return "vblendps\t{$15, %2, %1, %0|%0, %1, %2, 15}";
+
+      case 0x30:
+	return "vblendps\t{$240, %2, %1, %0|%0, %1, %2, 240}";
+      case 0x32:
 	if (rtx_equal_p (operands[0], operands[2]))
 	  return "";
-	else
-	  return "vmovaps\t{%2, %0|%0, %2}";
+	/* Operand 2 may be an unaligned memory operand.  */
+	if (misaligned_operand (operands[2], V4DImode))
+	  return "vmovups\t{%2, %0|%0, %2}";
+	return "vmovaps\t{%2, %0|%0, %2}";
+
+      default:
+	return "vperm2i128\t{%3, %2, %1, %0|%0, %1, %2, %3}";
       }
-    if ((mask & 0xbb) == 18)
-      return "vblendps\t{$15, %2, %1, %0|%0, %1, %2, 15}";
-    if ((mask & 0xbb) == 48)
-      return "vblendps\t{$240, %2, %1, %0|%0, %1, %2, 240}";
-    return "vperm2i128\t{%3, %2, %1, %0|%0, %1, %2, %3}";
   }
   [(set_attr "type" "sselog")
    (set_attr "addr" "gpr16")
