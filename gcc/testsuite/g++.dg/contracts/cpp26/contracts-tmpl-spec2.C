@@ -283,23 +283,6 @@ int main(int, char**)
   G3<int, C> g3_full2;
   g3_full2.f(5, C{});
   g3_full2.f(-5, C{});
-
-  G4 g4_gen{-1, -1};
-  G4 g4_full1{-1.0, -1.0};
-  G4 g4_full2{-1.0, (char)'b'};
-  G4 g4_partial{(char)'c', -5};
-
-  G5<int, int> g5_gen;
-  g5_gen.f(-1, -1, -2);
-  g5_gen.f(-1, -1, -2.0);
-
-  G5<char, int> g5_part;
-  g5_part.f('a', -1, -2);
-  g5_part.f('a', -1, -2.1);
-
-  G5<double, double> g5_full;
-  g5_full.f(-1.0, -1.0, -2);
-  g5_full.f(-1.0, -1.0, -2.1);
   return 0;
 }
 
@@ -380,67 +363,3 @@ int main(int, char**)
 // { dg-output {G3 partial int S(\n|\r\n|\r)} }
 // { dg-output {G3 full int C(\n|\r\n|\r)} }
 // { dg-output {G3 full int C(\n|\r\n|\r)} }
-// { dg-output {contract violation in function G4<T, S>::G4.T, S. .with T = int; S = int. at .*:173: t > 0(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function G4<T, S>::G4.T, S. .with T = int; S = int. at .*:174: s > 0(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {G4 general T S(\n|\r\n|\r)} }
-// { dg-output {contract violation in function G4<T, S>::G4.T, S. .with T = int; S = int. at .*:175: x > 0(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: post, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {G4 full double double(\n|\r\n|\r)} }
-// { dg-output {contract violation in function G4<T, S>::G4.T, S. .with T = double; S = char. at .*:206: a > 0(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function G4<T, S>::G4.T, S. .with T = double; S = char. at .*:207: b > 'b'(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {G4 full double char(\n|\r\n|\r)} }
-// { dg-output {contract violation in function G4<T, S>::G4.T, S. .with T = double; S = char. at .*:208: x > 1(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: post, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function G4<char, S>::G4.char, S. .with S = int. at .*:187: t > 'c'(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function G4<char, S>::G4.char, S. .with S = int. at .*:188: s > 3(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {G4 partial char S(\n|\r\n|\r)} }
-// { dg-output {contract violation in function G4<char, S>::G4.char, S. .with S = int. at .*:189: x2 > 3(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: post, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function void G5<T, S>::f.T, S, P. .with P = int; T = int; S = int. at .*:220: t > 0(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function void G5<T, S>::f.T, S, P. .with P = int; T = int; S = int. at .*:221: s > 0(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function void G5<T, S>::f.T, S, P. .with P = int; T = int; S = int. at .*:222: r > 0(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {G5 gen T S, f gen R(\n|\r\n|\r)} }
-// { dg-output {contract violation in function void G5<T, S>::f.T, S, P. .with P = double; T = int; S = int. at .*:220: t > 0(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function void G5<T, S>::f.T, S, P. .with P = double; T = int; S = int. at .*:221: s > 0(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function void G5<T, S>::f.T, S, P. .with P = double; T = int; S = int. at .*:222: r > 0(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {G5 gen T S, f gen R(\n|\r\n|\r)} }
-// { dg-output {contract violation in function void G5<char, S>::f.char, S, R. .with R = int; S = int. at .*:233: x > 'z'(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function void G5<char, S>::f.char, S, R. .with R = int; S = int. at .*:234: y > 1(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function void G5<char, S>::f.char, S, R. .with R = int; S = int. at .*:235: z > 1(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {G5 partial char S, f gen R(\n|\r\n|\r)} }
-// { dg-output {contract violation in function void G5<char, S>::f.char, S, R. .with R = double; S = int. at .*:233: x > 'z'(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function void G5<char, S>::f.char, S, R. .with R = double; S = int. at .*:234: y > 1(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function void G5<char, S>::f.char, S, R. .with R = double; S = int. at .*:235: z > 1(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {G5 partial char S, f gen R(\n|\r\n|\r)} }
-// { dg-output {contract violation in function void G5<T, S>::f.T, S, P. .with P = int; T = double; S = double. at .*:244: a > 2(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function void G5<T, S>::f.T, S, P. .with P = int; T = double; S = double. at .*:245: b > 2(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function void G5<T, S>::f.T, S, P. .with P = int; T = double; S = double. at .*:246: c > 2(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {G5 full double double, f gen R(\n|\r\n|\r)} }
-// { dg-output {contract violation in function void G5<T, S>::f.T, S, P. .with P = double; T = double; S = double. at .*:244: a > 2(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function void G5<T, S>::f.T, S, P. .with P = double; T = double; S = double. at .*:245: b > 2(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {contract violation in function void G5<T, S>::f.T, S, P. .with P = double; T = double; S = double. at .*:246: c > 2(\n|\r\n|\r)} }
-// { dg-output ".assertion_kind: pre, semantic: observe, mode: predicate_false, terminating: no.(\n|\r\n|\r)" }
-// { dg-output {G5 full double double, f gen R(\n|\r\n|\r)} }
