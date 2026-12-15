@@ -5690,10 +5690,13 @@ vectorizable_conversion (vec_info *vinfo,
 		  || !vect_get_range_info (def, &op_min_value, &op_max_value))
 		goto unsupported;
 
-	      if ((wi::min_precision (op_max_value, SIGNED)
-		   > GET_MODE_BITSIZE (lhs_mode))
-		  || (wi::min_precision (op_min_value, SIGNED)
-		      > GET_MODE_BITSIZE (lhs_mode)))
+	      /* The narrowed type is signed, so an unsigned operand has to
+		 fit in one bit less.  */
+	      signop sgn = TYPE_SIGN (TREE_TYPE (def));
+	      unsigned int prec = (GET_MODE_BITSIZE (lhs_mode)
+				   - (sgn == UNSIGNED));
+	      if (wi::min_precision (op_max_value, sgn) > prec
+		  || wi::min_precision (op_min_value, sgn) > prec)
 		goto unsupported;
 	    }
 
@@ -14607,13 +14610,13 @@ supportable_indirect_convert_operation (code_helper code,
 	  if (demotion && float_expr_p)
 	    {
 	      wide_int op_min_value, op_max_value;
+	      tree def = op0;
 	      /* For vector form, it looks like op0 doesn't have RANGE_INFO.
 		 In the future, if it is supported, changes may need to be made
 		 to this part, such as checking the RANGE of each element
 		 in the vector.  */
 	      if (slp_op0)
 		{
-		  tree def;
 		  /* ???  Merge ranges in case of more than one lane.  */
 		  if (SLP_TREE_LANES (slp_op0) != 1
 		      || !(def = vect_get_slp_scalar_def (slp_op0, 0))
@@ -14628,11 +14631,14 @@ supportable_indirect_convert_operation (code_helper code,
 						&op_max_value))
 		break;
 
+	      /* The intermediate type is signed, so an unsigned operand has to
+		 fit in one bit less.  */
+	      signop sgn = TYPE_SIGN (TREE_TYPE (def));
+	      unsigned int prec = (GET_MODE_BITSIZE (cvt_mode)
+				   - (sgn == UNSIGNED));
 	      if (cvt_type == NULL_TREE
-		  || (wi::min_precision (op_max_value, SIGNED)
-		      > TYPE_PRECISION (cvt_type))
-		  || (wi::min_precision (op_min_value, SIGNED)
-		      > TYPE_PRECISION (cvt_type)))
+		  || wi::min_precision (op_max_value, sgn) > prec
+		  || wi::min_precision (op_min_value, sgn) > prec)
 		continue;
 	    }
 
