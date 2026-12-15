@@ -13734,9 +13734,14 @@ dc_trans_omp (gfc_code *code, bool device)
 
   /* 'parallel do simd': the SIMD part keeps the vectorization that the
      serial lowering gets from its implicit IVDEP annotation.  On a
-     device, the same under 'target teams distribute'.  */
-  gfc_exec_op op = (device ? EXEC_OMP_TARGET_TEAMS_DISTRIBUTE_PARALLEL_DO_SIMD
-		    : EXEC_OMP_PARALLEL_DO_SIMD);
+     device, the same under 'target teams distribute'.  A called
+     procedure may contain OpenMP constructs, which must not be
+     encountered in a simd region (OpenMP 5.2, 10.4), so no SIMD then.  */
+  bool simd = !scan.calls && !scan.internal_calls;
+  gfc_exec_op op = (!device ? (simd ? EXEC_OMP_PARALLEL_DO_SIMD
+			       : EXEC_OMP_PARALLEL_DO)
+		    : simd ? EXEC_OMP_TARGET_TEAMS_DISTRIBUTE_PARALLEL_DO_SIMD
+		    : EXEC_OMP_TARGET_TEAMS_DISTRIBUTE_PARALLEL_DO);
 
   par = gfc_get_code (op);
   par->loc = code->loc;
@@ -13770,7 +13775,10 @@ dc_trans_omp (gfc_code *code, bool device)
     }
   else
     {
-      stmt = gfc_trans_omp_parallel_do_simd (par, NULL, NULL);
+      if (simd)
+	stmt = gfc_trans_omp_parallel_do_simd (par, NULL, NULL);
+      else
+	stmt = gfc_trans_omp_parallel_do (par, false, NULL, NULL);
       /* A single iteration gains nothing from a team of threads.  */
       dc_add_if (stmt, dc_min_iterations (limits, 2, &block), &block);
     }

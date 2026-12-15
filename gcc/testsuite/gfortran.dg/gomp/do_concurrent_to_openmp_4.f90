@@ -120,5 +120,6 @@ end subroutine def_in_block
 ! { dg-final { scan-tree-dump "lastprivate\\(conditional:ji\\)" "original" } }
 ! { dg-final { scan-tree-dump "lastprivate\\(conditional:tb\\)" "original" } }
 ! { dg-final { scan-tree-dump-times "#pragma omp parallel" 9 "original" } }
-! { dg-final { scan-tree-dump-times "#pragma omp simd" 9 "original" } }
+! The loop in by_call calls a procedure, so it has no simd.
+! { dg-final { scan-tree-dump-times "#pragma omp simd" 8 "original" } }
 ! { dg-final { scan-tree-dump-not "firstprivate" "original" } }
