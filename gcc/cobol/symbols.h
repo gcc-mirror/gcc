@@ -622,6 +622,8 @@ struct cbl_occurs_bounds_t {
 
 struct cbl_field_t; // A necessary forward reference
 
+bool is_stringworthy( const cbl_field_t* field, bool const_ok );
+
 struct cbl_field_list_t {
   size_t nfield;
   size_t *fields;

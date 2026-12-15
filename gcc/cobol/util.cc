@@ -2959,6 +2959,7 @@ namespace match_proc {
 
     // Verify each PERFORM statement target is a unique reference
     for( const auto& stmt : stmts ) {
+      gcc_assert(stmt.curr);
       if( symbol_at(stmt.curr)->program != iprog ) continue;
       stmt_t::found_t found = procedures.find(stmt, stmt.tgts.first.lcase());
       stmt_t::found_t thru  = procedures.find(stmt, stmt.tgts.second.lcase());

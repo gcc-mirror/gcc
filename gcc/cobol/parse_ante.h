@@ -1105,9 +1105,18 @@ perform_current(void) {
 
 static inline perform_t *
 perform_tgt_set( cbl_label_t *from, cbl_label_t *to = NULL ) {
+  cbl_label_t * current_section();
   struct perform_t *perf = perform_current();
   perf->tgt = cbl_perform_tgt_t(from, to);
-  match_proc::statement_add();
+  size_t isection = symbol_index(symbol_elem_of(current_section()));
+  for(  auto label : {from, to} ) {
+    if( label ) {
+      const char *qual = label->parent?
+        cbl_label_of(symbol_at(label->parent))->name : nullptr;
+      match_proc::statement_compose( label->line, isection, label->name, qual );
+      match_proc::statement_add();
+    }
+  }
   return perf;
 }
 
@@ -1415,6 +1424,30 @@ struct refer_collection_t {
       n += p->refers.size();
     }
     return n;
+  }
+
+  bool dump() const {
+    int nerr = 0;
+    fprintf(stderr, "%lu lists, ", (unsigned long)lists.size());
+    for( const auto& marked : lists ) {
+      const char *sep = "";
+      if( marked.marker ) {
+        fprintf( stderr, "marked: %s, ", marked.marker->name() );
+        sep = "\t";
+      }
+      fprintf(stderr, "%lu refers, ", (unsigned long)marked.refers.size());
+      int i=0;
+      for( const cbl_refer_t& refer : marked.refers ) {
+        if( refer.field ) {
+          fprintf( stderr, "%s[%d] %s\n", sep, i, refer.name() );
+        } else {
+          fprintf( stderr, "%s[%d] field is NULL\n", sep, i );
+          nerr++;
+        }
+        ++i;
+      }
+    }
+    return 0 == nerr;
   }
 };
 
@@ -3854,13 +3887,12 @@ ast_save_locale( cbl_refer_t refer, int /* token */ ) {
   cbl_unimplemented("SET identifier-11 TO LOCALE");
 }
 
-void
-stringify( refer_collection_t *inputs,
-           const cbl_refer_t& into, const cbl_refer_t& pointer,
-           cbl_label_t  *on_error = NULL,
-           cbl_label_t *not_error = NULL);
+bool stringify( refer_collection_t *inputs,
+                const cbl_refer_t& into, const cbl_refer_t& pointer,
+                cbl_label_t  *on_error = NULL,
+                cbl_label_t *not_error = NULL);
 
-void unstringify( const cbl_refer_t& src, refer_list_t *delimited,
+bool unstringify( const cbl_refer_t& src, refer_list_t *delimited,
                   unstring_into_t * into,
                   cbl_label_t  *on_error = NULL,
                   cbl_label_t *not_error = NULL );

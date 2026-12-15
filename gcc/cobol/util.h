@@ -66,7 +66,7 @@ namespace match_proc {
                           const cbl_name_t para, const cbl_name_t qual );
   // Add PERFORM to statement list.
   void statement_add();
-  // Verify all statements and report problems. 
+  // Verify all statements and report problems.
   bool statements_verify();
 }
 

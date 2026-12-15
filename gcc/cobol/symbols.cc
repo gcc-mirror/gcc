@@ -5942,6 +5942,39 @@ ast_file_status_between( file_status_t lower, file_status_t upper ) {
 }
 
 bool
+is_stringworthy( const cbl_field_t *field, bool const_ok ) {
+  switch ( field->type ) {
+  case FldGroup:
+  case FldAlphanumeric:
+  case FldNumericDisplay:
+    return true;
+  case FldLiteralA:
+  case FldLiteralN:
+    return const_ok;
+    // edited ok, too
+  case FldAlphaEdited:
+  case FldNumericEdited:
+    return true;
+  case FldInvalid:
+  case FldClass:
+  case FldConditional:
+  case FldDisplay:
+  case FldFloat:
+  case FldForward:
+  case FldIndex:
+  case FldNumericBin5:
+  case FldNumericBinary:
+  case FldPacked:
+  case FldPointer:
+  case FldSwitch:
+    return false;
+  }
+  cbl_internal_error( "%s:%d: invalid %<symbol_type_t%> %d",
+                      __func__, __LINE__, field->type );
+  return false;
+}
+
+bool
 has_value( cbl_field_type_t type ) {
   // Indicates that the field type contains data that can be expressed as
   // a numeric value

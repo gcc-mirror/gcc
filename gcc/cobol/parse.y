@@ -11182,15 +11182,23 @@ string:         string_impl end_string
                 ;
 string_impl:    STRING_kw string_body[body]
                 {
-                  stringify($body.inputs, *$body.into.first, *$body.into.second);
+                  bool ok = stringify($body.inputs,
+                                      *$body.into.first, *$body.into.second);
                   current.declaratives_evaluate();
+                  if( ! ok ) {
+                    error_msg(@body, "all elements must use one encoding");
+                  }
                 }
                 ;
 string_cond:    STRING_kw string_body[body] on_overflows[over]
                 {
-                  stringify($body.inputs, *$body.into.first, *$body.into.second,
-                            $over.on_error, $over.not_error);
+                  bool ok = stringify($body.inputs,
+                                      *$body.into.first, *$body.into.second,
+                                      $over.on_error, $over.not_error);
                   current.declaratives_evaluate();
+                  if( ! ok ) {
+                    error_msg(@body, "all elements must use one encoding");
+                  }
                 }
                 ;
 end_string:     %empty %prec LITERAL
@@ -11206,6 +11214,19 @@ string_body:    str_delimiteds[inputs] str_into[into]
                   }
                   $$.inputs = $inputs;
                   $$.into = $into;
+                  const cbl_field_t *field = $into.first->field;
+                  if( ! is_stringworthy(field, false) ) {
+                    error_msg(@into, "%qs must be USAGE DISPLAY", nice_name_of(field));
+                  }
+                  // 14.9.43.3 Syntax rules
+                  if( $into.first->is_refmod_reference() ) {
+                    error_msg(@into, "%qs must not be reference-modified",
+                              nice_name_of(field));
+                  }
+                  if( field->has_attr(ljust_e) || field->has_attr(rjust_e) ) {
+                    error_msg(@into, "%qs must not be JUSTIFIED",
+                              nice_name_of(field));
+                  }
                 }
                 ;
 
@@ -11231,11 +11252,19 @@ str_delimited:  str_input DELIMITED by str_size
                 {
                   $$.input = $str_input;
                   $$.delimiter = $str_size;
+                  const cbl_field_t *field = $1->field;
+                  if( ! is_stringworthy(field, true) ) {
+                    error_msg(@1, "%qs must be USAGE DISPLAY", nice_name_of(field));
+                  }
                 }
         |       str_input
                 {
                   $$.input = $str_input;
                   $$.delimiter = NULL;
+                  const cbl_field_t *field = $1->field;
+                  if( ! is_stringworthy(field, true) ) {
+                    error_msg(@1, "%qs must be USAGE DISPLAY", nice_name_of(field));
+                  }
                 }
                 ;
 
@@ -11332,21 +11361,30 @@ end_unstring:   %empty %prec UNSTRING
 
 unstring_impl:  UNSTRING unstring_body[body]
                 {
-                  unstringify( *$body.input, $body.delimited, $body.into );
+                  bool ok = unstringify( *$body.input, $body.delimited, $body.into );
                   current.declaratives_evaluate();
+                  if( ! ok ) {
+                    error_msg(@body, "all elements must use one encoding");
+                  }
                 }
                 ;
 unstring_cond:  UNSTRING unstring_body[body] on_overflows[over]
                 {
-                  unstringify( *$body.input, $body.delimited, $body.into,
-                               $over.on_error, $over.not_error );
+                  bool ok = unstringify( *$body.input, $body.delimited, $body.into,
+                                         $over.on_error, $over.not_error );
                   current.declaratives_evaluate();
+                  if( ! ok ) {
+                    error_msg(@body, "all elements must use one encoding");
+                  }
                 }
                 ;
 
 unstring_body:  unstring_src[src] uns_delimited INTO uns_into[into]
                 {
                   statement_begin(@$, UNSTRING);
+                  if( ! is_stringworthy($src->field, true) ) {
+                    error_msg(@src, "%qs must be USAGE DISPLAY", $src->name());
+                  }
                   $$.input = $src;
                   $$.delimited = $uns_delimited;
                   $$.into = $into;
@@ -11387,6 +11425,11 @@ uns_into:       uns_tgts %prec NAME
                 }
         |       uns_tgts                          TALLYING in scalar[tally]
                 {
+                  // 14.9.43.3 Syntax rules
+                  auto field = $tally->field;
+                  if( field->has_attr(scaled_e) ) {
+                    error_msg(@tally, "%qs must not be P-scaled", nice_name_of(field));
+                  }
                   $$ = new unstring_into_t($1, NULL, $tally);
                 }
         |       uns_tgts with POINTER scalar[ptr] TALLYING in scalar[tally]
@@ -11395,8 +11438,21 @@ uns_into:       uns_tgts %prec NAME
                 }
                 ;
 
-uns_tgts:       uns_tgt          { $$ = new unstring_tgt_list_t($1); }
-        |       uns_tgts uns_tgt { $$ = $1; $$->push_back($2); }
+uns_tgts:       uns_tgt {
+                  const cbl_field_t *field = $1->tgt->field;
+                  if( ! is_stringworthy(field, false) ) {
+                    error_msg(@1, "%qs must be USAGE DISPLAY", nice_name_of(field));
+                  }
+                  $$ = new unstring_tgt_list_t($1);
+                }
+        |       uns_tgts uns_tgt
+                {
+                  const cbl_field_t *field = $2->tgt->field;
+                  if( ! is_stringworthy(field, false) ) {
+                    error_msg(@2, "%qs must be USAGE DISPLAY", nice_name_of(field));
+                  }
+                  $$ = $1; $$->push_back($2);
+                }
                 ;
 uns_tgt:        scalar[tgt]
                 {
@@ -14118,12 +14174,29 @@ struct stringify_src_t : public cbl_string_src_t {
   }
 };
 
-void
+static bool
+uniform_encoding( cbl_encoding_t encoding, const refer_list_t& inputs ) {
+  const auto& refers = inputs.refers;
+  return std::all_of( refers.begin(), refers.end(),
+                      [encoding]( const auto& refer ) {
+                        if( is_figconst(refer.field) ) return true;
+                        return refer.field->codeset.encoding == encoding;
+                      } );
+}
+
+bool
 stringify( refer_collection_t *inputs,
            const cbl_refer_t& into, const cbl_refer_t& pointer,
            cbl_label_t  *on_error,
            cbl_label_t *not_error )
 {
+  const auto& marked = inputs->lists;
+  bool ok = std::all_of( marked.begin(), marked.end(),
+                         [encoding = into.field->codeset.encoding]( const auto& inputs ) {
+                           return uniform_encoding(encoding, inputs);
+                         } );
+  if( ! ok ) return ok;
+
   if( inputs->lists.back().marker == NULL ) {
     inputs->lists.back().marker = cbl_refer_t::empty();
   }
@@ -14132,15 +14205,26 @@ stringify( refer_collection_t *inputs,
   std::vector <stringify_src_t> sources(inputs->lists.begin(), inputs->lists.end());
 
   parser_string( into, pointer, sources.size(), sources.data(), on_error, not_error );
+  return true;
 }
 
-void
+bool
 unstringify( const cbl_refer_t& src,
              refer_list_t *delimited,
              unstring_into_t * into,
              cbl_label_t  *on_error,
              cbl_label_t *not_error )
 {
+  const auto& refers = into->unstring_tgts;
+  bool ok = std::all_of( refers.begin(), refers.end(),
+                         [encoding = src.field->codeset.encoding]( const auto& elem ) {
+                           const cbl_refer_t *refer = elem.tgt;
+                           gcc_assert(refer != nullptr);
+                           if( is_figconst(refer->field) ) return true;
+                           return refer->field->codeset.encoding == encoding;
+                         } );
+  if( ! ok ) return ok;
+
   size_t ndelimited = delimited? delimited->size() : 0;
   cbl_refer_t *pdelimited = NULL;
   // cppcheck-suppress [variableScope] pdelimited points to delimiteds.data()
@@ -14166,6 +14250,7 @@ unstringify( const cbl_refer_t& src,
                    into->pointer, into->tally,
                    on_error, not_error );
   delete into;
+  return ok;
 }
 
 static const char *
