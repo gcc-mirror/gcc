@@ -921,7 +921,7 @@ struct gimple_halving_sub : public gimple_function_base
 {
   rtx expand (function_expander &e) const override
   {
-    auto mode = e.args[0]->mode;
+    auto mode = e.arg_mode (0);
     auto icode = (e.type_suffix (0).tclass == TYPE_signed)
 		   ? code_for_aarch64_hsub (SIGN_EXTEND, mode)
 		   : code_for_aarch64_hsub (ZERO_EXTEND, mode);
@@ -1048,7 +1048,7 @@ public:
 
   rtx expand (function_expander &e) const override
   {
-    return e.use_exact_insn (code_for_eor3q4 (e.args[0]->mode));
+    return e.use_exact_insn (code_for_eor3q4 (e.arg_mode (0)));
   }
 };
 
@@ -1078,7 +1078,7 @@ public:
 
   rtx expand (function_expander &e) const override
   {
-    return e.use_exact_insn (code_for_bcaxq4 (e.args[0]->mode));
+    return e.use_exact_insn (code_for_bcaxq4 (e.arg_mode (0)));
   }
 };
 
@@ -1272,7 +1272,7 @@ public:
       parts[0] = e.args[m_table_arg];
     else
       {
-	machine_mode mode = GET_MODE (e.args[m_table_arg]);
+	machine_mode mode = e.arg_mode (m_table_arg);
 
 	gcc_assert ((N == 2 && mode == V2x8QImode)
 		    || (N == 3 && mode == V3x8QImode)
@@ -1373,9 +1373,9 @@ public:
     constexpr unsigned int table_arg = TBX ? 1 : 0;
     insn_code icode
       = TBX ? code_for_aarch64_qtbx (e.result_mode (),
-				     GET_MODE (e.args[table_arg]))
+				     e.arg_mode (table_arg))
 	    : code_for_aarch64_qtbl (e.result_mode (),
-				     GET_MODE (e.args[table_arg]));
+				     e.arg_mode (table_arg));
 
     return e.use_exact_insn (icode);
   }
@@ -1409,8 +1409,7 @@ public:
 
     /* Select the instruction based on the table and index modes.  */
     insn_code icode
-      = code_for_aarch64_lut (GET_MODE (table),
-			      GET_MODE (e.args[1]));
+      = code_for_aarch64_lut (GET_MODE (table), e.arg_mode (1));
 
     gcc_assert (icode != CODE_FOR_nothing);
 
@@ -1721,7 +1720,7 @@ public:
   rtx expand (function_expander &e) const override
   {
     machine_mode to_mode = e.result_mode ();
-    machine_mode from_mode = GET_MODE (e.args[0]);
+    machine_mode from_mode = e.arg_mode (0);
     neon_cvt_kind kind = m_kind;
     insn_code icode;
 
@@ -1824,7 +1823,7 @@ public:
   rtx expand (function_expander &e) const override
   {
     machine_mode to_mode = e.result_mode ();
-    machine_mode from_mode = GET_MODE (e.args[0]);
+    machine_mode from_mode = e.arg_mode (0);
     insn_code icode;
     neon_cvt_kind kind = m_kind;
 
@@ -1914,7 +1913,7 @@ public:
 
   rtx expand (function_expander &e) const override
   {
-    machine_mode from_mode = GET_MODE (e.args[0]);
+    machine_mode from_mode = e.arg_mode (0);
     const auto &to = e.type_suffix (0);
     const auto &from = e.type_suffix (1);
 
@@ -2088,7 +2087,7 @@ class gimple_fcmla : public gimple_function_base
   rtx expand_lane (function_expander &e) const
   {
     auto mode = e.result_mode ();
-    auto lane_mode = GET_MODE (e.args[2]);
+    auto lane_mode = e.arg_mode (2);
     auto index = INTVAL (e.args[3]);
 
     /* With a 128-bit indexed vector and a 64-bit result, the instruction can
@@ -2401,7 +2400,7 @@ struct gimple_reduce_minmax : public gimple_function_base
 {
   rtx expand (function_expander &e) const override
   {
-    auto arg_mode = e.args[0]->mode;
+    auto arg_mode = e.arg_mode (0);
     auto unspec = min_p ? UNSPEC_FMINV : UNSPEC_FMAXV;
     auto icode = code_for_reduc_scal (unspec, arg_mode);
 
@@ -2431,7 +2430,7 @@ struct gimple_load_store_multiple : public gimple_function_base
 
   rtx expand (function_expander &e) const override
   {
-    auto tuple_mode = load_p ? e.result_mode () : e.args[1]->mode;
+    auto tuple_mode = load_p ? e.result_mode () : e.arg_mode (1);
     auto &ptr_arg = e.args[0];
     ptr_arg = gen_rtx_MEM (tuple_mode, e.convert_to_pmode (ptr_arg));
     auto icode = load_p ? code_for_aarch64_simd_load_multiple (tuple_mode)
@@ -2559,7 +2558,7 @@ struct gimple_load_store_interleaved : public gimple_function_base
 
   rtx expand (function_expander &e) const override
   {
-    auto tuple_mode = load_p ? e.result_mode () : e.args[1]->mode;
+    auto tuple_mode = load_p ? e.result_mode () : e.arg_mode (1);
     insn_code icode;
 
     auto &ptr_arg = e.args[0];
@@ -2627,7 +2626,7 @@ public:
 
   rtx expand (function_expander &e) const override
   {
-    auto tuple_mode = load_p ? e.result_mode () : e.args[1]->mode;
+    auto tuple_mode = load_p ? e.result_mode () : e.arg_mode (1);
     auto &ptr_arg = e.args[0];
     ptr_arg = gen_rtx_MEM (BLKmode, e.convert_to_pmode (ptr_arg));
     set_mem_size (ptr_arg, GET_MODE_SIZE (GET_MODE_INNER (tuple_mode))
@@ -2676,7 +2675,7 @@ public:
 
   rtx expand (function_expander &e) const override
   {
-    auto tuple_mode = load_p ? e.result_mode () : e.args[1]->mode;
+    auto tuple_mode = load_p ? e.result_mode () : e.arg_mode (1);
     auto &ptr_arg = e.args[0];
     ptr_arg = e.convert_to_pmode (ptr_arg);
     auto icode = load_p ? code_for_aarch64_vec_ldap1_lane (tuple_mode)
@@ -3141,7 +3140,7 @@ public:
   rtx expand (function_expander &e) const override
   {
     auto first = first_mult_arg ();
-    auto mode = GET_MODE (e.args[first]);
+    auto mode = e.arg_mode (first);
     auto ext = e.type_suffix (0).unsigned_p ? ZERO_EXTEND : SIGN_EXTEND;
 
     if (e.type_suffix (0).tclass == TYPE_poly)
@@ -3154,7 +3153,7 @@ public:
     if (sat_p)
       {
 	auto lane_mode = kind == arith_kind::lane
-			   ? GET_MODE (e.args[first + 1])
+			   ? e.arg_mode (first + 1)
 			   : mode;
 	return e.use_exact_insn (sat_icode (mode, lane_mode));
       }
@@ -3167,7 +3166,7 @@ public:
 	return e.use_exact_insn (scalar_form_icode (mode, ext));
       case arith_kind::lane:
 	return e.use_exact_insn (
-	  lane_form_icode (mode, GET_MODE (e.args[first + 1]), ext));
+	  lane_form_icode (mode, e.arg_mode (first + 1), ext));
       }
     gcc_unreachable ();
   }
@@ -3212,8 +3211,7 @@ class gimple_sat_mulh : public gimple_insn_based_function
 
     /* The _lane and _laneq forms differ only in the width of the vector that
        holds the lane.  */
-    auto lane_type = TREE_TYPE (CALL_EXPR_ARG (e.call_expr, first + 1));
-    bool laneq_p = known_eq (GET_MODE_BITSIZE (TYPE_MODE (lane_type)), 128);
+    bool laneq_p = known_eq (GET_MODE_BITSIZE (e.arg_mode (first + 1)), 128);
     if (accum_p)
       return laneq_p ? code_for_aarch64_sqrdmlh_laneq (unspec, mode)
 		     : code_for_aarch64_sqrdmlh_lane (unspec, mode);

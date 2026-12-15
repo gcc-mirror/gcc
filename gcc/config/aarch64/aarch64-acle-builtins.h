@@ -708,6 +708,7 @@ public:
 					    machine_mode, machine_mode);
 
   machine_mode result_mode () const;
+  machine_mode arg_mode (unsigned int) const;
 
   bool overlaps_input_p (rtx);
 
@@ -1189,6 +1190,13 @@ inline machine_mode
 function_expander::result_mode () const
 {
   return TYPE_MODE (TREE_TYPE (TREE_TYPE (fndecl)));
+}
+
+/* Return the mode of argument ARGNO of the call.  */
+inline machine_mode
+function_expander::arg_mode (unsigned int argno) const
+{
+  return TYPE_MODE (TREE_TYPE (CALL_EXPR_ARG (call_expr, argno)));
 }
 
 /* Define a TYPES_<combination> macro for each combination of type
