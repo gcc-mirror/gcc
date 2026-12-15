@@ -16,8 +16,12 @@ override LIB2FUNCS_ST := $(filter-out __gcc_bcmp,$(LIB2FUNCS_ST))
 # Debug information is not useful, and probably uses broken relocations
 LIBGCC2_DEBUG_CFLAGS = -g0
 
+# The _init_array and _fini_array kernels must reserve all the registers, so
+# that they can call constructors and destructors compiled with any
+# -mfixed-waves-per-cu budget.  They run as a single wave, so occupancy does
+# not matter.
 crt0.o: $(srcdir)/config/gcn/crt0.c
-	$(crt_compile) -c $<
+	$(crt_compile) -mfixed-waves-per-cu=4 -c $<
 
 # Prevent building "advanced" stuff (for example, gcov support).
 INHIBIT_LIBC_CFLAGS = -Dinhibit_libc

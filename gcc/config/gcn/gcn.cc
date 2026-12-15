@@ -94,11 +94,19 @@ static int gang_private_hwm = 32;
 static hash_map<tree, int> lds_allocs;
 
 /* The number of registers usable by kernel entry functions, derived from
-   -mmin-waves-per-cu.  Zero means no limit.  */
+   -mmin-waves-per-cu or -mfixed-waves-per-cu.  Zero means no limit.  */
 
 static int kernel_max_sgprs = 0;
 static int kernel_max_vgprs = 0;
 static int kernel_max_avgprs = 0;
+
+/* The number of registers usable by normal non-kernel functions.  These are
+   the device's defaults, unless -mfixed-waves-per-cu is used.  The SGPR count
+   excludes the special registers such as VCC.  */
+
+static int normal_max_sgprs;
+static int normal_max_vgprs;
+static int normal_max_avgprs;
 
 /* Import all the data from gcn-devices.def.
    The PROCESSOR_GFXnnn should be indices for this table.  */
@@ -159,26 +167,31 @@ gcn_kernel_extra_sgprs ()
   return extra;
 }
 
-/* Translate -mmin-waves-per-cu into the number of each kind of register that
-   kernel entry functions may use.  The default, 4, needs no limit on any
-   device.
+/* Translate WAVES_PER_CU, from option OPT, into the number of each kind of
+   register that kernel entry functions may use.  With -mmin-waves-per-cu,
+   the default, 4, needs no limit on any device.
 
-   The budgets cannot go below what normal functions are allowed, because
-   kernels must be able to call them.  LDS usage is not considered: it is
+   If FIXED (for -mfixed-waves-per-cu), normal functions get the same budget,
+   and the budget must be concrete, because kernels always reserve all of it,
+   so that the functions they call may use it all.
+
+   The budgets cannot go below the device's defaults for normal functions,
+   because kernels must be able to call functions compiled without these
+   options, such as library functions.  LDS usage is not considered: it is
    allocated per work-group, and the number of waves per work-group is not
    known at compile time.  */
 
 static void
-gcn_set_kernel_register_limits ()
+gcn_set_register_limits (const char *opt, int waves_per_cu, bool fixed)
 {
   const gcn_device_def &dev = gcn_devices[gcn_arch];
 
-  int waves_per_simd = CEIL (gcn_min_waves_per_cu, dev.simds_per_cu);
+  int waves_per_simd = CEIL (waves_per_cu, dev.simds_per_cu);
   if (waves_per_simd > dev.max_waves_per_simd)
     {
-      warning (0, "%<-mmin-waves-per-cu=%d%> exceeds the maximum of %d for "
-	       "%<-march=%s%>", gcn_min_waves_per_cu,
-	       dev.max_waves_per_simd * dev.simds_per_cu, dev.name);
+      warning (0, "%<%s=%d%> exceeds the maximum of %d for %<-march=%s%>",
+	       opt, waves_per_cu, dev.max_waves_per_simd * dev.simds_per_cu,
+	       dev.name);
       waves_per_simd = dev.max_waves_per_simd;
     }
 
@@ -194,8 +207,9 @@ gcn_set_kernel_register_limits ()
 	kernel_max_sgprs = MAX (sgprs, dev.max_normal_sgprs);
     }
 
-  int vgprs = dev.max_isa_vgprs / waves_per_simd;
-  vgprs -= vgprs % dev.vgpr_granularity;
+  int total_vgprs = dev.max_isa_vgprs / waves_per_simd;
+  total_vgprs -= total_vgprs % dev.vgpr_granularity;
+  int vgprs = total_vgprs;
   if (TARGET_AVGPR_COMBINED)
     {
       /* The VGPRs and AVGPRs share one register file.  Give the AVGPRs only
@@ -207,6 +221,24 @@ gcn_set_kernel_register_limits ()
     /* The AVGPRs are a separate register file of the same size.  */
     kernel_max_avgprs = MAX (vgprs, dev.max_normal_avgprs);
   kernel_max_vgprs = MAX (vgprs, dev.max_normal_vgprs);
+
+  if (fixed)
+    {
+      /* SGPRs above 95 are never available (see FIXED_REGISTERS), and no
+	 more than 256 VGPRs or AVGPRs can be addressed.  */
+      int max_vgprs = 256 - (256 % dev.vgpr_granularity);
+      kernel_max_sgprs = (kernel_max_sgprs ? MIN (kernel_max_sgprs, 96) : 96);
+      kernel_max_vgprs = MIN (kernel_max_vgprs, max_vgprs);
+      if (TARGET_AVGPR_COMBINED)
+	/* Whatever the VGPRs cannot use goes to the AVGPRs.  */
+	kernel_max_avgprs = MAX (kernel_max_avgprs,
+				 total_vgprs - kernel_max_vgprs);
+      kernel_max_avgprs = MIN (kernel_max_avgprs, max_vgprs);
+
+      normal_max_sgprs = kernel_max_sgprs;
+      normal_max_vgprs = kernel_max_vgprs;
+      normal_max_avgprs = kernel_max_avgprs;
+    }
 }
 
 /* Implement TARGET_OPTION_OVERRIDE.
@@ -266,8 +298,20 @@ gcn_option_override (void)
   if (flag_sram_ecc == HSACO_ATTR_DEFAULT)
     flag_sram_ecc = gcn_devices[gcn_arch].sramecc_default;
 
-  if (gcn_min_waves_per_cu > 4)
-    gcn_set_kernel_register_limits ();
+  normal_max_sgprs = gcn_devices[gcn_arch].max_normal_sgprs;
+  normal_max_vgprs = gcn_devices[gcn_arch].max_normal_vgprs;
+  normal_max_avgprs = gcn_devices[gcn_arch].max_normal_avgprs;
+  if (OPTION_SET_P (gcn_fixed_waves_per_cu))
+    {
+      if (OPTION_SET_P (gcn_min_waves_per_cu))
+	error ("%<-mmin-waves-per-cu=%> and %<-mfixed-waves-per-cu=%> cannot "
+	       "be used together");
+      gcn_set_register_limits ("-mfixed-waves-per-cu",
+			       gcn_fixed_waves_per_cu, true);
+    }
+  else if (gcn_min_waves_per_cu > 4)
+    gcn_set_register_limits ("-mmin-waves-per-cu", gcn_min_waves_per_cu,
+			     false);
 
   /* TODO: This seems to produce tighter loops, but the testsuites expects it
      to be set to '2', so I'll leave it default for now.
@@ -2673,21 +2717,19 @@ gcn_conditional_register_usage (void)
     {
       /* Restrict the set of SGPRs, VGPRs and AVGPRs used by non-kernel
 	 functions.  */
-      for (int i = SGPR_REGNO (gcn_devices[gcn_arch].max_normal_sgprs);
-	   i <= LAST_SGPR_REG; i++)
+      for (int i = SGPR_REGNO (normal_max_sgprs); i <= LAST_SGPR_REG; i++)
 	fixed_regs[i] = 1, call_used_regs[i] = 1;
 
-      for (int i = VGPR_REGNO (gcn_devices[gcn_arch].max_normal_vgprs);
-	   i <= LAST_VGPR_REG; i++)
+      for (int i = VGPR_REGNO (normal_max_vgprs); i <= LAST_VGPR_REG; i++)
 	fixed_regs[i] = 1, call_used_regs[i] = 1;
 
-      for (int i = AVGPR_REGNO (gcn_devices[gcn_arch].max_normal_avgprs);
-	   i <= LAST_AVGPR_REG; i++)
+      for (int i = AVGPR_REGNO (normal_max_avgprs); i <= LAST_AVGPR_REG; i++)
 	fixed_regs[i] = 1, call_used_regs[i] = 1;
       return;
     }
 
-  /* Restrict kernel entry functions to the budget for -mmin-waves-per-cu.  */
+  /* Restrict kernel entry functions to the budget for -mmin-waves-per-cu or
+     -mfixed-waves-per-cu.  */
   if (kernel_max_sgprs)
     for (int i = SGPR_REGNO (kernel_max_sgprs); i <= LAST_SGPR_REG; i++)
       fixed_regs[i] = 1, call_used_regs[i] = 1;
@@ -7069,16 +7111,22 @@ gcn_hsa_declare_function_name (FILE *file, const char *name,
   if (vgpr < 9)
     vgpr = 9;
 
-  if (!leaf_function_p ())
+  if (OPTION_SET_P (gcn_fixed_waves_per_cu))
+    {
+      /* Reserve the whole fixed budget, whether used or not.  */
+      vgpr = kernel_max_vgprs;
+      sgpr = kernel_max_sgprs;
+      avgpr = kernel_max_avgprs;
+    }
+  else if (!leaf_function_p ())
     {
       /* We can't know how many registers function calls might use.  */
-      const gcn_device_def &dev = gcn_devices[gcn_arch];
-      if (vgpr < dev.max_normal_vgprs)
-	vgpr = dev.max_normal_vgprs;
-      if (sgpr < dev.max_normal_sgprs)
-	sgpr = dev.max_normal_sgprs;
-      if (avgpr < dev.max_normal_avgprs)
-	avgpr = dev.max_normal_avgprs;
+      if (vgpr < normal_max_vgprs)
+	vgpr = normal_max_vgprs;
+      if (sgpr < normal_max_sgprs)
+	sgpr = normal_max_sgprs;
+      if (avgpr < normal_max_avgprs)
+	avgpr = normal_max_avgprs;
     }
 
   /* Round up to the allocation block size.  */

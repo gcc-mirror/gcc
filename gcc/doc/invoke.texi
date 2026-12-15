@@ -22578,6 +22578,23 @@ Compile generic code for GFX11 devices, executable on gfx1100, gfx1101,
 gfx1102, gfx1103, gfx1150, gfx1151, gfx1152, gfx1153, gfx1154.
 @end table
 
+@opindex mfixed-waves-per-cu
+@item -mfixed-waves-per-cu=@var{n}
+Limit the register resources used by all functions, both kernel entry
+functions and the functions they call, to one fixed budget chosen so that at
+least @var{n} wavefronts can run at once on each compute unit.  Unlike
+@option{-mmin-waves-per-cu}, this lets functions called from a kernel use more
+registers than the small set they are normally restricted to, but in return
+every kernel reserves the whole budget, whether it needs it or not, because it
+cannot know what the functions it calls will use.  All the code that runs in a
+kernel compiled with this option must be compiled with the same @var{n}, except
+that functions compiled without the option, such as library functions, may
+still be called.  A kernel compiled without the option must not call
+functions compiled with it.  This option cannot be used with
+@option{-mmin-waves-per-cu}.  @var{n} must be between 4 and 40; values above
+the maximum for the selected device are reduced to that maximum, with a
+warning.  With @var{n} of 4, all the registers are available to every function.
+
 @opindex mgang-private-size
 @item -mgang-private-size=@var{bytes}
 Set the amount of local data-share (LDS) memory to reserve for
