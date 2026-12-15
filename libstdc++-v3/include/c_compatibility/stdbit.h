@@ -532,7 +532,7 @@ stdc_bit_ceil(_Tp __value)
 {
   static_assert(std::__unsigned_integer<_Tp>);
   constexpr _Tp __msb = _Tp(1) << (__gnu_cxx::__int_traits<_Tp>::__digits - 1);
-  return (__value & __msb) ? 0 : std::bit_ceil(__value);
+  return (__value > __msb) ? 0 : std::bit_ceil(__value);
 }
 
 inline unsigned char

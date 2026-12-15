@@ -284,10 +284,15 @@ test_bit_ceil()
   VERIFY( stdc_bit_ceil_uc(1) == 1 );
   VERIFY( stdc_bit_ceil_uc(2) == 2 );
   VERIFY( stdc_bit_ceil_uc(3) == 4 );
+  VERIFY( stdc_bit_ceil_uc(1u << (__SCHAR_WIDTH__ - 1)) == 1u << (__SCHAR_WIDTH__ - 1) );
   VERIFY( stdc_bit_ceil_us(11) == 16 );
+  VERIFY( stdc_bit_ceil_us(1u << (__SHRT_WIDTH__ - 1)) == 1u << (__SHRT_WIDTH__ - 1) );
   VERIFY( stdc_bit_ceil_ui(257) == 512 );
+  VERIFY( stdc_bit_ceil_ui(1u << (__INT_WIDTH__ - 1)) == 1u << (__INT_WIDTH__ - 1) );
   VERIFY( stdc_bit_ceil_ul(1048) == 2048 );
+  VERIFY( stdc_bit_ceil_ul(1ul << (__LONG_WIDTH__ - 1)) == 1ul << (__LONG_WIDTH__ - 1) );
   VERIFY( stdc_bit_ceil_ull(1000000) == (1ULL << 20) );
+  VERIFY( stdc_bit_ceil_ull(1ull << (__LONG_LONG_WIDTH__ - 1)) == 1ull << (__LONG_LONG_WIDTH__ - 1) );
 
   VERIFY( stdc_bit_ceil(0b1010101U) == 0b10000000 );
 }
