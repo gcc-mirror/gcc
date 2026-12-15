@@ -2752,6 +2752,12 @@ gcn_conditional_register_usage (void)
        i++)
     fixed_regs[VGPR_REGNO (i)] = call_used_regs[VGPR_REGNO (i)] = 1;
 
+  /* The prologue and epilogue can only save and restore AVGPRs on devices
+     that can load and store them directly.  */
+  if (!TARGET_AVGPR_MEMOPS)
+    for (int i = FIRST_AVGPR_REG; i <= LAST_AVGPR_REG; i++)
+      call_used_regs[i] = 1;
+
   if (!cfun)
     return;
 
