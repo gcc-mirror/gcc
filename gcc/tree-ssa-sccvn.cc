@@ -3214,7 +3214,8 @@ vn_reference_lookup_3 (ao_ref *ref, tree vuse, void *data_,
 	      unsigned char *buf = XALLOCAVEC (unsigned char, buflen);
 	      memset (buf, TREE_INT_CST_LOW (gimple_call_arg (def_stmt, 1)),
 		      buflen);
-	      if (BYTES_BIG_ENDIAN)
+	      if (reverse_storage_order_for_component_p (vr->operands)
+		  ? !BYTES_BIG_ENDIAN : BYTES_BIG_ENDIAN)
 		{
 		  unsigned int amnt
 		    = (((unsigned HOST_WIDE_INT) offseti + sizei)
@@ -3340,15 +3341,13 @@ vn_reference_lookup_3 (ao_ref *ref, tree vuse, void *data_,
       tree base2;
       poly_int64 offset2, size2, maxsize2;
       HOST_WIDE_INT offset2i, size2i;
-      bool reverse;
       gcc_assert (lhs_ref_ok);
       base2 = ao_ref_base (&lhs_ref);
       offset2 = lhs_ref.offset;
       size2 = lhs_ref.size;
       maxsize2 = lhs_ref.max_size;
-      reverse = reverse_storage_order_for_component_p (lhs);
       if (base2
-	  && !reverse
+	  && !reverse_storage_order_for_component_p (lhs)
 	  && !storage_order_barrier_p (lhs)
 	  && known_eq (maxsize2, size2)
 	  && adjust_offsets_for_equal_base_address (base, &offset,
@@ -3502,15 +3501,13 @@ vn_reference_lookup_3 (ao_ref *ref, tree vuse, void *data_,
       tree base2;
       poly_int64 offset2, size2, maxsize2;
       HOST_WIDE_INT offset2i, size2i, offseti;
-      bool reverse;
       gcc_assert (lhs_ref_ok);
       base2 = ao_ref_base (&lhs_ref);
       offset2 = lhs_ref.offset;
       size2 = lhs_ref.size;
       maxsize2 = lhs_ref.max_size;
-      reverse = reverse_storage_order_for_component_p (lhs);
       tree def_rhs = gimple_assign_rhs1 (def_stmt);
-      if (!reverse
+      if (!reverse_storage_order_for_component_p (lhs)
 	  && !storage_order_barrier_p (lhs)
 	  && known_size_p (maxsize2)
 	  && known_eq (maxsize2, size2)
@@ -4002,6 +3999,8 @@ vn_reference_lookup_3 (ao_ref *ref, tree vuse, void *data_,
      can modify the storage order of objects (see storage_order_barrier_p).  */
   else if (data->vn_walk_kind == VN_WALKREWRITE
 	   && is_gimple_reg_type (vr->type)
+	   && !reverse_storage_order_for_component_p (vr->operands)
+	   && !contains_storage_order_barrier_p (vr->operands)
 	   /* ???  Handle BCOPY as well.  */
 	   && (gimple_call_builtin_p (def_stmt, BUILT_IN_MEMCPY)
 	       || gimple_call_builtin_p (def_stmt, BUILT_IN_MEMCPY_CHK)
