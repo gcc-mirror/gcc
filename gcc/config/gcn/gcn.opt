@@ -65,6 +65,10 @@ mmin-waves-per-cu=
 Target RejectNegative Joined UInteger IntegerRange(4, 40) Var(gcn_min_waves_per_cu) Init(4)
 -mmin-waves-per-cu=<n>	Limit the registers used by kernels so that at least <n> wavefronts fit on each compute unit.
 
+mfixed-waves-per-cu=
+Target RejectNegative Joined UInteger IntegerRange(4, 40) Var(gcn_fixed_waves_per_cu) Init(4)
+-mfixed-waves-per-cu=<n>	Give all functions the same fixed register budget, so that at least <n> wavefronts fit on each compute unit.
+
 Variable
 int gang_private_size_opt = -1
 
