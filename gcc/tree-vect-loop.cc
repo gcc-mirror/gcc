@@ -5065,7 +5065,11 @@ vect_model_reduction_cost (loop_vec_info loop_vinfo,
 
   if (!loop || !nested_in_vect_loop_p (loop, orig_stmt_info))
     {
-      if (reduc_fn != IFN_LAST)
+      if (reduction_type == EXTRACT_LAST_REDUCTION
+	  || reduction_type == FOLD_LEFT_REDUCTION)
+	/* No extra instructions needed in the epilogue.  */
+	;
+      else if (reduc_fn != IFN_LAST)
 	{
 	  if (reduction_type == COND_REDUCTION)
 	    {
@@ -5105,10 +5109,6 @@ vect_model_reduction_cost (loop_vec_info loop_vinfo,
 					     scalar_stmt, node, 0,
 					     vect_epilogue);
 	}
-      else if (reduction_type == EXTRACT_LAST_REDUCTION
-	       || reduction_type == FOLD_LEFT_REDUCTION)
-	/* No extra instructions need in the epilogue.  */
-	;
       else
 	{
 	  int vec_size_in_bits = tree_to_uhwi (TYPE_SIZE (vectype));
