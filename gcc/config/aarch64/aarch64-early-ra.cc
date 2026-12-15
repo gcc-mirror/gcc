@@ -2998,24 +2998,29 @@ early_ra::allocate_colors ()
 
   for (auto *color : sorted_colors)
     {
-      unsigned int candidates = color->group->fpr_candidates;
-      for (unsigned int i = 0; i < color->group->size; ++i)
-	candidates &= ~(m_allocated_fprs >> i);
+      auto *group = color->group;
+      // The color's FPRs are STRIDE registers apart, so the last one is
+      // LAST_OFFSET registers after the first.
+      unsigned int last_offset = (group->size - 1) * group->stride;
+      unsigned int candidates = group->fpr_candidates;
+      for (unsigned int i = 0; i < group->size; ++i)
+	candidates &= ~(m_allocated_fprs >> (i * group->stride));
       unsigned int best = INVALID_REGNUM;
       int best_weight = 0;
       unsigned int best_recency = 0;
-      for (unsigned int fpr = 0; fpr <= 32U - color->group->size; ++fpr)
+      for (unsigned int fpr = 0; fpr + last_offset < 32; ++fpr)
 	{
 	  if ((candidates & (1U << fpr)) == 0)
 	    continue;
 	  int weight = color->fpr_preferences[fpr];
 	  unsigned int recency = 0;
 	  // Account for registers that the current function must preserve.
-	  for (unsigned int i = 0; i < color->group->size; ++i)
+	  for (unsigned int i = 0; i < group->size; ++i)
 	    {
-	      if (m_call_preserved_fprs & (1U << (fpr + i)))
+	      unsigned int reg = fpr + i * group->stride;
+	      if (m_call_preserved_fprs & (1U << reg))
 		weight -= 1;
-	      recency = MAX (recency, m_fpr_recency[fpr + i]);
+	      recency = MAX (recency, m_fpr_recency[reg]);
 	    }
 	  // Prefer higher-numbered registers in the event of a tie.
 	  // This should tend to keep lower-numbered registers free
@@ -3041,14 +3046,16 @@ early_ra::allocate_colors ()
       color->hard_regno = best + V0_REGNUM;
       if (dump_file && (dump_flags & TDF_DETAILS))
 	fprintf (dump_file, "  Allocating [v%d:v%d] to color %d\n",
-		 best, best + color->group->size - 1, color->id);
-      // Mark the COLOR's FPRs as allocated.  A full-width color can have
-      // size == 32, so shift a wide enough value: "1U << 32" is undefined,
-      // as is "1UL << 32" on hosts with 32-bit long.  unsigned long long is
-      // at least 64 bits everywhere.  best + size <= 32 (from the candidate
-      // search) keeps the result within the 32-bit mask.
-      gcc_assert (best + color->group->size <= 32);
-      m_allocated_fprs |= ((1ULL << color->group->size) - 1) << best;
+		 best, best + last_offset, color->id);
+      // Mark the COLOR's FPRs as allocated.  The candidate search ensures
+      // that all of them are free and below V32.
+      for (unsigned int i = 0; i < group->size; ++i)
+	{
+	  unsigned int reg = best + i * group->stride;
+	  gcc_assert (reg < 32);
+	  gcc_checking_assert (!(m_allocated_fprs & (1U << reg)));
+	  m_allocated_fprs |= 1U << reg;
+	}
     }
 }
 
@@ -3220,7 +3227,7 @@ early_ra::finalize_allocation ()
       {
 	unsigned int fpr = color->hard_regno - V0_REGNUM;
 	for (unsigned int i = 0; i < color->group->size; ++i)
-	  m_fpr_recency[fpr + i] = m_current_region;
+	  m_fpr_recency[fpr + i * color->group->stride] = m_current_region;
       }
   for (auto *allocno : m_allocnos)
     {
