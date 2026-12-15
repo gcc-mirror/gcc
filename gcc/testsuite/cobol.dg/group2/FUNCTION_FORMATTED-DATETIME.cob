@@ -41,7 +41,7 @@
                     ("YYYYDDDThhmmss.sssssssssZ", 150846, 0,
                      1)
                TO str
-           IF str <> "2013365T235900.000000000Z"
+           IF str <> "2013365T235900000000000Z"
                DISPLAY "Test 5 failed: " str END-DISPLAY
            END-IF
 
