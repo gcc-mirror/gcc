@@ -17861,7 +17861,7 @@ aarch64_gimple_fold_builtin (gimple_stmt_iterator *gsi)
   switch (code & AARCH64_BUILTIN_CLASS)
     {
     case AARCH64_BUILTIN_GENERAL:
-      new_stmt = aarch64_general_gimple_fold_builtin (subcode, stmt, gsi);
+      new_stmt = aarch64_general_gimple_fold_builtin (subcode, stmt);
       break;
 
     case AARCH64_BUILTIN_SVE:
@@ -35382,7 +35382,7 @@ aarch64_expand_crc_using_pmull (scalar_mode crc_mode,
 
   /* Perform carry-less multiplication with quotient.  */
   rtx pmull_res = gen_reg_rtx (TImode);
-  emit_insn (gen_aarch64_crypto_pmulldi (pmull_res, a0, t0));
+  emit_insn (gen_aarch64_pmulldi (pmull_res, a0, t0));
 
   if (crc_size == 64)
     {
@@ -35392,15 +35392,14 @@ aarch64_expand_crc_using_pmull (scalar_mode crc_mode,
       pmull_vec = expand_binop (V2DImode, xor_optab, pmull_vec, a0_x2,
 				NULL_RTX, 1, OPTAB_DIRECT);
       /* Perform carry-less multiplication with polynomial.  */
-      emit_insn (gen_aarch64_crypto_pmullv2di (pmull_res,
-					       constants_reg, pmull_vec));
+      emit_insn (gen_aarch64_pmull_hiv2di (pmull_res, constants_reg, pmull_vec));
     }
   else
     {
       a0 = gen_lowpart (DImode, pmull_res);
       a0 = expand_shift (RSHIFT_EXPR, DImode, a0, crc_size, NULL_RTX, 1);
       /* Perform carry-less multiplication with polynomial.  */
-      emit_insn (gen_aarch64_crypto_pmulldi (pmull_res, a0, t1));
+      emit_insn (gen_aarch64_pmulldi (pmull_res, a0, t1));
     }
 
   a0 = gen_lowpart (DImode, pmull_res);
@@ -35468,8 +35467,7 @@ aarch64_expand_reversed_crc_using_pmull (scalar_mode crc_mode,
       rtx dup = gen_rtx_VEC_DUPLICATE (V2DImode, a0);
       emit_move_insn (a0_x2, dup);
       /* Perform carry-less multiplication with quotient and get low part.  */
-      emit_insn (gen_aarch64_crypto_pmullv2di (pmull_res,
-					       constants_reg, a0_x2));
+      emit_insn (gen_aarch64_pmull_hiv2di (pmull_res, constants_reg, a0_x2));
       rtx pmull_vec = gen_lowpart (V2DImode, pmull_res);
       if (data_size < 64)
 	pmull_vec = expand_shift (LSHIFT_EXPR, V2DImode, pmull_vec,
@@ -35489,7 +35487,7 @@ aarch64_expand_reversed_crc_using_pmull (scalar_mode crc_mode,
       t0 = force_reg (DImode, gen_int_mode (q, DImode));
       t1 = force_reg (DImode, gen_int_mode (ref_polynomial, DImode));
       /* Perform carry-less multiplication and get low part.  */
-      emit_insn (gen_aarch64_crypto_pmulldi (pmull_res, a0, t0));
+      emit_insn (gen_aarch64_pmulldi (pmull_res, a0, t0));
       a0 = gen_lowpart (DImode, pmull_res);
 
       a0 = expand_binop (DImode, and_optab, a0,
@@ -35499,7 +35497,7 @@ aarch64_expand_reversed_crc_using_pmull (scalar_mode crc_mode,
     }
 
   /* Perform carry-less multiplication with polynomial.  */
-  emit_insn (gen_aarch64_crypto_pmulldi (pmull_res, a0, t1));
+  emit_insn (gen_aarch64_pmulldi (pmull_res, a0, t1));
 
   if ((crc_size == 64) && (UINTVAL (polynomial) & 1))
     {

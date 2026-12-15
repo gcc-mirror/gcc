@@ -821,6 +821,18 @@
 (define_mode_iterator SVE2_PMULL_PAIR_I [VNx16QI VNx4SI
 					 (VNx2DI "TARGET_SVE_AES")])
 
+(define_mode_iterator PMULL_INPUT  [V8QI	  (DI "TARGET_AES")])
+(define_mode_attr     PMULL_RESULT [(V8QI "V8HI") (DI "TI")])
+(define_mode_attr     PMULL_SUFFIX [(V8QI "8h")   (DI "1q")])
+(define_mode_attr     PMULL_TYPE   [(V8QI "neon_mul_b_long")
+				    (DI   "crypto_pmull")])
+
+(define_mode_iterator PMULL2_INPUT  [V16QI	    (V2DI "TARGET_AES")])
+(define_mode_attr     PMULL2_RESULT [(V16QI "V8HI") (V2DI "TI")])
+(define_mode_attr     PMULL2_SUFFIX [(V16QI  "8h")   (V2DI "1q")])
+(define_mode_attr     PMULL2_TYPE   [(V16QI "neon_mul_b_long")
+				     (V2DI  "crypto_pmull")])
+
 ;; Modes involved in extending or truncating SVE data, for 8 elements per
 ;; 128-bit block.
 (define_mode_iterator VNx8_NARROW [VNx8QI])
@@ -1049,7 +1061,6 @@
     UNSPEC_SHA256SU0    ; Used in aarch64-simd.md.
     UNSPEC_SHA256SU1    ; Used in aarch64-simd.md.
     UNSPEC_PMULL        ; Used in aarch64-simd.md.
-    UNSPEC_PMULL2       ; Used in aarch64-simd.md.
     UNSPEC_REV_REGLIST  ; Used in aarch64-simd.md.
     UNSPEC_VEC_SHR      ; Used in aarch64-simd.md.
     UNSPEC_SQRDMLAH     ; Used in aarch64-simd.md.

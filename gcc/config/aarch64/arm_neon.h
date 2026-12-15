@@ -96,36 +96,6 @@
     __vec[__aarch64_lane (__vec, __index)];				\
   })
 
-__extension__ extern __inline poly8x8_t
-__attribute__ ((__always_inline__, __gnu_inline__, __artificial__))
-vmul_p8 (poly8x8_t __a, poly8x8_t __b)
-{
-  return __builtin_aarch64_pmulv8qi_ppp (__a, __b);
-}
-
-__extension__ extern __inline poly8x16_t
-__attribute__ ((__always_inline__, __gnu_inline__, __artificial__))
-vmulq_p8 (poly8x16_t __a, poly8x16_t __b)
-{
-  return __builtin_aarch64_pmulv16qi_ppp (__a, __b);
-}
-
-/* Start of temporary inline asm implementations.  */
-
-__extension__ extern __inline poly16x8_t
-__attribute__ ((__always_inline__, __gnu_inline__, __artificial__))
-vmull_high_p8 (poly8x16_t __a, poly8x16_t __b)
-{
-  return __builtin_aarch64_pmull_hiv16qi_ppp (__a, __b);
-}
-
-__extension__ extern __inline poly16x8_t
-__attribute__ ((__always_inline__, __gnu_inline__, __artificial__))
-vmull_p8 (poly8x8_t __a, poly8x8_t __b)
-{
-  return __builtin_aarch64_pmullv8qi_ppp (__a, __b);
-}
-
 __extension__ extern __inline int16x4_t
 __attribute__ ((__always_inline__, __gnu_inline__, __artificial__))
 vpadal_s8 (int16x4_t __a, int8x8_t __b)
@@ -353,27 +323,6 @@ vpaddq_u64 (uint64x2_t __a, uint64x2_t __b)
 /* End of temporary inline asm.  */
 
 /* Start of optimal implementations in approved order.  */
-
-#pragma GCC push_options
-#pragma GCC target ("+nothing+aes")
-/* vaes  */
-
-__extension__ extern __inline poly128_t
-__attribute__ ((__always_inline__, __gnu_inline__, __artificial__))
-vmull_p64 (poly64_t __a, poly64_t __b)
-{
-  return
-    __builtin_aarch64_crypto_pmulldi_ppp (__a, __b);
-}
-
-__extension__ extern __inline poly128_t
-__attribute__ ((__always_inline__, __gnu_inline__, __artificial__))
-vmull_high_p64 (poly64x2_t __a, poly64x2_t __b)
-{
-  return __builtin_aarch64_crypto_pmullv2di_ppp (__a, __b);
-}
-
-#pragma GCC pop_options
 
 /* vmulx */
 

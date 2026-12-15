@@ -5926,57 +5926,6 @@
   DONE;
 })
 
-
-;; pmul.
-
-(define_insn "aarch64_pmul<mode>"
-  [(set (match_operand:VB 0 "register_operand" "=w")
-        (unspec:VB [(match_operand:VB 1 "register_operand" "w")
-		    (match_operand:VB 2 "register_operand" "w")]
-		   UNSPEC_PMUL))]
- "TARGET_SIMD"
- "pmul\\t%0.<Vtype>, %1.<Vtype>, %2.<Vtype>"
-  [(set_attr "type" "neon_mul_<Vetype><q>")]
-)
-
-(define_insn "aarch64_pmullv8qi"
-  [(set (match_operand:V8HI 0 "register_operand" "=w")
-        (unspec:V8HI [(match_operand:V8QI 1 "register_operand" "w")
-		      (match_operand:V8QI 2 "register_operand" "w")]
-		     UNSPEC_PMULL))]
- "TARGET_SIMD"
- "pmull\\t%0.8h, %1.8b, %2.8b"
-  [(set_attr "type" "neon_mul_b_long")]
-)
-
-(define_insn "aarch64_pmull_hiv16qi_insn"
-  [(set (match_operand:V8HI 0 "register_operand" "=w")
-	(unspec:V8HI
-	  [(vec_select:V8QI
-	     (match_operand:V16QI 1 "register_operand" "w")
-	     (match_operand:V16QI 3 "vect_par_cnst_hi_half" ""))
-	   (vec_select:V8QI
-	     (match_operand:V16QI 2 "register_operand" "w")
-	     (match_dup 3))]
-	  UNSPEC_PMULL))]
- "TARGET_SIMD"
- "pmull2\\t%0.8h, %1.16b, %2.16b"
-  [(set_attr "type" "neon_mul_b_long")]
-)
-
-(define_expand "aarch64_pmull_hiv16qi"
-  [(match_operand:V8HI 0 "register_operand")
-   (match_operand:V16QI 1 "register_operand")
-   (match_operand:V16QI 2 "register_operand")]
- "TARGET_SIMD"
- {
-   rtx p = aarch64_simd_vect_par_cnst_half (V16QImode, 16, true);
-   emit_insn (gen_aarch64_pmull_hiv16qi_insn (operands[0], operands[1],
-					      operands[2], p));
-   DONE;
- }
-)
-
 ;; fmulx.
 
 (define_insn "aarch64_fmulx<mode>"
@@ -10104,26 +10053,55 @@
   [(set_attr "type" "neon_fp_mul_s")]
 )
 
-;; pmull
+;; pmul, pmull
 
-(define_insn "aarch64_crypto_pmulldi"
-  [(set (match_operand:TI 0 "register_operand" "=w")
-        (unspec:TI  [(match_operand:DI 1 "register_operand" "w")
-		     (match_operand:DI 2 "register_operand" "w")]
-		    UNSPEC_PMULL))]
- "TARGET_AES"
- "pmull\\t%0.1q, %1.1d, %2.1d"
-  [(set_attr "type" "crypto_pmull")]
+(define_insn "@aarch64_pmul<mode>"
+  [(set (match_operand:VB 0 "register_operand" "=w")
+        (unspec:VB [(match_operand:VB 1 "register_operand" "w")
+		    (match_operand:VB 2 "register_operand" "w")]
+		   UNSPEC_PMUL))]
+ "TARGET_SIMD"
+ "pmul\\t%0.<Vtype>, %1.<Vtype>, %2.<Vtype>"
+  [(set_attr "type" "neon_mul_<Vetype><q>")]
 )
 
-(define_insn "aarch64_crypto_pmullv2di"
- [(set (match_operand:TI 0 "register_operand" "=w")
-       (unspec:TI [(match_operand:V2DI 1 "register_operand" "w")
-		   (match_operand:V2DI 2 "register_operand" "w")]
-		  UNSPEC_PMULL2))]
-  "TARGET_AES"
-  "pmull2\\t%0.1q, %1.2d, %2.2d"
-  [(set_attr "type" "crypto_pmull")]
+(define_insn "@aarch64_pmull<mode>"
+  [(set (match_operand:<PMULL_RESULT> 0 "register_operand" "=w")
+        (unspec:<PMULL_RESULT>
+	  [(match_operand:PMULL_INPUT 1 "register_operand" "w")
+	   (match_operand:PMULL_INPUT 2 "register_operand" "w")]
+	  UNSPEC_PMULL))]
+ "TARGET_SIMD"
+ "pmull\\t%0.<PMULL_SUFFIX>, %1.<Vtype>, %2.<Vtype>"
+  [(set_attr "type" "<PMULL_TYPE>")]
+)
+
+(define_insn "aarch64_pmull_hi<mode>_insn"
+  [(set (match_operand:<PMULL2_RESULT> 0 "register_operand" "=w")
+	(unspec:<PMULL2_RESULT>
+	  [(vec_select:<VHALF>
+	     (match_operand:PMULL2_INPUT 1 "register_operand" "w")
+	     (match_operand:PMULL2_INPUT 3 "vect_par_cnst_hi_half" ""))
+	   (vec_select:<VHALF>
+	     (match_operand:PMULL2_INPUT 2 "register_operand" "w")
+	     (match_dup 3))]
+	  UNSPEC_PMULL))]
+ "TARGET_SIMD"
+ "pmull2\t%0.<PMULL2_SUFFIX>, %1.<Vtype>, %2.<Vtype>"
+  [(set_attr "type" "<PMULL2_TYPE>")]
+)
+
+(define_expand "@aarch64_pmull_hi<mode>"
+  [(match_operand:<PMULL2_RESULT> 0 "register_operand")
+   (match_operand:PMULL2_INPUT 1 "register_operand")
+   (match_operand:PMULL2_INPUT 2 "register_operand")]
+ "TARGET_SIMD"
+ {
+   rtx p = aarch64_simd_vect_par_cnst_half (<MODE>mode, <nunits>, true);
+   emit_insn (gen_aarch64_pmull_hi<mode>_insn (operands[0], operands[1],
+					       operands[2], p));
+   DONE;
+ }
 )
 
 ;; Carry-less multiplication.  clmul<mode>3 returns the low half of the
@@ -10142,7 +10120,7 @@
   if (TARGET_AES && TARGET_NON_STREAMING)
     {
       rtx prod = gen_reg_rtx (TImode);
-      emit_insn (gen_aarch64_crypto_pmulldi (prod, operands[1], operands[2]));
+      emit_insn (gen_aarch64_pmulldi (prod, operands[1], operands[2]));
       emit_move_insn (operands[0], gen_lowpart (DImode, prod));
     }
   else
@@ -10160,7 +10138,7 @@
   if (TARGET_AES && TARGET_NON_STREAMING)
     {
       rtx prod = gen_reg_rtx (TImode);
-      emit_insn (gen_aarch64_crypto_pmulldi (prod, operands[2], operands[3]));
+      emit_insn (gen_aarch64_pmulldi (prod, operands[2], operands[3]));
       emit_move_insn (operands[0], gen_lowpart (DImode, prod));
       emit_insn (gen_vec_extractv2didi (operands[1],
 					gen_lowpart (V2DImode, prod),

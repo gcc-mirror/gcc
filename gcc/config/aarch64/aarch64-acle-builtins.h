@@ -1978,6 +1978,10 @@ function_expander::result_mode () const
 #define TYPES_h_poly(S, D, T) \
   S (p16)
 
+/* _p64.  */
+#define TYPES_d_poly(S, D, T) \
+  S (p64)
+
 /* _p128.  */
 #define TYPES_p128(S, D, T) \
   S (p128)
@@ -2395,6 +2399,7 @@ DEF_SVE_TYPES_ARRAY (h_poly);
 DEF_SVE_TYPES_ARRAY (bh_poly);
 DEF_SVE_TYPES_ARRAY (bhd_poly);
 DEF_SVE_TYPES_ARRAY (bhdq_poly);
+DEF_SVE_TYPES_ARRAY (d_poly);
 DEF_SVE_TYPES_ARRAY (p128);
 DEF_SVE_TYPES_ARRAY (bhs_neon);
 DEF_SVE_TYPES_ARRAY (bhsd_neon);

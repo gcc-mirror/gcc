@@ -477,3 +477,17 @@ TEST_BINARY_LANE (vmuld_lane_f64, float64_t, float64_t, float64x1_t)
 ** ret
 */
 TEST_BINARY_LANE (vmuld_laneq_f64, float64_t, float64_t, float64x2_t)
+
+/*
+** test_vmul_p8:
+** pmul	v0\.8b, (v0\.8b, v1\.8b|v1\.8b, v0\.8b)
+** ret
+*/
+TEST_UNIFORM_BINARY (vmul_p8, poly8x8_t)
+
+/*
+** test_vmulq_p8:
+** pmul	v0\.16b, (v0\.16b, v1\.16b|v1\.16b, v0\.16b)
+** ret
+*/
+TEST_UNIFORM_BINARY (vmulq_p8, poly8x16_t)

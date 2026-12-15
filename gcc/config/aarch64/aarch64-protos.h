@@ -1190,8 +1190,7 @@ void aarch64_general_init_builtins (void);
 tree aarch64_general_fold_builtin (unsigned int, tree, unsigned int, tree *);
 void aarch64_record_vector_load_arg (tree addr);
 tree aarch64_dereference (tree addr, tree type);
-gimple *aarch64_general_gimple_fold_builtin (unsigned int, gcall *,
-					     gimple_stmt_iterator *);
+gimple *aarch64_general_gimple_fold_builtin (unsigned int, gcall *);
 rtx aarch64_general_expand_builtin (unsigned int, tree, rtx, int);
 tree aarch64_general_builtin_decl (unsigned, bool);
 tree aarch64_general_builtin_rsqrt (unsigned int);

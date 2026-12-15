@@ -43,9 +43,6 @@
    help describe the attributes (for example, pure) for the intrinsic
    function.  */
 
-  BUILTIN_VB (BINOPP, pmul, 0, DEFAULT)
-  VAR1 (BINOPP, pmull, 0, DEFAULT, v8qi)
-  VAR1 (BINOPP, pmull_hi, 0, DEFAULT, v16qi)
   BUILTIN_VHSDF_HSDF (BINOP, fmulx, 0, FP)
   BUILTIN_VHSDF_HSDF (UNOP, sqrt, 2, FP)
   BUILTIN_VDQ_I (BINOP, addp, 0, DEFAULT)
@@ -247,10 +244,6 @@
   VAR1 (TERNOP, fma, 4, FP, hf)
   /* Implemented by fnma<mode>4.  */
   VAR1 (TERNOP, fnma, 4, FP, hf)
-
- /* Implemented by aarch64_crypto_pmull<mode>.  */
-  VAR1 (BINOPP, crypto_pmull, 0, DEFAULT, di)
-  VAR1 (BINOPP, crypto_pmull, 0, DEFAULT, v2di)
 
   /* Implemented by aarch64_qtbl1<mode>.  */
   VAR2 (BINOP, qtbl1, 0, DEFAULT, v8qi, v16qi)

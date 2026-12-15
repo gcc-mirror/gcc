@@ -623,6 +623,27 @@ using gimple_arith = gimple_arith_base<arith_kind::normal>;
 using gimple_arith_dup = gimple_arith_base<arith_kind::dup>;
 using gimple_arith_lane = gimple_arith_base<arith_kind::lane>;
 
+/* Expands to the insn `@aarch64_pmul<mode>` for polynomial types, defers to
+  `gimple_arith (MULT_EXPR)` for other types.  */
+struct gimple_mult : public gimple_insn_based_function
+{
+  constexpr gimple_mult () : gimple_insn_based_function (0) {}
+
+  insn_code code_for (function_expander &e, machine_mode mode) const override
+  {
+    gcc_assert (e.type_suffix (0).tclass == TYPE_poly);
+    return code_for_aarch64_pmul (mode);
+  }
+
+  gimple *fold (gimple_folder &f) const override
+  {
+    if (f.type_suffix (0).tclass == TYPE_poly)
+      return nullptr;
+
+    return gimple_arith (MULT_EXPR).fold (f);
+  }
+};
+
 struct gimple_create : public gimple_function_base
 {
   gimple *fold (gimple_folder &f) const override
@@ -2820,7 +2841,8 @@ class gimple_widen_mult : public gimple_function_base
   {
     return aarch64_v128_highpart_src_reg (val) != NULL_TREE
 	   || vector_constant_value (val) != NULL_TREE
-	   || ssa_uniform_vector_p (val) != NULL_TREE;
+	   || TREE_CODE (val) == INTEGER_CST
+	   || (VECTOR_TYPE_P (TREE_TYPE (val)) && ssa_uniform_vector_p (val) != NULL_TREE);
   }
 
   /* Build and return the 128-bit vector that the high form should be given in
@@ -2828,9 +2850,10 @@ class gimple_widen_mult : public gimple_function_base
   tree build_high_form_operand (gimple_folder &f, tree val) const
   {
     tree narrow_type = TREE_TYPE (val);
+    tree elem_type
+      = VECTOR_TYPE_P (narrow_type) ? TREE_TYPE (narrow_type) : narrow_type;
     gcc_assert (known_eq (GET_MODE_BITSIZE (TYPE_MODE (narrow_type)), 64));
-    tree wide_type = build_vector_type (TREE_TYPE (narrow_type),
-					TYPE_VECTOR_SUBPARTS (narrow_type) * 2);
+    tree wide_type = build_128bit_vector_type (elem_type);
 
     /* BIT_FIELD_REF of upper half.  Handle vreinterprets by view-converting to
        the actual type we want.  */
@@ -2839,9 +2862,13 @@ class gimple_widen_mult : public gimple_function_base
 	       ? obj
 	       : f.force_val (build1 (VIEW_CONVERT_EXPR, wide_type, obj));
 
-    /* Constant.  */
+    /* Constant vector.  */
     if (tree cst = vector_constant_value (val))
       return aarch64_build_vector_cst (cst, wide_type);
+
+    /* Constant scalar.  */
+    if (TREE_CODE (val) == INTEGER_CST)
+      return build_vec_dup (wide_type, val);
 
     /* Splat.  */
     if (tree elt = ssa_uniform_vector_p (val))
@@ -2912,6 +2939,21 @@ public:
       return nullptr;
 
     int first = first_mult_arg ();
+
+    if (f.type_suffix (0).tclass == TYPE_poly)
+      {
+	high_form high = {"vmull_high_p8", &functions::vmull_high, &shapes::vmull_high_b_poly_shape};
+	if (f.type_suffix (0).neon128_type == Poly8x16_t)
+	  if (gimple *high_call = redirect_to_high_form (f, first, high))
+	    return high_call;
+
+	high = {"vmull_high_p64", &functions::vmull_high, &shapes::vmull_high_d_poly_shape};
+	if (f.type_suffix (0).neon128_type == Poly64x2_t)
+	  if (gimple *high_call = redirect_to_high_form (f, first, high))
+	    return high_call;
+
+	return nullptr;
+      }
 
     /* First try to optimize to the high form if both operands are extracts of
        upper halves of vectors.  */
@@ -3102,6 +3144,13 @@ public:
     auto mode = GET_MODE (e.args[first]);
     auto ext = e.type_suffix (0).unsigned_p ? ZERO_EXTEND : SIGN_EXTEND;
 
+    if (e.type_suffix (0).tclass == TYPE_poly)
+      {
+	auto mode = (TYPE_MODE (TREE_TYPE (CALL_EXPR_ARG (e.call_expr, 0))));
+	return e.use_exact_insn (high_p ? code_for_aarch64_pmull_hi (mode)
+					: code_for_aarch64_pmull (mode));
+      }
+
     if (sat_p)
       {
 	auto lane_mode = kind == arith_kind::lane
@@ -3228,7 +3277,7 @@ NEON_FUNCTION (vabs, vabsq,	   vabsd, gimple_abs,)
 NEON_FUNCTION (vabd, vabdq, vabds, vabdd, gimple_abs_diff<false>,)
 NEON_FUNCTION (vaba, vabaq,		  gimple_abs_diff<true>,)
 
-NEON_FUNCTION (vmul, vmulq,		gimple_arith, (MULT_EXPR))
+NEON_FUNCTION (vmul, vmulq,		gimple_mult,)
 NEON_FUNCTION (vmul_n, vmulq_n,		gimple_arith_dup, (MULT_EXPR))
 NEON_FUNCTION (vmul_lane, vmul_laneq,
 	       vmulq_lane, vmulq_laneq,
