@@ -244,7 +244,7 @@ proc check_no_messages_and_pattern_nocache {basename pattern args} {
     if { [string match "" $lines] } {
 	set chan [open "$output"]
 	set invert [regexp {^!(.*)} $pattern dummy pattern]
-	set ok [expr { [regexp $pattern [read $chan]] != $invert }]
+	set ok [expr { [regexp -- $pattern [read $chan]] != $invert }]
 	close $chan
     }
 
@@ -10360,7 +10360,7 @@ proc check_vect_slp_store_usage { pattern macro } {
       remote_file build delete $output
 
       # Check pattern exits in lines, set it to zero if not found.
-      if { [regexp $pattern $lines] } then {
+      if { [regexp -- $pattern $lines] } then {
 	return 1
       }
 

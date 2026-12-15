@@ -1030,7 +1030,7 @@ proc configure_check-function-bodies { config } {
 proc target_regex_skip_line { config line } {
     upvar $config up_config
     foreach check $up_config(skip_regex_cases) {
-        if { [regexp $check $line] } {
+        if { [regexp -- $check $line] } {
             return 1
         }
     }
@@ -1094,14 +1094,14 @@ proc parse_function_bodies { config filename result } {
 		verbose "parse_function_bodies: overriding $function_name with $maybe_function_name"
 		set function_name $maybe_function_name
 		set in_function 1
-	    } elseif { [regexp $up_config(end) $line] } {
+	    } elseif { [regexp -- $up_config(end) $line] } {
 		verbose "parse_function_bodies: found end marker for $function_name:\n$function_body"
 		set up_result($function_name) $function_body
 		set in_function 0
 	    } elseif { $up_config(matched) ne "" \
-		       && [regexp $up_config(matched) $line] } {
+		       && [regexp -- $up_config(matched) $line] } {
 		append function_body $line "\n"
-	    } elseif { [regexp $up_config(fluff) $line] } {
+	    } elseif { [regexp -- $up_config(fluff) $line] } {
 		verbose "parse_function_bodies: $function_name: ignoring fluff line: $line"
 	    } else {
 		append function_body $line "\n"
@@ -1267,7 +1267,7 @@ proc check-function-bodies { args } {
 		} else {
 		    set selector "P"
 		}
-		if { ![regexp $start_expected $line dummy function_name] } {
+		if { ![regexp -- $start_expected $line dummy function_name] } {
 		    close $fd
 		    error "check-function-bodies: line $lineno does not have a function label"
 		}

@@ -777,7 +777,7 @@ proc jit-run-executable { args } {
 	pass "${executable-name} execution test"
 	verbose "Exec succeeded." 3
 	set texttmp ${dg-output-text}
-	if { ![regexp $texttmp ${output}] } {
+	if { ![regexp -- $texttmp ${output}] } {
 	    fail "${executable-name} output pattern test, is ${output}, should match $texttmp"
 	    verbose "Failed test for output pattern $texttmp" 3
 	} else {
@@ -884,7 +884,7 @@ proc jit-verify-assembler-output { args } {
     close $f
 
     # Verify that the assembly matches the regex.
-    if { ![regexp ${dg-output-text} $content] } {
+    if { ![regexp -- ${dg-output-text} $content] } {
 	fail "${asm_filename} output pattern test, is ${content}, should match ${dg-output-text}"
 	verbose "Failed test for output pattern ${dg-output-text}" 3
     } else {
@@ -930,7 +930,7 @@ proc jit-verify-assembler-output-not { args } {
     close $f
 
     # Verify that the assembly matches the regex.
-    if { [regexp ${dg-output-text} $content] } {
+    if { [regexp -- ${dg-output-text} $content] } {
 	fail "${asm_filename} output pattern test, is ${content}, should not match ${dg-output-text}"
 	verbose "Failed test for output pattern ${dg-output-text}" 3
     } else {
