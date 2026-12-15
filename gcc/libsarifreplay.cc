@@ -366,6 +366,11 @@ private:
   json::result<enum diagnostic_level, enum status>
   get_level_from_level_str (const json::string &level_str);
 
+  void
+  handle_taxa_property (libgdiagnostics::diagnostic &diag,
+			const json::array &taxa_arr);
+
+
   // "location" object (§3.28)
   enum status
   handle_location_object (const json::object &location_obj,
@@ -1177,6 +1182,77 @@ sarif_replayer::get_level_from_level_str (const json::string &level_str)
      level_values, ARRAY_SIZE (level_values));
 }
 
+/* Attempt to decode STR as a decimal.
+   Return true and write it to *OUT if STR can be fully handled.
+   Return false on any problems or stray characters.  */
+
+static bool
+maybe_str_to_long (const char *str, long *out)
+{
+  errno = 0;
+  char *endptr;
+  long long_val = strtol (str, &endptr, 10);
+  if (endptr != str && *endptr == '\0' && !errno)
+    {
+      *out = long_val;
+      return true;
+    }
+  return false;
+}
+
+#define PROP_result_taxa \
+  property_spec_ref ("result", "taxa", "3.27.8")
+
+/* Handle the "taxa" property of a "result" object (§3.27.8).
+   For now, we merely handle the way GCC outputs CWE information.
+
+   Specifically, GCC 13 onwards adds CWE information in this form to result
+   objects:
+   |
+   |         "taxa": [{"id": "479",
+   |                   "toolComponent": {"name": "cwe"}}],
+   |
+   (note the lower case).  This appears to not be the correct way to encode
+   this (see PR diagnostics/116201).
+
+   Handle CWE IDs encoded this way.  */
+
+void
+sarif_replayer::handle_taxa_property (libgdiagnostics::diagnostic &diag,
+				      const json::array &taxa_arr)
+{
+  for (auto iter : taxa_arr)
+    if (const json::object *taxon_ref_obj
+	  = require_object_for_element (*iter, PROP_result_taxa))
+      {
+	auto *tc_val = taxon_ref_obj->get ("toolComponent");
+	if (!tc_val)
+	  continue;
+	auto *tc_obj = dyn_cast <const json::object *> (tc_val);
+	if (!tc_obj)
+	  continue;
+	auto *name_val = tc_obj->get ("name");
+	if (!name_val)
+	  continue;
+	auto *name_str = dyn_cast <const json::string *> (name_val);
+	if (!name_str)
+	  continue;
+	if (strcmp (name_str->get_string (), "cwe") != 0)
+	  continue;
+	auto *id_val = taxon_ref_obj->get ("id");
+	if (!id_val)
+	  continue;
+	auto *id_str = dyn_cast <const json::string *> (id_val);
+	if (!id_str)
+	  continue;
+	long long_val;
+	if (maybe_str_to_long (id_str->get_string (), &long_val)
+	    && long_val > 0
+	    && long_val <= INT_MAX)
+	  diag.set_cwe (long_val);
+      }
+}
+
 static void
 add_any_annotations (libgdiagnostics::diagnostic &diag,
 		     std::vector<annotation> &annotations)
@@ -1206,7 +1282,7 @@ should_add_rule_p (const char *rule_id_str, const char *url)
 /* Process a result object (SARIF v2.1.0 section 3.27).
    Known limitations:
    - doesn't yet handle "ruleIndex" property (§3.27.6)
-   - doesn't yet handle "taxa" property (§3.27.8)
+   - doesn't properly handle "taxa" property (§3.27.8)
    - handling of "level" property (§3.27.10) doesn't yet support the
      full logic for when "level" is absent.
    - doesn't yet support multithreaded flows (§3.36.3)
@@ -1334,6 +1410,11 @@ sarif_replayer::handle_result_obj (const json::object &result_obj,
       if (should_add_rule_p (rule_id_str, url))
 	err.add_rule (rule_id_str, url);
     }
+  // §3.27.8 "taxa" property
+  if (auto taxa_arr = get_optional_property<json::array> (result_obj,
+							  PROP_result_taxa))
+    handle_taxa_property (err, *taxa_arr);
+
   err.set_location (physical_loc);
   err.set_logical_location (logical_loc);
   add_any_annotations (err, annotations);

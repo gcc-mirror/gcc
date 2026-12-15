@@ -120,7 +120,7 @@ In JSON object '/runs/0/results/0/codeFlows/0/threadFlows/0/locations/1/location
    { dg-end-multiline-output "" }  */
 /* { dg-begin-multiline-output "" }
 In function 'test':
-pr123056.c:4:1: warning: leak of ‘p’ [-Wanalyzer-malloc-leak]
+pr123056.c:4:1: warning: leak of ‘p’ [CWE-401] [-Wanalyzer-malloc-leak]
     4 | }
       | ^
   'test': events 1-2

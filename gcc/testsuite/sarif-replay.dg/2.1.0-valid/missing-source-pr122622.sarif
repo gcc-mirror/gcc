@@ -478,7 +478,7 @@
 
 /* { dg-begin-multiline-output "" }
 In function 'verify_name_constraints':
-../test/create_cert_test.c:118:3: warning: leak of ‘ext_str’ [-Wanalyzer-malloc-leak]
+../test/create_cert_test.c:118:3: warning: leak of ‘ext_str’ [CWE-401] [-Wanalyzer-malloc-leak]
 ......
   'verify_name_constraints': events 1-18
 ../test/create_cert_test.c:61:6: (1): following ‘false’ branch...
