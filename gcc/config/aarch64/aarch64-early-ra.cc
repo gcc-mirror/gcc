@@ -2750,9 +2750,12 @@ early_ra::form_chains ()
     {
       // Record conflicts with direct uses for FPR hard registers.
       auto *group1 = allocno1->group ();
-      for (unsigned int fpr = allocno1->offset; fpr < 32; ++fpr)
+      // ALLOCNO1 is allocated FPR_OFFSET registers after the start of the
+      // group, so it can only conflict with starts that are that far back.
+      unsigned int fpr_offset = allocno1->offset * group1->stride;
+      for (unsigned int fpr = fpr_offset; fpr < 32; ++fpr)
 	if (fpr_conflicts_with_allocno_p (fpr, allocno1))
-	  group1->fpr_candidates &= ~(1U << (fpr - allocno1->offset));
+	  group1->fpr_candidates &= ~(1U << (fpr - fpr_offset));
 
       // Record conflicts due to partially call-clobbered registers.
       // (Full clobbers are handled by the previous loop.)
@@ -2761,7 +2764,7 @@ early_ra::form_chains ()
 			     allocno1->end_point))
 	  {
 	    auto fprs = partial_fpr_clobbers (abi_id, group1->fpr_size);
-	    group1->fpr_candidates &= ~fprs >> allocno1->offset;
+	    group1->fpr_candidates &= ~fprs >> fpr_offset;
 	  }
       if (allocno1->is_shared ())
 	{
@@ -3238,6 +3241,8 @@ early_ra::finalize_allocation ()
       auto rep_regno = m_colors[rep->color]->hard_regno;
       auto group_regno = rep_regno + group->color_rep_offset * rep->stride;
       allocno->hard_regno = group_regno + allocno->offset * group->stride;
+      gcc_checking_assert (!fpr_conflicts_with_allocno_p
+			   (allocno->hard_regno - V0_REGNUM, allocno));
     }
   for (auto *allocno : m_shared_allocnos)
     allocno->hard_regno = m_allocnos[allocno->related_allocno]->hard_regno;
