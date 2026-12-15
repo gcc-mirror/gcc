@@ -226,6 +226,7 @@ enum lto_section_type
   LTO_section_odr_types,
   LTO_section_ipa_modref,
   LTO_section_linemap,
+  LTO_section_ipa_adjust_tp_first_run,
   LTO_N_SECTION_TYPES		/* Must be last.  */
 };
 

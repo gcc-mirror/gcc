@@ -54,6 +54,8 @@ along with GCC; see the file COPYING3.  If not see
 #include "tree-pretty-print.h"
 #include "gimple-pretty-print.h"
 #include "output.h"
+#include "lto-streamer.h"
+#include "data-streamer.h"
 
 /* The following routines implement AutoFDO optimization.
 
@@ -748,7 +750,7 @@ static gcov_summary *afdo_profile_info;
    The purpose of this map is to map 64-bit timestamp values to (1..N) sorted
    by ascending order of timestamps and assign that to node->tp_first_run,
    since we don't need the full 64-bit range.  */
-static std::map<gcov_type, int> timestamp_info_map;
+static std::map<gcov_type, std::pair<int, int>> timestamp_info_map;
 
 /* Scaling factor for afdo data.  Compared to normal profile
    AFDO profile counts are much lower, depending on sampling
@@ -3050,7 +3052,8 @@ autofdo_source_profile::read ()
 		     "auto-profile contains duplicated function instance %s",
 		     afdo_string_table->get_symbol_name (s->symbol_name ()));
       s->prop_timestamp ();
-      timestamp_info_map.insert({s->timestamp (), 0});
+      timestamp_info_map.insert({s->timestamp (),
+				 std::make_pair (s->symbol_name (), 0)});
     }
 
   /* timestamp_info_map is std::map with timestamp as key,
@@ -3061,7 +3064,7 @@ autofdo_source_profile::read ()
 
   int tp_first_run = 1;
   for (auto &p : timestamp_info_map)
-    p.second = tp_first_run++;
+    p.second.second = tp_first_run++;
 
   afdo_profile_info->sum_max = afdo_summary_info->max_count;
   /* Scale up the profile, but leave some bits in case some counts gets
@@ -4482,7 +4485,7 @@ afdo_annotate_cfg (void)
   if (ts_it != timestamp_info_map.end ())
     {
       cgraph_node *node = cgraph_node::get (current_function_decl);
-      node->tp_first_run = ts_it->second;
+      node->tp_first_run = ts_it->second.second;
 
       if (dump_file)
 	fprintf (dump_file, "Setting %s->tp_first_run to %d\n",
@@ -4907,4 +4910,193 @@ simple_ipa_opt_pass *
 make_pass_ipa_auto_profile_offline (gcc::context *ctxt)
 {
   return new pass_ipa_auto_profile_offline (ctxt);
+}
+
+/* Map from name -> tp_first_run for clones. We need this for initiailizing tp_first_run
+   of clones created after auto-profile pass.  */
+
+static std::map<const char *, int, autofdo::string_compare> clone_timestamp_map;
+
+/* Check if name is a clone function name. LTO privatized clones should already
+   be handled with sourcefile tracking.  */
+
+static bool
+clone_function_p (const char *name)
+{
+  return strchr (name, '.') && !strstr (name, "lto_priv");
+}
+
+/* Gather <name, tp_first_run> value from autofdo::timestamp_info_map.  */
+
+static void
+adjust_tp_first_run_generate_summary (void)
+{
+  for (const auto &p : autofdo::timestamp_info_map)
+    {
+      int name_id = p.second.first;
+      int tp_first_run = p.second.second;
+
+      const char *name = autofdo::afdo_string_table->get_symbol_name (name_id);
+      if (name && clone_function_p (name))
+	{
+	  const char *key = xstrdup (name);
+	  auto res = clone_timestamp_map.insert({key, tp_first_run});
+	  if (!res.second)
+	    free (const_cast<char *> (key));
+	}
+    }
+}
+
+/* Stream out <name, tp_first_run>.  */
+
+static void
+adjust_tp_first_run_write_summary (void)
+{
+  struct output_block *ob
+    = create_output_block (LTO_section_ipa_adjust_tp_first_run);
+
+  streamer_write_uhwi (ob, clone_timestamp_map.size ());
+  for (const auto &p : clone_timestamp_map)
+    {
+      streamer_write_string (ob, ob->main_stream, p.first, true);
+      streamer_write_hwi (ob, p.second);
+    }
+
+  produce_asm (ob);
+  destroy_output_block (ob);
+
+  for (const auto &p : clone_timestamp_map)
+    free(const_cast<char*>(p.first));
+  clone_timestamp_map.clear ();
+}
+
+/* Stream in <name, tp_first_run> and put it in clone_timestamp_map.  */
+
+static void
+adjust_tp_first_run_read_summary (void)
+{
+  struct lto_file_decl_data **file_data_vec = lto_get_file_decl_data ();
+  struct lto_file_decl_data *file_data;
+  unsigned j = 0;
+
+  while ((file_data = file_data_vec[j++]))
+    {
+      size_t len;
+      const char *data
+	= lto_get_summary_section_data (file_data,
+					LTO_section_ipa_adjust_tp_first_run,
+					&len);
+      if (!data)
+	continue;
+
+      const struct lto_function_header *header
+	= (const struct lto_function_header *) data;
+      const int cfg_offset = sizeof (struct lto_function_header);
+      const int main_offset = cfg_offset + header->cfg_size;
+      const int string_offset = main_offset + header->main_size;
+      struct data_in *data_in;
+
+      lto_input_block ib ((const char *) data + main_offset,
+			  header->main_size, file_data);
+
+      data_in
+	= lto_data_in_create (file_data, (const char *) data + string_offset,
+			      header->string_size, vNULL);
+
+      unsigned num_clones = streamer_read_uhwi (&ib);
+      for (unsigned i = 0; i < num_clones; i++)
+	{
+	  const char *fn_name = streamer_read_string (data_in, &ib);
+	  int tp_first_run = streamer_read_hwi (&ib);
+	  const char *key = xstrdup (fn_name);
+	  auto res = clone_timestamp_map.insert ({key, tp_first_run});
+	  if (!res.second)
+	    free (const_cast<char *> (key));
+	}
+
+      lto_free_section_data (file_data, LTO_section_ipa_adjust_tp_first_run,
+			     NULL, data, len);
+      lto_data_in_delete (data_in);
+    }
+}
+
+/* A late IPA pass for handling clones.
+   During auto-profile pass, for clones that aren't registered in call graph,
+   stream <name, tp_first_run> from timestamp_info_map during LGEN.
+   And during WPA, stream back the info, and assign the field value.
+   The pass is placed sufficiently late (just before locality_cloning), that
+   it should have clones registered in the call graph.  */
+
+static unsigned
+adjust_tp_first_run ()
+{
+  cgraph_node *node;
+  for (const auto &p : clone_timestamp_map)
+    if ((node = cgraph_node::get_for_asmname (get_identifier (p.first))))
+      {
+	node->tp_first_run = p.second;
+	if (dump_file)
+	  fprintf (dump_file, "Setting %s->tp_first_run to %d\n",
+		   node->asm_name (), node->tp_first_run);
+      }
+
+  for (const auto &p : clone_timestamp_map)
+    free(const_cast<char*>(p.first));
+  clone_timestamp_map.clear ();
+
+  return 0;
+}
+
+namespace {
+
+const pass_data pass_data_ipa_adjust_tp_first_run =
+{
+  IPA_PASS, /* type */
+  "adjust-tp_first_run", /* name */
+  OPTGROUP_NONE, /* optinfo_flags */
+  TV_CGRAPHOPT, /* tv_id */
+  0, /* properties_required */
+  0, /* properties_provided */
+  0, /* properties_destroyed */
+  0, /* todo_flags_start */
+  0, /* todo_flags_finish */
+};
+
+class pass_ipa_adjust_tp_first_run : public ipa_opt_pass_d
+{
+public:
+  pass_ipa_adjust_tp_first_run (gcc::context *ctxt)
+    : ipa_opt_pass_d (pass_data_ipa_adjust_tp_first_run, ctxt,
+		      adjust_tp_first_run_generate_summary, /* generate_summary */
+		      adjust_tp_first_run_write_summary, /* write_summary */
+		      adjust_tp_first_run_read_summary, /* read_summary */
+		      NULL, /* write_optimization_summary */
+		      NULL, /* read_optimization_summary */
+		      NULL, /* stmt_fixup */
+			 0, /* function_transform_todo_flags_start */
+		      NULL, /* function_transform */
+		      NULL) /* variable_transform */
+  {}
+
+  /* opt_pass methods: */
+  bool
+  gate (function *) final override
+  {
+    return flag_auto_profile && flag_profile_reorder_functions;
+  }
+
+  unsigned
+  execute (function *) final override
+  {
+    return adjust_tp_first_run ();
+  }
+
+}; // class pass_ipa_adjust_tp_first_run
+
+} // anon namespace
+
+ipa_opt_pass_d *
+make_pass_ipa_adjust_tp_first_run (gcc::context *ctxt)
+{
+  return new pass_ipa_adjust_tp_first_run (ctxt);
 }
