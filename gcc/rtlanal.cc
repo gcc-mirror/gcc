@@ -442,18 +442,7 @@ get_initial_register_offset (int from, int to)
 	    }
 	}
 
-  /* If the requested register combination was not found,
-     try a different more simple combination.  */
-  if (from == ARG_POINTER_REGNUM)
-    return get_initial_register_offset (HARD_FRAME_POINTER_REGNUM, to);
-  else if (to == ARG_POINTER_REGNUM)
-    return get_initial_register_offset (from, HARD_FRAME_POINTER_REGNUM);
-  else if (from == HARD_FRAME_POINTER_REGNUM)
-    return get_initial_register_offset (FRAME_POINTER_REGNUM, to);
-  else if (to == HARD_FRAME_POINTER_REGNUM)
-    return get_initial_register_offset (from, FRAME_POINTER_REGNUM);
-  else
-    return 0;
+  return 0;
 }
 
 /* Return true if the use of X+OFFSET as an address in a MEM with SIZE
