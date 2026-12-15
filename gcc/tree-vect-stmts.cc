@@ -5434,11 +5434,14 @@ vectorizable_conversion (vec_info *vinfo,
 		  if (!vect_get_range_info (op0, &op_min_value, &op_max_value))
 		    break;
 
+		  /* The intermediate type is signed, so an unsigned operand
+		     has to fit in one bit less.  */
+		  signop sgn = TYPE_SIGN (TREE_TYPE (op0));
+		  unsigned int prec = (GET_MODE_BITSIZE (cvt_mode)
+				       - (sgn == UNSIGNED));
 		  if (cvt_type == NULL_TREE
-		      || (wi::min_precision (op_max_value, SIGNED)
-			  > TYPE_PRECISION (cvt_type))
-		      || (wi::min_precision (op_min_value, SIGNED)
-			  > TYPE_PRECISION (cvt_type)))
+		      || wi::min_precision (op_max_value, sgn) > prec
+		      || wi::min_precision (op_min_value, sgn) > prec)
 		    continue;
 		}
 
@@ -5593,13 +5596,16 @@ vectorizable_conversion (vec_info *vinfo,
 	  if (!vect_get_range_info (op0, &op_min_value, &op_max_value))
 	    goto unsupported;
 
+	  /* The narrowed type is signed, so an unsigned operand has to
+	     fit in one bit less.  */
+	  signop sgn = TYPE_SIGN (TREE_TYPE (op0));
+	  unsigned int prec = (GET_MODE_BITSIZE (lhs_mode)
+			       - (sgn == UNSIGNED));
 	  cvt_type
 	    = build_nonstandard_integer_type (GET_MODE_BITSIZE (lhs_mode), 0);
 	  if (cvt_type == NULL_TREE
-	      || (wi::min_precision (op_max_value, SIGNED)
-		  > TYPE_PRECISION (cvt_type))
-	      || (wi::min_precision (op_min_value, SIGNED)
-		  > TYPE_PRECISION (cvt_type)))
+	      || wi::min_precision (op_max_value, sgn) > prec
+	      || wi::min_precision (op_min_value, sgn) > prec)
 	    goto unsupported;
 
 	  cvt_type = get_same_sized_vectype (cvt_type, vectype_out);
