@@ -6716,37 +6716,85 @@ gfc_match_omp_declare_mapper (void)
   if (m == MATCH_ERROR)
     return MATCH_ERROR;
 
-  /* As a special case, a mapper named "default" and an unnamed mapper are
-     both the default mapper for a given type.  */
-  if (strcmp (mapper_id, "default") == 0)
-    mapper_id[0] = '\0';
-
-  if (gfc_peek_ascii_char () == ':')
+  if (m == MATCH_NO || gfc_peek_ascii_char () == ':')
    {
-     /* If we see '::', the user did not name the mapper, and instead we just
-	saw the type.  So backtrack and try parsing as a type instead.  */
+     /* No mapper identifier specified; reset location and mapper id
+	before parsing the type.  */
      mapper_id[0] = '\0';
      gfc_current_locus = old_locus;
    }
+  else if (strcmp (mapper_id, "default") == 0)
+    /* As a special case, a mapper named "default" and an unnamed mapper are
+       both the default mapper for a given type.  */
+    mapper_id[0] = '\0';
+
   old_locus = gfc_current_locus;
 
+  /* The OpenMP specification clearly intends to use a 'type-spec', i.e.
+     the derived-type name as valid input and syntactiacally valid but
+     not permitted the intrinsic and enum/enumeration type, as those are
+     listed as such in a restriction (OpenMP 6.x). Additionally, the
+     OpenMP examples document also uses just the bare derived-type name.
+
+     However, the 5.x and 6.x spec wording can alterntively be read such
+     that TYPE(...) and CLASS(...) are permitted; in particular, OpenMP 5.2
+     explicitly disallows CLASS in the restriction, implying that 'type' in
+     the syntax is Fortran's 'derived-type-spec' and not 'type-spec',
+     as only the former permits CLASS(...).  */
+
   m = gfc_match_type_spec (&ts);
+  if (m == MATCH_ERROR)
+    {
+      if (!gfc_error_flag_test ())
+	gfc_error ("Expected a type-spec at %L", &old_locus);
+      return MATCH_ERROR;
+    }
+  else if (m != MATCH_YES || gfc_match (" ::") != MATCH_YES)
+    {
+      gfc_current_locus = old_locus;
+      m = gfc_match_decl_type_spec (&ts, false);
+      if (m == MATCH_ERROR
+	  || (m == MATCH_YES
+	      && (ts.type == BT_DERIVED || ts.type == BT_CLASS)
+	      && !gfc_comp_struct (gfc_current_state ())
+	      && NULL == (ts.u.derived = gfc_use_derived (ts.u.derived))))
+	{
+	  if (gfc_error_flag_test ())
+	    return MATCH_ERROR;
+	  m = MATCH_ERROR;
+	}
+      if (m == MATCH_YES && gfc_match (" :: ") != MATCH_YES)
+	{
+	  gfc_error ("Expected %<::%> at %C");
+	  return MATCH_ERROR;
+	}
+    }
   if (m != MATCH_YES)
     {
-      gfc_error ("Expected either a type name at %L or a map-type "
-		 "identifier, a colon, or a type name", &old_locus);
+      gfc_error ("Expected either a derived-type name at %L or a mapper "
+		 "identifier, a colon, and a derived-type name", &old_locus);
+      return MATCH_ERROR;
+    }
+
+  if (ts.type == BT_CLASS
+      || (ts.type == BT_DERIVED && ts.u.derived->attr.abstract))
+    {
+      gfc_error ("!$OMP DECLARE MAPPER with CLASS or ABSTRACT type at %L",
+		 &old_locus);
       return MATCH_ERROR;
     }
 
   if (ts.type != BT_DERIVED)
     {
-      gfc_error ("!$OMP DECLARE MAPPER with non-derived type at %L", &old_locus);
+      gfc_error ("!$OMP DECLARE MAPPER with non-derived type at %L",
+		 &old_locus);
       return MATCH_ERROR;
     }
 
-  if (gfc_match (" :: ") != MATCH_YES)
+  if (ts.u.derived->attr.pdt_type || ts.u.derived->attr.pdt_template)
     {
-      gfc_error ("Expected %<::%> at %C");
+      gfc_error ("!$OMP DECLARE MAPPER with a parameterized derived type at %L",
+		 &old_locus);
       return MATCH_ERROR;
     }
 
