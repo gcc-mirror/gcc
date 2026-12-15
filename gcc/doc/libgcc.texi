@@ -2391,3 +2391,12 @@ anything could happen.
 @defvarx __morestack_initial_sp
 Internal variables used by the @option{-fsplit-stack} implementation.
 @end defvar
+
+@subsection Conversion functions
+@deftypefn {Runtime Function} {unsigned} __gcc_ltoa (char *@var{str}, @
+long @var{val})
+@deftypefnx {Runtime Function} {unsigned} __gcc_ultoa (char *@var{str}, @
+unsigned long @var{val})
+These functions convert @var{val} into a string and write it into @var{str}.
+They null-terminate the string and return the number of written characters.
+@end deftypefn

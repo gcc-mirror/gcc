@@ -650,6 +650,13 @@ a percentage.
 The maximum length of a constant string for a builtin @code{strcmp} or
 @code{memcmp} call to be eligible for inlining.
 
+@paindex sprintf-fold-ltoa
+@item sprintf-fold-ltoa
+Whether a call to @code{sprintf} with @code{%d}, @code{%i} or @code{%u}
+directives whose arguments are not known at compile time may be replaced by
+calls to @code{__gcc_ltoa} or @code{__gcc_ultoa}, which are provided by
+libgcc.  Set to 0 to avoid the dependency on those functions.
+
 @paindex align-threshold
 @item align-threshold
 

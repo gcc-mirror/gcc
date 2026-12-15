@@ -1954,3 +1954,9 @@ GCC_14.0.0 {
   __gcc_nested_func_ptr_created
   __gcc_nested_func_ptr_deleted
 }
+
+%inherit GCC_17.0.0 GCC_14.0.0
+GCC_17.0.0 {
+  __gcc_ltoa
+  __gcc_ultoa
+}

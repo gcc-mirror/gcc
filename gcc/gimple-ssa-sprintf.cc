@@ -109,6 +109,17 @@ namespace {
 
 static int warn_level;
 
+/* Return the decl of the __gcc_ltoa (SIGN true) or __gcc_ultoa (SIGN false)
+   function that converts signed or unsigned integers to string at run
+   time.  These functions are implemented in libgcc.  */
+
+static tree get_ltoa_ultoa_decl (bool sign);
+
+/* __gcc_ultoa and __gcc_ltoa decls.  */
+
+static GTY(()) tree ultoa_fn;
+static GTY(()) tree ltoa_fn;
+
 /* The minimum, maximum, likely, and unlikely maximum number of bytes
    of output either a formatting function or an individual directive
    can result in.  */
@@ -4629,6 +4640,7 @@ try_simplify_call_sprintf (const call_info &info, gimple_stmt_iterator *gsi)
 	  sign = true;
 	  /* Fallthrough.  */
 
+
 	case 'u':
 	  {
 	    /* Don't crash on sprintf (str1, "%u").  */
@@ -4645,32 +4657,86 @@ try_simplify_call_sprintf (const call_info &info, gimple_stmt_iterator *gsi)
 	    if (dir.prec[1] >= 0)
 	      goto fail;
 
-	    /* If the parameter to %d is not known in compile time, then do not
-	       optimize it.  */
-	    if (TREE_CODE (dir.arg) != INTEGER_CST)
-	      goto fail;
-
 	    tree dirtype = get_type_tree_for_integer (sign, dir);
 	    if (dirtype == NULL_TREE)
 	      goto fail;
 
-	    /* In case the value doesn't fit, give up.  */
-	    if (!int_fits_type_p (dir.arg, dirtype))
-	      goto fail;
+	    if (TREE_CODE (dir.arg) == INTEGER_CST)
+	      {
+		/* The integer is known in compilation time.  */
 
-	    /* Build a string literal holding the value in decimal.  */
-	    size_t str_len;
-	    tree addr_str = int_cst_to_string_literal (dir.arg, &str_len);
+		/* In case the value doesn't fit, give up.  */
+		if (!int_fits_type_p (dir.arg, dirtype))
+		  goto fail;
 
-	    /* Emit the memcpy.  */
-	    len = build_int_cst (size_type_node, str_len);
-	    gimple_build (&stmts, loc, CFN_BUILT_IN_MEMCPY, void_type_node,
-			  last_head, addr_str, len);
-	    gimple *repl = gimple_seq_last_stmt (stmts);
+		/* Build a string literal holding the value in decimal.  */
+		size_t str_len;
+		tree addr_str = int_cst_to_string_literal (dir.arg, &str_len);
 
-	    /* Propagate the NO_WARNING bit to avoid issuing the same warning
-	       more than once.  */
-	    copy_warning (repl, stmt);
+		/* Emit the memcpy.  */
+		len = build_int_cst (size_type_node, str_len);
+		gimple_build (&stmts, loc, CFN_BUILT_IN_MEMCPY, void_type_node,
+			      last_head, addr_str, len);
+		gimple *repl = gimple_seq_last_stmt (stmts);
+
+		/* Propagate the NO_WARNING bit to avoid issuing the same
+		   warning more than once.  */
+		copy_warning (repl, stmt);
+	      }
+	    else
+	      {
+		/* The integer is not known in compilation time.  Emit a
+		   function __gcc_ltoa or __gcc_ultoa according to sign to build
+		   the string in execution time.  */
+
+		/* Do not emit calls to libgcc if disabled by the param.  */
+		if (!param_sprintf_fold_ltoa)
+		  goto fail;
+
+		/* If it requires more precision than what we support, then do
+		   not optimize.  This happens for example in platforms where
+		   longs are 32-bits and long longs are 64-bits, like 32-bits
+		   x86 (which requires register concatenation for 64-bits
+		   operations) or MS-Windows on x86_64.  */
+		if (TYPE_PRECISION (dirtype)
+		    > TYPE_PRECISION (long_integer_type_node))
+		  goto fail;
+
+		/* _BitInt arguments are not supported so far.  */
+		if (TREE_CODE (argtype) == BITINT_TYPE)
+		  goto fail;
+
+		/* __gcc_ltoa and __gcc__ultoa use long and unsigned long, so
+		   check if the parameter will fit in this datatype.  */
+		if ((TYPE_PRECISION (argtype)
+			> TYPE_PRECISION (long_integer_type_node)))
+		  goto fail;
+
+		/* Use __gcc_ltoa for %d and __gcc_ultoa for %u.  */
+		tree fn = get_ltoa_ultoa_decl (sign);
+		tree fn_arg_type = (sign ? long_integer_type_node
+				    : long_unsigned_type_node);
+
+		/* Do casting to the argument to the directive first to ensure
+		   truncation.  For example, for %hhd directive and an int is
+		   passed, we must cast it to char.  */
+		tree arg = gimple_convert (&stmts, loc, dirtype, dir.arg);
+
+		/* Now cast it to whatever the parameter of __gcc_ultoa or
+		   __gcc_ltoa expects.  */
+		arg = gimple_convert (&stmts, loc, fn_arg_type, arg);
+
+		/* Emit the call to __gcc_ltoa or __gcc_ultoa.  */
+		tree ret = make_temp_ssa_name (unsigned_type_node, NULL, "");
+		gcall *repl = gimple_build_call (fn, 2, last_head, arg);
+		gimple_set_lhs (repl, ret);
+		gimple_set_location (repl, loc);
+		gimple_seq_add_stmt_without_update (&stmts, repl);
+
+		/* Cast the return value of __gcc_ltoa or __gcc_ultoa from
+		   unsigned int to size_t.  */
+		len = gimple_convert (&stmts, loc, size_type_node, ret);
+	      }
 
 	    break;
 	  }
@@ -4786,6 +4852,67 @@ get_user_idx_format (tree fndecl, unsigned *idx_args)
   /* Attribute argument indices are 1-based but we use zero-based.  */
   *idx_args = tree_to_uhwi (elliparg) - 1;
   return tree_to_uhwi (fmtarg) - 1;
+}
+
+/* Build the decl of a function NAME with signature
+   unsigned NAME (char *str, VAL_TYPE val), as used by the integer to string
+   conversion functions below.  */
+
+static tree
+build_conversion_fn_decl (const char *name, tree val_type)
+{
+  /* Build and setup the function decl.  */
+  tree str_type = build_pointer_type (char_type_node);
+  tree fn_type = build_function_type_list (unsigned_type_node, str_type,
+					   val_type, NULL_TREE);
+
+  tree id = get_identifier (name);
+  tree fn_decl = build_decl (UNKNOWN_LOCATION, FUNCTION_DECL, id, fn_type);
+
+  TREE_USED (fn_decl) = 1;
+  TREE_PUBLIC (fn_decl) = 1;
+
+  /* Like the sprintf call it replaces, the function never throws.  */
+  TREE_NOTHROW (fn_decl) = 1;
+
+  DECL_EXTERNAL (fn_decl) = 1;
+
+  DECL_ATTRIBUTES (fn_decl)
+    = tree_cons (get_identifier ("leaf"), NULL_TREE, DECL_ATTRIBUTES (fn_decl));
+  tree attrs = TYPE_ATTRIBUTES (fn_type);
+  attrs = tree_cons (get_identifier ("nonnull"),
+		     build_tree_list (NULL_TREE,
+				      build_int_cst (integer_type_node, 1)),
+		     attrs);
+  /* The "fn spec" string says: return value unknown, function is const except
+     for the described side effects, 'str' is only written ('o'), nothing known
+     about 'val' (because it is not a pointer so fn spec doesn't track any
+     information about it).  */
+  attrs = tree_cons (get_identifier ("fn spec"),
+		     build_tree_list (NULL_TREE, build_string (6, ".co . ")),
+		     attrs);
+  fn_type = build_type_attribute_variant (fn_type, attrs);
+  TREE_TYPE (fn_decl) = fn_type;
+
+  return fn_decl;
+}
+
+/* Return the decl of the __gcc_ltoa (SIGN true) or __gcc_ultoa (SIGN false)
+   function, building it if needed.  This only builds the decl.  The body is
+   implemented in libgcc.  */
+
+static tree
+get_ltoa_ultoa_decl (bool sign)
+{
+  tree &fn_decl = sign ? ltoa_fn : ultoa_fn;
+  if (fn_decl == NULL_TREE)
+    {
+      tree val_type = sign ? long_integer_type_node : long_unsigned_type_node;
+      fn_decl = build_conversion_fn_decl (sign ? "__gcc_ltoa" : "__gcc_ultoa",
+					  val_type);
+    }
+
+  return fn_decl;
 }
 
 }   /* Unnamed namespace.  */
@@ -5211,3 +5338,5 @@ handle_printf_call (gimple_stmt_iterator *gsi, pointer_query &ptr_qry)
 
   return call_removed;
 }
+
+#include "gt-gimple-ssa-sprintf.h"

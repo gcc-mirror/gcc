@@ -36,6 +36,10 @@ extern int __gcc_bcmp (const unsigned char *, const unsigned char *, size_t);
 extern void __clear_cache (void *, void *);
 extern void __eprintf (const char *, const char *, unsigned int, const char *)
   __attribute__ ((__noreturn__));
+extern unsigned __gcc_ltoa (char *, long int)
+  __attribute__ ((nothrow, nonnull(1)));
+extern unsigned __gcc_ultoa (char *, long unsigned int)
+  __attribute__ ((nothrow, nonnull(1)));
 
 #ifdef __LIBGCC_HAS_HF_MODE__
 #define LIBGCC2_HAS_HF_MODE 1

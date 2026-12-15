@@ -270,7 +270,7 @@ LIB2FUNCS_EXCLUDE =
 
 # List of extra C and assembler files to add to static and shared libgcc2.
 # Assembler files should have names ending in `.S'.
-LIB2ADD = 
+LIB2ADD =
 
 # List of extra C and assembler files to add to static libgcc2.
 # Assembler files should have names ending in `.S'.
@@ -457,7 +457,7 @@ lib2funcs = _muldi3 _negdi2 _lshrdi3 _ashldi3 _ashrdi3 _cmpdi2 _ucmpdi2	   \
 	    _paritysi2 _paritydi2 _powisf2 _powidf2 _powixf2 _powitf2	   \
 	    _mulhc3 _mulsc3 _muldc3 _mulxc3 _multc3 _divhc3 _divsc3	   \
 	    _divdc3 _divxc3 _divtc3 _bswapsi2 _bswapdi2 _clrsbsi2	   \
-	    _clrsbdi2 _mulbitint3
+	    _clrsbdi2 _mulbitint3 __gcc_ltoa __gcc_ultoa
 
 # The floating-point conversion routines that involve a single-word integer.
 # XX stands for the integer mode.
