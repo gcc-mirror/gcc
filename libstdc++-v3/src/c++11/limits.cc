@@ -343,7 +343,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
   const bool numeric_limits<unsigned long>::tinyness_before;
   const float_round_style numeric_limits<unsigned long>::round_style;
 
-  // NOTA BENE:  long long is an extension
   const bool numeric_limits<long long>::is_specialized;
   const int  numeric_limits<long long>::digits;
   const int  numeric_limits<long long>::digits10;
