@@ -1326,6 +1326,13 @@ that the test executable writes to @file{stdout} and @file{stderr}.
 @item @{ dg-output-file @var{file} [@{ target/xfail @var{selector} @}] @}
 Compares the content of @var{file} against the combined output that the
 test executable writes to @file{stdout} and @file{stderr}.
+
+@item @{ dg-output-file-regex @var{file} [@{ target/xfail @var{selector} @}] @}
+Uses individual lines of the content of @var{file} as regular expressions
+to match against the lines of the combined output that the
+test executable writes to @file{stdout} and @file{stderr}.
+@code{^} and @code{$} metacharacters are implicitly added around each line
+and should not be used explicitly.
 @end table
 
 @subsubsection Specify environment variables for a test

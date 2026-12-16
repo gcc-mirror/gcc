@@ -46,6 +46,7 @@ if { [info procs saved-dg-test] == [list] } {
 	global freeform_regexps
 	global save_linenr_varnames
 	global output-file
+	global output-file-regex
 
 	set additional_files ""
 	set additional_sources ""
@@ -73,6 +74,9 @@ if { [info procs saved-dg-test] == [list] } {
 	}
 	if [info exists output-file] {
 	    unset output-file
+	}
+	if [info exists output-file-regex] {
+	    unset output-file-regex
 	}
 	set nn_line_numbers_enabled 0
 	set multiline_expected_outputs []

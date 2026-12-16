@@ -1,0 +1,200 @@
+At line 928 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_assumed_size_f'
+At line 928 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_assumed_size_f'
+At line 928 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_assumed_size_f'
+ abcghinop
+ defghijlm
+At line 946 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_assumed_size_in_f'
+At line 946 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_assumed_size_in_f'
+At line 946 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_assumed_size_in_f'
+ abcghinop
+ defghijlm
+At line 965 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_expl_size_f'
+At line 965 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_expl_size_f'
+At line 965 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_expl_size_f'
+ abcghinop
+ defghijlm
+At line 983 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_expl_size_in_f'
+At line 983 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_expl_size_in_f'
+At line 983 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_expl_size_in_f'
+ abcghinop
+ defghijlm
+ abcghinop
+ abcghinop
+ abcghinop
+ defghijlm
+ defghijlm
+ defghijlm
+ abcghinop
+ abcghinop
+ abcghinop
+ defghijlm
+ defghijlm
+ defghijlm
+At line 1039 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_assumed_rank_cont_f'
+At line 1039 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_assumed_rank_cont_f'
+At line 1039 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_assumed_rank_cont_f'
+ abcghinop
+ abcghinop
+ abcghinop
+ defghijlm
+ defghijlm
+ defghijlm
+At line 1057 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_assumed_rank_cont_in_f'
+At line 1057 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_assumed_rank_cont_in_f'
+At line 1057 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_assumed_rank_cont_in_f'
+ abcghinop
+ abcghinop
+ abcghinop
+ defghijlm
+ defghijlm
+ defghijlm
+ abcghinop
+ defghijlm
+ abcghinop
+ defghijlm
+At line 1113 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_assumed_shape_cont_f'
+At line 1113 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_assumed_shape_cont_f'
+At line 1113 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_assumed_shape_cont_f'
+ abcghinop
+ defghijlm
+At line 1131 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_assumed_shape_cont_in_f'
+At line 1131 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_assumed_shape_cont_in_f'
+At line 1131 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_assumed_shape_cont_in_f'
+ abcghinop
+ defghijlm
+At line 1153 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_assumed_size_c'
+At line 1153 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_assumed_size_c'
+At line 1153 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_assumed_size_c'
+ abcghinop
+ defghijlm
+At line 1171 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_assumed_size_in_c'
+At line 1171 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_assumed_size_in_c'
+At line 1171 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_assumed_size_in_c'
+ abcghinop
+ defghijlm
+At line 1190 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_expl_size_c'
+At line 1190 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_expl_size_c'
+At line 1190 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_expl_size_c'
+ abcghinop
+ defghijlm
+At line 1208 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_expl_size_in_c'
+At line 1208 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_expl_size_in_c'
+At line 1208 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_expl_size_in_c'
+ abcghinop
+ defghijlm
+ abcghinop
+ abcghinop
+ abcghinop
+ defghijlm
+ defghijlm
+ defghijlm
+ abcghinop
+ abcghinop
+ abcghinop
+ defghijlm
+ defghijlm
+ defghijlm
+At line 1264 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_assumed_rank_cont_c'
+At line 1264 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_assumed_rank_cont_c'
+At line 1264 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_assumed_rank_cont_c'
+ abcghinop
+ abcghinop
+ abcghinop
+ defghijlm
+ defghijlm
+ defghijlm
+At line 1282 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_assumed_rank_cont_in_c'
+At line 1282 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_assumed_rank_cont_in_c'
+At line 1282 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_assumed_rank_cont_in_c'
+ abcghinop
+ abcghinop
+ abcghinop
+ defghijlm
+ defghijlm
+ defghijlm
+ abcghinop
+ abcghinop
+ abcghinop
+ abcghinop
+ abcghinop
+ abcghinop
+ abcghinop
+ abcghinop
+ abcghinop
+ abcghinop
+ abcghinop
+ abcghinop
+ abcghinop
+ defghijlm
+ defghijlm
+ defghijlm
+ defghijlm
+ defghijlm
+ defghijlm
+ defghijlm
+ defghijlm
+ defghijlm
+ defghijlm
+ defghijlm
+ defghijlm
+ defghijlm
+ abcghinop
+ defghijlm
+At line 1338 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_assumed_shape_cont_c'
+At line 1338 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_assumed_shape_cont_c'
+At line 1338 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_assumed_shape_cont_c'
+ abcghinop
+ defghijlm
+At line 1356 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'xx' of procedure 'char_assumed_shape_cont_in_c'
+At line 1356 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'yy' of procedure 'char_assumed_shape_cont_in_c'
+At line 1356 of file .*bind-c-contiguous-1.f90
+Fortran runtime warning: An array temporary was created for argument 'zz' of procedure 'char_assumed_shape_cont_in_c'
+ abcghinop
+ defghijlm
