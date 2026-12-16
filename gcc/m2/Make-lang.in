@@ -416,7 +416,9 @@ m2.mostlyclean:
 m2.clean:
 	-rm -f m2/*.o
 	-rm -f m2/gm2-libs/config.*
-	-rm m2/gm2-libs/gm2-libs-host.h m2/gm2config.h
+	-rm -f m2/gm2-libs/gm2-libs-host.h m2/gm2config.h
+	-rm -f m2/gm2-libs/gm2-libs-host.aci m2/gm2config.aci
+	-rm -f m2/gm2-libs/gm2-libs-host.h.tmp
 
 m2.extraclean:
 m2.realclean:
@@ -1774,7 +1776,10 @@ m2/gm2-libs-iso/%.o: $(srcdir)/m2/gm2-libs-iso/%.mod
 # We build the cc1gm2$(exeext) from the boot stage and then proceed to build it
 # again using itself.
 
-m2/gm2-libs/gm2-libs-host.h:
+m2/gm2-libs/gm2-libs-host.h: m2/gm2-libs/gm2-libs-host.aci
+	grep -v define\ PACKAGE_ $< > $@.tmp && mv $@.tmp $@
+
+m2/gm2-libs/gm2-libs-host.aci:
 	-test -d $(@D) || $(mkinstalldirs) $(@D)
 	echo "Configuring to build libraries using native compiler" ; \
         NEW_SRCDIR=`${srcdir}/m2/tools-src/calcpath ../../ ${srcdir} m2/gm2-libs` ; \

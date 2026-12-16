@@ -2313,7 +2313,7 @@ ac_link='$CC -o conftest$ac_exeext $CFLAGS $CPPFLAGS $LDFLAGS conftest.$ac_ext $
 ac_compiler_gnu=$ac_cv_c_compiler_gnu
 
 
-ac_config_headers="$ac_config_headers gm2-libs-host.h:gm2-libs-host.h.in"
+ac_config_headers="$ac_config_headers gm2-libs-host.aci:gm2-libs-host.h.in"
 
 
 
@@ -3558,6 +3558,8 @@ $as_echo "#define HAVE_MATH_H 1" >>confdefs.h
 fi
 
 
+
+# Check for host headers.
 
 for ac_header in limits.h stddef.h string.h strings.h stdlib.h \
 		  time.h \
@@ -5361,7 +5363,7 @@ cat >>$CONFIG_STATUS <<\_ACEOF || ac_write_fail=1
 for ac_config_target in $ac_config_targets
 do
   case $ac_config_target in
-    "gm2-libs-host.h") CONFIG_HEADERS="$CONFIG_HEADERS gm2-libs-host.h:gm2-libs-host.h.in" ;;
+    "gm2-libs-host.aci") CONFIG_HEADERS="$CONFIG_HEADERS gm2-libs-host.aci:gm2-libs-host.h.in" ;;
 
   *) as_fn_error $? "invalid argument: \`$ac_config_target'" "$LINENO" 5;;
   esac

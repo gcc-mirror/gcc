@@ -26,7 +26,7 @@
 # <http://www.gnu.org/licenses/>.
 #
 AC_INIT(ASCII.def, 1.9.5)
-AC_CONFIG_HEADERS([gm2-libs-host.h:gm2-libs-host.h.in])
+AC_CONFIG_HEADERS([gm2-libs-host.aci:gm2-libs-host.h.in])
 
 dnl Add guards to the generated header.
 AH_TOP([#ifndef GM2_LIBS_HOST_H
@@ -41,6 +41,8 @@ AH_BOTTOM([#endif])dnl
 AC_HEADER_SYS_WAIT
 AC_CHECK_HEADER([math.h],
                 [AC_DEFINE([HAVE_MATH_H], [1], [have math.h])])
+
+# Check for host headers.
 
 AC_CHECK_HEADERS([limits.h stddef.h string.h strings.h stdlib.h \
 		  time.h \
