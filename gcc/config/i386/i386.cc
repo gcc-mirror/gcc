@@ -7342,11 +7342,15 @@ get_probe_interval (void)
 
 #define SPLIT_STACK_AVAILABLE 256
 
-/* Return true if push2/pop2 can be generated.  */
+/* Return true if push2/pop2 can be generated in the prologue and
+   epilogue of the current function.  */
 
 static bool
 ix86_can_use_push2pop2 (void)
 {
+  if (!TARGET_APX_PUSH2POP2 || cfun->machine->func_type != TYPE_NORMAL)
+    return false;
+
   /* Use push2/pop2 only if the incoming stack is 16-byte aligned.  */
   unsigned int incoming_stack_boundary
     = (crtl->parm_stack_boundary > ix86_incoming_stack_boundary
@@ -7354,18 +7358,21 @@ ix86_can_use_push2pop2 (void)
   return incoming_stack_boundary % 128 == 0;
 }
 
-/* Helper function to determine whether push2/pop2 can be used in prologue or
-   epilogue for register save/restore.  */
+/* Return true if at least one push2/pop2 is generated when NREGS
+   registers are saved with push in the prologue.  SP_OFFSET is the
+   offset of the stack pointer from the CFA before the first register
+   is saved.  */
+
 static bool
-ix86_pro_and_epilogue_can_use_push2pop2 (int nregs)
+ix86_pro_and_epilogue_can_use_push2pop2 (int nregs, HOST_WIDE_INT sp_offset)
 {
   if (!ix86_can_use_push2pop2 ())
     return false;
-  int aligned = cfun->machine->fs.sp_offset % 16 == 0;
-  return TARGET_APX_PUSH2POP2
-	 && !cfun->machine->frame.save_regs_using_mov
-	 && cfun->machine->func_type == TYPE_NORMAL
-	 && (nregs + aligned) >= 3;
+
+  /* The first register is saved with push when the stack pointer
+     is not 16-byte aligned.  */
+  bool aligned = sp_offset % 16 == 0;
+  return nregs + aligned >= 3;
 }
 
 /* Return true if ix86_adjust_stack_and_probe uses a probing loop,
@@ -7452,6 +7459,21 @@ ix86_compute_frame_layout (void)
   frame->nregs = ix86_nsaved_regs ();
   frame->nsseregs = ix86_nsaved_sseregs ();
 
+  /* Skip return address and error code in exception handler.  */
+  offset = INCOMING_FRAME_SP_OFFSET;
+
+  /* Skip pushed static chain.  */
+  if (ix86_static_chain_on_stack)
+    offset += UNITS_PER_WORD;
+
+  /* Skip saved base pointer.  */
+  if (frame_pointer_needed)
+    offset += UNITS_PER_WORD;
+  frame->hfp_save_offset = offset;
+
+  /* The traditional frame pointer location is at the top of the frame.  */
+  frame->hard_frame_pointer_offset = offset;
+
   /* 64-bit MS ABI seem to require stack alignment to be always 16,
      except for function prologues, leaf functions and when the default
      incoming stack boundary is overridden at command line or via
@@ -7461,7 +7483,7 @@ ix86_compute_frame_layout (void)
      at call sites, including profile function calls.
 
      For APX push2/pop2, the stack also requires 128b alignment.  */
-  if ((ix86_pro_and_epilogue_can_use_push2pop2 (frame->nregs)
+  if ((ix86_pro_and_epilogue_can_use_push2pop2 (frame->nregs, offset)
        && crtl->preferred_stack_boundary < 128)
       || (((TARGET_64BIT_MS_ABI || TARGET_MACHO)
 	   && crtl->preferred_stack_boundary < 128)
@@ -7543,21 +7565,6 @@ ix86_compute_frame_layout (void)
 
   frame->save_regs_using_mov
     = TARGET_PROLOGUE_USING_MOVE && m->use_fast_prologue_epilogue;
-
-  /* Skip return address and error code in exception handler.  */
-  offset = INCOMING_FRAME_SP_OFFSET;
-
-  /* Skip pushed static chain.  */
-  if (ix86_static_chain_on_stack)
-    offset += UNITS_PER_WORD;
-
-  /* Skip saved base pointer.  */
-  if (frame_pointer_needed)
-    offset += UNITS_PER_WORD;
-  frame->hfp_save_offset = offset;
-
-  /* The traditional frame pointer location is at the top of the frame.  */
-  frame->hard_frame_pointer_offset = offset;
 
   /* Register save area */
   offset += frame->nregs * UNITS_PER_WORD;
@@ -7982,9 +7989,7 @@ ix86_emit_save_regs (void)
   rtx_insn *insn;
   bool use_ppx = TARGET_APX_PPX && !crtl->calls_eh_return;
 
-  if (!TARGET_APX_PUSH2POP2
-      || !ix86_can_use_push2pop2 ()
-      || cfun->machine->func_type != TYPE_NORMAL)
+  if (!ix86_can_use_push2pop2 ())
     {
       for (regno = FIRST_PSEUDO_REGISTER - 1; regno >= 0; regno--)
 	if (GENERAL_REGNO_P (regno) && ix86_save_reg (regno, true, true))
@@ -11122,9 +11127,7 @@ ix86_expand_epilogue (int style)
 				     m->fs.cfa_reg == stack_pointer_rtx);
 	}
 
-      if (TARGET_APX_PUSH2POP2
-	  && ix86_can_use_push2pop2 ()
-	  && m->func_type == TYPE_NORMAL)
+      if (ix86_can_use_push2pop2 ())
 	ix86_emit_restore_regs_using_pop2 ();
       else
 	ix86_emit_restore_regs_using_pop (TARGET_APX_PPX);
