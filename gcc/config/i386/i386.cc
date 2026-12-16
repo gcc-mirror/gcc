@@ -7392,7 +7392,9 @@ static bool
 save_regs_using_push_pop (HOST_WIDE_INT to_allocate, HOST_WIDE_INT allocate)
 {
   return ((!to_allocate && cfun->machine->frame.nregs <= 1)
-	  || (TARGET_64BIT && allocate >= HOST_WIDE_INT_C (0x80000000))
+	  /* The offset of a register save slot from the stack pointer
+	     has to be a valid immediate.  */
+	  || allocate >= HOST_WIDE_INT_C (0x80000000)
 	  /* If static stack checking is enabled and done with probes,
 	     the registers need to be saved before allocating the frame.  */
 	  || flag_stack_check == STATIC_BUILTIN_STACK_CHECK
@@ -30596,12 +30598,7 @@ ix86_get_separate_components (void)
 
   for (unsigned int regno = 0; regno < FIRST_PSEUDO_REGISTER; regno++)
     if (GENERAL_REGNO_P (regno) && ix86_save_reg (regno, true, true))
-      {
-	/* Skip registers with large offsets, where a pseudo may be needed.  */
-	if (IN_RANGE (offset, -0x8000, 0x7fff))
-	  bitmap_set_bit (components, regno);
-	offset += UNITS_PER_WORD;
-      }
+      bitmap_set_bit (components, regno);
 
   /* Don't mess with the following registers.  */
   if (frame_pointer_needed)
