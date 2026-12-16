@@ -1226,6 +1226,12 @@ DEF_NEON_FUNCTION (vsm4eq,    s_unsigned, ("Q0,Q0,Q0"))
 DEF_NEON_FUNCTION (vsm4ekeyq, s_unsigned, ("Q0,Q0,Q0"))
 #undef REQUIRED_EXTENSIONS
 
+// 8-bit integer matrix-multiply accumulate
+#define REQUIRED_EXTENSIONS nonstreaming_only (AARCH64_FL_SIMD | AARCH64_FL_I8MM)
+DEF_NEON_FUNCTION (vmmlaq,   s_integer, ("Q0,Q0,Qq0,Qq0"))
+DEF_NEON_FUNCTION (vusmmlaq, s_signed,  ("Q0,Q0,Qu8,Qs8"))
+#undef REQUIRED_EXTENSIONS
+
 // FP16 matrix-multiply accumulate (widening)
 #define REQUIRED_EXTENSIONS nonstreaming_only (AARCH64_FL_F16F32MM)
 DEF_NEON_FUNCTION (vmmlaq, cvt_f32_f16, ("Q0,Q0,Q1,Q1"))

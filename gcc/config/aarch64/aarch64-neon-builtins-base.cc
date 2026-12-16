@@ -2206,13 +2206,27 @@ struct gimple_abs_diff : public gimple_function_base
   }
 };
 
-/* FP16 matrix-multiply accumulate (widening and non-widening).  */
+/* Matrix-multiply accumulate: the FP16 forms (widening and non-widening) and
+   the 8-bit integer ones, which are a different instruction whose unspec also
+   carries the signedness of each input.  */
+template <int unspec = UNSPEC_NONE>
 class vmmlaq_impl : public function_base
 {
 public:
   rtx expand (function_expander &e) const override
   {
-    return e.use_exact_insn (code_for_aarch64_fmmlaq (e.result_mode ()));
+    if (unspec != UNSPEC_NONE)
+      return e.use_exact_insn (code_for_aarch64_simd_mmlav16qi (unspec));
+
+    auto mode = e.result_mode ();
+    if (mode == E_V4SImode)
+      {
+	auto sign
+	  = e.type_suffix (0).unsigned_p ? UNSPEC_UMATMUL : UNSPEC_SMATMUL;
+	return e.use_exact_insn (code_for_aarch64_simd_mmlav16qi (sign));
+      }
+
+    return e.use_exact_insn (code_for_aarch64_fmmlaq (mode));
   }
 };
 
@@ -3643,7 +3657,8 @@ NEON_FUNCTION (vsm4eq,    gimple_exact_insn<CODE_FOR_aarch64_sm4eqv4si>,)
 NEON_FUNCTION (vsm4ekeyq, gimple_exact_insn<CODE_FOR_aarch64_sm4ekeyqv4si>,)
 
 // FP16 matrix-multiply accumulate
-NEON_FUNCTION (vmmlaq,  vmmlaq_impl,)
+NEON_FUNCTION (vmmlaq,   vmmlaq_impl<>,)
+NEON_FUNCTION (vusmmlaq, vmmlaq_impl<UNSPEC_USMATMUL>,)
 
 // Conversions
 NEON_FUNCTION (vcvt, vcvtq, gimple_cvt, (neon_cvt_kind::cvt))

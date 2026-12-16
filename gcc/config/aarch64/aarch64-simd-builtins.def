@@ -391,11 +391,6 @@
   VAR1 (QUADOP_LANE, bfmlalb_lane_q, 0, FP, v4sf)
   VAR1 (QUADOP_LANE, bfmlalt_lane_q, 0, FP, v4sf)
 
-  /* Implemented by aarch64_simd_<sur>mmlav16qi.  */
-  VAR1 (TERNOP, simd_smmla, 0, DEFAULT, v16qi)
-  VAR1 (TERNOPU, simd_ummla, 0, DEFAULT, v16qi)
-  VAR1 (TERNOP_SSUS, simd_usmmla, 0, DEFAULT, v16qi)
-
   /* Implemented by aarch64_bfcvtn{q}{2}<mode>  */
   VAR1 (UNOP, bfcvtn, 0, FP, v4bf)
   VAR1 (UNOP, bfcvtn_q, 0, FP, v8bf)

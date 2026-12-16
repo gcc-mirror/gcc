@@ -10297,7 +10297,7 @@
 )
 
 ;; 8-bit integer matrix multiply-accumulate
-(define_insn "aarch64_simd_<sur>mmlav16qi"
+(define_insn "@aarch64_simd_<sur>mmlav16qi"
   [(set (match_operand:V4SI 0 "register_operand" "=w")
 	(plus:V4SI
 	 (unspec:V4SI [(match_operand:V16QI 2 "register_operand" "w")
