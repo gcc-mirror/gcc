@@ -1,3 +1,96 @@
+2026-12-15  Alfie Richards  <alfie.richards@arm.com>
+
+	Backported from master:
+	2026-12-15  Alfie Richards  <alfie.richards@arm.com>
+
+	* tree-vect-loop.cc (vect_analyze_scalar_cycles_1): Fix
+	LOOP_VINFO_NON_LINEAR_IV calculation.
+
+2026-12-15  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-10-16  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/127916
+	* match.pd (signed_integer_sat_add): Check the operand types
+	of the .ADD_OVERFLOW form.
+	* tree-ssa-math-opts.cc (match_saturation_add): Assert that the
+	first operand has the type of the result.
+	* tree-vect-patterns.cc (vect_recog_sat_add_pattern): Likewise.
+
+2026-12-15  Eric Botcazou  <ebotcazou@adacore.com>
+
+	PR tree-optimization/127926
+	* tree-ssa-sccvn.cc (vn_reference_lookup_3): In the memset case,
+	flip the endianness test if the reference is in reverse order.
+	Fold a guard for the reverse order in a couple of other cases.
+	In the memcpy case, add guards for the reverse order.
+
+2026-12-14  Eric Botcazou  <ebotcazou@adacore.com>
+
+	PR tree-optimization/127925
+	* fold-const.cc (native_encode_initializer) <CONSTRUCTOR>: Return 0
+	if the constructor's type has the reverse storage order.
+
+2026-12-14  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-12-11  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR rtl-optimization/129422
+	* lra-constraints.cc (match_reload): Do not assign the same
+	value to the input pseudo and the reload pseudo when the input
+	pseudo is used in the output operand.
+
+2026-12-14  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-11-11  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/128625
+	* config/i386/i386.cc (classify_argument): Classify E_V1TImode
+	as X86_64_SSE_CLASS followed by X86_64_SSEUP_CLASS.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/129537
+	* gimple-fold.cc (same_bool_comparison_p): Test the code of the
+	outer comparison, not that of the definition of OP1.  Honour NaNs
+	when inverting the definition.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128605
+	* tree-ssa-loop-niter.cc (number_of_iterations_popcount): Fail if
+	the exit test uses another header PHI than the recurrence.
+	(number_of_iterations_cltz): Likewise.
+	(number_of_iterations_cltz_complement): Likewise.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-08-19  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/126597
+	* config/aarch64/aarch64.cc (aarch64_expand_vec_perm_const_1): Swap
+	zero_op0_p and zero_op1_p along with the operands.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-07-07  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/124146
+	* config/aarch64/aarch64.cc (aarch64_function_arg_alignment):
+	Ignore user alignment left on a type's main variant; use the
+	mode's natural alignment instead.
+
 2026-12-13  Keith Packard  <keithp@keithp.com>
 
 	Backported from master:

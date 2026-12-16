@@ -1,3 +1,79 @@
+2026-12-15  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-10-16  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/127916
+	* gcc.dg/torture/pr127916.c: New test.
+
+2026-12-15  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gcc.dg/sso-25.c: New test.
+	* gcc.dg/sso-26.c: Likewise.
+
+2026-12-14  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gcc.dg/sso-24.c: New test.
+
+2026-12-14  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-12-11  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR rtl-optimization/129422
+	* gcc.target/i386/pr129422.c: New test.
+
+2026-12-14  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-11-11  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/128625
+	* gcc.target/i386/pr128625.c: New test.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* gcc.dg/tree-ssa/reassoc-55.c: New test.
+	* gcc.dg/tree-ssa/ssa-ifcombine-nan-3.c: New test.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128605
+	* gcc.dg/torture/niter-bitcount-1.c: New test.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-08-19  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/126597
+	* gcc.target/aarch64/pr126597.c: New test.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-07-13  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/124146
+	* g++.target/aarch64/pr124146.C: New test.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-07-07  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/124146
+	* gcc.target/aarch64/pr124146.c: New test.
+	* gcc.target/aarch64/pr124146-2.c: New test.
+	* gcc.target/aarch64/pr124146-3.c: New test.
+	* gcc.target/aarch64/pr124146-4.c: New test.
+
 2026-12-13  Keith Packard  <keithp@keithp.com>
 
 	Backported from master:
