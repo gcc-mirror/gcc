@@ -173,7 +173,7 @@ proc set_ld_library_path_env_vars { } {
     if { [info exists ENABLE_DARWIN_AT_RPATH] || [istarget *-*-darwin1\[5-9\]*]
          || [istarget *-*-darwin2*] } {
       # Either we are not using DYLD_LIBRARY_PATH or we're on a version of the
-      # OS for which it is not passed through system exes.
+      # OS for which it is not passed through system exes.
       if [info exists env(DYLD_LIBRARY_PATH)] {
         unsetenv DYLD_LIBRARY_PATH
       }

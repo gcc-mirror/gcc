@@ -74,7 +74,7 @@ proc gm2-local-exec { testcase execname mapfile } {
 }
 
 # If we want these to be re-built for each torture option we need some different
-# logic.
+# logic.
 gm2_target_compile $srcdir/$subdir/AdvCmd.mod AdvCmd.o object "-c -g -I$srcdir/$subdir/"
 gm2_target_compile $srcdir/$subdir/AdvIntroduction.mod AdvIntroduction.o object "-c -g -I$srcdir/$subdir/"
 gm2_target_compile $srcdir/$subdir/AdvMap.mod AdvMap.o object "-c -g -I$srcdir/$subdir/"

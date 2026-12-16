@@ -984,7 +984,7 @@ proc configure_check-function-bodies { config } {
     # Set up regex lines that should be skipped for a given object format
     set up_config(skip_regex_cases) ""
     if { [istarget *-*-darwin*] } {
-        # Darwin already matches .LF* as part of start/end.
+        # Darwin already matches .LF* as part of start/end.
         # Currently, .cfi_xxx instructions are not used.
 	set up_config(skip_regex_cases) {
 	    {^\\?\.LF.*$}
@@ -993,9 +993,9 @@ proc configure_check-function-bodies { config } {
     }
 
     # Set up regex lines that should be copied verbatim for a given object
-    # format
+    # format
     if { [istarget *-*-darwin*] } {
-        # Lines starting with a label, for Darwin we accept ELF local labels
+        # Lines starting with a label, for Darwin we accept ELF local labels
         # (starting with .L) and Mach-O (starting with L).  We also accept
         # numeric assembler labels.
 	set up_config(verbatim_regex_cases) {
@@ -1003,8 +1003,8 @@ proc configure_check-function-bodies { config } {
 	    {^[0-9]+:.*$}
 	}
     } else {
-        # Lines starting with a local code label ".L" (which are usually the
-        # only entries on a line -  or numeric assembler labels, which are
+        # Lines starting with a local code label ".L" (which are usually the
+        # only entries on a line -  or numeric assembler labels, which are
         # often followed by some instruction.
         set up_config(verbatim_regex_cases) {
 	    {^\\?\.L}
@@ -1014,9 +1014,9 @@ proc configure_check-function-bodies { config } {
 
     set up_config(regex_substitutions) ""
     if { [istarget *-*-darwin*] } {
-        # Setup substitution pairs for body regexes
+        # Setup substitution pairs for body regexes
         # the first entry is what should be matched, the second is what should
-        # replace it.
+        # replace it.
 	set up_config(regex_substitutions) {
 	    { {\\?\.LC} {[lL]C} }
 	    { {\\?\.L} "L" }
@@ -1088,7 +1088,7 @@ proc parse_function_bodies { config filename result } {
 	    }
 	} elseif { $in_function } {
 	    # We allow multiple function start labels, taking the last one seen
-	    # as the function name.
+	    # as the function name.
 	    if { [regexp [lindex $up_config(start) 0] \
 			 $line dummy maybe_function_name] } {
 		verbose "parse_function_bodies: overriding $function_name with $maybe_function_name"

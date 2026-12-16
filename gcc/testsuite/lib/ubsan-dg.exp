@@ -43,7 +43,7 @@ proc ubsan_link_flags { paths needs_cxx } {
     set shlib_ext [get_shlib_extension]
     set ubsan_saved_library_path $ld_library_path
 
-    # Providing -B instead of -L means that it works for targets that use
+    # Providing -B instead of -L means that it works for targets that use
     # spec substitution for handling -static-xxxxx, it also works for targets
     # the use the startfile paths to provide a runpath for uninstalled test.
     # Each -B option will produce a -L on the link line (for paths that exist).

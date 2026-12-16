@@ -25,7 +25,7 @@ proc load_gcc_lib { filename } {
 load_lib dg.exp
 
 # Required to use gcc-dg.exp - however, the latter should NOT be
-# loaded until ${tool}_target_compile is defined since it uses that
+# loaded until ${tool}_target_compile is defined since it uses that
 # to determine default LTO options.
 
 load_gcc_lib multiline.exp

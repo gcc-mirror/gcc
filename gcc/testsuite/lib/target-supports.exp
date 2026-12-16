@@ -1639,7 +1639,7 @@ proc check_effective_target_aarch64_tlsle32 { } {
 
 proc check_effective_target_shared { } {
     # Darwin's linker defaults to error on undefined (which makes it look as
-    # if we do not support shared) but we can tell it to allow the symbols used
+    # if we do not support shared) but we can tell it to allow the symbols used
     # here to be undefined.
     set extra_flags ""
     if { [istarget *-*-darwin\[912\]*] } {

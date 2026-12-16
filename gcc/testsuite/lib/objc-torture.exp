@@ -56,7 +56,7 @@ proc objc-set-runtime-options { dowhat args } {
           switch $dowhat {
 	    "compile" {
               # We should check that the generated asm is sensible, so do 
-              # the equivalent of -c.
+              # the equivalent of -c.
 	      set compile_type "object"
 	      set output_file "trivial.o"
 	      set comp_output [objc_target_compile \
