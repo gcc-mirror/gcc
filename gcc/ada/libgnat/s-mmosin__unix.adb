@@ -33,8 +33,12 @@ with Ada.IO_Exceptions;
 
 with System.OS_Lib; use System.OS_Lib;
 with System.Mmap.Unix; use System.Mmap.Unix;
+with System.Storage_Elements; use System.Storage_Elements;
 
 package body System.Mmap.OS_Interface is
+
+   MAP_FAILED  : constant System.Address := To_Address (-1);
+   --  Allow Create_Mapping to detect failures.
 
    function Align
      (Addr : File_Size) return File_Size;
@@ -178,14 +182,20 @@ package body System.Mmap.OS_Interface is
       if Length > File_Size (Integer'Last) then
          raise Ada.IO_Exceptions.Device_Error;
       else
-         Mapping :=
-           (Address => System.Mmap.Unix.Mmap
+         declare
+            Addr : constant Address := System.Mmap.Unix.Mmap
               (Offset => off_t (Offset),
                Length => Interfaces.C.size_t (Length),
                Prot   => Prot,
                Flags  => Flags,
-               Fd     => File.Fd),
-            Length  => Length);
+               Fd     => File.Fd);
+         begin
+            if Addr = MAP_FAILED then
+               raise Ada.IO_Exceptions.Use_Error;
+            else
+               Mapping := (Address => Addr, Length  => Length);
+            end if;
+         end;
       end if;
    end Create_Mapping;
 
