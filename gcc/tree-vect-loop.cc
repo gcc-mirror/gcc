@@ -10071,6 +10071,50 @@ vectorizable_induction (loop_vec_info loop_vinfo,
       prologue_cost = record_stmt_cost (cost_vec, 1 + !nested_in_vect_loop,
 					scalar_to_vec,
 					slp_node, 0, vect_prologue);
+
+      /* For VLA vector, a periodic IV computes it's initial value in prologue
+	 as: init + step * mul.  Adjust prologue_cost by counting statements
+	 that don't get constant folded.  */
+      if (periodic_p && !nunits.is_constant ())
+	{
+	  /* For float IVs, MUL vector is converted from integer vector that
+	     isn't constant folded, so we count all 3 ops: PLUS, MULT, and
+	     FLOAT_EXPR.  */
+	  if (SCALAR_FLOAT_TYPE_P (stept))
+	    prologue_cost += record_stmt_cost (cost_vec, 3, vector_stmt,
+					       slp_node, 0, vect_prologue);
+	  else
+	    {
+	      bool step_const = true, init_const = true;
+	      for (auto phi_info : SLP_TREE_SCALAR_STMTS (slp_node))
+		{
+		  tree step = STMT_VINFO_LOOP_PHI_EVOLUTION_PART (phi_info);
+		  /* For non-constant step, we will need both PLUS and
+		     MULT ops.  */
+		  if (!CONSTANT_CLASS_P (step))
+		    {
+		      step_const = false;
+		      break;
+		    }
+
+		  tree init = gimple_phi_arg_def (as_a<gphi *> (phi_info->stmt),
+						  pe->dest_idx);
+		  if (!CONSTANT_CLASS_P (init))
+		    init_const = false;
+		}
+
+	      unsigned count = 0;
+	      if (!step_const)
+		count = 2;
+	      else if (!init_const)
+		count = 1;
+
+	      if (count)
+		prologue_cost += record_stmt_cost (cost_vec, count, vector_stmt,
+						   slp_node, 0, vect_prologue);
+	    }
+	}
+
       if (dump_enabled_p ())
 	dump_printf_loc (MSG_NOTE, vect_location,
 			 "vect_model_induction_cost: inside_cost = %d, "
