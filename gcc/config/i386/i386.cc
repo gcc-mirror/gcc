@@ -8310,7 +8310,7 @@ pro_epilogue_adjust_stack (rtx dest, rtx src, rtx offset,
       rtx r;
 
       gcc_assert (m->fs.cfa_reg == src);
-      m->fs.cfa_offset += INTVAL (offset);
+      m->fs.cfa_offset -= INTVAL (offset);
       m->fs.cfa_reg = dest;
 
       r = gen_rtx_PLUS (Pmode, src, offset);
@@ -10248,8 +10248,6 @@ ix86_expand_prologue (void)
 	     pointer even after the frame pointer has been set up.  */
 	  if (sp_is_cfa_reg || TARGET_SEH)
 	    {
-	      if (sp_is_cfa_reg)
-		m->fs.cfa_offset += UNITS_PER_WORD;
 	      RTX_FRAME_RELATED_P (insn) = 1;
 	      add_reg_note (insn, REG_FRAME_RELATED_EXPR,
 			    gen_rtx_SET (stack_pointer_rtx,
@@ -10266,8 +10264,6 @@ ix86_expand_prologue (void)
 	  allocate -= UNITS_PER_WORD;
 	  if (sp_is_cfa_reg || TARGET_SEH)
 	    {
-	      if (sp_is_cfa_reg)
-		m->fs.cfa_offset += UNITS_PER_WORD;
 	      RTX_FRAME_RELATED_P (insn) = 1;
 	      add_reg_note (insn, REG_FRAME_RELATED_EXPR,
 			    gen_rtx_SET (stack_pointer_rtx,
@@ -10331,7 +10327,10 @@ ix86_expand_prologue (void)
       add_reg_note (insn, REG_CFA_ADJUST_CFA, NULL);
 
       if (m->fs.cfa_reg == stack_pointer_rtx)
-	m->fs.cfa_reg = hard_frame_pointer_rtx;
+	{
+	  m->fs.cfa_reg = hard_frame_pointer_rtx;
+	  m->fs.cfa_offset = frame.hard_frame_pointer_offset;
+	}
       m->fs.fp_offset = frame.hard_frame_pointer_offset;
       m->fs.fp_valid = true;
     }
@@ -10421,17 +10420,15 @@ ix86_emit_restore_reg_using_pop (rtx reg, bool ppx_p)
     }
 
   /* When the frame pointer is the CFA, and we pop it, we are
-     swapping back to the stack pointer as the CFA.  This happens
-     for stack frames that don't allocate other data, so we assume
-     the stack pointer is now pointing at the return address, i.e.
-     the function entry state, which makes the offset be 1 word.  */
+     swapping back to the stack pointer as the CFA.  The offset
+     of the stack pointer is already updated for the pop.  */
   if (reg == hard_frame_pointer_rtx)
     {
       m->fs.fp_valid = false;
       if (m->fs.cfa_reg == hard_frame_pointer_rtx)
 	{
 	  m->fs.cfa_reg = stack_pointer_rtx;
-	  m->fs.cfa_offset -= UNITS_PER_WORD;
+	  m->fs.cfa_offset = m->fs.sp_offset;
 
 	  add_reg_note (insn, REG_CFA_DEF_CFA,
 			plus_constant (Pmode, stack_pointer_rtx,
@@ -10802,7 +10799,7 @@ ix86_emit_outlined_ms2sysv_restore (const struct ix86_frame &frame,
 
       /* At this point, R10 should point to frame.stack_realign_offset.  */
       if (m->fs.cfa_reg == stack_pointer_rtx)
-	m->fs.cfa_offset += m->fs.sp_offset - frame.stack_realign_offset;
+	m->fs.cfa_offset -= m->fs.sp_offset - frame.stack_realign_offset;
       m->fs.sp_offset = frame.stack_realign_offset;
     }
 
