@@ -10139,11 +10139,16 @@ ix86_expand_prologue (void)
       current_function_static_stack_size = stack_size;
     }
 
-  /* On SEH target with very large frame size, allocate an area to save
-     SSE registers (as the very large allocation won't be described).  */
-  if (TARGET_SEH
-      && frame.stack_pointer_offset > SEH_MAX_FRAME_SIZE
-      && !sse_registers_saved)
+  /* Without a valid frame pointer, the SSE registers are saved
+     relative to the stack pointer after the frame is allocated.  When
+     the register save area is not addressable from it, allocate an
+     area to save SSE registers first.  Do the same on SEH target with
+     very large frame size (as the very large allocation won't be
+     described).  */
+  if (!sse_registers_saved
+      && ((!m->fs.fp_valid
+	   && frame.stack_pointer_offset - frame.reg_save_offset > 0x7fffffff)
+	  || (TARGET_SEH && frame.stack_pointer_offset > SEH_MAX_FRAME_SIZE)))
     {
       HOST_WIDE_INT sse_size
 	= frame.sse_reg_save_offset - frame.reg_save_offset;
