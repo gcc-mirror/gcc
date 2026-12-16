@@ -492,6 +492,15 @@
 
 2026-12-14  Naveen  <naveen.siddegowda@oss.qualcomm.com>
 
+	Revert:
+	2026-12-11  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	PR tree-optimization/129427
+	* tree-vect-patterns.cc (vect_recog_average_pattern): Ensure new_type
+	covers the actual unpromoted operands.
+
+2026-12-14  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
 	PR tree-optimization/129427
 	* tree-vect-patterns.cc (vect_widened_op_tree): Use a local
 	inner_type at the recursive call site to avoid clobbering the

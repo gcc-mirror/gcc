@@ -368,6 +368,14 @@
 
 2026-12-14  Naveen  <naveen.siddegowda@oss.qualcomm.com>
 
+	Revert:
+	2026-12-11  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	PR tree-optimization/129427
+	* gcc.dg/vect/vect-avg-18.c: New test.
+
+2026-12-14  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
 	PR tree-optimization/129427
 	* gcc.dg/vect/vect-avg-18.c: New test.
 
