@@ -106,27 +106,27 @@ proc gfortran-dg-test { prog do_what extra_tool_flags } {
 
     # 1. We add first a column number if none exists.
     # (Some Fortran diagnostics have the locus after Warning|Error)
-    set colnum_regexp "(^|\n)(Warning: |Error: )?(\[^:\n\]+:\[0-9\]+):(\[ \n\])"
-    regsub -all $colnum_regexp $comp_output "\\1\\3:0:\\4\\2" comp_output
+    set colnum_regexp "(?w)^(Warning: |Error: )?(\[^:\n\]+:\[0-9\]+):(\[ \n\])"
+    regsub -all $colnum_regexp $comp_output "\\2:0:\\3\\1" comp_output
     verbose "comput_output0:\n$comp_output"
 
     # 2. We deal with the form with two different locus lines,
-    set two_loci "(^|\n)$locus_regexp$locus_regexp$diag_regexp"
-    regsub -all $two_loci $comp_output "\\1\\2:\\3: \\8\n\\5\:\\6: \\8\n" comp_output
+    set two_loci "(?w)^$locus_regexp$locus_regexp$diag_regexp"
+    regsub -all $two_loci $comp_output "\\1:\\2: \\7\n\\4\:\\5: \\7\n" comp_output
     verbose "comput_output1:\n$comp_output"
 
     set locus_prefix "(\[^:\n\]+:\[0-9\]+:\[0-9\]+: )(Warning: |Error: )"
-    set two_loci2 "(^|\n)$locus_prefix\\(1\\)\n$locus_prefix$diag_regexp"
-    regsub -all $two_loci2 $comp_output "\\1\\2\\3\\6\n\\4\\5\\6\n" comp_output
+    set two_loci2 "(?w)^$locus_prefix\\(1\\)\n$locus_prefix$diag_regexp"
+    regsub -all $two_loci2 $comp_output "\\1\\2\\5\n\\3\\4\\5\n" comp_output
     verbose "comput_output2:\n$comp_output"
 
     # 3. then with the form with only one locus line.
-    set single_locus "(^|\n)$locus_regexp$diag_regexp"
-    regsub -all $single_locus $comp_output "\\1\\2:\\3: \\5\n" comp_output
+    set single_locus "(?w)^$locus_regexp$diag_regexp"
+    regsub -all $single_locus $comp_output "\\1:\\2: \\4\n" comp_output
     verbose "comput_output3:\n$comp_output"
 
     # 4. Add a line number if none exists
-    regsub -all "(^|\n)(Warning: |Error: )" $comp_output "\\1:0:0: \\2" comp_output
+    regsub -all "(?w)^(Warning: |Error: )" $comp_output ":0:0: \\1" comp_output
     verbose "comput_output4:\n$comp_output"
     return [list $comp_output $output_file]
 }
