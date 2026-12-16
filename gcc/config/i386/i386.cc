@@ -10950,8 +10950,7 @@ ix86_expand_epilogue (int style)
     {
       /* Ensure that the entire register save area is addressable via
 	 the stack pointer, if we will restore SSE regs via sp.  */
-      if (TARGET_64BIT
-	  && m->fs.sp_offset > 0x7fffffff
+      if (m->fs.sp_offset > 0x7fffffff
 	  && sp_valid_at (frame.stack_realign_offset + 1)
 	  && (frame.nsseregs + frame.nregs) != 0)
 	{
