@@ -1,3 +1,39 @@
+2026-12-15  Tobias Burnus  <tburnus@baylibre.com>
+
+	* openmp.cc (gfc_match_omp_declare_mapper): Also parse type as
+	declaration-type-spec; improve error diagnostic and fix
+	mapper_id in one MATCH_NO case.
+	* resolve.cc (gfc_resolve_symbol): Add line break between 'void'
+	and function name to have the latter start in column 1.
+
+2026-12-15  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/89219
+	* trans-io.cc (get_dtio_proc): Add vptr argument.  Get the location
+	from the vtable of the dynamic type.
+	(transfer_expr): Pass vptr to get_dtio_proc.
+	(gfc_trans_transfer): Store a scalar CLASS function result in a
+	temporary and use its address.  Mark an allocatable CLASS function
+	result for finalization.  Take the address of a CLASS array element
+	that is not a variable in place.  Obtain the vptr of a scalarized
+	CLASS array from the CLASS object recorded by the scalarizer.
+
+2026-12-14  Christopher Albert  <albert@tugraz.at>
+
+	PR fortran/113797
+	* trans-expr.cc (gfc_conv_procedure_call): Set the temporary for
+	the length of a deferred-length result to zero where it is
+	created, and do not make it static.
+
+2026-12-14  Julian Brown  <julian@codesourcery.com>
+
+	* gfortran.h (enum gfc_omp_region_type): New enum.
+	* trans-openmp.cc (gfc_trans_omp_array_section, gfc_trans_omp_clauses,
+	gfc_trans_oacc_construct, gfc_trans_oacc_executable_directive,
+	gfc_trans_oacc_combined_directive, gfc_trans_omp_target_exit_data,
+	gfc_trans_oacc_declare, gfc_trans_omp_declare_simd,
+	gfc_trans_omp_set_selector): Use it.
+
 2026-12-13  Harald Anlauf  <anlauf@gmx.de>
 
 	PR fortran/129363

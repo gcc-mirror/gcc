@@ -1,3 +1,11 @@
+2026-12-14  Jakub Jelinek  <jakub@redhat.com>
+
+	P3666R5
+	* expr.cc (interpret_int_suffix): Don't return 0 for wb
+	for C++.
+	(cpp_classify_number): Emit a pedwarn for C++ < 29 uses
+	of wb.
+
 2026-12-10  Jakub Jelinek  <jakub@redhat.com>
 
 	* init.cc (cpp_init_builtins): Bump __cplusplus for C++26

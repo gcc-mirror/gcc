@@ -1,3 +1,563 @@
+2026-12-16  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129487
+	* config/i386/i386.cc (ix86_emit_probe_stack_range): Adjust FIRST
+	when the scratch register was pushed.
+
+2026-12-16  Dominic P  <gcc@gcc.dp11.uk>
+
+	* config/aarch64/aarch64-acle-builtins.cc
+	(gimple_folder::fold_to_ptrue): Return NULL for a
+	predicate-as-counter result.
+
+2026-12-16  Soumya AR  <soumyaa@nvidia.com>
+
+	PR target/128727
+	* config/aarch64/aarch64-narrow-gp-writes.cc
+	(adjust_mask_for_use_mode): New function, split out from...
+	(reg_nonzero_bits_for_narrow_gp_writes): ...here.
+	(narrow_gp_writes::calculate_phi_mask): Use adjust_mask_for_use_mode
+	for each input.
+
+2026-12-16  Soumya AR  <soumyaa@nvidia.com>
+
+	* Makefile.in (RTL_SSA_H): Add rtl-ssa/def-propagation.h.
+	* config/aarch64/aarch64-narrow-gp-writes.cc: Update to use worklist
+	algorithm.
+	* rtl-ssa.h: Include rtl-ssa/def-propagation.h.
+	* rtl-ssa/def-propagation.h: New file.
+
+2026-12-16  Soumya AR  <soumyaa@nvidia.com>
+
+	* config/aarch64/aarch64-narrow-gp-writes.cc: Remove unused
+	INCLUDE_ARRAY and rtl-iter.h.  Reorder functions.
+	(reg_nonzero_bits_for_narrow_gp_writes): Add a forward declaration.
+	Use mask_t for the NONZERO parameter.
+	(narrow_gp_writes::instance): Rename to...
+	(narrow_gp_writes::m_instance): ...this.
+	(narrow_gp_writes::m_curr_insn): Rename to...
+	(narrow_gp_writes::m_current_insn): ...this.
+	(narrow_gp_writes::m_nzero_map): Rename to...
+	(narrow_gp_writes::m_nonzero_masks): ...this.
+	(narrow_gp_writes::lookup_mask_from_def): Rename to...
+	(narrow_gp_writes::lookup_nonzero_mask): ...this.
+	(can_track_nonzero_bits_p): Rename to...
+	(can_process_insn_p): ...this.
+	(narrow_gp_writes::combine_mask_from_phi): Rename to...
+	(narrow_gp_writes::calculate_phi_mask): ...this.
+	(narrow_dimode_src): Rename to...
+	(build_narrow_src): ...this.
+	(narrow_gp_writes::optimize_single_set_insn): Rename to...
+	(narrow_gp_writes::build_narrow_set): ...this.
+	(narrow_gp_writes::optimize_compare_arith_insn): Rename to...
+	(narrow_gp_writes::build_narrow_parallel): ...this.
+	(narrow_dimode_ops): Rename to...
+	(try_apply_narrow_pattern): ...this.
+	(narrow_gp_writes::optimize_insn): Rename to...
+	(narrow_gp_writes::try_narrow_insn): ...this.
+	(pass_narrow_gp_writes::gate): Use final override.
+	(pass_narrow_gp_writes::execute): Likewise.  Define in the class.
+
+2026-12-15  Prathamesh Kulkarni  <prathameshk@nvidia.com>
+
+	* tree-vect-loop.cc (vect_slp_periodic_induction_p): New function.
+	(vect_build_periodic_vector): Likewise.
+	(vectorizable_induction): Call vect_slp_periodic_induction_p and
+	vect_build_periodic_vector to handle vectorization of multilane
+	SLP node, when group size divides vector length.
+
+2026-12-15  Tamar Christina  <tamar.christina@arm.com>
+
+	* config/aarch64/aarch64-protos.h (aarch64_simd_mask_to_pred):
+	Declare.
+	* config/aarch64/aarch64-simd.md (index_first_active_<mode>):
+	Use FIRSTP or BRKB and CNTP to find the first active lane when
+	targeting little-endian SVE.
+	(<optab><mode> for CBRANCH_CMP): Use the same mask predicate for
+	128-bit Adv. SIMD branches.
+	* config/aarch64/aarch64-sve.md (@aarch64_simd_mask_to_pred<mode>):
+	New pattern to convert an Adv. SIMD mask to an SVE predicate.
+	(*aarch64_simd_cmp_to_pred<mode>): Fold the mask conversion into
+	the comparison that produces it.
+	* config/aarch64/aarch64.cc (aarch64_simd_mask_to_pred): New.
+	* config/aarch64/iterators.md (UNSPEC_SIMD_MASK_TO_PRED): New.
+	(VPRED): Add V8HF, V4SF and V2DF.
+
+2026-12-15  Tianle Shi  <shitl1017@gmail.com>
+
+	PR tree-optimization/129541
+	* tree-vect-loop.cc (vect_model_reduction_cost): Handle
+	EXTRACT_LAST_REDUCTION and FOLD_LEFT_REDUCTION before costing
+	native reduction internal functions in the epilogue.
+
+2026-12-15  Tamar Christina  <tamar.christina@arm.com>
+
+	* tree-vect-loop-manip.cc (slpeel_record_header_phi): New.
+	(slpeel_tree_duplicate_loop_to_edge_cfg): Record the original
+	header PHI for each continuation and each IV live on the main exit.
+	(vect_update_ivs_after_vectorizer): Walk the PHIs in the update
+	block and use the map to find their original header PHIs.
+	(slpeel_update_phi_nodes_for_guard1): Propagate the mapping to
+	the new guard PHI.
+	(vect_do_peeling): Keep the map while peeling the epilogue and
+	pass it to the IV updates.
+	* tree-vectorizer.h (slpeel_tree_duplicate_loop_to_edge_cfg):
+	Add an optional header PHI map.
+
+2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
+
+	* config/i386/i386-expand.cc (ix86_expand_set_or_movmem): Use
+	max_size instead of probable_max_size to choose the move mode and
+	to omit the size branches.
+
+2026-12-15  Alfie Richards  <alfie.richards@arm.com>
+
+	* tree-vect-loop.cc (vect_analyze_scalar_cycles_1): Fix
+	LOOP_VINFO_NON_LINEAR_IV calculation.
+
+2026-12-15  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129559
+	* config/i386/sse.md (avx2_permv2ti): Emit vmovups instead of
+	vmovaps when operand 2 is a misaligned memory operand.  Use
+	a switch on the masked immediate.
+
+2026-12-15  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129294
+	* tree-ssa-pre.cc (get_representative_for): Do not default b.
+	(phi_translate_1): Pass pred to get_representative_for
+	also for REFERENCE processing.
+
+2026-12-15  Roger Sayle  <roger@nextmovesoftware.com>
+
+	* rtlanal.cc (get_initial_register_offset): Remove the
+	fallback recursive lookups via HARD_FRAME_POINTER_REGNUM and
+	FRAME_POINTER_REGNUM, which could recurse indefinitely;
+	return 0 if no elimination path is found.
+
+2026-12-15  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* config/aarch64/aarch64-neon-builtins-base.cc
+	(gimple_cvt::fold): Use f.ret_type instead of
+	TREE_TYPE (f.lhs ()).
+
+2026-12-15  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128131
+	* tree-object-size.cc (strdup_object_size): Compute the strndup
+	result from the bound and the object size of the source without
+	wrapping around.
+
+2026-12-15  Eric Botcazou  <ebotcazou@adacore.com>
+
+	PR tree-optimization/127926
+	* tree-ssa-sccvn.cc (vn_reference_lookup_3): In the memset case,
+	flip the endianness test if the reference is in reverse order.
+	Fold a guard for the reverse order in a couple of other cases.
+	In the memcpy case, add guards for the reverse order.
+
+2026-12-15  Richard Biener  <rguenther@suse.de>
+	    Adam W. Willis  <return.of.octobot@gmail.com>
+
+	PR tree-optimization/129294
+	* tree-ssa-pre.cc (get_representative_for): Check for NULL BB
+	before checking dominance.
+	(pre_valueize): Adjust the representative check to match that of
+	get_representative_for.
+
+2026-12-15  Claudio Bantaloukas  <claudio.bantaloukas@arm.com>
+
+	* config/aarch64/tuning_models/neoversev3ae.h: Decrease register
+	move costs by using generic_armv9_a_regmove_cost.
+
+2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
+
+	* config/aarch64/aarch64-acle-builtins.h (TYPES_neon_cvt_widen)
+	(TYPES_neon_cvt_narrow): Add the f16/f32 pair.
+	(TYPES_neon_cvt_widen_fp16, TYPES_neon_cvt_narrow_fp16): Remove.
+	(neon_cvt_widen_fp16, neon_cvt_narrow_fp16): Remove type arrays.
+	* config/aarch64/aarch64-neon-builtins-base.def (vcvt, vcvt_high):
+	Remove the neon_cvt_widen_fp16 and neon_cvt_narrow_fp16 entries.
+
+2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
+
+	* config/aarch64/aarch64-simd.md (@aarch64_simd_vec_set<mode>):
+	Use big-endian lane numbers for VSUB64 modes.
+	* config/aarch64/iterators.md (nunits): Add the VSUB64 modes.
+
+2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/129031
+	* tree-vect-patterns.cc (vect_recog_over_widening_pattern): Do a
+	demoted NEGATE_EXPR in the unsigned type too, and do the demoted
+	operations in the unsigned type unless TYPE_OVERFLOW_WRAPS.
+
+2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
+	    Josef Melcr  <josef.melcr@suse.com>
+
+	PR ipa/109112
+	* cgraphunit.cc (cgraph_node::create_wrapper): Make the wrapper
+	of an assume function an assume function.
+	* gimple-range-infer.cc (gimple_infer_range::check_assume_func):
+	Compare the argument and parameter types with range_compatible_p.
+
+2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/121091
+	* tree-switch-conversion.cc (switch_conversion::check_final_bb):
+	Reject PHIs with a variable-sized type.
+
+2026-12-15  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386-options.cc
+	(ix86_handle_call_saved_registers_attribute): Look up
+	no_caller_saved_registers for preserve_none.
+
+2026-12-15  Prathamesh Kulkarni  <prathameshk@nvidia.com>
+
+	* auto-profile.cc: Include lto-streamer.h and data-streamer.h.
+	(timestamp_info_map): Change value to std::pair<int, int> instead of
+	int.
+	(autofdo_source_profile::read): Call std::make_pair for populating
+	value field of timestamp_info_map.
+	(afdo_annotate_cfg): Use it->second.second instead of it->second for
+	assigning value to node->tp_first_run.
+	(clone_function_p): New function.
+	(clone_timestamp_map): New std::map for storing clone's name and
+	tp_first_run which are materialized after auto-profile pass.
+	(adjust_tp_first_run_generate_summary): Likewise.
+	(adjust_tp_first_run_write_summary): Likewise.
+	(adjust_tp_first_run_read_summary): Likewise.
+	(adjust_tp_first_run): Likewise.
+	(class pass_ipa_adjust_tp_first_run): New pass.
+	(make_pass_ipa_adjust_tp_first_run): New function.
+	* lto-section-in.cc: Add entry "ipa_adjust_tp_first_run".
+	* lto-streamer.h (enum lto_section_type): Add entry for
+	LTO_section_ipa_adjust_tp_first_run.
+	* passes.def: Add entry for pass_ipa_adjust_tp_first_run.
+	* tree-pass.h (make_pass_ipa_adjust_tp_first_run): Declare.
+
+2026-12-15  Bohan Lei  <garthlei@linux.alibaba.com>
+	    Jin Ma  <jinma@linux.alibaba.com>
+	    Yunze Zhu  <yunzezhu@linux.alibaba.com>
+
+	* config/riscv/autovec-opt.md (*vwabda<su><mode>):
+	Support XXTVcoder.
+	* config/riscv/autovec.md (abs<mode>2): Ditto.
+	(<su>abd<mode>3): Ditto.
+	(<su>sad<mode><v_double_trunc>): Ditto.
+	(<su>sad<mode><v_quad_trunc>): Ditto.
+	* config/riscv/riscv-ext-xuantie.def: Ditto.
+	* config/riscv/riscv-ext.opt: Regenerate.
+	* config/riscv/riscv-vector-builtins.cc (vvx_args): New.
+	(vss_args): Ditto.
+	(vsx_args): Ditto.
+	(wss_args): Ditto.
+	(wsx_args): Ditto.
+	(u_vvvv_ops): Ditto.
+	(u_vvvx_ops): Ditto.
+	(u_wwvx_ops): Ditto.
+	(u_vvss_ops): Ditto.
+	(u_vvsx_ops): Ditto.
+	(u_wss_ops): Ditto.
+	(u_wsx_ops): Ditto.
+	(u_wwss_ops): Ditto.
+	(u_wwsx_ops): Ditto.
+	(get_builtin_partition): Support XXTVcoder.
+	* config/riscv/riscv-vector-builtins.h (enum required_ext):
+	Add XXTVCODER_EXT.
+	(enum rvv_builtin_partition): Add RVV_PARTITION_XXTVCODER.
+	(required_ext_to_isa_name): Handle XXTVCODER_EXT.
+	(required_extensions_specified): Ditto.
+	* config/riscv/xuantie-vector-builtins-bases.cc (class xt_vcoder):
+	New class for integer XXTVcoder intrinsics.
+	(class xt_vcoder_float):
+	New class for floating-point XXTVcoder intrinsics.
+	(BASE): Add XXTVcoder builtins.
+	* config/riscv/xuantie-vector-builtins-bases.h:
+	Declare XXTVcoder builtins.
+	* config/riscv/xuantie-vector-builtins-functions.def (REQUIRED_EXTENSIONS):
+	Select XXTVCODER_EXT.
+	(xt_vabd): Register XXTVcoder intrinsics.
+	(xt_vabdu): Ditto.
+	(xt_vaba): Ditto.
+	(xt_vabau): Ditto.
+	(xt_vabsmax): Ditto.
+	(xt_vfabd): Ditto.
+	(xt_vfabd_frm): Ditto.
+	(xt_vwabd): Ditto.
+	(xt_vwabdu): Ditto.
+	(xt_vwaba): Ditto.
+	(xt_vwabau): Ditto.
+	* config/riscv/xuantie-vector.md: Add XXTVcoder UNSPECs,
+	iterators and attributes.
+	(@xt_pred_vcoder_<xxtvcoder_insn><mode>):
+	New integer vector and immediate patterns.
+	(@xt_pred_vcoder_float<mode>): New floating-point vector pattern.
+	(@xt_pred_vcoder_<xxtvcoder_insn><mode>_scalar):
+	New scalar patterns and SEW64 expanders.
+	(*xt_pred_vcoder_<xxtvcoder_insn><mode>_scalar):
+	New SEW64 scalar patterns.
+	(*xt_pred_vcoder_<xxtvcoder_insn><mode>_extended_scalar):
+	New RV32 sign-extended scalar patterns.
+	(@xt_pred_vcoder_float<mode>_scalar):
+	New floating-point scalar pattern.
+	* config/riscv/xuantie_vector.h (__riscv_intrinsic_xxtvcoder):
+	New macro.
+	* doc/riscv-ext.texi: Regenerate.
+
+2026-12-15  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	* config/riscv/autovec.md (<su>abd<mode>3): Support all integer
+	element widths.
+	* config/riscv/genrvv-type-indexer.cc (emit_float8_type_index):
+	Add DOUBLE_TRUNC_SIGNED_SCALAR case.
+	(main): Ditto.
+	* config/riscv/riscv-ext.def (zvabd): Update to version 0.9 and
+	depend on Zve32x.
+	* config/riscv/riscv-vector-builtins-bases.cc (vabd::expand):
+	Add vx variant.
+	(vabda::expand): Ditto.
+	* config/riscv/riscv-vector-builtins-functions.def:
+	New variants.
+	* config/riscv/riscv-vector-builtins-types.def: Remove
+	DEF_RVV_QU_HU_OPS.
+	* config/riscv/riscv-vector-builtins.cc (qu_hu_ops): Remove.
+	(DEF_RVV_QU_HU_OPS): Ditto.
+	(sx_args): New.
+	(wwsx_args): Ditto.
+	(wwvx_args): Ditto.
+	(qu_hu_vss_ops): Rename to...
+	(u_vss_ops): ...this with new types.
+	(qu_hu_vvv_ops): Remove.
+	(u_vsx_ops): New.
+	(hu_su_wwsx_ops): New.
+	(hu_su_wwvx_ops): Ditto.
+	(function_types): Add DOUBLE_TRUNC_SIGNED_SCALAR and new base
+	types.
+	* config/riscv/riscv-vector-builtins.def (DEF_RVV_TYPE_INDEX):
+	Add DOUBLE_TRUNC_SIGNED_SCALAR.
+	(signed_scalar, double_trunc_signed_scalar): New base types.
+	* config/riscv/vector.md (@pred_vabd<su><mode>): Support all
+	integer element widths.
+	(@pred_vabd<su><mode>_scalar): New pattern.
+	(*pred_vabd<su><mode>_scalar): Ditto.
+	(*pred_vabd<su><mode>_extended_scalar): Ditto.
+	(@pred_widen_abd_plus<su><mode>_scalar): Ditto.
+	* doc/riscv-ext.texi: Regenerate.
+
+2026-12-15  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	* config/riscv/riscv-vector-builtins-types.def (DEF_RVV_F_ARITH_OPS):
+	Define.  Add floating-point arithmetic types.
+	Require Zvfh for FP16 arithmetic and integer conversions.
+	* config/riscv/riscv-vector-builtins.cc (f_arith_ops): New.
+	(f_vvvv_ops): Use f_arith_ops.
+	(f_vvfv_ops): Ditto.
+	(f_vvfm_ops): Ditto.
+	(f_mvv_ops): Ditto.
+	(f_mvf_ops): Ditto.
+	(f_vvv_ops): Ditto.
+	(f_vvf_ops): Ditto.
+	(f_f_s_ops): Ditto.
+	(f_vs_ops): Ditto.
+	(f_v_ops): Ditto.
+	(f_to_ni_f_w_ops): Ditto.
+	(f_to_nu_f_w_ops): Ditto.
+	(i_to_f_x_v_ops): Ditto.
+	(u_to_f_xu_v_ops): Ditto.
+	(i_to_wf_x_v_ops): Ditto.
+	(u_to_wf_xu_v_ops): Ditto.
+	(f_f_ops): Ditto.
+	(f_s_f_ops): Ditto.
+	(validate_instance_type_required_extensions): Check RVV_REQUIRE_ZVFH.
+	* config/riscv/riscv-vector-builtins.h (RVV_REQUIRE_ZVFH): Define.
+
+2026-12-15  Lucas Bader  <lucas.bader@sap.com>
+
+	PR preprocessor/79106
+	* diagnostics/file-cache.cc (struct linemarker_cache_entry): New,
+	moved to namespace scope.
+	(struct linemarker_cache): Likewise.
+	(linemarker_cache::get_closest_linemarker): New function.
+	(linemarker_cache::add_linemarker_unique): New function for adding
+	linemarkers to the linemarker cache.
+	(linemarker_cache::add_result_line): Memoize single result of
+	get_source_line_preprocessed.
+	(linemarker_cache::get_result_line): Retrieve memoized result of
+	get_source_line_preprocessed.
+	(is_linemarker_for_file): New function for testing a line for a
+	linemarker.
+	(file_cache::file_cache): Initialize linemarker cache and
+	preprocessed-input state.
+	(file_cache::~file_cache): Delete linemarker cache.
+	(file_cache::get_source_line_preprocessed): New function for reading
+	lines from preprocessed sources.
+	(file_cache::get_source_line_maybe_preprocessed): New function.
+	(test_parsing_linemarker): New test case.
+	(test_linemarker_cache): New test case.
+	(test_reading_source_line_preprocessed): New test case.
+	(file_cache_cc_tests): Add new test cases.
+	* diagnostics/file-cache.h (class file_cache): Add
+	get_source_line_preprocessed, get_source_line_maybe_preprocessed,
+	set_preprocessed and set_main_input_file_path member functions, and
+	the supporting data members.
+	* diagnostics/source-printing.cc
+	(layout::calculate_x_offset_display): Use
+	file_cache::get_source_line_maybe_preprocessed.
+	(source_line::source_line): Likewise.
+	(layout_printer::print_line): Likewise.
+	* opts-global.cc (read_cmdline_options): Record the input filename in
+	the file cache.
+
+2026-12-15  David Malcolm  <dmalcolm@redhat.com>
+
+	PR sarif-replay/120792
+	* libsarifreplay.cc (maybe_str_to_long): New.
+	(PROP_result_taxa): New.
+	(sarif_replayer::handle_taxa_property): New.
+	(sarif_replayer::handle_result_obj): Use it to handle "taxa"
+	property (§3.27.8).
+
+2026-12-14  Eric Botcazou  <ebotcazou@adacore.com>
+
+	PR tree-optimization/127925
+	* fold-const.cc (native_encode_initializer) <CONSTRUCTOR>: Return 0
+	if the constructor's type has the reverse storage order.
+
+2026-12-14  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	PR target/128242
+	* config/riscv/autovec-opt.md (*vwsll_zext1_trunc_<mode>): Use
+	riscv_vector::expand_vwsll_trunc.
+	(*vwsll_zext2_trunc_<mode>): Likewise.
+	(*vwsll_zext1_trunc_scalar_<mode>): Likewise.
+	* config/riscv/riscv-protos.h (expand_vwsll_trunc): Declare.
+	* config/riscv/riscv-v.cc: Include expmed.h.
+	(expand_vwsll_trunc): New function.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* config/aarch64/aarch64.cc
+	(pure_scalable_type_info::analyze_record): Return ISNT_PST for
+	incomplete types.
+	(aarch64_fntype_may_use_pst_p): New function.
+	(aarch64_fntype_abi): Use it.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128140
+	* tree.cc (uniform_vector_difference_p): Compare stepped VECTOR_CSTs
+	element by element rather than by their encoded elements.
+
+2026-12-14  Yoshinori Sato  <yoshinori.sato@nifty.com>
+
+	PR target/128485
+	* config/rx/rx.h (ARG_POINTER_CFA_OFFSET): Define as 0.
+
+2026-12-14  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129410
+	* config/i386/i386.cc (scratch_register_on_entry_ok_p): New function.
+	(scratch_register_on_entry_saved_ok_p): Ditto.
+	(get_scratch_register_on_entry): Use them.  Prefer R11 in 64-bit
+	mode, otherwise use the first suitable general register.  Issue
+	a sorry when a register has to be saved on SEH targets or when no
+	register can be saved.  Describe only the stack pointer adjustment
+	of the push.
+	(release_scratch_register_on_entry): Describe only the stack pointer
+	adjustment of the pop and update the CFA offset.  Restore the
+	register in word_mode and emit prologue_use for it.  Split large
+	offsets between the register and the displacement.
+
+2026-12-14  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129410
+	* config/i386/i386.cc (ix86_stack_probe_loop_p): New function.
+	(save_regs_using_push_pop): Add ALLOCATE argument.  Use it for
+	the 2GB limit and with ix86_stack_probe_loop_p.
+	(ix86_compute_frame_layout): Pass the allocation measured from
+	hfp_save_offset to save_regs_using_push_pop.
+	(ix86_adjust_stack_and_probe): Use ix86_stack_probe_loop_p.
+	(ix86_get_separate_components): Pass the allocation measured from
+	hfp_save_offset to save_regs_using_push_pop.
+
+2026-12-14  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129526
+	* tree-complex.cc (inner_type_for_access): New helper.
+	(extract_component): Use it.
+	(expand_complex_move): Likewise.
+
+2026-12-14  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	PR tree-optimization/129427
+	* tree-vect-patterns.cc (vect_widened_op_tree): Use a local
+	inner_type at the recursive call site to avoid clobbering the
+	outer common_type.
+	(vect_recog_average_pattern): Remove wrong downstream workaround.
+
+2026-12-14  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129250
+	* gimple-range-op.cc (cfn_toupper_tolower::fold_range): Rewritten
+	to be hopefully conservatively correct (still with some assumptions).
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* ifcvt.cc (noce_convert_multiple_sets): Update comment.
+	(noce_multiple_sets_precompute_p): New function.
+	(noce_emit_multiple_sets): New function, split out of
+	noce_convert_multiple_sets_1.  Copy blocks with condition-code sets
+	or conditional selects set by set.  Fail if the instructions emitted
+	before the block change a hard register that is live into it.
+	(noce_convert_multiple_sets_1): Use it for the else arm, and for the
+	then arm when an arm sets a condition code or contains a conditional
+	select.  Use the precomputed then-arm values, and emit a conditional
+	move only for the last set of each register that is live after the
+	block.  When those instructions clobber the comparison at
+	cond_earliest, emit it again with its location and do not report a
+	use of cond_earliest.
+	(init_noce_multiple_sets_info): Skip condition-code definitions.
+	(bb_ok_for_noce_convert_multiple_sets): Accept hard condition-code
+	sets that are dead on exit, and conditional selects, outside a
+	PARALLEL and only when optimizing for speed.  Count condition-code
+	sets towards the number of sets.  Require a set that is not a
+	condition-code set.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR middle-end/127099
+	* match.pd (lrotate @0 INTEGER_CST): Only fold counts that are
+	below the precision.  Use int for the new count if the type of the
+	count is too narrow, and do not fold vectors in that case.
+	(a OP c1 OP c2): Likewise for the combined count.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128958
+	* tree-chrec.cc (chrec_apply): Only use the signed increment
+	shortcut when the exact product fits the type.
+
+2026-12-14  Pan Li  <pan2.li@intel.com>
+
+	* config/riscv/vector-bfloat16.md (@pred_extend_bf16_to_<mode>):
+	Drop the early-clobber constraint, use Wvr for the narrow source
+	and split the masked and unmasked alternatives.
+
+2026-12-14  liuhongt  <hongtao.liu@intel.com>
+
+	PR tree-optimization/129493
+	* tree-vect-stmts.cc (vectorizable_conversion): Do not use an
+	even/odd widening multiplication when the input vectors have
+	excess lanes.
+
+2026-12-14  Sun, Qin  <qin.sun@intel.com>
+
+	PR target/95447
+	* config/i386/i386.md (cmpstrn peephole2 patterns): Remove.
+
 2026-12-13  Vineet Gupta  <vineet.gupta@linux.dev>
 
 	PR target/124974

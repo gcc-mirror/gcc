@@ -1,3 +1,499 @@
+2026-12-16  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129487
+	* gcc.target/i386/pr129487.c: New test.
+
+2026-12-16  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/aarch64/sve2/acle/general/whilele_2.c: New test.
+
+2026-12-16  Soumya AR  <soumyaa@nvidia.com>
+
+	PR target/128727
+	* gcc.target/aarch64/pr128727.c: New test.
+
+2026-12-16  Soumya AR  <soumyaa@nvidia.com>
+
+	* gcc.target/aarch64/narrow-gp-writes-9.c: New test.
+
+2026-12-15  Tobias Burnus  <tburnus@baylibre.com>
+
+	* gfortran.dg/gomp/declare-mapper-2.f90: Update dg-error.
+	* gfortran.dg/gomp/declare-mapper-12.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-13.f90: New test.
+
+2026-12-15  Robert Dubner  <rdubner@symas.com>
+
+	* cobol.dg/group2/FUNCTION_DATE___TIME_OMNIBUS.cob: Modified for
+	corrected COMBINED-DATETIME.
+
+2026-12-15  Matthias Kretz  <m.kretz@gsi.de>
+
+	* lib/target-supports-dg.exp (check-flags): Add a space before
+	board info cflags/multilib_flags.
+
+2026-12-15  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/89219
+	* gfortran.dg/dtio_38.f90: New test.
+	* gfortran.dg/dtio_39.f90: New test.
+
+2026-12-15  Prathamesh Kulkarni  <prathameshk@nvidia.com>
+
+	* gcc.dg/vect/slp-induc-1.c: New test.
+	* gcc.dg/vect/slp-induc-2.c: Likewise.
+	* gcc.dg/vect/slp-induc-3.c: Likewise.
+	* gcc.dg/vect/slp-induc-4.c: Likewise.
+	* gcc.dg/vect/slp-induc-5.c: Likewise.
+	* gcc.dg/vect/slp-induc-6.c: Likewise.
+	* gcc.target/aarch64/sve/slp_induc_1.c: Likewise.
+
+2026-12-15  Tamar Christina  <tamar.christina@arm.com>
+
+	* gcc.target/aarch64/vect-early-break-cbranch-sve-live_1.c: New test.
+	* gcc.target/aarch64/vect-early-break-cbranch-sve-live_2.c: Likewise.
+	* gcc.target/aarch64/vect-early-break-cbranch-sve-live-fp.c: Likewise.
+	* gcc.target/aarch64/vect-early-break-cbranch-sve-live-fp-strict.c: Likewise.
+
+2026-12-15  Tianle Shi  <shitl1017@gmail.com>
+
+	PR tree-optimization/129541
+	* gcc.target/aarch64/sve/pr129541.c: New test.
+	* gcc.target/riscv/rvv/autovec/reduc/pr129541-1.c: New test.
+	* gcc.target/riscv/rvv/autovec/reduc/pr129541-2.c: New test.
+	* gcc.target/riscv/rvv/autovec/vls/reduc-19.c: Adjust expected
+	vfredosum.vs count from 11 to 10.
+	* gcc.target/riscv/rvv/autovec/vls/reduc-20.c: Adjust expected
+	vfredosum.vs count from 10 to 9.
+	* gcc.target/riscv/rvv/autovec/vls/reduc-21.c: Adjust expected
+	vfredosum.vs count from 9 to 8.
+	* gcc.target/riscv/rvv/autovec/vls/wred-3.c: Adjust expected
+	vfwredosum.vs count from 19 to 17.
+
+2026-12-15  Tamar Christina  <tamar.christina@arm.com>
+
+	* gcc.dg/vect/vect-early-break-iv-lagged.c: New test.
+
+2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/i386/builtin-memmove-19.c: New test.
+
+2026-12-15  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129559
+	* gcc.target/i386/pr129559.c: New test.
+
+2026-12-15  Robert Dubner  <rdubner@symas.com>
+
+	* cobol.dg/group2/FUNCTION_FORMATTED-DATETIME.cob: Adjust basic
+	common time tests.
+	* cobol.dg/group2/FUNCTION_FORMATTED-DATE_TIME_DATETIME.out:
+	Likewise.
+
+2026-12-15  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* gcc.target/aarch64/neon/vcvt_unused_result.c: New test.
+
+2026-12-15  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128131
+	* gcc.dg/builtin-object-size-pr128131.c: New test.
+	* gcc.dg/builtin-dynamic-object-size-pr128131.c: New test.
+
+2026-12-15  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gcc.dg/sso-25.c: New test.
+	* gcc.dg/sso-26.c: Likewise.
+
+2026-12-15  Richard Biener  <rguenther@suse.de>
+	    Adam W. Willis  <return.of.octobot@gmail.com>
+
+	PR tree-optimization/129294
+	* gcc.dg/torture/pr129294.c: New test.
+
+2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/aarch64/float_truncate_zero.c: Remove +fp16.
+	* gcc.target/aarch64/vcvt_f16_f32_nofp16.c: New test.
+
+2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/aarch64/pr125538.c: Check the function body only
+	on little-endian.
+	* gcc.target/aarch64/vec-set-sub64-1.c: New test.
+	* gcc.target/aarch64/vec-set-sub64-1-be.c: New test.
+
+2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR c/128922
+	PR c/128760
+	* gcc.dg/pr128922-4.c: New test.
+
+2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/129031
+	* gcc.dg/vect/pr129031-1.c: New test.
+	* gcc.dg/vect/pr129031-2.c: New test.
+	* gcc.dg/vect/pr129031-3.c: New test.
+
+2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
+	    Josef Melcr  <josef.melcr@suse.com>
+
+	PR ipa/109112
+	* gcc.dg/tree-ssa/assume-icf-1.c: New test.
+	* gcc.dg/lto/assume-icf-2_0.c: New test.
+
+2026-12-15  Jakub Jelinek  <jakub@redhat.com>
+
+	* g++.dg/reflect/value18.C: Remove dg-ice directive.
+
+2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/121091
+	* gcc.target/aarch64/sve/pr121091.c: New test.
+
+2026-12-15  Martin Uecker  <uecker@tugraz.at>
+
+	PR c/128060
+	* gcc.dg/pr128060.c: New test.
+
+2026-12-15  Sendao Yan  <yansendao@126.com>
+
+	* gcc.target/aarch64/ifcvt_multiple_sets_cc_1.c: Add
+	--param=max-rtl-if-conversion-unpredictable-cost=100.
+
+2026-12-15  Uros Bizjak  <ubizjak@gmail.com>
+
+	* gcc.target/i386/preserve-none-38.c: New test.
+
+2026-12-15  Jakub Jelinek  <jakub@redhat.com>
+
+	* g++.dg/contracts/cpp26/contracts-tmpl-spec2.C: Move G4/G5 related
+	tests to a separate testcase together with associated dg-output
+	directives.
+	* g++.dg/contracts/cpp26/contracts-tmpl-spec3.C: New test.
+
+2026-12-15  Jakub Jelinek  <jakub@redhat.com>
+
+	* c-c++-common/ubsan/float-cast-overflow-1.c (main): Move
+	{,unsigned} long{, long} related tests to a new testcase together with
+	associated dg-output directives.
+	* c-c++-common/ubsan/float-cast-overflow-12.c: New test.
+
+2026-12-15  Jakub Jelinek  <jakub@redhat.com>
+
+	* jit.dg/jit.exp (jit-run-executable, jit-verify-assembler-output,
+	jit-verify-assembler-output-not): Use regexp -- rather than just
+	regexp when the first argument comes from a variable which is not
+	clearly guaranteed not to start with - character.
+	* lib/asan-dg.exp (asan-gtest): Likewise.
+	* lib/scanasm.exp (target_regex_skip_line, parse_function_bodies):
+	Likewise.
+	* lib/target-supports.exp (check_no_messages_and_pattern_nocache,
+	check_vect_slp_store_usage): Likewise.
+
+2026-12-15  Bohan Lei  <garthlei@linux.alibaba.com>
+	    Jin Ma  <jinma@linux.alibaba.com>
+	    Yunze Zhu  <yunzezhu@linux.alibaba.com>
+
+	* lib/target-supports.exp (check_effective_target_riscv_xxtvcoder_ok):
+	New procedure.
+	* gcc.target/riscv/rvv/autovec/xxtvcoder-1.c: New test.
+	* gcc.target/riscv/rvv/autovec/xxtvcoder-abs-run.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_intrinsics_rule.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vaba_vi_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vaba_vi_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vaba_vv_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vaba_vv_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vaba_vx_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vaba_vx_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabau_vi_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabau_vi_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabau_vv_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabau_vv_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabau_vx_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabau_vx_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabd_vi_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabd_vi_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabd_vv_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabd_vv_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabd_vx_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabd_vx_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabdu_vi_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabdu_vi_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabdu_vv_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabdu_vv_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabdu_vx_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabdu_vx_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabsmax_vv_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vabsmax_vv_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vfabd_vf_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vfabd_vf_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vfabd_vv_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vfabd_vv_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwaba_vv_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwaba_vv_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwaba_vx_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwaba_vx_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwabau_vv_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwabau_vv_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwabau_vx_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwabau_vx_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwabd_vv_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwabd_vv_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwabd_vx_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwabd_vx_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwabdu_vv_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwabdu_vv_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwabdu_vx_non_overloaded.c: New test.
+	* gcc.target/riscv/rvv/xxtvector/xxtvcoder_vwabdu_vx_overloaded.c: New test.
+
+2026-12-15  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	* gcc.target/riscv/rvv/autovec/zvabd-1.c: Cover additional
+	element widths and support RV32.
+	* gcc.target/riscv/rvv/base/zvabd-intrinsic.c: Ditto.
+
+2026-12-15  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	* gcc.target/riscv/rvv/base/bug-9.c: Update expected diagnostic.
+	* gcc.target/riscv/rvv/base/pr114988-1.c: Ditto.
+	* gcc.target/riscv/rvv/base/pr114988-2.c: Ditto.
+	* gcc.target/riscv/rvv/base/target_attribute_v_with_intrinsic-19.c: Ditto.
+	* gcc.target/riscv/rvv/base/target_attribute_v_with_intrinsic-22.c: Ditto.
+	* gcc.target/riscv/rvv/base/target_attribute_v_with_intrinsic-25.c: Ditto.
+	* gcc.target/riscv/rvv/base/target_attribute_v_with_intrinsic-28.c: Ditto.
+	* gcc.target/riscv/rvv/base/target_attribute_v_with_intrinsic-29.c: Ditto.
+	* gcc.target/riscv/rvv/base/zvfhmin-arith-error.c: New test.
+
+2026-12-15  David Malcolm  <dmalcolm@redhat.com>
+
+	PR preprocessor/79106
+	* gcc.dg/line-markers-1.c: New test.
+
+2026-12-15  Lucas Bader  <lucas.bader@sap.com>
+
+	PR preprocessor/79106
+	* g++.dg/lookup/missing-std-include-11.C: Adapt to new behavior.
+
+2026-12-15  David Malcolm  <dmalcolm@redhat.com>
+
+	PR sarif-replay/120792
+	* sarif-replay.dg/2.1.0-invalid/3.10.3-bad-json-pointer.sarif: Add
+	CWE ID to expected output.
+	* sarif-replay.dg/2.1.0-valid/3.11.6-embedded-links-pr123056.sarif:
+	Likewise.
+	* sarif-replay.dg/2.1.0-valid/malloc-vs-local-4.c.sarif: Likewise.
+	* sarif-replay.dg/2.1.0-valid/missing-source-pr122622.sarif:
+	Likewise.
+	* sarif-replay.dg/2.1.0-valid/signal-1.c.moved.sarif: Likewise.
+	* sarif-replay.dg/2.1.0-valid/signal-1.c.sarif: Likewise.
+
+2026-12-14  Jason Merrill  <jason@redhat.com>
+
+	* g++.dg/contracts/cpp26/non-fn1.C: New test.
+	* g++.dg/contracts/cpp26/return-fn1.C: New test.
+	* g++.dg/cpp0x/override7.C: New test.
+	* g++.dg/cpp2a/concepts-requires43.C: New test.
+	* g++.dg/cpp2a/concepts-requires1.C: Adjust diagnostic.
+
+2026-12-14  Christopher Albert  <albert@tugraz.at>
+
+	PR fortran/113797
+	* gfortran.dg/pr113797.f90: New test.
+
+2026-12-14  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gcc.dg/sso-24.c: New test.
+
+2026-12-14  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	PR target/128242
+	* gcc.target/riscv/rvv/autovec/pr128242.h: New file.
+	* gcc.target/riscv/rvv/autovec/pr128242-1.c: New test.
+	* gcc.target/riscv/rvv/autovec/pr128242-2.c: New test.
+	* gcc.target/riscv/rvv/autovec/pr128242-3.c: New test.
+	* gcc.target/riscv/rvv/autovec/pr128242-run.c: New test.
+
+2026-12-14  Iain Sandoe  <iain@sandoe.co.uk>
+
+	PR c++/126811
+	PR c++/127395
+	PR c++/127439
+	PR c++/127573
+	PR c++/102990
+	* g++.dg/cpp0x/constexpr-scalar-init1.C: New test.
+	* g++.dg/cpp0x/nsdmi-template28.C: New test.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* gcc.target/aarch64/sve/pcs/fntype_abi_error_1.c: New test.
+	* gcc.target/aarch64/sve/pcs/fntype_abi_nested_1.c: New test.
+	* gcc.target/aarch64/sve/pcs/fntype_abi_target_1.c: New test.
+	* gcc.target/aarch64/sve/pcs/fntype_abi_target_2.c: New test.
+	* gcc.target/aarch64/sve/pcs/vpcs_2.c: New test.
+	* g++.target/aarch64/sve/fntype_abi_addressable_1.C: New test.
+	* g++.target/aarch64/sve/fntype_abi_incomplete_1.C: New test.
+	* g++.target/aarch64/sve/fntype_abi_thunk_1.C: New test.
+
+2026-12-14  Jason Merrill  <jason@redhat.com>
+
+	* g++.dg/parse/trailing1.C: New test.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128140
+	* gcc.dg/torture/pr128140.c: New test.
+
+2026-12-14  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129410
+	* gcc.target/i386/pr129410-1.c: New test.
+	* gcc.target/i386/pr129410-2.c: Ditto.
+	* gcc.target/i386/pr129410-3.c: Ditto.
+	* gcc.target/i386/pr129410-4.c: Ditto.
+	* gcc.target/i386/pr129410-5.c: Ditto.
+	* gcc.target/i386/pr129410-6.c: Ditto.
+	* gcc.target/i386/pr129410-7.c: Ditto.
+	* gcc.target/i386/pr129410-8.c: Ditto.
+	* gcc.target/i386/pr129410-9.c: Ditto.
+	* gcc.target/i386/pr129410-10.c: Ditto.
+	* gcc.target/i386/pr129410-11.c: Ditto.
+	* gcc.target/i386/pr129410-12.c: Ditto.
+
+2026-12-14  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129526
+	* gcc.dg/torture/pr129526.c: New testcase.
+
+2026-12-14  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	PR tree-optimization/129427
+	* gcc.dg/vect/vect-avg-18.c: New test.
+
+2026-12-14  Jason Merrill  <jason@redhat.com>
+
+	* g++.dg/modules/bitint-1_a.C: New test.
+	* g++.dg/modules/bitint-1_b.C: New test.
+
+2026-12-14  Jakub Jelinek  <jakub@redhat.com>
+
+	P3666R5
+	* g++.dg/ext/bitint1.C: Remove.
+	* g++.dg/ext/bitint2.C: Remove.
+	* g++.dg/ext/bitint3.C: Remove.
+	* g++.dg/ext/bitint4.C: Remove.
+	* g++.dg/cpp29/bitint1.C: New test.
+	* g++.dg/cpp29/bitint2.C: New test.
+	* g++.dg/cpp29/bitint3.C: New test.
+	* g++.dg/cpp29/bitint4.C: New test.
+	* g++.dg/cpp29/bitint5.C: New test.
+	* g++.dg/cpp29/bitint6.C: New test.
+	* g++.dg/cpp29/bitint7.C: New test.
+	* g++.dg/cpp29/bitint8.C: New test.
+	* g++.dg/cpp29/bitint9.C: New test.
+	* g++.dg/cpp29/bitint10.C: New test.
+	* g++.dg/cpp29/bitint11.C: New test.
+	* g++.dg/cpp29/bitint12.C: New test.
+	* g++.dg/cpp29/bitint13.C: New test.
+	* g++.dg/cpp29/bitint14.C: New test.
+	* g++.dg/cpp29/bitint15.C: New test.
+	* g++.dg/cpp29/bitint16.C: New test.
+	* g++.dg/cpp29/bitint17.C: New test.
+	* g++.dg/cpp29/bitint18.C: New test.
+	* g++.dg/cpp29/bitint19.C: New test.
+	* g++.dg/cpp29/bitint20.C: New test.
+	* g++.dg/cpp29/bitint21.C: New test.
+	* g++.dg/cpp29/bitint22.C: New test.
+	* g++.dg/cpp29/bitint23.C: New test.
+	* g++.dg/cpp29/bitint24.C: New test.
+	* g++.dg/cpp29/bitint25.C: New test.
+	* g++.dg/cpp29/bitint26.C: New test.
+	* g++.dg/cpp29/bitint27.C: New test.
+	* g++.dg/cpp29/bitint28.C: New test.
+	* g++.dg/cpp29/bitint29.C: New test.
+	* g++.dg/cpp29/bitint30.C: New test.
+	* c-c++-common/builtin-bswapg-1.c: Use -Wno-c++29-extensions
+	for c++26_down targets.
+	* c-c++-common/builtin-bswapg-3.c: Likewise.
+	* c-c++-common/builtin-bitreverseg-1.c: Likewise.
+	* lib/target-supports.exp (check_effective_target_bitint,
+	check_effective_target_bitint128, check_effective_target_bitint575,
+	check_effective_target_bitint65535): For C++ use -std=c++29 rather
+	than -std=c23.
+
+2026-12-14  Jakub Jelinek  <jakub@redhat.com>
+
+	* g++.dg/ext/has-builtin-1.C: Add __has_builtin (__make_signed)
+	and __has_builtin (__make_unsigned) tests.
+	* g++.dg/ext/make_signed1.C: New test.
+	* g++.dg/ext/make_signed2.C: New test.
+	* g++.dg/ext/make_unsigned1.C: New test.
+	* g++.dg/ext/make_unsigned2.C: New test.
+
+2026-12-14  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129250
+	* gcc.dg/pr78888.c: Add -fexec-charset=UTF-8 to dg-options.
+	Add missing space to scan-tree-dump-times directive.
+	* gcc.dg/pr129250.c: New test.
+
+2026-12-14  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gnat.dg/specs/class_wide2.ads: New test.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* gcc.dg/ifcvt-multiple-sets-cc-1.c: New test.
+	* gcc.dg/rtl/aarch64/ifcvt-multiple-sets-else-chain.c: New test.
+	* gcc.dg/rtl/x86_64/ifcvt-multiple-sets-else-chain.c: New test.
+	* gcc.target/aarch64/ifcvt_multiple_sets_cc_1.c: New test.
+	* gcc.target/i386/ifcvt-multiple-sets-cc-1.c: New test.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR middle-end/127099
+	* gcc.dg/bitint-165.c: New test.
+	* gcc.dg/bitint-168.c: New test.
+
+2026-12-14  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128958
+	* gcc.dg/torture/pr128958.c: New test.
+
+2026-12-14  Pan Li  <pan2.li@intel.com>
+
+	* gcc.target/riscv/rvv/base/pr112431-71.c: New test.
+
+2026-12-14  Pan Li  <pan2.li@intel.com>
+
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwcvtbf16_f-bf16-m1.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwcvtbf16_f-bf16-m2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwcvtbf16_f-bf16-m4.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwcvtbf16_f-bf16-mf2.c: New test.
+	* gcc.target/riscv/rvv/autovec/group_overlap/vfwcvtbf16_f-bf16-mf4.c: New test.
+
+2026-12-14  Kito Cheng  <kito.cheng@sifive.com>
+
+	* gcc.target/riscv/rvv/autovec/binop/vandn-run.c: Require
+	riscv_v_ok.
+	* gcc.target/riscv/rvv/autovec/binop/vrolr-run.c: Likewise.
+	* gcc.target/riscv/rvv/autovec/binop/vwsll-run.c: Likewise.
+	* gcc.target/riscv/rvv/autovec/pr121959-run-1.c: Likewise.
+	* gcc.target/riscv/rvv/autovec/unop/bswap-zvbb-perm-run.c: Likewise.
+	* gcc.target/riscv/rvv/autovec/unop/bswap-zvbb-run.c: Likewise.
+
+2026-12-14  liuhongt  <hongtao.liu@intel.com>
+
+	PR tree-optimization/129493
+	* gcc.dg/vect/pr129493.c: New test.
+	* gcc.dg/vect/pr129493-2.c: New test.
+
+2026-12-14  Sun, Qin  <qin.sun@intel.com>
+
+	PR target/95447
+	* gcc.target/i386/pr95447.c: New test.
+
 2026-12-13  Vineet Gupta  <vineet.gupta@linux.dev>
 
 	PR target/124974

@@ -1,3 +1,82 @@
+2026-12-15  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/std/ranges (iota_view::_Iterator::_Iterator(_Winc))
+	(iota_view::_Sentinel::_Sentinel(_Bound)): Declare as private.
+	(basic_istream_view::_Iterator::_Iterator(basic_istream_view*)):
+	Declare as private.
+	(basic_istream_view::_Iterator): Befriend basic_istream_view.
+	(filter_view::_Iterator::_Iterator(_Parent*, _Base_iter))
+	(filter_view::_Sentinel::_Sentinel(_Parent*)): Declare as private.
+	(filter_view::_Sentinel): Befriend filter_view.
+	(transform_view::_Iterator::_Iterator(_Func_handle, _Base_iter))
+	(transform_view::_Iterator::_Iterator(_Parent*, _Base_iter))
+	(transform_view::_Sentinel::_Sentinel(sentinel_t<_Base>)):
+	Declare as private.
+	(transform_view::_Iterator, transform_view::_Sentinel): Befriend
+	transform_view.
+	(take_view::_Sentinel::_Sentinel(sentinel_t<_Base>)): Declare
+	as private.
+	(take_view::_Sentinel): Befriend take_view.
+	(take_while_view::_Sentinel::_Sentinel(sentinel_t<_Base>, const _Pred*)):
+	Declare as private.
+	(take_while_view::_Sentinel): Befriend take_view.
+	(join_view::_Sentinel::_Sentinel(_Parent*)): Declare as private.
+	(join_view::_Sentinel): Befriend join_view.
+	(lazy_split_view::_OuterIter::_OuterIter(_Parent*, iterator_t<_Base>))
+	(lazy_split_view::_OuterIter::_OuterIter(_Parent*)): Declare
+	as private.
+	(lazy_split_view::_OuterIter): Befriend lazy_split_view.
+	(lazy_split_view::_InnerIter::_InnerIter(_OuterIter<_Const>)):
+	Declare	as private.
+	(lazy_split_view::_InnerIter): Befriend
+	_OuterIter<_Const>::value_type.
+	(split_view::_Iterator::_Iterator(split_view*, ...))
+	(split_view::_Sentinel::_Sentinel(split_view*)): Declare as
+	private.
+	(split_view::_Iterator, split_view::_Sentinel): Befriend
+	split_view.
+	(elements_view::_Iterator::_Iterator(iterator_t<_Base>))
+	(elements_view::_Sentinel::_Sentinel(sentinel_t<_Base>)):
+	Declare	as private.
+	(elements_view::_Iterator, elements_view::_Sentinel): Befriend
+	elements_view.
+
+2026-12-15  Jakub Jelinek  <jakub@redhat.com>
+
+	* include/c_compatibility/stdbit.h (stdc_bit_ceil): Don't return
+	0 if __value == __msb.
+	* testsuite/20_util/stdbit/1.cc (test_bit_ceil): Add further tests.
+
+2026-12-14  Yuao Ma  <c8ef@outlook.com>
+
+	* include/bits/ranges_util.h (view_interface::at): Declare.
+	* include/bits/version.def (view_interface): Define.
+	* include/bits/version.h: Regenerate.
+	* include/std/ranges: Define __glibcxx_want_view_interface and
+	include <bits/stdexcept_throw.h> for C++29.
+	(view_interface::at): Define both overloads.
+	* testsuite/std/ranges/p3052.cc: New test.
+
+2026-12-14  Jakub Jelinek  <jakub@redhat.com>
+
+	* include/std/type_traits (std::make_unsigned, std::make_signed): Use
+	__make_unsigned and __make_signed traits if possible.
+	* include/std/bit (std::byteswap): Use make_unsigned rather than
+	__make_unsigned.
+	* include/bits/simd_details.h (std::simd::__value_preserving_cast): Use
+	__conditional_t<integral<_From>, make_unsigned<_From>,
+	type_identity<_From>>::type instead of __make_unsigned<_From>::__type.
+	* testsuite/24_iterators/range_access/range_access_cpp20_neg.cc: Adjust
+	test for different diagnostics when using __make_signed/__make_unsigned
+	traits.
+	* testsuite/26_numerics/gcd/gcd_neg.cc: Likewise.
+	* testsuite/26_numerics/lcm/lcm_neg.cc: Likewise.
+	* testsuite/20_util/make_unsigned/requirements/typedefs_neg.cc:
+	Likewise.
+	* testsuite/20_util/make_signed/requirements/typedefs_neg.cc: Likewise.
+	* testsuite/23_containers/mdspan/extents/class_mandates_neg.cc:
+	Likewise.
+
 2026-12-13  Jakub Jelinek  <jakub@redhat.com>
 
 	P4451R2

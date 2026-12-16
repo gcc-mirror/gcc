@@ -1,3 +1,27 @@
+2026-12-15  James K. Lowden  <jklowden@cobolworx.com>
+
+	* parse.y: Reject invalid operands for STRING and UNSTRING.
+	* parse_ante.h (perform_tgt_set): Compose statement before adding it.
+	(struct refer_collection_t): Add dump() for debugging.
+	(stringify): Return false for inconsistent encoding.
+	(unstringify): Same.
+	* symbols.cc (is_stringworthy): Update declaration.
+	* symbols.h (is_stringworthy): Same.
+	* util.cc: Assert statement being checked is initialized.
+	* util.h: Whitespace.
+
+2026-12-15  Robert Dubner  <rdubner@symas.com>
+
+	* genapi.cc (parser_enter_file): Calculate compile-time timestamp
+	strings.
+	(parser_intrinsic_call_0): The call to __gg__compile_time uses the
+	calculated string.
+	(parser_symbol_add): The COMPILE-TIME special register uses the
+	calculated string.
+	* genutil.cc (scale_by_power_of_ten): Whitespace.
+	(b_from_c3): Likewise.
+	* parse_util.h: Change return value type for UWIDTH.
+
 2026-12-11  Robert Dubner  <rdubner@symas.com>
 
 	* cobol1.cc (cobol_langhook_handle_option): Register OPT_cobol_main_.

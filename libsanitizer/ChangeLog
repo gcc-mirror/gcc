@@ -1,3 +1,16 @@
+2026-12-14  Iain Sandoe  <iain@sandoe.co.uk>
+
+	* LOCAL_PATCHES: Add reference to Darwin fixes.
+
+2026-12-14  Iain Sandoe  <iain@sandoe.co.uk>
+
+	* sanitizer_common/sanitizer_mac.cpp
+	(SANITIZER_DARWIN_DEBUG_VM_RANGE): New.
+	(KERN_DENIED): Ensure it is defined early enough.
+	(GetDebugMemoryRange): Do not use unless OS support is available.
+	(FindAvailableMemoryRange): Account for different debug memory
+	availability.
+
 2026-12-08  Jakub Jelinek  <jakub@redhat.com>
 
 	* LOCAL_PATCHES: Update.

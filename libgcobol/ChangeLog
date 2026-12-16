@@ -1,3 +1,27 @@
+2026-12-15  Robert Dubner  <rdubner@symas.com>
+
+	* intrinsic.cc (ftime_replace): Whitespace.
+	(__gg__combined_datetime): Align decimal points in addition; use
+	get_scaled_rdigits().
+	* libgcobol.cc (__gg__get_integer_binary_value): Make
+	get_scaled_rdigits global.
+	* libgcobol.h (get_scaled_rdigits): Likewise.
+
+2026-12-15  Robert Dubner  <rdubner@symas.com>
+
+	* intrinsic.cc (__gg__when_compiled): Use calculated string.
+
+2026-12-15  Robert Dubner  <rdubner@symas.com>
+
+	* intrinsic.cc (ftime_replace): Require time strings not to have
+	decimal points for the basic common time format.
+	(__gg__formatted_current_date): Likewise.
+	(__gg__formatted_date): Likewise.
+	(__gg__formatted_datetime): Likewise.
+	(__gg__formatted_time): Likewise.
+	(fill_cobol_tm): Likewise.
+	(__gg__test_formatted_datetime): Likewise.
+
 2026-12-11  Robert Dubner  <rdubner@symas.com>
 
 	* intrinsic.cc (__gg__numval_f): Handle both default decimal point

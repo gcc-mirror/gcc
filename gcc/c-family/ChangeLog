@@ -1,3 +1,28 @@
+2026-12-15  Martin Uecker  <uecker@tugraz.at>
+
+	PR c/128060
+	* c-attribs.cc (handle_hardbool_attribute): Wrap in CONST_DECL.
+	* c-common.cc (c_hardbool_type_attr_1): Adapt.
+
+2026-12-15  Lucas Bader  <lucas.bader@sap.com>
+
+	PR preprocessor/79106
+	* c-opts.cc (c_common_handle_option): Record -fpreprocessed in the
+	file cache.
+
+2026-12-14  Jakub Jelinek  <jakub@redhat.com>
+
+	P3666R5
+	* c-lex.cc (interpret_integer): Handle 0wb as
+	_BitInt(1) 0 for C++.
+	* c-common.cc (c_common_reswords): Change C_ONLY to 0
+	for _BitInt.
+	(c_common_signed_or_unsigned_type): Handle signed _BitInt(1) even for
+	C++.
+	(c_common_get_alias_set): Likewise.
+	* c-cppbuiltin.cc (c_cpp_builtins): Predefine __BITINT_MAXWIDTH__
+	also for C++ when supported.
+
 2026-12-13  Jakub Jelinek  <jakub@redhat.com>
 
 	P4451R2

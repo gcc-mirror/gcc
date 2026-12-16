@@ -1,3 +1,11 @@
+2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR c/128922
+	PR c/128760
+	* c-decl.cc (grokdeclarator): Diagnose an extern nested function
+	definition also when other storage-class specifiers are invalid,
+	and reset the storage class after the error.
+
 2026-12-11  Dominic P  <gcc@gcc.dp11.uk>
 
 	* c-tree.h (C_DECL_THREAD_LOCAL_DEF_P): New macro.

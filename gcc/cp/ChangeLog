@@ -1,3 +1,113 @@
+2026-12-15  Jason Merrill  <jason@redhat.com>
+
+	* Make-lang.in (check-c++-all): Add 29.
+
+2026-12-14  Jason Merrill  <jason@redhat.com>
+
+	* decl.cc (grokdeclarator): Only allow requires/virt/contract on
+	outermost function declarator.
+	* parser.cc (cp_parser_direct_declarator): Extend comment.
+
+2026-12-14  Iain Sandoe  <iain@sandoe.co.uk>
+
+	PR c++/126811
+	PR c++/127395
+	PR c++/127439
+	PR c++/127573
+	PR c++/102990
+	* pt.cc (tsubst_expr): Allow for CONSTRUCTORS that may have a
+	mixture of lowered and to-be-substituted sub-trees.
+	* typeck2.cc (store_init_value): Revert the gating of tsubst
+	for CONSTRUCTOR trees.
+
+2026-12-14  Jason Merrill  <jason@redhat.com>
+
+	* parser.cc (cp_parser_type_id_1): Don't depend on flag_contracts
+	to set CP_PARSER_FLAGS_IN_TRAILING_RETURN.
+	(cp_parser_direct_declarator): Don't parse requires,
+	virt-specifier, and contract-specifier-seq if it's set.
+	(cp_parser_late_return_type_opt): Only parse the return type.
+	* decl.cc (grokdeclarator): Diagnose virt-specifier
+	or contract on non-function.
+	* contracts.h (get_contract_end_loc): Declare.
+	* contracts.cc (get_contract_end_loc): No longer static.
+
+2026-12-14  Jason Merrill  <jason@redhat.com>
+
+	* cxx-pretty-print.cc (cxx_pretty_printer::conditional_expression):
+	Separate second and third ?: argument with a colon and spaces around
+	it.
+
+2026-12-14  Jakub Jelinek  <jakub@redhat.com>
+
+	P3666R5
+	* parser.cc: Implement P3666R5 - Bit-precise integers.
+	(cp_keyword_starts_decl_specifier_p): Handle RID_BITINT.
+	(cp_parser_simple_type_specifier): Likewise.
+	(set_and_check_decl_spec_loc): Add "_BitInt" name.
+	* cp-tree.h (CP_INTEGRAL_CODE_P): Define.
+	(CP_INTEGRAL_TYPE_P): Use CP_INTEGRAL_CODE_P.
+	(INTEGRAL_CODE_P): Likewise.
+	(INTEGRAL_OR_ENUMERATION_TYPE_P): Use INTEGRAL_CODE_P.
+	(BITINT_PREC): Define.
+	(enum cp_decl_spec): Add ds_bitint.
+	(finish_bitint): Declare.
+	* typeck.cc (cp_common_type): Emit sorry when trying to
+	create common type for _Complex and _BitInt.  Handle the case
+	where at least one type is bit-precise and they have the same
+	precision.
+	(structural_comptypes): Handle BITINT_TYPE.
+	(cp_perform_integral_promotions): Likewise.
+	(cp_build_array_ref): Use CP_INTEGRAL_TYPE_P macro.  If idx
+	has BITINT_TYPE wider than sizetype, cast idx to sizetype.
+	(cp_build_binary_op): Use CP_INTEGRAL_CODE_P or INTEGRAL_CODE_P
+	macros where possible.  Handle BITINT_TYPE.
+	(cp_build_c_cast): Handle BITINT_TYPE.
+	(ptr_reasonably_similar): Likewise.
+	(finish_bitint): New function.
+	* decl.cc (reshape_init_array_1): Handle BITINT_TYPE.
+	(grokdeclarator): Likewise.
+	* pt.cc (find_parameter_packs_r): Likewise.
+	(tsubst): Likewise.
+	(uses_deducible_template_parms): Likewise.
+	(array_deduction_r): Likewise.
+	(unify): Likewise.
+	(dependent_type_p_r): Likewise.
+	* error.cc (dump_type): Likewise.
+	(dump_type_prefix): Likewise.
+	(dump_type_suffix): Likewise.
+	(dump_expr): Likewise.
+	* cxx-pretty-print.cc: Likewise.
+	* tree.cc: Include target.h.
+	(type_has_unique_obj_representations): Handle BITINT_TYPE.
+	(cp_walk_subtrees): Likewise.
+	* semantics.cc (finish_make_signed): Handle ENUMERAL_TYPE with
+	BITINT_TYPE as underlying type.
+	(handle_omp_for_class_iterator): Handle BITINT_TYPE.
+	* call.cc (null_ptr_cst_p): Likewise.
+	(build_list_conv): Likewise.
+	(standard_conversion): Likewise.
+	(build_conditional_expr): Likewise.
+	(convert_like_internal): Likewise.
+	(joust): Likewise.
+	* constexpr.cc (cxx_eval_bit_field_ref): Likewise.
+	(cxx_eval_outermost_constant_expr): Likewise.
+	* cvt.cc (build_expr_type_conversion): Likewise.
+	* init.cc (build_vec_init): Likewise.
+	* mangle.cc (write_type): Likewise.
+	(write_builtin_type): Likewise.
+	* class.cc (layout_class_type): Likewise.
+	* module.cc (trees_out::type_node, trees_in::tree_node): Likewise.
+
+2026-12-14  Jakub Jelinek  <jakub@redhat.com>
+
+	* cp-trait.def (MAKE_SIGNED, MAKE_UNSIGNED): New traits.
+	* semantics.cc (lowest_rank_type_for_size): New function.
+	(finish_make_signed): New function.
+	(finish_trait_type): Handle CPTK_MAKE_SIGNED and CPTK_MAKE_UNSIGNED.
+	* cp-tree.h (finish_make_signed): Declare.
+	* reflect.cc (eval_make_signed): Use finish_make_signed.
+
 2026-12-13  Jakub Jelinek  <jakub@redhat.com>
 
 	P4451R2
