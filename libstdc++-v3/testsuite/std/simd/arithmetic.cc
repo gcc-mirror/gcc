@@ -307,6 +307,16 @@ template <typename V>
       }
     };
 
+    ADD_TEST(modulo, requires(T x) { x % x; }) {
+      std::tuple{T(2), init_vec<V, 1, 2, 3, 4, 5, 6, 7>},
+      [](auto& t, V x, V y) {
+	t.verify_equal(x % x, T(0));
+	t.verify_equal(T(3) % x, T(T(3) % T(2)));
+	t.verify_equal(x % T(3), T(T(2) % T(3)));
+	t.verify_equal(y % x, init_vec<V, 1, 0, 1, 0, 1, 0, 1>);
+      }
+    };
+
     static constexpr V from0 = test_iota<V, 0, 63>;
     static constexpr V from1 = test_iota<V, 1, 64>;
     static constexpr V from2 = test_iota<V, 2, 65>;

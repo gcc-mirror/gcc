@@ -1668,6 +1668,11 @@ namespace simd
       { return __y <= __x; }
 
       // [simd.cond] ---------------------------------------------------------
+      /** @internal
+       * Implements the element-wise conditional operator (`__k ? __t : __f`).
+       *
+       * @note This function is guaranteed to apply to padding elements as well.
+       */
       template <_TargetTraits _Traits = {}>
 	[[__gnu__::__always_inline__]]
 	friend constexpr basic_vec
@@ -1679,7 +1684,13 @@ namespace simd
 	    {
 #if _GLIBCXX_X86
 	      if (__is_const_known(__k, __t, __f))
-		return basic_vec([&](int __i) { return __k[__i] ? __t[__i] : __f[__i]; });
+		{
+		  constexpr auto [...__is] = _IotaArray<_S_full_size>;
+		  // work with _M_data because subscript on mask_type or basic_vec could be a
+		  // precondition violation (for __is >= _S_size)
+		  return _S_init(_DataType{(((__k._M_data >> __is) & 1) ? __t._M_data[__is]
+									: __f._M_data[__is])...});
+		}
 	      else
 		return __x86_bitmask_blend(__k._M_data, __t._M_data, __f._M_data);
 #else
