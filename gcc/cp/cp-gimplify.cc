@@ -2233,17 +2233,17 @@ cp_genericize_r (tree *stmt_p, int *walk_subtrees, void *data)
 				     : OMP_CLAUSE_DEFAULT_PRIVATE);
 	      }
 	}
-      /* Adjust consteval-only vars in BIND_EXPR_VARS so that REFLECT_EXPR
-	 doesn't leak into the ME.  */
+      /* Prune structured binding packs and consteval-only vars from
+	 BIND_EXPR_VARS and BLOCK_VARS.  */
       for (tree *p = &BIND_EXPR_VARS (stmt); *p; )
 	{
 	  if (VAR_P (*p))
 	    {
-	      /* First, adjust null reflections.  */
+	      /* Adjust null reflections before checking consteval_only_p.  */
 	      if (flag_reflection && DECL_INITIAL (*p))
 		rewrite_null_reflection (DECL_INITIAL (*p));
-	      /* If the variable is still consteval-only, remove it.  */
-	      if (consteval_only_p (*p))
+	      if ((DECL_DECOMPOSITION_P (*p) && DECL_PACK_P (*p))
+		  || consteval_only_p (*p))
 		{
 		  if (BIND_EXPR_BLOCK (stmt)
 		      && *p == BLOCK_VARS (BIND_EXPR_BLOCK (stmt)))
