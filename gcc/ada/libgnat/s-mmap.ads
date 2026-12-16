@@ -237,14 +237,26 @@ package System.Mmap is
    --  not specified whether empty regions are mutable or not, since there is
    --  no byte no modify.
 
+   function Is_Mmapped (Region : Mapped_Region) return Boolean;
+   --  Whether this region is made available through an mmap() system
+   --  call or equivalent. Even if Is_Mmapped is True for a
+   --  Mapped_File, regions may fail to mmap due to various
+   --  circumstances, and fall back to read-and-write-back. If a
+   --  region of a file is indeed mmap-ed, then the various parts of
+   --  the file may be written simultaneously, and thus you cannot
+   --  ensure the integrity of the file, and there may even be instant
+   --  data sharing across multiple mappings, depending on the mmap
+   --  implementation. OTOH, if the region is not mmapped, or even in
+   --  some read-and-write-back implementations of mmap, the latest
+   --  region to be Free'd may overwrite what was written through
+   --  other mappings.
+
    function Is_Mmapped (File : Mapped_File) return Boolean;
-   --  Whether regions for this file are opened through an mmap() system call
-   --  or equivalent. This is in general irrelevant to your application, unless
-   --  the file can be accessed by multiple concurrent processes or tasks. In
-   --  such a case, and if the file is indeed mmap-ed, then the various parts
-   --  of the file can be written simulatenously, and thus you cannot ensure
-   --  the integrity of the file. If the file is not mmapped, the latest
-   --  process to Close it overwrite what other processes have done.
+   --  Whether regions for this file may be opened through an mmap()
+   --  system call or equivalent. This is in general irrelevant to
+   --  your application, unless the file can be accessed by multiple
+   --  concurrent processes or tasks. If this matters, it is safer to
+   --  check whether each Mapped_Region has indeed been mmapped.
 
    function Get_Page_Size return Integer;
    --  Returns the number of bytes in a page. Once a file is mapped from the

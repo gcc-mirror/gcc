@@ -466,6 +466,15 @@ package body System.Mmap is
    -- Is_Mmapped --
    ----------------
 
+   function Is_Mmapped (Region : Mapped_Region) return Boolean is
+   begin
+      return Region.Mapped;
+   end Is_Mmapped;
+
+   ----------------
+   -- Is_Mmapped --
+   ----------------
+
    function Is_Mmapped (File : Mapped_File) return Boolean is
    begin
       return File.File.Mapped;
