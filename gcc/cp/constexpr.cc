@@ -9924,6 +9924,18 @@ cxx_eval_constant_expression (const constexpr_ctx *ctx, tree t,
 	    /* Found it.  */
 	    *jump_target = NULL_TREE;
 	  return NULL_TREE;
+	case DECL_EXPR:
+	  if (switches (jump_target))
+	    {
+	      /* When jumping across a vacuous initialization in a switch
+		 body, remember it started lifetime.  */
+	      tree r = DECL_EXPR_DECL (t);
+	      if (VAR_P (r)
+		  && !TREE_STATIC (r)
+		  && !DECL_NONTRIVIALLY_INITIALIZED_P (r))
+		ctx->global->put_value (r, NULL_TREE);
+	    }
+	  return NULL_TREE;
 	default:
 	  return NULL_TREE;
 	}
