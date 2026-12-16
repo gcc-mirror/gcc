@@ -92,4 +92,88 @@
 
 <!-- Sect1 03 : Sorting -->
 
+<!-- Sect1 : Parallel Algorithms -->
+<section xml:id="algorithms.parallel" xreflabel="Parallel Algorithms"><info><title>Parallel Algorithms</title></info>
+<?dbhtml filename="parallel_algorithms.html"?>
+
+<para>
+  The C++17 standard introduced new algorithm overloads that take an
+  <emphasis>execution policy</emphasis> argument. The policy argument
+  is a request to the implementation to parallelize the algorithm,
+  with the choice of policy indicating what kind of parallelism is
+  desired by the program. The kind of parallelism requested by the policy
+  also affects the requirements on the iterators, elements, and callables
+  used by the algorithm. For a parallel policy those objects must be
+  <link linkend="manual.intro.using.concurrency.thread_safety">thread-safe</link>,
+  e.g., it must be safe to increment two separate iterator objects concurrently.
+  For an unsequenced policy those functions must be safe for vectorization
+  using SIMD instructions.
+</para>
+
+<variablelist>
+  <varlistentry><term><code>std::execution::seq</code></term>
+  <listitem>
+    This policy requests sequential (i.e. non-parallel) execution.
+    This should be equivalent to calling the same algorithm without
+    an execution policy, except that it terminates if an exception
+    is thrown (see below).
+  </listitem></varlistentry>
+  <varlistentry><term><code>std::execution::par</code></term>
+  <listitem>
+    This policy requests parallel execution. The source of parallelism
+    used by the implementation is chosen as described below.
+  </listitem></varlistentry>
+  <varlistentry><term><code>std::execution::unseq</code></term>
+  <listitem>
+    This policy requests unsequenced execution, which allows the
+    algorithm to be vectorized, e.g. using SIMD instructions.
+  </listitem></varlistentry>
+  <varlistentry><term><code>std::execution::par_unseq</code></term>
+  <listitem>
+    This policy requests parallel unsequenced execution, which allows the
+    algorithm to be parallelized and vectorized.
+  </listitem></varlistentry>
+</variablelist>
+
+<para>
+  For all policies, <code>std::terminate()</code> will be called if an
+  exception is thrown by any of the algorithm's operations on iterators,
+  elements in the range, or predicates and other callables.
+</para>
+
+<para>
+  For the <code>par</code> and <code>par_unseq</code> policies, the
+  library parallelizes the algorithms via one of several "backends",
+  either OpenMP, or Intel® oneAPI Threading Building Blocks
+  (oneTBB, formerly just TBB), or a sequential backend.
+  The choice of backend depends on options passed to G++ and on whether the
+  relevant headers and libraries are present during compilation.
+</para>
+
+<para>
+  If OpenMP is enabled by using <literal>-fopenmp</literal>, then the default
+  choice is the OpenMP backend. This can be overridden by defining
+  the macro <literal>_GLIBCXX_USE_OPENMP_PAR_BACKEND</literal> to zero
+  to explicitly disable the OpenMP backend, or by defining the macro
+  <literal>_GLIBCXX_USE_TBB_PAR_BACKEND</literal> to a non-zero integer,
+  to explicitly request the oneTBB backend.
+  If OpenMP is not chosen but the header file
+  <filename class="headerfile">&lt;tbb/tbb.h&gt;</filename> is present,
+  then the oneTBB backend will be chosen, and in this case
+  <literal>-ltbb</literal> must be used when linking. This can be overridden by
+  defining the macro <literal>_GLIBCXX_USE_TBB_PAR_BACKEND</literal> to zero.
+  If neither of the OpenMP and oneTBB backends is chosen, the sequential
+  backend will be used. The sequential backend can be explicitly chosen by
+  defining both macros to zero, which disables the OpenMP and TBB backends
+  even if <literal>-fopenmp</literal> and the TBB headers are present but
+  you don't want those facilities to be used for the C++ parallel algorithms.
+</para>
+
+<para>
+  The implementation of the parallel algorithms in libstdc++ is based on code
+  from <link xmlns:xlink="https://github.com/uxlfoundation/oneDPL/">oneAPI
+  DPC++ Library (oneDPL)</link>.
+</para>
+</section>
+
 </chapter>

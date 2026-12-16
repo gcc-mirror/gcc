@@ -17,7 +17,7 @@
       --enable-threads for maximal interchangeability and usefulness
       with a user population that may have built GCC with either
       --enable-threads or --disable-threads.)
-   </p><p>When you link a multithreaded application, you will probably
+   </p><p>When you link a multithreaded application, you might
       need to add a library or flag to g++.  This is a very
       non-standardized area of GCC across ports.  Some ports support a
       special flag (the spelling isn't even standardized yet) to add
@@ -27,8 +27,8 @@
       link time.  The documentation is weak.  On several targets (including
       GNU/Linux, Solaris and various BSDs) -pthread is honored.
       Some other ports use other switches.
-      This is not well documented anywhere other than
-      in "gcc -dumpspecs" (look at the 'lib' and 'cpp' entries).
+      See the GCC manual, or if that doesn't cover your target, see the
+      output of "gcc -dumpspecs" (look at the 'lib' and 'cpp' entries).
    </p><p>
      Some uses of <code class="classname">std::atomic</code> also require linking
      to <code class="filename">libatomic</code>.

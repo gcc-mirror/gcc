@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>Parallel Algorithms</title><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><meta name="keywords" content="ISO C++, library, algorithm" /><meta name="keywords" content="ISO C++, runtime, library" /><link rel="home" href="../index.html" title="The GNU C++ Library" /><link rel="up" href="algorithms.html" title="Chapter 11.  Algorithms" /><link rel="prev" href="algorithms.html" title="Chapter 11.  Algorithms" /><link rel="next" href="numerics.html" title="Chapter 12.  Numerics" /></head><body><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="3" align="center">Parallel Algorithms</th></tr><tr><td width="20%" align="left"><a accesskey="p" href="algorithms.html">Prev</a> </td><th width="60%" align="center">Chapter 11. 
+  Algorithms
+  
+</th><td width="20%" align="right"> <a accesskey="n" href="numerics.html">Next</a></td></tr></table><hr /></div><div class="section"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a id="algorithms.parallel"></a>Parallel Algorithms</h2></div></div></div><p>
+  The C++17 standard introduced new algorithm overloads that take an
+  <span class="emphasis"><em>execution policy</em></span> argument. The policy argument
+  is a request to the implementation to parallelize the algorithm,
+  with the choice of policy indicating what kind of parallelism is
+  desired by the program. The kind of parallelism requested by the policy
+  also affects the requirements on the iterators, elements, and callables
+  used by the algorithm. For a parallel policy those objects must be
+  <a class="link" href="using_concurrency.html#manual.intro.using.concurrency.thread_safety" title="Thread Safety">thread-safe</a>,
+  e.g., it must be safe to increment two separate iterator objects concurrently.
+  For an unsequenced policy those functions must be safe for vectorization
+  using SIMD instructions.
+</p><div class="variablelist"><dl class="variablelist"><dt><span class="term"><code class="code">std::execution::seq</code></span></dt><dd>
+    This policy requests sequential (i.e. non-parallel) execution.
+    This should be equivalent to calling the same algorithm without
+    an execution policy, except that it terminates if an exception
+    is thrown (see below).
+  </dd><dt><span class="term"><code class="code">std::execution::par</code></span></dt><dd>
+    This policy requests parallel execution. The source of parallelism
+    used by the implementation is chosen as described below.
+  </dd><dt><span class="term"><code class="code">std::execution::unseq</code></span></dt><dd>
+    This policy requests unsequenced execution, which allows the
+    algorithm to be vectorized, e.g. using SIMD instructions.
+  </dd><dt><span class="term"><code class="code">std::execution::par_unseq</code></span></dt><dd>
+    This policy requests parallel unsequenced execution, which allows the
+    algorithm to be parallelized and vectorized.
+  </dd></dl></div><p>
+  For all policies, <code class="code">std::terminate()</code> will be called if an
+  exception is thrown by any of the algorithm's operations on iterators,
+  elements in the range, or predicates and other callables.
+</p><p>
+  For the <code class="code">par</code> and <code class="code">par_unseq</code> policies, the
+  library parallelizes the algorithms via one of several "backends",
+  either OpenMP, or Intel® oneAPI Threading Building Blocks
+  (oneTBB, formerly just TBB), or a sequential backend.
+  The choice of backend depends on options passed to G++ and on whether the
+  relevant headers and libraries are present during compilation.
+</p><p>
+  If OpenMP is enabled by using <code class="literal">-fopenmp</code>, then the default
+  choice is the OpenMP backend. This can be overridden by defining
+  the macro <code class="literal">_GLIBCXX_USE_OPENMP_PAR_BACKEND</code> to zero
+  to explicitly disable the OpenMP backend, or by defining the macro
+  <code class="literal">_GLIBCXX_USE_TBB_PAR_BACKEND</code> to a non-zero integer,
+  to explicitly request the oneTBB backend.
+  If OpenMP is not chosen but the header file
+  <code class="filename">&lt;tbb/tbb.h&gt;</code> is present,
+  then the oneTBB backend will be chosen, and in this case
+  <code class="literal">-ltbb</code> must be used when linking. This can be overridden by
+  defining the macro <code class="literal">_GLIBCXX_USE_TBB_PAR_BACKEND</code> to zero.
+  If neither of the OpenMP and oneTBB backends is chosen, the sequential
+  backend will be used. The sequential backend can be explicitly chosen by
+  defining both macros to zero, which disables the OpenMP and TBB backends
+  even if <code class="literal">-fopenmp</code> and the TBB headers are present but
+  you don't want those facilities to be used for the C++ parallel algorithms.
+</p><p>
+  The implementation of the parallel algorithms in libstdc++ is based on code
+  from oneAPI
+  DPC++ Library (oneDPL).
+</p></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="algorithms.html">Prev</a> </td><td width="20%" align="center"><a accesskey="u" href="algorithms.html">Up</a></td><td width="40%" align="right"> <a accesskey="n" href="numerics.html">Next</a></td></tr><tr><td width="40%" align="left" valign="top">Chapter 11. 
+  Algorithms
+  
+ </td><td width="20%" align="center"><a accesskey="h" href="../index.html">Home</a></td><td width="40%" align="right" valign="top"> Chapter 12. 
+  Numerics
+  
+</td></tr></table></div></body></html>

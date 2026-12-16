@@ -106,13 +106,18 @@
 
     <row>
       <entry><literal>-fopenmp</literal></entry>
-      <entry>For <link linkend="manual.ext.parallel_mode">parallel</link> mode.</entry>
+      <entry>To use OpenMP as the source of parallelism for the execution
+	policies in <filename class="headerfile">&lt;execution&gt;</filename>.
+        Also needed for the
+	<link linkend="manual.ext.parallel_mode">parallel</link> mode
+	extensions.
+	</entry>
     </row>
 
     <row>
       <entry><literal>-ltbb</literal></entry>
-      <entry>Linking to tbb (Thread Building Blocks) is required for use of the
-        Parallel Standard Algorithms and execution policies in
+      <entry>Linking to tbb (Thread Building Blocks) is required when using
+        TBB as the source of parallelism for the execution policies in
         <filename class="headerfile">&lt;execution&gt;</filename>.
       </entry>
     </row>
@@ -1412,6 +1417,22 @@ g++ -Winvalid-pch -I. -include stdc++.h -H -g -O2 hello.cc -o test.exe
 	the default implementation of those class templates.
       </para>
     </listitem></varlistentry>
+    <varlistentry><term><code>_GLIBCXX_USE_OPENMP_PAR_BACKEND</code></term>
+     <listitem>
+      <para>
+	Defined to the value <literal>1</literal> if <literal>-fopenmp</literal>
+	is used and it has not been explicitly defined, undefined by default
+	otherwise. See <xref linkend="parallel.algorithms"/> for
+	the effects of defining this macro.
+      </para>
+    </listitem></varlistentry>
+    <varlistentry><term><code>_GLIBCXX_USE_TBB_PAR_BACKEND</code></term>
+     <listitem>
+      <para>
+	Undefined by default. See <xref linkend="parallel.algorithms"/> for
+	the effects of defining this macro.
+      </para>
+    </listitem></varlistentry>
     </variablelist>
 
   </section>
@@ -1988,7 +2009,7 @@ A quick read of the relevant part of the GCC
       with a user population that may have built GCC with either
       --enable-threads or --disable-threads.)
    </para>
-   <para>When you link a multithreaded application, you will probably
+   <para>When you link a multithreaded application, you might
       need to add a library or flag to g++.  This is a very
       non-standardized area of GCC across ports.  Some ports support a
       special flag (the spelling isn't even standardized yet) to add
@@ -1998,8 +2019,8 @@ A quick read of the relevant part of the GCC
       link time.  The documentation is weak.  On several targets (including
       GNU/Linux, Solaris and various BSDs) -pthread is honored.
       Some other ports use other switches.
-      This is not well documented anywhere other than
-      in "gcc -dumpspecs" (look at the 'lib' and 'cpp' entries).
+      See the GCC manual, or if that doesn't cover your target, see the
+      output of "gcc -dumpspecs" (look at the 'lib' and 'cpp' entries).
    </para>
 
    <para>
