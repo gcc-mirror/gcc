@@ -1,10 +1,8 @@
-/* { dg-do run } */
-/* { dg-additional-options "-march=rv64gc_zbb_zbs -mabi=lp64d" { target rv64 } } */ 
-/* { dg-additional-options "-march=rv32gc_zbb_zbs -mabi=ilp32" { target rv32 } } */ 
+/* { dg-do run { target riscv_zbb_zbs_ok } } */
 
 typedef unsigned short uint16_t;
 
-__attribute__((noinline)) unsigned
+__attribute__((noinline, target("arch=+zbb,+zbs"))) unsigned
 scan(uint16_t mask)
 {
     unsigned result = 0, dword = mask, bit = 0;
