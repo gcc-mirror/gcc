@@ -8812,7 +8812,7 @@
    (set_attr "speculation_barrier" "true")]
 )
 
-(define_insn "aarch64_<frintnzs_op><mode>"
+(define_insn "@aarch64_<frintnzs_op><mode>"
   [(set (match_operand:VSFDF 0 "register_operand" "=w")
 	(unspec:VSFDF [(match_operand:VSFDF 1 "register_operand" "w")]
 		      FRINTNZX))]

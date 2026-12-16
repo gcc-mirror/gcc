@@ -3378,6 +3378,16 @@ NEON_FUNCTION (vrndn, vrndnq, vrndns, gimple_ifn, (IFN_ROUNDEVEN))
 NEON_FUNCTION (vrndp, vrndpq,         gimple_ifn, (IFN_CEIL))
 NEON_FUNCTION (vrndx, vrndxq,         gimple_ifn, (IFN_RINT))
 
+// Rounding to an integer that is representable in 32 or 64 bits
+NEON_FUNCTION (vrnd32z, vrnd32zq, gimple_unspec_based_function,
+	       (code_for_aarch64, UNSPEC_FRINT32Z, UNSPEC_FRINT32Z))
+NEON_FUNCTION (vrnd32x, vrnd32xq, gimple_unspec_based_function,
+	       (code_for_aarch64, UNSPEC_FRINT32X, UNSPEC_FRINT32X))
+NEON_FUNCTION (vrnd64z, vrnd64zq, gimple_unspec_based_function,
+	       (code_for_aarch64, UNSPEC_FRINT64Z, UNSPEC_FRINT64Z))
+NEON_FUNCTION (vrnd64x, vrnd64xq, gimple_unspec_based_function,
+	       (code_for_aarch64, UNSPEC_FRINT64X, UNSPEC_FRINT64X))
+
 // Complex number arithmetic
 NEON_FUNCTION (vcadd_rot90, vcaddq_rot90, gimple_unspec_based_function,
 	       (code_for_aarch64_fcadd, UNSPEC_FCADD90, UNSPEC_FCADD90))

@@ -364,10 +364,10 @@
   VAR1 (QUADOP_LANE, fmlslq_laneq_high, 0, FP, v4sf)
 
   /* Implemented by aarch64_<frintnzs_op><mode>.  */
-  BUILTIN_VSFDF (UNOP, frint32z, 0, FP)
-  BUILTIN_VSFDF (UNOP, frint32x, 0, FP)
-  BUILTIN_VSFDF (UNOP, frint64z, 0, FP)
-  BUILTIN_VSFDF (UNOP, frint64x, 0, FP)
+  VAR2 (UNOP, frint32z, 0, FP, sf, df)
+  VAR2 (UNOP, frint32x, 0, FP, sf, df)
+  VAR2 (UNOP, frint64z, 0, FP, sf, df)
+  VAR2 (UNOP, frint64x, 0, FP, sf, df)
 
   /* Implemented by aarch64_bfdot{_lane}{q}<mode>.  */
   VAR2 (TERNOP, bfdot, 0, QUIET, v2sf, v4sf)
