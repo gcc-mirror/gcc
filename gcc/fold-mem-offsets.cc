@@ -683,7 +683,7 @@ has_foldable_uses_p (set_info *def, rtx reg)
    the INSN is a fold insn.
 
    On success, returns true and stores the offset in *OFFSET_OUT.  On failure,
-   returns false and sets *OFFSET_OUT to 0.  */
+   returns false, sets *OFFSET_OUT to 0 and leaves both lists unchanged.  */
 static bool
 fold_offsets (insn_info *insn, rtx reg, HOST_WIDE_INT *offset_out,
 	      fold_mem_info *info, bool single_use = true)
@@ -727,8 +727,12 @@ fold_offsets (insn_info *insn, rtx reg, HOST_WIDE_INT *offset_out,
 
   /* Check if we know how to handle DEF.  */
   HOST_WIDE_INT offset;
+  unsigned int n_fold = info->fold_insns.length ();
+  unsigned int n_agnostic = info->fold_agnostic_insns.length ();
   if (!fold_offsets_1 (def_insn, &offset, info, single_use))
     {
+      info->fold_insns.truncate (n_fold);
+      info->fold_agnostic_insns.truncate (n_agnostic);
       if (dump_file && (dump_flags & TDF_DETAILS))
 	{
 	  fprintf (dump_file, "fold_offsets_1 failed for: ");
