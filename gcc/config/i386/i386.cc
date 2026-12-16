@@ -10531,7 +10531,7 @@ ix86_emit_restore_regs_using_pop (bool ppx_p)
 /* Emit code to restore saved registers using POP2 insns.  */
 
 static void
-ix86_emit_restore_regs_using_pop2 (void)
+ix86_emit_restore_regs_using_pop2 (bool ppx_p)
 {
   int regno;
   int regno_list[2];
@@ -10555,7 +10555,7 @@ ix86_emit_restore_regs_using_pop2 (void)
 							       regno_list[0]),
 						  gen_rtx_REG (word_mode,
 							       regno_list[1]),
-						  TARGET_APX_PPX);
+						  ppx_p);
 		loaded_regnum = 0;
 		regno_list[0] = regno_list[1] = -1;
 	      }
@@ -10563,14 +10563,14 @@ ix86_emit_restore_regs_using_pop2 (void)
 	else
 	  {
 	    ix86_emit_restore_reg_using_pop (gen_rtx_REG (word_mode, regno),
-					     TARGET_APX_PPX);
+					     ppx_p);
 	    aligned = true;
 	  }
       }
 
   if (loaded_regnum == 1)
     ix86_emit_restore_reg_using_pop (gen_rtx_REG (word_mode, regno_list[0]),
-				     TARGET_APX_PPX);
+				     ppx_p);
 }
 
 /* Emit code and notes for the LEAVE instruction.  If insn is non-null,
@@ -11128,9 +11128,9 @@ ix86_expand_epilogue (int style)
 	}
 
       if (ix86_can_use_push2pop2 ())
-	ix86_emit_restore_regs_using_pop2 ();
+	ix86_emit_restore_regs_using_pop2 (m->fs.apx_ppx_used);
       else
-	ix86_emit_restore_regs_using_pop (TARGET_APX_PPX);
+	ix86_emit_restore_regs_using_pop (m->fs.apx_ppx_used);
     }
 
   /* If we used a stack pointer and haven't already got rid of it,
