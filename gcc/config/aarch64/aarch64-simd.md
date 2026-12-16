@@ -5928,7 +5928,7 @@
 
 ;; fmulx.
 
-(define_insn "aarch64_fmulx<mode>"
+(define_insn "@aarch64_fmulx<mode>"
   [(set (match_operand:VHSDF_HSDF 0 "register_operand" "=w")
 	(unspec:VHSDF_HSDF
 	  [(match_operand:VHSDF_HSDF 1 "register_operand" "w")

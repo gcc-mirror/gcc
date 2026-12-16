@@ -4268,52 +4268,6 @@ aarch64_general_gimple_fold_builtin (unsigned int fcode, gcall *stmt)
 	gimple_call_set_lhs (new_stmt, gimple_call_lhs (stmt));
 	break;
 
-      BUILTIN_GPF (BINOP, fmulx, 0, ALL)
-	{
-	  gcc_assert (nargs == 2);
-	  bool a0_cst_p = TREE_CODE (args[0]) == REAL_CST;
-	  bool a1_cst_p = TREE_CODE (args[1]) == REAL_CST;
-	  if (a0_cst_p || a1_cst_p)
-	    {
-	      if (a0_cst_p && a1_cst_p)
-		{
-		  tree t0 = TREE_TYPE (args[0]);
-		  real_value a0 = (TREE_REAL_CST (args[0]));
-		  real_value a1 = (TREE_REAL_CST (args[1]));
-		  if (real_equal (&a1, &dconst0))
-		    std::swap (a0, a1);
-		  /* According to real_equal (), +0 equals -0.  */
-		  if (real_equal (&a0, &dconst0) && real_isinf (&a1))
-		    {
-		      real_value res = dconst2;
-		      res.sign = a0.sign ^ a1.sign;
-		      new_stmt = gimple_build_assign (gimple_call_lhs (stmt),
-						      REAL_CST,
-						      build_real (t0, res));
-		    }
-		  else
-		    new_stmt = gimple_build_assign (gimple_call_lhs (stmt),
-						    MULT_EXPR,
-						    args[0], args[1]);
-		}
-	      else /* a0_cst_p ^ a1_cst_p.  */
-		{
-		  real_value const_part = a0_cst_p
-		    ? TREE_REAL_CST (args[0]) : TREE_REAL_CST (args[1]);
-		  if (!real_equal (&const_part, &dconst0)
-		      && !real_isinf (&const_part))
-		    new_stmt = gimple_build_assign (gimple_call_lhs (stmt),
-						    MULT_EXPR, args[0],
-						    args[1]);
-		}
-	    }
-	  if (new_stmt)
-	    {
-	      gimple_set_vuse (new_stmt, gimple_vuse (stmt));
-	      gimple_set_vdef (new_stmt, gimple_vdef (stmt));
-	    }
-	  break;
-	}
     case AARCH64_SIMD_BUILTIN_LANE_CHECK:
       if (aarch64_fold_builtin_lane_check (args[0], args[1], args[2]))
 	{

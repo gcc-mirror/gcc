@@ -43,7 +43,7 @@
    help describe the attributes (for example, pure) for the intrinsic
    function.  */
 
-  BUILTIN_VHSDF_HSDF (BINOP, fmulx, 0, FP)
+  VAR1 (BINOP, fmulx, 0, FP, hf)
   BUILTIN_VHSDF_HSDF (UNOP, sqrt, 2, FP)
   BUILTIN_VDQ_I (BINOP, addp, 0, DEFAULT)
   BUILTIN_VDQ_I (BINOPU, addp, 0, DEFAULT)
