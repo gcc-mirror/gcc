@@ -93,7 +93,8 @@ package System.Mmap.OS_Interface is
    --  Offset and containing Length bytes. Store it to Mapping.
    --  Note that Offset and Length may be modified according to the system
    --  needs (for boudaries, for instance). The caller must cope with actually
-   --  wider mapped areas.
+   --  wider mapped areas. If mmap returns MAP_FAILED, Create_Mapping sets
+   --  Mapping to Invalid_System_Mapping and returns normally.
 
    procedure Dispose_Mapping
      (Mapping : in out System_Mapping);

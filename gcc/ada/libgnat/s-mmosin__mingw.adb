@@ -303,7 +303,9 @@ package body System.Mmap.OS_Interface is
             Win.MapViewOfFile
               (File.Mapping_Handle, Flags,
                0, DWORD (Offset), SIZE_T (Length));
-         Mapping.Length := Length;
+         if Mapping.Address /= Invalid_System_Mapping.Address then
+            Mapping.Length := Length;
+         end if;
       end if;
    end Create_Mapping;
 

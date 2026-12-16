@@ -191,7 +191,7 @@ package body System.Mmap.OS_Interface is
                Fd     => File.Fd);
          begin
             if Addr = MAP_FAILED then
-               raise Ada.IO_Exceptions.Use_Error;
+               Mapping := Invalid_System_Mapping;
             else
                Mapping := (Address => Addr, Length  => Length);
             end if;

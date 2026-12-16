@@ -315,6 +315,10 @@ package body System.Mmap is
             Region.System_Offset, Region.System_Size,
             Mutable,
             Region.Mapping);
+         --  Detect mmap failure.
+         if Region.Mapping = Invalid_System_Mapping then
+            raise Ada.Io_Exceptions.Use_Error;
+         end if;
          Region.Mapped := True;
          Region.Mutable := Mutable;
 
