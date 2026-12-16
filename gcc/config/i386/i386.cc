@@ -8939,7 +8939,7 @@ output_adjust_stack_and_probe (rtx reg)
   char loop_lab[32];
   rtx xops[2];
 
-  ASM_GENERATE_INTERNAL_LABEL (loop_lab, "LPSRL", labelno++);
+  ASM_GENERATE_INTERNAL_LABEL (loop_lab, "LASPL", labelno++);
 
   /* Loop.  */
   ASM_OUTPUT_INTERNAL_LABEL (asm_out_file, loop_lab);
