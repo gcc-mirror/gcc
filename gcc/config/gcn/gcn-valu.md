@@ -3246,7 +3246,7 @@
 
 ; These FP unops have f64, f32 and f16 versions.
 (define_int_iterator MATH_UNOP_1OR2REG
-  [UNSPEC_FLOOR UNSPEC_CEIL])
+  [UNSPEC_FLOOR UNSPEC_CEIL UNSPEC_TRUNC])
 
 ; These FP unops only have f16/f32 versions.
 (define_int_iterator MATH_UNOP_1REG
@@ -3258,6 +3258,7 @@
 (define_int_attr math_unop
   [(UNSPEC_FLOOR "floor")
    (UNSPEC_CEIL "ceil")
+   (UNSPEC_TRUNC "btrunc")
    (UNSPEC_EXP2 "exp2")
    (UNSPEC_LOG2 "log2")
    (UNSPEC_SIN "sin")
@@ -3266,6 +3267,7 @@
 (define_int_attr math_unop_insn
   [(UNSPEC_FLOOR "floor")
    (UNSPEC_CEIL "ceil")
+   (UNSPEC_TRUNC "trunc")
    (UNSPEC_EXP2 "exp")
    (UNSPEC_LOG2 "log")
    (UNSPEC_SIN "sin")
@@ -3717,6 +3719,35 @@
   "v_cvt<cvt_operands>\t%0, %1"
   [(set_attr "type" "vop1")
    (set_attr "length" "8")])
+
+(define_code_iterator fix_op [fix unsigned_fix])
+
+(define_expand "<cvt_name>dfdi2"
+  [(set (match_operand:DI 0 "register_operand")
+	(fix_op:DI
+	  (match_operand:DF 1 "register_operand")))]
+  ""
+  {
+    rtx t = gen_reg_rtx (DFmode);
+    rtx s = gen_reg_rtx (DFmode);
+    rtx hi_f = gen_reg_rtx (DFmode);
+    rtx h = gen_reg_rtx (DFmode);
+    rtx lo_f = gen_reg_rtx (DFmode);
+    rtx hi = gen_reg_rtx (SImode);
+    rtx lo = gen_reg_rtx (SImode);
+    emit_insn (gen_btruncdf2 (t, operands[1]));
+    emit_insn (gen_ldexpdf3 (s, t, force_reg (SImode, GEN_INT (-32))));
+    emit_insn (gen_floordf2 (hi_f, s));
+    emit_insn (gen_ldexpdf3 (h, hi_f, GEN_INT (32)));
+    emit_insn (gen_subdf3 (lo_f, t, h));
+    emit_insn (gen_<cvt_name>dfsi2 (hi, hi_f));
+    emit_insn (gen_fixuns_truncdfsi2 (lo, lo_f));
+
+    emit_clobber (operands[0]);
+    emit_move_insn (gen_lowpart (SImode, operands[0]), lo);
+    emit_move_insn (gen_highpart (SImode, operands[0]), hi);
+    DONE;
+  })
 
 ;; }}}
 ;; {{{ Int/int conversions
