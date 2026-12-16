@@ -265,10 +265,6 @@ aarch64_types_ternop_sssu_qualifiers[SIMD_MAX_BUILTIN_ARGS]
   = { qualifier_none, qualifier_none, qualifier_none, qualifier_unsigned };
 #define TYPES_TERNOP_SSSU (aarch64_types_ternop_sssu_qualifiers)
 static enum aarch64_type_qualifiers
-aarch64_types_ternop_suss_qualifiers[SIMD_MAX_BUILTIN_ARGS]
-  = { qualifier_none, qualifier_unsigned, qualifier_none, qualifier_none };
-#define TYPES_TERNOP_SUSS (aarch64_types_ternop_suss_qualifiers)
-static enum aarch64_type_qualifiers
 aarch64_types_binop_pppu_qualifiers[SIMD_MAX_BUILTIN_ARGS]
   = { qualifier_poly, qualifier_poly, qualifier_poly, qualifier_unsigned };
 #define TYPES_TERNOP_PPPU (aarch64_types_binop_pppu_qualifiers)
@@ -283,24 +279,6 @@ aarch64_types_quadop_lane_qualifiers[SIMD_MAX_BUILTIN_ARGS]
   = { qualifier_none, qualifier_none, qualifier_none,
       qualifier_none, qualifier_lane_index };
 #define TYPES_QUADOP_LANE (aarch64_types_quadop_lane_qualifiers)
-static enum aarch64_type_qualifiers
-aarch64_types_quadopu_lane_qualifiers[SIMD_MAX_BUILTIN_ARGS]
-  = { qualifier_unsigned, qualifier_unsigned, qualifier_unsigned,
-      qualifier_unsigned, qualifier_lane_index };
-#define TYPES_QUADOPU_LANE (aarch64_types_quadopu_lane_qualifiers)
-
-static enum aarch64_type_qualifiers
-aarch64_types_quadopssus_lane_quadtup_qualifiers[SIMD_MAX_BUILTIN_ARGS]
-  = { qualifier_none, qualifier_none, qualifier_unsigned,
-      qualifier_none, qualifier_lane_quadtup_index };
-#define TYPES_QUADOPSSUS_LANE_QUADTUP \
-	(aarch64_types_quadopssus_lane_quadtup_qualifiers)
-static enum aarch64_type_qualifiers
-aarch64_types_quadopsssu_lane_quadtup_qualifiers[SIMD_MAX_BUILTIN_ARGS]
-  = { qualifier_none, qualifier_none, qualifier_none,
-      qualifier_unsigned, qualifier_lane_quadtup_index };
-#define TYPES_QUADOPSSSU_LANE_QUADTUP \
-	(aarch64_types_quadopsssu_lane_quadtup_qualifiers)
 
 static enum aarch64_type_qualifiers
 aarch64_types_binop_imm_qualifiers[SIMD_MAX_BUILTIN_ARGS]
@@ -316,22 +294,6 @@ aarch64_types_fcvt_from_unsigned_qualifiers[SIMD_MAX_BUILTIN_ARGS]
   = { qualifier_none, qualifier_unsigned, qualifier_immediate };
 #define TYPES_FCVTIMM_SUS (aarch64_types_fcvt_from_unsigned_qualifiers)
 
-constexpr insn_code CODE_FOR_aarch64_sdot_prodv8qi
-  = CODE_FOR_sdot_prodv2siv8qi;
-constexpr insn_code CODE_FOR_aarch64_udot_prodv8qi
-  = CODE_FOR_udot_prodv2siv8qi;
-constexpr insn_code CODE_FOR_aarch64_usdot_prodv8qi
-  = CODE_FOR_usdot_prodv2siv8qi;
-constexpr insn_code CODE_FOR_aarch64_sdot_prodv16qi
-  = CODE_FOR_sdot_prodv4siv16qi;
-constexpr insn_code CODE_FOR_aarch64_udot_prodv16qi
-  = CODE_FOR_udot_prodv4siv16qi;
-constexpr insn_code CODE_FOR_aarch64_usdot_prodv16qi
-  = CODE_FOR_usdot_prodv4siv16qi;
-constexpr insn_code CODE_FOR_sdot_prodv4hf
-  = CODE_FOR_sdot_prodv2sfv4hf;
-constexpr insn_code CODE_FOR_sdot_prodv8hf
-  = CODE_FOR_sdot_prodv4sfv8hf;
 
 #define CF0(N, X) CODE_FOR_aarch64_##N##X
 #define CF1(N, X) CODE_FOR_##N##X##1
@@ -2518,7 +2480,6 @@ typedef enum
   SIMD_ARG_CONSTANT,
   SIMD_ARG_LANE_INDEX,
   SIMD_ARG_LANE_PAIR_INDEX,
-  SIMD_ARG_LANE_QUADTUP_INDEX,
   SIMD_ARG_STOP
 } builtin_simd_arg;
 
@@ -2592,23 +2553,6 @@ aarch64_simd_expand_args (rtx target, int icode, int have_retval,
 		  /* Keep to GCC-vector-extension lane indices in the RTL.  */
 		  int lane = INTVAL (op[opc]);
 		  op[opc] = gen_int_mode (ENDIAN_LANE_N (nunits / 2, lane),
-					  SImode);
-		}
-	      /* If the lane index isn't a constant then error out.  */
-	      goto constant_arg;
-	    case SIMD_ARG_LANE_QUADTUP_INDEX:
-	      /* Must be a previous operand into which this is an index and
-		 index is restricted to nunits / 4.  */
-	      gcc_assert (opc > 0);
-	      if (CONST_INT_P (op[opc]))
-		{
-		  machine_mode vmode = insn_data[icode].operand[opc - 1].mode;
-		  unsigned int nunits
-		    = GET_MODE_NUNITS (vmode).to_constant ();
-		  aarch64_simd_lane_bounds (op[opc], 0, nunits / 4, exp);
-		  /* Keep to GCC-vector-extension lane indices in the RTL.  */
-		  int lane = INTVAL (op[opc]);
-		  op[opc] = gen_int_mode (ENDIAN_LANE_N (nunits / 4, lane),
 					  SImode);
 		}
 	      /* If the lane index isn't a constant then error out.  */
@@ -2729,8 +2673,6 @@ aarch64_simd_expand_builtin (int fcode, tree exp, rtx target)
 	args[k] = SIMD_ARG_LANE_INDEX;
       else if (d->qualifiers[qualifiers_k] & qualifier_lane_pair_index)
 	args[k] = SIMD_ARG_LANE_PAIR_INDEX;
-      else if (d->qualifiers[qualifiers_k] & qualifier_lane_quadtup_index)
-	args[k] = SIMD_ARG_LANE_QUADTUP_INDEX;
       else if (d->qualifiers[qualifiers_k] & qualifier_immediate)
 	args[k] = SIMD_ARG_CONSTANT;
       else if (d->qualifiers[qualifiers_k] & qualifier_maybe_immediate)

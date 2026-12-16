@@ -1,6 +1,6 @@
 #include "arm_neon.h"
 
-#pragma GCC target "+simd+fp16+bf16+sha2+sha3+aes+sm4+rdma+fcma+frintts+i8mm"
+#pragma GCC target "+simd+fp16+bf16+sha2+sha3+aes+sm4+rdma+fcma+frintts+i8mm+dotprod+f16f32dot"
 
 #define VEC_LEN(VEC) (sizeof (VEC) / sizeof (VEC[0]))
 

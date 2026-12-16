@@ -778,6 +778,73 @@ public:
   }
 };
 
+/* Dot product intrinsics.  */
+template <arith_kind kind = arith_kind::normal>
+class gimple_dot : public gimple_function_base
+{
+  /* Used for the mixed-sign forms.  */
+  int m_unspec;
+
+  int unspec_for (function_expander &e) const
+  {
+    if (m_unspec != UNSPEC_NONE)
+      return m_unspec;
+    if (FLOAT_MODE_P (GET_MODE_INNER (e.result_mode ())))
+      return UNSPEC_FDOT;
+    return e.type_suffix (0).unsigned_p ? UNSPEC_UDOT : UNSPEC_SDOT;
+  }
+
+  /* Return the indexed instruction whose second multiplicand has mode
+     LANE_MODE.  */
+  insn_code code_for_lane (int unspec, machine_mode mode,
+			   machine_mode lane_mode) const
+  {
+    if (unspec == UNSPEC_USDOT || unspec == UNSPEC_SUDOT)
+      return code_for_aarch64_dot_lane (unspec, lane_mode, mode);
+
+    if (unspec == UNSPEC_FDOT)
+      return code_for_sdot_lane (lane_mode, mode);
+
+    return known_eq (GET_MODE_SIZE (lane_mode), 8U)
+	     ? code_for_aarch64_dot_lane (unspec, mode)
+	     : code_for_aarch64_dot_laneq (unspec, mode);
+  }
+
+public:
+  constexpr gimple_dot (int unspec = UNSPEC_NONE) : m_unspec (unspec) {}
+
+  gimple *fold (gimple_folder &) const override { return nullptr; }
+
+  rtx expand (function_expander &e) const override
+  {
+    auto unspec = unspec_for (e);
+
+    if (kind != arith_kind::lane)
+      {
+	e.rotate_inputs_left (0, 3);
+	auto optab = unspec == UNSPEC_UDOT    ? udot_prod_optab
+		     : unspec == UNSPEC_USDOT ? usdot_prod_optab
+					      : sdot_prod_optab;
+	return e.use_exact_insn (convert_optab_handler (optab, e.result_mode (),
+							GET_MODE (e.args[0])));
+      }
+
+    /* The index counts groups of four bytes in architectural order, whereas
+       the patterns take a GCC vector lane number and convert it back when
+       printing the instruction.  The signed and unsigned patterns do that
+       conversion over the elements of the indexed vector rather than over
+       the groups, so follow suit here.  */
+    auto lane_mode = GET_MODE (e.args[2]);
+    auto count = unspec == UNSPEC_SDOT || unspec == UNSPEC_UDOT
+		   ? GET_MODE_NUNITS (lane_mode).to_constant ()
+		   : GET_MODE_SIZE (lane_mode).to_constant () / 4;
+    e.args[3] = gen_int_mode (ENDIAN_LANE_N (count, INTVAL (e.args[3])),
+			      SImode);
+    return e.use_exact_insn (code_for_lane (unspec, e.result_mode (),
+					    lane_mode));
+  }
+};
+
 struct gimple_create : public gimple_function_base
 {
   gimple *fold (gimple_folder &f) const override
@@ -3525,6 +3592,13 @@ NEON_FUNCTION (vrndm, vrndmq,         gimple_ifn, (IFN_FLOOR))
 NEON_FUNCTION (vrndn, vrndnq, vrndns, gimple_ifn, (IFN_ROUNDEVEN))
 NEON_FUNCTION (vrndp, vrndpq,         gimple_ifn, (IFN_CEIL))
 NEON_FUNCTION (vrndx, vrndxq,         gimple_ifn, (IFN_RINT))
+
+// Dot product
+NEON_FUNCTION (vdot,   vdotq,   gimple_dot<>,)
+NEON_FUNCTION (vusdot, vusdotq, gimple_dot<>, (UNSPEC_USDOT))
+NEON_FUNCTION (vdot_lane,   vdot_laneq,   vdotq_lane,   vdotq_laneq,   gimple_dot<arith_kind::lane>,)
+NEON_FUNCTION (vusdot_lane, vusdot_laneq, vusdotq_lane, vusdotq_laneq, gimple_dot<arith_kind::lane>, (UNSPEC_USDOT))
+NEON_FUNCTION (vsudot_lane, vsudot_laneq, vsudotq_lane, vsudotq_laneq, gimple_dot<arith_kind::lane>, (UNSPEC_SUDOT))
 
 // Multiply extended
 NEON_FUNCTION (vmulx, vmulxq, vmulxs, vmulxd, gimple_fmulx<arith_kind::normal>,)

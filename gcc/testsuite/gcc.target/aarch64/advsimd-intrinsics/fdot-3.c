@@ -26,7 +26,7 @@ float32x4_t ufooq_laneq(float32x4_t r, float16x8_t x, float16x8_t y)
   return vdotq_laneq_f32_f16 (r, x, y, 5);
 }
 
-/* { dg-error {lane 2 out of range 0 - 1} "" { target *-*-* } 0 } */
-/* { dg-error {lane 4 out of range 0 - 3} "" { target *-*-* } 0 } */
-/* { dg-error {lane 3 out of range 0 - 1} "" { target *-*-* } 0 } */
-/* { dg-error {lane 5 out of range 0 - 3} "" { target *-*-* } 0 } */
+/* { dg-error {passing 2 to argument 4 [^\n]*, which expects a value in the range \[0, 1\]} "" { target *-*-* } 0 } */
+/* { dg-error {passing 4 to argument 4 [^\n]*, which expects a value in the range \[0, 3\]} "" { target *-*-* } 0 } */
+/* { dg-error {passing 3 to argument 4 [^\n]*, which expects a value in the range \[0, 1\]} "" { target *-*-* } 0 } */
+/* { dg-error {passing 5 to argument 4 [^\n]*, which expects a value in the range \[0, 3\]} "" { target *-*-* } 0 } */

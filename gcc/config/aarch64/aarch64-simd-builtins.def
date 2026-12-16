@@ -58,20 +58,6 @@
   BUILTIN_VQW (BINOP, vec_widen_smult_hi_, 10, DEFAULT)
   BUILTIN_VQW (BINOPU, vec_widen_umult_hi_, 10, DEFAULT)
 
-  /* Implemented by <sur><dotprod>_prod<dot_mode>.  */
-  BUILTIN_VB (TERNOP, sdot_prod, 0, DEFAULT)
-  BUILTIN_VB (TERNOPU, udot_prod, 0, DEFAULT)
-  BUILTIN_VB (TERNOP_SUSS, usdot_prod, 0, DEFAULT)
-  /* Implemented by aarch64_<sur><dotprod>_lane{q}<dot_mode>.  */
-  BUILTIN_VB (QUADOP_LANE, sdot_lane, 0, DEFAULT)
-  BUILTIN_VB (QUADOPU_LANE, udot_lane, 0, DEFAULT)
-  BUILTIN_VB (QUADOP_LANE, sdot_laneq, 0, DEFAULT)
-  BUILTIN_VB (QUADOPU_LANE, udot_laneq, 0, DEFAULT)
-  BUILTIN_VB (QUADOPSSUS_LANE_QUADTUP, usdot_lane, 0, DEFAULT)
-  BUILTIN_VB (QUADOPSSUS_LANE_QUADTUP, usdot_laneq, 0, DEFAULT)
-  BUILTIN_VB (QUADOPSSSU_LANE_QUADTUP, sudot_lane, 0, DEFAULT)
-  BUILTIN_VB (QUADOPSSSU_LANE_QUADTUP, sudot_laneq, 0, DEFAULT)
-
   /* Implemented by vec_unpack<su>_hi_<mode>.  */
   BUILTIN_VQW (UNOP, vec_unpacks_hi_, 10, DEFAULT)
   BUILTIN_VQW (UNOPU, vec_unpacku_hi_, 10, DEFAULT)
@@ -374,11 +360,6 @@
   VAR2 (QUADOP_LANE_PAIR, bfdot_lane, 0, QUIET, v2sf, v4sf)
   VAR2 (QUADOP_LANE_PAIR, bfdot_laneq, 0, QUIET, v2sf, v4sf)
 
-  /* Implemented by sdot_prod<result_mode><input_mode>.  */
-  BUILTIN_VF (TERNOP, sdot_prod, 10, DEFAULT)
-  /* Implemented by sdot_lane{q}<dot_mode>.  */
-  BUILTIN_VF (QUADOP_LANE_PAIR, sdot_lane, 10, DEFAULT)
-  BUILTIN_VF (QUADOP_LANE_PAIR, sdot_laneq, 10, DEFAULT)
 
   /* Implemented by aarch64_bfmmlaqv4sf  */
   VAR1 (TERNOP, bfmmlaq, 0, QUIET, v4sf)

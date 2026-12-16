@@ -87,6 +87,17 @@ complex_arith_lane (function_checker &c)
   return c.require_immediate_range (PARAM_INDEX, 0, element_count / 2 - 1);
 }
 
+/* Require that the parameter at PARAM_INDEX is a valid dot product lane
+   index for the vector at PARAM_INDEX - 1.  */
+template <unsigned int PARAM_INDEX>
+bool
+dot_prod_lane (function_checker &c)
+{
+  auto type = type_argument_type (TREE_TYPE (c.fndecl), PARAM_INDEX);
+  auto bytes = tree_to_uhwi (TYPE_SIZE_UNIT (type));
+  return c.require_immediate_range (PARAM_INDEX, 0, bytes / 4 - 1);
+}
+
 /* Require that the parameter at PARAM_INDEX is a valid shift amount.  */
 template <unsigned int PARAM_INDEX>
 bool

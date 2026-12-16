@@ -50,9 +50,6 @@ enum aarch64_type_qualifiers
   /* Lane indices selected in pairs. - must be in range, and flipped for
      bigendian.  */
   qualifier_lane_pair_index = 1 << 11,
-  /* Lane indices selected in quadtuplets. - must be in range, and flipped for
-     bigendian.  */
-  qualifier_lane_quadtup_index = 1 << 12,
   /* Modal FP types.  */
   qualifier_modal_float = 1 << 13,
 };
