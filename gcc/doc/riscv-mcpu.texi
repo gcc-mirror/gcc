@@ -50,11 +50,65 @@ by particular CPU name.  Permissible values for this option are:
 
 @samp{sifive-p870-d},
 
+@samp{xt-c9061t},
+
 @samp{xt-c9061fdt},
+
+@samp{xt-c9061fdvt},
+
+@samp{xt-c9071t},
+
+@samp{xt-c9071fdt},
+
+@samp{xt-c9071fdvt},
+
+@samp{xt-c9071t-rv32},
+
+@samp{xt-c9071fdt-rv32},
+
+@samp{xt-c9071fdvt-rv32},
+
+@samp{xt-c9081t},
 
 @samp{xt-c9081fdt},
 
 @samp{xt-c9081fdvt},
+
+@samp{xt-c9081fdt-rv32},
+
+@samp{xt-c9081fdvt-rv32},
+
+@samp{xt-c9082},
+
+@samp{xt-c9082t},
+
+@samp{xt-c9082fd},
+
+@samp{xt-c9082fdv},
+
+@samp{xt-c9082fdvk},
+
+@samp{xt-c9082fdt},
+
+@samp{xt-c9082fdvt},
+
+@samp{xt-c9082fdvkt},
+
+@samp{xt-c9082fd-rv32},
+
+@samp{xt-c9082fdv-rv32},
+
+@samp{xt-c9082fdvk-rv32},
+
+@samp{xt-c9082fdt-rv32},
+
+@samp{xt-c9082fdvt-rv32},
+
+@samp{xt-c9082fdvkt-rv32},
+
+@samp{xt-c908x1fdv},
+
+@samp{xt-c908x1fdvt},
 
 @samp{xt-c9101fdt},
 
@@ -63,6 +117,24 @@ by particular CPU name.  Permissible values for this option are:
 @samp{xt-c9202fdt},
 
 @samp{xt-c9202fdvt},
+
+@samp{xt-c9203fd},
+
+@samp{xt-c9203fdv},
+
+@samp{xt-c9203fdt},
+
+@samp{xt-c9203fdvt},
+
+@samp{xt-c9251fdt},
+
+@samp{xt-c9251fdvt},
+
+@samp{xt-c9251fdvkt},
+
+@samp{xt-c9301fdt},
+
+@samp{xt-c9301fdvkt},
 
 @samp{xt-c9501fdvt},
 

@@ -40,11 +40,23 @@ particular CPU name.  Permissible values for this option are:
 
 @samp{xt-c9061},
 
+@samp{xt-c9071},
+
 @samp{xt-c9081},
+
+@samp{xt-c9082},
+
+@samp{xt-c908x1},
 
 @samp{xt-c9101},
 
 @samp{xt-c9202},
+
+@samp{xt-c9203},
+
+@samp{xt-c9251},
+
+@samp{xt-c9301},
 
 @samp{xt-c9501},
 

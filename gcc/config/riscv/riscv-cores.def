@@ -137,9 +137,15 @@ RISCV_TUNE("sifive-p870-d", sifive_p600, sifive_p870_tune_info)
 RISCV_TUNE("tt-ascalon-x", tt_ascalon_d8, tt_ascalon_d8_tune_info)
 RISCV_TUNE("tt-ascalon-xg", tt_ascalon_xg, tt_ascalon_d8_tune_info)
 RISCV_TUNE("xt-c9061", generic, xt_c9061_tune_info)
+RISCV_TUNE("xt-c9071", generic, generic_tune_info)
 RISCV_TUNE("xt-c9081", xt_c9081, xt_c9081_tune_info)
+RISCV_TUNE("xt-c9082", xt_c9081, xt_c9081_tune_info)
+RISCV_TUNE("xt-c908x1", xt_c9081, xt_c9081_tune_info)
 RISCV_TUNE("xt-c9101", generic, generic_ooo_tune_info)
 RISCV_TUNE("xt-c9202", generic, generic_ooo_tune_info)
+RISCV_TUNE("xt-c9203", generic, generic_ooo_tune_info)
+RISCV_TUNE("xt-c9251", generic_ooo, xt_c9501_tune_info)
+RISCV_TUNE("xt-c9301", generic_ooo, xt_c9501_tune_info)
 RISCV_TUNE("xt-c9501", generic_ooo, xt_c9501_tune_info)
 RISCV_TUNE("xiangshan-nanhu", xiangshan, xiangshan_nanhu_tune_info)
 RISCV_TUNE("xiangshan-kunminghu", xiangshan, generic_ooo_tune_info)
@@ -257,6 +263,12 @@ RISCV_CORE("sifive-p870-d",   "rv64imafdcbv_zic64b_zicbom_zicbop_zicboz_"
 			      ids (vendor::sifive, 0x8000000000000109ULL,
 				   0x14250606ULL))
 
+RISCV_CORE("xt-c9061t",       "rv64imac_zicntr_zicsr_zifencei_zihpm_xtheadba_"
+			      "xtheadbb_xtheadbs_xtheadcmo_xtheadcondmov_"
+			      "xtheadmac_xtheadmemidx_xtheadmempair_xtheadsync",
+			      "xt-c9061",
+			      features ({feature::unaligned_scalar_mem}))
+
 RISCV_CORE("xt-c9061fdt",     "rv64imafdc_zicntr_zicsr_zifencei_zihpm_zfh_"
 			      "xtheadba_xtheadbb_xtheadbs_xtheadcmo_"
 			      "xtheadcondmov_xtheadfmemidx_xtheadmac_"
@@ -264,6 +276,83 @@ RISCV_CORE("xt-c9061fdt",     "rv64imafdc_zicntr_zicsr_zifencei_zihpm_zfh_"
 			      "xt-c9061",
 			      features ({feature::unaligned_scalar_mem}))
 RISCV_CORE_ALIAS("xt-c9061fdt", "thead-c906")
+
+RISCV_CORE("xt-c9061fdvt",    "rv64imafdc_zicntr_zicsr_zifencei_zihpm_zfh_"
+			      "xtheadba_xtheadbb_xtheadbs_xtheadcmo_"
+			      "xtheadcondmov_xtheadfmemidx_xtheadmac_"
+			      "xtheadmemidx_xtheadmempair_xtheadsync_"
+			      "xtheadvector",
+			      "xt-c9061",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9071t",       "rv64imac_zicbom_zicbop_zicboz_zicntr_zicond_"
+			      "zicsr_zifencei_zihintntl_zihintpause_zihpm_"
+			      "zawrs_zca_zcb_zba_zbb_zbc_zbs_sscofpmf_sstc_"
+			      "svinval_svnapot_svpbmt_xtheadba_xtheadbb_"
+			      "xtheadbs_xtheadcmo_xtheadcondmov_xtheadmac_"
+			      "xtheadmemidx_xtheadmempair_xtheadsync",
+			      "xt-c9071",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9071fdt",     "rv64imafdc_zicbom_zicbop_zicboz_zicntr_zicond_"
+			      "zicsr_zifencei_zihintntl_zihintpause_zihpm_"
+			      "zawrs_zfa_zfbfmin_zfh_zca_zcb_zcd_zba_zbb_zbc_"
+			      "zbs_sscofpmf_sstc_svinval_svnapot_svpbmt_"
+			      "xtheadba_xtheadbb_xtheadbs_xtheadcmo_"
+			      "xtheadcondmov_xtheadfmemidx_xtheadmac_"
+			      "xtheadmemidx_xtheadmempair_xtheadsync",
+			      "xt-c9071",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9071fdvt",    "rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicond_"
+			      "zicsr_zifencei_zihintntl_zihintpause_zihpm_"
+			      "zawrs_zfa_zfbfmin_zfh_zca_zcb_zcd_zba_zbb_zbc_"
+			      "zbs_zvfbfmin_zvfbfwma_zvfh_zvfhmin_sscofpmf_"
+			      "sstc_svinval_svnapot_svpbmt_xtheadba_xtheadbb_"
+			      "xtheadbs_xtheadcmo_xtheadcondmov_xtheadfmemidx_"
+			      "xtheadmac_xtheadmemidx_xtheadmempair_xtheadsync",
+			      "xt-c9071",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9071t-rv32",    "rv32imac_zicbom_zicbop_zicboz_zicntr_zicond_"
+				"zicsr_zifencei_zihintntl_zihintpause_zihpm_"
+				"zawrs_zca_zcb_zba_zbb_zbc_zbs_sscofpmf_sstc_"
+				"svinval_svnapot_svpbmt_xtheadba_xtheadbb_"
+				"xtheadbs_xtheadcmo_xtheadcondmov_xtheadmac_"
+				"xtheadmemidx_xtheadmempair_xtheadsync",
+				"xt-c9071",
+				features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9071fdt-rv32",  "rv32imafdc_zicbom_zicbop_zicboz_zicntr_"
+				"zicond_zicsr_zifencei_zihintntl_zihintpause_"
+				"zihpm_zawrs_zfa_zfbfmin_zfh_zca_zcb_zcd_zcf_"
+				"zba_zbb_zbc_zbs_sscofpmf_sstc_svinval_"
+				"svnapot_svpbmt_xtheadba_xtheadbb_xtheadbs_"
+				"xtheadcmo_xtheadcondmov_xtheadfmemidx_"
+				"xtheadfmv_xtheadmac_xtheadmemidx_"
+				"xtheadmempair_xtheadsync",
+				"xt-c9071",
+				features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9071fdvt-rv32", "rv32imafdcv_zicbom_zicbop_zicboz_zicntr_"
+				"zicond_zicsr_zifencei_zihintntl_zihintpause_"
+				"zihpm_zawrs_zfa_zfbfmin_zfh_zca_zcb_zcd_zcf_"
+				"zba_zbb_zbc_zbs_zvfbfmin_zvfbfwma_zvfh_"
+				"zvfhmin_sscofpmf_sstc_svinval_svnapot_svpbmt_"
+				"xtheadba_xtheadbb_xtheadbs_xtheadcmo_"
+				"xtheadcondmov_xtheadfmemidx_xtheadfmv_"
+				"xtheadmac_xtheadmemidx_xtheadmempair_"
+				"xtheadsync",
+				"xt-c9071",
+				features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9081t",       "rv64imac_zicbom_zicbop_zicboz_zicntr_zicsr_"
+			      "zifencei_zihintpause_zihpm_zba_zbb_zbc_zbs_"
+			      "sstc_svinval_svnapot_svpbmt_xtheadba_xtheadbb_"
+			      "xtheadbs_xtheadcmo_xtheadcondmov_xtheadmac_"
+			      "xtheadmemidx_xtheadmempair_xtheadsync",
+			      "xt-c9081",
+			      features ({feature::unaligned_scalar_mem}))
 
 RISCV_CORE("xt-c9081fdt",     "rv64imafdc_zicbom_zicbop_zicboz_zicntr_zicsr_"
 			      "zifencei_zihintpause_zihpm_zfh_zba_zbb_zbc_zbs_"
@@ -284,13 +373,184 @@ RISCV_CORE("xt-c9081fdvt",    "rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicsr_"
 			      features ({feature::unaligned_scalar_mem}))
 RISCV_CORE_ALIAS("xt-c9081fdvt", "xt-c908v")
 
+RISCV_CORE("xt-c9081fdt-rv32",  "rv32imafdc_zicbom_zicbop_zicboz_zicntr_zicsr_"
+				"zifencei_zihintpause_zihpm_zfh_zba_zbb_zbc_"
+				"zbs_sstc_svinval_svnapot_svpbmt_xtheadba_"
+				"xtheadbb_xtheadbs_xtheadcmo_xtheadcondmov_"
+				"xtheadfmemidx_xtheadfmv_xtheadmac_"
+				"xtheadmemidx_xtheadmempair_xtheadsync",
+				"xt-c9081",
+				features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9081fdvt-rv32", "rv32imafdcv_zicbom_zicbop_zicboz_zicntr_"
+				"zicsr_zifencei_zihintpause_zihpm_zfh_zba_zbb_"
+				"zbc_zbs_zvfh_zvfhmin_sstc_svinval_svnapot_"
+				"svpbmt_xtheadba_xtheadbb_xtheadbs_xtheadcmo_"
+				"xtheadcondmov_xtheadfmemidx_xtheadfmv_"
+				"xtheadmac_xtheadmemidx_xtheadmempair_"
+				"xtheadsync",
+				"xt-c9081",
+				features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9082",        "rv64imac_zicbom_zicbop_zicboz_zicntr_zicsr_"
+			      "zifencei_zihintpause_zihpm_zca_zcb_zba_zbb_zbc_"
+			      "zbs_smaia_smcsrind_ssaia_sscsrind_sscofpmf_"
+			      "sstc_svinval_svnapot_svpbmt_svvptc",
+			      "xt-c9082",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9082t",       "rv64imac_zicbom_zicbop_zicboz_zicntr_zicsr_"
+			      "zifencei_zihintpause_zihpm_zca_zcb_zba_zbb_zbc_"
+			      "zbs_smaia_smcsrind_ssaia_sscsrind_sscofpmf_"
+			      "sstc_svinval_svnapot_svpbmt_svvptc_xtheadba_"
+			      "xtheadbb_xtheadbs_xtheadcmo_xtheadcondmov_"
+			      "xtheadmac_xtheadmemidx_xtheadmempair_xtheadsync",
+			      "xt-c9082",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9082fd",      "rv64imafdc_zicbom_zicbop_zicboz_zicntr_zicsr_"
+			      "zifencei_zihintpause_zihpm_zfbfmin_zfh_zca_zcb_"
+			      "zcd_zba_zbb_zbc_zbs_smaia_smcsrind_ssaia_"
+			      "sscsrind_sscofpmf_sstc_svinval_svnapot_svpbmt_"
+			      "svvptc",
+			      "xt-c9082",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9082fdv",     "rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicsr_"
+			      "zifencei_zihintpause_zihpm_zfbfmin_zfh_zca_zcb_"
+			      "zcd_zba_zbb_zbc_zbs_zvfbfmin_zvfbfwma_zvfh_"
+			      "zvfhmin_smaia_smcsrind_ssaia_sscsrind_sscofpmf_"
+			      "sstc_svinval_svnapot_svpbmt_svvptc",
+			      "xt-c9082",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9082fdvk",    "rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicsr_"
+			      "zifencei_zihintpause_zihpm_zfbfmin_zfh_zca_zcb_"
+			      "zcd_zba_zbb_zbc_zbs_zvbb_zvfbfmin_zvfbfwma_"
+			      "zvfh_zvfhmin_zvknc_zvkng_zvksc_zvksg_smaia_"
+			      "smcsrind_ssaia_sscsrind_sscofpmf_sstc_svinval_"
+			      "svnapot_svpbmt_svvptc",
+			      "xt-c9082",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9082fdt",     "rv64imafdc_zicbom_zicbop_zicboz_zicntr_zicsr_"
+			      "zifencei_zihintpause_zihpm_zfbfmin_zfh_zca_zcb_"
+			      "zcd_zba_zbb_zbc_zbs_smaia_smcsrind_ssaia_"
+			      "sscsrind_sscofpmf_sstc_svinval_svnapot_svpbmt_"
+			      "svvptc_xtheadba_xtheadbb_xtheadbs_xtheadcmo_"
+			      "xtheadcondmov_xtheadfmemidx_xtheadmac_"
+			      "xtheadmemidx_xtheadmempair_xtheadsync",
+			      "xt-c9082",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9082fdvt",    "rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicsr_"
+			      "zifencei_zihintpause_zihpm_zfbfmin_zfh_zca_zcb_"
+			      "zcd_zba_zbb_zbc_zbs_zvfbfmin_zvfbfwma_zvfh_"
+			      "zvfhmin_smaia_smcsrind_ssaia_sscsrind_sscofpmf_"
+			      "sstc_svinval_svnapot_svpbmt_svvptc_xtheadba_"
+			      "xtheadbb_xtheadbs_xtheadcmo_xtheadcondmov_"
+			      "xtheadfmemidx_xtheadmac_xtheadmemidx_"
+			      "xtheadmempair_xtheadsync",
+			      "xt-c9082",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9082fdvkt",   "rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicsr_"
+			      "zifencei_zihintpause_zihpm_zfbfmin_zfh_zca_zcb_"
+			      "zcd_zba_zbb_zbc_zbs_zvbb_zvfbfmin_zvfbfwma_"
+			      "zvfh_zvfhmin_zvknc_zvkng_zvksc_zvksg_smaia_"
+			      "smcsrind_ssaia_sscsrind_sscofpmf_sstc_svinval_"
+			      "svnapot_svpbmt_svvptc_xtheadba_xtheadbb_"
+			      "xtheadbs_xtheadcmo_xtheadcondmov_xtheadfmemidx_"
+			      "xtheadmac_xtheadmemidx_xtheadmempair_xtheadsync",
+			      "xt-c9082",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9082fd-rv32",    "rv32imafdc_zicbom_zicbop_zicboz_zicntr_"
+				 "zicsr_zifencei_zihintpause_zihpm_zfbfmin_"
+				 "zfh_zca_zcb_zcd_zcf_zba_zbb_zbc_zbs_smaia_"
+				 "smcsrind_ssaia_sscsrind_sscofpmf_sstc_"
+				 "svinval_svnapot_svpbmt_svvptc",
+				 "xt-c9082",
+				 features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9082fdv-rv32",   "rv32imafdcv_zicbom_zicbop_zicboz_zicntr_"
+				 "zicsr_zifencei_zihintpause_zihpm_zfbfmin_"
+				 "zfh_zca_zcb_zcd_zcf_zba_zbb_zbc_zbs_"
+				 "zvfbfmin_zvfbfwma_zvfh_zvfhmin_smaia_"
+				 "smcsrind_ssaia_sscsrind_sscofpmf_sstc_"
+				 "svinval_svnapot_svpbmt_svvptc",
+				 "xt-c9082",
+				 features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9082fdvk-rv32",  "rv32imafdcv_zicbom_zicbop_zicboz_zicntr_"
+				 "zicsr_zifencei_zihintpause_zihpm_zfbfmin_"
+				 "zfh_zca_zcb_zcd_zcf_zba_zbb_zbc_zbs_zvbb_"
+				 "zvfbfmin_zvfbfwma_zvfh_zvfhmin_zvknc_zvkng_"
+				 "zvksc_zvksg_smaia_smcsrind_ssaia_sscsrind_"
+				 "sscofpmf_sstc_svinval_svnapot_svpbmt_svvptc",
+				 "xt-c9082",
+				 features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9082fdt-rv32",   "rv32imafdc_zicbom_zicbop_zicboz_zicntr_"
+				 "zicsr_zifencei_zihintpause_zihpm_zfbfmin_"
+				 "zfh_zca_zcb_zcd_zcf_zba_zbb_zbc_zbs_smaia_"
+				 "smcsrind_ssaia_sscsrind_sscofpmf_sstc_"
+				 "svinval_svnapot_svpbmt_svvptc_xtheadba_"
+				 "xtheadbb_xtheadbs_xtheadcmo_xtheadcondmov_"
+				 "xtheadfmemidx_xtheadfmv_xtheadmac_"
+				 "xtheadmemidx_xtheadmempair_xtheadsync",
+				 "xt-c9082",
+				 features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9082fdvt-rv32",  "rv32imafdcv_zicbom_zicbop_zicboz_zicntr_"
+				 "zicsr_zifencei_zihintpause_zihpm_zfbfmin_"
+				 "zfh_zca_zcb_zcd_zcf_zba_zbb_zbc_zbs_"
+				 "zvfbfmin_zvfbfwma_zvfh_zvfhmin_smaia_"
+				 "smcsrind_ssaia_sscsrind_sscofpmf_sstc_"
+				 "svinval_svnapot_svpbmt_svvptc_xtheadba_"
+				 "xtheadbb_xtheadbs_xtheadcmo_xtheadcondmov_"
+				 "xtheadfmemidx_xtheadfmv_xtheadmac_"
+				 "xtheadmemidx_xtheadmempair_xtheadsync",
+				 "xt-c9082",
+				 features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9082fdvkt-rv32", "rv32imafdcv_zicbom_zicbop_zicboz_zicntr_"
+				 "zicsr_zifencei_zihintpause_zihpm_zfbfmin_"
+				 "zfh_zca_zcb_zcd_zcf_zba_zbb_zbc_zbs_zvbb_"
+				 "zvfbfmin_zvfbfwma_zvfh_zvfhmin_zvknc_zvkng_"
+				 "zvksc_zvksg_smaia_smcsrind_ssaia_sscsrind_"
+				 "sscofpmf_sstc_svinval_svnapot_svpbmt_svvptc_"
+				 "xtheadba_xtheadbb_xtheadbs_xtheadcmo_"
+				 "xtheadcondmov_xtheadfmemidx_xtheadfmv_"
+				 "xtheadmac_xtheadmemidx_xtheadmempair_"
+				 "xtheadsync",
+				 "xt-c9082",
+				 features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c908x1fdv",    "rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicsr_"
+			      "zifencei_zihintpause_zihpm_zfbfmin_zfh_zca_zcb_"
+			      "zcd_zba_zbb_zbc_zbs_zvfbfmin_zvfbfwma_zvfh_"
+			      "zvfhmin_zvl512b_sscofpmf_sstc_svinval_svnapot_"
+			      "svpbmt",
+			      "xt-c908x1",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c908x1fdvt",   "rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicsr_"
+			      "zifencei_zihintpause_zihpm_zfbfmin_zfh_zca_zcb_"
+			      "zcd_zba_zbb_zbc_zbs_zvfbfmin_zvfbfwma_zvfh_"
+			      "zvfhmin_zvl512b_sscofpmf_sstc_svinval_svnapot_"
+			      "svpbmt_xtheadba_xtheadbb_xtheadbs_xtheadcmo_"
+			      "xtheadcondmov_xtheadfmemidx_xtheadmac_"
+			      "xtheadmemidx_xtheadmempair_xtheadsync",
+			      "xt-c908x1",
+			      features ({feature::unaligned_scalar_mem}))
+
 RISCV_CORE("xt-c9101fdt",     "rv64imafdc_zicntr_zicsr_zifencei_zihpm_zfh_"
 			      "xtheadba_xtheadbb_xtheadbs_xtheadcmo_"
 			      "xtheadcondmov_xtheadfmemidx_xtheadmac_"
 			      "xtheadmemidx_xtheadmempair_xtheadsync",
 			      "xt-c9101",
-			      features ({feature::unaligned_scalar_mem,
-					 feature::unaligned_vector_mem}))
+			      features ({feature::unaligned_scalar_mem}))
 RISCV_CORE_ALIAS("xt-c9101fdt", "xt-c910")
 
 RISCV_CORE("xt-c9101fdvt",    "rv64imafdc_zicntr_zicsr_zifencei_zihpm_zfh_"
@@ -299,8 +559,7 @@ RISCV_CORE("xt-c9101fdvt",    "rv64imafdc_zicntr_zicsr_zifencei_zihpm_zfh_"
 			      "xtheadmemidx_xtheadmempair_xtheadsync_"
 			      "xtheadvector",
 			      "xt-c9101",
-			      features ({feature::unaligned_scalar_mem,
-					 feature::unaligned_vector_mem}))
+			      features ({feature::unaligned_scalar_mem}))
 RISCV_CORE_ALIAS("xt-c9101fdvt", "xt-c920")
 
 RISCV_CORE("xt-c9202fdt",     "rv64imafdc_zicbom_zicbop_zicboz_zicntr_zicond_"
@@ -311,8 +570,7 @@ RISCV_CORE("xt-c9202fdt",     "rv64imafdc_zicbom_zicbop_zicboz_zicntr_zicond_"
 			      "xtheadcondmov_xtheadfmemidx_xtheadmac_"
 			      "xtheadmemidx_xtheadmempair_xtheadsync",
 			      "xt-c9202",
-			      features ({feature::unaligned_scalar_mem,
-					 feature::unaligned_vector_mem}))
+			      features ({feature::unaligned_scalar_mem}))
 RISCV_CORE_ALIAS("xt-c9202fdt", "xt-c910v2")
 
 RISCV_CORE("xt-c9202fdvt",    "rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicond_"
@@ -323,9 +581,96 @@ RISCV_CORE("xt-c9202fdvt",    "rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicond_"
 			      "xtheadbs_xtheadcmo_xtheadcondmov_xtheadfmemidx_"
 			      "xtheadmac_xtheadmemidx_xtheadmempair_xtheadsync",
 			      "xt-c9202",
-			      features ({feature::unaligned_scalar_mem,
-					 feature::unaligned_vector_mem}))
+			      features ({feature::unaligned_scalar_mem}))
 RISCV_CORE_ALIAS("xt-c9202fdvt", "xt-c920v2")
+
+RISCV_CORE("xt-c9203fd",      "rv64imafdc_zicbom_zicbop_zicboz_zicntr_zicond_"
+			      "zicsr_zifencei_zihintntl_zihintpause_zihpm_"
+			      "zimop_zawrs_zfa_zfbfmin_zfh_zca_zcb_zcd_zcmop_"
+			      "zba_zbb_zbc_zbs_sscofpmf_sstc_svinval_svnapot_"
+			      "svpbmt",
+			      "xt-c9203",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9203fdv",     "rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicond_"
+			      "zicsr_zifencei_zihintntl_zihintpause_zihpm_"
+			      "zimop_zawrs_zfa_zfbfmin_zfh_zca_zcb_zcd_zcmop_"
+			      "zba_zbb_zbc_zbs_zvfbfmin_zvfbfwma_zvfh_zvfhmin_"
+			      "sscofpmf_sstc_svinval_svnapot_svpbmt",
+			      "xt-c9203",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9203fdt",     "rv64imafdc_zicbom_zicbop_zicboz_zicntr_zicond_"
+			      "zicsr_zifencei_zihintntl_zihintpause_zihpm_"
+			      "zimop_zawrs_zfa_zfbfmin_zfh_zca_zcb_zcd_zcmop_"
+			      "zba_zbb_zbc_zbs_sscofpmf_sstc_svinval_svnapot_"
+			      "svpbmt_xtheadba_xtheadbb_xtheadbs_xtheadcmo_"
+			      "xtheadcondmov_xtheadfmemidx_xtheadmac_"
+			      "xtheadmemidx_xtheadmempair_xtheadsync",
+			      "xt-c9203",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9203fdvt",    "rv64imafdcv_zicbom_zicbop_zicboz_zicntr_zicond_"
+			      "zicsr_zifencei_zihintntl_zihintpause_zihpm_"
+			      "zimop_zawrs_zfa_zfbfmin_zfh_zca_zcb_zcd_zcmop_"
+			      "zba_zbb_zbc_zbs_zvfbfmin_zvfbfwma_zvfh_zvfhmin_"
+			      "sscofpmf_sstc_svinval_svnapot_svpbmt_xtheadba_"
+			      "xtheadbb_xtheadbs_xtheadcmo_xtheadcondmov_"
+			      "xtheadfmemidx_xtheadmac_xtheadmemidx_"
+			      "xtheadmempair_xtheadsync",
+			      "xt-c9203",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9251fdt",     "rvb23s64_ziccamoc_zicfilp_zicfiss_zmmul_zabha_"
+			      "zacas_zalasr_zama16b_zfbfmin_zfh_zca_zcd_zbc_"
+			      "zkr_sha_smaia_smcdeleg_smcntrpmf_smcsrind_"
+			      "smctr_smepmp_smmpm_smnpm_smstateen_ssaia_"
+			      "ssccfg_sscsrind_ssctr_ssdbltrp_ssnpm_sspm_"
+			      "ssqosid_ssstrict_supm_svadu_svvptc",
+			      "xt-c9251",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9251fdvt",    "rva23s64_ziccamoc_zicfilp_zicfiss_zmmul_zabha_"
+			      "zacas_zalasr_zama16b_zfbfmin_zfh_zca_zcd_zbc_"
+			      "zkr_zvfbfmin_zvfbfwma_zvfh_zvkb_zvl128b_smaia_"
+			      "smcdeleg_smcntrpmf_smcsrind_smctr_smepmp_smmpm_"
+			      "smnpm_smstateen_ssaia_ssccfg_sscsrind_ssctr_"
+			      "ssdbltrp_sspm_ssqosid_ssstrict_svadu_svvptc_"
+			      "xxtvcoder",
+			      "xt-c9251",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9251fdvkt",   "rva23s64_ziccamoc_zicfilp_zicfiss_zmmul_zabha_"
+			      "zacas_zalasr_zama16b_zfbfmin_zfh_zca_zcd_zbc_"
+			      "zkr_zvfbfmin_zvfbfwma_zvfh_zvkb_zvknc_zvkng_"
+			      "zvknha_zvksc_zvksg_zvl128b_smaia_smcdeleg_"
+			      "smcntrpmf_smcsrind_smctr_smepmp_smmpm_smnpm_"
+			      "smstateen_ssaia_ssccfg_sscsrind_ssctr_ssdbltrp_"
+			      "sspm_ssqosid_ssstrict_svadu_svvptc_xxtvarith_"
+			      "xxtvcoder",
+			      "xt-c9251",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9301fdt",     "rvb23s64_ziccamoc_zicfilp_zicfiss_zmmul_"
+			      "za128rs_zabha_zacas_zalasr_zama16b_zfbfmin_zfh_"
+			      "zca_zcd_zbc_zkr_sdext_sdtrig_sha_smaia_"
+			      "smcdeleg_smcntrpmf_smcsrind_smctr_smdbltrp_"
+			      "smepmp_smmpm_smnpm_smstateen_ssaia_ssccfg_"
+			      "sscsrind_ssctr_ssdbltrp_ssnpm_sspm_ssqosid_"
+			      "ssstrict_supm_svadu_svvptc",
+			      "xt-c9301",
+			      features ({feature::unaligned_scalar_mem}))
+
+RISCV_CORE("xt-c9301fdvkt",   "rva23s64_ziccamoc_zicfilp_zicfiss_zmmul_"
+			      "za128rs_zabha_zacas_zalasr_zama16b_zfbfmin_zfh_"
+			      "zca_zcd_zbc_zkr_zvfbfmin_zvfbfwma_zvfh_zvkb_"
+			      "zvknc_zvkng_zvknha_zvksc_zvksg_zvl256b_sdext_"
+			      "sdtrig_smaia_smcdeleg_smcntrpmf_smcsrind_smctr_"
+			      "smdbltrp_smepmp_smmpm_smnpm_smstateen_ssaia_"
+			      "ssccfg_sscsrind_ssctr_ssdbltrp_sspm_ssqosid_"
+			      "ssstrict_svadu_svvptc_xxtvarith_xxtvcoder",
+			      "xt-c9301",
+			      features ({feature::unaligned_scalar_mem}))
 
 RISCV_CORE("xt-c9501fdvt",    "rva23s64_ziccamoc_zicfilp_zicfiss_zmmul_"
 			      "za128rs_zabha_zacas_zalasr_zama16b_zfbfmin_zfh_"
