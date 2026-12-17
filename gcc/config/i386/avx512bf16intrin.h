@@ -49,6 +49,134 @@ typedef __bf16 __v32bf __attribute__ ((__vector_size__ (64)));
    vector types, and their scalar components.  */
 typedef __bf16 __m512bh __attribute__ ((__vector_size__ (64), __may_alias__));
 
+extern __inline __m128bh
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm_set_pbh (__bf16 __A7, __bf16 __A6, __bf16 __A5,
+	     __bf16 __A4, __bf16 __A3, __bf16 __A2,
+	     __bf16 __A1, __bf16 __A0)
+{
+  return __extension__ (__m128bh)(__v8bf){ __A0, __A1, __A2, __A3,
+					   __A4, __A5, __A6, __A7 };
+}
+
+extern __inline __m256bh
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm256_set_pbh (__bf16 __A15, __bf16 __A14, __bf16 __A13,
+		__bf16 __A12, __bf16 __A11, __bf16 __A10,
+		__bf16 __A9, __bf16 __A8, __bf16 __A7,
+		__bf16 __A6, __bf16 __A5, __bf16 __A4,
+		__bf16 __A3, __bf16 __A2, __bf16 __A1,
+		__bf16 __A0)
+{
+  return __extension__ (__m256bh)(__v16bf){ __A0, __A1, __A2, __A3,
+					    __A4, __A5, __A6, __A7,
+					    __A8, __A9, __A10, __A11,
+					    __A12, __A13, __A14, __A15 };
+}
+
+extern __inline __m512bh
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm512_set_pbh (__bf16 __A31, __bf16 __A30, __bf16 __A29,
+		__bf16 __A28, __bf16 __A27, __bf16 __A26,
+		__bf16 __A25, __bf16 __A24, __bf16 __A23,
+		__bf16 __A22, __bf16 __A21, __bf16 __A20,
+		__bf16 __A19, __bf16 __A18, __bf16 __A17,
+		__bf16 __A16, __bf16 __A15, __bf16 __A14,
+		__bf16 __A13, __bf16 __A12, __bf16 __A11,
+		__bf16 __A10, __bf16 __A9, __bf16 __A8,
+		__bf16 __A7, __bf16 __A6, __bf16 __A5,
+		__bf16 __A4, __bf16 __A3, __bf16 __A2,
+		__bf16 __A1, __bf16 __A0)
+{
+  return __extension__ (__m512bh)(__v32bf){ __A0, __A1, __A2, __A3,
+					    __A4, __A5, __A6, __A7,
+					    __A8, __A9, __A10, __A11,
+					    __A12, __A13, __A14, __A15,
+					    __A16, __A17, __A18, __A19,
+					    __A20, __A21, __A22, __A23,
+					    __A24, __A25, __A26, __A27,
+					    __A28, __A29, __A30, __A31 };
+}
+
+extern __inline __m128bh
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm_set1_pbh (__bf16 __A)
+{
+  return _mm_set_pbh (__A, __A, __A, __A, __A, __A, __A, __A);
+}
+
+extern __inline __m256bh
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm256_set1_pbh (__bf16 __A)
+{
+  return _mm256_set_pbh (__A, __A, __A, __A, __A, __A, __A, __A,
+			 __A, __A, __A, __A, __A, __A, __A, __A);
+}
+
+extern __inline __m512bh
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm512_set1_pbh (__bf16 __A)
+{
+  return _mm512_set_pbh (__A, __A, __A, __A, __A, __A, __A, __A,
+			 __A, __A, __A, __A, __A, __A, __A, __A,
+			 __A, __A, __A, __A, __A, __A, __A, __A,
+			 __A, __A, __A, __A, __A, __A, __A, __A);
+}
+
+extern __inline __m128bh
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm_setzero_pbh (void)
+{
+  return _mm_set1_pbh ((__bf16) 0.0f);
+}
+
+extern __inline __m256bh
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm256_setzero_pbh (void)
+{
+  return _mm256_set1_pbh ((__bf16) 0.0f);
+}
+
+extern __inline __m512bh
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm512_setzero_pbh (void)
+{
+  return _mm512_set1_pbh ((__bf16) 0.0f);
+}
+
+extern __inline __m128bh
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm_undefined_pbh (void)
+{
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Winit-self"
+  __m128bh __Y = __Y;
+#pragma GCC diagnostic pop
+  return __Y;
+}
+
+extern __inline __m256bh
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm256_undefined_pbh (void)
+{
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Winit-self"
+  __m256bh __Y = __Y;
+#pragma GCC diagnostic pop
+  return __Y;
+}
+
+extern __inline __m512bh
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm512_undefined_pbh (void)
+{
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Winit-self"
+  __m512bh __Y = __Y;
+#pragma GCC diagnostic pop
+  return __Y;
+}
+
 /* vcvtne2ps2bf16 */
 
 extern __inline __m512bh

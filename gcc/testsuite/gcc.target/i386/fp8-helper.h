@@ -10,6 +10,12 @@ typedef union
   unsigned short u16;
 } Float16Union;
 
+typedef union 
+{
+  __bf16 bf16;
+  unsigned short u16;
+} BFloat16Union;
+
 typedef union
 {
   float f;
@@ -89,10 +95,199 @@ convert_fp16_to_bf8 (_Float16 x, unsigned char b, int s)
 }
 
 static unsigned char
+convert_bf16_to_hf8 (__bf16 _x, unsigned char b, int bias, int s)
+{
+  BFloat16Union ux = { .bf16 = _x };
+  const unsigned short bf16_bias = 127, hf8_bias = 7;
+  unsigned short sign = (ux.u16 & 0x8000) >> 8;
+  unsigned short x = bias ? (ux.u16 + (b >> 4)) : ux.u16;
+  unsigned short e_bf16 = (x & 0x7f80) >> 7;
+  unsigned short m_bf16 = x & 0x007f;
+  unsigned short e_ori_bf16 = (ux.u16 & 0x7f80) >> 7;
+  unsigned short m_ori_bf16 = ux.u16 & 0x007f;
+  unsigned short m_threshold = bias ? 0x006f : 0x0068;
+
+  /* Zero and Denornal.  */
+  if (e_ori_bf16 == 0x0)
+    return sign;
+  /* NaN and Inf.  */
+  else if (e_ori_bf16 == 0xff)
+    return (0xf << 3) | ((s && !m_ori_bf16) ? 0x6 : 0x7) | sign;
+  /* Overflow.  */
+  else if ((e_bf16 > (bf16_bias - hf8_bias + 15))
+          || ((e_bf16 == (bf16_bias - hf8_bias + 15))
+          && (m_bf16 > m_threshold)))
+  {
+    return (0xf << 3) | (s ? 0x6 : 0x7) | sign;
+  }
+  /* Underflow.  */
+  else if (e_bf16 <= bf16_bias - hf8_bias)
+  {
+    unsigned char m;
+    if (bias)
+      m = (((m_ori_bf16 | 0x0080) << 3) + (b << (bf16_bias - hf8_bias - e_ori_bf16)))
+	  >> (bf16_bias - hf8_bias + 4 - e_ori_bf16);
+    else
+      {
+	m = (m_ori_bf16 | 0x0080) >> (bf16_bias - hf8_bias + 1 - e_ori_bf16);
+	m = m | (((m_bf16 & 0x000f) + 0x000f) >> 4);
+	m = m + 0x0007 + ((m >> 4) & 0x1);
+      }
+    if (((m >> 7) & 0x1) == 1)
+      return (0x1 << 3) | 0x0 | sign;
+    else
+      return ((m >> 4) & 0x7) | sign;
+  }
+  /* Normal.  */
+  else
+  {
+    unsigned char e, m;
+    if (bias)
+      {
+	e = e_bf16 - (bf16_bias - hf8_bias);
+	m = (m_bf16 >> 4) & 0x7;
+      }
+    else
+      {
+	unsigned short rnex = ux.u16 + 0x0007 + ((m_bf16 >> 4) & 0x1);
+	e = (unsigned char) ((rnex & 0x7f80) >> 7) - (bf16_bias - hf8_bias);
+	m = (rnex & 0x0070) >> 4;
+      }
+      return (e << 3) | m | sign;
+  }
+}
+
+static unsigned char
+convert_bf16_to_bf8 (__bf16 _x, unsigned char b, int bias, int s)
+{
+  BFloat16Union ux = { .bf16 = _x };
+  const unsigned short bf16_bias = 127, bf8_bias = 15;
+  unsigned short sign = (ux.u16 & 0x8000) >> 8;
+  unsigned short x = bias ? (ux.u16 + (b >> 3)) : ux.u16;
+  unsigned short e_bf16 = (x & 0x7f80) >> 7;
+  unsigned short m_bf16 = x & 0x007f;
+  unsigned short e_ori_bf16 = (ux.u16 & 0x7f80) >> 7;
+  unsigned short m_ori_bf16 = ux.u16 & 0x007f;
+
+  /* Zero and Denornal.  */
+  if (e_ori_bf16 == 0x0)
+    return sign;
+  /* NaN and Inf.  */
+  else if (e_ori_bf16 == 0xff)
+    {
+      unsigned char m = 0x0;
+      if (m_ori_bf16 != 0)
+	  m = m_ori_bf16 | 0x0040; 
+      else if (s)
+	return (0x1e << 2) | 0x3 | sign;
+      return (0x1f << 2) | ((m >> 5) & 0x3) | sign;
+    }
+  /* Overflow.  */
+  else if ((e_bf16 >= (bf16_bias - bf8_bias + 31))
+          || (!bias && (e_bf16 == (bf16_bias - bf8_bias + 30))
+	      && (m_bf16 >= 0x0070)))
+  {
+    return ((s ? 0x1e : 0x1f) << 2) | (s ? 0x3 : 0x0) | sign;
+  }
+  /* Underflow.  */
+  else if (e_bf16 <= bf16_bias - bf8_bias)
+  {
+    unsigned char m;
+    if (bias)
+      m = (((m_ori_bf16 | 0x0080) << 2) + (b << (bf16_bias - bf8_bias - e_ori_bf16)))
+	  >> (bf16_bias - bf8_bias + 3 - e_ori_bf16);
+    else
+      {
+	m = (m_ori_bf16 | 0x0080) >> (bf16_bias - bf8_bias + 1 - e_ori_bf16);
+	m = m | (((m_bf16 & 0x001f) + 0x001f) >> 5);
+	m = m + 0x000f + ((m >> 5) & 0x1);
+      }
+    if (((m >> 7) & 0x1) == 1)
+      return (0x1 << 2) | 0x0 | sign;
+    else
+      return ((m >> 5) & 0x3) | sign;
+  }
+  /* Normal.  */
+  else
+  {
+    unsigned char e, m;
+    if (bias)
+      {
+	e = e_bf16 - (bf16_bias - bf8_bias);
+	m = m_bf16 >> 5;
+      }
+    else
+      {
+	unsigned short rnex = ux.u16 + 0x000f + ((m_bf16 >> 5) & 0x1);
+	e = (unsigned char) ((rnex & 0x7f80) >> 7) - (bf16_bias - bf8_bias);
+	m = (rnex & 0x0060) >> 5;
+      }
+      return (e << 2) | m | sign;
+  }
+}
+
+static unsigned char
+convert_bf16_to_uf8 (__bf16 _x, int s)
+{
+  BFloat16Union ux = { .bf16 = _x };
+  const unsigned short bf16_bias = 127, uf8_bias = 15;
+  unsigned short e_bf16 = (ux.u16 & 0x7f80) >> 7;
+  unsigned short m_bf16 = ux.u16 & 0x007f;
+  unsigned char e, m;
+
+  /* NaN and Inf.  */
+  if (e_bf16 == 0xff)
+    {
+      e = 0x1f;
+      m = (s == 1 && m_bf16 == 0x00) ? 0x6 : 0x7;
+    }
+  /* Overflow.  */
+  else if ((e_bf16 > (bf16_bias - uf8_bias + 31))
+          || ((e_bf16 == (bf16_bias - uf8_bias + 31))
+          && (m_bf16 > 0x0068)))
+  {
+    e = 0x1f;
+    m = s ? 0x6 : 0x7;
+  }
+  /* Underflow.  */
+  else if (e_bf16 <= bf16_bias - uf8_bias)
+  {
+    m = (m_bf16 | 0x0080) >> (bf16_bias - uf8_bias + 1 - e_bf16);
+    m = m | (((m_bf16 & 0x000f) + 0x000f) >> 4);
+    m = m + 0x0007 + ((m >> 4) & 0x1);
+    if (((m >> 7) & 0x1) == 1)
+      {
+	e = 0x1;
+	m = 0x0;
+      }
+    else
+      {
+	e = 0x0;
+	m = (m >> 4) & 0x7;
+      }
+  }
+  /* Normal.  */
+  else
+  {
+    unsigned short rnex = ux.u16 + 0x0007 + ((m_bf16 >> 4) & 0x1);
+    e = (unsigned char) ((rnex & 0x7f80) >> 7) - (bf16_bias - uf8_bias);
+    m = (rnex & 0x0070) >> 4;
+  }
+  return (e << 3) | m;
+}
+
+static unsigned char
 convert_fp16_to_fp8 (_Float16 x, unsigned char b, int y, int s)
 {
   return y ? convert_fp16_to_bf8 (x, b, s) 
            : convert_fp16_to_hf8 (x, b, s);
+}
+
+static unsigned char
+convert_bf16_to_fp8 (__bf16 x, unsigned char b, int bias, int y, int s)
+{
+  return y ? convert_bf16_to_bf8 (x, b, bias, s) 
+           : convert_bf16_to_hf8 (x, b, bias, s);
 }
 
 static _Float16
@@ -139,6 +334,78 @@ convert_hf8_to_fp16(unsigned char x)
   res.u16 |= s;
 
   return res.f16;
+}
+
+static __bf16
+convert_hf8_to_bf16 (unsigned char x)
+{
+  unsigned char hf8_bias;
+  BFloat16Union res;
+  unsigned short bf16_bias, s, e, m, e_norm, lz_cnt;
+
+  bf16_bias = 127;
+  hf8_bias = 7;
+  s = (x & 0x80) << 8;
+  e = (x & 0x78) >> 3;
+  m = x & 0x07;
+  e_norm = e + bf16_bias - hf8_bias;
+
+  if ((e == 0) && (m != 0))
+  {
+    lz_cnt = 2;
+    lz_cnt = (m > 0x1) ? 1 : lz_cnt;
+    lz_cnt = (m > 0x3) ? 0 : lz_cnt;
+    e_norm -= lz_cnt;
+    m = (m << (lz_cnt + 1)) & 0x07;
+  }
+  else if ((e == 0) && (m == 0))
+    e_norm = 0;
+  else if ((e == 0xf) && (m == 0x7))
+    e_norm = 0xff;
+
+  res.u16 = 0;
+  res.u16 |= e_norm << 7;
+  res.u16 |= m << 4;
+  res.u16 |= s;
+
+  return res.bf16;
+}
+
+static __bf16
+convert_bf8_to_bf16 (unsigned char x)
+{
+  unsigned char bf8_bias;
+  BFloat16Union res;
+  unsigned short bf16_bias, s, e, m, e_norm, lz_cnt;
+
+  bf16_bias = 127;
+  bf8_bias = 15;
+  s = (x & 0x80) << 8;
+  e = (x & 0x7c) >> 2;
+  m = x & 0x03;
+  e_norm = e + bf16_bias - bf8_bias;
+
+  if ((e == 0) && (m != 0))
+  {
+    lz_cnt = (m > 0x1) ? 0 : 1;
+    e_norm -= lz_cnt;
+    m = (m << (lz_cnt + 1)) & 0x03;
+  }
+  else if ((e == 0) && (m == 0))
+    e_norm = 0;
+  else if ((e == 0x1f))
+    {
+      e_norm = 0xff;
+      if (m > 0x0)
+	m = m | 0x2;
+    }
+
+  res.u16 = 0;
+  res.u16 |= e_norm << 7;
+  res.u16 |= m << 5;
+  res.u16 |= s;
+
+  return res.bf16;
 }
 
 static float

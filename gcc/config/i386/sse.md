@@ -216,19 +216,19 @@
 
   ;; For AVX10.2 support
   UNSPEC_VDPPHPS
-  UNSPEC_VCVTBIASPH2BF8
-  UNSPEC_VCVTBIASPH2BF8S
-  UNSPEC_VCVTBIASPH2HF8
-  UNSPEC_VCVTBIASPH2HF8S
-  UNSPEC_VCVT2PH2BF8
-  UNSPEC_VCVT2PH2BF8S
-  UNSPEC_VCVT2PH2HF8
-  UNSPEC_VCVT2PH2HF8S
-  UNSPEC_VCVTPH2BF8
-  UNSPEC_VCVTPH2BF8S
-  UNSPEC_VCVTPH2HF8
-  UNSPEC_VCVTPH2HF8S
-  UNSPEC_VCVTHF82PH
+  UNSPEC_VCVTBIASF162BF8
+  UNSPEC_VCVTBIASF162BF8S
+  UNSPEC_VCVTBIASF162HF8
+  UNSPEC_VCVTBIASF162HF8S
+  UNSPEC_VCVT2F162BF8
+  UNSPEC_VCVT2F162BF8S
+  UNSPEC_VCVT2F162HF8
+  UNSPEC_VCVT2F162HF8S
+  UNSPEC_VCVTF162BF8
+  UNSPEC_VCVTF162BF8S
+  UNSPEC_VCVTF162HF8
+  UNSPEC_VCVTF162HF8S
+  UNSPEC_VCVTHF82F16
   UNSPEC_VSCALEFBF16
   UNSPEC_VRNDSCALEBF16
   UNSPEC_VREDUCEBF16
@@ -298,6 +298,11 @@
   UNSPEC_VCVTF162SNS
   UNSPEC_VCVTF162UNS
   UNSPEC_VCVTBIASF162BF4S
+  UNSPEC_VCVT2BF162UF8
+  UNSPEC_VCVT2BF162UF8S
+  UNSPEC_VCVTBF162UF8
+  UNSPEC_VCVTBF162UF8S
+  UNSPEC_VCVTBF82BF16
 ])
 
 (define_c_enum "unspecv" [
@@ -597,8 +602,22 @@
   [V32HF (V16HF "TARGET_AVX512VL") (V8HF "TARGET_AVX512VL")
    V32BF (V16BF "TARGET_AVX512VL") (V8BF "TARGET_AVX512VL")])
 
+(define_mode_iterator VHFBF_AVX10_3
+  [V32HF V16HF V8HF
+   (V32BF "TARGET_AVX10_3") (V16BF "TARGET_AVX10_3")
+   (V8BF "TARGET_AVX10_3")])
+
+(define_mode_iterator VHFBF_128_AVX10_3
+  [V8HF (V8BF "TARGET_AVX10_3")])
+
+(define_mode_iterator VHFBF_256_512_AVX10_3
+  [V32HF V16HF
+   (V32BF "TARGET_AVX10_3") (V16BF "TARGET_AVX10_3")])
+
 (define_mode_iterator VBF
   [V32BF V16BF V8BF])
+
+(define_mode_iterator VBF_256_512 [V32BF V16BF])
 
 ;; All vector integer modes
 (define_mode_iterator VI
@@ -33283,24 +33302,40 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   [(V8HF "V16QI") (V16HF "V32QI") (V32HF "V64QI")
    (V8BF "V16QI") (V16BF "V32QI") (V32BF "V64QI")])
 
-(define_int_iterator UNSPEC_CONVERTFP8_PACK
-   [UNSPEC_VCVT2PH2BF8 UNSPEC_VCVT2PH2BF8S
-    UNSPEC_VCVT2PH2HF8 UNSPEC_VCVT2PH2HF8S])
+(define_int_iterator UNSPEC_2F16CVTFP8_ITER
+   [UNSPEC_VCVT2F162BF8 UNSPEC_VCVT2F162BF8S
+    UNSPEC_VCVT2F162HF8 UNSPEC_VCVT2F162HF8S])
 
-(define_int_attr convertfp8_pack
-   [(UNSPEC_VCVT2PH2BF8 "2ph2bf8")
-    (UNSPEC_VCVT2PH2BF8S "2ph2bf8s")
-    (UNSPEC_VCVT2PH2HF8 "2ph2hf8")
-    (UNSPEC_VCVT2PH2HF8S "2ph2hf8s")])
+(define_int_attr 2f16cvtfp8
+   [(UNSPEC_VCVT2F162BF8 "bf8")
+    (UNSPEC_VCVT2F162BF8S "bf8s")
+    (UNSPEC_VCVT2F162HF8 "hf8")
+    (UNSPEC_VCVT2F162HF8S "hf8s")])
 
-(define_insn "vcvt<convertfp8_pack><mode><mask_name>"
+(define_insn "vcvt2<bf16_ph>2<2f16cvtfp8><mode><mask_name>"
   [(set (match_operand:<ssebvecmode> 0 "register_operand" "=v")
 	(unspec:<ssebvecmode>
-	  [(match_operand:VHF_AVX512VL 1 "register_operand" "v")
-	   (match_operand:VHF_AVX512VL 2 "nonimmediate_operand" "vm")]
-	  UNSPEC_CONVERTFP8_PACK))]
+	  [(match_operand:VHFBF_AVX10_3 1 "register_operand" "v")
+	   (match_operand:VHFBF_AVX10_3 2 "nonimmediate_operand" "vm")]
+	  UNSPEC_2F16CVTFP8_ITER))]
   "TARGET_AVX10V1AUX"
-  "vcvt<convertfp8_pack>\t{%2, %1, %0<mask_operand3>|%0<mask_operand3>, %1, %2}"
+  "vcvt2<bf16_ph>2<2f16cvtfp8>\t{%2, %1, %0<mask_operand3>|%0<mask_operand3>, %1, %2}"
+  [(set_attr "prefix" "evex")])
+
+(define_int_iterator UNSPEC_2BF16CVTUF8_ITER
+   [UNSPEC_VCVT2BF162UF8 UNSPEC_VCVT2BF162UF8S])
+
+(define_int_attr 2bf16cvtuf8
+   [(UNSPEC_VCVT2BF162UF8 "uf8") (UNSPEC_VCVT2BF162UF8S "uf8s")])
+
+(define_insn "vcvt2bf162<2bf16cvtuf8><mode><mask_name>"
+  [(set (match_operand:<ssebvecmode> 0 "register_operand" "=v")
+	(unspec:<ssebvecmode>
+	  [(match_operand:VBF 1 "register_operand" "v")
+	   (match_operand:VBF 2 "nonimmediate_operand" "vm")]
+	  UNSPEC_2BF16CVTUF8_ITER))]
+  "TARGET_AVX10_3"
+  "vcvt2bf162<2bf16cvtuf8>\t{%2, %1, %0<mask_operand3>|%0<mask_operand3>, %1, %2}"
   [(set_attr "prefix" "evex")])
 
 (define_mode_attr ssebvecmode_2
@@ -33309,50 +33344,51 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
    (V8BF "V16QI") (V16BF "V16QI") (V32BF "V32QI")])
 
 (define_mode_attr iptrssebvec_2
-  [(V8HF "q") (V16HF "") (V32HF "")])
+  [(V8HF "q") (V16HF "") (V32HF "")
+   (V8BF "q") (V16BF "") (V32BF "")])
 
-(define_int_iterator UNSPEC_VCVTBIASPH2FP8_PACK
-   [UNSPEC_VCVTBIASPH2BF8 UNSPEC_VCVTBIASPH2BF8S
-    UNSPEC_VCVTBIASPH2HF8 UNSPEC_VCVTBIASPH2HF8S])
+(define_int_iterator UNSPEC_F16CVTBIASFP8_ITER
+   [UNSPEC_VCVTBIASF162BF8 UNSPEC_VCVTBIASF162BF8S
+    UNSPEC_VCVTBIASF162HF8 UNSPEC_VCVTBIASF162HF8S])
 
-(define_int_attr biasph2fp8_pack
-   [(UNSPEC_VCVTBIASPH2BF8 "biasph2bf8")
-    (UNSPEC_VCVTBIASPH2BF8S "biasph2bf8s")
-    (UNSPEC_VCVTBIASPH2HF8 "biasph2hf8")
-    (UNSPEC_VCVTBIASPH2HF8S "biasph2hf8s")])
+(define_int_attr f16cvtbiasfp8
+   [(UNSPEC_VCVTBIASF162BF8 "bf8")
+    (UNSPEC_VCVTBIASF162BF8S "bf8s")
+    (UNSPEC_VCVTBIASF162HF8 "hf8")
+    (UNSPEC_VCVTBIASF162HF8S "hf8s")])
 
-(define_expand "vcvt<biasph2fp8_pack>v8hf"
+(define_expand "vcvtbias<bf16_ph>2<f16cvtbiasfp8><mode>"
   [(set (match_operand:V16QI 0 "register_operand")
 	(vec_concat:V16QI
 	  (unspec:V8QI
 	    [(match_operand:V16QI 1 "register_operand")
-	     (match_operand:V8HF 2 "nonimmediate_operand")]
-	      UNSPEC_VCVTBIASPH2FP8_PACK)
+	     (match_operand:VHFBF_128_AVX10_3 2 "nonimmediate_operand")]
+	      UNSPEC_F16CVTBIASFP8_ITER)
 	  (match_dup 3)))]
   "TARGET_AVX10V1AUX"
   "operands[3] = CONST0_RTX (V8QImode);")
 
-(define_insn "*vcvt<biasph2fp8_pack>v8hf"
+(define_insn "*vcvtbias<bf16_ph>2<f16cvtbiasfp8><mode>"
   [(set (match_operand:V16QI 0 "register_operand" "=v")
 	(vec_concat:V16QI
 	  (unspec:V8QI
 	    [(match_operand:V16QI 1 "register_operand" "v")
-	     (match_operand:V8HF 2 "nonimmediate_operand" "vm")]
-	      UNSPEC_VCVTBIASPH2FP8_PACK)
+	     (match_operand:VHFBF_128_AVX10_3 2 "nonimmediate_operand" "vm")]
+	      UNSPEC_F16CVTBIASFP8_ITER)
 	  (match_operand:V8QI 3 "const0_operand")))]
   "TARGET_AVX10V1AUX"
-  "vcvt<biasph2fp8_pack>\t{%2, %1, %0|%0, %1, %2}"
+  "vcvtbias<bf16_ph>2<f16cvtbiasfp8>\t{%2, %1, %0|%0, %1, %2}"
   [(set_attr "prefix" "evex")
    (set_attr "mode" "HF")])
 
-(define_expand "vcvt<biasph2fp8_pack>v8hf_mask"
+(define_expand "vcvtbias<bf16_ph>2<f16cvtbiasfp8><mode>_mask"
   [(set (match_operand:V16QI 0 "register_operand")
 	(vec_concat:V16QI
 	  (vec_merge:V8QI
 	    (unspec:V8QI
 	      [(match_operand:V16QI 1 "register_operand")
-	       (match_operand:V8HF 2 "nonimmediate_operand")]
-	      UNSPEC_VCVTBIASPH2FP8_PACK)
+	       (match_operand:VHFBF_128_AVX10_3 2 "nonimmediate_operand")]
+	      UNSPEC_F16CVTBIASFP8_ITER)
 	    (vec_select:V8QI
 	      (match_operand:V16QI 3 "nonimm_or_0_operand")
 	      (parallel [(const_int 0) (const_int 1)
@@ -33364,14 +33400,14 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   "TARGET_AVX10V1AUX"
   "operands[5] = CONST0_RTX (V8QImode);")
 
-(define_insn "*vcvt<biasph2fp8_pack>v8hf_mask"
+(define_insn "*vcvtbias<bf16_ph>2<f16cvtbiasfp8><mode>_mask"
   [(set (match_operand:V16QI 0 "register_operand" "=v")
 	(vec_concat:V16QI
 	  (vec_merge:V8QI
 	    (unspec:V8QI
 	      [(match_operand:V16QI 1 "register_operand" "v")
-	       (match_operand:V8HF 2 "nonimmediate_operand" "vm")]
-	      UNSPEC_VCVTBIASPH2FP8_PACK)
+	       (match_operand:VHFBF_128_AVX10_3 2 "nonimmediate_operand" "vm")]
+	      UNSPEC_F16CVTBIASFP8_ITER)
 	    (vec_select:V8QI
 	      (match_operand:V16QI 3 "nonimm_or_0_operand" "0C")
 	      (parallel [(const_int 0) (const_int 1)
@@ -33381,54 +33417,52 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
 	    (match_operand:QI 4 "register_operand" "Yk"))
 	  (match_operand:V8QI 5 "const0_operand")))]
   "TARGET_AVX10V1AUX"
-  "vcvt<biasph2fp8_pack>\t{%2, %1, %0%{%4%}%N3|%0%{%4%}%N3, %1, %2}"
+  "vcvtbias<bf16_ph>2<f16cvtbiasfp8>\t{%2, %1, %0%{%4%}%N3|%0%{%4%}%N3, %1, %2}"
   [(set_attr "prefix" "evex")])
 
-(define_mode_iterator VHF_256_512
-  [V16HF (V32HF "TARGET_AVX10V1AUX")])
-
-(define_insn "vcvt<biasph2fp8_pack><mode><mask_name>"
+(define_insn "vcvtbias<bf16_ph>2<f16cvtbiasfp8><mode><mask_name>"
   [(set (match_operand:<ssebvecmode_2> 0 "register_operand" "=v")
 	(unspec:<ssebvecmode_2>
 	  [(match_operand:<ssebvecmode> 1 "register_operand" "v")
-	   (match_operand:VHF_256_512 2 "nonimmediate_operand" "vm")]
-	  UNSPEC_VCVTBIASPH2FP8_PACK))]
+	   (match_operand:VHFBF_256_512_AVX10_3 2 "nonimmediate_operand" "vm")]
+	  UNSPEC_F16CVTBIASFP8_ITER))]
   "TARGET_AVX10V1AUX"
-  "vcvt<biasph2fp8_pack>\t{%2, %1, %0<mask_operand3>|%0<mask_operand3>, %1, %2}"
+  "vcvtbias<bf16_ph>2<f16cvtbiasfp8>\t{%2, %1, %0<mask_operand3>|%0<mask_operand3>, %1, %2}"
   [(set_attr "prefix" "evex")])
 
-(define_mode_attr ph2fp8suff
-  [(V32HF "") (V16HF "{y}") (V8HF "{x}")])
+(define_mode_attr f162fp8suff
+  [(V32HF "") (V16HF "{y}") (V8HF "{x}")
+   (V32BF "") (V16BF "{y}") (V8BF "{x}")])
 
-(define_int_iterator UNSPEC_CONVERTPH2FP8
-   [UNSPEC_VCVTPH2BF8 UNSPEC_VCVTPH2BF8S
-    UNSPEC_VCVTPH2HF8 UNSPEC_VCVTPH2HF8S])
+(define_int_iterator UNSPEC_F16CVTFP8_ITER
+   [UNSPEC_VCVTF162BF8 UNSPEC_VCVTF162BF8S
+    UNSPEC_VCVTF162HF8 UNSPEC_VCVTF162HF8S])
 
-(define_int_attr convertph2fp8
-   [(UNSPEC_VCVTPH2BF8 "ph2bf8")
-    (UNSPEC_VCVTPH2BF8S "ph2bf8s")
-    (UNSPEC_VCVTPH2HF8 "ph2hf8")
-    (UNSPEC_VCVTPH2HF8S "ph2hf8s")])
+(define_int_attr f16cvtfp8
+   [(UNSPEC_VCVTF162BF8 "bf8")
+    (UNSPEC_VCVTF162BF8S "bf8s")
+    (UNSPEC_VCVTF162HF8 "hf8")
+    (UNSPEC_VCVTF162HF8S "hf8s")])
 
-(define_insn "*vcvt<convertph2fp8>v8hf"
+(define_insn "*vcvt<bf16_ph>2<f16cvtfp8><mode>"
   [(set (match_operand:V16QI 0 "register_operand" "=v")
 	(vec_concat:V16QI
 	  (unspec:V8QI
-	    [(match_operand:V8HF 1 "nonimmediate_operand" "vm")]
-	      UNSPEC_CONVERTPH2FP8)
+	    [(match_operand:VHFBF_128_AVX10_3 1 "nonimmediate_operand" "vm")]
+	      UNSPEC_F16CVTFP8_ITER)
 	  (match_operand:V8QI 2 "const0_operand")))]
   "TARGET_AVX10V1AUX"
-  "vcvt<convertph2fp8>{x}\t{%1, %0|%0, %1}"
+  "vcvt<bf16_ph>2<f16cvtfp8>{x}\t{%1, %0|%0, %1}"
   [(set_attr "prefix" "evex")
    (set_attr "mode" "HF")])
 
-(define_expand "vcvt<convertph2fp8>v8hf_mask"
+(define_expand "vcvt<bf16_ph>2<f16cvtfp8><mode>_mask"
   [(set (match_operand:V16QI 0 "register_operand")
 	(vec_concat:V16QI
 	  (vec_merge:V8QI
 	    (unspec:V8QI
-	      [(match_operand:V8HF 1 "nonimmediate_operand")]
-	      UNSPEC_CONVERTPH2FP8)
+	      [(match_operand:VHFBF_128_AVX10_3 1 "nonimmediate_operand")]
+	      UNSPEC_F16CVTFP8_ITER)
 	    (vec_select:V8QI
 	      (match_operand:V16QI 2 "nonimm_or_0_operand")
 	      (parallel [(const_int 0) (const_int 1)
@@ -33440,13 +33474,13 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   "TARGET_AVX10V1AUX"
   "operands[4] = CONST0_RTX (V8QImode);")
 
-(define_insn "*vcvt<convertph2fp8>v8hf_mask"
+(define_insn "*vcvt<bf16_ph>2<f16cvtfp8><mode>_mask"
   [(set (match_operand:V16QI 0 "register_operand" "=v")
 	(vec_concat:V16QI
 	  (vec_merge:V8QI
 	    (unspec:V8QI
-	      [(match_operand:V8HF 1 "nonimmediate_operand" "vm")]
-	      UNSPEC_CONVERTPH2FP8)
+	      [(match_operand:VHFBF_128_AVX10_3 1 "nonimmediate_operand" "vm")]
+	      UNSPEC_F16CVTFP8_ITER)
 	    (vec_select:V8QI
 	      (match_operand:V16QI 2 "nonimm_or_0_operand" "0C")
 	      (parallel [(const_int 0) (const_int 1)
@@ -33456,25 +33490,98 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
 	    (match_operand:QI 3 "register_operand" "Yk"))
 	  (match_operand:V8QI 4 "const0_operand")))]
   "TARGET_AVX10V1AUX"
-  "vcvt<convertph2fp8>{x}\t{%1, %0%{%3%}%N2|%0%{%3%}%N2, %1}"
+  "vcvt<bf16_ph>2<f16cvtfp8>{x}\t{%1, %0%{%3%}%N2|%0%{%3%}%N2, %1}"
   [(set_attr "prefix" "evex")])
 
-(define_insn "vcvt<convertph2fp8><mode><mask_name>"
+(define_insn "vcvt<bf16_ph>2<f16cvtfp8><mode><mask_name>"
   [(set (match_operand:<ssebvecmode_2> 0 "register_operand" "=v")
 	(unspec:<ssebvecmode_2>
-	  [(match_operand:VHF_256_512 1 "nonimmediate_operand" "vm")]
-	  UNSPEC_CONVERTPH2FP8))]
+	  [(match_operand:VHFBF_256_512_AVX10_3 1 "nonimmediate_operand" "vm")]
+	  UNSPEC_F16CVTFP8_ITER))]
   "TARGET_AVX10V1AUX"
-  "vcvt<convertph2fp8><ph2fp8suff>\t{%1, %0<mask_operand2>|%0<mask_operand2>, %1}"
+  "vcvt<bf16_ph>2<f16cvtfp8><f162fp8suff>\t{%1, %0<mask_operand2>|%0<mask_operand2>, %1}"
   [(set_attr "prefix" "evex")])
 
-(define_insn "vcvthf82ph<mode><mask_name>"
-  [(set (match_operand:VHF_AVX512VL 0 "register_operand" "=v")
-	(unspec:VHF_AVX512VL
+(define_int_iterator UNSPEC_BF16CVTUF8_ITER
+   [UNSPEC_VCVTBF162UF8 UNSPEC_VCVTBF162UF8S])
+
+(define_int_attr bf16cvtuf8
+   [(UNSPEC_VCVTBF162UF8 "uf8") (UNSPEC_VCVTBF162UF8S "uf8s")])
+
+(define_insn "*vcvtbf162<bf16cvtuf8>v8bf"
+  [(set (match_operand:V16QI 0 "register_operand" "=v")
+	(vec_concat:V16QI
+	  (unspec:V8QI
+	    [(match_operand:V8BF 1 "nonimmediate_operand" "vm")]
+	      UNSPEC_BF16CVTUF8_ITER)
+	  (match_operand:V8QI 2 "const0_operand")))]
+  "TARGET_AVX10_3"
+  "vcvtbf162<bf16cvtuf8>{x}\t{%1, %0|%0, %1}"
+  [(set_attr "prefix" "evex")
+   (set_attr "mode" "HF")])
+
+(define_expand "vcvtbf162<bf16cvtuf8>v8bf_mask"
+  [(set (match_operand:V16QI 0 "register_operand")
+	(vec_concat:V16QI
+	  (vec_merge:V8QI
+	    (unspec:V8QI
+	      [(match_operand:V8BF 1 "nonimmediate_operand")]
+	      UNSPEC_BF16CVTUF8_ITER)
+	    (vec_select:V8QI
+	      (match_operand:V16QI 2 "nonimm_or_0_operand")
+	      (parallel [(const_int 0) (const_int 1)
+			 (const_int 2) (const_int 3)
+			 (const_int 4) (const_int 5)
+			 (const_int 6) (const_int 7)]))
+	    (match_operand:QI 3 "register_operand"))
+	  (match_dup 4)))]
+  "TARGET_AVX10_3"
+  "operands[4] = CONST0_RTX (V8QImode);")
+
+(define_insn "*vcvtbf162<bf16cvtuf8>v8bf_mask"
+  [(set (match_operand:V16QI 0 "register_operand" "=v")
+	(vec_concat:V16QI
+	  (vec_merge:V8QI
+	    (unspec:V8QI
+	      [(match_operand:V8BF 1 "nonimmediate_operand" "vm")]
+	      UNSPEC_BF16CVTUF8_ITER)
+	    (vec_select:V8QI
+	      (match_operand:V16QI 2 "nonimm_or_0_operand" "0C")
+	      (parallel [(const_int 0) (const_int 1)
+			 (const_int 2) (const_int 3)
+			 (const_int 4) (const_int 5)
+			 (const_int 6) (const_int 7)]))
+	    (match_operand:QI 3 "register_operand" "Yk"))
+	  (match_operand:V8QI 4 "const0_operand")))]
+  "TARGET_AVX10_3"
+  "vcvtbf162<bf16cvtuf8>{x}\t{%1, %0%{%3%}%N2|%0%{%3%}%N2, %1}"
+  [(set_attr "prefix" "evex")])
+
+(define_insn "vcvtbf162<bf16cvtuf8><mode><mask_name>"
+  [(set (match_operand:<ssebvecmode_2> 0 "register_operand" "=v")
+	(unspec:<ssebvecmode_2>
+	  [(match_operand:VBF_256_512 1 "nonimmediate_operand" "vm")]
+	  UNSPEC_BF16CVTUF8_ITER))]
+  "TARGET_AVX10_3"
+  "vcvtbf162<bf16cvtuf8><f162fp8suff>\t{%1, %0<mask_operand2>|%0<mask_operand2>, %1}"
+  [(set_attr "prefix" "evex")])
+
+(define_insn "vcvthf82<bf16_ph><mode><mask_name>"
+  [(set (match_operand:VHFBF_AVX10_3 0 "register_operand" "=v")
+	(unspec:VHFBF_AVX10_3
 	  [(match_operand:<ssebvecmode_2> 1 "nonimmediate_operand" "vm")]
-	  UNSPEC_VCVTHF82PH))]
+	  UNSPEC_VCVTHF82F16))]
   "TARGET_AVX10V1AUX"
-  "vcvthf82ph\t{%1, %0<mask_operand2>|%0<mask_operand2>, %<iptrssebvec_2>1}"
+  "vcvthf82<bf16_ph>\t{%1, %0<mask_operand2>|%0<mask_operand2>, %<iptrssebvec_2>1}"
+  [(set_attr "prefix" "evex")])
+
+(define_insn "vcvtbf82bf16<mode><mask_name>"
+  [(set (match_operand:VBF 0 "register_operand" "=v")
+	(unspec:VBF
+	  [(match_operand:<ssebvecmode_2> 1 "nonimmediate_operand" "vm")]
+	  UNSPEC_VCVTBF82BF16))]
+  "TARGET_AVX10_3"
+  "vcvtbf82bf16\t{%1, %0<mask_operand2>|%0<mask_operand2>, %<iptrssebvec_2>1}"
   [(set_attr "prefix" "evex")])
 
 (define_int_iterator VPDPWPROD

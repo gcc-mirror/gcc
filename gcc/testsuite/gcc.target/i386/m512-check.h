@@ -195,6 +195,7 @@ CHECK_ROUGH_EXP (union256h, _Float16, "%f")
 #if defined(AVX512BF16)
 CHECK_EXP (union512bf16_uw, unsigned short, "%d")
 CHECK_EXP (union512bf16_bf, __bf16, "%f")
+CHECK_ROUGH_EXP (union512bf16_bf, __bf16, "%f")
 #endif
 
 #if defined(AVX512BF16)
@@ -202,4 +203,6 @@ CHECK_EXP (union128bf16_uw, unsigned short, "%d")
 CHECK_EXP (union256bf16_uw, unsigned short, "%d")
 CHECK_EXP (union128bf16_bf, __bf16, "%f")
 CHECK_EXP (union256bf16_bf, __bf16, "%f")
+CHECK_ROUGH_EXP (union128bf16_bf, __bf16, "%f")
+CHECK_ROUGH_EXP (union256bf16_bf, __bf16, "%f")
 #endif
