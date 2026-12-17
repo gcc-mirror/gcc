@@ -2077,4 +2077,5 @@ GFORTRAN_17 {
     _gfortran_specific__tand_r17;
     _gfortran_specific__tand_r4;
     _gfortran_specific__tand_r8;
+    strnlen;
 } GFORTRAN_16;
