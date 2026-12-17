@@ -4362,7 +4362,8 @@ pass_if_conversion::execute (function *fun)
     update_ssa (todo & TODO_update_ssa_any);
 
   /* If if-conversion elided the loop fall back to the original one.  Likewise
-     if the loops are not nested in the same outer loop.  */
+     if the loops are not nested in the same outer loop or do not have the
+     same number of exits.  */
   for (unsigned i = 0; i < preds.length (); ++i)
     {
       gimple *g = preds[i];
@@ -4380,6 +4381,14 @@ pass_if_conversion::execute (function *fun)
 	{
 	  if (dump_file)
 	    fprintf (dump_file, "If-converted loop in different outer loop\n");
+	  fold_loop_internal_call (g, boolean_false_node);
+	}
+      else if (get_loop_exit_edges (ifcvt_loop).length ()
+	       != get_loop_exit_edges (orig_loop).length ())
+	{
+	  if (dump_file)
+	    fprintf (dump_file,
+		     "If-converted loop with different number of exits\n");
 	  fold_loop_internal_call (g, boolean_false_node);
 	}
     }
