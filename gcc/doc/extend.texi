@@ -9660,6 +9660,11 @@ Enable/disable the generation of the ACEOPFP32 instructions.
 @itemx no-aceopfp64
 Enable/disable the generation of the ACEOPFP64 instructions.
 
+@atindex @code{target("avx10vpmldsabflydq")}, x86
+@item avx10vpmldsabflydq
+@itemx no-avx10vpmldsabflydq
+Enable/disable the generation of the AVX10VPMLDSABFLYDQ instructions.
+
 @atindex @code{target("cld")}, x86
 @item cld
 @itemx no-cld

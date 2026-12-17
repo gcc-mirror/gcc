@@ -303,6 +303,9 @@
   UNSPEC_VCVTBF162UF8
   UNSPEC_VCVTBF162UF8S
   UNSPEC_VCVTBF82BF16
+
+  ;; For AVX10VPMLDSABFLYDQ support
+  UNSPEC_VPMLDSABFLYDQ
 ])
 
 (define_c_enum "unspecv" [
@@ -35642,3 +35645,16 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   "TARGET_ACEOPFP64"
   "top1pd\t{<round_op3>%2, %g1, %%tmm%c0|tmm%c0, %g1, %2<round_op3>}"
   [(set_attr "prefix" "evex")])
+
+(define_insn "avx10_vpmldsabflydq<mode>"
+  [(set (match_operand:VI4_AVX512F 0 "register_operand" "=v")
+	(unspec:VI4_AVX512F
+	  [(match_operand:VI4_AVX512F 1 "register_operand" "0")
+	   (match_operand:VI4_AVX512F 2 "register_operand" "v")
+	   (match_operand:VI4_AVX512F 3 "nonimmediate_operand" "vm")
+	   (match_operand:SI 4 "const_0_to_255_operand" "n")]
+	  UNSPEC_VPMLDSABFLYDQ))]
+  "TARGET_AVX10VPMLDSABFLYDQ"
+  "vpmldsabflydq\t{%4, %3, %2, %0|%0, %2, %3, %4}"
+  [(set_attr "prefix" "evex")
+   (set_attr "mode" "<sseinsnmode>")])

@@ -1179,6 +1179,8 @@ get_available_features (struct __processor_model *cpu_model,
 	    }
 	  if (ecx & bit_AVX10BMM)
 	    set_feature (FEATURE_AVX10BMM);
+	  if (ecx & bit_AVX10VPMLDSABFLYDQ)
+	    set_feature (FEATURE_AVX10VPMLDSABFLYDQ);
 	}
     }
 

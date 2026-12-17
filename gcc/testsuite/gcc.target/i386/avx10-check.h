@@ -43,6 +43,9 @@ main ()
 #ifdef AVX10_3
       && __builtin_cpu_supports ("avx10.3")
 #endif
+#ifdef AVX10VPMLDSABFLYDQ
+      && __builtin_cpu_supports ("avx10vpmldsabflydq")
+#endif
       && avx10_os_support ())
     {
       DO_TEST ();

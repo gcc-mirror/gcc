@@ -182,4 +182,6 @@
 
 #include <aceopfp64intrin.h>
 
+#include <avx10vpmldsabflydqintrin.h>
+
 #endif /* _IMMINTRIN_H_INCLUDED */

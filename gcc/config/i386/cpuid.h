@@ -176,6 +176,7 @@
 #define bit_AVX10BMM	(1 << 1)
 #define bit_AVX10V1AUX	(1 << 2)
 #define bit_AVX10V2AUX	(1 << 3)
+#define bit_AVX10VPMLDSABFLYDQ	(1 << 7)
 
 /* ACE sub leaf (%eax == 0x1d, %ecx == 2) */
 /* %eax */

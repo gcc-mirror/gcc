@@ -2753,6 +2753,9 @@ Target supports the execution of @code{avx10v1aux} instructions.
 @item avx10v2aux
 Target supports the execution of @code{avx10v2aux} instructions.
 
+@item avx10vpmldsabflydq
+Target supports the execution of @code{avx10vpmldsabflydq} instructions.
+
 @item avx2
 Target supports compiling @code{avx2} instructions.
 

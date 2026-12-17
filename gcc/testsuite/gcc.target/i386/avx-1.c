@@ -1,5 +1,5 @@
 /* { dg-do compile } */
-/* { dg-options "-O2 -Werror-implicit-function-declaration -march=k8 -m3dnow -mavx -mavx2 -maes -mpclmul -mgfni -mprefetchi -mavx10.2 -mmovrs -mavx10v2aux -macev1 -mavx10.3 -macev2 -maceopfp16 -maceopfp32 -maceopfp64" } */
+/* { dg-options "-O2 -Werror-implicit-function-declaration -march=k8 -m3dnow -mavx -mavx2 -maes -mpclmul -mgfni -mprefetchi -mavx10.2 -mmovrs -mavx10v2aux -macev1 -mavx10.3 -macev2 -maceopfp16 -maceopfp32 -maceopfp64 -mavx10vpmldsabflydq" } */
 /* { dg-add-options bind_pic_locally } */
 
 #include <mm_malloc.h>
@@ -967,6 +967,11 @@
 #ifdef __x86_64__
 #define __builtin_ia32_top1pd_round(W, A, B, C, D) __builtin_ia32_top1pd_round (1, A, B, C, 4)
 #endif
+
+/* avx10vpmldsabflydqintrin.h */
+#define __builtin_ia32_mldsabflydq128(A, B, C, M) __builtin_ia32_mldsabflydq128 (A, B, C, 1)
+#define __builtin_ia32_mldsabflydq256(A, B, C, M) __builtin_ia32_mldsabflydq256 (A, B, C, 1)
+#define __builtin_ia32_mldsabflydq512(A, B, C, M) __builtin_ia32_mldsabflydq512 (A, B, C, 1)
 
 #include <wmmintrin.h>
 #include <immintrin.h>

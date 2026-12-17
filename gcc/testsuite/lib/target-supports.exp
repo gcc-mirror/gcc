@@ -12482,6 +12482,23 @@ proc check_effective_target_aceopfp64 { } {
     } "-maceopfp64" ]
 }
 
+# Return 1 if avx10vpmldsabflydq instructions can be compiled.
+proc check_effective_target_avx10vpmldsabflydq { } {
+    return [check_no_compiler_messages avx10vpmldsabflydq object {
+	typedef int __m128i __attribute__ ((__vector_size__ (16)));
+	typedef int __v4si __attribute__ ((__vector_size__ (16)));
+	__m128i
+	_mm_mldsabflydq_epi32 (__m128i __A, __m128i __B,
+			      __m128i __C)
+	{
+	  return (__m128i) __builtin_ia32_mldsabflydq128 ((__v4si) __A,
+							  (__v4si) __B,
+							  (__v4si) __C,
+							  1);
+	}
+    } "-mavx10vpmldsabflydq" ]
+}
+
 # Return 1 if sse instructions can be compiled.
 proc check_effective_target_sse { } {
     return [check_no_compiler_messages sse object {

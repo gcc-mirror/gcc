@@ -662,3 +662,6 @@ UrlSuffix(gcc/x86-Options.html#index-maceopfp32)
 maceopfp64
 UrlSuffix(gcc/x86-Options.html#index-maceopfp64)
 
+mavx10vpmldsabflydq
+UrlSuffix(gcc/x86-Options.html#index-mavx10vpmldsabflydq)
+
