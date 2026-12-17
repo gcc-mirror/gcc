@@ -247,6 +247,13 @@
 #endif
 #pragma GCC pop_options
 
+#pragma GCC push_options
+#pragma GCC target "arch=armv8-a+lscp"
+#ifndef __ARM_FEATURE_LSCP
+#error "__ARM_FEATURE_LSCP is not defined but should be!"
+#endif
+#pragma GCC pop_options
+
 int
 foo (int a)
 {
