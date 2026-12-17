@@ -3503,20 +3503,7 @@ vect_do_peeling (loop_vec_info loop_vinfo, tree niters, tree nitersm1,
     prolog_peeling = LOOP_VINFO_PEELING_FOR_ALIGNMENT (loop_vinfo);
 
   poly_uint64 vf = LOOP_VINFO_VECT_FACTOR (loop_vinfo);
-  poly_uint64 bound_epilog = 0;
-  if (!LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo)
-      && LOOP_VINFO_PEELING_FOR_NITER (loop_vinfo))
-    bound_epilog += vf - 1;
-  if (LOOP_VINFO_PEELING_FOR_GAPS (loop_vinfo))
-    bound_epilog += 1;
-
-  /* For early breaks the scalar loop needs to execute at most VF times
-     to find the element that caused the break.  */
-  if (LOOP_VINFO_EARLY_BREAKS (loop_vinfo)
-      && (LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo)
-	  || LOOP_VINFO_EARLY_BREAKS_VECT_PEELED (loop_vinfo)))
-    bound_epilog = vf;
-
+  poly_uint64 bound_epilog = vect_epilog_peeling_bound (loop_vinfo);
   bool epilog_peeling = maybe_ne (bound_epilog, 0U);
   poly_uint64 bound_scalar = bound_epilog;
 

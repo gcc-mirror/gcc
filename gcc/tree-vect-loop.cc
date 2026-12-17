@@ -778,6 +778,7 @@ _loop_vec_info::_loop_vec_info (class loop *loop_in, vec_info_shared *shared,
     peeling_for_gaps (false),
     peeling_for_niter (false),
     has_live_stmts (false),
+    versioning_for_profitability (false),
     early_breaks (false),
     loop_iv_cond (NULL),
     user_unroll (false),
@@ -2118,6 +2119,34 @@ vect_analyze_loop_costing (loop_vec_info loop_vinfo,
       return -1;
     }
 
+  /* Partial-vector main loops without epilogue peeling must use loop
+     versioning to enforce a runtime profitability check, because
+     vect_do_peeling skips creating a scalar epilogue when bound_epilog
+     is zero.  */
+  if (!LOOP_VINFO_EPILOGUE_P (loop_vinfo)
+      && LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo)
+      && !LOOP_VINFO_NITERS_UNCOUNTED_P (loop_vinfo)
+      && !LOOP_REQUIRES_VERSIONING (loop_vinfo)
+      && vect_apply_runtime_profitability_check_p (loop_vinfo)
+      && known_eq (vect_epilog_peeling_bound (loop_vinfo), 0U))
+    {
+      /* The very-cheap cost model disallows keeping a scalar loop copy
+	 for versioning.  */
+      if (loop_cost_model (loop) == VECT_COST_MODEL_VERY_CHEAP)
+	{
+	  if (dump_enabled_p ())
+	    dump_printf_loc (MSG_MISSED_OPTIMIZATION, vect_location,
+			     "not vectorized: profitability check would "
+			     "require a scalar loop copy.\n");
+	  return 0;
+	}
+      /* Set this after vect_estimate_min_profitable_iters, since
+	 vect_apply_runtime_profitability_check_p relies on the
+	 LOOP_VINFO_COST_MODEL_THRESHOLD computed above.  The prologue
+	 versioning cost is therefore not factored into that estimate.  */
+      LOOP_REQUIRES_VERSIONING_FOR_PROFITABILITY (loop_vinfo) = true;
+    }
+
   return 1;
 }
 
@@ -2978,6 +3007,7 @@ again:
   LOOP_VINFO_PEELING_FOR_GAPS (loop_vinfo) = false;
   LOOP_VINFO_COST_MODEL_THRESHOLD (loop_vinfo) = 0;
   LOOP_VINFO_VERSIONING_THRESHOLD (loop_vinfo) = 0;
+  LOOP_REQUIRES_VERSIONING_FOR_PROFITABILITY (loop_vinfo) = false;
   LOOP_VINFO_CAN_USE_PARTIAL_VECTORS_P (loop_vinfo)
     = saved_can_use_partial_vectors_p;
   LOOP_VINFO_MUST_USE_PARTIAL_VECTORS_P (loop_vinfo) = false;

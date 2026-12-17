@@ -1256,6 +1256,10 @@ public:
      loop.  */
   bool has_live_stmts;
 
+  /* True if we need to version the loop solely to enforce a runtime
+     profitability check.  */
+  bool versioning_for_profitability;
+
   /* When the loop has early breaks that we can vectorize we need to peel
      the loop for the break finding loop.  */
   bool early_breaks;
@@ -1494,12 +1498,15 @@ vect_need_early_break_cond_p (loop_vec_info loop_vinfo)
   (LOOP_VINFO_NITERS_ASSUMPTIONS (L))
 #define LOOP_REQUIRES_VERSIONING_FOR_SIMD_IF_COND(L)	\
   (LOOP_VINFO_SIMD_IF_COND (L))
+#define LOOP_REQUIRES_VERSIONING_FOR_PROFITABILITY(L)	\
+  ((L)->versioning_for_profitability)
 #define LOOP_REQUIRES_VERSIONING(L)			\
   (LOOP_REQUIRES_VERSIONING_FOR_ALIGNMENT (L)		\
    || LOOP_REQUIRES_VERSIONING_FOR_SPEC_READ (L)	\
    || LOOP_REQUIRES_VERSIONING_FOR_ALIAS (L)		\
    || LOOP_REQUIRES_VERSIONING_FOR_NITERS (L)		\
-   || LOOP_REQUIRES_VERSIONING_FOR_SIMD_IF_COND (L))
+   || LOOP_REQUIRES_VERSIONING_FOR_SIMD_IF_COND (L)	\
+   || LOOP_REQUIRES_VERSIONING_FOR_PROFITABILITY (L))
 
 #define LOOP_VINFO_USE_VERSIONING_WITHOUT_PEELING(L)	\
   ((L)->may_misalign_stmts.length () > 0		\
@@ -2613,6 +2620,29 @@ vect_apply_runtime_profitability_check_p (loop_vec_info loop_vinfo)
   unsigned int th = LOOP_VINFO_COST_MODEL_THRESHOLD (loop_vinfo);
   return (!LOOP_VINFO_NITERS_KNOWN_P (loop_vinfo)
 	  && th >= vect_vf_for_cost (loop_vinfo));
+}
+
+/* Return an upper bound on the number of iterations to peel from the end of
+   LOOP_VINFO, or zero if no epilogue peeling is needed.  */
+
+inline poly_uint64
+vect_epilog_peeling_bound (loop_vec_info loop_vinfo)
+{
+  poly_uint64 vf = LOOP_VINFO_VECT_FACTOR (loop_vinfo);
+  poly_uint64 bound_epilog = 0;
+  if (!LOOP_VINFO_USING_PARTIAL_VECTORS_P (loop_vinfo)
+      && LOOP_VINFO_PEELING_FOR_NITER (loop_vinfo))
+    bound_epilog += vf - 1;
+  if (LOOP_VINFO_PEELING_FOR_GAPS (loop_vinfo))
+    bound_epilog += 1;
+
+  /* For early breaks the scalar loop needs to execute at most VF times
+     to find the element that caused the break.  */
+  if (LOOP_VINFO_EARLY_BREAKS (loop_vinfo)
+      && (LOOP_VINFO_EARLY_BRK_NEEDS_EPILOG (loop_vinfo)
+	  || LOOP_VINFO_EARLY_BREAKS_VECT_PEELED (loop_vinfo)))
+    bound_epilog = vf;
+  return bound_epilog;
 }
 
 /* Return true if CODE is a lane-reducing opcode.  */
