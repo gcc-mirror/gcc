@@ -11176,6 +11176,7 @@ enum dc_why
   DC_WHY_REF_BEFORE_DEF,
   DC_WHY_NOT_PRIVATIZABLE,
   DC_WHY_DEVICE_CALL,
+  DC_WHY_DEVICE_FINAL,
   DC_WHY_DEVICE_VAR,
   DC_WHY_DEVICE_TYPE,
   DC_WHY_DEVICE_REDUCE,
@@ -11336,7 +11337,8 @@ struct dc_scan
   dc_reason host_why, device_why;
   /* The body references a procedure other than an intrinsic one, one
      that can see the variables of the procedure containing DC, and one
-     other than an intrinsic or declare target procedure.  */
+     other than an intrinsic or declare target procedure.  Finalization
+     sets CALLS and HOST_CALLS.  */
   bool calls, internal_calls, host_calls;
   bool ok;
 };
@@ -12025,6 +12027,115 @@ dc_scan_call_args (dc_scan *scan, gfc_code *code)
 }
 
 
+/* Walk the type parameter values LIST, which gfc_expr_walker does not
+   visit, with FN.  */
+
+static int
+dc_walk_type_params (gfc_actual_arglist *list, walk_expr_fn_t fn, void *data)
+{
+  for (; list; list = list->next)
+    if (gfc_expr_walker (&list->expr, fn, data))
+      return 1;
+  return 0;
+}
+
+
+/* Walk the array bounds, character lengths and type parameter values of
+   the variables declared in the scope NS of a BLOCK construct, whose
+   symtree ST is, with FN.  */
+
+static int
+dc_walk_block_specs (gfc_namespace *ns, gfc_symtree *st, walk_expr_fn_t fn,
+		     void *data)
+{
+  if (!st)
+    return 0;
+
+  gfc_symbol *sym = st->n.sym;
+  /* The selector of an associate name is part of the BLOCK statement.  */
+  if (sym->ns == ns && sym->attr.flavor == FL_VARIABLE
+      && !sym->attr.associate_var)
+    {
+      if (sym->as)
+	for (int i = 0; i < sym->as->rank + sym->as->corank; i++)
+	  if (gfc_expr_walker (&sym->as->lower[i], fn, data)
+	      || gfc_expr_walker (&sym->as->upper[i], fn, data))
+	    return 1;
+      if (sym->ts.type == BT_CHARACTER && sym->ts.u.cl
+	  && gfc_expr_walker (&sym->ts.u.cl->length, fn, data))
+	return 1;
+      if (dc_walk_type_params (sym->param_list, fn, data))
+	return 1;
+    }
+
+  return (dc_walk_block_specs (ns, st->left, fn, data)
+	  || dc_walk_block_specs (ns, st->right, fn, data));
+}
+
+
+/* True if finalizing or deallocating an object of type TS may call a
+   final subroutine.  Unlike gfc_may_be_finalized, this includes the final
+   subroutines of allocatable components.  SEEN holds the types already
+   checked.  */
+
+static bool
+dc_may_finalize (gfc_typespec *ts, hash_set<gfc_symbol *> *seen)
+{
+  if (ts->type == BT_CLASS)
+    return true;
+  if (ts->type != BT_DERIVED || !ts->u.derived)
+    return false;
+  if (ts->u.derived->f2k_derived && ts->u.derived->f2k_derived->finalizers)
+    return true;
+  if (seen->add (ts->u.derived))
+    return false;
+
+  for (gfc_component *c = ts->u.derived->components; c; c = c->next)
+    if (!c->attr.pointer && !c->attr.proc_pointer
+	&& !(c->ts.type == BT_CLASS && CLASS_DATA (c)->attr.class_pointer)
+	&& dc_may_finalize (&c->ts, seen))
+      return true;
+  return false;
+}
+
+
+/* The first variable declared in the scope NS of a BLOCK construct, whose
+   symtree ST is, that may be finalized at the end of the construct, or
+   NULL.  */
+
+static gfc_symbol *
+dc_finalized_local (gfc_namespace *ns, gfc_symtree *st)
+{
+  if (!st)
+    return NULL;
+
+  gfc_symbol *sym = st->n.sym;
+  hash_set<gfc_symbol *> seen;
+  if (sym->ns == ns && sym->attr.flavor == FL_VARIABLE
+      && !sym->attr.associate_var && !sym->attr.pointer
+      && !(sym->ts.type == BT_CLASS && CLASS_DATA (sym)->attr.class_pointer)
+      && dc_may_finalize (&sym->ts, &seen))
+    return sym;
+
+  sym = dc_finalized_local (ns, st->left);
+  return sym ? sym : dc_finalized_local (ns, st->right);
+}
+
+
+/* Record that the body may finalize an object at WHERE.  The compiler
+   generates the procedure that calls the final subroutines, which has no
+   declare target directive.  */
+
+static void
+dc_scan_final (dc_scan *scan, locus *where)
+{
+  scan->calls = scan->host_calls = true;
+  dc_note (&scan->device_why, DC_WHY_DEVICE_FINAL, NULL, where);
+}
+
+
+static int dc_scan_expr (gfc_expr **, int *, void *);
+
 static int
 dc_scan_code (gfc_code **cp, int *, void *data)
 {
@@ -12057,6 +12168,11 @@ dc_scan_code (gfc_code **cp, int *, void *data)
 	  scan->ok = false;
 	  dc_note (&scan->host_why, DC_WHY_STATIC_LOCAL, NULL, &c->loc);
 	}
+      dc_walk_block_specs (c->ext.block.ns, c->ext.block.ns->sym_root,
+			   dc_scan_expr, scan);
+      if (gfc_symbol *sym = dc_finalized_local (c->ext.block.ns,
+						c->ext.block.ns->sym_root))
+	dc_scan_final (scan, &sym->declared_at);
       for (gfc_association_list *a = c->ext.block.assoc; a; a = a->next)
 	dc_scan_def (scan, a->target, DC_DEF_UNTRACKED);
       break;
@@ -12272,6 +12388,15 @@ dc_scan_expr (gfc_expr **ep, int *, void *data)
     default:
       break;
     }
+
+  /* Those of the type-spec of an ALLOCATE statement.  */
+  dc_walk_type_params (e->param_list, dc_scan_expr, scan);
+
+  /* Assignment to a whole object, its deallocation, MOVE_ALLOC and a
+     function reference may all finalize it.  */
+  hash_set<gfc_symbol *> seen;
+  if (dc_may_finalize (&e->ts, &seen))
+    dc_scan_final (scan, &e->where);
 
   return 0;
 }
@@ -12863,6 +12988,10 @@ dc_warn (dc_reason *r, bool device)
 	gfc_warning (opt, "Call through a procedure pointer or binding at %L "
 		     "keeps DO CONCURRENT on the host", &r->where);
       break;
+    case DC_WHY_DEVICE_FINAL:
+      gfc_warning (opt, "Possible finalization at %L keeps DO CONCURRENT on "
+		   "the host", &r->where);
+      break;
     case DC_WHY_DEVICE_VAR:
       gfc_warning (opt, "Variable %qs at %L cannot be mapped implicitly, so "
 		   "DO CONCURRENT runs on the host", name, &r->where);
@@ -13002,39 +13131,9 @@ dc_threadprivate_expr (gfc_expr **ep, int *, void *data)
 {
   gfc_expr *e = *ep;
   if (e->expr_type != EXPR_VARIABLE || !e->symtree->n.sym->attr.threadprivate)
-    return 0;
+    return dc_walk_type_params (e->param_list, dc_threadprivate_expr, data);
   *(gfc_expr **) data = e;
   return 1;
-}
-
-
-/* Walk the array bounds and character lengths of the variables declared
-   in the scope NS of a BLOCK construct, whose symtree ST is, with
-   dc_threadprivate_expr.  */
-
-static int
-dc_threadprivate_spec (gfc_namespace *ns, gfc_symtree *st, gfc_expr **found)
-{
-  if (!st)
-    return 0;
-
-  gfc_symbol *sym = st->n.sym;
-  if (sym->ns == ns && sym->attr.flavor == FL_VARIABLE)
-    {
-      if (sym->as)
-	for (int i = 0; i < sym->as->rank + sym->as->corank; i++)
-	  if (gfc_expr_walker (&sym->as->lower[i], dc_threadprivate_expr, found)
-	      || gfc_expr_walker (&sym->as->upper[i], dc_threadprivate_expr,
-				  found))
-	    return 1;
-      if (sym->ts.type == BT_CHARACTER && sym->ts.u.cl
-	  && gfc_expr_walker (&sym->ts.u.cl->length, dc_threadprivate_expr,
-			      found))
-	return 1;
-    }
-
-  return (dc_threadprivate_spec (ns, st->left, found)
-	  || dc_threadprivate_spec (ns, st->right, found));
 }
 
 
@@ -13044,8 +13143,8 @@ dc_threadprivate_code (gfc_code **cp, int *, void *data)
   gfc_code *c = *cp;
   if (c->op != EXEC_BLOCK)
     return 0;
-  return dc_threadprivate_spec (c->ext.block.ns, c->ext.block.ns->sym_root,
-				(gfc_expr **) data);
+  return dc_walk_block_specs (c->ext.block.ns, c->ext.block.ns->sym_root,
+			      dc_threadprivate_expr, data);
 }
 
 
@@ -13735,8 +13834,9 @@ dc_trans_omp (gfc_code *code, bool device)
   /* 'parallel do simd': the SIMD part keeps the vectorization that the
      serial lowering gets from its implicit IVDEP annotation.  On a
      device, the same under 'target teams distribute'.  A called
-     procedure may contain OpenMP constructs, which must not be
-     encountered in a simd region (OpenMP 5.2, 10.4), so no SIMD then.  */
+     procedure or final subroutine may contain OpenMP constructs, which
+     must not be encountered in a simd region (OpenMP 5.2, 10.4), so no
+     SIMD then.  */
   bool simd = !scan.calls && !scan.internal_calls;
   gfc_exec_op op = (!device ? (simd ? EXEC_OMP_PARALLEL_DO_SIMD
 			       : EXEC_OMP_PARALLEL_DO)
