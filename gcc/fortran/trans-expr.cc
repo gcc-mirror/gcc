@@ -10697,7 +10697,7 @@ alloc_scalar_allocatable_subcomponent (stmtblock_t *block, tree comp,
 
 /* Assign a single component of a derived type constructor.  */
 
-static tree
+tree
 gfc_trans_subcomponent_assign (tree dest, gfc_component * cm,
 			       gfc_expr * expr, bool init)
 {

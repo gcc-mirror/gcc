@@ -11164,6 +11164,19 @@ structure_alloc_comps (gfc_symbol * der_type, tree decl, tree dest,
 	  comp = fold_build3_loc (input_location, COMPONENT_REF, ctype,
 				  decl, cdecl, NULL_TREE);
 
+	  /* A default-initialized pointer to a PDT, or to a CLASS of a PDT, is set
+	     here, because the structure has no static initializer that could do it.
+	     The pointer has no further components to allocate.  */
+	  if (c->initializer
+	      && (c->attr.pointer
+		  || (c->ts.type == BT_CLASS && CLASS_DATA (c)->attr.class_pointer))
+	      && (IS_PDT (c) || IS_CLASS_PDT (c)))
+	    {
+	      tmp = gfc_trans_subcomponent_assign (comp, c, c->initializer, true);
+	      gfc_add_expr_to_block (&fnblock, tmp);
+	      continue;
+	    }
+
 	  /* Set the PDT KIND and LEN fields.  */
 	  if (c->attr.pdt_kind || c->attr.pdt_len)
 	    {
