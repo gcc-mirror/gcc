@@ -40,6 +40,9 @@ main ()
 #ifdef AVX10_2
       && __builtin_cpu_supports ("avx10.2")
 #endif
+#ifdef AVX10_3
+      && __builtin_cpu_supports ("avx10.3")
+#endif
       && avx10_os_support ())
     {
       DO_TEST ();

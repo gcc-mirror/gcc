@@ -1151,6 +1151,9 @@ get_available_features (struct __processor_model *cpu_model,
       version = ebx & 0xff;
       switch (version)
 	{
+	case 3:
+	  set_feature (FEATURE_AVX10_3);
+	  /* Fall through.  */
 	case 2:
 	  set_feature (FEATURE_AVX10_2);
 	  /* Fall through.  */

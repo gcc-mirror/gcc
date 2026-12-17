@@ -161,6 +161,8 @@ enum feature_priority
   P_AVX10_2,
   P_APX_F,
   P_PROC_AVX10_2,
+  P_AVX10_3,
+  P_PROC_AVX10_3,
   P_PROC_DYNAMIC
 };
 
@@ -286,6 +288,7 @@ enum processor_features
   FEATURE_AVX10V2AUX,
   FEATURE_ACEV1,
   FEATURE_AVX10V1AUX,
+  FEATURE_AVX10_3,
   CPU_FEATURE_MAX
 };
 

@@ -796,6 +796,8 @@ ix86_target_macros_internal (HOST_WIDE_INT isa_flag,
     def_or_undef (parse_in, "__ACEV1__");
   if (isa_flag2 & OPTION_MASK_ISA2_AVX10V1AUX)
     def_or_undef (parse_in, "__AVX10V1AUX__");
+  if (isa_flag2 & OPTION_MASK_ISA2_AVX10_3)
+    def_or_undef (parse_in, "__AVX10_3__");
   if (TARGET_IAMCU)
     {
       def_or_undef (parse_in, "__iamcu");

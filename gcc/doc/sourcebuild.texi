@@ -2726,26 +2726,26 @@ Target supports compiling @code{avx} instructions.
 @item avx_runtime
 Target supports the execution of @code{avx} instructions.
 
-@item avx10v2aux
-Target supports the execution of @code{avx10v2aux} instructions.
-
-@item avx10v1aux
-Target supports the execution of @code{avx10v1aux} instructions.
-
 @item avx10.1
 Target supports the execution of @code{avx10.1} instructions.
 
 @item avx10.2
 Target supports the execution of @code{avx10.2} instructions.
 
+@item avx10_3
+Target supports the execution of @code{avx10.3} instructions.
+
+@item avx10v1aux
+Target supports the execution of @code{avx10v1aux} instructions.
+
+@item avx10v2aux
+Target supports the execution of @code{avx10v2aux} instructions.
+
 @item avx2
 Target supports compiling @code{avx2} instructions.
 
 @item avx2_runtime
 Target supports the execution of @code{avx2} instructions.
-
-@item avxvnni
-Target supports the execution of @code{avxvnni} instructions.
 
 @item avx512f
 Target supports compiling @code{avx512f} instructions.
@@ -2767,6 +2767,9 @@ Target supports the execution of @code{avxifma} instructions.
 
 @item avxneconvert
 Target supports the execution of @code{avxneconvert} instructions.
+
+@item avxvnni
+Target supports the execution of @code{avxvnni} instructions.
 
 @item avxvnniint8
 Target supports the execution of @code{avxvnniint8} instructions.
