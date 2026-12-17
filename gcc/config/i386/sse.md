@@ -2881,6 +2881,100 @@
    (set_attr "btver2_decode" "direct,double")
    (set_attr "mode" "<MODE>")])
 
+;; AVX-512 modes that support masked loads.
+
+(define_mode_iterator V1248FH_AVX512VLBW
+  [V16SF (V8SF "TARGET_AVX512VL") (V4SF "TARGET_AVX512VL")
+   V8DF (V4DF "TARGET_AVX512VL") (V2DF "TARGET_AVX512VL")
+   (V32HF "TARGET_AVX512FP16")
+   (V16HF "TARGET_AVX512FP16 && TARGET_AVX512VL")
+   (V8HF "TARGET_AVX512FP16 && TARGET_AVX512VL")
+   V16SI (V8SI "TARGET_AVX512VL") (V4SI "TARGET_AVX512VL")
+   V8DI (V4DI "TARGET_AVX512VL") (V2DI "TARGET_AVX512VL")
+   (V64QI "TARGET_AVX512BW")
+   (V32QI "TARGET_AVX512VL && TARGET_AVX512BW")
+   (V16QI "TARGET_AVX512VL && TARGET_AVX512BW")
+   (V32HI "TARGET_AVX512BW")
+   (V16HI "TARGET_AVX512VL && TARGET_AVX512BW")
+   (V8HI "TARGET_AVX512VL && TARGET_AVX512BW")])
+
+;; Fold masked load into commutative op, no outer mask.  Only ops
+;; where 0 op x == 0 are safe here: the masked-off lanes of the load
+;; are zero, and the fold forces the result lanes to zero.
+(define_insn_and_split "*comm_maskload_fold_unmasked_op"
+  [(set (match_operand:V1248FH_AVX512VLBW 0 "register_operand")
+	(match_operator:V1248FH_AVX512VLBW 1 "zero_absorbing_operator"
+	  [(vec_merge:V1248FH_AVX512VLBW
+	     (unspec:V1248FH_AVX512VLBW
+		[(match_operand:V1248FH_AVX512VLBW 2 "memory_operand")]
+		UNSPEC_MASKLOAD)
+	     (match_operand:V1248FH_AVX512VLBW 3 "const0_operand")
+	     (match_operand:<avx512fmaskmode> 4 "register_operand"))
+	   (match_operand:V1248FH_AVX512VLBW 5 "register_operand")]))]
+  "TARGET_AVX512F && ix86_pre_reload_split ()"
+  "#"
+  "&& 1"
+  [(const_int 0)]
+{
+  rtx op = gen_rtx_fmt_ee (GET_CODE (operands[1]), <MODE>mode,
+			   operands[5], operands[2]);
+  rtx vm = gen_rtx_VEC_MERGE (<MODE>mode, op, operands[3], operands[4]);
+  emit_insn (gen_rtx_SET (operands[0], vm));
+  DONE;
+})
+
+;; Fold masked load into commutative op, outer mask.
+(define_insn_and_split "*comm_maskload_fold_masked_op"
+  [(set (match_operand:V1248FH_AVX512VLBW 0 "register_operand")
+	(vec_merge:V1248FH_AVX512VLBW
+	  (match_operator:V1248FH_AVX512VLBW 1 "maskload_fold_comm_operator"
+	    [(vec_merge:V1248FH_AVX512VLBW
+		(unspec:V1248FH_AVX512VLBW
+		  [(match_operand:V1248FH_AVX512VLBW 2 "memory_operand")]
+		  UNSPEC_MASKLOAD)
+		(match_operand:V1248FH_AVX512VLBW 3 "const0_operand")
+		(match_operand:<avx512fmaskmode> 4 "register_operand"))
+	     (match_operand:V1248FH_AVX512VLBW 5 "register_operand")])
+	  (match_operand:V1248FH_AVX512VLBW 6 "const0_operand")
+	  (match_dup 4)))]
+  "TARGET_AVX512F && ix86_pre_reload_split ()"
+  "#"
+  "&& 1"
+  [(const_int 0)]
+{
+  rtx op = gen_rtx_fmt_ee (GET_CODE (operands[1]), <MODE>mode,
+			   operands[5], operands[2]);
+  rtx vm = gen_rtx_VEC_MERGE (<MODE>mode, op, operands[6], operands[4]);
+  emit_insn (gen_rtx_SET (operands[0], vm));
+  DONE;
+})
+
+;; Fold masked load into non-commutative op, outer mask.
+(define_insn_and_split "*noncomm_maskload_fold_masked_op"
+  [(set (match_operand:V1248FH_AVX512VLBW 0 "register_operand")
+	(vec_merge:V1248FH_AVX512VLBW
+	  (match_operator:V1248FH_AVX512VLBW 1 "maskload_fold_noncomm_operator"
+	    [(match_operand:V1248FH_AVX512VLBW 5 "register_operand")
+	     (vec_merge:V1248FH_AVX512VLBW
+		(unspec:V1248FH_AVX512VLBW
+		  [(match_operand:V1248FH_AVX512VLBW 2 "memory_operand")]
+		  UNSPEC_MASKLOAD)
+		(match_operand:V1248FH_AVX512VLBW 3 "const0_operand")
+		(match_operand:<avx512fmaskmode> 4 "register_operand"))])
+	  (match_operand:V1248FH_AVX512VLBW 6 "const0_operand")
+	  (match_dup 4)))]
+  "TARGET_AVX512F && ix86_pre_reload_split ()"
+  "#"
+  "&& 1"
+  [(const_int 0)]
+{
+  rtx op = gen_rtx_fmt_ee (GET_CODE (operands[1]), <MODE>mode,
+			   operands[5], operands[2]);
+  rtx vm = gen_rtx_VEC_MERGE (<MODE>mode, op, operands[6], operands[4]);
+  emit_insn (gen_rtx_SET (operands[0], vm));
+  DONE;
+})
+
 ;; Standard scalar operation patterns which preserve the rest of the
 ;; vector for combiner.
 (define_insn "*<sse>_vm<multdiv_mnemonic><mode>3"

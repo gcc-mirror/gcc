@@ -1721,6 +1721,57 @@
 (define_predicate "commutative_operator"
   (match_code "plus,mult,and,ior,xor,smin,smax,umin,umax"))
 
+;; Return true for commutative ops that have a masked AVX-512 form in MODE.
+(define_predicate "maskload_fold_comm_operator"
+  (match_code "plus,mult,and,ior,xor,smin,smax,umin,umax")
+{
+  bool fp = FLOAT_MODE_P (mode);
+  unsigned int size = GET_MODE_UNIT_SIZE (mode);
+
+  switch (GET_CODE (op))
+    {
+    case PLUS:
+      return true;
+    case MULT:
+      return fp || size == 2 || size == 4 || (size == 8 && TARGET_AVX512DQ);
+    case AND:
+    case IOR:
+    case XOR:
+      return !fp && size >= 4;
+    default:
+      return !fp;
+    }
+})
+
+;; Return true for minus and div when they have a masked AVX-512 form in MODE.
+(define_predicate "maskload_fold_noncomm_operator"
+  (match_code "minus,div")
+{
+  return GET_CODE (op) == MINUS || FLOAT_MODE_P (mode);
+})
+
+;; Return true for ops with a masked AVX-512 form in MODE where 0 op x == 0.
+(define_predicate "zero_absorbing_operator"
+  (match_code "mult,and,umin")
+{
+  bool fp = FLOAT_MODE_P (mode);
+  unsigned int size = GET_MODE_UNIT_SIZE (mode);
+
+  switch (GET_CODE (op))
+    {
+    case MULT:
+      /* 0.0 * x is -0.0 for negative x and NaN for NaN or Inf x.  */
+      if (fp)
+	return (!HONOR_NANS (mode) && !HONOR_INFINITIES (mode)
+		&& !HONOR_SIGNED_ZEROS (mode) && !flag_trapping_math);
+      return size == 2 || size == 4 || (size == 8 && TARGET_AVX512DQ);
+    case AND:
+      return !fp && size >= 4;
+    default:
+      return !fp;
+    }
+})
+
 ;; Return true if OP is a binary operator that can be promoted to wider mode.
 (define_predicate "promotable_binary_operator"
   (ior (match_code "plus,minus,and,ior,xor,ashift")
