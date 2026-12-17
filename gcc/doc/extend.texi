@@ -9635,6 +9635,11 @@ Enable/disable the generation of the AVX10V1AUX instructions.
 @itemx no-avx10.3
 Enable/Disable the generation of the AVX10.3 instructions.
 
+@atindex @code{target("avx10bmm")}, x86
+@item avx10bmm
+@itemx no-avx10bmm
+Enable/Disable the generation of the AVX10BMM instructions.
+
 @atindex @code{target("cld")}, x86
 @item cld
 @itemx no-cld

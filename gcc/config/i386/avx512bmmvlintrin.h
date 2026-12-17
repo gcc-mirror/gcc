@@ -110,6 +110,35 @@ _mm256_bitrev_epi8 (__m256i __A)
 						    (__mmask32) -1);
 }
 
+extern __inline __m128i
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm_mask_bitrev_epi8 (__mmask16 __U, __m128i __A, __m128i __B)
+{
+  return (__m128i) __builtin_ia32_vbitrevb128_mask ((__v16qi) __A,
+						    (__v16qi) __B,
+						    (__mmask16) __U);
+}
+
+extern __inline __m128i
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm_maskz_bitrev_epi8 (__mmask16 __U, __m128i __A)
+{
+  return (__m128i) __builtin_ia32_vbitrevb128_mask ((__v16qi) __A,
+						    (__v16qi)(__m128i)
+						    _mm_setzero_si128 (),
+						    (__mmask16) __U);
+}
+
+extern __inline __m128i
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm_bitrev_epi8 (__m128i __A)
+{
+  return (__m128i) __builtin_ia32_vbitrevb128_mask ((__v16qi) __A,
+						    (__v16qi)(__m128i)
+						    _mm_undefined_si128 (),
+						    (__mmask16) -1);
+}
+
 #ifdef __DISABLE_AVX512BMMVL__
 #undef __DISABLE_AVX512BMMVL__
 #pragma GCC pop_options

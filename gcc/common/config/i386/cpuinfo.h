@@ -1177,6 +1177,8 @@ get_available_features (struct __processor_model *cpu_model,
 	      set_feature (FEATURE_AVX10V1AUX);
 	      avx10v1aux_set = 1;
 	    }
+	  if (ecx & bit_AVX10BMM)
+	    set_feature (FEATURE_AVX10BMM);
 	}
     }
 

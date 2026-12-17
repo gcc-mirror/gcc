@@ -647,3 +647,6 @@ UrlSuffix(gcc/x86-Options.html#index-mavx10v1aux)
 mavx10.3
 UrlSuffix(gcc/x86-Options.html#index-mavx10_002e3)
 
+mavx10bmm
+UrlSuffix(gcc/x86-Options.html#index-mavx10bmm)
+

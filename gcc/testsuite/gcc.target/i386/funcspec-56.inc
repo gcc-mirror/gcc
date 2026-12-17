@@ -96,6 +96,7 @@ extern void test_avx10v2aux (void)		__attribute__((__target__("avx10v2aux")));
 extern void test_acev1 (void)			__attribute__((__target__("acev1")));
 extern void test_avx10v1aux (void)		__attribute__((__target__("avx10v1aux")));
 extern void test_avx10_3 (void)			__attribute__((__target__("avx10.3")));
+extern void test_avx10bmm (void)		__attribute__((__target__("avx10bmm")));
 
 extern void test_no_sgx (void)			__attribute__((__target__("no-sgx")));
 extern void test_no_avx512vpopcntdq(void)	__attribute__((__target__("no-avx512vpopcntdq")));
@@ -193,6 +194,7 @@ extern void test_no_avx10v2aux (void)		__attribute__((__target__("no-avx10v2aux"
 extern void test_no_acev1 (void)		__attribute__((__target__("no-acev1")));
 extern void test_no_avx10v1aux (void)		__attribute__((__target__("no-avx10v1aux")));
 extern void test_no_avx10_3 (void)		__attribute__((__target__("no-avx10.3")));
+extern void test_no_avx10bmm (void)		__attribute__((__target__("no-avx10bmm")));
 
 extern void test_arch_nocona (void)		__attribute__((__target__("arch=nocona")));
 extern void test_arch_core2 (void)		__attribute__((__target__("arch=core2")));
