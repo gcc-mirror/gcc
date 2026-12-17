@@ -172,4 +172,6 @@
 
 #include <avx10_3cvtbf16intrin.h>
 
+#include <avx10_3vpinterleaveintrin.h>
+
 #endif /* _IMMINTRIN_H_INCLUDED */
