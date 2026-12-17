@@ -614,8 +614,11 @@ const char *host_detect_local_cpu (int argc, const char **argv)
 	      /* This is unknown CPU.  */
 	      if (has_feature (FEATURE_AVX512F))
 		{
+		  /* Assume Coral Rapids.  */
+		  if (has_feature (FEATURE_AVX10VPMLDSABFLYDQ))
+		    cpu = "coralrapids";
 		  /* Assume Diamond Rapids.  */
-		  if (has_feature (FEATURE_AMX_FP8))
+		  else if (has_feature (FEATURE_AMX_FP8))
 		    cpu = "diamondrapids";
 		  /* Assume Nova Lake.  */
 		  else if (has_feature (FEATURE_AVX10_2))

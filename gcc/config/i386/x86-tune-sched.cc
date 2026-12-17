@@ -113,6 +113,7 @@ ix86_issue_rate (void)
     case PROCESSOR_ARROWLAKE:
     case PROCESSOR_ARROWLAKE_S:
     case PROCESSOR_PANTHERLAKE:
+    case PROCESSOR_CORALRAPIDS:
       return 6;
 
     case PROCESSOR_NOVALAKE:

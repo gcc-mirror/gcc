@@ -418,7 +418,7 @@ DEF_TUNE (X86_TUNE_EXPAND_ABS, "expand_abs",
 
 /* X86_TUNE_DISABLE_SETZUCC: Disable SETcc with ZU suffix. */
 DEF_TUNE (X86_TUNE_DISABLE_SETZUCC, "disable_setzucc",
-	  m_DIAMONDRAPIDS | m_NOVALAKE)
+	  m_DIAMONDRAPIDS | m_NOVALAKE | m_CORALRAPIDS)
 
 /* X86_TUNE_ENABLE_NDD_MEM: Enable memory form of NDD instructions.  */
 DEF_TUNE (X86_TUNE_ENABLE_NDD_MEM, "enable_ndd_mem", m_NONE)
@@ -556,7 +556,7 @@ DEF_TUNE (X86_TUNE_AVOID_4BYTE_PREFIXES, "avoid_4byte_prefixes",
 /* X86_TUNE_USE_GATHER_2PARTS: Use gather instructions for vectors with 2
    elements.  */
 DEF_TUNE (X86_TUNE_USE_GATHER_2PARTS, "use_gather_2parts",
-	  ~(m_ZNVER | m_CORE_HYBRID | m_DIAMONDRAPIDS
+	  ~(m_ZNVER | m_CORE_HYBRID | m_DIAMONDRAPIDS | m_CORALRAPIDS
 	    | m_YONGFENG | m_SHIJIDADAO | m_CORE_ATOM | m_GENERIC | m_GDS
 	    | m_C86_4G))
 
@@ -569,7 +569,7 @@ DEF_TUNE (X86_TUNE_USE_SCATTER_2PARTS, "use_scatter_2parts",
 /* X86_TUNE_USE_GATHER_4PARTS: Use gather instructions for vectors with 4
    elements.  */
 DEF_TUNE (X86_TUNE_USE_GATHER_4PARTS, "use_gather_4parts",
-	  ~(m_ZNVER | m_CORE_HYBRID | m_DIAMONDRAPIDS
+	  ~(m_ZNVER | m_CORE_HYBRID | m_DIAMONDRAPIDS | m_CORALRAPIDS
 	    | m_YONGFENG | m_SHIJIDADAO | m_CORE_ATOM | m_GENERIC | m_GDS
 	    | m_C86_4G))
 
@@ -599,7 +599,8 @@ DEF_TUNE (X86_TUNE_AVOID_128FMA_CHAINS, "avoid_fma_chains", m_ZNVER
 DEF_TUNE (X86_TUNE_AVOID_256FMA_CHAINS, "avoid_fma256_chains",
 	  m_ZNVER2 | m_ZNVER3 | m_ZNVER4 | m_ZNVER5  | m_ZNVER6 | m_CORE_HYBRID
 	  | m_SAPPHIRERAPIDS | m_GRANITERAPIDS | m_GRANITERAPIDS_D
-	  | m_DIAMONDRAPIDS | m_CORE_ATOM | m_GENERIC | m_C86_4G)
+	  | m_DIAMONDRAPIDS | m_CORALRAPIDS | m_CORE_ATOM | m_GENERIC
+	  | m_C86_4G)
 
 /* X86_TUNE_AVOID_512FMA_CHAINS: Avoid creating loops with tight 512bit or
    smaller FMA chain.  */

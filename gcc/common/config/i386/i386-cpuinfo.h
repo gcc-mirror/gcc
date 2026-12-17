@@ -114,6 +114,7 @@ enum processor_subtypes
   HYGONFAM18H_C86_4G_M6,
   HYGONFAM18H_C86_4G_M7,
   HYGONFAM18H_C86_4G_M8,
+  INTEL_COREI7_CORALRAPIDS,
   CPU_SUBTYPE_MAX
 };
 
@@ -332,7 +333,8 @@ ix86_decode_cpu_info (int model, processor_vendor &vendor,
 	  || (subtype >= INTEL_COREI7_GRANITERAPIDS
 	      && subtype <= INTEL_COREI7_PANTHERLAKE)
 	  || subtype == INTEL_COREI7_DIAMONDRAPIDS
-	  || subtype == INTEL_COREI7_NOVALAKE)
+	  || subtype == INTEL_COREI7_NOVALAKE
+	  || subtype == INTEL_COREI7_CORALRAPIDS)
 	{
 	  vendor = VENDOR_INTEL;
 	  type = INTEL_COREI7;

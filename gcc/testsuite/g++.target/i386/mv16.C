@@ -132,6 +132,10 @@ int __attribute__ ((target("arch=novalake"))) foo () {
   return 34;
 }
 
+int __attribute__ ((target("arch=coralrapids"))) foo () {
+  return 35;
+}
+
 int main ()
 {
   int val = foo ();
@@ -190,6 +194,8 @@ int main ()
     assert (val == 33);
   else if (__builtin_cpu_is ("novalake"))
     assert (val == 34);
+  else if (__builtin_cpu_is ("coralrapids"))
+    assert (val == 35);
   else
     assert (val == 0);
 

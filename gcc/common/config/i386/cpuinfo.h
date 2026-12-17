@@ -735,6 +735,14 @@ get_intel_cpu (struct __processor_model *cpu_model,
 	cpu_model->__cpu_type = INTEL_COREI7;
 	cpu_model->__cpu_subtype = INTEL_COREI7_DIAMONDRAPIDS;
 	break;
+      case 0x08:
+	/* Coral Rapids.  */
+	cpu = "coralrapids";
+	CHECK___builtin_cpu_is ("corei7");
+	CHECK___builtin_cpu_is ("coralrapids");
+	cpu_model->__cpu_type = INTEL_COREI7;
+	cpu_model->__cpu_subtype = INTEL_COREI7_CORALRAPIDS;
+	break;
       default:
 	break;
       }

@@ -29752,6 +29752,9 @@ Intel Core i7 Diamond Rapids CPU.
 @item novalake
 Intel Core i7 Nova Lake CPU.
 
+@item coralrapids
+Intel Core i7 Coral Rapids CPU.
+
 @item bonnell
 Intel Atom Bonnell CPU.
 
