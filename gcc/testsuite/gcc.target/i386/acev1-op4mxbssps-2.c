@@ -13,8 +13,8 @@ void calc_op4mxbssps (__tile *dst, char *src1, char *src2, __bsr* bsr, const int
     for (j = 0; j < 16; j++)
       {
 	int tmp = 0;
-	float scale = convert_e8m0_to_fp32 (bsr->buf[4 * i + (imm & 0x3)])
-	  * convert_e8m0_to_fp32 (bsr->buf[64 + 4 * j + ((imm & 0x18) >> 3)]);
+	float scale = convert_e8m0_to_fp32 (bsr->buf[64 + 4 * i + (imm & 0x3)])
+	  * convert_e8m0_to_fp32 (bsr->buf[4 * j + ((imm & 0x18) >> 3)]);
 	tmp += (int) src1[4 * i] * (int) src2[4 * j];
 	tmp += (int) src1[4 * i + 1] * (int) src2[4 * j + 1];
 	tmp += (int) src1[4 * i + 2] * (int) src2[4 * j + 2];

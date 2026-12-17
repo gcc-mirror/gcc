@@ -14,8 +14,8 @@ void calc_op4mxbf8ps (__tile *dst, char *src1, char *src2, __bsr* bsr, const int
       for (j = 0; j < 16; j++)
 	{
 	  __int128_t tmp = 0;
-	  float scale = convert_e8m0_to_fp32 (bsr->buf[4 * i + (imm & 0x3)])
-            * convert_e8m0_to_fp32 (bsr->buf[64 + 4 * j + ((imm & 0x18) >> 3)]);
+	  float scale = convert_e8m0_to_fp32 (bsr->buf[64 + 4 * i + (imm & 0x3)])
+            * convert_e8m0_to_fp32 (bsr->buf[4 * j + ((imm & 0x18) >> 3)]);
 	  tmp += (__int128_t) shift_fp8_to_int64 (src1[4 * i], 1, NULL)
 	    * (__int128_t) shift_fp8_to_int64 (src2[4 * j], 1, NULL);
 	  tmp += (__int128_t) shift_fp8_to_int64 (src1[4 * i + 1], 1, NULL)
