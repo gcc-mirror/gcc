@@ -4320,7 +4320,22 @@ gfc_match_rvalue (gfc_expr **result)
 	      if (m != MATCH_YES || !ctr_arglist)
 		{
 		  if (ctr_arglist)
-		    gfc_free_actual_arglist (ctr_arglist);
+		    {
+		      gfc_free_actual_arglist (ctr_arglist);
+		      ctr_arglist = NULL;
+		    }
+		  /* Explicit type parameters that are not valid are an error;
+		     the default values are only tried without them.  */
+		  if (type_spec_list)
+		    {
+		      gfc_free_actual_arglist (actual_arglist);
+		      actual_arglist = NULL;
+		      m = MATCH_ERROR;
+		      break;
+		    }
+		  /* A failed call above may have replaced PDT_SYM by an
+		     instance, so start again from the template.  */
+		  pdt_sym = pdt_st->n.sym;
 		  /* See if all the type parameters have default values.  */
 		  m = gfc_get_pdt_instance (NULL, &pdt_sym, &ctr_arglist);
 		  if (m != MATCH_YES)
@@ -4368,9 +4383,14 @@ gfc_match_rvalue (gfc_expr **result)
 	      if (type_spec_list)
 		{
 		  /* Append the type_params and the component_values.  */
-		  for (tmp = ctr_arglist; tmp && tmp->next;)
-		    tmp = tmp->next;
-		  tmp->next = actual_arglist;
+		  if (!ctr_arglist)
+		    ctr_arglist = actual_arglist;
+		  else
+		    {
+		      for (tmp = ctr_arglist; tmp->next;)
+			tmp = tmp->next;
+		      tmp->next = actual_arglist;
+		    }
 		  actual_arglist = ctr_arglist;
 		  tmp = actual_arglist;
 		  /* Can now add all the component names.  */
@@ -4381,6 +4401,9 @@ gfc_match_rvalue (gfc_expr **result)
 		      tmp = tmp->next;
 		    }
 		}
+	      else
+		/* The default type parameters are not used in the constructor.  */
+		gfc_free_actual_arglist (ctr_arglist);
 	    }
 	}
 
