@@ -2538,7 +2538,8 @@ bitint_large_huge::handle_operand_addr (tree op, gimple *stmt,
 		       : -TYPE_PRECISION (TREE_TYPE (op)));
 	      if (prec_stored)
 		*prec_stored = precs;
-	      ret = build_fold_addr_expr (gimple_assign_rhs1 (g));
+	      ret
+		= build_fold_addr_expr (unshare_expr (gimple_assign_rhs1 (g)));
 	      ret = force_gimple_operand_gsi (&m_gsi, ret, true,
 					      NULL_TREE, true, GSI_SAME_STMT);
 	    }
@@ -4131,7 +4132,7 @@ bitint_large_huge::lower_muldiv_stmt (tree obj, gimple *stmt)
     }
   else
     {
-      lhs = build_fold_addr_expr (obj);
+      lhs = build_fold_addr_expr (unshare_expr (obj));
       lhs = force_gimple_operand_gsi (&m_gsi, lhs, true,
 				      NULL_TREE, true, GSI_SAME_STMT);
     }
@@ -4289,7 +4290,7 @@ bitint_large_huge::lower_float_conv_stmt (tree obj, gimple *stmt)
 	}
       else
 	{
-	  lhs = build_fold_addr_expr (obj);
+	  lhs = build_fold_addr_expr (unshare_expr (obj));
 	  lhs = force_gimple_operand_gsi (&m_gsi, lhs, true,
 					  NULL_TREE, true, GSI_SAME_STMT);
 	}
@@ -5361,7 +5362,7 @@ bitint_large_huge::lower_mul_overflow (tree obj, gimple *stmt)
       tree atype = build_array_type_nelts (m_limb_type, nelts);
       var = create_tmp_var (atype);
     }
-  tree addr = build_fold_addr_expr (var ? var : obj);
+  tree addr = build_fold_addr_expr (var ? var : unshare_expr (obj));
   addr = force_gimple_operand_gsi (&m_gsi, addr, true,
 				   NULL_TREE, true, GSI_SAME_STMT);
   tree sitype = lang_hooks.types.type_for_mode (SImode, 0);
