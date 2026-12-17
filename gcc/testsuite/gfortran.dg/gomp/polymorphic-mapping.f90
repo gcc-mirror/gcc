@@ -27,7 +27,7 @@ end block
 
 ! -------------------------
 
-!$omp target parallel map(release: x) ! { dg-error "36:TARGET with map-type other than TO, FROM, TOFROM, or ALLOC on MAP clause" }
+!$omp target parallel map(delete: x) ! { dg-error "35:TARGET with map-type other than TO, FROM, TOFROM, STORAGE, or ALLOC on MAP clause" }
 
 block
 end block

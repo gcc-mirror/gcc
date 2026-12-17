@@ -7376,7 +7376,7 @@ static gfc_omp_clauses *module_oacc_clauses;
 
 
 static void
-add_clause (gfc_symbol *sym, gfc_omp_map_op map_op)
+add_clause (gfc_symbol *sym, gfc_omp_map_op map_op, bool force_p)
 {
   gfc_omp_namelist *n;
 
@@ -7384,6 +7384,7 @@ add_clause (gfc_symbol *sym, gfc_omp_map_op map_op)
   n->sym = sym;
   n->where = sym->declared_at;
   n->u.map.op = map_op;
+  n->u.map.force = force_p;
 
   if (!module_oacc_clauses)
     module_oacc_clauses = gfc_get_omp_clauses ();
@@ -7401,12 +7402,19 @@ find_module_oacc_declare_clauses (gfc_symbol *sym)
   if (sym->attr.use_assoc)
     {
       gfc_omp_map_op map_op;
+      bool force_p = false;
 
       if (sym->attr.oacc_declare_create)
-	map_op = OMP_MAP_FORCE_ALLOC;
+	{
+	  map_op = OMP_MAP_ALLOC;
+	  force_p = true;
+	}
 
       if (sym->attr.oacc_declare_copyin)
-	map_op = OMP_MAP_FORCE_TO;
+	{
+	  map_op = OMP_MAP_TO;
+	  force_p = true;
+	}
 
       if (sym->attr.oacc_declare_deviceptr)
 	map_op = OMP_MAP_FORCE_DEVICEPTR;
@@ -7420,7 +7428,7 @@ find_module_oacc_declare_clauses (gfc_symbol *sym)
 	  || sym->attr.oacc_declare_device_resident)
 	{
 	  sym->attr.referenced = 1;
-	  add_clause (sym, map_op);
+	  add_clause (sym, map_op, force_p);
 	}
     }
 }
@@ -7489,7 +7497,8 @@ finish_oacc_declare (gfc_namespace *ns, gfc_symbol *sym, bool block)
       switch (n->u.map.op)
 	{
 	  case OMP_MAP_DEVICE_RESIDENT:
-	    n->u.map.op = OMP_MAP_FORCE_ALLOC;
+	    n->u.map.op = OMP_MAP_ALLOC;
+	    n->u.map.force = true;
 	    break;
 
 	  default:

@@ -2226,8 +2226,38 @@ static const mstring binding_ppc[] =
     minit (NULL, -1)
 };
 
+/* In declare mapper, not all map types are permitted; hence, only
+   a subset is needed.  */
+
+static const mstring omp_map_clause_ops[] =
+{
+    minit ("STORAGE", OMP_MAP_STORAGE),
+    minit ("TO", OMP_MAP_TO),
+    minit ("FROM", OMP_MAP_FROM),
+    minit ("TOFROM", OMP_MAP_TOFROM),
+    minit ("UNSET", OMP_MAP_UNSET),
+    minit (NULL, -1)
+};
+
+enum ab_omp_map_modifier
+{
+  AB_OMP_MAP_MOD_ALWAYS, AB_OMP_MAP_MOD_DELETE, AB_OMP_MAP_MOD_PRESENT,
+  AB_OMP_MAP_MOD_SELF, AB_OMP_MAP_MOD_CLOSE
+};
+
+static const mstring omp_map_modifier_bits[] =
+{
+    minit ("ALWAYS", AB_OMP_MAP_MOD_ALWAYS),
+    minit ("DELETE", AB_OMP_MAP_MOD_DELETE),
+    minit ("PRESENT", AB_OMP_MAP_MOD_PRESENT),
+    minit ("SELF", AB_OMP_MAP_MOD_SELF),
+    minit ("CLOSE", AB_OMP_MAP_MOD_CLOSE),
+    minit (NULL, -1)
+};
+
 /* Specialization of mio_name.  */
 DECL_MIO_NAME (ab_attribute)
+DECL_MIO_NAME (ab_omp_map_modifier)
 DECL_MIO_NAME (ar_type)
 DECL_MIO_NAME (array_type)
 DECL_MIO_NAME (bt)
@@ -5500,22 +5530,6 @@ load_omp_udrs (void)
 }
 
 
-/* In declare mapper, not all map types are permitted; hence, only
-   a subset is needed.  */
-
-static const mstring omp_map_clause_ops[] =
-{
-    minit ("ALLOC", OMP_MAP_ALLOC),
-    minit ("TO", OMP_MAP_TO),
-    minit ("FROM", OMP_MAP_FROM),
-    minit ("TOFROM", OMP_MAP_TOFROM),
-    minit ("ALWAYS_TO", OMP_MAP_ALWAYS_TO),
-    minit ("ALWAYS_FROM", OMP_MAP_ALWAYS_FROM),
-    minit ("ALWAYS_TOFROM", OMP_MAP_ALWAYS_TOFROM),
-    minit ("UNSET", OMP_MAP_UNSET),
-    minit (NULL, -1)
-};
-
 /* This function loads OpenMP user-defined mappers.  */
 
 static void
@@ -5568,6 +5582,38 @@ load_omp_udms (void)
 	  mio_lparen ();
 
 	  n->u.map.op = (gfc_omp_map_op) mio_name (0, omp_map_clause_ops);
+	  mio_lparen ();
+	  for (;;)
+	    {
+	      atom_type t = parse_atom ();
+	      if (t == ATOM_RPAREN)
+		break;
+	      if (t != ATOM_NAME)
+		bad_module ("Expected map modifier bit name");
+
+	      int i = gfc_string2code (omp_map_modifier_bits, atom_name);
+	      if (i < 0)
+		continue; /* Skip unknown modifiers.  */
+	      switch ((ab_omp_map_modifier) i)
+		{
+		case AB_OMP_MAP_MOD_ALWAYS:
+		  n->u.map.always = true;
+		  break;
+		case AB_OMP_MAP_MOD_DELETE:
+		  n->u.map.delete_p = true;
+		  break;
+		case AB_OMP_MAP_MOD_PRESENT:
+		  n->u.map.present = true;
+		  break;
+		case AB_OMP_MAP_MOD_SELF:
+		  n->u.map.self = true;
+		  break;
+		case AB_OMP_MAP_MOD_CLOSE:
+		  n->u.map.close = true;
+		  break;
+		}
+	    }
+
 	  mio_symbol_ref (&n->sym);
 	  mio_expr (&n->expr);
 
@@ -6780,7 +6826,26 @@ write_omp_udm (gfc_omp_udm *udm)
     {
       mio_lparen ();
 
-      mio_name (n->u.map.op, omp_map_clause_ops);
+      mio_name ((n->u.map.op == OMP_MAP_ALLOC || n->u.map.op == OMP_MAP_RELEASE)
+		? OMP_MAP_STORAGE : n->u.map.op,
+		omp_map_clause_ops);
+      mio_lparen ();
+      if (n->u.map.always)
+	MIO_NAME (ab_omp_map_modifier) (AB_OMP_MAP_MOD_ALWAYS,
+					omp_map_modifier_bits);
+      if (n->u.map.delete_p)
+	MIO_NAME (ab_omp_map_modifier) (AB_OMP_MAP_MOD_DELETE,
+					omp_map_modifier_bits);
+      if (n->u.map.present)
+	MIO_NAME (ab_omp_map_modifier) (AB_OMP_MAP_MOD_PRESENT,
+					omp_map_modifier_bits);
+      if (n->u.map.self)
+	MIO_NAME (ab_omp_map_modifier) (AB_OMP_MAP_MOD_SELF,
+					omp_map_modifier_bits);
+      if (n->u.map.close)
+	MIO_NAME (ab_omp_map_modifier) (AB_OMP_MAP_MOD_CLOSE,
+					omp_map_modifier_bits);
+      mio_rparen ();
       mio_symbol_ref (&n->sym);
       mio_expr (&n->expr);
 

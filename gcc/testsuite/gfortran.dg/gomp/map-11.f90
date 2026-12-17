@@ -17,7 +17,7 @@ program main
     !$omp end target
   !$omp end target data
 
-  !$omp target exit data map (always, present, from: c)
+  !$omp target exit data map (always, present, from: c) ! { dg-bogus "sorry, unimplemented: 'present' modifier on map-exiting constructs" "" { xfail *-*-* } }
 
   ! Map clauses with 'present' modifier should go ahead of those without.
   !$omp target map (to: a) map (present, to: b) map (from: c)

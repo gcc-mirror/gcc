@@ -3,7 +3,7 @@ implicit none
 
 integer :: a
 
-!$omp target map(close, delete: a) ! { dg-error "TARGET with map-type other than TO, FROM, TOFROM, or ALLOC on MAP clause at \\(1\\)" }
+!$omp target map(close, delete: a) ! { dg-error "TARGET with map-type other than TO, FROM, TOFROM, STORAGE, or ALLOC on MAP clause at \\(1\\)" }
 !$omp end target
 
 !$omp target map(close) ! { dg-error "Symbol 'close' at \\(1\\) has no IMPLICIT type" }

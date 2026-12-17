@@ -3510,6 +3510,8 @@ gfc_trans_omp_array_section (stmtblock_t *block, gfc_omp_region_type ort,
       && GFC_DESCRIPTOR_TYPE_P (TREE_TYPE (TREE_TYPE (decl)))
       && ptr_kind == GOMP_MAP_POINTER
       && !omp_exit_data
+      && OMP_CLAUSE_MAP_KIND (node) != GOMP_MAP_ATTACH
+      && OMP_CLAUSE_MAP_KIND (node) != GOMP_MAP_DETACH
       && OMP_CLAUSE_MAP_KIND (node) != GOMP_MAP_RELEASE
       && OMP_CLAUSE_MAP_KIND (node) != GOMP_MAP_DELETE)
 
@@ -3846,7 +3848,7 @@ gfc_map_array_descriptor (
 	       ? GOMP_MAP_ALWAYS_TO
 	       : GOMP_MAP_TO);
     }
-  else if (n->u.map.op == OMP_MAP_RELEASE || n->u.map.op == OMP_MAP_DELETE)
+  else if (map_kind == GOMP_MAP_RELEASE || map_kind == GOMP_MAP_DELETE)
     ;
   else if (ort == GFC_ORT_OMP_EXIT_DATA || ort == GFC_ORT_ACC_EXIT_DATA)
     map_kind = GOMP_MAP_RELEASE;
@@ -4496,6 +4498,9 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 			       ? n->u3.udm->requested_mapper_id : "default",
 			       n->sym->name, &n->where);
 
+		  // Remove 'always' from storage/alloc/release as being pointless.
+		  if (n->u.map.always && (n->u.map.op & ~0x3) == 0)
+		    n->u.map.always = false;
 		  // Remove duplicates
 		  bool skip = false;
 		  for (gfc_omp_namelist *n2 = n->next; n2 != NULL;
@@ -4504,18 +4509,38 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 		      if (n2->sym == n->sym
 			  && gfc_dep_compare_expr (n2->expr, n->expr) == 0)
 			{
-			  if (n2->u.map.op == n->u.map.op)
+			  if (n2->u.map.always && (n2->u.map.op & ~0x3) == 0)
+			    n2->u.map.always = false;
+			  /* Only look at OpenMP modifiers; keep order to
+			     make it easier for the ME to merge those.
+			     Namely, excluded are:
+			     'close' - OpenMP but only a hint.
+			     'force' - OpenACC, only
+			     'readonly' - OpenACC, only  */
+			  if (n2->u.map.always == n->u.map.always
+			      && n2->u.map.delete_p == n->u.map.delete_p
+			      && n2->u.map.present == n->u.map.present
+			      && n2->u.map.self == n->u.map.self)
 			    {
-			      skip = true;
-			      break;
-			    }
-			  else if ((n2->u.map.op & ~OMP_MAP_TOFROM)
-				   == (n->u.map.op & ~OMP_MAP_TOFROM))
-			    {
-			      n2->u.map.op = (enum gfc_omp_map_op) (
-				n->u.map.op | n2->u.map.op);
-			      skip = true;
-			      break;
+			      if (n2->u.map.op == n->u.map.op)
+				{
+				  skip = true;
+				  break;
+				}
+			      else if ((n2->u.map.op & ~0xF)
+					== (n->u.map.op & ~0xF))
+				{
+				  /* It is alloc/release/storage (last two bits)
+				     or to/from/tofrom (next two bits). Merge!
+				     Alloc/release will become storage (= 0)
+				     and 'to | from' is tofrom; 0xC = b1100. */
+				  n2->u.map.op
+				    = (enum gfc_omp_map_op)
+				      ((n->u.map.op & 0xC)
+				       | (n2->u.map.op & 0xC));
+				  skip = true;
+				  break;
+				}
 			    }
 			}
 		    }
@@ -4562,95 +4587,76 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 	      if (n->u.map.readonly)
 		OMP_CLAUSE_MAP_READONLY (node) = 1;
 
+	      bool map_exiting = (ort == GFC_ORT_OMP_EXIT_DATA
+				  || ort == GFC_ORT_ACC_EXIT_DATA);
+	      if (n->u.map.self)
+		sorry_at (map_loc, "%<self%> modifier");
+	      if (n->u.map.delete_p
+		  && (!map_exiting
+		      || (n->u.map.op != OMP_MAP_STORAGE
+			  && n->u.map.op != OMP_MAP_RELEASE)))
+		sorry_at (map_loc,
+			  "%<delete%> modifier only supported with map type "
+			  "%<storage%> or %<release%> on map-exiting "
+			  "constructs");
+	      else if (n->u.map.present && map_exiting)
+		sorry_at (map_loc,
+			  "%<present%> modifier on map-exiting constructs");
+	      /* Note: 'close' modifier is ignored.  */
+	      gomp_map_kind main_map_kind;
 	      switch (n->u.map.op)
 		{
 		case OMP_MAP_ALLOC:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_ALLOC);
-		  break;
-		case OMP_MAP_IF_PRESENT:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_IF_PRESENT);
-		  break;
-		case OMP_MAP_ATTACH:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_ATTACH);
+		case OMP_MAP_RELEASE:
+		case OMP_MAP_STORAGE:
+		  main_map_kind = (n->u.map.delete_p
+				   ? GOMP_MAP_DELETE
+				   : map_exiting ? GOMP_MAP_RELEASE
+				   : n->u.map.force ? GOMP_MAP_FORCE_ALLOC
+				   : n->u.map.present ? GOMP_MAP_PRESENT_ALLOC
+				   : GOMP_MAP_ALLOC);
 		  break;
 		case OMP_MAP_TO:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_TO);
+		  main_map_kind = (n->u.map.always && n->u.map.present
+				   ? GOMP_MAP_ALWAYS_PRESENT_TO
+				   : n->u.map.always ? GOMP_MAP_ALWAYS_TO
+				   : n->u.map.present ? GOMP_MAP_PRESENT_TO
+				   : n->u.map.force ? GOMP_MAP_FORCE_TO
+				   : GOMP_MAP_TO);
+		  always_modifier |= n->u.map.always;
 		  break;
 		case OMP_MAP_FROM:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_FROM);
+		  main_map_kind = (n->u.map.always && n->u.map.present
+				   ? GOMP_MAP_ALWAYS_PRESENT_FROM
+				   : n->u.map.always ? GOMP_MAP_ALWAYS_FROM
+				   : n->u.map.present ? GOMP_MAP_PRESENT_FROM
+				   : n->u.map.force ? GOMP_MAP_FORCE_FROM
+				   : GOMP_MAP_FROM);
+		  always_modifier |= n->u.map.always;
 		  break;
 		case OMP_MAP_TOFROM:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_TOFROM);
+		  main_map_kind = (n->u.map.always && n->u.map.present
+				   ? GOMP_MAP_ALWAYS_PRESENT_TOFROM
+				   : n->u.map.always ? GOMP_MAP_ALWAYS_TOFROM
+				   : n->u.map.present ? GOMP_MAP_PRESENT_TOFROM
+				   : n->u.map.force ? GOMP_MAP_FORCE_TOFROM
+				   : GOMP_MAP_TOFROM);
+		  always_modifier |= n->u.map.always;
 		  break;
-		case OMP_MAP_ALWAYS_TO:
-		  always_modifier = true;
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_ALWAYS_TO);
-		  break;
-		case OMP_MAP_ALWAYS_FROM:
-		  always_modifier = true;
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_ALWAYS_FROM);
-		  break;
-		case OMP_MAP_ALWAYS_TOFROM:
-		  always_modifier = true;
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_ALWAYS_TOFROM);
-		  break;
-		case OMP_MAP_PRESENT_ALLOC:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_PRESENT_ALLOC);
-		  break;
-		case OMP_MAP_PRESENT_TO:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_PRESENT_TO);
-		  break;
-		case OMP_MAP_PRESENT_FROM:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_PRESENT_FROM);
-		  break;
-		case OMP_MAP_PRESENT_TOFROM:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_PRESENT_TOFROM);
-		  break;
-		case OMP_MAP_ALWAYS_PRESENT_TO:
-		  always_modifier = true;
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_ALWAYS_PRESENT_TO);
-		  break;
-		case OMP_MAP_ALWAYS_PRESENT_FROM:
-		  always_modifier = true;
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_ALWAYS_PRESENT_FROM);
-		  break;
-		case OMP_MAP_ALWAYS_PRESENT_TOFROM:
-		  always_modifier = true;
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_ALWAYS_PRESENT_TOFROM);
-		  break;
-		case OMP_MAP_RELEASE:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_RELEASE);
-		  break;
-		case OMP_MAP_DELETE:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_DELETE);
-		  break;
-		case OMP_MAP_DETACH:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_DETACH);
-		  break;
-		case OMP_MAP_FORCE_ALLOC:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_FORCE_ALLOC);
-		  break;
-		case OMP_MAP_FORCE_TO:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_FORCE_TO);
-		  break;
-		case OMP_MAP_FORCE_FROM:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_FORCE_FROM);
-		  break;
-		case OMP_MAP_FORCE_TOFROM:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_FORCE_TOFROM);
-		  break;
+		case OMP_MAP_IF_PRESENT: main_map_kind = GOMP_MAP_IF_PRESENT; break;
+		case OMP_MAP_ATTACH: main_map_kind = GOMP_MAP_ATTACH; break;
+		case OMP_MAP_DETACH: main_map_kind = GOMP_MAP_DETACH; break;
+		case OMP_MAP_UNSET: main_map_kind = GOMP_MAP_UNSET; break;
 		case OMP_MAP_FORCE_PRESENT:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_FORCE_PRESENT);
+		  main_map_kind = GOMP_MAP_FORCE_PRESENT;
 		  break;
 		case OMP_MAP_FORCE_DEVICEPTR:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_FORCE_DEVICEPTR);
-		  break;
-		case OMP_MAP_UNSET:
-		  OMP_CLAUSE_SET_MAP_KIND (node, GOMP_MAP_UNSET);
+		  main_map_kind = GOMP_MAP_FORCE_DEVICEPTR;
 		  break;
 		default:
 		  gcc_unreachable ();
 		}
+	      OMP_CLAUSE_SET_MAP_KIND (node, main_map_kind);
 
 	      tree decl = gfc_trans_omp_variable (n->sym, false);
 	      if (DECL_P (decl))
@@ -4694,7 +4700,7 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 			  || n->sym->attr.omp_declare_target_local)
 		      && (always_modifier || n->sym->attr.pointer)
 		      && !omp_exit_data
-		      && n->u.map.op != OMP_MAP_DELETE
+		      && !(map_exiting && n->u.map.delete_p)
 		      && n->u.map.op != OMP_MAP_RELEASE)
 		    {
 		      gcc_assert (n->sym->ts.u.cl->backend_decl);
@@ -4781,7 +4787,7 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 			  || !GFC_DESCRIPTOR_TYPE_P (TREE_TYPE (decl)))
 			{
 			  enum gomp_map_kind gmk = GOMP_MAP_POINTER;
-			  if (omp_exit_data && n->u.map.op == OMP_MAP_DELETE)
+			  if (omp_exit_data && n->u.map.delete_p)
 			    gmk = GOMP_MAP_DELETE;
 			  else if (omp_exit_data)
 			    gmk = GOMP_MAP_RELEASE;
@@ -4802,7 +4808,7 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 			      || GFC_DECL_GET_SCALAR_ALLOCATABLE (orig_decl)))
 			{
 			  enum gomp_map_kind gmk;
-			  if (omp_exit_data && n->u.map.op == OMP_MAP_DELETE)
+			  if (omp_exit_data && n->u.map.delete_p)
 			    gmk = GOMP_MAP_DELETE;
 			  else if (omp_exit_data)
 			    gmk = GOMP_MAP_RELEASE;
@@ -4834,7 +4840,7 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 		      node2 = build_omp_clause (map_loc, OMP_CLAUSE_MAP);
 		      OMP_CLAUSE_DECL (node2) = decl;
 		      OMP_CLAUSE_SIZE (node2) = TYPE_SIZE_UNIT (type);
-		      if (n->u.map.op == OMP_MAP_DELETE)
+		      if (map_exiting && n->u.map.delete_p)
 			map_kind = GOMP_MAP_DELETE;
 		      else if (omp_exit_data || n->u.map.op == OMP_MAP_RELEASE)
 			map_kind = GOMP_MAP_RELEASE;
@@ -4843,7 +4849,7 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 		      OMP_CLAUSE_SET_MAP_KIND (node2, map_kind);
 
 		      if (!omp_exit_data
-			  && n->u.map.op != OMP_MAP_DELETE
+			  && !(map_exiting && n->u.map.delete_p)
 			  && n->u.map.op != OMP_MAP_RELEASE)
 			{
 			  node3 = build_omp_clause (map_loc, OMP_CLAUSE_MAP);
@@ -5129,7 +5135,7 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 					       se.string_length),
 					   TYPE_SIZE_UNIT (tmp));
 			  gomp_map_kind kind;
-			  if (n->u.map.op == OMP_MAP_DELETE)
+			  if (map_exiting && n->u.map.delete_p)
 			    kind = GOMP_MAP_DELETE;
 			  else if (omp_exit_data)
 			    kind = GOMP_MAP_RELEASE;

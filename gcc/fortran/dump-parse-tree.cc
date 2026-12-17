@@ -1633,9 +1633,6 @@ show_omp_namelist (int list_type, gfc_omp_namelist *n)
 	    fputs (") ALLOCATE(", dumpfile);
 	  continue;
 	}
-      if ((list_type == OMP_LIST_MAP || list_type == OMP_LIST_CACHE)
-	  && n->u.map.readonly)
-	fputs ("readonly,", dumpfile);
       if (list_type == OMP_LIST_REDUCTION)
 	switch (n->u.reduction_op)
 	  {
@@ -1702,32 +1699,47 @@ show_omp_namelist (int list_type, gfc_omp_namelist *n)
 	    continue;
 	  default: break;
 	  }
+      else if (list_type == OMP_LIST_CACHE && n->u.map.readonly)
+	fputs ("readonly,", dumpfile);
       else if (list_type == OMP_LIST_MAP)
-	switch (n->u.map.op)
-	  {
-	  case OMP_MAP_ALLOC: fputs ("alloc:", dumpfile); break;
-	  case OMP_MAP_TO: fputs ("to:", dumpfile); break;
-	  case OMP_MAP_FROM: fputs ("from:", dumpfile); break;
-	  case OMP_MAP_TOFROM: fputs ("tofrom:", dumpfile); break;
-	  case OMP_MAP_PRESENT_ALLOC: fputs ("present,alloc:", dumpfile); break;
-	  case OMP_MAP_PRESENT_TO: fputs ("present,to:", dumpfile); break;
-	  case OMP_MAP_PRESENT_FROM: fputs ("present,from:", dumpfile); break;
-	  case OMP_MAP_PRESENT_TOFROM:
-	    fputs ("present,tofrom:", dumpfile); break;
-	  case OMP_MAP_ALWAYS_TO: fputs ("always,to:", dumpfile); break;
-	  case OMP_MAP_ALWAYS_FROM: fputs ("always,from:", dumpfile); break;
-	  case OMP_MAP_ALWAYS_TOFROM: fputs ("always,tofrom:", dumpfile); break;
-	  case OMP_MAP_ALWAYS_PRESENT_TO:
-	    fputs ("always,present,to:", dumpfile); break;
-	  case OMP_MAP_ALWAYS_PRESENT_FROM:
-	    fputs ("always,present,from:", dumpfile); break;
-	  case OMP_MAP_ALWAYS_PRESENT_TOFROM:
-	    fputs ("always,present,tofrom:", dumpfile); break;
-	  case OMP_MAP_DELETE: fputs ("delete:", dumpfile); break;
-	  case OMP_MAP_RELEASE: fputs ("release:", dumpfile); break;
-	  case OMP_MAP_UNSET: fputs ("unset:", dumpfile); break;
-	  default: break;
-	  }
+	{
+	  if (n->u.map.always)
+	    fputs ("always,", dumpfile);
+	  if (n->u.map.delete_p)
+	    fputs ("delete,", dumpfile);
+	  if (n->u.map.present)
+	    fputs ("present,", dumpfile);
+	  if (n->u.map.self)
+	    fputs ("self,", dumpfile);
+	  if (n->u.map.close)
+	    fputs ("close,", dumpfile);
+	  if (n->u.map.readonly)
+	    fputs ("readonly,", dumpfile);
+	  if (n->u.map.force)
+	    fputs ("force,", dumpfile);
+	  switch (n->u.map.op)
+	    {
+	    case OMP_MAP_ALLOC: fputs ("alloc:", dumpfile); break;
+	    case OMP_MAP_RELEASE: fputs ("release:", dumpfile); break;
+	    case OMP_MAP_STORAGE: fputs ("storage:", dumpfile); break;
+	    case OMP_MAP_TO: fputs ("to:", dumpfile); break;
+	    case OMP_MAP_FROM: fputs ("from:", dumpfile); break;
+	    case OMP_MAP_TOFROM: fputs ("tofrom:", dumpfile); break;
+	    case OMP_MAP_IF_PRESENT: fputs ("if_present:", dumpfile); break;
+	    case OMP_MAP_FORCE_PRESENT: fputs ("force_present:", dumpfile); break;
+	    case OMP_MAP_ATTACH: fputs ("attach:", dumpfile); break;
+	    case OMP_MAP_DETACH: fputs ("detach:", dumpfile); break;
+	    case OMP_MAP_FORCE_DEVICEPTR:
+	      fputs ("force_deviceptr:", dumpfile);
+	      break;
+	    case OMP_MAP_DEVICE_RESIDENT:
+	      fputs ("device_resident:", dumpfile);
+	      break;
+	    case OMP_MAP_LINK: fputs ("link:", dumpfile); break;
+	    case OMP_MAP_UNSET: fputs ("unset:", dumpfile); break;
+	    default: break;
+	    }
+	}
       else if (list_type == OMP_LIST_LINEAR && n->u.linear.old_modifier)
 	switch (n->u.linear.op)
 	  {
