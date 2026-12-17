@@ -5708,6 +5708,19 @@ DEFINE_INT_AND_FLOAT_ROUND_FN (RINT)
 	&& expr_no_side_effects_p (@1))
    @2)))
 
+/* (a | b) != 0 ? MAX (a, b) : 0 -> MAX (a, b)
+   (a | b) != 0 ? MIN (a, b) : 0 -> MIN (a, b)
+   (a | b) == 0 implies a == 0 and b == 0, so MAX/MIN is 0 as well.
+   This shows up after MAX (A, B) != 0 -> (A|B) != 0 (PR126880).  */
+(for minmax (max min)
+ (simplify
+  (cond (ne (bit_ior:c @0 @1) integer_zerop) (minmax@2 @3 @4) integer_zerop)
+  (if (ANY_INTEGRAL_TYPE_P (type)
+       && types_match (type, TREE_TYPE (@2))
+       && bitwise_equal_p (@0, @3)
+       && bitwise_equal_p (@1, @4))
+   @2)))
+
 /* x != CST1 ? x + CST2 : CST3 -> x + CST2 when CST1 + CST2 == CST3.
    This handles both scalars and uniform vectors.  */
 (for cnd (cond vec_cond)
