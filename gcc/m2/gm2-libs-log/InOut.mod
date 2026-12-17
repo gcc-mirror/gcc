@@ -182,12 +182,12 @@ BEGIN
    s := InitString('') ;
    REPEAT
       Read(ch)
-   UNTIL ch>' ' ;
+   UNTIL (ch>' ') OR (ch=nul) ;
    WHILE ch>' ' DO
       s := ConCatChar(s, ch) ;
       Read(ch)
    END ;
-   (* successful *)
+   Done := Length(s)>0 ;
    RETURN( s )
 END ReadS ;
 
@@ -217,7 +217,14 @@ BEGIN
    (* skip leading spaces *)
    REPEAT
       Read(termCH)
-   UNTIL termCH>' ' ;
+   UNTIL (termCH>' ') OR (termCH=nul) ;
+   IF termCH=nul
+   THEN
+      (* end of input *)
+      s[0] := nul ;
+      Done := FALSE ;
+      RETURN
+   END ;
    s[0] := termCH ;
    i := 1 ;
    h := HIGH(s) ;
@@ -228,7 +235,7 @@ BEGIN
          IF termCH<=' '
          THEN
             s[i] := nul ;
-            (* successful *)
+            Done := TRUE ;
             RETURN
          END ;
          s[i] := termCH ;
