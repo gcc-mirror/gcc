@@ -6422,6 +6422,7 @@ __gg__locale_time_from_seconds( cblc_field_t *dest,
                                 size_t        /*arg_locale_o*/,
                                 size_t        /*arg_locale_s*/)
   {
+  // FUNCTION LOCALE-TIME-FROM-SECONDS
   char ach[256] = "  ";
 
   if( arg_locale )
@@ -6438,8 +6439,8 @@ __gg__locale_time_from_seconds( cblc_field_t *dest,
                                                            arg1_o,
                                                            arg1_s);
     tm.tm_hour   = seconds/3600;
-    tm.tm_min    = ((seconds%3600) / 60) % 100;
-    tm.tm_sec    = seconds % 100;
+    tm.tm_min    = (seconds%3600) / 60;
+    tm.tm_sec    = seconds % 60;
     strftime(ach, sizeof(ach), nl_langinfo(T_FMT), &tm);
     }
   size_t bytes_converted;
