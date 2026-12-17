@@ -2652,6 +2652,21 @@ find_simtpriv_var_op (tree *tp, int *walk_subtrees, void *)
   return NULL_TREE;
 }
 
+/* Callback for walk_gimple_stmt used to replace SIMT-privatized variables by
+   their DECL_VALUE_EXPR.  Sets WI->info if any got replaced.  */
+
+static tree
+subst_simtpriv_var_op (tree *tp, int *walk_subtrees, void *data)
+{
+  if (tree t = find_simtpriv_var_op (tp, walk_subtrees, NULL))
+    {
+      struct walk_stmt_info *wi = (struct walk_stmt_info *) data;
+      *tp = unshare_expr (DECL_VALUE_EXPR (t));
+      wi->info = t;
+    }
+  return NULL_TREE;
+}
+
 /* Helper function for execute_omp_device_lower, invoked via walk_gimple_op.
    Resolve any OMP_TARGET_DEVICE_MATCHES and OMP_NEXT_VARIANT exprs to
    constants.  */
@@ -2895,9 +2910,9 @@ execute_omp_device_lower ()
     FOR_EACH_BB_REVERSE_FN (bb, cfun)
       for (gsi = gsi_last_bb (bb); !gsi_end_p (gsi);)
 	{
-	  if (walk_gimple_stmt (&gsi, NULL, find_simtpriv_var_op, NULL))
+	  if (gimple_clobber_p (gsi_stmt (gsi)))
 	    {
-	      if (gimple_clobber_p (gsi_stmt (gsi)))
+	      if (walk_gimple_stmt (&gsi, NULL, find_simtpriv_var_op, NULL))
 		{
 		  /* If it is the last statement of BB, GSI would be at the
 		     end after removing it, so step back first.  */
@@ -2906,7 +2921,20 @@ execute_omp_device_lower ()
 		  gsi_remove (&gsi_rm, true);
 		  continue;
 		}
-	      gimple_regimplify_operands (gsi_stmt (gsi), &gsi);
+	    }
+	  else
+	    {
+	      /* Substitute the 'DECL_VALUE_EXPR's here, instead of leaving
+		 that to the gimplifier: in SSA form, 'gimplify_expr' (via
+		 'gimple_regimplify_operands') doesn't re-gimplify an address
+		 operand of a 'MEM_REF' that already is valid, such as '&VAR'
+		 after inlining, so it wouldn't substitute 'VAR'.
+		 That's similar to what 'pass_omp_target_link' does.  */
+	      struct walk_stmt_info wi;
+	      memset (&wi, 0, sizeof (wi));
+	      walk_gimple_stmt (&gsi, NULL, subst_simtpriv_var_op, &wi);
+	      if (wi.info)
+		gimple_regimplify_operands (gsi_stmt (gsi), &gsi);
 	    }
 	  gsi_prev (&gsi);
 	}
