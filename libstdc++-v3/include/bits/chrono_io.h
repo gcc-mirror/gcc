@@ -838,37 +838,10 @@ namespace __format
       }
 
       // pre: !_M_spec._M_chrono_specs.empty()
-      template<typename _FormatContext>
+      template<typename _FormatContext,
+	       unsigned = __unicode::__literal_encoding_is_unicode<_CharT>()>
 	typename _FormatContext::iterator
-	_M_format(const _ChronoData<_CharT>& __t, _FormatContext& __fc) const
-	{
-#if defined _GLIBCXX_USE_NL_LANGINFO_L && __CHAR_BIT__ == 8
-	  // _GLIBCXX_RESOLVE_LIB_DEFECTS
-	  // 3565. Handling of encodings in localized formatting
-	  //       of chrono types is underspecified
-	  if constexpr (is_same_v<_CharT, char>)
-	    if constexpr (__unicode::__literal_encoding_is_utf8())
-	      if (_M_spec._M_localized && _M_spec._M_locale_specific)
-		{
-		  extern locale __with_encoding_conversion(const locale&);
-
-		  // Allocate and cache the necessary state to convert strings
-		  // in the locale's encoding to UTF-8.
-		  locale __loc = __fc.locale();
-		  if (__loc != locale::classic())
-		    __fc._M_loc = __with_encoding_conversion(__loc);
-		}
-#endif
-
-	  const size_t __padwidth = _M_spec._M_get_width(__fc);
-	  if (__padwidth == 0)
-	    return _M_format_to(__t, __fc.out(), __fc);
-
-	  using _Out = typename _FormatContext::iterator;
-	  _Padding_sink<_Out, _CharT> __sink(__fc.out(), __padwidth);
-	  _M_format_to(__t, __sink.out(), __fc);
-	  return __sink._M_finish(_M_spec._M_align, _M_spec._M_fill);
-	}
+	_M_format(const _ChronoData<_CharT>& __t, _FormatContext& __fc) const;
 
       _ChronoSpec<_CharT> _M_spec;
 
@@ -1053,201 +1026,7 @@ namespace __format
       template<typename _OutIter, typename _FormatContext>
 	_OutIter
 	_M_format_to(const _ChronoData<_CharT>& __t, _OutIter __out,
-		     _FormatContext& __fc) const
-	{
-	  auto __first = _M_spec._M_chrono_specs.begin();
-	  const auto __last = _M_spec._M_chrono_specs.end();
-
-	  auto __print_sign = [__is_neg = __t._M_is_neg, &__out] () mutable {
-	    if (__is_neg)
-		{
-		  *__out++ = _S_plus_minus[1];
-		  __is_neg = false;
-		}
-	    return std::move(__out);
-	  };
-
-	  struct tm __tm{};
-	  bool __use_locale_fmt = false;
-	  if (_M_spec._M_localized && _M_spec._M_locale_specific)
-	    if (__fc.locale() != locale::classic())
-	      {
-		__use_locale_fmt = true;
-
-		__tm.tm_year = (int)__t._M_year - 1900;
-		__tm.tm_yday = __t._M_day_of_year.count();
-		__tm.tm_mon = (unsigned)__t._M_month - 1;
-		__tm.tm_mday = (unsigned)__t._M_day;
-		__tm.tm_wday = __t._M_weekday.c_encoding();
-		__tm.tm_hour = __t._M_hours.count();
-		__tm.tm_min = __t._M_minutes.count();
-		__tm.tm_sec = __t._M_seconds.count();
-
-		// Some locales use %Z in their %c format but we don't want strftime
-		// to use the system's local time zone (from /etc/localtime or $TZ)
-		// as the output for %Z. Setting tm_isdst to -1 says there is no
-		// time zone info available for the time in __tm.
-		__tm.tm_isdst = -1;
-
-#ifdef _GLIBCXX_USE_STRUCT_TM_TM_ZONE
-		// POSIX.1-2024 adds tm.tm_zone which will be used for %Z.
-		// BSD has had tm_zone since 1987 but as char* so cast away const.
-		if (__t._M_zone_cstr)
-		  __tm.tm_zone = const_cast<char*>(__t._M_zone_cstr);
-#endif
-	      }
-
-	  // Characters to output for "%n", "%t" and "%%" specifiers.
-	  constexpr const _CharT* __literals = _GLIBCXX_WIDEN("\n\t%");
-
-	  ++__first; // Skip leading '%' at start of chrono-specs.
-
-	  _CharT __mod{};
-	  do
-	    {
-	      _CharT __c = *__first++;
-	      __string_view __invalid;
-	      if (_M_spec._M_needs_ok_check)
-		__invalid = _M_check_ok(__t, __c);
-
-	      if (__invalid.empty() &&__use_locale_fmt
-		    && _S_localized_spec(__c, __mod)) [[unlikely]]
-		__out = _M_locale_fmt(std::move(__out), __fc.locale(),
-				      __tm, __c, __mod);
-	      else switch (__c)
-		{
-		// %\0 is extension for handling weekday index
-		case '\0':
-		  __out = _M_wi(__t._M_weekday_index, std::move(__out));
-		  break;
-		case 'a':
-		case 'A':
-		  __out = _M_a_A(__t._M_weekday, std::move(__out), __c == 'A');
-		  break;
-		case 'b':
-		case 'h':
-		case 'B':
-		  __out = _M_b_B(__t._M_month, std::move(__out), __c == 'B');
-		  break;
-		case 'c':
-		  __out = _M_c(__t, std::move(__out));
-		  break;
-		case 'C':
-		case 'y':
-		case 'Y':
-		  __out = _M_C_y_Y(__t._M_year, std::move(__out), __c);
-		  break;
-		case 'd':
-		case 'e':
-		  __out = _M_d_e(__t._M_day, std::move(__out), __c);
-		  break;
-		case 'D':
-		case 'x':
-		  __out = _M_D_x(__t, std::move(__out));
-		  break;
-		case 'F':
-		  __out = _M_F(__t, std::move(__out));
-		  break;
-		case 'g':
-		case 'G':
-		case 'V':
-		  __out = _M_g_G_V(__t, std::move(__out), __c);
-		  break;
-		case 'H':
-		case 'I':
-		  __out = _M_H_I(__t._M_hours, __print_sign(), __c);
-		  break;
-		case 'j':
-		  __out = _M_j(__t, __print_sign());
-		  break;
-		case 'm':
-		  __out = _M_m(__t._M_month, std::move(__out));
-		  break;
-		case 'M':
-		  __out = _M_M(__t._M_minutes, __print_sign());
-		  break;
-		case 'p':
-		  __out = _M_p(__t._M_hours, std::move(__out));
-		  break;
-		case 'q':
-		  __out = _M_q(__t._M_unit_suffix, std::move(__out));
-		  break;
-		case 'Q':
-		  __out = _M_Q(__t, __print_sign(), __fc);
-		  break;
-		case 'r':
-		  __out = _M_r(__t, __print_sign());
-		  break;
-		case 'R':
-		case 'X':
-		  __out = _M_R_X(__t, __print_sign(), __c != 'R');
-		  break;
-		case 'T':
-		  __out = _M_T(__t, __print_sign(), __fc);
-		  break;
-		case 'S':
-		  __out = _M_S(__t, __print_sign(), __fc, __mod != 'O');
-		  break;
-		case 'u':
-		case 'w':
-		  __out = _M_u_w(__t._M_weekday, std::move(__out), __c);
-		  break;
-		case 'U':
-		case 'W':
-		  __out = _M_U_W(__t, std::move(__out), __c);
-		  break;
-		case 'z':
-		  __out = _M_z(__t._M_zone_offset, std::move(__out), (bool)__mod);
-		  break;
-		case 'Z':
-		  __out = _M_Z(__t._M_zone_abbrev, std::move(__out));
-		  break;
-		case 'n':
-		  *__out++ = __literals[0];
-		  break;
-		case 't':
-		  *__out++ = __literals[1];
-		  break;
-		case '%':
-		  *__out++ = __literals[2];
-		  break;
-		case 'O':
-		case 'E':
-		  __mod = __c;
-		  continue;
-		case '}':
-		  __first = __last;
-		  break;
-		}
-
-	      if (!__invalid.empty())
-		{
-		  constexpr __string_view __pref = _GLIBCXX_WIDEN(" is not a valid ");
-		  __out = __format::__write(std::move(__out), __pref);
-		  __out = __format::__write(std::move(__out), __invalid);
-		}
-
-	      __mod = _CharT();
-	      // Scan for next '%' and write out everything before it.
-	      __string_view __str(__first, __last - __first);
-	      size_t __pos = __str.find('%');
-	      if (__pos == 0)
-		++__first;
-	      else
-		{
-		  if (__pos == __str.npos)
-		    __first = __last;
-		  else
-		    {
-		      __str.remove_suffix(__str.length() - __pos);
-		      __first += __pos + 1;
-		    }
-		  __out = __format::__write(std::move(__out), __str);
-		}
-	    }
-	  while (__first != __last);
-	  return std::move(__out);
-	}
+		     _FormatContext& __fc) const;
 
       template<typename _OutIter>
 	_OutIter
@@ -1871,6 +1650,255 @@ namespace __format
 	return __string_view(__buf.data(), 3);
       }
     };
+
+  template<typename _CharT>
+    template<typename _FormatContext, unsigned>
+      typename _FormatContext::iterator
+      __formatter_chrono<_CharT>::
+      _M_format(const _ChronoData<_CharT>& __t, _FormatContext& __fc) const
+      {
+#if defined _GLIBCXX_USE_NL_LANGINFO_L && __CHAR_BIT__ == 8
+	// _GLIBCXX_RESOLVE_LIB_DEFECTS
+	// 3565. Handling of encodings in localized formatting
+	//       of chrono types is underspecified
+	if constexpr (is_same_v<_CharT, char>)
+	  if constexpr (__unicode::__literal_encoding_is_utf8())
+	    if (_M_spec._M_localized && _M_spec._M_locale_specific)
+	      {
+		extern locale __with_encoding_conversion(const locale&);
+
+		// Allocate and cache the necessary state to convert strings
+		// in the locale's encoding to UTF-8.
+		locale __loc = __fc.locale();
+		if (__loc != locale::classic())
+		  __fc._M_loc = __with_encoding_conversion(__loc);
+	      }
+#endif
+
+	const size_t __padwidth = _M_spec._M_get_width(__fc);
+	if (__padwidth == 0)
+	  return _M_format_to(__t, __fc.out(), __fc);
+
+	using _Out = typename _FormatContext::iterator;
+	_Padding_sink<_Out, _CharT> __sink(__fc.out(), __padwidth);
+	_M_format_to(__t, __sink.out(), __fc);
+	return __sink._M_finish(_M_spec._M_align, _M_spec._M_fill);
+      }
+
+  template<typename _CharT>
+    template<typename _OutIter, typename _FormatContext>
+      _OutIter
+      __formatter_chrono<_CharT>::
+      _M_format_to(const _ChronoData<_CharT>& __t, _OutIter __out,
+		   _FormatContext& __fc) const
+      {
+	auto __first = _M_spec._M_chrono_specs.begin();
+	const auto __last = _M_spec._M_chrono_specs.end();
+
+	auto __print_sign = [__is_neg = __t._M_is_neg, &__out] () mutable {
+	  if (__is_neg)
+	      {
+		*__out++ = _S_plus_minus[1];
+		__is_neg = false;
+	      }
+	  return std::move(__out);
+	};
+
+	struct tm __tm{};
+	bool __use_locale_fmt = false;
+	if (_M_spec._M_localized && _M_spec._M_locale_specific)
+	  if (__fc.locale() != locale::classic())
+	    {
+	      __use_locale_fmt = true;
+
+	      __tm.tm_year = (int)__t._M_year - 1900;
+	      __tm.tm_yday = __t._M_day_of_year.count();
+	      __tm.tm_mon = (unsigned)__t._M_month - 1;
+	      __tm.tm_mday = (unsigned)__t._M_day;
+	      __tm.tm_wday = __t._M_weekday.c_encoding();
+	      __tm.tm_hour = __t._M_hours.count();
+	      __tm.tm_min = __t._M_minutes.count();
+	      __tm.tm_sec = __t._M_seconds.count();
+
+	      // Some locales use %Z in their %c format but we don't want strftime
+	      // to use the system's local time zone (from /etc/localtime or $TZ)
+	      // as the output for %Z. Setting tm_isdst to -1 says there is no
+	      // time zone info available for the time in __tm.
+	      __tm.tm_isdst = -1;
+
+#ifdef _GLIBCXX_USE_STRUCT_TM_TM_ZONE
+	      // POSIX.1-2024 adds tm.tm_zone which will be used for %Z.
+	      // BSD has had tm_zone since 1987 but as char* so cast away const.
+	      if (__t._M_zone_cstr)
+		__tm.tm_zone = const_cast<char*>(__t._M_zone_cstr);
+#endif
+	    }
+
+	// Characters to output for "%n", "%t" and "%%" specifiers.
+	constexpr const _CharT* __literals = _GLIBCXX_WIDEN("\n\t%");
+
+	++__first; // Skip leading '%' at start of chrono-specs.
+
+	_CharT __mod{};
+	do
+	  {
+	    _CharT __c = *__first++;
+	    __string_view __invalid;
+	    if (_M_spec._M_needs_ok_check)
+	      __invalid = _M_check_ok(__t, __c);
+
+	    if (__invalid.empty() &&__use_locale_fmt
+		  && _S_localized_spec(__c, __mod)) [[unlikely]]
+	      __out = _M_locale_fmt(std::move(__out), __fc.locale(),
+				    __tm, __c, __mod);
+	    else switch (__c)
+	      {
+	      // %\0 is extension for handling weekday index
+	      case '\0':
+		__out = _M_wi(__t._M_weekday_index, std::move(__out));
+		break;
+	      case 'a':
+	      case 'A':
+		__out = _M_a_A(__t._M_weekday, std::move(__out), __c == 'A');
+		break;
+	      case 'b':
+	      case 'h':
+	      case 'B':
+		__out = _M_b_B(__t._M_month, std::move(__out), __c == 'B');
+		break;
+	      case 'c':
+		__out = _M_c(__t, std::move(__out));
+		break;
+	      case 'C':
+	      case 'y':
+	      case 'Y':
+		__out = _M_C_y_Y(__t._M_year, std::move(__out), __c);
+		break;
+	      case 'd':
+	      case 'e':
+		__out = _M_d_e(__t._M_day, std::move(__out), __c);
+		break;
+	      case 'D':
+	      case 'x':
+		__out = _M_D_x(__t, std::move(__out));
+		break;
+	      case 'F':
+		__out = _M_F(__t, std::move(__out));
+		break;
+	      case 'g':
+	      case 'G':
+	      case 'V':
+		__out = _M_g_G_V(__t, std::move(__out), __c);
+		break;
+	      case 'H':
+	      case 'I':
+		__out = _M_H_I(__t._M_hours, __print_sign(), __c);
+		break;
+	      case 'j':
+		__out = _M_j(__t, __print_sign());
+		break;
+	      case 'm':
+		__out = _M_m(__t._M_month, std::move(__out));
+		break;
+	      case 'M':
+		__out = _M_M(__t._M_minutes, __print_sign());
+		break;
+	      case 'p':
+		__out = _M_p(__t._M_hours, std::move(__out));
+		break;
+	      case 'q':
+		__out = _M_q(__t._M_unit_suffix, std::move(__out));
+		break;
+	      case 'Q':
+		__out = _M_Q(__t, __print_sign(), __fc);
+		break;
+	      case 'r':
+		__out = _M_r(__t, __print_sign());
+		break;
+	      case 'R':
+	      case 'X':
+		__out = _M_R_X(__t, __print_sign(), __c != 'R');
+		break;
+	      case 'T':
+		__out = _M_T(__t, __print_sign(), __fc);
+		break;
+	      case 'S':
+		__out = _M_S(__t, __print_sign(), __fc, __mod != 'O');
+		break;
+	      case 'u':
+	      case 'w':
+		__out = _M_u_w(__t._M_weekday, std::move(__out), __c);
+		break;
+	      case 'U':
+	      case 'W':
+		__out = _M_U_W(__t, std::move(__out), __c);
+		break;
+	      case 'z':
+		__out = _M_z(__t._M_zone_offset, std::move(__out), (bool)__mod);
+		break;
+	      case 'Z':
+		__out = _M_Z(__t._M_zone_abbrev, std::move(__out));
+		break;
+	      case 'n':
+		*__out++ = __literals[0];
+		break;
+	      case 't':
+		*__out++ = __literals[1];
+		break;
+	      case '%':
+		*__out++ = __literals[2];
+		break;
+	      case 'O':
+	      case 'E':
+		__mod = __c;
+		continue;
+	      case '}':
+		__first = __last;
+		break;
+	      }
+
+	    if (!__invalid.empty())
+	      {
+		constexpr __string_view __pref = _GLIBCXX_WIDEN(" is not a valid ");
+		__out = __format::__write(std::move(__out), __pref);
+		__out = __format::__write(std::move(__out), __invalid);
+	      }
+
+	    __mod = _CharT();
+	    // Scan for next '%' and write out everything before it.
+	    __string_view __str(__first, __last - __first);
+	    size_t __pos = __str.find('%');
+	    if (__pos == 0)
+	      ++__first;
+	    else
+	      {
+		if (__pos == __str.npos)
+		  __first = __last;
+		else
+		  {
+		    __str.remove_suffix(__str.length() - __pos);
+		    __first += __pos + 1;
+		  }
+		__out = __format::__write(std::move(__out), __str);
+	      }
+	  }
+	while (__first != __last);
+	return std::move(__out);
+      }
+
+// As behavior of the formatters depends on the literal encoding, we provide
+// explicit instantiations only for unicode. This matches how __do_vformat_to
+// is handled in std/format.
+#if _GLIBCXX_EXTERN_TEMPLATE
+  extern template _Sink_iter<char>
+    __formatter_chrono<char>::
+    _M_format<format_context, 1>(const _ChronoData<char>&, format_context&) const;
+# ifdef _GLIBCXX_USE_WCHAR_T
+  extern template _Sink_iter<wchar_t>
+    __formatter_chrono<wchar_t>::
+    _M_format<wformat_context, 1>(const _ChronoData<wchar_t>&, wformat_context&) const;
+# endif
+#endif
 
   template<typename _CharT>
     struct __formatter_duration : private __formatter_chrono<_CharT>
