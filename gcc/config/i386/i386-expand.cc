@@ -15034,17 +15034,37 @@ ix86_expand_ace_builtin (const struct builtin_description *d, tree exp,
       arg = CALL_EXPR_ARG (exp, i);
       op = ix86_expand_unsigned_small_int_cst_argument (arg);
 
-      if (i == 0 || i == constant)
+      if (i == 0)
 	{
+	  /* This must be the tmm reg number constant.  */
 	  if (!insn_p->operand[i + arg_adjust].predicate (op, SImode))
 	    {
-	      if (i == 0)
-		/* This must be the tmm reg number constant.  */
-		error ("the tmm register number argument must be between 0 to 7");
-	      else
-		/* This must be the constant.  */
-		error ("the argument must be constant");
+	      error ("the tmm register number argument must be between 0 to 7");
 	      return const0_rtx;
+	    }
+	}
+      else if (i == constant)
+	{
+	  /* This must be the constant.  */
+	  if (!insn_p->operand[i + arg_adjust].predicate (op, SImode))
+	    {
+	      error ("the argument must be constant");
+	      return const0_rtx;
+	    }
+
+	  if (icode == CODE_FOR_top8fmxbf4ps
+	      || icode == CODE_FOR_top8fmxnssps
+	      || icode == CODE_FOR_top8fmxnsups
+	      || icode == CODE_FOR_top8fmxnusps
+	      || icode == CODE_FOR_top8fmxnuups)
+	    {
+	      char val = INTVAL (op);
+	      if (val & 0xa4)
+		{
+		  error ("the last argument must not use reserved value "
+			 "immediate");
+		  return const0_rtx;
+		}
 	    }
 	}
       else

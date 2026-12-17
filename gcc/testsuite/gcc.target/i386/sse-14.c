@@ -1,5 +1,5 @@
 /* { dg-do compile } */
-/* { dg-options "-O0 -Werror-implicit-function-declaration -march=k8 -msse4a -m3dnow -mavx -mavx2 -mfma4 -mxop -maes -mpclmul -mpopcnt -mabm -mlzcnt -mbmi -mbmi2 -mtbm -mlwp -mfsgsbase -mrdrnd -mf16c -mfma -mrtm -mrdseed -mprfchw -madx -mfxsr -mxsaveopt -msha -mxsavec -mxsaves -mclflushopt -mclwb -mmwaitx -mclzero -mpku -msgx -mrdpid -mgfni -mpconfig -mwbnoinvd -menqcmd -mavx512vp2intersect -mserialize -mtsxldtrk -mamx-tile -mamx-int8 -mamx-bf16 -mkl -mwidekl -mavxvnni -mavxifma -mavxvnniint8 -mavxneconvert -mamx-fp16 -mraoint -mamx-complex -mavxvnniint16 -msm3 -msha512 -msm4 -mavx10.2 -mamx-avx512 -mamx-fp8 -mmovrs -mamx-movrs -mavx10v2aux -macev1 -mavx10.3" } */
+/* { dg-options "-O0 -Werror-implicit-function-declaration -march=k8 -msse4a -m3dnow -mavx -mavx2 -mfma4 -mxop -maes -mpclmul -mpopcnt -mabm -mlzcnt -mbmi -mbmi2 -mtbm -mlwp -mfsgsbase -mrdrnd -mf16c -mfma -mrtm -mrdseed -mprfchw -madx -mfxsr -mxsaveopt -msha -mxsavec -mxsaves -mclflushopt -mclwb -mmwaitx -mclzero -mpku -msgx -mrdpid -mgfni -mpconfig -mwbnoinvd -menqcmd -mavx512vp2intersect -mserialize -mtsxldtrk -mamx-tile -mamx-int8 -mamx-bf16 -mkl -mwidekl -mavxvnni -mavxifma -mavxvnniint8 -mavxneconvert -mamx-fp16 -mraoint -mamx-complex -mavxvnniint16 -msm3 -msha512 -msm4 -mavx10.2 -mamx-avx512 -mamx-fp8 -mmovrs -mamx-movrs -mavx10v2aux -macev1 -mavx10.3 -macev2" } */
 /* { dg-add-options bind_pic_locally } */
 
 #include <mm_malloc.h>
@@ -1241,4 +1241,16 @@ test_2vxt (_tile_op4mxbhf8_ps, 1, __m512i, __m512i, 9)
 test_2vxt (_tile_op4mxhbf8_ps, 1, __m512i, __m512i, 9)
 test_2vxt (_tile_op4mxhf8_ps, 1, __m512i, __m512i, 9)
 test_2vxt (_tile_op4mxbss_ps, 1, __m512i, __m512i, 9)
+#endif
+
+/* acev2intrin.h */
+#ifdef __x86_64__
+test_2vxt (_tile_op4mxbsu_ps, 1, __m512i, __m512i, 9)
+test_2vxt (_tile_op4mxbus_ps, 1, __m512i, __m512i, 9)
+test_2vxt (_tile_op4mxbuu_ps, 1, __m512i, __m512i, 9)
+test_2vxt (_tile_op8fmxbf4_ps, 1, __m512i, __m512i, 9)
+test_2vxt (_tile_op8fmxnss_ps, 1, __m512i, __m512i, 9)
+test_2vxt (_tile_op8fmxnsu_ps, 1, __m512i, __m512i, 9)
+test_2vxt (_tile_op8fmxnus_ps, 1, __m512i, __m512i, 9)
+test_2vxt (_tile_op8fmxnuu_ps, 1, __m512i, __m512i, 9)
 #endif

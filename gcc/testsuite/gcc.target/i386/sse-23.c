@@ -923,6 +923,18 @@
 #define __builtin_ia32_top4mxbssps(W, A, B, C) __builtin_ia32_top4mxbssps (1, A, B, 9)
 #endif
 
-#pragma GCC target ("sse4a,3dnow,avx,avx2,fma4,xop,aes,pclmul,popcnt,abm,lzcnt,bmi,bmi2,tbm,lwp,fsgsbase,rdrnd,f16c,fma,rtm,rdseed,prfchw,adx,fxsr,xsaveopt,sha,xsavec,xsaves,clflushopt,clwb,mwaitx,clzero,pku,sgx,rdpid,gfni,vpclmulqdq,pconfig,wbnoinvd,enqcmd,avx512vp2intersect,serialize,tsxldtrk,amx-tile,amx-int8,amx-bf16,kl,widekl,avxvnni,avxifma,avxvnniint8,avxneconvert,cmpccxadd,amx-fp16,prefetchi,raoint,amx-complex,avxvnniint16,sm3,sha512,sm4,avx10.2,amx-avx512,amx-fp8,movrs,amx-movrs,avx10v2aux,acev1,avx10.3")
+/* acev2intrin.h */
+#ifdef __x86_64__
+#define __builtin_ia32_top4mxbsups(W, A, B, C) __builtin_ia32_top4mxbsups (1, A, B, 9)
+#define __builtin_ia32_top4mxbusps(W, A, B, C) __builtin_ia32_top4mxbusps (1, A, B, 9)
+#define __builtin_ia32_top4mxbuups(W, A, B, C) __builtin_ia32_top4mxbuups (1, A, B, 9)
+#define __builtin_ia32_top8fmxbf4ps(W, A, B, C) __builtin_ia32_top8fmxbf4ps (1, A, B, 9)
+#define __builtin_ia32_top8fmxnssps(W, A, B, C) __builtin_ia32_top8fmxnssps (1, A, B, 9)
+#define __builtin_ia32_top8fmxnsups(W, A, B, C) __builtin_ia32_top8fmxnsups (1, A, B, 9)
+#define __builtin_ia32_top8fmxnusps(W, A, B, C) __builtin_ia32_top8fmxnusps (1, A, B, 9)
+#define __builtin_ia32_top8fmxnuups(W, A, B, C) __builtin_ia32_top8fmxnuups (1, A, B, 9)
+#endif
+
+#pragma GCC target ("sse4a,3dnow,avx,avx2,fma4,xop,aes,pclmul,popcnt,abm,lzcnt,bmi,bmi2,tbm,lwp,fsgsbase,rdrnd,f16c,fma,rtm,rdseed,prfchw,adx,fxsr,xsaveopt,sha,xsavec,xsaves,clflushopt,clwb,mwaitx,clzero,pku,sgx,rdpid,gfni,vpclmulqdq,pconfig,wbnoinvd,enqcmd,avx512vp2intersect,serialize,tsxldtrk,amx-tile,amx-int8,amx-bf16,kl,widekl,avxvnni,avxifma,avxvnniint8,avxneconvert,cmpccxadd,amx-fp16,prefetchi,raoint,amx-complex,avxvnniint16,sm3,sha512,sm4,avx10.2,amx-avx512,amx-fp8,movrs,amx-movrs,avx10v2aux,acev1,avx10.3,acev2")
 
 #include <x86intrin.h>

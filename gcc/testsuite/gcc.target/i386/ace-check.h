@@ -99,7 +99,11 @@ int
 main ()
 {
   /* Check cpu support for ACE */
-  if (__builtin_cpu_supports ("acev1"))
+  if (__builtin_cpu_supports ("acev1")
+#ifdef ACEV2
+      && __builtin_cpu_supports ("acev2")
+#endif
+      )
     {
       DO_TEST ();
 #ifdef DEBUG

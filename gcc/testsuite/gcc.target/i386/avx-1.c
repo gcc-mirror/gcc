@@ -1,5 +1,5 @@
 /* { dg-do compile } */
-/* { dg-options "-O2 -Werror-implicit-function-declaration -march=k8 -m3dnow -mavx -mavx2 -maes -mpclmul -mgfni -mprefetchi -mavx10.2 -mmovrs -mavx10v2aux -macev1 -mavx10.3" } */
+/* { dg-options "-O2 -Werror-implicit-function-declaration -march=k8 -m3dnow -mavx -mavx2 -maes -mpclmul -mgfni -mprefetchi -mavx10.2 -mmovrs -mavx10v2aux -macev1 -mavx10.3 -macev2" } */
 /* { dg-add-options bind_pic_locally } */
 
 #include <mm_malloc.h>
@@ -939,6 +939,18 @@
 #define __builtin_ia32_top4mxhbf8ps(W, A, B, C) __builtin_ia32_top4mxhbf8ps (1, A, B, 9)
 #define __builtin_ia32_top4mxhf8ps(W, A, B, C) __builtin_ia32_top4mxhf8ps (1, A, B, 9)
 #define __builtin_ia32_top4mxbssps(W, A, B, C) __builtin_ia32_top4mxbssps (1, A, B, 9)
+#endif
+
+/* acev2intrin.h */
+#ifdef __x86_64__
+#define __builtin_ia32_top4mxbsups(W, A, B, C) __builtin_ia32_top4mxbsups (1, A, B, 9)
+#define __builtin_ia32_top4mxbusps(W, A, B, C) __builtin_ia32_top4mxbusps (1, A, B, 9)
+#define __builtin_ia32_top4mxbuups(W, A, B, C) __builtin_ia32_top4mxbuups (1, A, B, 9)
+#define __builtin_ia32_top8fmxbf4ps(W, A, B, C) __builtin_ia32_top8fmxbf4ps (1, A, B, 9)
+#define __builtin_ia32_top8fmxnssps(W, A, B, C) __builtin_ia32_top8fmxnssps (1, A, B, 9)
+#define __builtin_ia32_top8fmxnsups(W, A, B, C) __builtin_ia32_top8fmxnsups (1, A, B, 9)
+#define __builtin_ia32_top8fmxnusps(W, A, B, C) __builtin_ia32_top8fmxnusps (1, A, B, 9)
+#define __builtin_ia32_top8fmxnuups(W, A, B, C) __builtin_ia32_top8fmxnuups (1, A, B, 9)
 #endif
 
 #include <wmmintrin.h>

@@ -8,7 +8,9 @@ typedef union
 {
   _Float16 f16;
   unsigned short u16;
-} Float16Union;
+} HFloat16Union;
+
+#define Float16Union HFloat16Union
 
 typedef union 
 {
@@ -25,7 +27,7 @@ typedef union
 static unsigned char
 convert_fp16_to_hf8 (_Float16 x, unsigned char b, int s)
 {
-  Float16Union ux = { .f16 = x };
+  HFloat16Union ux = { .f16 = x };
   const unsigned short fp16_bias = 15, hf8_bias = 7;
   unsigned short sign = (ux.u16 & 0x8000) >> 8;
   unsigned short e_fp16 = (ux.u16 & 0x7c00) >> 10;
@@ -71,7 +73,7 @@ convert_fp16_to_hf8 (_Float16 x, unsigned char b, int s)
 static unsigned char
 convert_fp16_to_bf8 (_Float16 x, unsigned char b, int s)
 {
-  Float16Union ux = { .f16 = x };
+  HFloat16Union ux = { .f16 = x };
   unsigned short temp;
   unsigned short fp8_res = 0;
 
@@ -293,7 +295,7 @@ convert_bf16_to_fp8 (__bf16 x, unsigned char b, int bias, int y, int s)
 static _Float16
 convert_bf8_to_fp16(unsigned char x)
 {
-  Float16Union u = {.u16 = (x << 8) & 0xff00};
+  HFloat16Union u = {.u16 = (x << 8) & 0xff00};
   return u.f16;
 }
 
@@ -301,7 +303,7 @@ static _Float16
 convert_hf8_to_fp16(unsigned char x)
 {
   unsigned char hf8_bias;
-  Float16Union res;
+  HFloat16Union res;
   unsigned short fp_16bias, s, e, m, e_norm, lz_cnt;
 
   fp_16bias = 15;
@@ -411,7 +413,7 @@ convert_bf8_to_bf16 (unsigned char x)
 static float
 convert_bf8_to_fp32 (unsigned char x)
 {
-  Float16Union u = {.u16 = (x << 8) & 0xff00};
+  HFloat16Union u = {.u16 = (x << 8) & 0xff00};
   return (float)(u.f16);
 }
 

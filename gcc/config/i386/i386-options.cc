@@ -279,7 +279,8 @@ static struct ix86_target_opts isa2_opts[] =
   { "-macev1",		OPTION_MASK_ISA2_ACEV1 },
   { "-mavx10v1aux",	OPTION_MASK_ISA2_AVX10V1AUX },
   { "-mavx10.3",	OPTION_MASK_ISA2_AVX10_3 },
-  { "-mavx10bmm",	OPTION_MASK_ISA2_AVX10BMM }
+  { "-mavx10bmm",	OPTION_MASK_ISA2_AVX10BMM },
+  { "-macev2",		OPTION_MASK_ISA2_ACEV2 }
 };
 static struct ix86_target_opts isa_opts[] =
 {
@@ -1143,6 +1144,7 @@ ix86_valid_target_attribute_inner_p (tree fndecl, tree args, char *p_strings[],
     IX86_ATTR_ISA ("avx10v1aux", OPT_mavx10v1aux),
     IX86_ATTR_ISA ("avx10.3", OPT_mavx10_3),
     IX86_ATTR_ISA ("avx10bmm", OPT_mavx10bmm),
+    IX86_ATTR_ISA ("acev2", OPT_macev2),
 
     /* enum options */
     IX86_ATTR_ENUM ("fpmath=",	OPT_mfpmath_),

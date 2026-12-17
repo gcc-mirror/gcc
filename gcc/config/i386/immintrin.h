@@ -174,4 +174,6 @@
 
 #include <avx10_3vpinterleaveintrin.h>
 
+#include <acev2intrin.h>
+
 #endif /* _IMMINTRIN_H_INCLUDED */

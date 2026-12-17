@@ -119,7 +119,7 @@
 
 
 #ifndef DIFFERENT_PRAGMAS
-#pragma GCC target ("sse4a,3dnow,avx,avx2,fma4,xop,aes,pclmul,popcnt,abm,lzcnt,bmi,bmi2,tbm,lwp,fsgsbase,rdrnd,f16c,rtm,rdseed,prfchw,adx,fxsr,xsaveopt,sha,gfni,avx512vp2intersect,serialize,tsxldtrk,amx-tile,amx-int8,amx-bf16,kl,widekl,avxvnni,avxifma,avxvnniint8,avxneconvert,amx-fp16,raoint,amx-complex,avxvnniint16,sm3,sha512,sm4,avx10.2,amx-avx512,amx-fp8,movrs,amx-movrs,avx10v2aux,acev1,avx10.3")
+#pragma GCC target ("sse4a,3dnow,avx,avx2,fma4,xop,aes,pclmul,popcnt,abm,lzcnt,bmi,bmi2,tbm,lwp,fsgsbase,rdrnd,f16c,rtm,rdseed,prfchw,adx,fxsr,xsaveopt,sha,gfni,avx512vp2intersect,serialize,tsxldtrk,amx-tile,amx-int8,amx-bf16,kl,widekl,avxvnni,avxifma,avxvnniint8,avxneconvert,amx-fp16,raoint,amx-complex,avxvnniint16,sm3,sha512,sm4,avx10.2,amx-avx512,amx-fp8,movrs,amx-movrs,avx10v2aux,acev1,avx10.3,acev2")
 #endif
 
 /* Following intrinsics require immediate arguments.  They
@@ -236,7 +236,7 @@ test_4 (_mm_cmpestrz, int, __m128i, int, __m128i, int, 1)
 
 /* immintrin.h (AVX/AVX2/RDRND/FSGSBASE/F16C/RTM/AVX512F/SHA) */
 #ifdef DIFFERENT_PRAGMAS
-#pragma GCC target ("avx,avx2,rdrnd,fsgsbase,f16c,rtm,sha,gfni,avx512vp2intersect,serialize,tsxldtrk,amx-tile,amx-int8,amx-bf16,kl,widekl,avxvnni,avxifma,avxvnniint8,avxneconvert,amx-fp16,raoint,amx-complex,avxvnniint16,sm3,sha512,sm4,avx10.2,amx-avx512,amx-fp8,movrs,amx-movrs,avx10v2aux,acev1,avx10.3")
+#pragma GCC target ("avx,avx2,rdrnd,fsgsbase,f16c,rtm,sha,gfni,avx512vp2intersect,serialize,tsxldtrk,amx-tile,amx-int8,amx-bf16,kl,widekl,avxvnni,avxifma,avxvnniint8,avxneconvert,amx-fp16,raoint,amx-complex,avxvnniint16,sm3,sha512,sm4,avx10.2,amx-avx512,amx-fp8,movrs,amx-movrs,avx10v2aux,acev1,avx10.3,acev2")
 #endif
 #include <immintrin.h>
 test_1 (_cvtss_sh, unsigned short, float, 1)
@@ -1282,4 +1282,16 @@ test_2vxt (_tile_op4mxbhf8_ps, 1, __m512i, __m512i, 9)
 test_2vxt (_tile_op4mxhbf8_ps, 1, __m512i, __m512i, 9)
 test_2vxt (_tile_op4mxhf8_ps, 1, __m512i, __m512i, 9)
 test_2vxt (_tile_op4mxbss_ps, 1, __m512i, __m512i, 9)
+#endif
+
+/* acev2intrin.h */
+#ifdef __x86_64__
+test_2vxt (_tile_op4mxbsu_ps, 1, __m512i, __m512i, 9)
+test_2vxt (_tile_op4mxbus_ps, 1, __m512i, __m512i, 9)
+test_2vxt (_tile_op4mxbuu_ps, 1, __m512i, __m512i, 9)
+test_2vxt (_tile_op8fmxbf4_ps, 1, __m512i, __m512i, 9)
+test_2vxt (_tile_op8fmxnss_ps, 1, __m512i, __m512i, 9)
+test_2vxt (_tile_op8fmxnsu_ps, 1, __m512i, __m512i, 9)
+test_2vxt (_tile_op8fmxnus_ps, 1, __m512i, __m512i, 9)
+test_2vxt (_tile_op8fmxnuu_ps, 1, __m512i, __m512i, 9)
 #endif

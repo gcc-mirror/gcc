@@ -9640,6 +9640,11 @@ Enable/Disable the generation of the AVX10.3 instructions.
 @itemx no-avx10bmm
 Enable/Disable the generation of the AVX10BMM instructions.
 
+@atindex @code{target("acev2")}, x86
+@item acev2
+@itemx no-acev2
+Enable/disable the generation of the ACEv2 instructions.
+
 @atindex @code{target("cld")}, x86
 @item cld
 @itemx no-cld

@@ -2696,6 +2696,9 @@ Target supports autoincrement/decrement addressing.
 @item acev1
 Target supports the execution of @code{acev1} instructions.
 
+@item acev2
+Target supports the execution of @code{acev2} instructions.
+
 @item amx_avx512
 Target supports the execution of @code{amx-avx512} instructions.
 

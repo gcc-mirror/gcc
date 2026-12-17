@@ -3,18 +3,7 @@
 
 #include <stdint.h>
 #include <inttypes.h>
-
-typedef union 
-{
-  __bf16 bf16;
-  unsigned short u16;
-} BFloat16Union;
-
-typedef union 
-{
-  _Float16 fp16;
-  unsigned short u16;
-} HFloat16Union;
+#include "fp8-helper.h"
 
 static unsigned char
 convert_bf16_to_bf4 (__bf16 x)
@@ -126,7 +115,7 @@ convert_bf16_to_int4 (__bf16 x, bool sign)
 static unsigned char
 convert_fp16_to_bf4 (_Float16 x)
 {
-  HFloat16Union ux = { .fp16 = x };
+  HFloat16Union ux = { .f16 = x };
   const unsigned short fp16_bias = 15, bf4_bias = 1;
   unsigned short sign = (ux.u16 & 0x8000) >> 12;
   unsigned short e_fp16 = (ux.u16 & 0x7c00) >> 10;
@@ -168,7 +157,7 @@ convert_fp16_to_bf4 (_Float16 x)
 static unsigned char
 convert_fp16_to_bf4_bias (_Float16 x, unsigned char b)
 {
-  HFloat16Union ux = { .fp16 = x };
+  HFloat16Union ux = { .f16 = x };
   const unsigned short fp16_bias = 15, bf4_bias = 1;
   unsigned short sign = (ux.u16 & 0x8000) >> 12;
   unsigned short e_fp16 = (ux.u16 & 0x7c00) >> 10;
@@ -210,7 +199,7 @@ convert_fp16_to_bf4_bias (_Float16 x, unsigned char b)
 static unsigned char
 convert_fp16_to_int4 (_Float16 x, bool sign)
 {
-  HFloat16Union ux = { .fp16 = x };
+  HFloat16Union ux = { .f16 = x };
   unsigned short e_fp16 = (ux.u16 & 0x7c00) >> 10;
 
   if (e_fp16 == 0x1f)
@@ -225,5 +214,40 @@ convert_fp16_to_int4 (_Float16 x, bool sign)
 
   return sign ? (tmp >= 7 ? 0x7 : tmp <= -8 ? 0x8 : tmp & 0xf)
 	      : (tmp >= 15 ? 0xf : tmp <= 0 ? 0x0 : tmp & 0xf);
+}
+
+static short
+shift_bf4_to_int16 (unsigned char x)
+{
+  short res = 0;
+  unsigned char exp = (x & 0x6) >> 1;
+  res = exp ? ((x & 0x1) | 0x2) : (x & 0x1);
+  exp = exp ? (exp - 1) : 0;
+  res = res << exp;
+  return (x & 0x8) ? -res : res;
+}
+
+static float
+shift_int32_to_fp32 (int x, int type)
+{
+  if (x == 0)
+    return 0.0;
+  unsigned int sign = x < 0 ? 1 : 0;
+  unsigned int magnitude = sign ? -x : x;
+  unsigned int mantissa, exp, res, frac;
+  int jbit = 31;
+  while ((magnitude & 0x80000000) == 0)
+    {
+      jbit--;
+      magnitude <<= 1;
+    }
+  mantissa = magnitude >> 8;
+  exp = type ? 127 + jbit - 2 : 127 + jbit;
+  frac = mantissa & 0x7fffff;
+
+  res = (sign << 31) | (exp << 23) | frac;
+  Floatuint32Union ux = { .u = res };
+
+  return ux.f;
 }
 #endif

@@ -12425,6 +12425,20 @@ proc check_effective_target_avx10_3 { } {
     } "-mavx10.3" ]
 }
 
+# Return 1 if acev2 instructions can be compiled.
+proc check_effective_target_acev2 { } {
+    return [check_no_compiler_messages acev2 object {
+	typedef char __m512i __attribute__ ((__vector_size__ (64)));
+	typedef char __v64qi __attribute__ ((__vector_size__ (64)));
+	void
+	_tile_op4mxbsu_ps (__m512i __A, __m512i __B)
+	{
+	  __builtin_ia32_top4mxbsups (1, (__v64qi) __A, (__v64qi) __B, 9);
+	}
+
+    } "-macev2" ]
+}
+
 # Return 1 if sse instructions can be compiled.
 proc check_effective_target_sse { } {
     return [check_no_compiler_messages sse object {

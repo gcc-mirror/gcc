@@ -345,6 +345,16 @@
   UNSPECV_TOP4MXHBF8PS
   UNSPECV_TOP4MXHF8PS
   UNSPECV_TOP4MXBSSPS
+
+  ;; For ACEv2
+  UNSPECV_TOP4MXBSUPS
+  UNSPECV_TOP4MXBUSPS
+  UNSPECV_TOP4MXBUUPS
+  UNSPECV_TOP8FMXBF4PS
+  UNSPECV_TOP8FMXNSSPS
+  UNSPECV_TOP8FMXNSUPS
+  UNSPECV_TOP8FMXNUSPS
+  UNSPECV_TOP8FMXNUUPS
 ])
 
 ;; All vector modes including V?TImode, used in move patterns.
@@ -35509,3 +35519,61 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   "vcvtbias<bf16_ph>2bf4s\t{%2, %1, %0|%0, %1, %2}"
   [(set_attr "prefix" "evex")
    (set_attr "mode" "<sseinsnmode>")])
+
+(define_int_attr top4mxbpstype
+  [(UNSPECV_TOP4MXBSUPS "mxbsups") (UNSPECV_TOP4MXBUSPS "mxbusps")
+   (UNSPECV_TOP4MXBUUPS "mxbuups")])
+
+(define_int_iterator TOP4MXBPSTYPE
+  [UNSPECV_TOP4MXBSUPS
+   UNSPECV_TOP4MXBUSPS
+   UNSPECV_TOP4MXBUUPS])
+
+(define_insn "top4<top4mxbpstype>"
+  [(set (reg:V32SF TMM_REGNUM)
+        (unspec_volatile:V32SF
+	  [(match_operand:QI 0 "const_0_to_7_operand")
+	   (match_operand:V64QI 1 "register_operand" "v")
+	   (match_operand:V64QI 2 "register_operand" "v")
+	   (match_operand:SI 3 "const_0_to_255_operand")
+	   (reg:V32SI BSR0_REG)]
+	  TOP4MXBPSTYPE))]
+  "TARGET_ACEV2"
+  "top4<top4mxbpstype>\t{%3, %2, %1, %%tmm%c0|tmm%c0, %1, %2, %3}"
+  [(set_attr "prefix" "evex")])
+
+(define_insn "top8fmxbf4ps"
+  [(set (reg:V32SF TMM_REGNUM)
+        (unspec_volatile:V32SF
+	  [(match_operand:QI 0 "const_0_to_7_operand")
+	   (match_operand:V64QI 1 "register_operand" "v")
+	   (match_operand:V64QI 2 "register_operand" "v")
+	   (match_operand:SI 3 "const_0_to_255_operand")
+	   (reg:V32SI BSR0_REG)]
+	  UNSPECV_TOP8FMXBF4PS))]
+  "TARGET_ACEV2"
+  "top8fmxbf4ps\t{%3, %2, %1, %%tmm%c0|tmm%c0, %1, %2, %3}"
+  [(set_attr "prefix" "evex")])
+
+(define_int_iterator TOP8FMXNPSTYPE
+  [UNSPECV_TOP8FMXNSSPS UNSPECV_TOP8FMXNSUPS
+   UNSPECV_TOP8FMXNUSPS UNSPECV_TOP8FMXNUUPS])
+
+(define_int_attr top8fmxnpstype
+  [(UNSPECV_TOP8FMXNSSPS "fmxnss")
+   (UNSPECV_TOP8FMXNSUPS "fmxnsu")
+   (UNSPECV_TOP8FMXNUSPS "fmxnus")
+   (UNSPECV_TOP8FMXNUUPS "fmxnuu")])
+
+(define_insn "top8<top8fmxnpstype>ps"
+  [(set (reg:V32SF TMM_REGNUM)
+        (unspec_volatile:V32SF
+	  [(match_operand:QI 0 "const_0_to_7_operand")
+	   (match_operand:V64QI 1 "register_operand" "v")
+	   (match_operand:V64QI 2 "register_operand" "v")
+	   (match_operand:SI 3 "const_0_to_255_operand")
+	   (reg:V32SI BSR0_REG)]
+	  TOP8FMXNPSTYPE))]
+  "TARGET_ACEV2"
+  "top8<top8fmxnpstype>ps\t{%3, %2, %1, %%tmm%c0|tmm%c0, %1, %2, %3}"
+  [(set_attr "prefix" "evex")])

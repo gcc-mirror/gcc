@@ -1196,6 +1196,9 @@ get_available_features (struct __processor_model *cpu_model,
 	  version = eax & 0xff;
 	  switch (version)
 	    {
+	    case 2:
+	      set_feature (FEATURE_ACEV2);
+	      /* Fall through.  */
 	    case 1:
 	      set_feature (FEATURE_ACEV1);
 	      break;
