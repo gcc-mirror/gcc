@@ -709,6 +709,11 @@ get_intel_cpu (struct __processor_model *cpu_model,
       case 0x01:
       case 0x03:
 	/* Nova Lake.  */
+      case 0x06:
+      case 0x07:
+      case 0x09:
+      case 0x0a:
+	/* Razor Lake.  */
 	cpu = "novalake";
 	CHECK___builtin_cpu_is ("corei7");
 	CHECK___builtin_cpu_is ("novalake");
