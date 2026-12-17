@@ -1055,6 +1055,8 @@ get_available_features (struct __processor_model *cpu_model,
 	    set_feature (FEATURE_USER_MSR);
 	  if (eax & bit_MOVRS)
 	    set_feature (FEATURE_MOVRS);
+	  if (ecx & bit_USER_DOITM)
+	    set_feature (FEATURE_USER_DOITM);
 	  if (avx_usable)
 	    {
 	      if (eax & bit_AVXVNNI)

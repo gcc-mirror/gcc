@@ -162,6 +162,7 @@ along with GCC; see the file COPYING3.  If not see
   (OPTION_MASK_ISA2_ACEV1_SET | OPTION_MASK_ISA2_ACEOPFP64)
 #define OPTION_MASK_ISA2_AVX10VPMLDSABFLYDQ_SET \
   (OPTION_MASK_ISA2_AVX10_1_SET | OPTION_MASK_ISA2_AVX10VPMLDSABFLYDQ)
+#define OPTION_MASK_ISA2_USER_DOITM_SET OPTION_MASK_ISA2_USER_DOITM
 
 /* SSE4 includes both SSE4.1 and SSE4.2. -msse4 should be the same
    as -msse4.2.  */
@@ -379,6 +380,7 @@ along with GCC; see the file COPYING3.  If not see
 #define OPTION_MASK_ISA2_ACEOPFP64_UNSET OPTION_MASK_ISA2_ACEOPFP64
 #define OPTION_MASK_ISA2_AVX10VPMLDSABFLYDQ_UNSET \
   OPTION_MASK_ISA2_AVX10VPMLDSABFLYDQ
+#define OPTION_MASK_ISA2_USER_DOITM_UNSET OPTION_MASK_ISA2_USER_DOITM
 
 /* SSE4 includes both SSE4.1 and SSE4.2.  -mno-sse4 should the same
    as -mno-sse4.1. */
@@ -1669,6 +1671,19 @@ ix86_handle_option (struct gcc_options *opts,
 	    ~OPTION_MASK_ISA2_AVX10VPMLDSABFLYDQ_UNSET;
 	  opts->x_ix86_isa_flags2_explicit |=
 	    OPTION_MASK_ISA2_AVX10VPMLDSABFLYDQ_UNSET;
+	}
+      return true;
+
+    case OPT_muserdoitm:
+      if (value)
+	{
+	  opts->x_ix86_isa_flags2 |= OPTION_MASK_ISA2_USER_DOITM_SET;
+	  opts->x_ix86_isa_flags2_explicit |= OPTION_MASK_ISA2_USER_DOITM_SET;
+	}
+      else
+	{
+	  opts->x_ix86_isa_flags2 &= ~OPTION_MASK_ISA2_USER_DOITM_UNSET;
+	  opts->x_ix86_isa_flags2_explicit |= OPTION_MASK_ISA2_USER_DOITM_UNSET;
 	}
       return true;
 

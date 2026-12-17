@@ -493,7 +493,7 @@ i[34567]86-*-* | x86_64-*-*)
 		       avx10_3int4fp4intrin.h avx10_3cvtbf16intrin.h
 		       avx10_3vpinterleaveintrin.h acev2intrin.h
 		       aceopfp16intrin.h aceopfp32intrin.h aceopfp64intrin.h
-		       avx10vpmldsabflydqintrin.h"
+		       avx10vpmldsabflydqintrin.h userdoitmintrin.h"
 	;;
 ia64-*-*)
 	extra_headers=ia64intrin.h

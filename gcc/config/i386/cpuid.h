@@ -146,6 +146,7 @@
 #define bit_MOVRS	(1 << 31)
 
 /* %ecx */
+#define bit_USER_DOITM	(1 << 10)
 #define bit_ACE		(1 << 11)
 
 /* %edx */

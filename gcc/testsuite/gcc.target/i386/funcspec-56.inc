@@ -102,6 +102,7 @@ extern void test_aceopfp16 (void)		__attribute__((__target__("aceopfp16")));
 extern void test_aceopfp32 (void)		__attribute__((__target__("aceopfp32")));
 extern void test_aceopfp64 (void)		__attribute__((__target__("aceopfp64")));
 extern void test_avx10vpmldsabflydq (void)	__attribute__((__target__("avx10vpmldsabflydq")));
+extern void test_userdoitm (void)		__attribute__((__target__("userdoitm")));
 
 extern void test_no_sgx (void)			__attribute__((__target__("no-sgx")));
 extern void test_no_avx512vpopcntdq(void)	__attribute__((__target__("no-avx512vpopcntdq")));
@@ -205,6 +206,7 @@ extern void test_no_aceopfp16 (void)		__attribute__((__target__("no-aceopfp16"))
 extern void test_no_aceopfp32 (void)		__attribute__((__target__("no-aceopfp32")));
 extern void test_no_aceopfp64 (void)		__attribute__((__target__("no-aceopfp64")));
 extern void test_no_avx10vpmldsabflydq (void)	__attribute__((__target__("no-avx10vpmldsabflydq")));
+extern void test_no_userdoitm (void)		__attribute__((__target__("no-userdoitm")));
 
 extern void test_arch_nocona (void)		__attribute__((__target__("arch=nocona")));
 extern void test_arch_core2 (void)		__attribute__((__target__("arch=core2")));

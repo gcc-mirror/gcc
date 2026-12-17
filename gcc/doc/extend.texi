@@ -9665,6 +9665,11 @@ Enable/disable the generation of the ACEOPFP64 instructions.
 @itemx no-avx10vpmldsabflydq
 Enable/disable the generation of the AVX10VPMLDSABFLYDQ instructions.
 
+@atindex @code{target("userdoitm")}, x86
+@item userdoitm
+@itemx no-userdoitm
+Enable/Disable the generation of the USER_DOITM instructions.
+
 @atindex @code{target("cld")}, x86
 @item cld
 @itemx no-cld

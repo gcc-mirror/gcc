@@ -285,7 +285,8 @@ static struct ix86_target_opts isa2_opts[] =
   { "-maceopfp16",	OPTION_MASK_ISA2_ACEOPFP16 },
   { "-maceopfp32",	OPTION_MASK_ISA2_ACEOPFP32 },
   { "-maceopfp64",	OPTION_MASK_ISA2_ACEOPFP64 },
-  { "-mavx10vpmldsabflydq", OPTION_MASK_ISA2_AVX10VPMLDSABFLYDQ }
+  { "-mavx10vpmldsabflydq", OPTION_MASK_ISA2_AVX10VPMLDSABFLYDQ },
+  { "-muserdoitm",	OPTION_MASK_ISA2_USER_DOITM }
 };
 static struct ix86_target_opts isa_opts[] =
 {
@@ -1155,6 +1156,7 @@ ix86_valid_target_attribute_inner_p (tree fndecl, tree args, char *p_strings[],
     IX86_ATTR_ISA ("aceopfp32", OPT_maceopfp32),
     IX86_ATTR_ISA ("aceopfp64", OPT_maceopfp64),
     IX86_ATTR_ISA ("avx10vpmldsabflydq", OPT_mavx10vpmldsabflydq),
+    IX86_ATTR_ISA ("userdoitm", OPT_muserdoitm),
 
     /* enum options */
     IX86_ATTR_ENUM ("fpmath=",	OPT_mfpmath_),

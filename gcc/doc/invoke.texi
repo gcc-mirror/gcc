@@ -1558,6 +1558,7 @@ See RS/6000 and PowerPC Options.
 -musermsr  -mavx10.1  -mavx10.2  -mamx-avx512  -mmovrs  -mamx-movrs
 -mavx512bmm  -mavx10v2aux  -macev1  -mavx10v1aux  -mavx10.3  -mavx10bmm
 -macev2  -maceopfp16  -maceopfp32  -maceopfp64  -mavx10vpmldsabflydq
+-muserdoitm
 -mcldemote  -mms-bitfields  -mno-align-stringops  -minline-all-stringops
 -minline-stringops-dynamically  -mstringop-strategy=@var{alg}
 -mkl  -mwidekl
@@ -36623,6 +36624,11 @@ AVX10.1, ACEv1 and ACEOPFP64 built-in functions and code generation.
 @item -mavx10vpmldsabflydq
 Support MMX, SSE, SSE2, SSE3, SSSE3, SSE4.1, SSE4.2, AVX, AVX2,
 AVX10.1 and AVX10VPMLDSABFLYDQ built-in functions and code generation.
+
+@opindex muserdoitm
+@opindex mno-userdoitm
+@item -muserdoitm
+Support USER_DOITM built-in functions and code generation.
 @end table
 
 These additional options are available for the x86 processor family.
