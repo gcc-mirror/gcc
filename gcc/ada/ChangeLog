@@ -1,3 +1,32 @@
+2026-12-16  Alexandre Oliva  <oliva@adacore.com>
+
+	* libgnat/s-mmap.adb (Read): Handle Create_Mapping Use_Error
+	exception and fall back to non-mmap read.
+
+2026-12-16  Alexandre Oliva  <oliva@adacore.com>
+
+	* libgnat/s-mmap.adb (Is_Mmapped): New for Mapped_Region.
+	* libgnat/s-mmap.ads (Is_Mmapped): Likewise.  Note potential
+	limitations of mmap.
+
+2026-12-16  Alexandre Oliva  <oliva@adacore.com>
+
+	* libgnat/s-mmosin__unix.ads (Create_Mapping): Document
+	behavior when mmap returns MAP_FAILED.
+	* libgnat/s-mmosin__mingw.ads (Create_Mapping): Document
+	behavior when MapViewOfFile returns null.
+	* libgnat/s-mmosin__unix.adb (Create_Mapping): Set Mapping to
+	Invalid_System_Mapping when mmap returns MAP_FAILED.
+	* libgnat/s-mmosin__mingw.adb (Create_Mapping): Keep Length as
+	zero when MapViewOfFile returns null.
+	* libgnat/s-mmap.adb (Read): Detect Invalid_System_Mapping and
+	raise an exception, for now.
+
+2026-12-16  Alexandre Oliva  <oliva@adacore.com>
+
+	* libgnat/s-mmosin__unix.adb (MAP_FAILED): New.
+	(Create_Mapping): Raise Use_Error on MAP_FAILED.
+
 2026-12-14  Eric Botcazou  <ebotcazou@adacore.com>
 
 	PR ada/129494

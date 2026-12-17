@@ -1,3 +1,14 @@
+2026-12-16  Gaius Mulley  <gaiusmod2@gmail.com>
+
+	* Make-lang.in (m2/gm2-libs/gm2-libs-host.aci): New rule.
+	(m2/gm2-libs/gm2-libs-host.h): Rewrite and strip out PACKAGE_
+	defines using grep -v.
+	(m2.clean): Add remove m2/gm2-libs/gm2-libs-host.aci,
+	m2/gm2-libs/gm2-libs-host.h.tmp and m2/gm2config.aci.
+	* gm2-libs/config-host: Rebuild.
+	* gm2-libs/config-host.ac (AC_CONFIG_HEADERS): Build
+	gm2-libs-host.aci from gm2-libs-host.h.in.
+
 2026-12-02  Gaius Mulley  <gaiusmod2@gmail.com>
 
 	PR modula2/127794

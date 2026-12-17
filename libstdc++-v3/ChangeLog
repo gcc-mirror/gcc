@@ -1,3 +1,21 @@
+2026-12-16  Jonathan Wakely  <jwakely@redhat.com>
+
+	* testsuite/17_intro/names_pstl.cc: Add target selector and
+	comments.
+
+2026-12-16  Matthias Kretz  <m.kretz@gsi.de>
+
+	PR libstdc++/129548
+	* include/bits/simd_vec.h (__select_impl): Consistently apply
+	the conditional operator to padding elements as well.
+	* testsuite/std/simd/arithmetic.cc (modulo): Add test for
+	operator%.
+
+2026-12-16  Jakub Jelinek  <jakub@redhat.com>
+
+	* src/c++11/limits.cc: Remove comment about long long being an
+	extension.
+
 2026-12-15  Tomasz Kamiński  <tkaminsk@redhat.com>
 
 	* include/std/ranges (iota_view::_Iterator::_Iterator(_Winc))

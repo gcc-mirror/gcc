@@ -1,3 +1,18 @@
+2026-12-16  Adrian Herrmann  <adrian.herrmann.xyz@gmail.com>
+
+	PR c++/123970
+	* cp-gimplify.cc (cp_genericize_r) <case BIND_EXPR>: Remove
+	structured binding pack VAR_DECLs from BIND_EXPR_VARS and
+	BLOCK_VARS.
+
+2026-12-16  Jakub Jelinek  <jakub@redhat.com>
+
+	PR c++/127777
+	PR c++/121965
+	* constexpr.cc (cxx_eval_constant_expression): For DECL_EXPR
+	if switches (jump_target), call ctx->global->put_value for
+	vacuously initialized vars.
+
 2026-12-15  Jason Merrill  <jason@redhat.com>
 
 	* Make-lang.in (check-c++-all): Add 29.

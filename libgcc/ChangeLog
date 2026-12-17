@@ -1,3 +1,7 @@
+2026-12-16  Andrew Stubbs  <ams@baylibre.com>
+
+	* config/gcn/t-amdgcn (crt0.o): Compile with -mfixed-waves-per-cu=4.
+
 2026-12-08  liuhongt  <hongtao.liu@intel.com>
 
 	* config/i386/_divhc3.c: Add copyright and license notice.

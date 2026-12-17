@@ -1,3 +1,161 @@
+2026-12-16  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	PR rtl-optimization/126556
+	PR rtl-optimization/129216
+	* combine.cc (cc_user_rtl_hooks): New.
+	(simplify_set): Substitute a constant comparison result into the
+	whole pattern of the CC user with simplify_replace_rtx and
+	cc_user_rtl_hooks.  Keep the comparison if the CC user still
+	reads it.
+
+2026-12-16  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR target/124670
+	* config/bpf/bpf.md (zero_extendsidi2): Use shifts instead of
+	and when there are no 32-bit ALU instructions.
+
+2026-12-16  Jakub Jelinek  <jakub@redhat.com>
+
+	* doc/sourcebuild.texi (dg-output-file-regex): Document.
+
+2026-12-16  Aldy Hernandez  <aldy@quesejoda.com>
+
+	PR tree-optimization/128867
+	PR tree-optimization/126535
+	* range-op-float.cc (foperator_unordered_equal::op1_range): Return
+	VARYING if OP2 may be a NAN.
+	(foperator_ltgt::op1_range): Likewise.
+	(range_op_float_tests): New tests.
+
+2026-12-16  Andrew Stubbs  <ams@baylibre.com>
+
+	* config/gcn/gcn.cc (kernel_max_sgprs): Update comment.
+	(normal_max_sgprs): New variable.
+	(normal_max_vgprs): New variable.
+	(normal_max_avgprs): New variable.
+	(gcn_set_kernel_register_limits): Rename ...
+	(gcn_set_register_limits): ... to this.  Add opt, waves_per_cu and
+	fixed parameters.  Make the budget concrete, and apply it to normal
+	functions, when fixed.  Give spare combined registers to the AVGPRs
+	when fixed.
+	(gcn_option_override): Initialize normal_max_*.  Handle
+	-mfixed-waves-per-cu, and reject it with -mmin-waves-per-cu.
+	(gcn_conditional_register_usage): Use normal_max_*.
+	(gcn_hsa_declare_function_name): Reserve the whole budget for
+	-mfixed-waves-per-cu.  Otherwise use normal_max_* for non-leaf
+	kernels.
+	* config/gcn/gcn.opt (mfixed-waves-per-cu=): New option.
+	* doc/invoke.texi (-mfixed-waves-per-cu): Document.
+
+2026-12-16  Alfie Richards  <alfie.richards@arm.com>
+
+	* tree-vect-loop-manip.cc (vect_set_loop_controls_directly):
+	Add assert for invalid case and change invalud uses nitems_vf
+	to use nitems_step.
+	(vect_set_loop_condition_partial_vectors): Remove invalid
+	nb_iterations when IV increment is not known.
+	(vect_set_loop_condition_normal): Change to remove uses of loop
+	vf.
+	(vect_can_peel_nonlinear_iv_p): Add exlusion of variant IV
+	increment case.
+	(vect_gen_vector_loop_niters): Remove incorrect uses of loop VF
+	and change to use new iv reasoning functions.
+	(vect_get_loop_iv_increment): Change to not add new functions.
+	(vect_force_iv_increment_to_gimple): New function.
+	(vect_gen_vector_loop_niters_mult_vf): Change to use
+	iv_increment reasoning functions.
+	* tree-vect-loop.cc (_loop_vec_info::_loop_vec_info):
+	Initialize iv_increment to null.
+	(vect_need_peeling_or_partial_vectors_p): Change to use
+	iv_increment reasoning functions.
+	(vect_known_niters_smaller_than_vf): Change name to...
+	(vect_known_niters_smaller_than_iv_increment): ...this and
+	update to use new iv increment reasoning functions.
+	(vect_analyze_loop_costing): Update call to
+	vect_known_niters_smaller_than_vf and use new iv increment
+	reasoning functions.
+	(vect_analyze_loop_1): Set IV_INCREMENT to null when restarting
+	analysis.
+	(vect_estimate_min_profitable_iters): Change call to
+	vect_known_niters_smaller_than_vf.
+	(vectorizable_nonlinear_induction): Add exclusion of variable
+	IV increment cases.
+	(vectorizable_induction): Add exclusion of variable
+	(vect_transform_loop): Change iv_increment intialization then
+	use vect_force_iv_increment_to_gimple to emit the value, and
+	use new iv reasoning functions, and remove incorrect uses of vf.
+	(vect_determine_partial_vectors_and_peeling): Likewise.
+	(vect_get_peel_iters_epilogue): Likewise.
+	(vect_update_early_break_profiles): Likewise.
+	(vect_iv_limit_for_partial_vectors): Likewise.
+	IV increment cases and clean up const_nunits uses.
+	* tree-vectorizer.h (vect_vf_for_cost): Update for cases of known
+	iv_increment.
+	(vect_max_iv_increment): New iv increment reasoning function.
+	(vect_min_iv_increment): Likewise.
+	(vect_known_const_iv_increment): Likewise.
+	(vect_known_iv_increment): Likewise.
+	(vect_likely_min_iv_increment): Likewise.
+	(vect_force_iv_increment_to_gimple): New function.
+
+2026-12-16  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129485
+	* config/i386/i386.cc (ix86_stack_adjust_r11_ok_p): New function.
+	(pro_epilogue_adjust_stack): Split adjustments that do not fit
+	in an immediate when R11 cannot be used or STYLE is zero.  Do not
+	use the hard frame pointer register as a temporary.  Issue a sorry
+	for prologue allocations on SEH targets and for adjustments that
+	need too many steps.
+
+2026-12-16  Saurabh Jha  <saurabh.jha@arm.com>
+
+	* config/aarch64/aarch64-cores.def
+	(AARCH64_CORE): Add C2-Pro and C2-Ultra.
+	* config/aarch64/aarch64-tune.md: Regenerate.
+	* doc/invoke.texi: Document C2 cores.
+
+2026-12-16  Sendao Yan  <yansendao@126.com>
+
+	PR target/128847
+	* config/riscv/riscv.cc (riscv_loop_unroll_adjust): Treat profile
+	feedback as an explicit unroll request.
+	* doc/invoke.texi (RISC-V Options): Document that -fprofile-use also
+	turns off -munroll-only-small-loops.
+
+2026-12-16  Thomas Schwinge  <tschwinge@baylibre.com>
+	    Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	* omp-offload.cc (execute_omp_device_lower): Step back before
+	removing clobber.
+
+2026-12-16  Abhishek Kaushik  <abhishek.kaushik@arm.com>
+
+	* config/aarch64/aarch64-sve.md
+	(l<optab><SVE_F:mode><SVE_HSDI:mode>2): New define_expand.
+	* config/aarch64/iterators.md (SVE_FRINT_TO_INT): New int iterator.
+
+2026-12-16  Eikansh Gupta  <eikansh.gupta@oss.qualcomm.com>
+
+	PR tree-optimization/50856
+	* match.pd (A CMP B ? A - B : B - A -> +/- abs (A - B)): New
+	patterns.
+
+2026-12-16  Sendao Yan  <yansendao@126.com>
+
+	PR target/128847
+	* config/i386/i386.cc (ix86_loop_unroll_adjust): Treat profile
+	feedback as an explicit unroll request.
+	* doc/invoke.texi (x86 Options): Document that -fprofile-use also
+	turns off -munroll-only-small-loops.
+
+2026-12-16  Avinash Jayakar  <avinashd@linux.ibm.com>
+
+	PR target/125938
+	* doc/invoke.texi (-mfull-toc, -mno-fp-in-toc, -mno-sum-in-toc,
+	-mminimal-toc): The medium code model is also the default on
+	64-bit big-endian Linux.
+
 2026-12-16  Uros Bizjak  <ubizjak@gmail.com>
 
 	PR target/129487

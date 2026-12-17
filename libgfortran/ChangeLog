@@ -1,3 +1,19 @@
+2026-12-16  Federico Perini  <federico.perini@gmail.com>
+
+	PR libfortran/128875
+	* io/file_pos.c (st_rewind): Initialize needs_unlock to false.
+	Unlock the unit and the asynchronous I/O lock when the seek
+	fails.
+
+2026-12-16  Federico Perini  <federico.perini@gmail.com>
+
+	PR libfortran/128486
+	* io/unix.c (id_from_fd): Return 0 for a negative file descriptor.
+	(raw_read, raw_write, raw_seek, raw_tell, raw_size): Fail with
+	EBADF for a negative file descriptor.
+	(raw_truncate) [__MINGW32__]: Likewise.
+	(stream_isatty): Likewise, returning 0.
+
 2026-12-15  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
 
 	PR libfortran/128720

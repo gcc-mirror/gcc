@@ -1,3 +1,114 @@
+2026-12-16  Adrian Herrmann  <adrian.herrmann.xyz@gmail.com>
+
+	PR c++/123970
+	* g++.dg/cpp26/decomp33.C: New test.
+	* g++.dg/lto/pr123970_0.C: New test.
+
+2026-12-16  Christian Sagstetter  <christian.sagstetter@gmail.com>
+
+	PR target/127306
+	* gcc.target/riscv/pr127306.c: Require riscv_zbb_zbs_ok and
+	enable Zbb and Zbs on scan instead of overriding the board ISA
+	and ABI.
+
+2026-12-16  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
+
+	PR rtl-optimization/126556
+	PR rtl-optimization/129216
+	* gcc.dg/torture/pr126556.c: New test.
+	* gcc.dg/rtl/aarch64/pr126556.c: New test.
+	* gcc.dg/rtl/x86_64/pr126556.c: New test.
+	* gcc.dg/rtl/x86_64/pr129216.c: New test.
+	* gcc.dg/rtl/x86_64/pr129216-2.c: New test.
+
+2026-12-16  Vineet Gupta  <vineet.gupta@linux.dev>
+
+	PR target/124670
+	* gcc.target/bpf/zero-ext-2.c: New test.
+
+2026-12-16  Jakub Jelinek  <jakub@redhat.com>
+
+	* lib/dg-test-cleanup.exp (cleanup-after-saved-dg-test): Clear
+	output-file-regex variable.
+	* lib/gcc-dg.exp (${tool}-load): If output-file-regex is set, match
+	lines of combined output against the lines of the
+	[lindex ${output-file} 1] file.
+	(dg-output-file-regex): New directive.
+	* gfortran.dg/bind-c-contiguous-1.f90: Remove dg-output directives,
+	add dg-output-regex directive.
+	* gfortran.dg/bind-c-contiguous-4.f90: Likewise.
+	* gfortran.dg/bind-c-contiguous-5.f90: Likewise.
+	* gfortran.dg/bind-c-contiguous-1.out: New test.
+	* gfortran.dg/bind-c-contiguous-4.out: New test.
+	* gfortran.dg/bind-c-contiguous-5.out: New test.
+
+2026-12-16  Federico Perini  <federico.perini@gmail.com>
+
+	PR libfortran/128875
+	* gfortran.dg/rewind_2.f90: New test.
+
+2026-12-16  Aldy Hernandez  <aldy@quesejoda.com>
+
+	PR tree-optimization/128867
+	PR tree-optimization/126535
+	* gcc.dg/tree-ssa/pr126535.c: New test.
+	* gcc.dg/tree-ssa/pr126535-2.c: New test.
+	* gcc.dg/tree-ssa/pr128867.c: New test.
+
+2026-12-16  Andrew Stubbs  <ams@baylibre.com>
+
+	* gcc.target/gcn/fixed-waves-per-cu-1.c: New test.
+	* gcc.target/gcn/fixed-waves-per-cu-2.c: New test.
+	* gcc.target/gcn/fixed-waves-per-cu-3.c: New test.
+	* gcc.target/gcn/fixed-waves-per-cu-4.c: New test.
+
+2026-12-16  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129485
+	* gcc.target/i386/pr129485-1.c: New test.
+	* gcc.target/i386/pr129485-2.c: Ditto.
+	* gcc.target/i386/pr129485-3.c: Ditto.
+	* gcc.target/i386/pr129485-4.c: Ditto.
+
+2026-12-16  Joseph Myers  <josmyers@redhat.com>
+
+	* gcc.target/powerpc/bfp/bfp.exp,
+	gm2/projects/pim/run/pass/random/projects-pim-run-pass-random.exp,
+	gm2/projects/pim/run/pass/tower/projects-pim-run-pass-tower.exp,
+	jit.dg/jit.exp, lib/asan-dg.exp, lib/cobol.exp, lib/gdc.exp,
+	lib/gfortran.exp, lib/gm2.exp, lib/obj-c++.exp,
+	lib/objc-torture.exp, lib/scanasm.exp, lib/target-libpath.exp,
+	lib/target-supports.exp, lib/ubsan-dg.exp: Don't use non-breaking
+	space.
+
+2026-12-16  Abhishek Kaushik  <abhishek.kaushik@arm.com>
+
+	* gcc.target/aarch64/sve/frint-to-int-1.c: New test.
+
+2026-12-16  Jakub Jelinek  <jakub@redhat.com>
+
+	PR testsuite/129578
+	* lib/gfortran-dg.exp (gfortran-dg-test): Replace (^|\n) at the
+	start of regexps with (?w)^ and adjust replacement patterns.
+
+2026-12-16  Eikansh Gupta  <eikansh.gupta@oss.qualcomm.com>
+
+	PR tree-optimization/50856
+	* gcc.dg/tree-ssa/pr50856.c: New test.
+	* g++.target/aarch64/pr50856.C: New test.
+
+2026-12-16  Sendao Yan  <yansendao@126.com>
+
+	PR target/128847
+	* gcc.dg/tree-prof/pr128847.c: New test.
+
+2026-12-16  Jakub Jelinek  <jakub@redhat.com>
+
+	PR c++/127777
+	PR c++/121965
+	* g++.dg/cpp2a/constexpr-init25.C: New test.
+	* g++.dg/cpp2a/constexpr-init26.C: New test.
+
 2026-12-16  Uros Bizjak  <ubizjak@gmail.com>
 
 	PR target/129487

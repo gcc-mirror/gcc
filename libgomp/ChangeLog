@@ -1,3 +1,15 @@
+2026-12-16  Thomas Schwinge  <tschwinge@baylibre.com>
+	    Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	* testsuite/libgomp.c-c++-common/simt-private-clobber-1.c: New.
+
+2026-12-16  Thomas Schwinge  <tschwinge@baylibre.com>
+	    Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_4.f90: Add
+	'-foffload-options=nvptx-none=-latomic' for
+	'offload_target_nvptx'.
+
 2026-12-15  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
 
 	PR libfortran/128720
