@@ -3144,6 +3144,47 @@ DEFINE_INT_AND_FLOAT_ROUND_FN (RINT)
 	  || TYPE_PRECISION (type) > 1)
       && wi::leu_p (tree_nonzero_bits (@1), 1))))
 
+/* Simplify comparisons of { 0 or 1 } + { 0 or 1 } against 0, 1, and 2.  */
+(for neeq (ne eq)
+ (simplify
+  (neeq (plus:s@sum zero_one_valued_p@0 zero_one_valued_p@1)
+	 INTEGER_CST@2)
+  (if (types_match (TREE_TYPE (@0), TREE_TYPE (@1))
+       && (TYPE_UNSIGNED (TREE_TYPE (@sum))
+	   ? TYPE_PRECISION (TREE_TYPE (@sum)) > 1
+	   : (TYPE_PRECISION (TREE_TYPE (@sum)) > 2
+	      || (TYPE_OVERFLOW_UNDEFINED (TREE_TYPE (@sum))
+		  && !TYPE_OVERFLOW_SANITIZED (TREE_TYPE (@sum)))))
+       && tree_fits_uhwi_p (@2))
+   (with newcode (bit_and bit_xor bit_ior)
+    {
+      tree_code newcode = ERROR_MARK;
+      bool invert_result = false;
+      tree cst1 = build_one_cst (TREE_TYPE (@0));
+      unsigned HOST_WIDE_INT cst = tree_to_uhwi (@2);
+      switch (cst)
+	{
+	case 0:
+	  newcode = BIT_IOR_EXPR;
+	  invert_result = neeq == EQ_EXPR;
+	  break;
+	case 1:
+	  newcode = BIT_XOR_EXPR;
+	  invert_result = neeq == NE_EXPR;
+	  break;
+	case 2:
+	  newcode = BIT_AND_EXPR;
+	  invert_result = neeq == NE_EXPR;
+	  break;
+	default:
+	  break;
+	}
+    }
+    (if (newcode != ERROR_MARK)
+     (if (invert_result)
+      (convert:type (bit_xor (newcode @0 @1) { cst1; }))
+      (convert:type (newcode @0 @1))))))))
+
 /* VCE<bool>(zero_one) ==/!= false -> zero_one ==/!= 0.
    This is done as SRA likes to create VCE for boolean accesses
    and it helps code gneration and uninitialized variable warnings.  */
