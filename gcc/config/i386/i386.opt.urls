@@ -653,3 +653,12 @@ UrlSuffix(gcc/x86-Options.html#index-mavx10bmm)
 macev2
 UrlSuffix(gcc/x86-Options.html#index-macev2)
 
+maceopfp16
+UrlSuffix(gcc/x86-Options.html#index-maceopfp16)
+
+maceopfp32
+UrlSuffix(gcc/x86-Options.html#index-maceopfp32)
+
+maceopfp64
+UrlSuffix(gcc/x86-Options.html#index-maceopfp64)
+

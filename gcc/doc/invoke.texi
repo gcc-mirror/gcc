@@ -1557,7 +1557,7 @@ See RS/6000 and PowerPC Options.
 -mamx-complex  -mavxvnniint16  -msm3  -msha512  -msm4  -mapxf
 -musermsr  -mavx10.1  -mavx10.2  -mamx-avx512  -mmovrs  -mamx-movrs
 -mavx512bmm  -mavx10v2aux  -macev1  -mavx10v1aux  -mavx10.3  -mavx10bmm
--macev2
+-macev2  -maceopfp16  -maceopfp32  -maceopfp64
 -mcldemote  -mms-bitfields  -mno-align-stringops  -minline-all-stringops
 -minline-stringops-dynamically  -mstringop-strategy=@var{alg}
 -mkl  -mwidekl
@@ -36586,6 +36586,24 @@ AVX10.1 and AVX10BMM built-in functions and code generation.
 @item -macev2
 Support MMX, SSE, SSE2, SSE3, SSSE3, SSE4.1, SSE4.2, AVX, AVX2,
 AVX10.1, ACEv1 and ACEv2 built-in functions and code generation.
+
+@opindex maceopfp16
+@opindex mno-aceopfp16
+@item -maceopfp16
+Support MMX, SSE, SSE2, SSE3, SSSE3, SSE4.1, SSE4.2, AVX, AVX2,
+AVX10.1, ACEv1 and ACEOPFP16 built-in functions and code generation.
+
+@opindex maceopfp32
+@opindex mno-aceopfp32
+@item -maceopfp32
+Support MMX, SSE, SSE2, SSE3, SSSE3, SSE4.1, SSE4.2, AVX, AVX2,
+AVX10.1, ACEv1 and ACEOPFP32 built-in functions and code generation.
+
+@opindex maceopfp64
+@opindex mno-aceopfp64
+@item -maceopfp64
+Support MMX, SSE, SSE2, SSE3, SSSE3, SSE4.1, SSE4.2, AVX, AVX2,
+AVX10.1, ACEv1 and ACEOPFP64 built-in functions and code generation.
 @end table
 
 These additional options are available for the x86 processor family.

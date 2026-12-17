@@ -154,6 +154,12 @@ along with GCC; see the file COPYING3.  If not see
    | OPTION_MASK_ISA2_AVX10BMM)
 #define OPTION_MASK_ISA2_ACEV2_SET \
   (OPTION_MASK_ISA2_ACEV1_SET | OPTION_MASK_ISA2_ACEV2)
+#define OPTION_MASK_ISA2_ACEOPFP16_SET \
+  (OPTION_MASK_ISA2_ACEV1_SET | OPTION_MASK_ISA2_ACEOPFP16)
+#define OPTION_MASK_ISA2_ACEOPFP32_SET \
+  (OPTION_MASK_ISA2_ACEV1_SET | OPTION_MASK_ISA2_ACEOPFP32)
+#define OPTION_MASK_ISA2_ACEOPFP64_SET \
+  (OPTION_MASK_ISA2_ACEV1_SET | OPTION_MASK_ISA2_ACEOPFP64)
 
 /* SSE4 includes both SSE4.1 and SSE4.2. -msse4 should be the same
    as -msse4.2.  */
@@ -356,13 +362,18 @@ along with GCC; see the file COPYING3.  If not see
   (OPTION_MASK_ISA2_AVX10V2AUX | OPTION_MASK_ISA2_ACEV1_UNSET \
    | OPTION_MASK_ISA2_AVX10_3_UNSET) 
 #define OPTION_MASK_ISA2_ACEV1_UNSET \
-  (OPTION_MASK_ISA2_ACEV1 | OPTION_MASK_ISA2_ACEV2_UNSET)
+  (OPTION_MASK_ISA2_ACEV1 | OPTION_MASK_ISA2_ACEV2_UNSET \
+   | OPTION_MASK_ISA2_ACEOPFP16_UNSET | OPTION_MASK_ISA2_ACEOPFP32_UNSET \
+   | OPTION_MASK_ISA2_ACEOPFP64_UNSET)
 #define OPTION_MASK_ISA2_AVX10V1AUX_UNSET \
   (OPTION_MASK_ISA2_AVX10V1AUX | OPTION_MASK_ISA2_AVX10_2_UNSET \
    | OPTION_MASK_ISA2_ACEV1_UNSET)
 #define OPTION_MASK_ISA2_AVX10_3_UNSET OPTION_MASK_ISA2_AVX10_3
 #define OPTION_MASK_ISA2_AVX10BMM_UNSET OPTION_MASK_ISA2_AVX10BMM
 #define OPTION_MASK_ISA2_ACEV2_UNSET OPTION_MASK_ISA2_ACEV2
+#define OPTION_MASK_ISA2_ACEOPFP16_UNSET OPTION_MASK_ISA2_ACEOPFP16
+#define OPTION_MASK_ISA2_ACEOPFP32_UNSET OPTION_MASK_ISA2_ACEOPFP32
+#define OPTION_MASK_ISA2_ACEOPFP64_UNSET OPTION_MASK_ISA2_ACEOPFP64
 
 /* SSE4 includes both SSE4.1 and SSE4.2.  -mno-sse4 should the same
    as -mno-sse4.1. */
@@ -1590,6 +1601,51 @@ ix86_handle_option (struct gcc_options *opts,
 	{
 	  opts->x_ix86_isa_flags2 &= ~OPTION_MASK_ISA2_ACEV2_UNSET;
 	  opts->x_ix86_isa_flags2_explicit |= OPTION_MASK_ISA2_ACEV2_UNSET;
+	}
+      return true;
+
+    case OPT_maceopfp16:
+      if (value)
+	{
+	  opts->x_ix86_isa_flags2 |= OPTION_MASK_ISA2_ACEOPFP16_SET;
+	  opts->x_ix86_isa_flags2_explicit |= OPTION_MASK_ISA2_ACEOPFP16_SET;
+	  opts->x_ix86_isa_flags |= OPTION_MASK_ISA_AVX10_1_SET;
+	  opts->x_ix86_isa_flags_explicit |= OPTION_MASK_ISA_AVX10_1_SET;
+	}
+      else
+	{
+	  opts->x_ix86_isa_flags2 &= ~OPTION_MASK_ISA2_ACEOPFP16_UNSET;
+	  opts->x_ix86_isa_flags2_explicit |= OPTION_MASK_ISA2_ACEOPFP16_UNSET;
+	}
+      return true;
+
+    case OPT_maceopfp32:
+      if (value)
+	{
+	  opts->x_ix86_isa_flags2 |= OPTION_MASK_ISA2_ACEOPFP32_SET;
+	  opts->x_ix86_isa_flags2_explicit |= OPTION_MASK_ISA2_ACEOPFP32_SET;
+	  opts->x_ix86_isa_flags |= OPTION_MASK_ISA_AVX10_1_SET;
+	  opts->x_ix86_isa_flags_explicit |= OPTION_MASK_ISA_AVX10_1_SET;
+	}
+      else
+	{
+	  opts->x_ix86_isa_flags2 &= ~OPTION_MASK_ISA2_ACEOPFP32_UNSET;
+	  opts->x_ix86_isa_flags2_explicit |= OPTION_MASK_ISA2_ACEOPFP32_UNSET;
+	}
+      return true;
+
+    case OPT_maceopfp64:
+      if (value)
+	{
+	  opts->x_ix86_isa_flags2 |= OPTION_MASK_ISA2_ACEOPFP64_SET;
+	  opts->x_ix86_isa_flags2_explicit |= OPTION_MASK_ISA2_ACEOPFP64_SET;
+	  opts->x_ix86_isa_flags |= OPTION_MASK_ISA_AVX10_1_SET;
+	  opts->x_ix86_isa_flags_explicit |= OPTION_MASK_ISA_AVX10_1_SET;
+	}
+      else
+	{
+	  opts->x_ix86_isa_flags2 &= ~OPTION_MASK_ISA2_ACEOPFP64_UNSET;
+	  opts->x_ix86_isa_flags2_explicit |= OPTION_MASK_ISA2_ACEOPFP64_UNSET;
 	}
       return true;
 

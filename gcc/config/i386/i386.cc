@@ -22296,7 +22296,8 @@ ix86_class_max_nregs (reg_class_t rclass, machine_mode mode)
     }
   else
     {
-      if (COMPLEX_MODE_P (mode))
+      if (COMPLEX_MODE_P (mode)
+	  || (mode == V16DFmode && MAYBE_SSE_CLASS_P (rclass)))
 	return 2;
       else
 	return 1;
@@ -22647,6 +22648,9 @@ ix86_hard_regno_nregs (unsigned int regno, machine_mode mode)
   /* Register pair for mask registers.  */
   if (mode == P2QImode || mode == P2HImode)
     return 2;
+  /* Register pair for ACE top1pd.  */
+  if (SSE_REGNO_P (regno) && mode == V16DFmode)
+    return 2;
 
   return 1;
 }
@@ -22655,7 +22659,7 @@ ix86_hard_regno_nregs (unsigned int regno, machine_mode mode)
 unsigned int
 ix86_regmode_natural_size (machine_mode mode)
 {
-  if (mode == P2HImode || mode == P2QImode)
+  if (mode == P2HImode || mode == P2QImode || mode == V16DFmode)
     return GET_MODE_SIZE (mode) / 2;
   return UNITS_PER_WORD;
 }
@@ -22707,6 +22711,11 @@ ix86_hard_regno_mode_ok (unsigned int regno, machine_mode mode)
 	  && (VALID_AVX256_REG_OR_OI_MODE (mode)
 	      || VALID_AVX512VL_128_REG_MODE (mode)))
 	return true;
+
+      /* Register pair only starts at even register number for
+	 ACE top1pd.  */
+      if (TARGET_ACEOPFP64 && mode == V16DFmode)
+	return MOD2_SSE_REGNO_P (regno);
 
       /* xmm16-xmm31 are only available for AVX-512.  */
       if (EXT_REX_SSE_REGNO_P (regno))

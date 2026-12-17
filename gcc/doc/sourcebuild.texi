@@ -2699,6 +2699,15 @@ Target supports the execution of @code{acev1} instructions.
 @item acev2
 Target supports the execution of @code{acev2} instructions.
 
+@item aceopfp16
+Target supports the execution of @code{aceopfp16} instructions.
+
+@item aceopfp32
+Target supports the execution of @code{aceopfp32} instructions.
+
+@item aceopfp64
+Target supports the execution of @code{aceopfp64} instructions.
+
 @item amx_avx512
 Target supports the execution of @code{amx-avx512} instructions.
 

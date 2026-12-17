@@ -802,6 +802,12 @@ ix86_target_macros_internal (HOST_WIDE_INT isa_flag,
     def_or_undef (parse_in, "__AVX10BMM__");
   if (isa_flag2 & OPTION_MASK_ISA2_ACEV2)
     def_or_undef (parse_in, "__ACEV2__");
+  if (isa_flag2 & OPTION_MASK_ISA2_ACEOPFP16)
+    def_or_undef (parse_in, "__ACEOPFP16__");
+  if (isa_flag2 & OPTION_MASK_ISA2_ACEOPFP32)
+    def_or_undef (parse_in, "__ACEOPFP32__");
+  if (isa_flag2 & OPTION_MASK_ISA2_ACEOPFP64)
+    def_or_undef (parse_in, "__ACEOPFP64__");
   if (TARGET_IAMCU)
     {
       def_or_undef (parse_in, "__iamcu");

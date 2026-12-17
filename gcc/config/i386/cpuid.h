@@ -177,6 +177,12 @@
 #define bit_AVX10V1AUX	(1 << 2)
 #define bit_AVX10V2AUX	(1 << 3)
 
+/* ACE sub leaf (%eax == 0x1d, %ecx == 2) */
+/* %eax */
+#define bit_ACEOPFP16	(1 << 16)
+#define bit_ACEOPFP32	(1 << 17)
+#define bit_ACEOPFP64	(1 << 18)
+
 /* AMX sub leaf (%eax == 0x1e, %ecx == 1) */
 /* %eax */
 #define bit_AMX_FP8	(1 << 4)

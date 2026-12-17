@@ -5103,6 +5103,12 @@ pass_x86_cse::candidate_vector_p (rtx set, rtx_insn *insn)
   if (!VECTOR_MODE_P (mode))
     return false;
 
+  /* Skip vector modes wider than a single vector register like
+     register pair, since there is no move pattern for the
+     corresponding vector mode.  */
+  if (GET_MODE_SIZE (mode) > 64)
+    return false;
+
   /* Skip non-vector load instruction.  */
   if (!REG_P (dest) && !SUBREG_P (dest))
     return false;

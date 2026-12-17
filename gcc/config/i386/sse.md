@@ -355,6 +355,15 @@
   UNSPECV_TOP8FMXNSUPS
   UNSPECV_TOP8FMXNUSPS
   UNSPECV_TOP8FMXNUUPS
+
+  ;; For ACEOPFP16
+  UNSPECV_TOP2PHPS
+
+  ;; For ACEOPFP32
+  UNSPECV_TOP1PS
+
+  ;; For ACEOPFP64
+  UNSPECV_TOP1PD
 ])
 
 ;; All vector modes including V?TImode, used in move patterns.
@@ -35576,4 +35585,60 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
 	  TOP8FMXNPSTYPE))]
   "TARGET_ACEV2"
   "top8<top8fmxnpstype>ps\t{%3, %2, %1, %%tmm%c0|tmm%c0, %1, %2, %3}"
+  [(set_attr "prefix" "evex")])
+
+(define_insn "top2phps"
+  [(set (reg:V32SF TMM_REGNUM)
+        (unspec_volatile:V32SF
+	  [(match_operand:QI 0 "const_0_to_7_operand")
+	   (match_operand:V32HF 1 "register_operand" "v")
+	   (match_operand:V32HF 2 "register_operand" "v")]
+	  UNSPECV_TOP2PHPS))]
+  "TARGET_ACEOPFP16"
+  "top2phps\t{%2, %1, %%tmm%c0|tmm%c0, %1, %2}"
+  [(set_attr "prefix" "evex")])
+
+(define_insn "top1ps<round_name>"
+  [(set (reg:V32SF TMM_REGNUM)
+        (unspec_volatile:V32SF
+	  [(match_operand:QI 0 "const_0_to_7_operand")
+	   (match_operand:V16SF 1 "register_operand" "v")
+	   (match_operand:V16SF 2 "register_operand" "v")]
+	  UNSPECV_TOP1PS))]
+  "TARGET_ACEOPFP32"
+  "top1ps\t{<round_op3>%2, %1, %%tmm%c0|tmm%c0, %1, %2<round_op3>}"
+  [(set_attr "prefix" "evex")])
+
+(define_expand "movv16df"
+  [(set (match_operand:V16DF 0 "nonimmediate_operand")
+        (match_operand:V16DF 1 "nonimm_or_0_operand"))]
+  "TARGET_ACEOPFP64"
+{
+  ix86_expand_vector_move (V16DFmode, operands);
+  DONE;
+})
+
+(define_insn_and_split "*movv16df_internal"
+  [(set (match_operand:V16DF 0 "nonimmediate_operand" "=v,v ,o")
+        (match_operand:V16DF 1 "nonimm_or_0_operand"  " C,vo,v"))]
+  "TARGET_ACEOPFP64
+   && (register_operand (operands[0], V16DFmode)
+       || register_operand (operands[1], V16DFmode))"
+  "#"
+  "&& reload_completed"
+  [(set (match_dup 0) (match_dup 1))
+   (set (match_dup 2) (match_dup 3))]
+{
+  split_double_mode (V16DFmode, &operands[0], 2, &operands[0], &operands[2]);
+})
+
+(define_insn "top1pd<round_name>"
+  [(set (reg:V16DF TMM_REGNUM)
+        (unspec_volatile:V16DF
+	  [(match_operand:QI 0 "const_0_to_7_operand")
+	   (match_operand:V16DF 1 "register_operand" "v")
+	   (match_operand:V8DF 2 "register_operand" "v")]
+	  UNSPECV_TOP1PD))]
+  "TARGET_ACEOPFP64"
+  "top1pd\t{<round_op3>%2, %g1, %%tmm%c0|tmm%c0, %g1, %2<round_op3>}"
   [(set_attr "prefix" "evex")])

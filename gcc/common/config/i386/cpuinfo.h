@@ -1206,6 +1206,12 @@ get_available_features (struct __processor_model *cpu_model,
 	      set_feature (FEATURE_ACEV1);
 	      break;
 	    }
+	  if (eax & bit_ACEOPFP16)
+	    set_feature (FEATURE_ACEOPFP16);
+	  if (eax & bit_ACEOPFP32)
+	    set_feature (FEATURE_ACEOPFP32);
+	  if (eax & bit_ACEOPFP64)
+	    set_feature (FEATURE_ACEOPFP64);
 	}
     }
 

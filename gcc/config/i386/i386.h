@@ -1589,6 +1589,14 @@ enum reg_class
 #define CC_REG_P(X) (REG_P (X) && CC_REGNO_P (REGNO (X)))
 #define CC_REGNO_P(X) ((X) == FLAGS_REG)
 
+#define MOD2_SSE_REGNO_P(N) ((N) == XMM0_REG || (N) == XMM2_REG  \
+			     || (N) == XMM4_REG  || (N) == XMM6_REG  \
+			     || (N) == XMM8_REG  || (N) == XMM10_REG \
+			     || (N) == XMM12_REG || (N) == XMM14_REG \
+			     || (N) == XMM16_REG || (N) == XMM18_REG \
+			     || (N) == XMM20_REG || (N) == XMM22_REG \
+			     || (N) == XMM24_REG || (N) == XMM26_REG \
+			     || (N) == XMM28_REG || (N) == XMM30_REG)
 #define MOD4_SSE_REG_P(X) (REG_P (X) && MOD4_SSE_REGNO_P (REGNO (X)))
 #define MOD4_SSE_REGNO_P(N) ((N) == XMM0_REG  \
 			     || (N) == XMM4_REG  \

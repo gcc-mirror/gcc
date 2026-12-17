@@ -176,4 +176,10 @@
 
 #include <acev2intrin.h>
 
+#include <aceopfp16intrin.h>
+
+#include <aceopfp32intrin.h>
+
+#include <aceopfp64intrin.h>
+
 #endif /* _IMMINTRIN_H_INCLUDED */

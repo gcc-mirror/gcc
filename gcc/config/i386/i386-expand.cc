@@ -125,6 +125,9 @@ split_double_mode (machine_mode mode, rtx operands[],
     case E_P2QImode:
       half_mode = QImode;
       break;
+    case E_V16DFmode:
+      half_mode = V8DFmode;
+      break;
     default:
       gcc_unreachable ();
     }
@@ -14980,7 +14983,7 @@ ix86_expand_ace_builtin (const struct builtin_description *d, tree exp,
   tree arg;
   rtx pat, op;
   unsigned int i, nargs, arg_adjust = 0, constant = 100;
-  bool tmm_src = false;
+  bool tmm_src = false, rounding = false, redundant_embed_rnd = false;
   rtx xops[4];
   enum insn_code icode = d->icode;
   const struct insn_data_d *insn_p = &insn_data[icode];
@@ -15002,6 +15005,7 @@ ix86_expand_ace_builtin (const struct builtin_description *d, tree exp,
       break;
     case VOID_FTYPE_UQI_V16SI_SI:
     case VOID_FTYPE_UQI_V32BF_V32BF:
+    case VOID_FTYPE_UQI_V32HF_V32HF:
     case VOID_FTYPE_UQI_V64QI_V64QI:
       nargs = 3;
       break;
@@ -15009,7 +15013,10 @@ ix86_expand_ace_builtin (const struct builtin_description *d, tree exp,
       nargs = 4;
       constant = 3;
       break;
-
+    case VOID_FTYPE_UQI_V16SF_V16SF_INT:
+      nargs = 4;
+      rounding = true;
+      break;
     default:
       gcc_unreachable ();
     }
@@ -15067,6 +15074,17 @@ ix86_expand_ace_builtin (const struct builtin_description *d, tree exp,
 		}
 	    }
 	}
+      else if (rounding && i == nargs - 1)
+	{
+	  if (!insn_p->operand[i + arg_adjust].predicate (op, SImode))
+	    {
+	      error ("incorrect rounding operand");
+	      return const0_rtx;
+	    }
+
+	  if (INTVAL (op) == NO_ROUND)
+	    redundant_embed_rnd = true;
+	}
       else
 	{
 	  /* This must be register.  */
@@ -15121,6 +15139,9 @@ ix86_expand_ace_builtin (const struct builtin_description *d, tree exp,
 
   if (!pat)
     return 0;
+
+  if (redundant_embed_rnd)
+    pat = ix86_erase_embedded_rounding (pat);
 
   emit_insn (pat);
   return tmm_src ? target : 0;
@@ -17751,7 +17772,50 @@ rdseed_step:
       && fcode <= IX86_BUILTIN__BDESC_ACE_LAST)
     {
       i = fcode - IX86_BUILTIN__BDESC_ACE_FIRST;
-      return ix86_expand_ace_builtin (bdesc_ace + i, exp, target);
+      if (fcode == IX86_BUILTIN_TOP1PD)
+	{
+	  tree arg;
+	  rtx tmm_regnum, wide_reg, op, round;
+	  const struct builtin_description *d = bdesc_ace + i;
+
+	  arg = CALL_EXPR_ARG (exp, 0);
+	  tmm_regnum = ix86_expand_unsigned_small_int_cst_argument (arg);
+	  if (!insn_data[d->icode].operand[0].predicate (tmm_regnum, SImode))
+	    {
+	      error ("the tmm register number argument must be between 0 to 7");
+	      return const0_rtx;
+	    }
+
+	  wide_reg = gen_reg_rtx (V16DFmode);
+	  for (i = 0; i < 2; i++)
+	    {
+	      arg = CALL_EXPR_ARG (exp, i + 1);
+	      op = expand_normal (arg);
+	      emit_move_insn (gen_rtx_SUBREG (V8DFmode, wide_reg, i * 64),
+			      op);
+	    }
+
+	  arg = CALL_EXPR_ARG (exp, 3);
+	  op = expand_normal (arg);
+	  op = force_reg (V8DFmode, op);
+
+	  arg = CALL_EXPR_ARG (exp, 4);
+	  round = ix86_expand_unsigned_small_int_cst_argument (arg);
+	  if (!insn_data[d->icode].operand[3].predicate (round, SImode))
+	    {
+	      error ("incorrect rounding operand");
+	      return const0_rtx;
+	    }
+
+	  if (INTVAL (round) == NO_ROUND)
+	    emit_insn (gen_top1pd (tmm_regnum, wide_reg, op));
+	  else
+	    emit_insn (gen_top1pd_round (tmm_regnum, wide_reg, op, round));
+
+	  return 0;
+	}
+      else
+	return ix86_expand_ace_builtin (bdesc_ace + i, exp, target);
     }
 
   gcc_unreachable ();

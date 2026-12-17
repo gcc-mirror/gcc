@@ -935,6 +935,21 @@
 #define __builtin_ia32_top8fmxnuups(W, A, B, C) __builtin_ia32_top8fmxnuups (1, A, B, 9)
 #endif
 
-#pragma GCC target ("sse4a,3dnow,avx,avx2,fma4,xop,aes,pclmul,popcnt,abm,lzcnt,bmi,bmi2,tbm,lwp,fsgsbase,rdrnd,f16c,fma,rtm,rdseed,prfchw,adx,fxsr,xsaveopt,sha,xsavec,xsaves,clflushopt,clwb,mwaitx,clzero,pku,sgx,rdpid,gfni,vpclmulqdq,pconfig,wbnoinvd,enqcmd,avx512vp2intersect,serialize,tsxldtrk,amx-tile,amx-int8,amx-bf16,kl,widekl,avxvnni,avxifma,avxvnniint8,avxneconvert,cmpccxadd,amx-fp16,prefetchi,raoint,amx-complex,avxvnniint16,sm3,sha512,sm4,avx10.2,amx-avx512,amx-fp8,movrs,amx-movrs,avx10v2aux,acev1,avx10.3,acev2")
+/* aceopfp16intrin.h */
+#ifdef __x86_64__
+#define __builtin_ia32_top2phps(W, A, B) __builtin_ia32_top2phps (1, A, B)
+#endif
+
+/* aceopfp32intrin.h */
+#ifdef __x86_64__
+#define __builtin_ia32_top1ps_round(W, A, B, C) __builtin_ia32_top1ps_round (1, A, B, 4)
+#endif
+
+/* aceopfp64intrin.h */
+#ifdef __x86_64__
+#define __builtin_ia32_top1pd_round(W, A, B, C, D) __builtin_ia32_top1pd_round (1, A, B, C, 4)
+#endif
+
+#pragma GCC target ("sse4a,3dnow,avx,avx2,fma4,xop,aes,pclmul,popcnt,abm,lzcnt,bmi,bmi2,tbm,lwp,fsgsbase,rdrnd,f16c,fma,rtm,rdseed,prfchw,adx,fxsr,xsaveopt,sha,xsavec,xsaves,clflushopt,clwb,mwaitx,clzero,pku,sgx,rdpid,gfni,vpclmulqdq,pconfig,wbnoinvd,enqcmd,avx512vp2intersect,serialize,tsxldtrk,amx-tile,amx-int8,amx-bf16,kl,widekl,avxvnni,avxifma,avxvnniint8,avxneconvert,cmpccxadd,amx-fp16,prefetchi,raoint,amx-complex,avxvnniint16,sm3,sha512,sm4,avx10.2,amx-avx512,amx-fp8,movrs,amx-movrs,avx10v2aux,acev1,avx10.3,acev2,aceopfp16,aceopfp32,aceopfp64")
 
 #include <x86intrin.h>

@@ -1,5 +1,5 @@
 /* { dg-do compile } */
-/* { dg-options "-O0 -Werror-implicit-function-declaration -march=k8 -msse4a -m3dnow -mavx -mavx2 -mfma4 -mxop -maes -mpclmul -mpopcnt -mabm -mlzcnt -mbmi -mbmi2 -mtbm -mlwp -mfsgsbase -mrdrnd -mf16c -mfma -mrtm -mrdseed -mprfchw -madx -mfxsr -mxsaveopt -msha -mxsavec -mxsaves -mclflushopt -mclwb -mmwaitx -mclzero -mpku -msgx -mrdpid -mgfni -mpconfig -mwbnoinvd -menqcmd -mavx512vp2intersect -mserialize -mtsxldtrk -mamx-tile -mamx-int8 -mamx-bf16 -mkl -mwidekl -mavxvnni -mavxifma -mavxvnniint8 -mavxneconvert -mamx-fp16 -mraoint -mamx-complex -mavxvnniint16 -msm3 -msha512 -msm4 -mavx10.2 -mamx-avx512 -mamx-fp8 -mmovrs -mamx-movrs -mavx10v2aux -macev1 -mavx10.3 -macev2" } */
+/* { dg-options "-O0 -Werror-implicit-function-declaration -march=k8 -msse4a -m3dnow -mavx -mavx2 -mfma4 -mxop -maes -mpclmul -mpopcnt -mabm -mlzcnt -mbmi -mbmi2 -mtbm -mlwp -mfsgsbase -mrdrnd -mf16c -mfma -mrtm -mrdseed -mprfchw -madx -mfxsr -mxsaveopt -msha -mxsavec -mxsaves -mclflushopt -mclwb -mmwaitx -mclzero -mpku -msgx -mrdpid -mgfni -mpconfig -mwbnoinvd -menqcmd -mavx512vp2intersect -mserialize -mtsxldtrk -mamx-tile -mamx-int8 -mamx-bf16 -mkl -mwidekl -mavxvnni -mavxifma -mavxvnniint8 -mavxneconvert -mamx-fp16 -mraoint -mamx-complex -mavxvnniint16 -msm3 -msha512 -msm4 -mavx10.2 -mamx-avx512 -mamx-fp8 -mmovrs -mamx-movrs -mavx10v2aux -macev1 -mavx10.3 -macev2 -maceopfp16 -maceopfp32 -maceopfp64" } */
 /* { dg-add-options bind_pic_locally } */
 
 #include <mm_malloc.h>
@@ -93,6 +93,15 @@
   void _CONCAT(_,func) (op1_type A, op2_type B,			   \
 		       op3_type C, int const I, int const L)       \
   { func (A, B, C, imm1, imm2); }
+
+#define test_3vt(func, imm, op1_type, op2_type, op3_type)		\
+  void _CONCAT(_,func) (int const I, op1_type A, op2_type B, op3_type C)	\
+  { func (imm, A, B, C); }
+
+#define test_3vxt(func, imm1, op1_type, op2_type, op3_type, imm2)	\
+  void _CONCAT(_,func) (int const I, op1_type A, op2_type B,		\
+			op3_type C, int const L)			\
+  { func (imm1, A, B, C, imm2); }
 
 #define test_4(func, type, op1_type, op2_type, op3_type, op4_type, imm)	\
   type _CONCAT(_,func) (op1_type A, op2_type B,				\
@@ -1253,4 +1262,21 @@ test_2vxt (_tile_op8fmxnss_ps, 1, __m512i, __m512i, 9)
 test_2vxt (_tile_op8fmxnsu_ps, 1, __m512i, __m512i, 9)
 test_2vxt (_tile_op8fmxnus_ps, 1, __m512i, __m512i, 9)
 test_2vxt (_tile_op8fmxnuu_ps, 1, __m512i, __m512i, 9)
+#endif
+
+/* aceopfp16intrin.h */
+#ifdef __x86_64__
+test_2vt (_tile_op2ph_ps, 1, __m512h, __m512h)
+#endif
+
+/* aceopfp32intrin.h */
+#ifdef __x86_64__
+test_2vt (_tile_op1ps, 1, __m512, __m512)
+test_2vxt (_tile_op1_round_ps, 1, __m512, __m512, 4)
+#endif
+
+/* aceopfp64intrin.h */
+#ifdef __x86_64__
+test_3vt (_tile_op1pd, 1, __m512d, __m512d, __m512d)
+test_3vxt (_tile_op1_round_pd, 1, __m512d, __m512d, __m512d, 4)
 #endif

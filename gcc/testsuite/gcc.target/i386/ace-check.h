@@ -14,6 +14,7 @@ typedef union __tile
   unsigned char buf[1024];
   float a[256];
   int b[256];
+  double c[128];
 } __tile;
 
 typedef struct __bsr
@@ -102,6 +103,15 @@ main ()
   if (__builtin_cpu_supports ("acev1")
 #ifdef ACEV2
       && __builtin_cpu_supports ("acev2")
+#endif
+#ifdef ACEOPFP16
+      && __builtin_cpu_supports ("aceopfp16")
+#endif
+#ifdef ACEOPFP32
+      && __builtin_cpu_supports ("aceopfp32")
+#endif
+#ifdef ACEOPFP64
+      && __builtin_cpu_supports ("aceopfp64")
 #endif
       )
     {

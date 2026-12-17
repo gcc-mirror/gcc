@@ -96,6 +96,15 @@
 		       op3_type C, int const I, int const L)       \
   { func (A, B, C, imm1, imm2); }
 
+#define test_3vt(func, imm, op1_type, op2_type, op3_type)		\
+  void _CONCAT(_,func) (int const I, op1_type A, op2_type B, op3_type C)	\
+  { func (imm, A, B, C); }
+
+#define test_3vxt(func, imm1, op1_type, op2_type, op3_type, imm2)	\
+  void _CONCAT(_,func) (int const I, op1_type A, op2_type B,		\
+			op3_type C, int const L)			\
+  { func (imm1, A, B, C, imm2); }
+
 #define test_4(func, type, op1_type, op2_type, op3_type, op4_type, imm)	\
   type _CONCAT(_,func) (op1_type A, op2_type B,				\
 			op3_type C, op4_type D, int const I)		\
@@ -119,7 +128,7 @@
 
 
 #ifndef DIFFERENT_PRAGMAS
-#pragma GCC target ("sse4a,3dnow,avx,avx2,fma4,xop,aes,pclmul,popcnt,abm,lzcnt,bmi,bmi2,tbm,lwp,fsgsbase,rdrnd,f16c,rtm,rdseed,prfchw,adx,fxsr,xsaveopt,sha,gfni,avx512vp2intersect,serialize,tsxldtrk,amx-tile,amx-int8,amx-bf16,kl,widekl,avxvnni,avxifma,avxvnniint8,avxneconvert,amx-fp16,raoint,amx-complex,avxvnniint16,sm3,sha512,sm4,avx10.2,amx-avx512,amx-fp8,movrs,amx-movrs,avx10v2aux,acev1,avx10.3,acev2")
+#pragma GCC target ("sse4a,3dnow,avx,avx2,fma4,xop,aes,pclmul,popcnt,abm,lzcnt,bmi,bmi2,tbm,lwp,fsgsbase,rdrnd,f16c,rtm,rdseed,prfchw,adx,fxsr,xsaveopt,sha,gfni,avx512vp2intersect,serialize,tsxldtrk,amx-tile,amx-int8,amx-bf16,kl,widekl,avxvnni,avxifma,avxvnniint8,avxneconvert,amx-fp16,raoint,amx-complex,avxvnniint16,sm3,sha512,sm4,avx10.2,amx-avx512,amx-fp8,movrs,amx-movrs,avx10v2aux,acev1,avx10.3,acev2,aceopfp16,aceopfp32,aceopfp64")
 #endif
 
 /* Following intrinsics require immediate arguments.  They
@@ -236,7 +245,7 @@ test_4 (_mm_cmpestrz, int, __m128i, int, __m128i, int, 1)
 
 /* immintrin.h (AVX/AVX2/RDRND/FSGSBASE/F16C/RTM/AVX512F/SHA) */
 #ifdef DIFFERENT_PRAGMAS
-#pragma GCC target ("avx,avx2,rdrnd,fsgsbase,f16c,rtm,sha,gfni,avx512vp2intersect,serialize,tsxldtrk,amx-tile,amx-int8,amx-bf16,kl,widekl,avxvnni,avxifma,avxvnniint8,avxneconvert,amx-fp16,raoint,amx-complex,avxvnniint16,sm3,sha512,sm4,avx10.2,amx-avx512,amx-fp8,movrs,amx-movrs,avx10v2aux,acev1,avx10.3,acev2")
+#pragma GCC target ("avx,avx2,rdrnd,fsgsbase,f16c,rtm,sha,gfni,avx512vp2intersect,serialize,tsxldtrk,amx-tile,amx-int8,amx-bf16,kl,widekl,avxvnni,avxifma,avxvnniint8,avxneconvert,amx-fp16,raoint,amx-complex,avxvnniint16,sm3,sha512,sm4,avx10.2,amx-avx512,amx-fp8,movrs,amx-movrs,avx10v2aux,acev1,avx10.3,acev2,aceopfp16,aceopfp32,aceopfp64")
 #endif
 #include <immintrin.h>
 test_1 (_cvtss_sh, unsigned short, float, 1)
@@ -1294,4 +1303,21 @@ test_2vxt (_tile_op8fmxnss_ps, 1, __m512i, __m512i, 9)
 test_2vxt (_tile_op8fmxnsu_ps, 1, __m512i, __m512i, 9)
 test_2vxt (_tile_op8fmxnus_ps, 1, __m512i, __m512i, 9)
 test_2vxt (_tile_op8fmxnuu_ps, 1, __m512i, __m512i, 9)
+#endif
+
+/* aceopfp16intrin.h */
+#ifdef __x86_64__
+test_2vt (_tile_op2ph_ps, 1, __m512h, __m512h)
+#endif
+
+/* aceopfp32intrin.h */
+#ifdef __x86_64__
+test_2vt (_tile_op1ps, 1, __m512, __m512)
+test_2vxt (_tile_op1_round_ps, 1, __m512, __m512, 4)
+#endif
+
+/* aceopfp64intrin.h */
+#ifdef __x86_64__
+test_3vt (_tile_op1pd, 1, __m512d, __m512d, __m512d)
+test_3vxt (_tile_op1_round_pd, 1, __m512d, __m512d, __m512d, 4)
 #endif

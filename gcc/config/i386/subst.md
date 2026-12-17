@@ -41,8 +41,8 @@
    V16SI V8SI  V4SI
    V8DI  V4DI  V2DI
    V32HF V16HF V8HF
-   V16SF V8SF  V4SF
-   V8DF  V4DF  V2DF
+   V32SF V16SF V8SF  V4SF
+   V16DF V8DF  V4DF  V2DF
    QI HI SI DI SF DF])
 
 (define_subst_attr "mask_name" "mask" "" "_mask")

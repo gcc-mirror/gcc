@@ -9645,6 +9645,21 @@ Enable/Disable the generation of the AVX10BMM instructions.
 @itemx no-acev2
 Enable/disable the generation of the ACEv2 instructions.
 
+@atindex @code{target("aceopfp16")}, x86
+@item aceopfp16
+@itemx no-aceopfp16
+Enable/disable the generation of the ACEOPFP16 instructions.
+
+@atindex @code{target("aceopfp32")}, x86
+@item aceopfp32
+@itemx no-aceopfp32
+Enable/disable the generation of the ACEOPFP32 instructions.
+
+@atindex @code{target("aceopfp64")}, x86
+@item aceopfp64
+@itemx no-aceopfp64
+Enable/disable the generation of the ACEOPFP64 instructions.
+
 @atindex @code{target("cld")}, x86
 @item cld
 @itemx no-cld
