@@ -12921,6 +12921,12 @@ ix86_expand_args_builtin (const struct builtin_description *d,
     case V8BF_FTYPE_V4SF:
     case V16QI_FTYPE_V32QI:
     case V32QI_FTYPE_V64QI:
+    case V16QI_FTYPE_V8BF:
+    case V16QI_FTYPE_V16BF:
+    case V16QI_FTYPE_V32BF:
+    case V16QI_FTYPE_V8HF:
+    case V16QI_FTYPE_V16HF:
+    case V16QI_FTYPE_V32HF:
       nargs = 1;
       break;
     case V4SF_FTYPE_V4SF_VEC_MERGE:
@@ -12990,6 +12996,12 @@ ix86_expand_args_builtin (const struct builtin_description *d,
     case V4DI_FTYPE_V8SI_V8SI:
     case V4DI_FTYPE_V32QI_V32QI:
     case V8DI_FTYPE_V64QI_V64QI:
+    case V16QI_FTYPE_V8BF_V8BF:
+    case V16QI_FTYPE_V16BF_V16BF:
+    case V32QI_FTYPE_V32BF_V32BF:
+    case V16QI_FTYPE_V8HF_V8HF:
+    case V16QI_FTYPE_V16HF_V16HF:
+    case V32QI_FTYPE_V32HF_V32HF:
       if (comparison == UNKNOWN)
 	return ix86_expand_binop_builtin (icode, exp, target);
       nargs = 2;
@@ -13059,7 +13071,12 @@ ix86_expand_args_builtin (const struct builtin_description *d,
     case V16BF_FTYPE_V16SF_UHI:
     case V8BF_FTYPE_V8SF_UQI:
     case V8BF_FTYPE_V4SF_UQI:
+    case V16QI_FTYPE_V16QI_V8BF:
+    case V16QI_FTYPE_V32QI_V16BF:
+    case V16QI_FTYPE_V64QI_V32BF:
     case V16QI_FTYPE_V16QI_V8HF:
+    case V16QI_FTYPE_V32QI_V16HF:
+    case V16QI_FTYPE_V64QI_V32HF:
       nargs = 2;
       break;
     case V2DI_FTYPE_V2DI_INT_CONVERT:

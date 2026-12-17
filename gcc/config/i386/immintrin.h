@@ -168,4 +168,6 @@
 
 #include <acev1intrin.h>
 
+#include <avx10_3int4fp4intrin.h>
+
 #endif /* _IMMINTRIN_H_INCLUDED */

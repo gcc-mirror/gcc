@@ -12410,6 +12410,21 @@ proc check_effective_target_acev1 { } {
     } "-macev1" ]
 }
 
+# Return 1 if avx10_3 instructions can be compiled.
+proc check_effective_target_avx10_3 { } {
+    return [check_no_compiler_messages avx10_3 object {
+	typedef int __m128i __attribute__ ((__vector_size__ (16)));
+	typedef _Float16 __v8hf __attribute__ ((__vector_size__ (16)));
+	typedef _Float16 __m128h __attribute__ ((__vector_size__ (16)));
+	__m128i
+	__mm_cvts_ph_bf4 (__m128h __A)
+	{
+	  return (__m128i) __builtin_ia32_vcvtph2bf4s128 ((__v8hf) __A);
+	}
+
+    } "-mavx10.3" ]
+}
+
 # Return 1 if sse instructions can be compiled.
 proc check_effective_target_sse { } {
     return [check_no_compiler_messages sse object {
