@@ -53,6 +53,7 @@ extern call_saved_registers_type
 extern bool ix86_using_red_zone (void);
 
 extern unsigned int ix86_regmode_natural_size (machine_mode);
+extern bool ix86_use_rsqrt_p (machine_mode);
 extern bool ix86_check_builtin_isa_match (unsigned int fcode);
 #ifdef RTX_CODE
 extern int standard_80387_constant_p (rtx);

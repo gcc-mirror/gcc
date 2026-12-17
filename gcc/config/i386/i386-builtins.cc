@@ -1824,6 +1824,10 @@ ix86_vectorize_builtin_gather (const_tree mem_vectype,
 tree
 ix86_builtin_reciprocal (tree fndecl)
 {
+  /* The rsqrt sequence returns NaN for 0 and Inf.  */
+  if (!ix86_use_rsqrt_p (TYPE_MODE (TREE_TYPE (TREE_TYPE (fndecl)))))
+    return NULL_TREE;
+
   enum ix86_builtins fn_code
     = (enum ix86_builtins) DECL_MD_FUNCTION_CODE (fndecl);
   switch (fn_code)

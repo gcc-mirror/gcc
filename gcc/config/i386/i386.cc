@@ -21637,8 +21637,8 @@ ix86_vectorize_builtin_scatter (const_tree vectype,
 /* Return true if it is safe to use the rsqrt optabs to optimize
    1.0/sqrt.  */
 
-static bool
-use_rsqrt_p (machine_mode mode)
+bool
+ix86_use_rsqrt_p (machine_mode mode)
 {
   return ((mode == HFmode
 	   || (TARGET_SSE && TARGET_SSE_MATH))
@@ -29168,7 +29168,7 @@ ix86_optab_supported_p (int op, machine_mode mode1, machine_mode,
       return opt_type == OPTIMIZE_FOR_SPEED;
 
     case rsqrt_optab:
-      return opt_type == OPTIMIZE_FOR_SPEED && use_rsqrt_p (mode1);
+      return opt_type == OPTIMIZE_FOR_SPEED && ix86_use_rsqrt_p (mode1);
 
     default:
       return true;
