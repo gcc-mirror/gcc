@@ -3161,7 +3161,9 @@ gfc_variable_attr (gfc_expr *expr)
     }
 
   optional = attr.optional;
-  if (sym->ts.type == BT_CLASS && sym->attr.class_ok && sym->ts.u.derived)
+  if (sym->ts.type == BT_CLASS
+      && sym->ts.u.derived
+      && sym->ts.u.derived->attr.is_class)
     {
       dimension = CLASS_DATA (sym)->attr.dimension;
       codimension = CLASS_DATA (sym)->attr.codimension;
@@ -3259,31 +3261,31 @@ gfc_variable_attr (gfc_expr *expr)
       case REF_COMPONENT:
 	comp = ref->u.c.component;
 	if (!(current_ts->type == BT_CLASS
+	      && current_ts->u.derived
 	      && current_ts->u.derived->attr.is_class
 	      && strcmp (comp->name, "_data") == 0))
 	  {
 	    optional = false;
 	    attr = comp->attr;
+	    if (comp->ts.type == BT_CLASS
+		&& comp->ts.u.derived
+		&& comp->ts.u.derived->attr.is_class)
+	      {
+		dimension = CLASS_DATA (comp)->attr.dimension;
+		codimension = CLASS_DATA (comp)->attr.codimension;
+		pointer = CLASS_DATA (comp)->attr.class_pointer;
+		allocatable = CLASS_DATA (comp)->attr.allocatable;
+	      }
+	    else
+	      {
+		dimension = comp->attr.dimension;
+		codimension = comp->attr.codimension;
+		pointer = comp->attr.pointer;
+		allocatable = comp->attr.allocatable;
+	      }
 	  }
 	current_ts = &comp->ts;
 
-	if (comp->ts.type == BT_CLASS)
-	  {
-	    dimension = CLASS_DATA (comp)->attr.dimension;
-	    codimension = CLASS_DATA (comp)->attr.codimension;
-	    pointer = CLASS_DATA (comp)->attr.class_pointer;
-	    allocatable = CLASS_DATA (comp)->attr.allocatable;
-	  }
-	else
-	  {
-	    dimension = comp->attr.dimension;
-	    codimension = comp->attr.codimension;
-	    if (expr->ts.type == BT_CLASS && strcmp (comp->name, "_data") == 0)
-	      pointer = comp->attr.class_pointer;
-	    else
-	      pointer = comp->attr.pointer;
-	    allocatable = comp->attr.allocatable;
-	  }
 	if (pointer || attr.proc_pointer)
 	  target = 1;
 
