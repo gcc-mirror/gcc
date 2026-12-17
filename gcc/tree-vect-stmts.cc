@@ -5768,7 +5768,9 @@ vectorizable_conversion (vec_info *vinfo,
   scalar_mode lhs_mode = SCALAR_TYPE_MODE (lhs_type);
   scalar_mode rhs_mode = SCALAR_TYPE_MODE (rhs_type);
   opt_scalar_mode rhs_mode_iter;
-  auto_vec<std::pair<tree, tree_code>, 2> converts;
+  vect_conversion_data _data;
+  vect_conversion_data &data = slp_node->get_data (_data);
+  vec<std::pair<tree, tree_code> > &converts = data.converts;
   bool evenodd_ok = false;
 
   /* Supportable by target?  */
@@ -5780,11 +5782,15 @@ vectorizable_conversion (vec_info *vinfo,
 	  && !CONVERT_EXPR_CODE_P (code))
 	return false;
       gcc_assert (code.is_tree_code ());
-      if (supportable_indirect_convert_operation (code,
-						  vectype_out, vectype_in,
-						  converts, slp_op0))
+      /* The conversion steps depend on the range of the operand, which is
+	 not available when transforming an epilogue.  Use the steps found
+	 during analysis.  */
+      if (!cost_vec
+	  || supportable_indirect_convert_operation (code,
+						     vectype_out, vectype_in,
+						     converts, slp_op0))
 	{
-	  gcc_assert (converts.length () <= 2);
+	  gcc_assert (!converts.is_empty () && converts.length () <= 2);
 	  if (converts.length () == 1)
 	    {
 	      code1 = converts[0].second;
@@ -6036,6 +6042,7 @@ vectorizable_conversion (vec_info *vinfo,
       if (modifier == NONE)
         {
 	  SLP_TREE_TYPE (slp_node) = type_conversion_vec_info_type;
+	  slp_node->data = new vect_conversion_data (std::move (data));
 	  vect_model_simple_cost (vinfo, (1 + multi_step_cvt),
 				  slp_node, cost_vec);
 	}

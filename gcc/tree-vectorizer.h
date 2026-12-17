@@ -340,6 +340,13 @@ struct vect_call_data : vect_data {
   auto_vec<perm_cost_info> perms;
 };
 
+/* Analysis data from vectorizable_conversion for
+   type_conversion_vec_info_type.  */
+struct vect_conversion_data : vect_data {
+  /* The steps found by supportable_indirect_convert_operation.  */
+  auto_vec<std::pair<tree, tree_code> > converts;
+};
+
 struct match_elt_t {
   int v;
   operator bool () const = delete;
