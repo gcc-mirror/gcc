@@ -5593,11 +5593,15 @@ get_status_for_store_merging (basic_block bb)
   if (num_statements == 0 && num_constructors == 0)
     return BB_INVALID;
 
-  if (cfun->can_throw_non_call_exceptions && cfun->eh
-      && store_valid_for_store_merging_p (last_stmt)
-      && (e = find_fallthru_edge (bb->succs))
-      && e->dest == bb->next_bb)
-    return BB_EXTENDED_VALID;
+  if (cfun->can_throw_non_call_exceptions && cfun->eh)
+    {
+      if (num_statements >= 2 || num_constructors)
+	last_stmt = last_nondebug_stmt (bb);
+      if (store_valid_for_store_merging_p (last_stmt)
+	  && (e = find_fallthru_edge (bb->succs))
+	  && e->dest == bb->next_bb)
+	return BB_EXTENDED_VALID;
+    }
 
   return (num_statements >= 2 || num_constructors) ? BB_VALID : BB_INVALID;
 }
