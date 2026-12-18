@@ -4665,6 +4665,27 @@ get_address_cost_ainc (poly_int64 ainc_step, poly_int64 ainc_offset,
   return infinite_cost;
 }
 
+/* Return true if the loop-invariant part AFF of a use's computation is
+   simple, meaning that its value is already available and its cost can be
+   charged to each use: a constant, or a single SSA name, possibly converted.
+   Any other single term, such as the address of a declaration, is no
+   simpler than the same term plus a constant.  A zero offset is not special
+   for an object addressed relative to the stack or frame pointer, or for a
+   symbol, so &a has to be computed before the loop just like &a[1].  Treat
+   it as an invariant expression as well.  */
+
+static bool
+simple_inv_p (aff_tree *aff)
+{
+  if (aff_combination_const_p (aff))
+    return true;
+  if (!aff_combination_singleton_var_p (aff))
+    return false;
+  tree val = aff->elts[0].val;
+  STRIP_NOPS (val);
+  return TREE_CODE (val) == SSA_NAME;
+}
+
 /* Return cost of computing USE's address expression by using CAND.
    AFF_INV and AFF_VAR represent invariant and variant parts of the
    address expression, respectively.  If AFF_INV is simple, store
@@ -4780,9 +4801,7 @@ get_address_cost (struct ivopts_data *data, struct iv_use *use,
     }
 
   if (simple_inv)
-    simple_inv = (aff_inv == NULL
-		  || aff_combination_const_p (aff_inv)
-		  || aff_combination_singleton_var_p (aff_inv));
+    simple_inv = simple_inv_p (aff_inv);
   if (!aff_combination_zero_p (aff_inv))
     comp_inv = aff_combination_to_tree (aff_inv);
   if (comp_inv != NULL_TREE)
@@ -4924,8 +4943,7 @@ get_computation_cost (struct ivopts_data *data, struct iv_use *use,
       return cost;
     }
 
-  bool simple_inv = (aff_combination_const_p (&aff_inv)
-		     || aff_combination_singleton_var_p (&aff_inv));
+  bool simple_inv = simple_inv_p (&aff_inv);
   tree signed_type = signed_type_for (aff_combination_type (&aff_inv));
   aff_combination_convert (&aff_inv, signed_type);
   if (!aff_combination_zero_p (&aff_inv))
