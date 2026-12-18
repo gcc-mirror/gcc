@@ -186,8 +186,6 @@ async_io (void *arg)
 		  break;
 		}
 	      LOCK (&au->lock);
-	      if (unlikely (au->error.has_error))
-		au->error.last_good_id = au->id.low - 1;
 	    }
 	  else
 	    {
@@ -408,28 +406,36 @@ enqueue_data_transfer_init (async_unit *au, st_parameter_dt *dt, int read_flag)
   UNLOCK (&au->lock);
 }
 
+/* Wait until the I/O thread has emptied the queue.  A pending error stays
+   pending.  */
+
+void
+async_drain (async_unit *au)
+{
+  LOCK (&au->lock);
+  if (au->empty)
+    {
+      UNLOCK (&au->lock);
+      return;
+    }
+
+  SIGNAL (&au->work);
+  WAIT_SIGNAL_MUTEX (&au->emptysignal, au->empty, &au->lock);
+}
+
 /* Collect the errors that may have happened asynchronously.  Return true if
    an error has been encountered.  */
 
 bool
 collect_async_errors (st_parameter_common *cmp, async_unit *au)
 {
-  bool has_error = au->error.has_error;
+  bool has_error;
 
-  if (has_error)
-    {
-      if (generate_error_common (cmp, au->error.family, au->error.message))
-	{
-	  au->error.has_error = 0;
-	  au->error.cmp = NULL;
-	}
-      else
-	{
-	  /* The program will exit later.  */
-	  au->error.fatal_error = true;
-	}
-    }
-  return has_error;
+  LOCK (&au->lock);
+  has_error = au->error.has_error;
+  UNLOCK (&au->lock);
+
+  return has_error && async_wait (cmp, au);
 }
 
 /* Perform a wait operation on an asynchronous unit with an ID specified,
@@ -439,41 +445,35 @@ collect_async_errors (st_parameter_common *cmp, async_unit *au)
 bool
 async_wait_id (st_parameter_common *cmp, async_unit *au, int i)
 {
-  bool ret;
+  bool failed;
 
   if (au == NULL)
     return false;
 
-  if (cmp == NULL)
-    cmp = au->error.cmp;
-
-  if (au->error.has_error)
-    {
-      if (i <= au->error.last_good_id)
-	return false;
-
-      return collect_async_errors (cmp, au);
-    }
-
   LOCK (&au->lock);
-  if (i < 0 || i >= au->id.high)
+  if (!au->error.has_error)
     {
-      generate_error_common (cmp, LIBERROR_BAD_WAIT_ID, NULL);
-      UNLOCK (&au->lock);
-      return true;
-    }
+      if (i < 0 || i >= au->id.high)
+	{
+	  generate_error_common (cmp, LIBERROR_BAD_WAIT_ID, NULL);
+	  UNLOCK (&au->lock);
+	  return true;
+	}
 
-  NOTE ("Waiting for id %d", i);
-  if (au->id.waiting < i)
-    au->id.waiting = i;
-  SIGNAL (&(au->work));
-  REVOKE_SIGNAL (&(au->id.done));
-  WAIT_SIGNAL_MUTEX (&(au->id.done),
-		     (au->id.low > au->id.waiting || au->empty), &au->lock);
-  LOCK (&au->lock);
-  ret = collect_async_errors (cmp, au);
+      NOTE ("Waiting for id %d", i);
+      if (au->id.waiting < i)
+	au->id.waiting = i;
+      SIGNAL (&(au->work));
+      REVOKE_SIGNAL (&(au->id.done));
+      WAIT_SIGNAL_MUTEX (&(au->id.done),
+			 (au->id.low > au->id.waiting || au->empty),
+			 &au->lock);
+      LOCK (&au->lock);
+    }
+  failed = au->error.has_error && i > au->error.last_good_id;
   UNLOCK (&au->lock);
-  return ret;
+
+  return failed && async_wait (cmp, au);
 }
 
 /* Assign an ID to a statement on an asynchronous unit that was
@@ -495,27 +495,29 @@ async_complete_id (async_unit *au)
 bool
 async_wait (st_parameter_common *cmp, async_unit *au)
 {
-  bool ret;
-
   if (au == NULL)
     return false;
 
   if (cmp == NULL)
     cmp = au->error.cmp;
 
-  LOCK (&(au->lock));
-  SIGNAL (&(au->work));
+  /* Clearing the error while items are queued would make the I/O thread
+     resume in the middle of the failed statement.  */
+  async_drain (au);
+  if (!au->error.has_error)
+    return false;
 
-  if (au->empty)
+  if (generate_error_common (cmp, au->error.family, au->error.message))
     {
-      ret = collect_async_errors (cmp, au);
-      UNLOCK (&au->lock);
-      return ret;
+      au->error.has_error = 0;
+      au->error.cmp = NULL;
     }
-
-  WAIT_SIGNAL_MUTEX (&(au->emptysignal), (au->empty), &au->lock);
-  ret = collect_async_errors (cmp, au);
-  return ret;
+  else
+    {
+      /* The program will exit later.  */
+      au->error.fatal_error = true;
+    }
+  return true;
 }
 
 /* Close an asynchronous unit.  */
@@ -579,6 +581,14 @@ enqueue_close (async_unit *au)
 
 void
 enqueue_data_transfer_init (async_unit *au, st_parameter_dt *dt, int read_flag)
+{
+  return;
+}
+
+/* Do-nothing function, which will not be called.  */
+
+void
+async_drain (async_unit *au)
 {
   return;
 }

@@ -645,6 +645,9 @@ internal_proto (async_complete_id);
 bool collect_async_errors (st_parameter_common *, async_unit *);
 internal_proto (collect_async_errors);
 
+void async_drain (async_unit *);
+internal_proto (async_drain);
+
 void async_close (async_unit *);
 internal_proto (async_close);
 

@@ -72,6 +72,7 @@ st_close (st_parameter_close *clp)
   if (ASYNC_IO && u && u->au)
     if (async_wait (&(clp->common), u->au))
       {
+	unlock_unit (u);
 	library_end ();
 	return;
       }

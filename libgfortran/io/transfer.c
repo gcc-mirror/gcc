@@ -3232,6 +3232,7 @@ data_transfer_init (st_parameter_dt *dtp, int read_flag)
   GFC_INTEGER_4 cf = dtp->common.flags;
   namelist_info *ionml;
   async_unit *au;
+  bool async = false;
 
   NOTE ("data_transfer_init");
 
@@ -3359,20 +3360,20 @@ data_transfer_init (st_parameter_dt *dtp, int read_flag)
 			  "ASYHCRONOUS='YES' in OPEN");
 	  return;
 	}
-      dtp->u.p.async = f == ASYNC_YES;
+      async = f == ASYNC_YES;
     }
 
   /* Neither a parent nor a child data transfer statement may be
      asynchronous (F2023 12.6.4.8.3).  */
   au = dtp->u.p.current_unit->au;
-  if (au && dtp->u.p.async
+  if (au && async
       && ((cf & IOPARM_DT_HAS_UDTIO)
 	  || dtp->u.p.current_unit->child_dtio > 0
 	  || namelist_has_dtio (ionml)))
-    dtp->u.p.async = 0;
+    async = false;
   if (au)
     {
-      if (dtp->u.p.async)
+      if (async)
 	{
 	  /* If this is an asynchronous I/O statement, collect errors and
 	     return if there are any.  */
@@ -3655,9 +3656,11 @@ data_transfer_init (st_parameter_dt *dtp, int read_flag)
 	}
     }
 
-  if (au && dtp->u.p.async)
+  if (au && async)
     {
       NOTE ("enqueue_data_transfer");
+      /* Only a statement that gets here may queue its items.  */
+      dtp->u.p.async = 1;
       enqueue_data_transfer_init (au, dtp, read_flag);
     }
   else
@@ -4548,7 +4551,8 @@ finalize_transfer (st_parameter_dt *dtp)
   GFC_INTEGER_4 cf = dtp->common.flags;
 
   if ((dtp->u.p.ionml != NULL)
-      && (cf & IOPARM_DT_HAS_NAMELIST_NAME) != 0)
+      && (cf & IOPARM_DT_HAS_NAMELIST_NAME) != 0
+      && (cf & IOPARM_LIBRETURN_MASK) == IOPARM_LIBRETURN_OK)
     {
        if (dtp->u.p.current_unit->flags.form == FORM_UNFORMATTED)
 	 {
@@ -4823,9 +4827,14 @@ st_read_done (st_parameter_dt *dtp)
 	}
       else
 	{
-	  if (dtp->u.p.current_unit->au
-	      && (dtp->common.flags & IOPARM_DT_HAS_ID))
-	    *dtp->id = async_complete_id (dtp->u.p.current_unit->au);
+	  if (dtp->u.p.current_unit->au)
+	    {
+	      /* Earlier statements may still be queued if this one is
+		 asynchronous and failed before it was.  */
+	      async_drain (dtp->u.p.current_unit->au);
+	      if (dtp->common.flags & IOPARM_DT_HAS_ID)
+		*dtp->id = async_complete_id (dtp->u.p.current_unit->au);
+	    }
 	  st_read_done_worker (dtp, true);  /* Calls unlock_unit.  */
 	}
     }
@@ -4853,8 +4862,11 @@ st_write_done_worker (st_parameter_dt *dtp, bool unlock)
   if (dtp->u.p.current_unit != NULL
       && dtp->u.p.current_unit->child_dtio == 0)
     {
-      /* Deal with endfile conditions associated with sequential files.  */
-      if (dtp->u.p.current_unit->flags.access == ACCESS_SEQUENTIAL)
+      /* Deal with endfile conditions associated with sequential files.
+	 A statement that failed leaves the file as it is.  */
+      if (dtp->u.p.current_unit->flags.access == ACCESS_SEQUENTIAL
+	  && ((dtp->common.flags & IOPARM_LIBRETURN_MASK)
+	      == IOPARM_LIBRETURN_OK))
 	switch (dtp->u.p.current_unit->endfile)
 	  {
 	  case AT_ENDFILE:		/* Remain at the endfile record.  */
@@ -4925,9 +4937,13 @@ st_write_done (st_parameter_dt *dtp)
 	}
       else
 	{
-	  if (dtp->u.p.current_unit->au
-	      && (dtp->common.flags & IOPARM_DT_HAS_ID))
-	    *dtp->id = async_complete_id (dtp->u.p.current_unit->au);
+	  if (dtp->u.p.current_unit->au)
+	    {
+	      /* See st_read_done.  */
+	      async_drain (dtp->u.p.current_unit->au);
+	      if (dtp->common.flags & IOPARM_DT_HAS_ID)
+		*dtp->id = async_complete_id (dtp->u.p.current_unit->au);
+	    }
 	  st_write_done_worker (dtp, true);  /* Calls unlock_unit.  */
 	}
     }

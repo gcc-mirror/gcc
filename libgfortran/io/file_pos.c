@@ -224,7 +224,7 @@ st_backspace (st_parameter_filepos *fpp)
   if (ASYNC_IO && u->au)
     {
       if (async_wait (&(fpp->common), u->au))
-	return;
+	goto done;
       else
 	{
 	  needs_unlock = true;
@@ -321,7 +321,7 @@ st_endfile (st_parameter_filepos *fpp)
       if (ASYNC_IO && u->au)
 	{
 	  if (async_wait (&(fpp->common), u->au))
-	    return;
+	    goto done;
 	  else
 	    {
 	      needs_unlock = true;
@@ -442,7 +442,11 @@ st_rewind (st_parameter_filepos *fpp)
 	  if (ASYNC_IO && u->au)
 	    {
 	      if (async_wait (&(fpp->common), u->au))
-		return;
+		{
+		  unlock_unit (u);
+		  library_end ();
+		  return;
+		}
 	      else
 		{
 		  needs_unlock = true;
@@ -518,7 +522,11 @@ st_flush (st_parameter_filepos *fpp)
       if (ASYNC_IO && u->au)
 	{
 	  if (async_wait (&(fpp->common), u->au))
-	    return;
+	    {
+	      unlock_unit (u);
+	      library_end ();
+	      return;
+	    }
 	  else
 	    {
 	      needs_unlock = true;
