@@ -7316,8 +7316,8 @@ riscv_pass_fpr_pair (machine_mode mode, unsigned regno1,
 }
 
 /* Return true if MODE and TYPE describe a value that is exactly 2 * XLEN
-   bits wide and uses significance-based scalar ordering.  Floating-point
-   reals, aggregates and complex values follow memory-layout ordering.  */
+   bits wide and uses significance-based scalar ordering.  Aggregates and
+   complex values follow memory-layout ordering.  */
 
 static bool
 riscv_2xlen_significance_scalar_p (machine_mode mode, const_tree type)
@@ -7329,7 +7329,7 @@ riscv_2xlen_significance_scalar_p (machine_mode mode, const_tree type)
     return false;
 
   if (!type)
-    return SCALAR_INT_MODE_P (mode);
+    return SCALAR_INT_MODE_P (mode) || SCALAR_FLOAT_MODE_P (mode);
 
   if (AGGREGATE_TYPE_P (type)
       || TREE_CODE (type) == COMPLEX_TYPE
@@ -7337,6 +7337,7 @@ riscv_2xlen_significance_scalar_p (machine_mode mode, const_tree type)
     return false;
 
   return (INTEGRAL_TYPE_P (type)
+	  || SCALAR_FLOAT_TYPE_P (type)
 	  || FIXED_POINT_TYPE_P (type)
 	  || POINTER_TYPE_P (type));
 }
