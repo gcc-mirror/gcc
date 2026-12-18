@@ -23,6 +23,7 @@ f (struct s *restrict p, int *restrict q, _BitInt (5) x, long n)
     }
 }
 
-/* { dg-final { scan-tree-dump "Bitfield OK to lower" "ifcvt" } } */
-/* { dg-final { scan-tree-dump "Peeling for alignment will be applied" "vect" } } */
+/* These exact dump messages depend on the LP64 _BitInt lowering.  */
+/* { dg-final { scan-tree-dump "Bitfield OK to lower" "ifcvt" { target lp64 } } } */
+/* { dg-final { scan-tree-dump "Peeling for alignment will be applied" "vect" { target lp64 } } } */
 /* { dg-final { scan-tree-dump {Try peeling by [1-9]} "vect" } } */
