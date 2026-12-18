@@ -668,6 +668,11 @@ aff_combination_to_tree (aff_tree *comb)
 	  ++i;
 	}
     }
+  else
+    /* The affine combination is associated assuming twos-complement
+       behavior, make sure to not introduce signed overflow UB and
+       accumulate using an unsigned type.  */
+    type = unsigned_type_for (type);
 
   for (; i < comb->n; i++)
     expr = add_elt_to_tree (expr, type, comb->elts[i].val, comb->elts[i].coef);
@@ -1089,13 +1094,10 @@ static void
 print_aff (FILE *file, aff_tree *val)
 {
   unsigned i;
-  signop sgn = TYPE_SIGN (val->type);
-  if (POINTER_TYPE_P (val->type))
-    sgn = SIGNED;
   fprintf (file, "{\n  type = ");
   print_generic_expr (file, val->type, TDF_VOPS|TDF_MEMSYMS);
   fprintf (file, "\n  offset = ");
-  print_dec (val->offset, file, sgn);
+  print_dec (val->offset, file, SIGNED);
   if (val->n > 0)
     {
       fprintf (file, "\n  elements = {\n");
@@ -1105,7 +1107,7 @@ print_aff (FILE *file, aff_tree *val)
 	  print_generic_expr (file, val->elts[i].val, TDF_VOPS|TDF_MEMSYMS);
 
 	  fprintf (file, " * ");
-	  print_dec (val->elts[i].coef, file, sgn);
+	  print_dec (val->elts[i].coef, file, SIGNED);
 	  if (i != val->n - 1)
 	    fprintf (file, ", \n");
 	}
