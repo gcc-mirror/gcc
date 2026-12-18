@@ -2973,9 +2973,10 @@ gfc_get_derived_type (gfc_symbol * derived, int codimen)
     goto copy_derived_types;
 
   /* The derived types from an earlier namespace can be used as the
-     canonical type.  */
+     canonical type.  A PDT instance does not live in the namespace of its
+     module, so the lookup above misses it.  */
   if (derived->backend_decl == NULL
-      && !derived->attr.use_assoc
+      && (!derived->attr.use_assoc || derived->attr.pdt_type)
       && !derived->attr.used_in_submodule
       && gfc_global_ns_list)
     {
