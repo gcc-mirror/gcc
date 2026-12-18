@@ -74,7 +74,7 @@ GCC_4.1.0 {
   __floattitf
 }
 
-%inherit GCC_16.0.0 GCC_4.1.0
+%inherit GCC_16.0.0 GCC_14.0.0
 GCC_16.0.0 {
   __mulbitint3
   __divmodbitint4

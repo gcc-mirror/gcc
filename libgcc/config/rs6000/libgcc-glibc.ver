@@ -72,7 +72,7 @@ GCC_4.2.0 {
 %endif
 }
 
-%inherit GCC_17.0.0 GCC_4.2.0
+%inherit GCC_17.0.0 GCC_14.0.0
 GCC_17.0.0 {
   __floatbitintkf
   __fixkfbitint
