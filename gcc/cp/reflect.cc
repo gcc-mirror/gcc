@@ -202,6 +202,7 @@ get_reflection (location_t loc, tree t, reflect_kind kind/*=REFLECT_UNDEF*/,
 	   || (TREE_CODE (t) == OVERLOAD
 	       && OVL_USING_P (t)
 	       && OVL_SINGLE_P (t))
+	   || CONST_DECL_USING_P (t)
 	   || (TREE_CODE (t) == BASELINK && BASELINK_USING_P (t)))
     {
       if (complain & tf_error)

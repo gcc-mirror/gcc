@@ -12,4 +12,4 @@ struct Derived : Base {
 };
 template <typename T>
 concept can_reflect_x = requires { ^^T::x; };
-static_assert (!can_reflect_x <Derived>);	// { dg-bogus "static assertion failed" "" { xfail *-*-* } }
+static_assert (!can_reflect_x <Derived>);	// { dg-bogus "static assertion failed" }

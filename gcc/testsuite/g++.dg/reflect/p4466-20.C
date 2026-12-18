@@ -25,4 +25,4 @@ namespace B {
   using A::foo;				// not reflection-transparent
 }
 
-constexpr auto R2 = ^^B::foo;		// { dg-error {'\^\^' cannot be applied to a using-declaration} "" { xfail *-*-* } }
+constexpr auto R2 = ^^B::foo;		// { dg-error {} }

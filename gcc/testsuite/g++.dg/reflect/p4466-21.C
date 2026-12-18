@@ -19,9 +19,9 @@ struct Derived : Base {
   using Base::T;			// not reflection-transparent
   void f ();				// force a member vector
 };
-constexpr auto R1 = ^^Derived::x;	// { dg-error {'\^\^' cannot be applied to a using-declaration} "" { xfail *-*-* } }
-constexpr auto R2 = ^^Derived::y;	// { dg-error {'\^\^' cannot be applied to a using-declaration} "" { xfail *-*-* } }
-constexpr auto R3 = ^^Derived::T;	// { dg-error {'\^\^' cannot be applied to a using-declaration} "" { xfail *-*-* } }
+constexpr auto R1 = ^^Derived::x;	// { dg-error {'\^\^' cannot be applied to a using-declaration} }
+constexpr auto R2 = ^^Derived::y;	// { dg-error {'\^\^' cannot be applied to a using-declaration} }
+constexpr auto R3 = ^^Derived::T;	// { dg-error {'\^\^' cannot be applied to a using-declaration} }
 
 enum class E {
   A
@@ -30,7 +30,7 @@ struct S {
   using enum E;				// not reflection-transparent
   void m ();
 };
-constexpr auto R4 = ^^S::A;		// { dg-error {'\^\^' cannot be applied to a using-declaration} "" { xfail *-*-* } }
+constexpr auto R4 = ^^S::A;		// { dg-error {'\^\^' cannot be applied to a using-declaration} }
 
 struct Base2 {
   operator int ();
@@ -38,4 +38,4 @@ struct Base2 {
 struct Derived2 : Base2 {
   using Base2::operator int;		// not reflection-transparent
 };
-constexpr auto R5 = ^^Derived2::operator int;	// { dg-error {'\^\^' cannot be applied to a using-declaration} "" { xfail *-*-* } }
+constexpr auto R5 = ^^Derived2::operator int;	// { dg-error {'\^\^' cannot be applied to a using-declaration} }

@@ -10392,7 +10392,8 @@ cp_parser_reflect_expression (cp_parser *parser)
 				 /*is_template=*/false,
 				 /*is_namespace=*/false,
 				 /*check_dependency=*/true,
-				 &ambiguous_decls, loc);
+				 &ambiguous_decls, loc,
+				 /*keep_using=*/true);
     else
       t = id;
     /* We couldn't look ID up, harrumph.  */

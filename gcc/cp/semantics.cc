@@ -2912,7 +2912,8 @@ check_accessibility_of_qualified_id (tree decl,
       /* If the reference is to a non-static member of the
 	 current class, treat it as if it were referenced through
 	 `this'.  */
-      if (DECL_NONSTATIC_MEMBER_P (decl)
+      if (TREE_CODE (decl) != USING_DECL
+	  && DECL_NONSTATIC_MEMBER_P (decl)
 	  && current_class_ptr)
 	if (tree current = current_nonlambda_class_type ())
 	  {

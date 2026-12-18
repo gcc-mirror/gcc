@@ -1887,10 +1887,10 @@ extract_conversion_operator (tree fns, tree type)
   for (ovl_iterator iter (fns); iter; ++iter)
     {
       if (same_type_p (DECL_CONV_FN_TYPE (*iter), type))
-	convs = lookup_add (*iter, convs);
+	convs = ovl_insert (*iter, convs, iter.using_p ());
 
       if (TREE_CODE (*iter) == TEMPLATE_DECL)
-	tpls = lookup_add (*iter, tpls);
+	tpls = ovl_insert (*iter, tpls, iter.using_p ());
     }
 
   if (!convs)
@@ -2145,6 +2145,16 @@ get_class_binding_direct (tree klass, tree name, LOOK_want want/*=NORMAL*/)
 	    else if (TREE_CODE (field_val) == USING_DECL)
 	      val = ovl_make (field_val, val);
 	  }
+    }
+
+  /* The vec doesn't preserve non-function usings, so double-check with a
+     linear search if that's what we want (p4466-21.C).  */
+  if (UNLIKELY (bool (want & LOOK_want::KEEP_USING))
+      && val && member_vec && !is_overloaded_fn (val))
+    {
+      tree lin = fields_linear_search (klass, lookup, want);
+      if (lin && TREE_CODE (lin) == USING_DECL)
+	val = lin;
     }
 
   /* Extract the conversion operators asked for, unless the general
@@ -5808,6 +5818,9 @@ do_nonmember_using_decl (name_lookup &lookup, bool fn_scope_p,
 		      && (!DECL_LANG_SPECIFIC (inner)
 			  || !DECL_MODULE_PURVIEW_P (inner)
 			  || (exporting_p && !DECL_MODULE_EXPORT_P (inner))))
+		    found = false;
+		  else if (flag_reflection)
+		    /* We need to represent the using.  */
 		    found = false;
 		  break;
 		}

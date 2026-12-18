@@ -18593,7 +18593,10 @@ tsubst_qualified_id (tree qualified_id, tree args,
 					  LOOK_want::NORMAL, false);
 	}
       else
-	expr = lookup_qualified_name (scope, expr, LOOK_want::NORMAL, false);
+	{
+	  auto want = reflecting_p ? LOOK_want::KEEP_USING : LOOK_want::NORMAL;
+	  expr = lookup_qualified_name (scope, expr, want, false);
+	}
       if (TREE_CODE (TREE_CODE (expr) == TEMPLATE_DECL
 		     ? DECL_TEMPLATE_RESULT (expr) : expr) == TYPE_DECL
 	  /* For ^^T::X, we'll take both types and non-types.  */
