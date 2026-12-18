@@ -79,6 +79,12 @@ void test01()
   shifted<(std::uint64_t(1) << 32)> s32e;
   auto buid7 = std::bind(uid3, s32e);
   testDiscreteDist<ARGS>(buid7, [](int n) { return uniform_int_pdf(n, 1, 20); } );
+
+  // PR libstdc++/129646
+  std::independent_bits_engine<std::mt19937, 8, unsigned> ibe;
+  std::uniform_int_distribution<unsigned> uid4(0, 243);
+  auto buid8 = std::bind(uid4, ibe);
+  testDiscreteDist<ARGS>(buid8, [](int n) { return uniform_int_pdf(n, 0, 243); } );
 }
 
 int main()

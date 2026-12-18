@@ -306,7 +306,9 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	  _Up __low = _Up(__product) & __mask;
 	  if (__low < __range)
 	    {
-	      const _Up __threshold = -__range % __range;
+	      // __threshold = 2^__Bits % __range = (2^__Bits - __range) % __range,
+	      // = (-__range & __mask) % __range with U2 complement.
+	      const _Up __threshold = (-__range & __mask) % __range;
 	      while (__low < __threshold)
 		{
 		  __product = _Wp(__g() - __min) * _Wp(__range);
