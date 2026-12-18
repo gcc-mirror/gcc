@@ -123,6 +123,8 @@ aff_combination_scale (aff_tree *comb, const widest_int &scale_in)
       tree type = comb->type;
       if (POINTER_TYPE_P (type))
 	type = sizetype;
+      else
+	type = unsigned_type_for (type);
       if (comb->n < MAX_AFF_ELTS)
 	{
 	  comb->elts[comb->n].coef = scale;
@@ -183,6 +185,8 @@ aff_combination_add_elt (aff_tree *comb, tree elt, const widest_int &scale_in)
   type = comb->type;
   if (POINTER_TYPE_P (type))
     type = sizetype;
+  else
+    type = unsigned_type_for (type);
 
   if (scale == 1)
     elt = fold_convert (type, elt);
@@ -236,8 +240,13 @@ aff_combination_convert (aff_tree *comb, tree type, gimple *at)
     }
 
   comb->type = type;
-  if (comb->rest && !POINTER_TYPE_P (type))
-    comb->rest = fold_convert (type, comb->rest);
+  if (comb->rest)
+    {
+      if (POINTER_TYPE_P (type))
+	comb->rest = fold_convert (sizetype, comb->rest);
+      else
+	comb->rest = fold_convert (unsigned_type_for (type), comb->rest);
+    }
 
   if (TYPE_PRECISION (type) == TYPE_PRECISION (comb_type))
     return;
