@@ -3210,6 +3210,18 @@ pre_position (st_parameter_dt *dtp)
 }
 
 
+/* Return true if a namelist object is processed by defined I/O.  */
+
+static bool
+namelist_has_dtio (const namelist_info *nl)
+{
+  for (; nl; nl = nl->next)
+    if (nl->dtio_sub != NULL)
+      return true;
+  return false;
+}
+
+
 /* Initialize things for a data transfer.  This code is common for
    both reading and writing.  */
 
@@ -3350,8 +3362,13 @@ data_transfer_init (st_parameter_dt *dtp, int read_flag)
       dtp->u.p.async = f == ASYNC_YES;
     }
 
+  /* Neither a parent nor a child data transfer statement may be
+     asynchronous (F2023 12.6.4.8.3).  */
   au = dtp->u.p.current_unit->au;
-  if (au && dtp->u.p.async && (cf & IOPARM_DT_HAS_UDTIO))
+  if (au && dtp->u.p.async
+      && ((cf & IOPARM_DT_HAS_UDTIO)
+	  || dtp->u.p.current_unit->child_dtio > 0
+	  || namelist_has_dtio (ionml)))
     dtp->u.p.async = 0;
   if (au)
     {
@@ -4751,6 +4768,12 @@ st_read_done_worker (st_parameter_dt *dtp, bool unlock)
   finalize_transfer (dtp);
 
   free_ionml (dtp);
+
+  /* An error leaves the list-read buffers allocated.  */
+  free (dtp->u.p.saved_string);
+  dtp->u.p.saved_string = NULL;
+  free (dtp->u.p.line_buffer);
+  dtp->u.p.line_buffer = NULL;
 
   /* If this is a parent READ statement we do not need to retain the
      internal unit structure for child use.  */

@@ -67,6 +67,26 @@ struct error {
   int id;
 };
 
+/* Free a PDT with its namelist items, list-read buffers and, if not
+   cached, its format.  */
+
+static void
+free_pdt (st_parameter_dt *pdt)
+{
+  if (pdt == NULL)
+    return;
+
+  free_ionml (pdt);
+  free (pdt->u.p.saved_string);
+  free (pdt->u.p.line_buffer);
+  if (pdt->u.p.format_not_saved)
+    {
+      free_format_data (&pdt->u.p.fmt);
+      free_format (pdt);
+    }
+  free (pdt);
+}
+
 /* Helper function to exchange the old vs. a new PDT.  */
 
 static void
@@ -75,7 +95,7 @@ update_pdt (st_parameter_dt **old, st_parameter_dt *new) {
   NOTE ("Changing pdts, current_unit = %p", (void *) (new->u.p.current_unit));
   temp = *old;
   *old = new;
-  free (temp);
+  free_pdt (temp);
 }
 
 /* Destroy an adv_cond structure.  */
@@ -183,7 +203,7 @@ async_io (void *arg)
 	      else if (ctq->type == AIO_DATA_TRANSFER_INIT)
 		{
 		  LOCK (&au->io_lock);
-		  free (ctq->new_pdt);
+		  free_pdt (ctq->new_pdt);
 		}
 	      else if (ctq->type == AIO_TRANSFER_ARRAY)
 		free (ctq->arg.array.desc);
@@ -195,6 +215,7 @@ async_io (void *arg)
 
 	  ctq = ctq->next;
 	}
+      free (prev);
       au->tail = NULL;
       au->head = NULL;
       au->empty = 1;
@@ -222,6 +243,7 @@ free_async_unit (async_unit *au)
   destroy_adv_cond (&au->emptysignal);
   destroy_adv_cond (&au->id.done);
   T_ERROR (__gthread_mutex_destroy, &au->lock);
+  free_pdt (au->pdt);
   free (au);
 }
 
