@@ -418,12 +418,6 @@ dcast_base_hint (tree subtype, tree target)
   return data.offset ? data.offset : ssize_int (-2);
 }
 
-/* Search for a member with name NAME in a multiple inheritance
-   lattice specified by TYPE.  If it does not exist, return NULL_TREE.
-   If the member is ambiguously referenced, return `error_mark_node'.
-   Otherwise, return a DECL with the indicated name.  If WANT_TYPE is
-   true, type declarations are preferred.  */
-
 /* Return the FUNCTION_DECL, RECORD_TYPE, UNION_TYPE, or
    NAMESPACE_DECL corresponding to the innermost non-block scope.  */
 
@@ -995,10 +989,8 @@ struct lookup_field_info {
   /* If non-NULL, the lookup was ambiguous, and this is a list of the
      candidates.  */
   tree ambiguous;
-  /* If nonzero, we are looking for types, not data members.  */
-  int want_type;
-  /* If true, we don't strip USING_DECLs.  */
-  bool keep_using;
+  /* What are we looking for?  */
+  LOOK_want want;
 };
 
 /* True for a class member means that it is shared between all objects
@@ -1076,7 +1068,7 @@ lookup_field_r (tree binfo, void *data)
       && !BINFO_VIRTUAL_P (binfo))
     return dfs_skip_bases;
 
-  nval = get_class_binding (type, lfi->name, lfi->want_type, lfi->keep_using);
+  nval = get_class_binding (type, lfi->name, lfi->want);
 
   /* If there is no declaration with the indicated name in this type,
      then there's nothing to do.  */
@@ -1173,19 +1165,15 @@ build_baselink (tree binfo, tree access_binfo, tree functions, tree optype)
    ambiguous lookup, we return NULL.  If PROTECT is 1, we issue error
    messages about inaccessible or ambiguous lookup.  If PROTECT is 2,
    we return a TREE_LIST whose TREE_TYPE is error_mark_node and whose
-   TREE_VALUEs are the list of ambiguous candidates.  If KEEP_USING is
-   true, name lookup will preserve USING_DECLs.
-
-   WANT_TYPE is 1 when we should only return TYPE_DECLs.
+   TREE_VALUEs are the list of ambiguous candidates.
 
    If nothing can be found return NULL_TREE and do not issue an error.
 
    If non-NULL, failure information is written back to AFI.  */
 
 tree
-lookup_member (tree xbasetype, tree name, int protect, bool want_type,
-	       tsubst_flags_t complain, access_failure_info *afi/*=nullptr*/,
-	       bool keep_using/*=false*/)
+lookup_member (tree xbasetype, tree name, int protect, LOOK_want want,
+	       tsubst_flags_t complain, access_failure_info *afi/*=nullptr*/)
 {
   tree rval, rval_binfo = NULL_TREE;
   tree type = NULL_TREE, basetype_path = NULL_TREE;
@@ -1235,8 +1223,7 @@ lookup_member (tree xbasetype, tree name, int protect, bool want_type,
   memset (&lfi, 0, sizeof (lfi));
   lfi.type = type;
   lfi.name = name;
-  lfi.want_type = want_type;
-  lfi.keep_using = keep_using;
+  lfi.want = want;
   dfs_walk_all (basetype_path, &lookup_field_r, NULL, &lfi);
   rval = lfi.rval;
   rval_binfo = lfi.rval_binfo;
@@ -1286,7 +1273,7 @@ lookup_member (tree xbasetype, tree name, int protect, bool want_type,
   if (protect == 1 && !really_overloaded_fn (rval))
     {
       tree decl = is_overloaded_fn (rval) ? get_first_fn (rval) : rval;
-      decl = strip_using_decl (decl, keep_using);
+      decl = strip_using_decl (decl, want);
       /* A dependent declaration will be checked after tsubsting.  */
       if (!dependent_scope_p (DECL_CONTEXT (decl))
 	  && !(DECL_DECLARES_FUNCTION_P (decl)

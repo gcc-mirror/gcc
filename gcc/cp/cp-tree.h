@@ -8477,10 +8477,15 @@ extern int accessible_p				(tree, tree, bool);
 extern int accessible_in_template_p		(tree, tree);
 extern tree lookup_field			(tree, tree, int, bool);
 extern tree lookup_fnfields			(tree, tree, int, tsubst_flags_t);
-extern tree lookup_member			(tree, tree, int, bool,
+extern tree lookup_member			(tree, tree, int, LOOK_want,
 						 tsubst_flags_t,
-						 access_failure_info * = nullptr,
-						 bool = false);
+						 access_failure_info * = nullptr);
+inline tree lookup_member (tree b, tree n, int p, bool want_type,
+			   tsubst_flags_t c, access_failure_info *a = nullptr)
+{
+  LOOK_want want = want_type ? LOOK_want::TYPE : LOOK_want::NORMAL;
+  return lookup_member (b, n, p, want, c, a);
+}
 extern tree lookup_member_fuzzy			(tree, tree, bool);
 extern tree locate_field_accessor		(tree, tree, bool);
 extern int look_for_overrides			(tree, tree);
@@ -9347,7 +9352,7 @@ extern void taking_address_of_imm_fn_error	(tree, tree,
 						 diagnostics::kind = diagnostics::kind::error);
 
 /* in name-lookup.cc */
-extern tree strip_using_decl                    (tree, bool = false);
+extern tree strip_using_decl		 (tree, LOOK_want = LOOK_want::NORMAL);
 extern void diagnose_name_conflict		(tree, tree);
 extern bool dependent_local_decl_p		(tree);
 

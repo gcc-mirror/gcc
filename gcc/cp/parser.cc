@@ -36319,15 +36319,11 @@ cp_parser_lookup_name (cp_parser *parser, tree name,
   tree decl;
   tree object_type = parser->context->object_type;
   /* Prepare the want flags.  */
-  const auto want = (keep_using
-		     ? prefer_type_arg (tag_type) | LOOK_want::KEEP_USING
-		     : prefer_type_arg (tag_type));
-  const auto want_ns = (keep_using
-			? LOOK_want::NAMESPACE | LOOK_want::KEEP_USING
-			: LOOK_want::NAMESPACE);
-  const auto want_type = (keep_using
-			  ? LOOK_want::TYPE | LOOK_want::KEEP_USING
-			  : LOOK_want::TYPE);
+  const auto want_using = (keep_using ? LOOK_want::KEEP_USING
+			   : LOOK_want::NORMAL);
+  const auto want = prefer_type_arg (tag_type) | want_using;
+  const auto want_ns = LOOK_want::NAMESPACE | want_using;
+  const auto want_type = LOOK_want::TYPE | want_using;
 
   /* Assume that the lookup will be unambiguous.  */
   if (ambiguous_decls)
@@ -36505,10 +36501,8 @@ cp_parser_lookup_name (cp_parser *parser, tree name,
 	decl = lookup_member (object_type,
 			      name,
 			      /*protect=*/2,
-			      /*prefer_type=*/tag_type != none_type,
-			      tf_warning_or_error,
-			      /*access_failure_info=*/nullptr,
-			      keep_using);
+			      want,
+			      tf_warning_or_error);
       else
 	decl = NULL_TREE;
 
