@@ -4569,40 +4569,8 @@ pass_waccess::check_block (basic_block bb)
 tree
 pass_waccess::gimple_call_return_arg (gcall *call)
 {
-  /* Check for attribute fn spec to see if the function returns one
-     of its arguments.  */
-  attr_fnspec fnspec = gimple_call_fnspec (call);
   unsigned int argno;
-  if (!fnspec.returns_arg (&argno))
-    {
-      if (gimple_call_num_args (call) < 1)
-	return NULL_TREE;
-
-      if (!gimple_call_builtin_p (call, BUILT_IN_NORMAL))
-	return NULL_TREE;
-
-      tree fndecl = gimple_call_fndecl (call);
-      switch (DECL_FUNCTION_CODE (fndecl))
-	{
-	case BUILT_IN_MEMPCPY:
-	case BUILT_IN_MEMPCPY_CHK:
-	case BUILT_IN_MEMCHR:
-	case BUILT_IN_STRCHR:
-	case BUILT_IN_STRRCHR:
-	case BUILT_IN_STRSTR:
-	case BUILT_IN_STPCPY:
-	case BUILT_IN_STPCPY_CHK:
-	case BUILT_IN_STPNCPY:
-	case BUILT_IN_STPNCPY_CHK:
-	  argno = 0;
-	  break;
-
-	default:
-	  return NULL_TREE;
-	}
-    }
-
-  if (gimple_call_num_args (call) <= argno)
+  if (!gimple_call_return_arg_index (call, &argno))
     return NULL_TREE;
 
   return gimple_call_arg (call, argno);

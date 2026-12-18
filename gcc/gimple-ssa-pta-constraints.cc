@@ -47,6 +47,7 @@
 #include "ipa-modref-tree.h"
 #include "ipa-modref.h"
 #include "attr-fnspec.h"
+#include "pointer-query.h"
 
 #include "tree-ssa-structalias.h"
 #include "gimple-ssa-pta-constraints.h"
@@ -1708,12 +1709,11 @@ find_func_aliases_for_builtin_call (struct function *fn, gcall *t)
 	  if (res != NULL_TREE)
 	    {
 	      get_constraint_for (res, &lhsc);
-	      if (DECL_FUNCTION_CODE (fndecl) == BUILT_IN_MEMPCPY
-		  || DECL_FUNCTION_CODE (fndecl) == BUILT_IN_STPCPY
-		  || DECL_FUNCTION_CODE (fndecl) == BUILT_IN_STPNCPY
-		  || DECL_FUNCTION_CODE (fndecl) == BUILT_IN_MEMPCPY_CHK
-		  || DECL_FUNCTION_CODE (fndecl) == BUILT_IN_STPCPY_CHK
-		  || DECL_FUNCTION_CODE (fndecl) == BUILT_IN_STPNCPY_CHK)
+	      unsigned int arg_no;
+	      bool adjusted = false;
+	      if (gimple_call_return_arg_index (t, &arg_no, nullptr,
+						&adjusted)
+		  && adjusted)
 		get_constraint_for_ptr_offset (dest, NULL_TREE, &rhsc);
 	      else
 		get_constraint_for (dest, &rhsc);
@@ -1874,6 +1874,7 @@ find_func_aliases_for_builtin_call (struct function *fn, gcall *t)
       /* String / character search functions return a pointer into the
 	 source string or NULL.  */
       case BUILT_IN_INDEX:
+      case BUILT_IN_RINDEX:
       case BUILT_IN_STRCHR:
       case BUILT_IN_STRRCHR:
       case BUILT_IN_MEMCHR:
@@ -2679,6 +2680,7 @@ find_func_clobbers (struct function *fn, gimple *origt)
 	  case BUILT_IN_STRNDUP:
 	  case BUILT_IN_REALLOC:
 	  case BUILT_IN_INDEX:
+	  case BUILT_IN_RINDEX:
 	  case BUILT_IN_STRCHR:
 	  case BUILT_IN_STRRCHR:
 	  case BUILT_IN_MEMCHR:

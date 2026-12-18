@@ -260,6 +260,9 @@ extern bool get_size_range (range_query *, tree, gimple *, tree[2], int = 0);
 class range_query;
 extern tree gimple_call_alloc_size (gimple *, wide_int[2] = nullptr,
 				    range_query * = nullptr);
+extern bool gimple_call_return_arg_index (const gcall *, unsigned int *,
+					  bool * = nullptr,
+					  bool * = nullptr);
 
 /* Compute the size of an object referenced by the first argument in
    a statement given by second argument, using Object Size Type given

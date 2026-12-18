@@ -60,6 +60,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "options.h"
 #include "symtab-clones.h"
 #include "attr-fnspec.h"
+#include "pointer-query.h"
 #include "gimple-range.h"
 #include "value-range-storage.h"
 #include "vr-values.h"
@@ -1320,17 +1321,19 @@ parm_ref_data_pass_through_p (struct ipa_func_body_info *fbi, int index,
 
 /* Walk backwards from pointer SSA_NAME START_PTR through POINTER_PLUS_EXPR,
    SSA copies, pointer-to-pointer conversions, ADDR_EXPR (MEM_REF) address
-   arithmetic and PHIs, invoking LEAF_CB on each non-interior leaf reached.
+   arithmetic, calls returning an argument via fnspec or known string/memory
+   builtins, and PHIs, invoking LEAF_CB on each non-interior leaf reached.
    If ALLOW_NULL is true, null pointer operands are skipped (the caller is
    responsible for ensuring at least one valid origin is found when
    required).  If SAW_PHI_P is non-NULL, *SAW_PHI_P is set to true whenever
-   a PHI node is traversed.  Return true if every reachable leaf is accepted
-   by LEAF_CB within param_ipa_jump_function_lookups steps.  */
+   a PHI node is traversed.  If SAW_CALL_P is non-NULL, *SAW_CALL_P is set
+   to true whenever such a call is traversed.  Return true if every reachable
+   leaf is accepted by LEAF_CB within param_ipa_jump_function_lookups steps.  */
 
 bool
 ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
 			  ipa_ptr_leaf_fn leaf_cb, void *data,
-			  bool *saw_phi_p)
+			  bool *saw_phi_p, bool *saw_call_p)
 {
   if (!start_ptr || TREE_CODE (start_ptr) != SSA_NAME)
     return false;
@@ -1423,6 +1426,38 @@ ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
 		}
 	      push_expr = rhs1;
 	      leaf_stmt = def;
+	    }
+	  else
+	    {
+	      push_expr = ptr;
+	      leaf_stmt = def;
+	    }
+	}
+      else if (gcall *call = dyn_cast <gcall *> (def))
+	{
+	  unsigned int arg_no = 0;
+	  bool maybe_null = false;
+	  if (gimple_call_return_arg_index (call, &arg_no, &maybe_null))
+	    {
+	      tree arg = gimple_call_arg (call, arg_no);
+	      if (POINTER_TYPE_P (TREE_TYPE (ptr))
+		  && POINTER_TYPE_P (TREE_TYPE (arg)))
+		{
+		  if (saw_call_p)
+		    *saw_call_p = true;
+		  if (maybe_null && !allow_null
+		      && !push_more (call, build_zero_cst (TREE_TYPE (ptr))))
+		    return false;
+		  if (allow_null && integer_zerop (arg))
+		    continue;
+		  push_expr = arg;
+		  leaf_stmt = call;
+		}
+	      else
+		{
+		  push_expr = ptr;
+		  leaf_stmt = def;
+		}
 	    }
 	  else
 	    {
@@ -1958,8 +1993,10 @@ ipa_load_from_parm_agg_unknown_offset (struct ipa_func_body_info *fbi,
   ipa_unknown_off_parm_data d;
   d.init (fbi, descriptors, guaranteed_unmodified, false, null_invalid_p);
   bool saw_phi = false;
+  bool saw_call = false;
   if (!ipa_walk_ptr_adjustments (start_ptr, null_invalid_p,
-				 ipa_unknown_off_parm_leaf, &d, &saw_phi))
+				 ipa_unknown_off_parm_leaf, &d, &saw_phi,
+				 &saw_call))
     return false;
 
   if (d.found_index < 0)
@@ -1981,14 +2018,14 @@ ipa_load_from_parm_agg_unknown_offset (struct ipa_func_body_info *fbi,
       return true;
     }
 
-  /* When a PHI was crossed (for instance a pointer induction variable in a
-     loop), a store to ptr + 1 in a previous iteration aliases *ptr in the
-     next iteration even though both share the same SSA_NAME base, so check
-     preservation of the whole pointed-to object via
+  /* When a PHI or pointer-returning call was crossed (for instance a pointer
+     induction variable in a loop), a store to ptr + 1 in a previous iteration
+     aliases *ptr in the next iteration even though both share the same SSA_NAME
+     base, so check preservation of the whole pointed-to object via
      parm_ref_data_pass_through_p.  */
   bool data_preserved
     = (gimple_vuse (stmt)
-       ? ((saw_phi || d.crossed_mem_adjust)
+       ? ((saw_phi || saw_call || d.crossed_mem_adjust)
 	  ? (d.parm_ptr
 	     && parm_ref_data_pass_through_p (fbi, d.found_index, stmt,
 					      d.parm_ptr))

@@ -2020,6 +2020,7 @@ modref_ptr_adjust_leaf_cb (gimple *stmt, tree expr, vec<tree> &,
   if (expr && integer_zerop (expr))
     return (stmt
 	    && (gimple_code (stmt) == GIMPLE_PHI
+		|| is_gimple_call (stmt)
 		|| (is_gimple_assign (stmt)
 		    && (gimple_assign_rhs_code (stmt) == INTEGER_CST
 			|| CONVERT_EXPR_CODE_P

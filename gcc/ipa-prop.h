@@ -1322,7 +1322,8 @@ typedef bool (*ipa_ptr_leaf_fn) (gimple *stmt, tree expr,
 
 bool ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
 			       ipa_ptr_leaf_fn leaf_cb, void *data,
-			       bool *saw_phi_p = NULL);
+			       bool *saw_phi_p = NULL,
+			       bool *saw_call_p = NULL);
 
 /* Debugging interface.  */
 void ipa_print_node_params (FILE *, struct cgraph_node *node);
