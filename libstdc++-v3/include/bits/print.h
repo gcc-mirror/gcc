@@ -269,20 +269,12 @@ namespace __format
 #endif
 } // namespace __format
 
-#ifdef _GLIBCXX_NO_INLINE_PRINT
-# define _GLIBCXX_PRINT_INLINE_USED [[__gnu__::__used__]]
-#else
-# define _GLIBCXX_PRINT_INLINE_USED
-#endif
-
-  _GLIBCXX_PRINT_INLINE_USED
   inline void
   vprint_nonunicode(FILE* __stream, string_view __fmt, format_args __args)
   {
     std::vformat_to(__format::_File_sink(__stream, false).out(), __fmt, __args);
   }
 
-  _GLIBCXX_PRINT_INLINE_USED
   inline void
   vprint_nonunicode_buffered(FILE* __stream, string_view __fmt,
 			     format_args __args)
@@ -296,7 +288,6 @@ namespace __format
       __throw_system_error(EIO);
   }
 
-  _GLIBCXX_PRINT_INLINE_USED
   inline void
   vprint_unicode(FILE* __stream, string_view __fmt, format_args __args)
   {
@@ -334,7 +325,6 @@ namespace __format
 #endif
   }
 
-  _GLIBCXX_PRINT_INLINE_USED
   inline void
   vprint_unicode_buffered(FILE* __stream, string_view __fmt, format_args __args)
   {
@@ -348,7 +338,6 @@ namespace __format
     std::vprint_unicode(__stream, __fmt, __args);
 #endif
   }
-#undef _GLIBCXX_PRINT_INLINE_USED
 
 _GLIBCXX_END_NAMESPACE_VERSION
 } // namespace std

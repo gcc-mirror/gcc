@@ -48,13 +48,6 @@ namespace std _GLIBCXX_VISIBILITY(default)
 {
 _GLIBCXX_BEGIN_NAMESPACE_VERSION
 
-#ifdef _GLIBCXX_NO_INLINE_PRINT
-# define _GLIBCXX_PRINT_INLINE_USED [[__gnu__::__used__]]
-#else
-# define _GLIBCXX_PRINT_INLINE_USED
-#endif
-
-  _GLIBCXX_PRINT_INLINE_USED
   inline void
   vprint_nonunicode(ostream& __os, string_view __fmt, format_args __args)
   {
@@ -79,7 +72,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       }
   }
 
-  _GLIBCXX_PRINT_INLINE_USED
   inline void
   vprint_unicode(ostream& __os, string_view __fmt, format_args __args)
   {
@@ -153,7 +145,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       }
 #endif // _WIN32
   }
-#undef _GLIBCXX_PRINT_INLINE_USED
 
 _GLIBCXX_END_NAMESPACE_VERSION
 } // namespace std

@@ -43,9 +43,6 @@
 
 #ifdef __glibcxx_print
 # include <format> // format_string, make_format_args
-#endif
-
-#ifndef _GLIBCXX_NO_INLINE_PRINT
 # include <bits/ostream_print.h>
 #endif
 

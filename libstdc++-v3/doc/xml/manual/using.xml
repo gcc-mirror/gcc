@@ -1383,19 +1383,6 @@ g++ -Winvalid-pch -I. -include stdc++.h -H -g -O2 hello.cc -o test.exe
 	in GCC-16. Has no impact for C++20 or later modes.
       </para>
     </listitem></varlistentry>
-    <varlistentry><term><code>_GLIBCXX_NO_INLINE_PRINT</code></term>
-    <listitem>
-      <para>
-	Undefined by default. When defined <code>std::print</code> and
-	<code>std::println</code> are not implemented using inline functions.
-	This means that code using those functions will compile faster,
-	but <option>-lstdc++exp</option> must be used when linking.
-	The non-inline definitions are compiled using
-	<option>-fexec-charset=UTF-8</option> so might give incorrect results
-	if called from a source file that uses a non-Unicode encoding,
-	especially for format strings using non-ASCII fill characters.
-      </para>
-    </listitem></varlistentry>
     <varlistentry><term><code>_GLIBCXX_USE_NEW_PIECEWISE_DISTRIBUTIONS</code></term>
      <listitem>
       <para>

@@ -151,15 +151,6 @@
 	mode will revert to the non-conforming implementation used prior to the
 	<a class="link" href="https://gcc.gnu.org/bugzilla/show_bug.cgi?id=112591" target="_top">PR112591</a>
 	in GCC-16. Has no impact for C++20 or later modes.
-      </p></dd><dt><span class="term"><code class="code">_GLIBCXX_NO_INLINE_PRINT</code></span></dt><dd><p>
-	Undefined by default. When defined <code class="code">std::print</code> and
-	<code class="code">std::println</code> are not implemented using inline functions.
-	This means that code using those functions will compile faster,
-	but <code class="option">-lstdc++exp</code> must be used when linking.
-	The non-inline definitions are compiled using
-	<code class="option">-fexec-charset=UTF-8</code> so might give incorrect results
-	if called from a source file that uses a non-Unicode encoding,
-	especially for format strings using non-ASCII fill characters.
       </p></dd><dt><span class="term"><code class="code">_GLIBCXX_USE_NEW_PIECEWISE_DISTRIBUTIONS</code></span></dt><dd><p>
 	Defined to the value <code class="literal">1</code>, if not provided.
 	ABI-changing when defined to the value <code class="literal">2</code>.

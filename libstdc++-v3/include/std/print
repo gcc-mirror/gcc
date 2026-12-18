@@ -44,13 +44,10 @@
 #include <cstdio>             // FILE, EOF, putc
 #include <cerrno>             // EACCES, EIO
 #include <bits/functexcept.h> // __throw_system_error
+#include <bits/print.h>
 
 #ifdef _WIN32
 # include <system_error>
-#endif
-
-#ifndef _GLIBCXX_NO_INLINE_PRINT
-# include <bits/print.h>
 #endif
 
 namespace std _GLIBCXX_VISIBILITY(default)
@@ -130,15 +127,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       else
 #endif
 
-#ifdef _GLIBCXX_NO_INLINE_PRINT
-	{
-	  string __fmtn;
-	  __fmtn.reserve(__fmt.get().size() + 1);
-	  __fmtn = __fmt.get();
-	  __fmtn += '\n';
-	  std::vprint_nonunicode(__stream, __fmtn, __fmtargs);
-	}
-#else
       // For non-Windows and for non-Unicode on Windows, we know that print
       // would call vprint_nonunicode or vprint_nonunicode_buffered with a
       // newline appended to the format-string. Use a _File_sink that adds
@@ -155,7 +143,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	  string_view __s(__buf.view());
 	  __format::_File_sink(__stream, true).out() = __s;
 	}
-#endif
     }
 
   template<typename... _Args>
