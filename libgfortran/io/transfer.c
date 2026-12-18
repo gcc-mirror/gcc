@@ -2840,7 +2840,7 @@ transfer_array_inner (st_parameter_dt *dtp, gfc_array_char *desc, int kind,
   index_type count[GFC_MAX_DIMENSIONS];
   index_type extent[GFC_MAX_DIMENSIONS];
   index_type stride[GFC_MAX_DIMENSIONS];
-  index_type stride0, rank, size, n;
+  index_type stride0, rank, size, n, r;
   size_t tsize;
   char *data;
   bt iotype;
@@ -2855,23 +2855,47 @@ transfer_array_inner (st_parameter_dt *dtp, gfc_array_char *desc, int kind,
 
   rank = GFC_DESCRIPTOR_RANK (desc);
 
-  for (n = 0; n < rank; n++)
+  for (n = 0, r = 0; n < rank; n++)
     {
-      count[n] = 0;
-      stride[n] = GFC_DESCRIPTOR_STRIDE (desc, n) * span;
-      extent[n] = GFC_DESCRIPTOR_EXTENT(desc,n);
+      index_type sn = GFC_DESCRIPTOR_STRIDE (desc, n) * span;
+      index_type en = GFC_DESCRIPTOR_EXTENT (desc, n);
 
       /* If the extent of even one dimension is zero, then the entire
 	 array section contains zero elements, so we return after writing
 	 a zero array record.  */
-      if (extent[n] <= 0)
+      if (en <= 0)
 	{
 	  data = NULL;
 	  tsize = 0;
 	  dtp->u.p.transfer (dtp, iotype, data, kind, size, tsize);
 	  return;
 	}
+
+      /* A dimension of extent 1 does not move through memory.  Merge the
+	 leading dimensions that are contiguous in memory, so that they
+	 are transferred in one piece.  */
+      if (en == 1)
+	continue;
+      if (r == 1 && stride[0] == size && sn == size * extent[0])
+	extent[0] *= en;
+      else
+	{
+	  count[r] = 0;
+	  stride[r] = sn;
+	  extent[r] = en;
+	  r++;
+	}
     }
+
+  /* Every extent is 1: a single element.  */
+  if (r == 0)
+    {
+      count[0] = 0;
+      stride[0] = size;
+      extent[0] = 1;
+      r = 1;
+    }
+  rank = r;
 
   stride0 = stride[0];
 
