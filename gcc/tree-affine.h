@@ -65,6 +65,7 @@ public:
 };
 
 class name_expansion;
+typedef hash_map<tree, name_expansion *> *name_expansion_cache_t;
 
 void aff_combination_const (aff_tree *, tree, const poly_widest_int &);
 void aff_combination_elt (aff_tree *, tree, tree);
@@ -79,11 +80,11 @@ tree aff_combination_to_tree (aff_tree *);
 void unshare_aff_combination (aff_tree *);
 bool aff_combination_constant_multiple_p (aff_tree *, aff_tree *,
 					  poly_widest_int *);
-void aff_combination_expand (aff_tree *, hash_map<tree, name_expansion *> **);
+void aff_combination_expand (aff_tree *, name_expansion_cache_t *);
 void tree_to_aff_combination_expand (tree, tree, aff_tree *,
-				     hash_map<tree, name_expansion *> **);
+				     name_expansion_cache_t *);
 tree get_inner_reference_aff (tree, aff_tree *, poly_widest_int *);
-void free_affine_expand_cache (hash_map<tree, name_expansion *> **);
+void free_affine_expand_cache (name_expansion_cache_t *);
 class range_query;
 bool aff_comb_cannot_overlap_p (aff_tree *, const poly_widest_int &,
 				const poly_widest_int &,

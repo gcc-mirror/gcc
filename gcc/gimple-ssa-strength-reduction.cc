@@ -449,7 +449,7 @@ cand_chain_hasher::equal (const cand_chain *chain1, const cand_chain *chain2)
 static hash_table<cand_chain_hasher> *base_cand_map;
 
 /* Pointer map used by tree_to_aff_combination_expand.  */
-static hash_map<tree, name_expansion *> *name_expansions;
+static name_expansion_cache_t name_expansions;
 /* Pointer map embodying a mapping from bases to alternative bases.  */
 static hash_map<tree, tree> *alt_base_map;
 

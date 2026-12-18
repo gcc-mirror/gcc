@@ -262,7 +262,7 @@ static struct
   vec<bitmap_head> all_refs_stored_in_loop;
 
   /* Cache for expanding memory addresses.  */
-  hash_map<tree, name_expansion *> *ttae_cache;
+  name_expansion_cache_t ttae_cache;
 } memory_accesses;
 
 /* Obstack for the bitmaps in the above data structures.  */
@@ -1923,7 +1923,7 @@ analyze_memory_references (bool store_motion)
 
 static bool
 mem_refs_may_alias_p (im_mem_ref *mem1, im_mem_ref *mem2,
-		      hash_map<tree, name_expansion *> **ttae_cache,
+		      name_expansion_cache_t *ttae_cache,
 		      bool tbaa_p)
 {
   gcc_checking_assert (mem1->mem.ref != error_mark_node

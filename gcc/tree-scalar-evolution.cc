@@ -1414,7 +1414,7 @@ simplify_peeled_chrec (class loop *loop, tree arg, tree init_cond,
 {
   aff_tree aff1, aff2;
   tree ev, left, right, type, step_val;
-  hash_map<tree, name_expansion *> *peeled_chrec_map = NULL;
+  name_expansion_cache_t peeled_chrec_map = NULL;
 
   tree local_nowrap_bound = NULL_TREE;
   tree *bound = nullptr;

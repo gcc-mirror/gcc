@@ -427,9 +427,8 @@ private:
   /* Bitmap of ssa names defined by looparound phi nodes covered by chains.  */
   auto_bitmap m_looparound_phis;
 
-  typedef hash_map<tree, name_expansion *> tree_expand_map_t;
   /* Cache used by tree_to_aff_combination_expand.  */
-  tree_expand_map_t *m_cache;
+  name_expansion_cache_t m_cache;
 
   /* Splits dependence graph to components.  */
   struct component *split_data_refs_to_components ();

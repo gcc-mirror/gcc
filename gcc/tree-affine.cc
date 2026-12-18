@@ -843,7 +843,7 @@ public:
 
 void
 aff_combination_expand (aff_tree *comb ATTRIBUTE_UNUSED,
-			hash_map<tree, name_expansion *> **cache)
+			name_expansion_cache_t *cache)
 {
   unsigned i;
   aff_tree to_add, current, curre;
@@ -973,7 +973,7 @@ aff_combination_expand (aff_tree *comb ATTRIBUTE_UNUSED,
 
 void
 tree_to_aff_combination_expand (tree expr, tree type, aff_tree *comb,
-				hash_map<tree, name_expansion *> **cache)
+				name_expansion_cache_t *cache)
 {
   tree_to_aff_combination (expr, type, comb);
   aff_combination_expand (comb, cache);
@@ -994,7 +994,7 @@ free_name_expansion (tree const &, name_expansion **value, void *)
    tree_to_aff_combination_expand.  */
 
 void
-free_affine_expand_cache (hash_map<tree, name_expansion *> **cache)
+free_affine_expand_cache (name_expansion_cache_t *cache)
 {
   if (!*cache)
     return;

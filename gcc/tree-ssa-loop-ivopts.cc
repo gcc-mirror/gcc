@@ -620,7 +620,7 @@ struct ivopts_data
   bitmap important_candidates;
 
   /* Cache used by tree_to_aff_combination_expand.  */
-  hash_map<tree, name_expansion *> *name_expansion_cache;
+  name_expansion_cache_t name_expansion_cache;
 
   /* The hashtable of common candidates derived from iv uses.  */
   hash_table<iv_common_cand_hasher> *iv_common_cand_tab;
