@@ -667,12 +667,14 @@ generate_error_common (st_parameter_common *cmp, int family, const char *message
 
       if (__gthread_equal (u->au->thread, __gthread_self ()))
 	{
+	  int os_errno = errno;
 	  LOCK (&u->au->lock);
 	  u->au->error.has_error = 1;
 	  u->au->error.last_good_id = u->au->id.low - 1;
 	  u->au->error.cmp = cmp;
 	  u->au->error.family = family;
-	  u->au->error.message = message;
+	  u->au->error.os_errno = os_errno;
+	  u->au->error.message = message ? strdup (message) : NULL;
 	  UNLOCK (&u->au->lock);
 	  return true;
 	}

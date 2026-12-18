@@ -31,6 +31,7 @@
 #include "format.h"
 #include "unix.h"
 #include <string.h>
+#include <errno.h>
 #include <assert.h>
 
 #include <sys/types.h>
@@ -242,6 +243,7 @@ free_async_unit (async_unit *au)
   destroy_adv_cond (&au->id.done);
   T_ERROR (__gthread_mutex_destroy, &au->lock);
   free_pdt (au->pdt);
+  free (au->error.message);
   free (au);
 }
 
@@ -282,7 +284,7 @@ init_async_unit (gfc_unit *u)
   au->id.waiting = -1;
   au->id.low = 0;
   au->id.high = 0;
-  au->error.fatal_error = 0;
+  au->error.message = NULL;
   au->error.has_error = 0;
   au->error.last_good_id = 0;
   init_adv_cond (&au->id.done);
@@ -507,16 +509,12 @@ async_wait (st_parameter_common *cmp, async_unit *au)
   if (!au->error.has_error)
     return false;
 
-  if (generate_error_common (cmp, au->error.family, au->error.message))
-    {
-      au->error.has_error = 0;
-      au->error.cmp = NULL;
-    }
-  else
-    {
-      /* The program will exit later.  */
-      au->error.fatal_error = true;
-    }
+  errno = au->error.os_errno;
+  generate_error (cmp, au->error.family, au->error.message);
+  free (au->error.message);
+  au->error.message = NULL;
+  au->error.has_error = 0;
+  au->error.cmp = NULL;
   return true;
 }
 

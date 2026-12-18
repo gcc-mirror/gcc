@@ -2,6 +2,7 @@
 !TODO: Move these testcases to gfortran testsuite
 ! once compilation with pthreads is supported there
 ! { dg-do run }
+! { dg-shouldfail "Bad value during integer read" }
 program main
   integer :: i
   open (10,file="tst.dat")

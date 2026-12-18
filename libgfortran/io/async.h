@@ -620,12 +620,12 @@ typedef struct async_unit
   struct transfer_queue *tail;
 
   struct {
-    const char *message;
+    char *message;	/* Allocated copy, or NULL.  */
     st_parameter_common *cmp;
     bool has_error;
     int last_good_id;
     int family;
-    bool fatal_error;
+    int os_errno;	/* errno of the I/O thread for LIBERROR_OS.  */
   } error;
 #endif
 } async_unit;
