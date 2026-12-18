@@ -1872,6 +1872,10 @@ fcilkplus
 C ObjC C++ ObjC++ LTO Undocumented Ignore
 Removed in GCC 8.  This switch has no effect.
 
+fcomplete-class-hierarchy
+C++ Var(flag_complete_class_hierarchy) Optimization
+Assume the whole C++ class hierarchy is known at compile time.
+
 fconcepts
 C++ ObjC++ Var(flag_concepts)
 Enable support for C++ concepts.

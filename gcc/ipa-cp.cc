@@ -3702,8 +3702,14 @@ ipa_get_indirect_edge_target_1 (struct cgraph_edge *ie,
   vec <cgraph_node *>targets;
   bool final;
 
+  if (!opt_for_fn (ie->caller->decl, flag_devirtualize))
+    return NULL_TREE;
+  bool complete_hierarchy_p
+    = ((flag_wpa || flag_whole_program)
+       && opt_for_fn (ie->caller->decl, flag_complete_class_hierarchy));
   targets = possible_polymorphic_call_targets (pii->otr_type, pii->otr_token,
-					       context, &final);
+					       context, complete_hierarchy_p,
+					       &final);
   if (!final || targets.length () > 1)
     {
       struct cgraph_node *node;
@@ -3713,7 +3719,7 @@ ipa_get_indirect_edge_target_1 (struct cgraph_edge *ie,
 	  || ie->speculative || !ie->maybe_hot_p ())
 	return NULL;
       node = try_speculative_devirtualization (pii->otr_type, pii->otr_token,
-					       context);
+					       context, complete_hierarchy_p);
       if (node)
 	{
 	  *speculative = true;

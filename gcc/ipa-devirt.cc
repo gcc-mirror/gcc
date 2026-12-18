@@ -2203,13 +2203,14 @@ register_odr_type (tree type)
     }
 }
 
-/* Return true if the type represented by OT is known to have no
-   derivations.  */
+/* Return true if the type represented by OT is known to have no derivations.
+   If COMPLETE_HIERARCHY_P us set, assume that the entire hierarchy of all
+   classes that will ever be part of the program is known at this point.  */
 
 static bool
-odr_type_known_to_have_no_derivations_p (odr_type ot)
+odr_type_known_to_have_no_derivations_p (odr_type ot, bool complete_hierarchy_p)
 {
-  return (ot->all_derivations_known
+  return ((complete_hierarchy_p || ot->all_derivations_known)
 	  && ot->derived_types.is_empty ());
 }
 
@@ -2222,7 +2223,8 @@ type_known_to_have_no_derivations_p (tree t)
     return true;
   if (!odr_hash)
     return false;
-  return odr_type_known_to_have_no_derivations_p (get_odr_type (t, true));
+  return odr_type_known_to_have_no_derivations_p (get_odr_type (t, true),
+						  false);
 }
 
 /* Dump ODR type T and all its derived types.  INDENT specifies indentation for
@@ -2703,7 +2705,10 @@ record_target_from_binfo (vec <cgraph_node *> &nodes,
 
    If CONSIDER_CONSTRUCTION is true, record to BASES_TO_CONSIDER
    all cases where BASE_SKIPPED is true (because the base is abstract
-   class).  */
+   class).
+
+   If COMPLETE_HIERARCHY_P us set, assume that the entire hierarchy of all
+   classes that will ever be part of the program is known at this point.  */
 
 static void
 possible_polymorphic_call_targets_1 (vec <cgraph_node *> &nodes,
@@ -2714,6 +2719,7 @@ possible_polymorphic_call_targets_1 (vec <cgraph_node *> &nodes,
 				     HOST_WIDE_INT otr_token,
 				     tree outer_type,
 				     HOST_WIDE_INT offset,
+				     bool complete_hierarchy_p,
 				     bool *completep,
 				     vec <tree> &bases_to_consider,
 				     bool consider_construction)
@@ -2732,7 +2738,8 @@ possible_polymorphic_call_targets_1 (vec <cgraph_node *> &nodes,
     {
       record_target_from_binfo (nodes,
 				(!possibly_instantiated
-				 && type->all_derivations_known)
+				 && (complete_hierarchy_p ||
+				     type->all_derivations_known))
 				? &bases_to_consider : NULL,
 				binfo, otr_type, type_binfos, otr_token,
 				outer_type, offset,
@@ -2744,8 +2751,10 @@ possible_polymorphic_call_targets_1 (vec <cgraph_node *> &nodes,
 					 matched_vtables,
 					 otr_type,
 					 type->derived_types[i],
-					 otr_token, outer_type, offset, completep,
-					 bases_to_consider, consider_construction);
+					 otr_token, outer_type, offset,
+					 complete_hierarchy_p, completep,
+					 bases_to_consider,
+					 consider_construction);
 }
 
 /* Cache of queries for polymorphic call targets.
@@ -2766,6 +2775,7 @@ public:
   unsigned int n_odr_types;
   bool complete;
   bool speculative;
+  bool complete_hierarchy_p;
 };
 
 /* Polymorphic call target cache helpers.  */
@@ -2797,6 +2807,7 @@ polymorphic_call_target_hasher::hash (const polymorphic_call_target_d *odr_query
       hstate.add_hwi (odr_query->context.speculative_offset);
     }
   hstate.add_flag (odr_query->speculative);
+  hstate.add_flag (odr_query->complete_hierarchy_p);
   hstate.add_flag (odr_query->context.maybe_in_construction);
   hstate.add_flag (odr_query->context.maybe_derived_type);
   hstate.add_flag (odr_query->context.speculative_maybe_derived_type);
@@ -2812,6 +2823,7 @@ polymorphic_call_target_hasher::equal (const polymorphic_call_target_d *t1,
 {
   return (t1->type == t2->type && t1->otr_token == t2->otr_token
 	  && t1->speculative == t2->speculative
+	  && t1->complete_hierarchy_p == t2->complete_hierarchy_p
 	  && t1->context.offset == t2->context.offset
 	  && t1->context.speculative_offset == t2->context.speculative_offset
 	  && t1->context.outer_type == t2->context.outer_type
@@ -3121,6 +3133,9 @@ class final_warning_record *final_warning_records;
    If SPECULATIVE is set, the list will not contain targets that
    are not speculatively taken.
 
+   If COMPLETE_HIERARCHY_P us set, assume that the entire hierarchy of all
+   classes that will ever be part of the program is known at this point.
+
    Returned vector is placed into cache.  It is NOT caller's responsibility
    to free it.  The vector can be freed on cgraph_remove_node call if
    the particular node is a virtual function present in the cache.  */
@@ -3129,6 +3144,7 @@ vec <cgraph_node *>
 possible_polymorphic_call_targets (tree otr_type,
 			           HOST_WIDE_INT otr_token,
 				   ipa_polymorphic_call_context context,
+				   bool complete_hierarchy_p,
 			           bool *completep,
 			           void **cache_token,
 				   bool speculative)
@@ -3194,7 +3210,8 @@ possible_polymorphic_call_targets (tree otr_type,
   /* We need to update our hierarchy if the type does not exist.  */
   outer_type = get_odr_type (context.outer_type, true);
   /* If the type is complete, there are no derivations.  */
-  if (odr_type_known_to_have_no_derivations_p (outer_type))
+  if (odr_type_known_to_have_no_derivations_p (outer_type,
+					       complete_hierarchy_p))
     context.maybe_derived_type = false;
 
   /* Initialize query cache.  */
@@ -3228,6 +3245,7 @@ possible_polymorphic_call_targets (tree otr_type,
   key.speculative = speculative;
   key.context = context;
   key.n_odr_types = odr_types.length ();
+  key.complete_hierarchy_p = complete_hierarchy_p;
   slot = polymorphic_call_target_hash->find_slot (&key, INSERT);
   if (cache_token)
    *cache_token = (void *)*slot;
@@ -3283,7 +3301,8 @@ possible_polymorphic_call_targets (tree otr_type,
       /* First insert target from type itself and check if it may have
 	 derived types.  */
       speculative_outer_type = get_odr_type (context.speculative_outer_type, true);
-      if (odr_type_known_to_have_no_derivations_p (speculative_outer_type))
+      if (odr_type_known_to_have_no_derivations_p (speculative_outer_type,
+						   complete_hierarchy_p))
 	context.speculative_maybe_derived_type = false;
       binfo = get_binfo_at_offset (TYPE_BINFO (speculative_outer_type->type),
 				   context.speculative_offset, otr_type);
@@ -3316,6 +3335,7 @@ possible_polymorphic_call_targets (tree otr_type,
 					       speculative_outer_type->derived_types[i],
 					       otr_token, speculative_outer_type->type,
 					       context.speculative_offset,
+					       complete_hierarchy_p,
 					       &speculation_complete,
 					       bases_to_consider,
 					       false);
@@ -3369,11 +3389,12 @@ possible_polymorphic_call_targets (tree otr_type,
 						 otr_type,
 						 outer_type->derived_types[i],
 						 otr_token, outer_type->type,
-						 context.offset, &complete,
-						 bases_to_consider,
+						 context.offset,
+						 complete_hierarchy_p,
+						 &complete, bases_to_consider,
 						 context.maybe_in_construction);
 
-	  if (!outer_type->all_derivations_known)
+	  if (!complete_hierarchy_p && !outer_type->all_derivations_known)
 	    {
 	      if (!speculative && final_warning_records
 		  && nodes.length () == 1
@@ -3438,6 +3459,7 @@ possible_polymorphic_call_targets (tree otr_type,
 	      if (type != outer_type
 		  && (!skipped
 		      || (context.maybe_derived_type
+			  && !complete_hierarchy_p
 			  && !outer_type->all_derivations_known)))
 		record_targets_from_bases (otr_type, otr_token, outer_type->type,
 					   context.offset, nodes, &inserted,
@@ -3498,13 +3520,16 @@ dump_targets (FILE *f, vec <cgraph_node *> targets, bool verbose)
   fprintf (f, "\n");
 }
 
-/* Dump all possible targets of a polymorphic call.  */
+/* Dump all possible targets of a polymorphic call.  If COMPLETE_HIERARCHY_P us
+   set, assume that the entire hierarchy of all classes that will ever be part
+   of the program is known at this point.  */
 
 void
 dump_possible_polymorphic_call_targets (FILE *f,
 					tree otr_type,
 					HOST_WIDE_INT otr_token,
 					const ipa_polymorphic_call_context &ctx,
+					bool complete_hierarchy_p,
 					bool verbose)
 {
   vec <cgraph_node *> targets;
@@ -3515,7 +3540,7 @@ dump_possible_polymorphic_call_targets (FILE *f,
   if (!type)
     return;
   targets = possible_polymorphic_call_targets (otr_type, otr_token,
-					       ctx,
+					       ctx, complete_hierarchy_p,
 					       &final, NULL, false);
   fprintf (f, "  Targets of polymorphic call of type %i:", type->id);
   print_generic_expr (f, type->type, TDF_SLIM);
@@ -3533,7 +3558,7 @@ dump_possible_polymorphic_call_targets (FILE *f,
   dump_targets (f, targets, verbose);
 
   targets = possible_polymorphic_call_targets (otr_type, otr_token,
-					       ctx,
+					       ctx, complete_hierarchy_p,
 					       &final, NULL, true);
   if (targets.length () != len)
     {
@@ -3575,7 +3600,8 @@ possible_polymorphic_call_target_p (tree otr_type,
 
   if (!odr_hash)
     return true;
-  targets = possible_polymorphic_call_targets (otr_type, otr_token, ctx, &final);
+  targets = possible_polymorphic_call_targets (otr_type, otr_token, ctx, false,
+					       &final);
   for (i = 0; i < targets.length (); i++)
     if (n->semantically_equivalent_p (targets[i]))
       return true;
@@ -3693,15 +3719,19 @@ decl_warning_cmp (const void *p1, const void *p2)
 
 
 /* Try to speculatively devirtualize call to OTR_TYPE with OTR_TOKEN with
-   context CTX.  */
+   context CTX.  If COMPLETE_HIERARCHY_P us set, assume that the entire
+   hierarchy of all classes that will ever be part of the program is known at
+   this point.  */
 
 struct cgraph_node *
 try_speculative_devirtualization (tree otr_type, HOST_WIDE_INT otr_token,
-				  ipa_polymorphic_call_context ctx)
+				  ipa_polymorphic_call_context ctx,
+				  bool complete_hierarchy_p)
 {
   vec <cgraph_node *>targets
-     = possible_polymorphic_call_targets
-	  (otr_type, otr_token, ctx, NULL, NULL, true);
+     = possible_polymorphic_call_targets (otr_type, otr_token, ctx,
+					  complete_hierarchy_p,
+					  NULL, NULL, true);
   unsigned int i;
   struct cgraph_node *likely_target = NULL;
 
@@ -3844,18 +3874,22 @@ ipa_devirt (void)
 	    if (final_warning_records)
 	      final_warning_records->dyn_count = e->count.ipa ();
 
+	    bool complete_hierarchy_p
+	      = ((flag_wpa || flag_whole_program)
+		 && opt_for_fn (n->decl, flag_complete_class_hierarchy));
 	    vec <cgraph_node *>targets
-	       = possible_polymorphic_call_targets
-		    (e, &final, &cache_token, true);
+	      = possible_polymorphic_call_targets (e, complete_hierarchy_p,
+						   &final, &cache_token, true);
 	    unsigned int i;
 
 	    /* Trigger warnings by calculating non-speculative targets.  */
 	    if (warn_suggest_final_methods || warn_suggest_final_types)
-	      possible_polymorphic_call_targets (e);
+	      possible_polymorphic_call_targets (e, false);
 
 	    if (dump_file)
 	      dump_possible_polymorphic_call_targets
-		(dump_file, e, (dump_flags & TDF_DETAILS));
+		(dump_file, e, complete_hierarchy_p,
+		 (dump_flags & TDF_DETAILS));
 
 	    stats.npolymorphic++;
 

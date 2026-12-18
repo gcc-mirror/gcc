@@ -174,14 +174,15 @@ static void
 walk_polymorphic_call_targets (hash_set<void *> *reachable_call_targets,
 			       struct cgraph_edge *edge,
 			       symtab_node **first,
-			       hash_set<symtab_node *> *reachable)
+			       hash_set<symtab_node *> *reachable,
+			       bool complete_hierarchy_p)
 {
   unsigned int i;
   void *cache_token;
   bool final;
   vec <cgraph_node *>targets
-    = possible_polymorphic_call_targets
-	(edge, &final, &cache_token);
+    = possible_polymorphic_call_targets (edge, complete_hierarchy_p, &final,
+					 &cache_token);
 
   if (cache_token != NULL && !reachable_call_targets->add (cache_token))
     {
@@ -430,13 +431,18 @@ symbol_table::remove_unreachable_nodes (FILE *file)
 	      if (opt_for_fn (cnode->decl, optimize)
 		  && opt_for_fn (cnode->decl, flag_devirtualize))
 		{
+		  bool complete_hierarchy_p
+		    = ((flag_wpa || flag_whole_program)
+		       && opt_for_fn (cnode->decl,
+				      flag_complete_class_hierarchy));
 		  struct cgraph_edge *next;
 		  for (e = cnode->indirect_calls; e; e = next)
 		    {
 		      next = e->next_callee;
 		      if (usable_polymorphic_info_p (e->indirect_info))
 			walk_polymorphic_call_targets (&reachable_call_targets,
-						       e, &first, &reachable);
+						       e, &first, &reachable,
+						       complete_hierarchy_p);
 		    }
 		}
 

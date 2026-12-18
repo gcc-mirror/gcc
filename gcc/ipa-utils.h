@@ -76,6 +76,7 @@ void update_type_inheritance_graph (void);
 vec <cgraph_node *>
 possible_polymorphic_call_targets (tree, HOST_WIDE_INT,
 				   ipa_polymorphic_call_context,
+				   bool complete_hierarchy_p,
 				   bool *copletep = NULL,
 				   void **cache_token = NULL,
 				   bool speuclative = false);
@@ -84,6 +85,7 @@ bool odr_type_p (const_tree);
 bool possible_polymorphic_call_target_p (tree ref, gimple *stmt, struct cgraph_node *n);
 void dump_possible_polymorphic_call_targets (FILE *, tree, HOST_WIDE_INT,
 					     const ipa_polymorphic_call_context &,
+					     bool complete_hierarchy_p,
 					     bool verbose = true);
 bool possible_polymorphic_call_target_p (tree, HOST_WIDE_INT,
 				         const ipa_polymorphic_call_context &,
@@ -102,7 +104,8 @@ void register_odr_type (tree);
 bool types_must_be_same_for_odr (tree, tree);
 bool types_odr_comparable (tree, tree);
 cgraph_node *try_speculative_devirtualization (tree, HOST_WIDE_INT,
-					       ipa_polymorphic_call_context);
+					       ipa_polymorphic_call_context,
+					       bool);
 void warn_types_mismatch (tree t1, tree t2, location_t loc1 = UNKNOWN_LOCATION,
 			  location_t loc2 = UNKNOWN_LOCATION);
 bool odr_or_derived_type_p (const_tree t);
@@ -129,6 +132,7 @@ bool ipa_points_to_readonly_memory_p (tree t);
 
 inline vec <cgraph_node *>
 possible_polymorphic_call_targets (struct cgraph_edge *e,
+				   bool complete_hierarchy_p,
 				   bool *completep = NULL,
 				   void **cache_token = NULL,
 				   bool speculative = false)
@@ -141,6 +145,7 @@ possible_polymorphic_call_targets (struct cgraph_edge *e,
   return possible_polymorphic_call_targets (pii->otr_type,
 					    pii->otr_token,
 					    context,
+					    complete_hierarchy_p,
 					    completep, cache_token,
 					    speculative);
 }
@@ -159,13 +164,17 @@ possible_polymorphic_call_targets (tree ref,
 					    tree_to_uhwi
 					      (OBJ_TYPE_REF_TOKEN (ref)),
 					    context,
+					    false,
 					    completep, cache_token);
 }
 
-/* Dump possible targets of a polymorphic call E into F.  */
+/* Dump possible targets of a polymorphic call E into F.  If
+   COMPLETE_HIERARCHY_P us set, assume that the entire hierarchy of all classes
+   that will ever be part of the program is known at this point.  */
 
 inline void
 dump_possible_polymorphic_call_targets (FILE *f, struct cgraph_edge *e,
+					bool complete_hierarchy_p,
 					bool verbose = true)
 {
   ipa_polymorphic_call_context context(e);
@@ -175,8 +184,8 @@ dump_possible_polymorphic_call_targets (FILE *f, struct cgraph_edge *e,
   if (!pii->usable_p ())
     return;
   dump_possible_polymorphic_call_targets (f, pii->otr_type,
-					  pii->otr_token,
-					  context, verbose);
+					  pii->otr_token, context,
+					  complete_hierarchy_p, verbose);
 }
 
 /* Return true if N can be possibly target of a polymorphic call of

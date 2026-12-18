@@ -7873,11 +7873,12 @@ eliminate_dom_walker::eliminate_stmt (basic_block b, gimple_stmt_iterator *gsi)
 	  bool final;
 	  vec <cgraph_node *> targets
 	      = possible_polymorphic_call_targets (obj_type_ref_class (fn),
-						   otr_tok, context, &final);
+						   otr_tok, context, false,
+						   &final);
 	  if (dump_file)
 	    dump_possible_polymorphic_call_targets (dump_file,
 						    obj_type_ref_class (fn),
-						    otr_tok, context);
+						    otr_tok, context, false);
 	  if (final && targets.length () <= 1 && dbg_cnt (devirt))
 	    {
 	      tree fn;

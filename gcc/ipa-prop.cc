@@ -5723,8 +5723,12 @@ try_make_edge_direct_virtual_call (struct cgraph_edge *ie,
     ctx.possible_dynamic_type_change (ie->in_polymorphic_cdtor,
 				      pii->otr_type);
   ctx.combine_with (ie_context, pii->otr_type);
+  bool complete_hierarchy_p
+    = ((flag_wpa || flag_whole_program)
+       && opt_for_fn (ie->caller->decl, flag_complete_class_hierarchy));
   targets = possible_polymorphic_call_targets (pii->otr_type, pii->otr_token,
-					       ctx, &final);
+					       ctx, complete_hierarchy_p,
+					       &final);
   if (final && targets.length () <= 1)
     {
       speculative = false;
@@ -5739,7 +5743,7 @@ try_make_edge_direct_virtual_call (struct cgraph_edge *ie,
     {
       cgraph_node *n;
       n = try_speculative_devirtualization (pii->otr_type, pii->otr_token,
-					    pii->context);
+					    pii->context, complete_hierarchy_p);
       if (n)
 	{
 	  target = n->decl;

@@ -3273,6 +3273,18 @@ return value even without this option.  In all other cases, when
 exhaustion is signalled by throwing @code{std::bad_alloc}.  See also
 @samp{new (nothrow)}.
 
+@opindex fcomplete-class-hierarchy
+@opindex fno-complete-class-hierarchy
+@item -fcomplete-class-hierarchy
+This flag, when use together with @code{-flto} or
+@code{-fwhole-program}, will make devirtualization optimization assume
+it knows about all descendants of each class and specifically that if
+there are none, that the class is final even if it not marked as such in
+the source code.  This allows for aggressive devirtualization of calls
+to member functions of such classes but will lead to unexpected results
+if there eventually happen to be descendants, for example from
+dynamically loaded plug-in.
+
 @opindex fconcepts
 @opindex fno-concepts
 @item -fconcepts

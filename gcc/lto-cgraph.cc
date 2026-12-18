@@ -972,8 +972,8 @@ compute_ltrans_boundary (lto_symtab_encoder_t in_encoder)
 	      void *cache_token;
 	      bool final;
 	      vec <cgraph_node *>targets
-		= possible_polymorphic_call_targets
-		    (edge, &final, &cache_token);
+		= possible_polymorphic_call_targets (edge, false, &final,
+						     &cache_token);
 	      if (cache_token != NULL
 		  && !reachable_call_targets.add (cache_token))
 		{
