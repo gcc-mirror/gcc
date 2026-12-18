@@ -6372,8 +6372,6 @@ extern bool comparing_contracts;
 
 /* In parser.cc.  */
 
-extern bool cp_preserve_using_decl;
-
 /* Nonzero if we are parsing an unevaluated operand: an operand to
    sizeof, typeof, or alignof.  This is a count since operands to
    sizeof can be nested.  */
@@ -8481,7 +8479,8 @@ extern tree lookup_field			(tree, tree, int, bool);
 extern tree lookup_fnfields			(tree, tree, int, tsubst_flags_t);
 extern tree lookup_member			(tree, tree, int, bool,
 						 tsubst_flags_t,
-						 access_failure_info *afi = NULL);
+						 access_failure_info * = nullptr,
+						 bool = false);
 extern tree lookup_member_fuzzy			(tree, tree, bool);
 extern tree locate_field_accessor		(tree, tree, bool);
 extern int look_for_overrides			(tree, tree);
@@ -8884,7 +8883,8 @@ extern tree ovl_skip_hidden			(tree) ATTRIBUTE_PURE;
 extern void lookup_mark				(tree lookup, bool val);
 extern tree lookup_add				(tree fns, tree lookup);
 extern tree lookup_maybe_add			(tree fns, tree lookup,
-						 bool deduping);
+						 bool deduping,
+						 bool keep_using = false);
 extern int is_overloaded_fn			(tree) ATTRIBUTE_PURE;
 extern bool really_overloaded_fn		(tree) ATTRIBUTE_PURE;
 extern tree dependent_name			(tree);
@@ -9347,7 +9347,7 @@ extern void taking_address_of_imm_fn_error	(tree, tree,
 						 diagnostics::kind = diagnostics::kind::error);
 
 /* in name-lookup.cc */
-extern tree strip_using_decl                    (tree);
+extern tree strip_using_decl                    (tree, bool = false);
 extern void diagnose_name_conflict		(tree, tree);
 extern bool dependent_local_decl_p		(tree);
 

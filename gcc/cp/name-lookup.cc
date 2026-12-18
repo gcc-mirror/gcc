@@ -44,6 +44,7 @@ static name_hint maybe_suggest_missing_std_header (location_t location,
 						   tree name);
 static name_hint suggest_alternatives_for_1 (location_t location, tree name,
 					     bool suggest_misspellings);
+static tree search_anon_aggr (tree, tree, bool, bool);
 
 /* Slots in BINDING_VECTOR.  */
 enum binding_slots
@@ -411,10 +412,10 @@ find_local_binding (cp_binding_level *b, tree name)
 /* Strip a known OVERLOAD if possible.  */
 
 static tree
-maybe_strip_ovl (tree value)
+maybe_strip_ovl (tree value, bool keep_using)
 {
   if (TREE_CODE (value) == OVERLOAD
-      && (LIKELY (!cp_preserve_using_decl) || !OVL_USING_P (value))
+      && (LIKELY (!keep_using) || !OVL_USING_P (value))
       && TREE_TYPE (value) != unknown_type_node)
     return OVL_FUNCTION (value);
   return value;
@@ -736,7 +737,8 @@ name_lookup::add_overload (tree fns)
 	dedup (true);
     }
 
-  value = lookup_maybe_add (fns, value, deduping);
+  value = lookup_maybe_add (fns, value, deduping,
+			    bool (want & LOOK_want::KEEP_USING));
 }
 
 /* Add a NEW_VAL, a found value binding into the current value binding.  */
@@ -762,17 +764,16 @@ name_lookup::add_value (tree new_val)
     value = ORIGINAL_NAMESPACE (value);
   else
     {
-      /* For -freflection if cp_preserve_using_decl prevented strip_using_decl
-	 from looking through USING_DECL, check if without that flag it would
-	 be a match and in that case don't result in ambiguous lookup, but
+      /* For -freflection, if KEEP_USING prevented strip_using_decl from
+	 looking through USING_DECL, check if without that it would be a
+	 match and in that case don't result in ambiguous lookup, but
 	 rather prefer new_val with USING_DECL over value without it.  */
-      if (UNLIKELY (cp_preserve_using_decl)
+      if (UNLIKELY (bool (want & LOOK_want::KEEP_USING))
 	  && (TREE_CODE (value) == USING_DECL
 	      || TREE_CODE (new_val) == USING_DECL))
 	{
-	  auto s = make_temp_override (cp_preserve_using_decl, false);
-	  tree v = strip_using_decl (value);
-	  tree newv = strip_using_decl (new_val);
+	  tree v = strip_using_decl (value, false);
+	  tree newv = strip_using_decl (new_val, false);
 	  if (v == newv
 	      || (TREE_CODE (v) == TYPE_DECL
 		  && TREE_CODE (newv) == TYPE_DECL
@@ -801,13 +802,12 @@ name_lookup::add_type (tree new_type)
     type = new_type;
   else if (TREE_CODE (type) == TREE_LIST)
     type = ambiguous (new_type, type);
-  else if (UNLIKELY (cp_preserve_using_decl)
+  else if (UNLIKELY (bool (want & LOOK_want::KEEP_USING))
 	   && (TREE_CODE (type) == USING_DECL
 	       || TREE_CODE (new_type) == USING_DECL))
     {
-      auto s = make_temp_override (cp_preserve_using_decl, false);
-      tree t = strip_using_decl (type);
-      tree newt = strip_using_decl (new_type);
+      tree t = strip_using_decl (type, false);
+      tree newt = strip_using_decl (new_type, false);
       if (!same_type_p (TREE_TYPE (t), TREE_TYPE (newt)))
 	type = ambiguous (new_type, type);
       else if (TREE_CODE (type) != USING_DECL)
@@ -829,8 +829,8 @@ name_lookup::process_binding (tree scope, tree new_val, tree new_type)
       && (want & LOOK_want::TYPE_NAMESPACE) == LOOK_want::NAMESPACE)
     new_type = NULL_TREE;
 
-  new_val = strip_using_decl (new_val);
-  new_type = strip_using_decl (new_type);
+  new_val = strip_using_decl (new_val, bool (want & LOOK_want::KEEP_USING));
+  new_type = strip_using_decl (new_type, bool (want & LOOK_want::KEEP_USING));
 
   /* Do we really see a value? */
   if (new_val)
@@ -855,7 +855,7 @@ name_lookup::process_binding (tree scope, tree new_val, tree new_type)
       case OVERLOAD:
 	if (bool (want & LOOK_want::TYPE_NAMESPACE))
 	  new_val = NULL_TREE;
-	else if (UNLIKELY (cp_preserve_using_decl)
+	else if (UNLIKELY (bool (want & LOOK_want::KEEP_USING))
 		 && OVL_USING_P (new_val)
 		 && reflection_transparent_p (scope, OVL_FUNCTION (new_val)))
 	  {
@@ -1249,7 +1249,7 @@ name_lookup::search_unqualified (tree scope, cp_binding_level *level)
       while (ix < queue.length ());
     done:;
       if (found && value)
-	value = maybe_strip_ovl (value);
+	value = maybe_strip_ovl (value, bool (want & LOOK_want::KEEP_USING));
       if (scope == global_namespace)
 	break;
 
@@ -1933,10 +1933,11 @@ member_vec_linear_search (vec<tree, va_gc> *member_vec, tree name)
   return NULL_TREE;
 }
 
-/* Linear search of (partially ordered) fields of KLASS for NAME.  */
+/* Linear search of (partially ordered) fields of KLASS for NAME.  KEEP_USING
+   is true if we shouldn't strip USING_DECLs.  */
 
 static tree
-fields_linear_search (tree klass, tree name, bool want_type)
+fields_linear_search (tree klass, tree name, bool want_type, bool keep_using)
 {
   for (tree fields = TYPE_FIELDS (klass); fields; fields = DECL_CHAIN (fields))
     {
@@ -1945,7 +1946,8 @@ fields_linear_search (tree klass, tree name, bool want_type)
       if (TREE_CODE (decl) == FIELD_DECL
 	  && ANON_AGGR_TYPE_P (TREE_TYPE (decl)))
 	{
-	  if (tree temp = search_anon_aggr (TREE_TYPE (decl), name, want_type))
+	  if (tree temp = search_anon_aggr (TREE_TYPE (decl), name, want_type,
+					    keep_using))
 	    return temp;
 	}
 
@@ -1954,7 +1956,7 @@ fields_linear_search (tree klass, tree name, bool want_type)
 
       if (TREE_CODE (decl) == USING_DECL)
 	{
-	  decl = strip_using_decl (decl);
+	  decl = strip_using_decl (decl, keep_using);
 	  if (is_overloaded_fn (decl))
 	    continue;
 	}
@@ -1977,10 +1979,12 @@ fields_linear_search (tree klass, tree name, bool want_type)
 
 /* Like fields_linear_search, but specific for "_" name.  There can be multiple
    name-independent non-static data members and in that case a TREE_LIST with the
-   ambiguous decls should be returned.  */
+   ambiguous decls should be returned.  KEEP_USING is true if we shouldn't strip
+   USING_DECLs.  */
 
 static tree
-name_independent_linear_search (tree val, tree klass, tree name)
+name_independent_linear_search (tree val, tree klass, tree name,
+				bool keep_using)
 {
   for (tree fields = TYPE_FIELDS (klass); fields; fields = DECL_CHAIN (fields))
     {
@@ -1989,7 +1993,8 @@ name_independent_linear_search (tree val, tree klass, tree name)
       if (TREE_CODE (decl) == FIELD_DECL
 	  && ANON_AGGR_TYPE_P (TREE_TYPE (decl)))
 	{
-	  if (tree temp = search_anon_aggr (TREE_TYPE (decl), name, false))
+	  if (tree temp = search_anon_aggr (TREE_TYPE (decl), name,
+					    /*want_type=*/false, keep_using))
 	    {
 	      decl = temp;
 	      goto add;
@@ -2001,7 +2006,7 @@ name_independent_linear_search (tree val, tree klass, tree name)
 
       if (TREE_CODE (decl) == USING_DECL)
 	{
-	  decl = strip_using_decl (decl);
+	  decl = strip_using_decl (decl, keep_using);
 	  if (is_overloaded_fn (decl))
 	    continue;
 	}
@@ -2043,25 +2048,26 @@ name_independent_linear_search (tree val, tree klass, tree name)
 /* Look for NAME member inside of anonymous aggregate ANON.  Although
    such things should only contain FIELD_DECLs, we check that too
    late, and would give very confusing errors if we weren't
-   permissive here.  */
+   permissive here.  If KEEP_USING is true, name lookup will preserve
+   USING_DECLs.  */
 
-tree
-search_anon_aggr (tree anon, tree name, bool want_type)
+static tree
+search_anon_aggr (tree anon, tree name, bool want_type, bool keep_using)
 {
   gcc_assert (COMPLETE_TYPE_P (anon));
-  tree ret = get_class_binding_direct (anon, name, want_type);
+  tree ret = get_class_binding_direct (anon, name, want_type, keep_using);
   return ret;
 }
 
 /* Look for NAME as an immediate member of KLASS (including
-   anon-members or unscoped enum member).  TYPE_OR_FNS is zero for
-   regular search.  >0 to get a type binding (if there is one) and <0
-   if you want (just) the member function binding.
+   anon-members or unscoped enum member).  If KEEP_USING is true,
+   name lookup will preserve USING_DECLs.
 
    Use this if you do not want lazy member creation.  */
 
 tree
-get_class_binding_direct (tree klass, tree name, bool want_type)
+get_class_binding_direct (tree klass, tree name, bool want_type/*=false*/,
+			  bool keep_using/*=false*/)
 {
   gcc_checking_assert (RECORD_OR_UNION_TYPE_P (klass));
 
@@ -2132,11 +2138,12 @@ get_class_binding_direct (tree klass, tree name, bool want_type)
 	val = member_vec_linear_search (member_vec, lookup);
 
       if (id_equal (lookup, "_") && !want_type)
-	val = name_independent_linear_search (val, klass, lookup);
+	val = name_independent_linear_search (val, klass, lookup, keep_using);
       else if (!val || (TREE_CODE (val) == OVERLOAD && OVL_DEDUP_P (val)))
 	/* Dependent using declarations are a 'field', make sure we
 	   return that even if we saw an overload already.  */
-	if (tree field_val = fields_linear_search (klass, lookup, want_type))
+	if (tree field_val = fields_linear_search (klass, lookup, want_type,
+						   keep_using))
 	  {
 	    if (!val)
 	      val = field_val;
@@ -2164,8 +2171,6 @@ get_class_binding_direct (tree klass, tree name, bool want_type)
 static void
 maybe_lazily_declare (tree klass, tree name)
 {
-  auto s = make_temp_override (cp_preserve_using_decl, false);
-
   /* See big comment about module_state::write_pendings regarding adding
      a check bit.  */
   if (modules_p ())
@@ -2200,14 +2205,15 @@ maybe_lazily_declare (tree klass, tree name)
    special function creation as necessary.  */
 
 tree
-get_class_binding (tree klass, tree name, bool want_type /*=false*/)
+get_class_binding (tree klass, tree name, bool want_type/*=false*/,
+		   bool keep_using/*=false*/)
 {
   klass = complete_type (klass);
 
   if (COMPLETE_TYPE_P (klass))
     maybe_lazily_declare (klass, name);
 
-  return get_class_binding_direct (klass, name, want_type);
+  return get_class_binding_direct (klass, name, want_type, keep_using);
 }
 
 /* Find the slot containing overloads called 'NAME'.  If there is no
@@ -2905,11 +2911,13 @@ pop_bindings_and_leave_scope (void)
   leave_scope ();
 }
 
-/* Strip non dependent using declarations. If DECL is dependent,
-   surreptitiously create a typename_type and return it.  */
+/* Strip non dependent using declarations.  If DECL is dependent,
+   surreptitiously create a typename_type and return it.  If
+   KEEP_USING is true, don't strip USING_DECLs unless they name
+   namespaces or are reflection-transparent.  */
 
 tree
-strip_using_decl (tree decl)
+strip_using_decl (tree decl, bool keep_using/*=false*/)
 {
   if (decl == NULL_TREE)
     return NULL_TREE;
@@ -2917,7 +2925,7 @@ strip_using_decl (tree decl)
   tree ctx;
   while (TREE_CODE (decl) == USING_DECL
 	 && !DECL_DEPENDENT_P (decl)
-	 && (LIKELY (!cp_preserve_using_decl)
+	 && (LIKELY (!keep_using)
 	     || TREE_CODE (USING_DECL_DECLS (decl)) == NAMESPACE_DECL
 	     || (TREE_CODE (ctx = CP_DECL_CONTEXT (decl)) == NAMESPACE_DECL
 		 && reflection_transparent_p (ctx, USING_DECL_DECLS (decl)))))
@@ -4495,7 +4503,8 @@ lookup_class_binding (tree klass, tree name)
     {
       gcc_checking_assert (IS_FAKE_BASE_TYPE (klass)
 			   || TYPE_PTRMEMFUNC_P (klass));
-      found = fields_linear_search (klass, name, false);
+      found = fields_linear_search (klass, name, /*want_type=*/false,
+				    /*keep_using=*/false);
     }
 
   return found;
@@ -7891,14 +7900,15 @@ lookup_qualified_name (tree scope, tree name, LOOK_want want, bool complain)
 
 	  /* If we have a known type overload, pull it out.  This can happen
 	     for using decls.  */
-	  t = maybe_strip_ovl (t);
+	  t = maybe_strip_ovl (t, bool (want & LOOK_want::KEEP_USING));
 	}
     }
   else if (cxx_dialect != cxx98 && TREE_CODE (scope) == ENUMERAL_TYPE)
     t = lookup_enumerator (scope, name);
   else if (is_class_type (scope, complain))
     t = lookup_member (scope, name, 2, bool (want & LOOK_want::TYPE),
-		       tf_warning_or_error);
+		       tf_warning_or_error, /*access_failure_info=*/nullptr,
+		       bool (want & LOOK_want::KEEP_USING));
 
   if (!t)
     return error_mark_node;
@@ -8587,7 +8597,9 @@ lookup_name (tree name, LOOK_where where, LOOK_want want)
 
 	    if (binding)
 	      {
-		val = strip_using_decl (binding);
+		val = strip_using_decl (binding,
+					bool (want
+					      & LOOK_want::KEEP_USING));
 		break;
 	      }
 	  }
@@ -8604,7 +8616,7 @@ lookup_name (tree name, LOOK_where where, LOOK_want want)
   /* If we have a known type overload, pull it out.  This can happen
      for both using decls and unhidden functions.  */
   else if (val)
-    val = maybe_strip_ovl (val);
+    val = maybe_strip_ovl (val, bool (want & LOOK_want::KEEP_USING));
 
   return val;
 }

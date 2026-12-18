@@ -301,10 +301,6 @@ int cp_unevaluated_operand;
    ([expr.prim.lambda.capture]/7).  */
 int cp_unevaluated_typeid_cutoff;
 
-/* Nonzero if we are parsing a reflect-expression and shouldn't strip
-   using-declarations.  */
-bool cp_preserve_using_decl;
-
 #if ENABLE_ANALYZER
 
 namespace ana {
@@ -3075,7 +3071,8 @@ static tree cp_parser_objc_struct_declaration
 /* Utility Routines */
 
 static cp_expr cp_parser_lookup_name
-  (cp_parser *, tree, enum tag_types, int, bool, bool, tree *, location_t);
+  (cp_parser *, tree, enum tag_types, int, bool, bool, tree *, location_t,
+   bool = false);
 static tree cp_parser_lookup_name_simple
   (cp_parser *, tree, location_t);
 static tree cp_parser_maybe_treat_template_as_class
@@ -10252,7 +10249,6 @@ cp_parser_reflection_name (cp_parser *parser)
     cp_parser_error (parser, "%<template%> must follow a nested-name-"
 		     "specifier");
 
-  auto s = make_temp_override (cp_preserve_using_decl, true);
   /* Look for the identifier.  */
   location_t loc = cp_lexer_peek_token (parser->lexer)->location;
   tree name = cp_parser_identifier (parser);
@@ -10261,7 +10257,8 @@ cp_parser_reflection_name (cp_parser *parser)
 				     /*is_template=*/false,
 				     /*is_namespace=*/false,
 				     /*check_dependency=*/true,
-				     &ambiguous_decls, loc);
+				     &ambiguous_decls, loc,
+				     /*keep_using=*/true);
   if (name != error_mark_node
       && decl == error_mark_node
       && ambiguous_decls == NULL_TREE)
@@ -36305,7 +36302,9 @@ prefer_type_arg (tag_types tag_type)
 
    If AMBIGUOUS_DECLS is non-NULL, *AMBIGUOUS_DECLS is set to a
    TREE_LIST of candidates if name-lookup results in an ambiguity, and
-   NULL_TREE otherwise.  */
+   NULL_TREE otherwise.
+
+   If KEEP_USING is true, name lookup will preserve USING_DECLs.  */
 
 static cp_expr
 cp_parser_lookup_name (cp_parser *parser, tree name,
@@ -36314,10 +36313,21 @@ cp_parser_lookup_name (cp_parser *parser, tree name,
 		       bool is_namespace,
 		       bool check_dependency,
 		       tree *ambiguous_decls,
-		       location_t name_location)
+		       location_t name_location,
+		       bool keep_using/*=false*/)
 {
   tree decl;
   tree object_type = parser->context->object_type;
+  /* Prepare the want flags.  */
+  const auto want = (keep_using
+		     ? prefer_type_arg (tag_type) | LOOK_want::KEEP_USING
+		     : prefer_type_arg (tag_type));
+  const auto want_ns = (keep_using
+			? LOOK_want::NAMESPACE | LOOK_want::KEEP_USING
+			: LOOK_want::NAMESPACE);
+  const auto want_type = (keep_using
+			  ? LOOK_want::TYPE | LOOK_want::KEEP_USING
+			  : LOOK_want::TYPE);
 
   /* Assume that the lookup will be unambiguous.  */
   if (ambiguous_decls)
@@ -36415,8 +36425,7 @@ cp_parser_lookup_name (cp_parser *parser, tree name,
 	     may be instantiated during name lookup.  In that case,
 	     errors may be issued.  Even if we rollback the current
 	     tentative parse, those errors are valid.  */
-	  decl = lookup_qualified_name (parser->scope, name,
-					prefer_type_arg (tag_type),
+	  decl = lookup_qualified_name (parser->scope, name, want,
 					/*complain=*/true);
 
 	  /* 3.4.3.1: In a lookup in which the constructor is an acceptable
@@ -36437,8 +36446,7 @@ cp_parser_lookup_name (cp_parser *parser, tree name,
 	      && DECL_SELF_REFERENCE_P (decl)
 	      && same_type_p (DECL_CONTEXT (decl), parser->scope))
 	    decl = lookup_qualified_name (parser->scope, ctor_identifier,
-					  prefer_type_arg (tag_type),
-					  /*complain=*/true);
+					  want, /*complain=*/true);
 
 	  if (pushed_scope)
 	    pop_scope (pushed_scope);
@@ -36498,7 +36506,9 @@ cp_parser_lookup_name (cp_parser *parser, tree name,
 			      name,
 			      /*protect=*/2,
 			      /*prefer_type=*/tag_type != none_type,
-			      tf_warning_or_error);
+			      tf_warning_or_error,
+			      /*access_failure_info=*/nullptr,
+			      keep_using);
       else
 	decl = NULL_TREE;
 
@@ -36512,13 +36522,13 @@ cp_parser_lookup_name (cp_parser *parser, tree name,
       else if (!decl)
 	/* Look it up in the enclosing context.  DR 141: When looking for a
 	   template-name after -> or ., only consider class templates.  */
-	decl = lookup_name (name, is_namespace ? LOOK_want::NAMESPACE
+	decl = lookup_name (name, is_namespace ? want_ns
 			    /* DR 141: When looking in the
 			       current enclosing context for a
 			       template-name after -> or ., only
 			       consider class templates.  */
-			    : is_template ? LOOK_want::TYPE
-			    : prefer_type_arg (tag_type));
+			    : is_template ? want_type
+			    : want);
 
       /* If we did unqualified lookup of a dependent member-qualified name and
 	 found something, do we want to use it?  P1787 clarified that we need
@@ -36549,8 +36559,7 @@ cp_parser_lookup_name (cp_parser *parser, tree name,
     }
   else
     {
-      decl = lookup_name (name, is_namespace ? LOOK_want::NAMESPACE
-			  : prefer_type_arg (tag_type));
+      decl = lookup_name (name, is_namespace ? want_ns : want);
       parser->qualifying_scope = NULL_TREE;
       parser->object_scope = NULL_TREE;
     }

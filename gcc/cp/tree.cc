@@ -2669,7 +2669,8 @@ lookup_add (tree fns, tree lookup)
    already present there.  */
 
 tree
-lookup_maybe_add (tree fns, tree lookup, bool deduping)
+lookup_maybe_add (tree fns, tree lookup, bool deduping,
+		  bool keep_using/*=false*/)
 {
   if (deduping)
     for (tree next, probe = fns; probe; probe = next)
@@ -2687,7 +2688,7 @@ lookup_maybe_add (tree fns, tree lookup, bool deduping)
 	  LOOKUP_SEEN_P (fn) = true;
 	else
 	  {
-	    if (UNLIKELY (cp_preserve_using_decl)
+	    if (UNLIKELY (keep_using)
 		&& fns == probe
 		&& fn != probe
 		&& OVL_USING_P (fns)
