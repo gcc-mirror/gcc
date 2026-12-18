@@ -836,6 +836,24 @@
   "TARGET_SM35"
   "%.\\tshf.l.wrap.b32\\t%0, %1, %1, %2;")
 
+(define_insn "*rotlsi3_1"
+  [(set (match_operand:SI 0 "nvptx_register_operand" "=R")
+	(rotate:SI (match_operand:SI 1 "nvptx_register_operand" "R")
+		   (match_operand:SI 2 "const_int_operand" "i")))]
+  "TARGET_SM35 && IN_RANGE (INTVAL (operands[2]), 0, 31)"
+  "%.\\tshf.l.wrap.b32\\t%0, %1, %1, %2;")
+
+(define_insn "*rotlsi3_umin32"
+  [(set (match_operand:SI 0 "nvptx_register_operand" "=R")
+	(rotate:SI
+	  (match_operand:SI 1 "nvptx_register_operand" "R")
+	  (and:SI
+	    (umin:SI (match_operand:SI 2 "nvptx_register_operand" "R")
+		     (const_int 32))
+	    (const_int 31))))]
+  "TARGET_SM35"
+  "%.\\tshf.l.clamp.b32\\t%0, %1, %1, %2;")
+
 (define_insn "rotrsi3"
   [(set (match_operand:SI 0 "nvptx_register_operand" "=R")
 	(rotatert:SI (match_operand:SI 1 "nvptx_register_operand" "R")
@@ -843,6 +861,24 @@
 			     (const_int 31))))]
   "TARGET_SM35"
   "%.\\tshf.r.wrap.b32\\t%0, %1, %1, %2;")
+
+(define_insn "*rotrsi3_1"
+  [(set (match_operand:SI 0 "nvptx_register_operand" "=R")
+	(rotatert:SI (match_operand:SI 1 "nvptx_register_operand" "R")
+		     (match_operand:SI 2 "const_int_operand" "i")))]
+  "TARGET_SM35 && IN_RANGE (INTVAL (operands[2]), 0, 31)"
+  "%.\\tshf.r.wrap.b32\\t%0, %1, %1, %2;")
+
+(define_insn "*rotrsi3_umin32"
+  [(set (match_operand:SI 0 "nvptx_register_operand" "=R")
+	(rotatert:SI
+	  (match_operand:SI 1 "nvptx_register_operand" "R")
+	  (and:SI
+	    (umin:SI (match_operand:SI 2 "nvptx_register_operand" "R")
+		     (const_int 32))
+	    (const_int 31))))]
+  "TARGET_SM35"
+  "%.\\tshf.r.clamp.b32\\t%0, %1, %1, %2;")
 
 ;; Logical operations
 
