@@ -1833,6 +1833,16 @@ pair_fusion_bb_info::fuse_pair (bool load_p,
 	}
     }
 
+  // Only uses in real instructions in this block can be rewritten below.
+  if (!trailing_add && (writeback & 2) && !writeback_effect)
+    {
+      auto def = find_access (insns[1]->defs (), base_regno);
+      auto set = as_a<set_info *> (def);
+      for (auto use : set->nondebug_insn_uses ())
+	if (use->is_artificial ())
+	  return false;
+    }
+
   // Now that we know what base mem we're going to use, check if it's OK
   // with the pair mem policy.
   rtx first_mem = XEXP (pats[0], load_p);
