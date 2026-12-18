@@ -305,6 +305,9 @@ real_isdenormal (const REAL_VALUE_TYPE *r, machine_mode mode)
 /* Determine whether a floating-point value X is finite.  */
 extern bool real_isfinite (const REAL_VALUE_TYPE *);
 
+/* Determine whether a floating-point value X is normal.  */
+extern bool real_isnormal (const REAL_VALUE_TYPE *, format_helper);
+
 /* Determine whether a floating-point value X is negative.  */
 extern bool real_isneg (const REAL_VALUE_TYPE *);
 

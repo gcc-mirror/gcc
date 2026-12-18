@@ -1282,6 +1282,25 @@ real_isfinite (const REAL_VALUE_TYPE *r)
   return (r->cl != rvc_nan) && (r->cl != rvc_inf);
 }
 
+/* Determine whether a floating-point value X is normal.  */
+bool
+real_isnormal (const REAL_VALUE_TYPE *r, format_helper fmt)
+{
+  if (r->cl != rvc_normal)
+    return false;
+  if (!r->decimal)
+    return REAL_EXP (r) >= fmt->emin;
+
+  /* Confirm fabs(r) >= DBL_MIN, to exclude zero and subnormals.  */
+  char buf[128];
+  REAL_VALUE_TYPE absr;
+  REAL_VALUE_TYPE rmin;
+  decimal_real_arithmetic (&absr, ABS_EXPR, r, NULL);
+  sprintf (buf, "1E%d", fmt->emin - 1);
+  decimal_real_from_string (&rmin, buf);
+  return decimal_do_compare (&absr, &rmin, -1) >= 0;
+}
+
 /* Determine whether a floating-point value X is negative.  */
 
 bool
