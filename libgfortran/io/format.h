@@ -110,8 +110,11 @@ typedef struct format_data
 }
 format_data;
 
-extern void parse_format (st_parameter_dt *);
+extern void parse_format (st_parameter_dt *, bool);
 internal_proto(parse_format);
+
+extern void reset_format (st_parameter_dt *);
+internal_proto(reset_format);
 
 extern const fnode *next_format (st_parameter_dt *);
 internal_proto(next_format);

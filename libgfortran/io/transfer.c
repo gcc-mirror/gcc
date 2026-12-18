@@ -3411,7 +3411,7 @@ data_transfer_init (st_parameter_dt *dtp, int read_flag)
   /* Check the format.  */
 
   if ((cf & IOPARM_DT_HAS_FORMAT) != 0)
-    parse_format (dtp);
+    parse_format (dtp, au && async);
 
   if (dtp->u.p.current_unit->flags.form == FORM_UNFORMATTED
       && (cf & (IOPARM_DT_HAS_FORMAT | IOPARM_DT_LIST_FORMAT))
@@ -3676,6 +3676,11 @@ data_transfer_init_worker (st_parameter_dt *dtp, int read_flag)
   GFC_INTEGER_4 cf = dtp->common.flags;
 
   NOTE ("starting worker...");
+
+  /* Done here, in the thread that runs the statement, because later
+     statements share a cached format.  */
+  if ((cf & IOPARM_DT_HAS_FORMAT) != 0 && !dtp->u.p.format_not_saved)
+    reset_format (dtp);
 
   if (read_flag && dtp->u.p.current_unit->flags.form != FORM_UNFORMATTED
       && ((cf & IOPARM_DT_LIST_FORMAT) != 0)
