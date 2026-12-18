@@ -1,3 +1,8 @@
+2026-12-17  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
+
+	PR libfortran/128719
+	* testsuite/libgomp.fortran/async_io_10.f90: New test.
+
 2026-12-16  Thomas Schwinge  <tschwinge@baylibre.com>
 	    Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 

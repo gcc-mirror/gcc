@@ -1,3 +1,739 @@
+2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129634
+	* config/i386/i386.md (*mov<mode>_and): Reject volatile memory
+	locations.
+	(*mov<mode>_or): Ditto.
+	(-Oz mov $0,mem and mov $-1,mem peephole2): Ditto.  Use
+	const0_or_m1_operand predicate for operand 1.
+
+2026-12-17  Karl Meakin  <karl.meakin@arm.com>
+
+	* config/aarch64/aarch64-acle-builtins.h (TYPES_d_poly, d_poly):
+	New type array.
+	* config/aarch64/aarch64-builtin-pairs.def: Delete now that all
+	of the highpart intrinsics have been ported.
+	* config/aarch64/aarch64-builtins.cc (TYPES_BINOPP,
+	LO_HI_PAIRINGS, aarch64_get_highpart_builtin,
+	aarch64_fold_lo_call_to_hi): Delete.
+	(aarch64_general_gimple_fold_builtin): Delete call to
+	`aarch64_fold_lo_call_to_high` and remove now-unused `gsi`
+	parameter.
+	* config/aarch64/aarch64-protos.h
+	(aarch64_general_gimple_fold_builtin): Remove `gsi` parameter.
+	* config/aarch64/aarch64.cc (aarch64_gimple_fold_builtin):
+	Don't pass `gsi` to `aarch64_gimple_fold_builtin`.
+	(aarch64_expand_crc_using_pmull,
+	aarch64_expand_reversed_crc_using_pmull): Account for renamed
+	insns.
+	* config/aarch64/aarch64-neon-builtins-base.cc (struct
+	gimple_mult): New struct.
+	(gimple_widen_mult::fold): Add highpart folding for `vmull_p8`
+	and `vmull_p64`.
+	(gimple_widen_mult::expand): Call into the appropriate
+	aarch64_pmull or aarch64_pmull_hi expanders if the type is
+	polynomial.
+	* config/aarch64/aarch64-neon-builtins-base.def (vmul, vmulq,
+	vmull, vmull_high): Register new intrinsics.
+	* config/aarch64/aarch64-simd-builtins.def (pmul, pmull,
+	pmull_hi, crypto_pmull): Delete builtin functions.
+	* config/aarch64/aarch64-simd.md
+	(aarch64_pmul<mode>, aarch64_pmullv8qi,
+	aarch64_pmull_hiv16qi_insn, aarch64_pmull_hiv16qi,
+	aarch64_crypto_pmulldi, aarch64_crypto_pmullv2di): Delete and
+	replace with ...
+	(@aarch64_pmul<mode>, @aarch64_pmull<mode>,
+	@aarch64_pmull_hi<mode>, aarch64_pmull_hi<mode>_insn): ...
+	these, to reduce duplication.
+	* config/aarch64/arm_neon.h (vmul_p8, vmulq_p8, vmull_high_p8,
+	vmull_p8, vmull_p64, vmull_high_p64): Delete wrapper
+	functions.
+	* config/aarch64/iterators.md (PMULL_INPUT, PMULL_RESULT,
+	PMULL_SUFFIX, PMULL_TYPE, PMULL2_INPUT, PMULL_RESULT,
+	PMULL2_SUFFIX, PMULL2_TYPE): New iterators.
+
+2026-12-17  Jakub Jelinek  <jakub@redhat.com>
+
+	* config/gcn/gcn.opt.urls: Regenerate.
+
+2026-12-17  Alfie Richards  <alfie.richards@arm.com>
+
+	* config/aarch64/aarch64-c.cc (aarch64_update_cpp_builtins):
+	Add __ARM_FEATURE_LSCP definition.
+	* config/aarch64/aarch64.h (TARGET_LSCP): New macro.
+
+2026-12-17  Karl Meakin  <karl.meakin@arm.com>
+
+	* config/aarch64/aarch64-neon-builtins-base.cc
+	(build_128bit_vector_type): New function.
+	(struct gimple_widening_reduce): New struct.
+	* config/aarch64/aarch64-neon-builtins-base.def (vaddlv,
+	vaddlvq): Register new intrinsics.
+	* config/aarch64/aarch64-simd-builtins.def (saddlv, uaddlv):
+	Delete now-unused builtin functions.
+	* config/aarch64/arm_neon.h (vaddlv_s8, vaddlv_s16, vaddlv_u8,
+	vaddlv_u16, vaddlvq_s8, vaddlvq_s16, vaddlvq_s32, vaddlvq_u8,
+	vaddlvq_u16, vaddlvq_u32, vaddlv_s32, vaddlv_u32): Delete
+	wrapper functions.
+	* config/aarch64/aarch64-simd.md
+	(*aarch64_<su>addlv<VDQV_L:mode>_ze<GPI:mode>_2): New insn for
+	optimizing `zext(addv(addp(zext(x))))` to `addlv(x)`.
+
+2026-12-17  Karl Meakin  <karl.meakin@arm.com>
+
+	* config/aarch64/aarch64-builtins.cc (BUILTIN_VDQ_BHSI): Delete
+	`CODE_FOR_aarch64_{srhadd,urhadd,shadd,uhadd}` global variables.
+	* config/aarch64/aarch64-neon-builtins-base.cc (struct
+	gimple_narrowing_arith_base): New struct.
+	(struct gimple_halving_sub): New struct.
+	* config/aarch64/aarch64-neon-builtins-base.def (vaddhn,
+	vaddhn_high, vsubhn, vsubhn_high, vraddhn, vraddhn_high,
+	vrsubhn, vrsubhn_high, vhsub, vhsubq): Declare new intrinsics.
+	* config/aarch64/aarch64-simd-builtins.def (shadd, shsub, uhadd,
+	uhsub, srhadd, urhadd, addhn, subhn, raddhn, rsubhn, addhn2,
+	subhn2, raddhn2, rsubhn2): Delete builtin functions.
+	* config/aarch64/aarch64-simd-pragma-builtins.def
+	(ENTRY_BINARY_LANE, ENTRY_BINARY_TWO_LANES, ENTRY_UNARY_LANE):
+	Delete now-unused macros.
+	* config/aarch64/aarch64-simd.md
+	(aarch64_<su>hsub<mode>): Add `@` so it can be called from
+	`gimple_halving_sub::expand`.
+	(*aarch64_<su>h<ADDSUB:optab><mode><vczle><vczbe>_insn
+	aarch64_<optab>hn<mode>_insn<vczle><vczbe>,
+	aarch64_r<optab>hn<mode>_insn<vczle><vczbe>,
+	aarch64_<optab>hn2<mode>_insn_le,
+	aarch64_r<optab>hn2<mode>_insn_le,
+	aarch64_<optab>hn2<mode>_insn_be,
+	aarch64_r<optab>hn2<mode>_insn_be, *shrn_to_subhn_<mode>):
+	Accept lshiftrt as well as rshiftrt.
+	(aarch64_r<optab>hn2<mode>): Delete now-unused expanders.
+	(@aarch64_<shrn_op>rshrn_n<mode>,
+	@aarch64_<shrn_op>rshrn_n<mode>): Delete special case for shifts
+	by bitsize.
+	* config/aarch64/iterators.md (su): Add entries for `ashiftrt`
+	and `lshiftrt`.
+	* config/aarch64/aarch64.cc (aarch64_raddhn_p): New function.
+	(aarch64_rtx_costs): Recognize raddhn and give it an appropriate
+	cost.
+	* config/aarch64/arm_neon.h
+	(vaddhn_s16, vaddhn_s32, vaddhn_s64, vaddhn_u16, vaddhn_u32,
+	vaddhn_u64, vraddhn_s16, vraddhn_s32, vraddhn_s64, vraddhn_u16,
+	vraddhn_u32, vraddhn_u64, vaddhn_high_s16, vaddhn_high_s32,
+	vaddhn_high_s64, vaddhn_high_u16, vaddhn_high_u32,
+	vaddhn_high_u64, vraddhn_high_s16, vraddhn_high_s32,
+	vraddhn_high_s64, vraddhn_high_u16, vraddhn_high_u32,
+	vraddhn_high_u64, vhsub_s8, vhsub_s16, vhsub_s32, vhsub_u8,
+	vhsub_u16, vhsub_u32, vhsubq_s8, vhsubq_s16, vhsubq_s32,
+	vhsubq_u8, vhsubq_u16, vhsubq_u32, vsubhn_s16, vsubhn_s32,
+	vsubhn_s64, vsubhn_u16, vsubhn_u32, vsubhn_u64, vrsubhn_s16,
+	vrsubhn_s32, vrsubhn_s64, vrsubhn_u16, vrsubhn_u32, vrsubhn_u64,
+	vrsubhn_high_s16, vrsubhn_high_s32, vrsubhn_high_s64,
+	vrsubhn_high_u16, vrsubhn_high_u32, vrsubhn_high_u64,
+	vsubhn_high_s16, vsubhn_high_s32, vsubhn_high_s64,
+	vsubhn_high_u16, vsubhn_high_u32, vsubhn_high_u64): Delete
+	wrapper functions.
+
+2026-12-17  Karl Meakin  <karl.meakin@arm.com>
+
+	* config/aarch64/aarch64-builtin-pairs.def
+	(TERNOP_LONG_LH_PAIRS): Delete.
+	* config/aarch64/aarch64-builtins.cc (LO_HI_PAIRINGS): Remove
+	`TERNOP_LONG_LH_PAIRS`.
+	* config/aarch64/aarch64-neon-builtins-base.cc (struct
+	gimple_widening_aba): New struct.
+	* config/aarch64/aarch64-neon-builtins-base.def (vabdl,
+	vabdl_high, vabal, vabal_high): Declare new intrinsics.
+	* config/aarch64/aarch64-simd-builtins.def (sabal, uabal,
+	sabal2, uabal2, sabdl, uabdl, sabdl2, uabdl2): Delete builtin
+	functions.
+	* config/aarch64/aarch64-simd.md (vec_widen_<su>abd_<mode>): New
+	expander.
+	(aarch64_<su>abal2<mode>): Delete now-unused expander.
+	(aarch64_<su>abal2<mode>_insn): Rewrite to match the RTL
+	generated by `IFN_VEC_WIDEN_ABD_HI`.
+	* config/aarch64/arm_neon.h (vabal_high_s8, vabal_high_s16,
+	vabal_high_s32, vabal_high_u8, vabal_high_u16, vabal_high_u32,
+	vabal_s8, vabal_s16, vabal_s32, vabal_u8, vabal_u16,
+	vabal_u32, vabdl_high_s8, vabdl_high_s16, vabdl_high_s32,
+	vabdl_high_u8, vabdl_high_u16, vabdl_high_u32, vabdl_s8,
+	vabdl_s16, vabdl_s32, vabdl_u8, vabdl_u16, vabdl_u32): Delete
+	wrapper functions.
+
+2026-12-17  Karl Meakin  <karl.meakin@arm.com>
+
+	* config/aarch64/aarch64-builtin-pairs.def
+	(BINOP_LONG_LH_PAIRS): Remove entries for `addl`, `subl` and
+	`abdl`.
+	(BINOP_WIDE_LH_PAIRS): Delete macro.
+	* config/aarch64/aarch64-builtins.cc (LO_HI_PAIRINGS): Remove
+	`BINOP_WIDE_LH_PAIRS`.
+	* config/aarch64/aarch64-neon-builtins-base.cc
+	(build_cast): Clarify that the cast is a `VIEW_CONVERT_EXPR`.
+	(build_convert): New function.
+	(struct gimple_widen): Use new `build_convert` function.
+	(struct gimple_narrow): Likewise.
+	(struct gimple_widening_arith): New struct.
+	* config/aarch64/aarch64-neon-builtins-base.def (vaddl,
+	vaddl_high, vaddw, vaddw_high, vsubl, vsubl_high, vsubw,
+	vsubw_high): Declare intrinsics.
+	* config/aarch64/aarch64-simd-builtins.def (saddl2, uaddl2,
+	ssubl2, usubl2, saddw2, uaddw2, ssubw2, usubw2, saddl, uaddl,
+	ssubl, usubl, saddw, uaddw, ssubw, usubw): Delete builtin
+	functions.
+	* config/aarch64/aarch64-simd.md
+	(aarch64_saddl2<mode>,
+	aarch64_uaddl2<mode>,
+	aarch64_ssubl2<mode>,
+	aarch64_usubl2<mode>,
+	aarch64_<ANY_EXTEND:su>subw<mode>_internal,
+	aarch64_<ANY_EXTEND:su>addw<mode>_internal,
+	aarch64_<ANY_EXTEND:su><ADDSUB:optab>w2<mode>): Delete now
+	unused insns and expanders.
+	* config/aarch64/arm_neon.h
+	(vaddl_s8, vaddl_s16, vaddl_s32, vaddl_u8, vaddl_u16, vaddl_u32,
+	vaddl_high_s8, vaddl_high_s16, vaddl_high_s32, vaddl_high_u8,
+	vaddl_high_u16, vaddl_high_u32, vaddw_s8, vaddw_s16, vaddw_s32,
+	vaddw_u8, vaddw_u16, vaddw_u32, vaddw_high_s8, vaddw_high_s16,
+	vaddw_high_s32, vaddw_high_u8, vaddw_high_u16, vaddw_high_u32,
+	vsubl_s8, vsubl_s16, vsubl_s32, vsubl_u8, vsubl_u16, vsubl_u32,
+	vsubl_high_s8, vsubl_high_s16, vsubl_high_s32, vsubl_high_u8,
+	vsubl_high_u16, vsubl_high_u32, vsubw_s8, vsubw_s16, vsubw_s32,
+	vsubw_u8, vsubw_u16, vsubw_u32, vsubw_high_s8, vsubw_high_s16,
+	vsubw_high_s32, vsubw_high_u8, vsubw_high_u16, vsubw_high_u32):
+	Delete wrapper functions.
+	* internal-fn.cc (commutative_binary_fn_p): Add VEC_WIDEN_ABD
+	ifns to the list of commutative ifns.
+
+2026-12-17  Samarth Tandale  <samarth.tandale@oss.qualcomm.com>
+
+	PR tree-optimization/104292
+	* match.pd: Optimize comparisons of zero-one-valued additions
+	only when the addition type permits the transformation.
+
+2026-12-17  Prathamesh Kulkarni  <prathameshk@nvidia.com>
+
+	* tree-vect-loop.cc (vectorizable_induction): Add cost for
+	computing periodic IV's initial value in loop preheader to
+	prologue_cost.
+
+2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386.cc (output_adjust_stack_and_probe): Use
+	LASPL label prefix.
+
+2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386.cc (save_regs_using_push_pop): Return true
+	for frames of 2GB or more also for 32-bit targets.
+	(ix86_get_separate_components): Do not skip registers when the
+	frame size does not fit in the signed 16-bit range.
+
+2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386.cc (ix86_expand_epilogue): Make the register
+	save area addressable via the stack pointer also for 32-bit
+	targets.
+
+2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386.cc (ix86_emit_restore_regs_using_pop2): Add
+	ppx_p argument and use it instead of TARGET_APX_PPX.
+	(ix86_expand_epilogue): Pass m->fs.apx_ppx_used to
+	ix86_emit_restore_regs_using_pop2 and
+	ix86_emit_restore_regs_using_pop.
+	* config/i386/i386.md (pushp_di): Change the insn condition
+	to TARGET_APX_PPX.
+
+2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386.cc (ix86_can_use_push2pop2): Return false
+	if !TARGET_APX_PUSH2POP2 or if the function is not TYPE_NORMAL.
+	(ix86_pro_and_epilogue_can_use_push2pop2): Add sp_offset
+	argument and use it instead of m->fs.sp_offset.  Do not check
+	frame.save_regs_using_mov.
+	(ix86_compute_frame_layout): Compute frame->hfp_save_offset and
+	frame->hard_frame_pointer_offset before the stack boundary is
+	adjusted.  Update the call to
+	ix86_pro_and_epilogue_can_use_push2pop2.
+	(ix86_emit_save_regs): Use only ix86_can_use_push2pop2 to check
+	if push2 can be generated.
+	(ix86_expand_epilogue): Ditto for pop2.
+
+2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386.cc (pro_epilogue_adjust_stack): Subtract
+	the offset from m->fs.cfa_offset.
+	(ix86_emit_outlined_ms2sysv_restore): Ditto.
+	(ix86_expand_prologue): Do not increment m->fs.cfa_offset
+	after gen_push.  Set m->fs.cfa_offset when the frame pointer
+	becomes the CFA register after the frame is allocated.
+	(ix86_emit_restore_reg_using_pop): Set m->fs.cfa_offset to
+	m->fs.sp_offset when the stack pointer becomes the CFA register.
+
+2026-12-17  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	PR tree-optimization/129202
+	* tree-if-conv.cc (pass_if_conversion::execute): Reject if-converted
+	loops with a different number of exits.
+
+2026-12-17  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/129540
+	* gimple-lower-bitint.cc (bitint_large_huge::handle_operand_addr,
+	bitint_large_huge::lower_muldiv_stmt,
+	bitint_large_huge::lower_float_conv_stmt,
+	bitint_large_huge::lower_mul_overflow): Use unshare_expr on possibly
+	shared parts of expressions passed to force_gimple_operand_gsi.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* common/config/i386/cpuinfo.h
+	(get_available_features): Add USER_DOITM.
+	* common/config/i386/i386-common.cc
+	(OPTION_MASK_ISA2_USER_DOITM_SET): New.
+	(OPTION_MASK_ISA2_USER_DOITM_UNSET): New.
+	(ix86_handle_option): Handle userdoitm.
+	* common/config/i386/i386-cpuinfo.h
+	(enum processor_features): Add FEATURE_USER_DOITM.
+	* common/config/i386/i386-isas.h: Ditto.
+	* config.gcc: Include userdoitmintrin.h.
+	* config/i386/cpuid.h (bit_USER_DOITM): New.
+	* config/i386/i386-builtin.def
+	(BDESC): Handle USER_DOITM builtins.
+	* config/i386/i386-c.cc
+	(ix86_target_macros_internal): Handle USER_DOITM.
+	* config/i386/i386-isa.def (USER_DOITM): New.
+	* config/i386/i386-options.cc (isa2_opts): Handle muserdoitm.
+	(ix86_valid_target_attribute_inner_p): Ditto.
+	* config/i386/i386.md (UNSPECV_RDDOITM): New.
+	(UNSPECV_WRDOITM): Ditto.
+	(UNSPECV_SETDOITM): Ditto.
+	(rddoitm<mode>): Ditto.
+	(wrdoitm<mode>): Ditto.
+	(setdoitm<mode>): Ditto.
+	* config/i386/i386.opt: Add USER_DOITM.
+	* config/i386/i386.opt.urls: Ditto.
+	* config/i386/x86gprintrin.h: Include userdoitmintrin.h.
+	* doc/extend.texi: Add userdoitm documentation.
+	* doc/invoke.texi: Ditto.
+	* config/i386/userdoitmintrin.h: New file.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+	    Sun,Qin  <qin.sun@intel.com>
+
+	* common/config/i386/cpuinfo.h
+	(get_intel_cpu): Handle Coral Rapids.
+	* common/config/i386/i386-common.cc (processor_name):
+	Add Coral Rapids.
+	(processor_alias_table): Ditto.
+	* common/config/i386/i386-cpuinfo.h (enum processor_types):
+	Add INTEL_COREI7_CORALRAPIDS.
+	(ix86_decode_cpu_info): Ditto.
+	* config.gcc: Add -march=coralrapids.
+	* config/i386/driver-i386.cc (host_detect_local_cpu): Handle
+	coralrapids.
+	* config/i386/i386-c.cc (ix86_target_macros_internal): Ditto.
+	* config/i386/i386-options.cc (processor_cost_table): Ditto.
+	(m_CORALRAPIDS): New.
+	* config/i386/i386.h (enum processor_type): Ditto.
+	* config/i386/x86-tune-sched.cc
+	(ix86_issue_rate): Add Coral Rapids.
+	* config/i386/x86-tune.def
+	(X86_TUNE_DISABLE_SETZUCC): Set for Coral Rapids.
+	(X86_TUNE_USE_GATHER_2PARTS): Ditto.
+	(X86_TUNE_USE_GATEER_4PARTS): Ditto.
+	(X86_TUNE_AVOID_256FMA_CHAINS): Ditto.
+	* doc/extend.texi: Add Coral Rapids documentation.
+	* doc/invoke.texi: Ditto.
+
+2026-12-17  Sun, Qin  <qin.sun@intel.com>
+
+	* common/config/i386/cpuinfo.h (get_intel_cpu): Add Razor Lake
+	according to family/model settings.
+	* common/config/i386/i386-common.cc: Add razorlake.
+	* doc/invoke.texi: Add razorlake documentation.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* common/config/i386/cpuinfo.h
+	(get_available_features): Add AVX10VPMLDSABFLYDQ.
+	* common/config/i386/i386-common.cc
+	(OPTION_MASK_ISA2_AVX10VPMLDSABFLYDQ_SET): New.
+	(OPTION_MASK_ISA2_AVX10_1_UNSET): Add AVX10VPMLDSABFLYDQ.
+	(OPTION_MASK_ISA2_AVX10VPMLDSABFLYDQ_UNSET): New.
+	(ix86_handle_option): Handle avx10vpmldsabflydq.
+	* common/config/i386/i386-cpuinfo.h
+	(enum processor_features): Add FEATURE_AVX10VPMLDSABFLYDQ.
+	* common/config/i386/i386-isas.h: Ditto.
+	* config.gcc: Include avx10vpmldsabflydqintrin.h.
+	* config/i386/cpuid.h (bit_AVX10VPMLDSABFLYDQ): New.
+	* config/i386/i386-builtin-types.def: Define
+	V8SI_FTYPE_V8SI_V8SI_V8SI_INT and
+	V16SI_FTYPE_V16SI_V16SI_V16SI_INT.
+	* config/i386/i386-builtin.def
+	(BDESC): Handle AVX10VPMLDSABFLYDQ builtins.
+	* config/i386/i386-c.cc
+	(ix86_target_macros_internal): Handle AVX10VPMLDSABFLYDQ.
+	* config/i386/i386-expand.cc
+	(ix86_expand_args_builtin):
+	Handle V8SI_FTYPE_V8SI_V8SI_V8SI_INT and
+	V16SI_FTYPE_V16SI_V16SI_V16SI_INT.
+	* config/i386/i386-isa.def (AVX10VPMLDSABFLYDQ): New.
+	* config/i386/i386-options.cc (isa2_opts): Handle mavx10vpmldsabflydq.
+	(ix86_valid_target_attribute_inner_p): Ditto.
+	* config/i386/i386.opt: Add AVX10VPMLDSABFLYDQ.
+	* config/i386/i386.opt.urls: Ditto.
+	* config/i386/immintrin.h: Include avx10vpmldsabflydqintrin.h
+	* config/i386/sse.md (UNSPEC_VPMLDSABFLYDQ): New.
+	(avx10_vpmldsabflydq<mode>): Ditto.
+	* doc/extend.texi: Add avx10vpmldsabflydq documentation.
+	* doc/invoke.texi: Ditto.
+	* doc/sourcebuild.texi: Ditto.
+	* config/i386/avx10vpmldsabflydqintrin.h: New file.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* common/config/i386/cpuinfo.h (get_available_features):
+	Handle ACEOPFP16/32/64.
+	* common/config/i386/i386-common.cc
+	(OPTION_MASK_ISA2_ACEOPFP16_SET): New.
+	(OPTION_MASK_ISA2_ACEOPFP32_SET): Ditto.
+	(OPTION_MASK_ISA2_ACEOPFP64_SET): Ditto.
+	(OPTION_MASK_ISA2_ACEV1_UNSET): Unset ACEOPFP16/32/64.
+	(OPTION_MASK_ISA2_ACEOPFP16_UNSET): New.
+	(OPTION_MASK_ISA2_ACEOPFP32_UNSET): Ditto.
+	(OPTION_MASK_ISA2_ACEOPFP64_UNSET): Ditto.
+	(ix86_handle_option): Handle aceopfp16/32/64.
+	* common/config/i386/i386-cpuinfo.h (enum processor_features):
+	Add FEATURE_ACEOPFP16/32/64.
+	* common/config/i386/i386-isas.h: Ditto.
+	* config.gcc: Include aceopfp{16,32,64}intrin.h.
+	* config/i386/cpuid.h (bit_ACEOPFP16): New.
+	(bit_ACEOPFP32): Ditto.
+	(bit_ACEOPFP64): Ditto.
+	* config/i386/i386-builtin-types.def: Add new builtin types.
+	* config/i386/i386-builtin.def (BDESC): Handle ACEOPFP16/32/64.
+	* config/i386/i386-c.cc (ix86_target_macros_internal): Ditto.
+	* config/i386/i386-expand.cc
+	(split_double_mode): Handle V16DFmode.
+	(ix86_expand_ace_builtin): Handle new builtin types.
+	(ix86_expand_builtin): Handle top1pd.
+	* config/i386/i386-features.cc (candidate_vector_p):
+	Skip for mode wider than zmm.
+	* config/i386/i386-isa.def (ACEOPFP16): Add DEF_PTA.
+	(ACEOPFP32): Ditto.
+	(ACEOPFP64): Ditto.
+	* config/i386/i386-options.cc (ix86_valid_target_attribute_inner_p):
+	Add aceopfp16/32/64.
+	* config/i386/i386.cc (ix86_class_max_nregs): Handle V16DF mode.
+	(ix86_hard_regno_nregs): Ditto.
+	(ix86_regmode_natural_size): Ditto.
+	(ix86_hard_regno_mode_ok): Check for even register number
+	for V16DFmode.
+	* config/i386/i386.h (MOD2_SSE_REGNO_P): New.
+	* config/i386/i386.opt: Add aceopfp16/32/64.
+	* config/i386/i386.opt.urls: Ditto.
+	* config/i386/immintrin.h: Include aceopfp{16,32,64}intrin.h.
+	* config/i386/sse.md (UNSPECV_TOP2PHPS): New.
+	(UNSPECV_TOP1PS): Ditto.
+	(UNSPECV_TOP1PD): Ditto.
+	(top2phps): Ditto.
+	(top1ps<round_name>): Ditto.
+	(movv16df): Ditto.
+	(*movv16df_internal): Ditto.
+	(top1pd<round_name>): Ditto.
+	* config/i386/subst.md (SUBST_A): Add V32SF and V16DF.
+	* doc/extend.texi: Add aceopfp16/32/64 documentation.
+	* doc/invoke.texi: Ditto.
+	* doc/sourcebuild.texi: Ditto.
+	* config/i386/aceopfp16intrin.h: New intrin file.
+	* config/i386/aceopfp32intrin.h: Ditto.
+	* config/i386/aceopfp64intrin.h: Ditto.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* common/config/i386/cpuinfo.h (get_available_features):
+	Handle ACEV2.
+	* common/config/i386/i386-common.cc
+	(OPTION_MASK_ISA2_ACEV2_SET): New.
+	(OPTION_MASK_ISA2_ACEV1_UNSET): Unset ACEV2.
+	(OPTION_MASK_ISA2_ACEV2_UNSET): New.
+	(ix86_handle_option): Handle acev2.
+	* common/config/i386/i386-cpuinfo.h (enum processor_features):
+	Add FEATURE_ACEV2.
+	* common/config/i386/i386-isas.h: Ditto,
+	* config.gcc: Include acev2intrin.h.
+	* config/i386/i386-builtin.def (BDESC): Handle acev2.
+	* config/i386/i386-c.cc (ix86_target_macros_internal): Ditto.
+	* config/i386/i386-expand.cc (ix86_expand_amx_regnum_builtin):
+	Add immediate handle.
+	* config/i386/i386-isa.def (ACEV2): Add DEF_PTA.
+	* config/i386/i386-options.cc (ix86_valid_target_attribute_inner_p):
+	Add acev2.
+	* config/i386/i386.opt: Ditto.
+	* config/i386/i386.opt.urls: Ditto.
+	* config/i386/immintrin.h: Include acev2intrin.h.
+	* config/i386/sse.md (UNSPECV_TOP4MXBSUPS): New.
+	(UNSPECV_TOP4MXBUSPS): Ditto.
+	(UNSPECV_TOP4MXBUUPS): Ditto.
+	(UNSPECV_TOP8FMXBF4PS): Ditto.
+	(UNSPECV_TOP8FMXNSSPS): Ditto.
+	(UNSPECV_TOP8FMXNSUPS): Ditto.
+	(UNSPECV_TOP8FMXNUSPS): Ditto.
+	(UNSPECV_TOP8FMXNUUPS): Ditto.
+	(top4mxbpstype): Ditto.
+	(TOP4MXBPSTYPE): Ditto.
+	(top4<top4mxbpstype>): Ditto.
+	(top8fmxbf4ps): Ditto.
+	(top8fmxnpstype): Ditto.
+	(TOP8FMXNPSTYPE): Ditto.
+	(top8<top8fmxnpstype>ps): Ditto.
+	* doc/extend.texi: Add acev2 documentation.
+	* doc/invoke.texi: Ditto.
+	* doc/sourcebuild.texi: Ditto.
+	* config/i386/acev2intrin.h: New intrin file.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* common/config/i386/cpuinfo.h
+	(get_available_features): Add AVX10BMM.
+	* common/config/i386/i386-common.cc
+	(OPTION_MASK_ISA2_AVX10BMM_SET): New.
+	(OPTION_MASK_ISA2_AVX10_1_UNSET): Unset AVX10BMM.
+	(OPTION_MASK_ISA2_AVX512BMM_UNSET): Ditto.
+	(OPTION_MASK_ISA2_AVX10BMM_UNSET): New.
+	(ix86_handle_option): Handle avx10bmm.
+	* common/config/i386/i386-cpuinfo.h
+	(enum processor_features): Add FEATURE_AVX10BMM.
+	* common/config/i386/i386-isas.h: Ditto.
+	* config/i386/avx512bmmvlintrin.h
+	(_mm_mask_bitrev_epi8): New intrin to fit naming convention.
+	(_mm_maskz_bitrev_epi8): Ditto.
+	(_mm_bitrev_epi8): Ditto.
+	* config/i386/cpuid.h (bit_AVX10BMM): New.
+	* config/i386/i386-c.cc
+	(ix86_target_macros_internal): Handle AVX10BMM.
+	* config/i386/i386-isa.def (AVX10BMM): New.
+	* config/i386/i386-options.cc (isa2_opts): Handle AVX10BMM.
+	(ix86_valid_target_attribute_inner_p): Ditto.
+	* config/i386/i386.opt: Add AVX10BMM.
+	* config/i386/i386.opt.urls: Ditto.
+	* doc/extend.texi: Ditto.
+	* doc/invoke.texi: Ditto.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* config.gcc: Include avx10_3vpinterleaveintrin.h.
+	* config/i386/i386-builtin.def (BDESC): Handle builtins.
+	* config/i386/immintrin.h: Include avx10_3vpinterleaveintrin.h.
+	* config/i386/sse.md
+	(vec_interleave_highv64qi<mask_name>): New.
+	(avx10_3_vec_interleave_highv32qi<mask_name>): Ditto.
+	(vec_interleave_lowv64qi<mask_name>): Ditto.
+	(avx10_3_vec_interleave_lowv32qi<mask_name>): Ditto.
+	(vec_interleave_high<mode><mask_name>): Ditto.
+	(avx10_3_vec_interleave_high<mode><mask_name>): Ditto.
+	(vec_interleave_low<mode><mask_name>): Ditto.
+	(avx10_3_vec_interleave_low<mode><mask_name>): Ditto.
+	* config/i386/avx10_3vpinterleaveintrin.h: New intrin file.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* config.gcc: Add avx10_3cvtbf16intrin.h
+	* config/i386/avx512bf16intrin.h
+	(_mm_set_pbh): New.
+	(_mm256_set_pbh): Ditto.
+	(_mm_set1_pbh): Ditto.
+	(_mm256_set1_pbh): Ditto.
+	(_mm_setzero_pbh): Ditto.
+	(_mm256_setzero_pbh): Ditto.
+	(_mm_undefined_pbh): Ditto.
+	(_mm256_undefined_pbh): Ditto.
+	(_mm512_set_pbh): Ditto.
+	(_mm512_set1_pbh): Ditto.
+	(_mm512_setzero_pbh): Ditto.
+	(_mm512_undefined_pbh): Ditto.
+	* config/i386/i386-builtin-types.def:
+	Define V16QI_FTYPE_V8BF_V16QI_UQI,V16QI_FTYPE_V16BF_V16QI_UHI,
+	V32QI_FTYPE_V32BF_V32QI_USI,V8BF_FTYPE_V16QI_V8BF_UQI,
+	V16BF_FTYPE_V16QI_V16BF_UHI,V32BF_FTYPE_V32QI_V32BF_USI,
+	V16QI_FTYPE_V8BF_V8BF_V16QI_UHI,V32QI_FTYPE_V16BF_V16BF_V32QI_USI,
+	V64QI_FTYPE_V32BF_V32BF_V64QI_UDI,V16QI_FTYPE_V16QI_V8BF_V16QI_UQI,
+	V16QI_FTYPE_V32QI_V16BF_V16QI_UHI,V32QI_FTYPE_V64QI_V32BF_V32QI_USI.
+	* config/i386/i386-builtin.def
+	(BDESC): Handle AVX10_CVT_BF16 builtins.
+	* config/i386/i386-expand.cc (ix86_expand_args_builtin):
+	Handle V16QI_FTYPE_V8BF_V16QI_UQI,V16QI_FTYPE_V16BF_V16QI_UHI,
+	V32QI_FTYPE_V32BF_V32QI_USI,V8BF_FTYPE_V16QI_V8BF_UQI,
+	V16BF_FTYPE_V16QI_V16BF_UHI,V32BF_FTYPE_V32QI_V32BF_USI,
+	V16QI_FTYPE_V8BF_V8BF_V16QI_UHI,V32QI_FTYPE_V16BF_V16BF_V32QI_USI,
+	V64QI_FTYPE_V32BF_V32BF_V64QI_UDI,V16QI_FTYPE_V16QI_V8BF_V16QI_UQI,
+	V16QI_FTYPE_V32QI_V16BF_V16QI_UHI,V32QI_FTYPE_V64QI_V32BF_V32QI_USI.
+	* config/i386/immintrin.h: Include avx10_3cvtbf16intrin.h
+	* config/i386/sse.md
+	(UNSPEC_VCVTBIASPH2BF8): Rename to UNSPEC_VCVTBIASF162BF8.
+	(UNSPEC_VCVTBIASPH2BF8S): Rename to UNSPEC_VCVTBIASF162BF8S.
+	(UNSPEC_VCVTBIASPH2HF8): Rename to UNSPEC_VCVTBIASF162HF8.
+	(UNSPEC_VCVTBIASPH2HF8S): Rename to UNSPEC_VCVTBIASF162HF8S.
+	(UNSPEC_VCVT2PH2BF8): Rename to UNSPEC_VCVT2F162BF8.
+	(UNSPEC_VCVT2PH2BF8S): Rename to UNSPEC_VCVT2F162BF8S.
+	(UNSPEC_VCVT2PH2HF8): Rename to UNSPEC_VCVT2F162HF8.
+	(UNSPEC_VCVT2PH2HF8S): Rename to UNSPEC_VCVT2F162HF8S.
+	(UNSPEC_VCVTPH2BF8): Rename to UNSPEC_VCVTF162BF8.
+	(UNSPEC_VCVTPH2BF8S): Rename to UNSPEC_VCVTF162BF8S.
+	(UNSPEC_VCVTPH2HF8): Rename to UNSPEC_VCVTF162HF8.
+	(UNSPEC_VCVTPH2HF8S): Rename to UNSPEC_VCVTF162HF8S.
+	(UNSPEC_VCVTHF82PH): Rename to UNSPEC_VCVTHF82F16.
+	(UNSPEC_VCVT2BF162UF8): New.
+	(UNSPEC_VCVT2BF162UF8S): Ditto.
+	(UNSPEC_VCVTBF162UF8): Ditto.
+	(UNSPEC_VCVTBF162UF8S): Ditto.
+	(UNSPEC_VCVTBF82BF16): Ditto.
+	(VHFBF_AVX10_3): Ditto.
+	(VHFBF_128_AVX10_3): Ditto.
+	(VHFBF_256_512_AVX10_3): Ditto.
+	(iptrssebvec_2): Add BF patterns.
+	(UNSPEC_CONVERTFP8_PACK): Rename to UNSPEC_2F16CVTFP8_ITER.
+	Use new UNSPEC name.
+	(convertfp8_pack): Rename to 2f16cvtfp8. Shorten the output.
+	(vcvt<convertfp8_pack><mode><mask_name>): Rename to
+	vcvt2<bf16_ph>2<2f16cvtfp8><mode><mask_name>. Adjust iterator.
+	(UNSPEC_2BF16CVTUF8_ITER): New.
+	(2bf16cvtuf8): Ditto.
+	(vcvt2bf162<2bf16cvtuf8><mode><mask_name>): Ditto.
+	(iptrssebvec_2): Add V8BF/V16BF/V32BF.
+	(UNSPEC_VCVTBIASPH2FP8_PACK): Rename to UNSPEC_F16CVTBIASFP8_ITER.
+	Use new UNSPEC name.
+	(biasph2fp8_pack): Rename to f16cvtbiasfp8. Shorten the output.
+	(vcvt<biasph2fp8_pack>v8hf): Rename to
+	vcvtbias<bf16_ph>2<f16cvtbiasfp8><mode>. Adjust iterator.
+	(*vcvt<biasph2fp8_pack>v8hf):
+	Rename to *vcvtbias<bf16_ph>2<f16cvtbiasfp8><mode>. Adjust iterator.
+	(vcvt<biasph2fp8_pack>v8hf_mask): Rename to
+	vcvtbias<bf16_ph>2<f16cvtbiasfp8><mode>_mask. Adjust iterator.
+	(*vcvt<biasph2fp8_pack>v8hf_mask):
+	Rename to *vcvtbias<bf16_ph>2<f16cvtbiasfp8><mode>_mask.
+	Adjust iterator.
+	(VHF_256_512): Removed.
+	(vcvt<biasph2fp8_pack><mode><mask_name>): Rename to
+	vcvt<bf16_ph>2<f16cvtbiasfp8><mode><mask_name>. Adjust iterator.
+	(ph2fp8suff): Rename to f162fp8suff. Add V8BF/V16BF/V32BF.
+	(UNSPEC_CONVERTPH2FP8): Rename to UNSPEC_F16CVTFP8_ITER.
+	Use new UNSPEC names.
+	(convertph2fp8): Rename to f16cvtfp8. Shorten the output.
+	(*vcvt<convertph2fp8>v8hf):
+	Rename to *vcvt<bf16_ph>2<f16cvtfp8><mode>. Adjust iterator.
+	(vcvt<convertph2fp8>v8hf_mask): Rename to
+	vcvt<bf16_ph>2<f16cvtfp8><mode>_mask. Adjust iterator.
+	(*vcvt<convertph2fp8>v8hf_mask):
+	Rename to *vcvt<bf16_ph>2<f16cvtfp8><mode>_mask. Adjust iterator.
+	(vcvt<convertph2fp8><mode><mask_name>): Rename to
+	vcvt<bf16_ph>2<f16cvtfp8><mode><mask_name>. Adjust iterator.
+	(UNSPEC_BF16CVTUF8_ITER): New.
+	(*vcvtbf162<bf16cvtuf8>v8bf): Ditto.
+	(vcvtbf162<bf16cvtuf8>v8bf_mask): Ditto.
+	(*vcvtbf162<bf16cvtuf8>v8bf_mask): Ditto.
+	(vcvtbf162<bf16cvtuf8><mode><mask_name>): Ditto.
+	(vcvthf82ph<mode><mask_name>): Rename to
+	vcvthf82<bf16_ph><mode><mask_name>. Adjust iterator.
+	(vcvtbf82bf16<mode><mask_name>): New.
+	* config/i386/avx10_3cvtbf16intrin.h: New file.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* config.gcc: Include intrin file.
+	* config/i386/i386-builtin-types.def:
+	Define V16QI_FTYPE_V8BF, V16QI_FTYPE_V16BF, V16QI_FTYPE_V32BF,
+	V16QI_FTYPE_V8HF, V16QI_FTYPE_V16HF, V16QI_FTYPE_V32HF,
+	V16QI_FTYPE_V8BF_V8BF, V16QI_FTYPE_V16BF_V16BF,
+	V32QI_FTYPE_V32BF_V32BF, V16QI_FTYPE_V8HF_V8HF,
+	V16QI_FTYPE_V16HF_V16HF, V32QI_FTYPE_V32HF_V32HF,
+	V16QI_FTYPE_V16QI_V8BF, V16QI_FTYPE_V32QI_V16BF,
+	V16QI_FTYPE_V64QI_V32BF, V16QI_FTYPE_V32QI_V16HF,
+	V16QI_FTYPE_V64QI_V32HF.
+	* config/i386/i386-builtin.def
+	(BDESC): Handle AVX10_INT4_FP4 builtins.
+	* config/i386/i386-expand.cc (ix86_expand_args_builtin):
+	Handle V16QI_FTYPE_V8BF, V16QI_FTYPE_V16BF, V16QI_FTYPE_V32BF,
+	V16QI_FTYPE_V8HF, V16QI_FTYPE_V16HF, V16QI_FTYPE_V32HF,
+	V16QI_FTYPE_V8BF_V8BF, V16QI_FTYPE_V16BF_V16BF,
+	V32QI_FTYPE_V32BF_V32BF, V16QI_FTYPE_V8HF_V8HF,
+	V16QI_FTYPE_V16HF_V16HF, V32QI_FTYPE_V32HF_V32HF,
+	V16QI_FTYPE_V16QI_V8BF, V16QI_FTYPE_V32QI_V16BF,
+	V16QI_FTYPE_V64QI_V32BF, V16QI_FTYPE_V32QI_V16HF,
+	V16QI_FTYPE_V64QI_V32HF.
+	* config/i386/immintrin.h: Include avx10_3int4fp4intrin.h.
+	* config/i386/sse.md (UNSPEC_VCVT2F162BF4S): New.
+	(UNSPEC_VCVT2F162SNS): Ditto.
+	(UNSPEC_VCVT2F162UNS): Ditto.
+	(UNSPEC_VCVTF162BF4S): Ditto.
+	(UNSPEC_VCVTF162SNS): Ditto.
+	(UNSPEC_VCVTF162UNS): Ditto.
+	(UNSPEC_VCVTBIASF162BF4S): Ditto.
+	(ssebvecmode): Add V8BF/V16BF/V32BF.
+	(ssebvecmode_2): Ditto.
+	(UNSPEC_2F16CVTINT4FP4_ITER): New.
+	(UNSPEC_F16CVTINT4FP4_ITER): Ditto.
+	(UNSPEC_F16CVTBIASINT4FP4_ITER): Ditto.
+	(f16cvtint4fp4): Ditto.
+	(avx10_3_vcvt2<bf16_ph>2<f16cvtint4fp4>s<mode>): Ditto.
+	(avx10_3_vcvt<bf16_ph>2<f16cvtint4fp4>s<mode>): Ditto.
+	(avx10_3_vcvtbias<bf16_ph>2bf4s<mode>): Ditto.
+	* config/i386/avx10_3int4fp4intrin.h: New file.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* common/config/i386/cpuinfo.h (get_available_features): Handle
+	avx10.3.
+	* common/config/i386/i386-common.cc
+	(OPTION_MASK_ISA2_AVX10_3_SET): New.
+	(OPTION_MASK_ISA2_AVX10_2_UNSET): Unset AVX10.3.
+	(OPTION_MASK_ISA2_AVX10V2AUX_UNSET): Ditto.
+	(OPTION_MASK_ISA2_AVX10_3_UNSET): New.
+	(ix86_handle_option): Handle avx10.3.
+	* common/config/i386/i386-cpuinfo.h
+	(enum processor_features): Add FEATURE_AVX10_3.
+	(enum processor_priority): Add P_AVX10_3 and P_PROC_AVX10_3.
+	* common/config/i386/i386-isas.h: Add ISA_NAMES_TABLE_ENTRY for
+	avx10.3.
+	* config/i386/i386-c.cc (ix86_target_macros_internal): Define
+	__AVX10_3__.
+	* config/i386/i386-isa.def: Add DEF_PTA(AVX10_3).
+	* config/i386/i386-options.cc (isa2_opts): Add -mavx10.3.
+	(ix86_valid_target_attribute_inner_p): Handle avx10.3.
+	* config/i386/i386.opt: Add option -mavx10.3.
+	* config/i386/i386.opt.urls: Regenerated.
+	* doc/extend.texi: Document avx10.3.
+	* doc/invoke.texi: Document -mavx10.3.
+	* doc/sourcebuild.texi: Document target avx10.3.
+
+2026-12-17  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	* config/riscv/riscv-cores.def (RISCV_TUNE): Use XuanTie
+	canonical names.
+	(RISCV_CORE): Use canonical names and update ISA strings for
+	XuanTie cores.
+	(RISCV_CORE_ALIAS): Support legacy XuanTie CPU names.
+	* config/riscv/riscv-opts.h (enum riscv_microarchitecture_type):
+	Rename xt_c908 to xt_c9081.
+	* config/riscv/riscv.cc (thead_c906_tune_info): Rename to
+	xt_c9061_tune_info.
+	(xt_c908_tune_info): Rename to xt_c9081_tune_info.
+	* config/riscv/riscv.md (tune): Rename xt_c908 to xt_c9081.
+	Include xt-c9081.md.
+	* config/riscv/xt-c908.md: Move to...
+	* config/riscv/xt-c9081.md: ...here.  Rename the automaton,
+	units and reservations to use the xt_c9081 prefix.
+	* doc/riscv-mcpu.texi: Regenerate.
+	* doc/riscv-mtune.texi: Ditto.
+
+2026-12-17  liuhongt  <hongtao.liu@intel.com>
+
+	PR tree-optimization/129557
+	* tree-vect-stmts.cc (vectorizable_conversion): Check the range
+	of an unsigned operand as unsigned when narrowing a FLOAT_EXPR.
+	(supportable_indirect_convert_operation): Likewise.
+
 2026-12-16  Igor Shevlyakov  <igor.shevlyakov@gmail.com>
 
 	PR rtl-optimization/126556

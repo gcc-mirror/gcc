@@ -1,3 +1,362 @@
+2026-12-17  Jeff Law  <jeffreyalaw@gmail.com>
+
+	* gcc.target/riscv/rvv/autovec/gather-scatter/strided_store-2.c:
+	Update expected output.
+
+2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129634
+	* gcc.target/i386/pr129634.c: New test.
+
+2026-12-17  John David Anglin  <danglin@gcc.gnu.org>
+
+	* g++.dg/ipa/devirt-28a.C: Restrict -Wl,--no-undefined to
+	{ ! hppa*-*-hpux* }.
+
+2026-12-17  Karl Meakin  <karl.meakin@arm.com>
+
+	* gcc.target/aarch64/neon/vmul.c: Add tests for vmul_p8 and
+	vmulq_p8.
+	* gcc.target/aarch64/neon/vmull.c: Add tests for vmull_p8,
+	vmull_p64, vmull_high_p8 and vmull_high_p64.
+
+2026-12-17  Alfie Richards  <alfie.richards@arm.com>
+
+	* gcc.target/aarch64/pragma_cpp_predefs_5.c: Add
+	__ARM_FEATURE_LSCP test.
+
+2026-12-17  Karl Meakin  <karl.meakin@arm.com>
+
+	* gcc.target/aarch64/neon/vaddlv.c: New test.
+	* gcc.target/aarch64/simd/addlv_1.c: Change optimization level
+	from -O1 to -O2.
+
+2026-12-17  Karl Meakin  <karl.meakin@arm.com>
+
+	* gcc.target/aarch64/neon/vaddhn.c: New test.
+	* gcc.target/aarch64/neon/vhsub.c: New test.
+	* gcc.target/aarch64/neon/vraddhn.c: New test.
+	* gcc.target/aarch64/neon/vrsubhn.c: New test.
+	* gcc.target/aarch64/neon/vsubhn.c: New test.
+
+2026-12-17  Karl Meakin  <karl.meakin@arm.com>
+
+	* gcc.target/aarch64/neon/vabal.c: New test.
+	* gcc.target/aarch64/neon/vabdl.c: New test.
+
+2026-12-17  Karl Meakin  <karl.meakin@arm.com>
+
+	* gcc.target/aarch64/neon/vaddl.c: New test.
+	* gcc.target/aarch64/neon/vaddw.c: New test.
+	* gcc.target/aarch64/neon/vsubl.c: New test.
+	* gcc.target/aarch64/neon/vsubw.c: New test.
+	* gcc.target/aarch64/vect-widen-add.c: Add `const` and
+	`restrict` qualifiers to argument pointers so that loops can
+	autovectorize.
+	* gcc.target/aarch64/vect-widen-lshift.c: Likewise.
+	* gcc.target/aarch64/vect-widen-sub.c: Likewise.
+	* gcc.target/aarch64/simd/fold_to_highpart_3.c: Add `xfail`s.
+
+2026-12-17  Samarth Tandale  <samarth.tandale@oss.qualcomm.com>
+
+	PR tree-optimization/104292
+	* gcc.dg/tree-ssa/pr104292.c: Test base cases for zero-one
+	addition comparisons.
+	* gcc.dg/tree-ssa/pr104292-bitint-unsigned.c: Test unsigned
+	one-bit wrapping.
+	* gcc.dg/tree-ssa/pr104292-bitint-trapv.c: Test signed overflow
+	trapping.
+	* gcc.dg/tree-ssa/pr104292-bitint-sanitize.c: Test signed overflow
+	sanitization.
+	* gcc.dg/tree-ssa/pr104292-bitint-wrapv.c: Test signed overflow
+	wrapping.
+	* gcc.dg/tree-ssa/pr104292-negative.c: Test operands not known to be
+	zero or one.
+
+2026-12-17  Tobias Burnus  <tburnus@baylibre.com>
+
+	* gfortran.dg/gomp/map-11.f90: Add dg-eror
+	* gfortran.dg/gomp/map-12.f90: Move tests with 'present' on
+	'target exit data' to ...
+	* gfortran.dg/gomp/map-12a.f90: ... this new file as there
+	is now a sorry.
+	* gfortran.dg/gomp/map-8.f90: Update dg-error wording.
+	* gfortran.dg/gomp/polymorphic-mapping.f90: Likewise.
+	* gfortran.dg/gomp/target-data-2.f90: Likewise.
+	* gfortran.dg/goacc/detach-present-1.f90: New test.
+	* gfortran.dg/gomp/map-data-exit-present-1.f90: New test.
+	* gfortran.dg/gomp/map-data-exit-present-2.f90: New test.
+	* gfortran.dg/gomp/map-multi-3.f90: New test.
+	* gfortran.dg/gomp/map-storage-1.f90: New test.
+	* gfortran.dg/gomp/map-deprecate-1.f90: New test.
+
+2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	* gcc.target/i386/shrink_wrap_separate_large_frame.c: New test.
+
+2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	* gcc.target/i386/eh_return-4.c: New test.
+
+2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	* gcc.target/i386/apx-ppx-4.c: New test.
+
+2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	* gcc.target/i386/eh_return-3.c: New test.
+
+2026-12-17  Paul Thomas  <pault@gcc.gnu.org>
+	    Claude Haiku 5.5  <noreply@anthropic.com>
+
+	PR fortran/82173
+	* gfortran.dg/pdt_ptr_default_local_1.f90: New test.
+	* gfortran.dg/pdt_ptr_default_local_2.f90: New test.
+
+2026-12-17  Daniel Fellows  <daniel.fellows@arm.com>
+
+	* gcc.dg/vect/vect-simd-21.c: Add -w.
+
+2026-12-17  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	PR tree-optimization/129202
+	* gcc.dg/vect/pr129202-prologue.c: New test.
+
+2026-12-17  Gaius Mulley  <gaiusmod2@gmail.com>
+
+	PR modula2/129629
+	* gm2/pimlib/logitech/run/pass/readeof.mod: New test.
+	Authored-by: Pavel Jurečka <jurecka.pavel@gmail.com>
+
+2026-12-17  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/129540
+	* gcc.dg/bitint-169.c: New test.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* gcc.target/i386/funcspec-56.inc: Add userdoitm test.
+	* gcc.target/i386/x86gprintrin-1.c: Ditto.
+	* gcc.target/i386/x86gprintrin-2.c: Ditto.
+	* gcc.target/i386/x86gprintrin-3.c: Ditto.
+	* gcc.target/i386/x86gprintrin-4.c: Ditto.
+	* gcc.target/i386/x86gprintrin-5.c: Ditto.
+	* gcc.target/i386/userdoitm-1.c: New test.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+	    Sun,Qin  <qin.sun@intel.com>
+
+	* g++.target/i386/mv16.C: Ditto.
+	* gcc.target/i386/funcspec-56.inc: Handle new march.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* g++.dg/other/i386-2.C: Add avx10vpmldsabflydq test.
+	* g++.dg/other/i386-3.C: Ditto.
+	* gcc.target/i386/avx-1.c: Ditto.
+	* gcc.target/i386/sse-12.c: Ditto.
+	* gcc.target/i386/sse-13.c: Ditto.
+	* gcc.target/i386/sse-14.c: Ditto.
+	* gcc.target/i386/sse-22.c: Ditto.
+	* gcc.target/i386/sse-23.c: Ditto.
+	* gcc.target/i386/avx10-check.h: Ditto.
+	* gcc.target/i386/funcspec-56.inc: Ditto.
+	* lib/target-supports.exp
+	(check_effective_target_avx10vpmldsabflydq): New.
+	* gcc.target/i386/avx10vpmldsabflydq-1.c: New test.
+	* gcc.target/i386/avx10vpmldsabflydq-2.c: Ditto.
+	* gcc.target/i386/avx10vpmldsabflydq-2.h: Ditto.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* g++.dg/other/i386-2.C: Add ACEOPFP16/32/64 tests.
+	* g++.dg/other/i386-3.C: Ditto.
+	* gcc.target/i386/avx-1.c: Ditto.
+	* gcc.target/i386/sse-12.c: Ditto.
+	* gcc.target/i386/sse-13.c: Ditto.
+	* gcc.target/i386/sse-14.c: Ditto.
+	* gcc.target/i386/sse-22.c: Ditto.
+	* gcc.target/i386/sse-23.c: Ditto.
+	* gcc.target/i386/funcspec-56.inc: Ditto.
+	* gcc.target/i386/ace-check.h: Add check for ACEOPFP16/32/64.
+	* lib/target-supports.exp: Check for ACEOPFP16/32/64.
+	* gcc.target/i386/aceopfp16-1.c: New test.
+	* gcc.target/i386/aceopfp16-op2phps-2.c: Ditto.
+	* gcc.target/i386/aceopfp32-1.c: Ditto.
+	* gcc.target/i386/aceopfp32-op1ps-2.c: Ditto.
+	* gcc.target/i386/aceopfp64-1.c: Ditto.
+	* gcc.target/i386/aceopfp64-op1pd-2.c: Ditto.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* g++.dg/other/i386-2.C: Add ACEV2 tests.
+	* g++.dg/other/i386-3.C: Ditto.
+	* gcc.target/i386/avx-1.c: Ditto.
+	* gcc.target/i386/sse-12.c: Ditto.
+	* gcc.target/i386/sse-13.c: Ditto.
+	* gcc.target/i386/sse-14.c: Ditto.
+	* gcc.target/i386/sse-22.c: Ditto.
+	* gcc.target/i386/sse-23.c: Ditto.
+	* gcc.target/i386/funcspec-56.inc: Ditto.
+	* gcc.target/i386/ace-check.h: Add check for ACEV2.
+	* gcc.target/i386/ace-helper.h: Add helper function
+	for ACEV2.
+	* gcc.target/i386/fp8-helper.h: Adjust union name to reuse
+	in int4-fp4-helper.
+	* gcc.target/i386/int4-fp4-helper.h: Ditto.
+	Add new helper functions.
+	* lib/target-supports.exp: Check for ACEV2.
+	* gcc.target/i386/acev2-1.c: New test.
+	* gcc.target/i386/acev2-1b.c: Ditto.
+	* gcc.target/i386/acev2-op4mxbsups-2.c: Ditto.
+	* gcc.target/i386/acev2-op4mxbusps-2.c: Ditto.
+	* gcc.target/i386/acev2-op4mxbuups-2.c: Ditto.
+	* gcc.target/i386/acev2-op8fmxbf4ps-2.c: Ditto.
+	* gcc.target/i386/acev2-op8fmxnssps-2.c: Ditto.
+	* gcc.target/i386/acev2-op8fmxnsups-2.c: Ditto.
+	* gcc.target/i386/acev2-op8fmxnusps-2.c: Ditto.
+	* gcc.target/i386/acev2-op8fmxnuups-2.c: Ditto.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* gcc.target/i386/funcspec-56.inc: Add avx10bmm test.
+	* gcc.target/i386/avx10bmm-1.c: New test.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* gcc.target/i386/avx10_3-vpinterleave-1.c: New test.
+	* gcc.target/i386/avx10_3-vpinterleave-3.c: Ditto.
+	* gcc.target/i386/avx10_3-vpinterleave-4.c: Ditto.
+	* gcc.target/i386/avx10_3-vpinterleavehb-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vpinterleavehb-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vpinterleavehw-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vpinterleavehw-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vpinterleavelb-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vpinterleavelb-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vpinterleavelw-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vpinterleavelw-2.h: Ditto.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* gcc.target/i386/fp8-helper.h: Add bf16 convert helper.
+	* gcc.target/i386/m512-check.h: Ditto.
+	* gcc.target/i386/avx10_3-cvtbf16-1.c: New test.
+	* gcc.target/i386/avx10_3-vcvt2bf162bf8-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162bf8-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162bf8s-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162bf8s-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162hf8-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162hf8-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162hf8s-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162hf8s-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162uf8-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162uf8-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162uf8s-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162uf8s-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162bf8-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162bf8-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162bf8s-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162bf8s-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162hf8-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162hf8-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162hf8s-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162hf8s-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162uf8-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162uf8-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162uf8s-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162uf8s-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf82bf16-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf82bf16-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbiasbf162bf8-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbiasbf162bf8-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbiasbf162bf8s-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbiasbf162bf8s-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbiasbf162hf8-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbiasbf162hf8-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbiasbf162hf8s-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbiasbf162hf8s-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvthf82bf16-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvthf82bf16-2.h: Ditto.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* lib/target-supports.exp
+	(check_effective_target_avx10_3): New.
+	* gcc.target/i386/avx10_3-int4fp4-1.c: New test.
+	* gcc.target/i386/avx10_3-vcvt2bf162bf4s-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162bf4s-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162sns-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162sns-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162uns-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2bf162uns-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2ph2bf4s-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2ph2bf4s-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2ph2sns-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2ph2sns-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2ph2uns-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvt2ph2uns-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162bf4s-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162bf4s-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162sns-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162sns-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162uns-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbf162uns-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbiasbf162bf4s-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbiasbf162bf4s-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbiasph2bf4s-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtbiasph2bf4s-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtph2bf4s-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtph2bf4s-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtph2sns-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtph2sns-2.h: Ditto.
+	* gcc.target/i386/avx10_3-vcvtph2uns-2.c: Ditto.
+	* gcc.target/i386/avx10_3-vcvtph2uns-2.h: Ditto.
+	* gcc.target/i386/int4-fp4-helper.h: New helper function.
+
+2026-12-17  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* g++.dg/other/i386-2.C: Add -mavx10.3.
+	* g++.dg/other/i386-3.C: Ditto.
+	* gcc.target/i386/avx-1.c: Ditto.
+	* gcc.target/i386/avx10-check.h: Add avx10.3 check.
+	* gcc.target/i386/funcspec-56.inc: Add new target attribute.
+	* gcc.target/i386/sse-12.c: Add -mavx10.3.
+	* gcc.target/i386/sse-13.c: Ditto.
+	* gcc.target/i386/sse-14.c: Ditto.
+	* gcc.target/i386/sse-22.c: Ditto.
+	* gcc.target/i386/sse-23.c: Ditto.
+	* gcc.target/i386/mvc19.c: New tests.
+
+2026-12-17  Robert Dubner  <rdubner@symas.com>
+
+	* cobol.dg/group2/FUNCTION_LOCALE-TIME-FROM-SECONDS.cob: Modified
+	for the corrected calculation.
+
+2026-12-17  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	* gcc.target/riscv/mcpu-thead-c906.c: Move to...
+	* gcc.target/riscv/mcpu-xt-c9061fdt.c: ...here.  Update.
+	* gcc.target/riscv/mcpu-xt-c908.c: Move to...
+	* gcc.target/riscv/mcpu-xt-c9081fdt.c: ...here.  Update.
+	* gcc.target/riscv/mcpu-xt-c908v.c: Move to...
+	* gcc.target/riscv/mcpu-xt-c9081fdvt.c: ...here.  Update.
+	* gcc.target/riscv/mcpu-xt-c910.c: Move to...
+	* gcc.target/riscv/mcpu-xt-c9101fdt.c: ...here.  Update.
+	* gcc.target/riscv/mcpu-xt-c920.c: Move to...
+	* gcc.target/riscv/mcpu-xt-c9101fdvt.c: ...here.  Update.
+	* gcc.target/riscv/mcpu-xt-c910v2.c: Move to...
+	* gcc.target/riscv/mcpu-xt-c9202fdt.c: ...here.  Update.
+	* gcc.target/riscv/mcpu-xt-c920v2.c: Move to...
+	* gcc.target/riscv/mcpu-xt-c9202fdvt.c: ...here.  Update.
+	* gcc.target/riscv/mcpu-xt-c9501fdvt.c: Update expected ISA.
+	* gcc.target/riscv/mcpu-xt-c9501fdvkt.c: New test.
+
+2026-12-17  liuhongt  <hongtao.liu@intel.com>
+
+	PR tree-optimization/129557
+	* gcc.dg/vect/pr129557.c: New test.
+	* gcc.target/i386/pr129557.c: New test.
+
 2026-12-16  Adrian Herrmann  <adrian.herrmann.xyz@gmail.com>
 
 	PR c++/123970

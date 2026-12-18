@@ -1,3 +1,12 @@
+2026-12-17  Gaius Mulley  <gaiusmod2@gmail.com>
+
+	PR modula2/129629
+	* gm2-libs-log/InOut.mod (ReadS): Exit the loop if nul
+	is seen.
+	(ReadString): Add early return if nul is seen.
+	Set Done according to the result of a successful read.
+	Authored-by: Pavel Jurečka <jurecka.pavel@gmail.com>
+
 2026-12-16  Gaius Mulley  <gaiusmod2@gmail.com>
 
 	* Make-lang.in (m2/gm2-libs/gm2-libs-host.aci): New rule.

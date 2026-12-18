@@ -1,3 +1,7 @@
+2026-12-17  Robert Dubner  <rdubner@symas.com>
+
+	* intrinsic.cc (__gg__locale_time_from_seconds): Deblundered.
+
 2026-12-15  Robert Dubner  <rdubner@symas.com>
 
 	* intrinsic.cc (ftime_replace): Whitespace.

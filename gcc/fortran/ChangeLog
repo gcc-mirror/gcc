@@ -1,3 +1,55 @@
+2026-12-17  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/129597
+	* primary.cc (gfc_variable_attr): Don't overwrite the current set of
+	flags if the component is the implicit "_data" component.  Use the
+	same guarding condition for all class container attribute accesses.
+
+2026-12-17  Mikael Morin  <mikael@gcc.gnu.org>
+
+	* resolve.cc (caf_possible_reallocate): Remove.
+
+2026-12-17  Tobias Burnus  <tburnus@baylibre.com>
+
+	* gfortran.h (enum gfc_omp_map_op): Restructure;
+	remove modifiers and add them ...
+	(gfc_omp_namelist): ... here as u.map.<modifier>.
+	* dump-parse-tree.cc (show_omp_namelist): Update for
+	map-type and map-modifier changes.
+	* module.cc (omp_map_clause_ops): Move up, use 'storage'
+	not 'alloc' and remove 'always' variants.
+	(ab_omp_map_modifier): New enum. Call DECL_MIO_NAME on it.
+	(omp_map_modifier_bits): New.
+	(load_omp_udms, write_omp_udm): Unify alloc/release
+	to 'storage' on output and handle modifiers.
+	* openmp.cc (gfc_match_omp_map_clause): Add force_p arg.
+	(gfc_match_omp_clauses): Update OpenMP MAP-clause parser
+	for self, delete etc. and update various clause parsing
+	for OpenACC, albeit except for 'force' mostly unchanged.
+	Avoid bogus deprecation warning.
+	(gfc_match_omp_clause_reduction): Handle 'always'.
+	(gfc_match_oacc_declare): Remove FORCE variants as
+	'force' is now a modifier.
+	(resolve_omp_clauses_aff_dep_map_cache): Update diagnostic
+	for valid clauses on OpenMP target constructs; accept
+	'storage' and some more.
+	* trans-decl.cc (add_clause): Add force flag arg.
+	(find_module_oacc_declare_clauses, finish_oacc_declare):
+	Update to use force modifier instead of map type.
+	* trans-openmp.cc (gfc_trans_omp_array_section,
+	gfc_trans_omp_clauses): Update to handle the modifier.
+	Add sorry diagnostic for still unsupported features.
+
+2026-12-17  Paul Thomas  <pault@gcc.gnu.org>
+	    Claude Haiku 5.5  <noreply@anthropic.com>
+
+	PR fortran/82173
+	* trans-array.cc (structure_alloc_comps): Assign the default
+	initialization of a pointer to a PDT, or to a CLASS of a PDT, in the
+	ALLOCATE_PDT_COMP case.
+	* trans-expr.cc (gfc_trans_subcomponent_assign): Make it non-static.
+	* trans.h (gfc_trans_subcomponent_assign): Declare it.
+
 2026-12-15  Tobias Burnus  <tburnus@baylibre.com>
 
 	* openmp.cc (gfc_match_omp_declare_mapper): Also parse type as

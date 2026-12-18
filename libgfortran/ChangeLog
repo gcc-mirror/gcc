@@ -1,3 +1,16 @@
+2026-12-17  John David Anglin  <danglin@gcc.gnu.org>
+
+	* configure.ac (gfortran_use_symver): Default to no on hpux*.
+	* configure: Regenerate.
+	* gfortran.map (GFORTRAN_17): Export strnlen.
+
+2026-12-17  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
+
+	PR libfortran/128719
+	* io/async.c (async_wait_id): Wait until id.low exceeds the
+	requested ID.  Clear a stale id.done signal before waiting.
+	Reject IDs that have not been assigned.
+
 2026-12-16  Federico Perini  <federico.perini@gmail.com>
 
 	PR libfortran/128875

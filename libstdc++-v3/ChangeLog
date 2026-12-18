@@ -1,3 +1,185 @@
+2026-12-17  Jonathan Wakely  <jwakely@redhat.com>
+
+	* doc/xml/manual/algorithms.xml: Document parallel algorithms,
+	execution policies, and backend selection.
+	* doc/xml/manual/status_cxx2017.xml: Remove note about
+	requiring -ltbb for parallel algorithms.
+	* doc/xml/manual/using.xml: Update documentation for -fopenmp
+	and -ltbb options. Add documentation for macros controlling
+	PSTL backend.
+	* doc/html/*: Regenerate.
+	* doc/html/manual/parallel_algorithms.html: New file.
+
+2026-12-17  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/bits/c++config (_GLIBCXX_USE_OPENMP_PAR_BACKEND):
+	Default to 1 if undefined and OpenMP is available. Undefine if
+	OpenMP is not available.
+	* testsuite/17_intro/names_pstl.cc: Do not require pstl_backend
+	effective target.
+	* testsuite/20_util/specialized_algorithms/pstl/uninitialized_construct.cc:
+	Likewise.
+	* testsuite/20_util/specialized_algorithms/pstl/uninitialized_copy_move.cc:
+	Likewise.
+	* testsuite/20_util/specialized_algorithms/pstl/uninitialized_fill_destroy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_merge/inplace_merge.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_merge/merge.cc: Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/copy_if.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/copy_move.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/fill.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/generate.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/is_partitioned.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/partition.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/partition_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/remove.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/remove_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/replace.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/replace_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/rotate.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/rotate_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/swap_ranges.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/transform_binary.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/transform_unary.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/unique.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_modifying_operations/unique_copy_equal.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/adjacent_find.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/all_of.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/any_of.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/count.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/equal.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/find.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/find_end.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/find_first_of.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/find_if.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/for_each.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/mismatch.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/none_of.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/nth_element.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/reverse.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/reverse_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_nonmodifying/search_n.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/includes.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/is_heap.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/is_sorted.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/lexicographical_compare.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/minmax_element.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/partial_sort.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/partial_sort_copy.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/set_difference.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/set_intersection.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/set_symmetric_difference.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/set_union.cc:
+	Likewise.
+	* testsuite/25_algorithms/pstl/alg_sorting/sort.cc: Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/108236.cc: Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/adjacent_difference.cc:
+	Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/move_only.cc:
+	Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/reduce.cc: Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/scan.cc: Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/transform_reduce.cc:
+	Likewise.
+	* testsuite/26_numerics/pstl/numeric_ops/transform_scan.cc:
+	Likewise.
+	* testsuite/lib/dg-options.exp (add_options_for_pstl): Swap
+	order so that OpenMP backend is preferred. Add logging and
+	return original flags for sequential backend.
+	* testsuite/lib/libstdc++.exp
+	(check_effective_target_pstl_backend): Remove proc.
+
+2026-12-17  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/pstl/algorithm_fwd.h: Include <bits/stl_pair.h>
+	instead of <utility>.
+	* include/pstl/functional_impl.h: Include <bits/move.h> instead
+	of <utility> and <bits/stl_function.h> instead of <functional>.
+	* include/pstl/glue_algorithm_defs.h: Include <bits/stl_pair.h>
+	instead of <functional> and <bits/stl_iterator_base_types.h>
+	instead of <iterator>.
+	* include/pstl/glue_algorithm_impl.h: Include <bits/stl_algo.h>
+	instead of <algorithm>, <bits/stl_function.h> instead of
+	<functional>, and <bits/stl_iterator_base_funcs.h> and
+	<bits/stl_pair.h> for other features that are used. Use
+	__SIZE_MAX__ instead of std::numeric_limits<size_t>::max().
+	* include/pstl/glue_numeric_defs.h: Include
+	<bits/stl_iterator_base_types.h> instead of <iterator>.
+	* include/pstl/iterator_defs.h: Likewise.
+	* include/pstl/utils.h: Do not include <limits> and <climits>.
+	(__dpl_bit_floor): Use __CHAR_BIT__ instead of CHAR_BIT.
+	(__order_preserving_cast): Use __gnu_cxx::__int_traits instead
+	of std::numeric_limits.
+
+2026-12-17  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/pstl/algorithm_impl.h (_SetOpReachedPosEvaluator): Use
+	std::unique_ptr for buffer instead of std::vector.
+
+2026-12-17  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/pstl/execution_defs.h (is_execution_policy_v): Add
+	explicit specializations.
+
+2026-12-17  Jonathan Wakely  <jwakely@redhat.com>
+
+	* include/pstl/iterator_defs.h (__is_iterator_of_v): New
+	variable template.
+	(__is_random_access_iterator_v, __is_forward_iterator_v):
+	Define in terms of other variable templates.
+	(struct __is_random_access_iterator): Define in terms of
+	variable template.
+	(struct __is_forward_iterator): Likewise.
+	(struct __is_iterator_of_concept_dispatch): Remove.
+	(struct __is_iterator_of_traits_concept_dispatch): Remove.
+	(struct __is_iterator_of_move_dispatch): Remove.
+	(struct __is_iterator_of): Remove.
+
 2026-12-16  Jonathan Wakely  <jwakely@redhat.com>
 
 	* testsuite/17_intro/names_pstl.cc: Add target selector and
