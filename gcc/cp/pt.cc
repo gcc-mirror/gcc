@@ -23797,7 +23797,7 @@ tsubst_expr (tree t, tree args, tsubst_flags_t complain, tree in_decl)
 	    cp_unevaluated u;
 	    h = RECUR (h);
 	  }
-	RETURN (get_reflection (EXPR_LOCATION (t), h, kind));
+	RETURN (get_reflection (EXPR_LOCATION (t), h, kind, complain));
       }
 
     case SPLICE_EXPR:
@@ -28313,6 +28313,7 @@ most_specialized_partial_spec (tree target, tsubst_flags_t complain,
      get_partial_spec_bindings to be done in non-template context so that we'll
      fully resolve everything.  */
   processing_template_decl_sentinel ptds;
+  auto s = make_temp_override (cp_preserve_using_decl, false);
 
   tree list = NULL_TREE;
   for (tree t = specs; t; t = TREE_CHAIN (t))

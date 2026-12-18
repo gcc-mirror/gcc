@@ -12,15 +12,17 @@ namespace NS {
   using Enum2::E2;			// not reflection-transparent
   inline namespace Inline {
     void f();
+    void g();
   }
   inline namespace Sibling {
-    using Inline::f;			// not reflection-transparent
+    using Inline::g;			// not reflection-transparent
   }
-  using Sibling::f;			// reflection-transparent
-  void g();
-  using NS::g;				// reflection-transparent
+  using Inline::f;			// reflection-transparent
+  void h();
+  using NS::h;				// reflection-transparent
+  void i();
   inline namespace Inline {
-    using NS::g;			// not reflection-transparent
+    using NS::i;			// not reflection-transparent
   }
 }
 
@@ -31,13 +33,15 @@ export namespace NS {
   using NS::E1;
   using NS::Enum2;
   using NS::E2;
-  using NS::f;
-  namespace Inline {
+  inline namespace Inline {
     using NS::Inline::f;
     using NS::Inline::g;
+    using NS::Inline::i;
   }
-  namespace Sibling {
-    using NS::Sibling::f;
+  inline namespace Sibling {
+    using NS::Sibling::g;
   }
-  using NS::g;
+  using NS::f;
+  using NS::h;
+  using NS::i;
 }

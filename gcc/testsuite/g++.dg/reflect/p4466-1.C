@@ -8,20 +8,22 @@ namespace NS {
   using Enum2::E2;			// not reflection-transparent
   inline namespace Inline {
     void f();
+    void g();
   }
   inline namespace Sibling {
-    using Inline::f;			// not reflection-transparent
+    using Inline::g;			// not reflection-transparent
   }
-  using Sibling::f;			// reflection-transparent
-  void g();
-  using NS::g;				// reflection-transparent
+  using Inline::f;			// reflection-transparent
+  void h();
+  using NS::h;				// reflection-transparent
+  void i();
   inline namespace Inline {
-    using NS::g;			// not reflection-transparent
+    using NS::i;			// not reflection-transparent
   }
 }
 constexpr auto R1 = ^^NS::f;
-constexpr auto R2 = ^^NS::g;
+constexpr auto R2 = ^^NS::h;
 constexpr auto R3 = ^^NS::E1;		// { dg-error "'\\\^\\\^' cannot be applied to a using-declaration" }
 constexpr auto R4 = ^^NS::E2;		// { dg-error "'\\\^\\\^' cannot be applied to a using-declaration" }
-constexpr auto R5 = ^^NS::Sibling::f;	// { dg-error "'\\\^\\\^' cannot be applied to a using-declaration" }
-constexpr auto R6 = ^^NS::Inline::g;	// { dg-error "'\\\^\\\^' cannot be applied to a using-declaration" }
+constexpr auto R5 = ^^NS::Sibling::g;	// { dg-error "'\\\^\\\^' cannot be applied to a using-declaration" }
+constexpr auto R6 = ^^NS::Inline::i;	// { dg-error "'\\\^\\\^' cannot be applied to a using-declaration" }

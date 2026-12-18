@@ -2687,6 +2687,22 @@ lookup_maybe_add (tree fns, tree lookup, bool deduping)
 	  LOOKUP_SEEN_P (fn) = true;
 	else
 	  {
+	    if (UNLIKELY (cp_preserve_using_decl)
+		&& fns == probe
+		&& fn != probe
+		&& OVL_USING_P (fns)
+		&& OVL_SINGLE_P (lookup))
+	      {
+		/* For reflection-name lookups, remember
+		   if OVL_USING_P has been found after finding
+		   the corresponding single overload without
+		   OVL_USING_P.  */
+		if (TREE_CODE (lookup) != OVERLOAD)
+		  lookup = ovl_make (lookup, NULL_TREE);
+		else
+		  lookup = copy_node (lookup);
+		OVL_USING_P (lookup) = true;
+	      }
 	    /* This function was already seen.  Insert all the
 	       predecessors onto the lookup.  */
 	    for (; fns != probe; fns = OVL_CHAIN (fns))

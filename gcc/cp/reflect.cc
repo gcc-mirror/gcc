@@ -138,7 +138,8 @@ get_reflection_raw (location_t loc, tree t, reflect_kind kind = REFLECT_UNDEF)
    by the same handle.  */
 
 tree
-get_reflection (location_t loc, tree t, reflect_kind kind/*=REFLECT_UNDEF*/)
+get_reflection (location_t loc, tree t, reflect_kind kind/*=REFLECT_UNDEF*/,
+		tsubst_flags_t complain/*=tf_warning_or_error*/)
 {
   STRIP_ANY_LOCATION_WRAPPER (t);
   t = STRIP_REFERENCE_REF (t);
@@ -147,28 +148,32 @@ get_reflection (location_t loc, tree t, reflect_kind kind/*=REFLECT_UNDEF*/)
      appear as operands of the reflection operator.  */
   if (TREE_CODE (t) == PACK_INDEX_EXPR)
     {
-      error_at (loc, "%<^^%> cannot be applied to a pack index");
+      if (complain & tf_error)
+	error_at (loc, "%<^^%> cannot be applied to a pack index");
       return error_mark_node;
     }
   else if (TREE_CODE (t) == CONST_DECL && DECL_TEMPLATE_PARM_P (t))
     {
-      error_at (loc, "%<^^%> cannot be applied to a non-type template "
-		"parameter %qD", t);
+      if (complain & tf_error)
+	error_at (loc, "%<^^%> cannot be applied to a non-type template "
+		  "parameter %qD", t);
       return error_mark_node;
     }
   /* If the id-expression denotes a variable declared by an init-capture,
      R is ill-formed.  */
   else if (is_capture_proxy (t))
     {
-      error_at (loc, "%<^^%> cannot be applied to a capture %qD", t);
+      if (complain & tf_error)
+	error_at (loc, "%<^^%> cannot be applied to a capture %qD", t);
       return error_mark_node;
     }
   /* If the id-expression denotes a local parameter introduced by
      a requires-expression, R is ill-formed.  */
   else if (TREE_CODE (t) == PARM_DECL && CONSTRAINT_VAR_P (t))
     {
-      error_at (loc, "%<^^%> cannot be applied to a local parameter of "
-		"a requires-expression %qD", t);
+      if (complain & tf_error)
+	error_at (loc, "%<^^%> cannot be applied to a local parameter of "
+		  "a requires-expression %qD", t);
       return error_mark_node;
     }
   /* If the id-expression denotes a local entity E for which there is
@@ -182,25 +187,32 @@ get_reflection (location_t loc, tree t, reflect_kind kind/*=REFLECT_UNDEF*/)
 		&& LAMBDA_FUNCTION_P (current_function_decl))
 	       || parsing_lambda_declarator ()))
     {
-      auto_diagnostic_group d;
-      error_at (loc, "%<^^%> cannot be applied to a local entity for which "
-		"there is an intervening lambda expression");
-      inform (DECL_SOURCE_LOCATION (t), "%qD declared here", t);
+      if (complain & tf_error)
+	{
+	  auto_diagnostic_group d;
+	  error_at (loc, "%<^^%> cannot be applied to a local entity for "
+		    "which there is an intervening lambda expression");
+	  inform (DECL_SOURCE_LOCATION (t), "%qD declared here", t);
+	}
       return error_mark_node;
     }
   /* If lookup finds a declaration that replaced a using-declarator during
      a single search, R is ill-formed.  */
   else if (TREE_CODE (t) == USING_DECL
-	   || (TREE_CODE (t) == OVERLOAD && OVL_USING_P (t))
+	   || (TREE_CODE (t) == OVERLOAD
+	       && OVL_USING_P (t)
+	       && OVL_SINGLE_P (t))
 	   || (TREE_CODE (t) == BASELINK && BASELINK_USING_P (t)))
     {
-      error_at (loc, "%<^^%> cannot be applied to a using-declaration");
+      if (complain & tf_error)
+	error_at (loc, "%<^^%> cannot be applied to a using-declaration");
       return error_mark_node;
     }
   /* A concept is fine, but not Concept<arg>.  */
   else if (concept_check_p (t))
     {
-      error_at (loc, "%<^^%> cannot be applied to a concept check");
+      if (complain & tf_error)
+	error_at (loc, "%<^^%> cannot be applied to a concept check");
       return error_mark_node;
     }
 
@@ -218,7 +230,8 @@ get_reflection (location_t loc, tree t, reflect_kind kind/*=REFLECT_UNDEF*/)
     {
       if (!OVL_SINGLE_P (r))
 	{
-	  error_at (loc, "cannot take the reflection of an overload set");
+	  if (complain & tf_error)
+	    error_at (loc, "cannot take the reflection of an overload set");
 	  return error_mark_node;
 	}
     }
@@ -228,7 +241,7 @@ get_reflection (location_t loc, tree t, reflect_kind kind/*=REFLECT_UNDEF*/)
   else if (!processing_template_decl && t != unknown_type_node)
     {
       /* Resolve all TEMPLATE_ID_EXPRs here.  */
-      t = resolve_nondeduced_context_or_error (t, tf_warning_or_error);
+      t = resolve_nondeduced_context_or_error (t, complain);
       /* The argument could have a deduced return type, so we need to
 	 instantiate it now to find out its type.  */
       resolve_type_of_reflected_decl (t);
@@ -262,8 +275,9 @@ get_reflection (location_t loc, tree t, reflect_kind kind/*=REFLECT_UNDEF*/)
      of CWG 3065.  */
   if (VAR_OR_FUNCTION_DECL_P (t) && DECL_LOCAL_DECL_P (t))
     {
-      error_at (loc, "cannot take the reflection of a block-scope extern %qE",
-		t);
+      if (complain & tf_error)
+	error_at (loc, "cannot take the reflection of a block-scope "
+		  "extern %qE", t);
       return error_mark_node;
     }
 
@@ -1929,7 +1943,7 @@ eval_has_default_argument (tree r, reflect_kind kind)
 static tree
 eval_is_vararg_function (tree r)
 {
-  r = MAYBE_BASELINK_FUNCTIONS (r);
+  r = maybe_get_first_fn (r);
   if (TREE_CODE (r) == FUNCTION_DECL)
     r = TREE_TYPE (r);
   if (FUNC_OR_METHOD_TYPE_P (r) && stdarg_p (r))
@@ -2287,10 +2301,9 @@ eval_is_operator_function (tree r)
    Otherwise, false.  */
 
 static tree
-eval_is_literal_operator (const_tree r)
+eval_is_literal_operator (tree r)
 {
-  /* No MAYBE_BASELINK_FUNCTIONS here because a literal operator
-     must be a non-member function.  */
+  r = maybe_get_first_fn (r);
   if (TREE_CODE (r) == FUNCTION_DECL && UDLIT_OPER_P (DECL_NAME (r)))
     return boolean_true_node;
   else
@@ -7043,14 +7056,17 @@ namespace_members_of (location_t loc, tree ns)
 	  return;
 	}
 
-      if (TREE_CODE (b) == CONST_DECL
-	  && enum_with_enumerator_for_linkage_p (CP_DECL_CONTEXT (b))
-	  && members_of_representable_p (data->ns, CP_DECL_CONTEXT (b)))
+      tree e = b;
+      if (TREE_CODE (e) == USING_DECL)
+	e = USING_DECL_DECLS (e);
+      if (TREE_CODE (e) == CONST_DECL
+	  && enum_with_enumerator_for_linkage_p (CP_DECL_CONTEXT (e))
+	  && members_of_representable_p (data->ns, CP_DECL_CONTEXT (e)))
 	{
 	  /* TODO: This doesn't handle namespace N { enum {}; }
 	     but we pedwarn on that because it violates [dcl.pre]/6, so
 	     perhaps it doesn't need to be handled.  */
-	  tree type = CP_DECL_CONTEXT (b);
+	  tree type = CP_DECL_CONTEXT (e);
 	  if (!data->seen)
 	    data->seen = new hash_set<tree>;
 	  if (!data->seen->add (type))
