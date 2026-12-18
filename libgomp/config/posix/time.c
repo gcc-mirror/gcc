@@ -66,13 +66,13 @@ omp_get_wtick (void)
 #ifdef HAVE_CLOCK_GETTIME
   struct timespec ts;
 # ifdef CLOCK_MONOTONIC
-  if (clock_getres (CLOCK_MONOTONIC, &ts) < 0)
+  if (clock_getres (CLOCK_MONOTONIC, &ts) == 0)
+    return ts.tv_sec + ts.tv_nsec / 1e9;
 # endif
-    clock_getres (CLOCK_REALTIME, &ts);
-  return ts.tv_sec + ts.tv_nsec / 1e9;
-#else
-  return 1.0 / sysconf(_SC_CLK_TCK);
+  if (clock_getres (CLOCK_REALTIME, &ts) == 0)
+    return ts.tv_sec + ts.tv_nsec / 1e9;
 #endif
+  return 1.0 / sysconf(_SC_CLK_TCK);
 }
 
 ialias (omp_get_wtime)
