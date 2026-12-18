@@ -11834,9 +11834,14 @@ legitimate_pic_operand_p (rtx x)
 	  case UNSPEC_PLTOFF:
 	    return TARGET_64BIT;
 	  case UNSPEC_TPOFF:
+	  case UNSPEC_NTPOFF:
 	    x = XVECEXP (inner, 0, 0);
 	    return (SYMBOL_REF_P (x)
 		    && SYMBOL_REF_TLS_MODEL (x) == TLS_MODEL_LOCAL_EXEC);
+	  case UNSPEC_DTPOFF:
+	    x = XVECEXP (inner, 0, 0);
+	    return (SYMBOL_REF_P (x)
+		    && SYMBOL_REF_TLS_MODEL (x) == TLS_MODEL_LOCAL_DYNAMIC);
 	  case UNSPEC_SECREL32:
 	    x = XVECEXP (inner, 0, 0);
 	    return SYMBOL_REF_P (x);
@@ -12329,6 +12334,11 @@ ix86_legitimate_address_p (machine_mode, rtx addr, bool strict,
 		      && XINT (XEXP (XEXP (disp, 0), 0), 1) != UNSPEC_NTPOFF
 		      && XINT (XEXP (XEXP (disp, 0), 0), 1) != UNSPEC_SECREL32))
 		/* Non-constant pic memory reference.  */
+		return false;
+
+	      /* Displacement is out of range.  */
+	      HOST_WIDE_INT offset = INTVAL (XEXP (XEXP (disp, 0), 1));
+	      if (trunc_int_for_mode (offset, SImode) != offset)
 		return false;
 	    }
 	  else if ((!TARGET_MACHO || flag_pic)
