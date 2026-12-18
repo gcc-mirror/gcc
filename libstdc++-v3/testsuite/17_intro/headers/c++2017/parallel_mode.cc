@@ -20,5 +20,6 @@
 
 #if __has_include(<omp.h>)
 # define _GLIBCXX_PARALLEL 1
+# define _GLIBCXX_PARALLEL_NO_DEPRECATION_WARNING
 # include <bits/extc++.h>
 #endif
