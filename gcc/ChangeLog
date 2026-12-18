@@ -1,3 +1,32 @@
+2026-12-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-12-08  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR middle-end/129570
+	* profile.cc (compute_branch_probabilities): Move the flow of the
+	fake edges of a computed goto back to its abnormal edges.
+
+2026-12-17  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	Backported from master:
+	2026-10-16  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	PR middle-end/114432
+	* explow.cc (allocate_dynamic_stack_space): Save and restore
+	stack_pointer_delta also if expander allocate_stack is
+	available.
+
+2026-12-17  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-17  liuhongt  <hongtao.liu@intel.com>
+
+	PR tree-optimization/129557
+	* tree-vect-stmts.cc (vectorizable_conversion): Check the range
+	of an unsigned operand as unsigned when narrowing a FLOAT_EXPR.
+	(supportable_indirect_convert_operation): Likewise.
+
 2026-12-15  Alfie Richards  <alfie.richards@arm.com>
 
 	Backported from master:

@@ -1,3 +1,36 @@
+2026-12-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	Backported from master:
+	2026-12-08  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR middle-end/129570
+	* gcc.dg/tree-prof/comp-goto-2.c: New test.
+	* gcc.dg/tree-prof/comp-goto-3.c: New test.
+
+2026-12-17  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	Backported from master:
+	2026-10-16  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	PR middle-end/114432
+	* gcc.target/s390/pr114432-1.c: New test.
+
+2026-12-17  Daniel Fellows  <daniel.fellows@arm.com>
+
+	Backported from master:
+	2026-12-17  Daniel Fellows  <daniel.fellows@arm.com>
+
+	* gcc.dg/vect/vect-simd-21.c: Add -w.
+
+2026-12-17  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-17  liuhongt  <hongtao.liu@intel.com>
+
+	PR tree-optimization/129557
+	* gcc.dg/vect/pr129557.c: New test.
+	* gcc.target/i386/pr129557.c: New test.
+
 2026-12-15  Kyrylo Tkachov  <ktkachov@nvidia.com>
 
 	Backported from master:
