@@ -897,9 +897,39 @@ aff_combination_expand (aff_tree *comb ATTRIBUTE_UNUSED,
       if (TREE_CODE_CLASS (code) == tcc_reference)
 	continue;
 
+      /* When widening the result of an operation that cannot overflow
+	 because of undefined behavior distribute the widening into the
+	 operands of the operation.  This is valid for the operation in
+	 the IL but not for the associated affine combination we get
+	 from expanding it, which is why aff_combination_convert has
+	 to treat that as possibly wrapping.  */
+      tree etype = TREE_TYPE (name);
+      tree rhs1 = gimple_assign_rhs1 (def);
+      tree rhs2 = gimple_assign_rhs2 (def);
+      if ((code == PLUS_EXPR || code == MINUS_EXPR || code == NEGATE_EXPR
+	   || (code == MULT_EXPR && TREE_CODE (rhs2) == INTEGER_CST))
+	  && INTEGRAL_TYPE_P (comb->type)
+	  && INTEGRAL_TYPE_P (etype)
+	  && TYPE_OVERFLOW_UNDEFINED (etype)
+	  && TYPE_PRECISION (comb->type) > TYPE_PRECISION (etype))
+	{
+	  /* Elements have the precision of COMB, so E sign-extends NAME.  */
+	  gcc_checking_assert (TYPE_PRECISION (type)
+			       == TYPE_PRECISION (comb->type));
+	  etype = comb->type;
+	  rhs1 = fold_convert (etype, rhs1);
+	  if (rhs2)
+	    rhs2 = fold_convert (etype, rhs2);
+	}
+
+      /* Expansions are cached per name and the precision/sign they are
+	 computed in.  */
+      std::pair<tree, unsigned> key
+	(name, (((unsigned) TYPE_PRECISION (etype) << 1)
+		| TYPE_UNSIGNED (etype)));
       name_expansion **slot = NULL;
       if (*cache)
-	slot = (*cache)->get (name);
+	slot = (*cache)->get (key);
       exp = slot ? *slot : NULL;
       if (!exp)
 	{
@@ -910,15 +940,13 @@ aff_combination_expand (aff_tree *comb ATTRIBUTE_UNUSED,
 	    case PLUS_EXPR:
 	    case MINUS_EXPR:
 	    case MULT_EXPR:
-	      if (!expr_to_aff_combination (&current, code, TREE_TYPE (name),
-					    gimple_assign_rhs1 (def),
-					    gimple_assign_rhs2 (def)))
+	      if (!expr_to_aff_combination (&current, code, etype,
+					    rhs1, rhs2))
 		continue;
 	      break;
 	    case NEGATE_EXPR:
 	    case BIT_NOT_EXPR:
-	      if (!expr_to_aff_combination (&current, code, TREE_TYPE (name),
-					    gimple_assign_rhs1 (def)))
+	      if (!expr_to_aff_combination (&current, code, etype, rhs1))
 		continue;
 	      break;
 	    CASE_CONVERT:
@@ -946,8 +974,8 @@ aff_combination_expand (aff_tree *comb ATTRIBUTE_UNUSED,
 	  ::new (static_cast<void *> (exp)) name_expansion ();
 	  exp->in_progress = 1;
 	  if (!*cache)
-	    *cache = new hash_map<tree, name_expansion *>;
-	  (*cache)->put (name, exp);
+	    *cache = new hash_map<name_expansion_hash_t, name_expansion *>;
+	  (*cache)->put (key, exp);
 	  aff_combination_expand (&current, cache);
 	  exp->expansion = current;
 	  exp->in_progress = 0;
@@ -997,7 +1025,8 @@ tree_to_aff_combination_expand (tree expr, tree type, aff_tree *comb,
    hash_map::traverse.  */
 
 bool
-free_name_expansion (tree const &, name_expansion **value, void *)
+free_name_expansion (const std::pair<tree, unsigned> &,
+		     name_expansion **value, void *)
 {
   (*value)->~name_expansion ();
   free (*value);

@@ -65,7 +65,12 @@ public:
 };
 
 class name_expansion;
-typedef hash_map<tree, name_expansion *> *name_expansion_cache_t;
+/* The expansion cache maps an SSA name and the precision it was
+   expanded in to its expansion.  */
+typedef pair_hash<nofree_ptr_hash<tree_node>, int_hash<unsigned, 0> >
+  name_expansion_hash_t;
+typedef hash_map<name_expansion_hash_t, name_expansion *>
+  *name_expansion_cache_t;
 
 void aff_combination_const (aff_tree *, tree, const poly_widest_int &);
 void aff_combination_elt (aff_tree *, tree, tree);
