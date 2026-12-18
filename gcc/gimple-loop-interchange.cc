@@ -185,7 +185,7 @@ public:
   bool analyze_carried_vars (loop_cand *);
   bool analyze_lcssa_phis (void);
   bool can_interchange_p (loop_cand *);
-  void undo_simple_reduction (reduction_p, bitmap);
+  void undo_simple_reduction (reduction_p, tree, bitmap);
 
   /* The loop itself.  */
   class loop *m_loop;
@@ -874,13 +874,15 @@ find_deps_in_bb_for_stmt (gimple_seq *stmts, basic_block bb, gimple *consumer)
 
      loop:
        tmp = MEM_REF[idx];
-       new_var = !first_iteration ? tmp : 0.0;
+       new_var = COND ? tmp : 0.0;
 
-   so that the initial const is used in the first iteration of loop.  Also
-   record ssa variables for dead code elimination in DCE_SEEDS.  */
+   so that the initial const is used in the first iteration of loop.  COND
+   is false only in that iteration; the caller defines it.  Also record ssa
+   variables for dead code elimination in DCE_SEEDS.  */
 
 void
-loop_cand::undo_simple_reduction (reduction_p re, bitmap dce_seeds)
+loop_cand::undo_simple_reduction (reduction_p re, tree cond,
+				  bitmap dce_seeds)
 {
   gimple *stmt;
   gimple_stmt_iterator from, to = gsi_after_labels (m_loop->header);
@@ -902,16 +904,12 @@ loop_cand::undo_simple_reduction (reduction_p re, bitmap dce_seeds)
       /* Find all stmts on which expression "MEM_REF[idx]" depends.  */
       find_deps_in_bb_for_stmt (&stmts, gimple_bb (re->consumer), re->consumer);
       /* Because we generate new stmt loading from the MEM_REF to TMP.  */
-      tree cond, tmp = copy_ssa_name (re->var);
+      tree tmp = copy_ssa_name (re->var);
       stmt = gimple_build_assign (tmp, re->init_ref);
       gimple_seq_add_stmt_without_update (&stmts, stmt);
 
       /* Init new_var to MEM_REF or CONST depending on if it is the first
 	 iteration.  */
-      induction_p iv = m_inductions[0];
-      cond = make_ssa_name (boolean_type_node);
-      stmt = gimple_build_assign (cond, NE_EXPR, iv->var, iv->init_val);
-      gimple_seq_add_stmt_without_update (&stmts, stmt);
       new_var = copy_ssa_name (re->var);
       stmt = gimple_build_assign (new_var, COND_EXPR, cond, tmp, re->init);
       gimple_seq_add_stmt_without_update (&stmts, stmt);
@@ -1098,7 +1096,7 @@ tree_loop_interchange::interchange_loops (loop_cand &iloop, loop_cand &oloop)
 {
   reduction_p re;
   gimple_stmt_iterator gsi;
-  tree i_niters, o_niters, var_after;
+  tree i_niters, o_niters, var_after, cond = NULL_TREE;
 
   /* Undo inner loop's simple reduction.  */
   for (unsigned i = 0; iloop.m_reductions.iterate (i, &re); ++i)
@@ -1106,8 +1104,10 @@ tree_loop_interchange::interchange_loops (loop_cand &iloop, loop_cand &oloop)
       {
 	if (re->producer)
 	  reset_debug_uses (re->producer);
+	else if (!cond)
+	  cond = make_ssa_name (boolean_type_node);
 
-	iloop.undo_simple_reduction (re, m_dce_seeds);
+	iloop.undo_simple_reduction (re, cond, m_dce_seeds);
       }
 
   /* Only need to reset debug uses for double reduction.  */
@@ -1153,6 +1153,16 @@ tree_loop_interchange::interchange_loops (loop_cand &iloop, loop_cand &oloop)
   create_canonical_iv (oloop.m_loop, oloop.m_exit,
 		       i_niters, &m_niters_iv_var, &var_after);
   bitmap_set_bit (m_dce_seeds, SSA_NAME_VERSION (var_after));
+  if (cond)
+    {
+      gimple *phi = SSA_NAME_DEF_STMT (m_niters_iv_var);
+      edge e = loop_preheader_edge (oloop.m_loop);
+      gimple *stmt = gimple_build_assign (cond, NE_EXPR, m_niters_iv_var,
+					  PHI_ARG_DEF_FROM_EDGE (phi, e));
+      gsi = gsi_after_labels (iloop.m_loop->header);
+      gsi_insert_before (&gsi, stmt, GSI_SAME_STMT);
+      m_niters_iv_var = NULL_TREE;
+    }
   create_canonical_iv (iloop.m_loop, iloop.m_exit,
 		       o_niters, NULL, &var_after);
   bitmap_set_bit (m_dce_seeds, SSA_NAME_VERSION (var_after));
