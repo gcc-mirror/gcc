@@ -1,3 +1,13 @@
+2026-12-17  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-17  liuhongt  <hongtao.liu@intel.com>
+
+	PR tree-optimization/129557
+	* tree-vect-stmts.cc (vectorizable_conversion): Check the range
+	of an unsigned operand as unsigned when narrowing a FLOAT_EXPR.
+	(supportable_indirect_convert_operation): Likewise.
+
 2026-12-15  Alfie Richards  <alfie.richards@arm.com>
 
 	Backported from master:
