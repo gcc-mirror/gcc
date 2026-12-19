@@ -59,12 +59,14 @@ package System.Bit_Ops is
    --  divided by the 8.
 
    function Bit_Eq
-     (Left  : System.Address;
-      Llen  : Natural;
-      Right : System.Address;
-      Rlen  : Natural) return Boolean;
-   --  ``Left`` and ``Right`` are the addresses of two bit packed arrays with
-   --  ``Llen`` and ``Rlen`` being the respective length in bits. The routine
+     (Left    : System.Address;
+      Llen    : Natural;
+      Right   : System.Address;
+      Rlen    : Natural;
+      Rev_SSO : Boolean) return Boolean;
+   --  ``Left`` and ``Right`` are the addresses of two bit-packed arrays with
+   --  ``Llen`` and ``Rlen`` being the respective length in bits, stored in
+   --  reverse scalar storage order when ``Rev_SSO`` is True.  The routine
    --  compares the two bit strings for equality, being careful not to include
    --  the unused bits in the final byte.
    --
