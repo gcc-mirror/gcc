@@ -12358,7 +12358,9 @@ package body Sem_Ch3 is
             Mutate_Ekind (Anon_Access, E_Anonymous_Access_Type);
          end if;
 
-         Set_Is_Local_Anonymous_Access (Anon_Access);
+         if Nkind (Comp_Def) = N_Component_Definition then
+            Set_Is_Local_Anonymous_Access (Anon_Access);
+         end if;
       end if;
    end Check_Anonymous_Access_Component;
 

@@ -93,7 +93,7 @@ package body Accessibility is
       end case;
    end record;
    --  Result type of the Accessibility_Level function, containing an integer
-   --  when Static is True or a Node_Id when Static is False, see below.
+   --  when Static is True or a node when Static is False, see below.
 
    function Accessibility_Level
      (Expr              : Node_Id;
@@ -1027,51 +1027,22 @@ package body Accessibility is
             if Nkind (Expr) = N_Function_Call then
                return Function_Call_Or_Allocator_Level (Expr);
 
-            --  If the prefix is a named access type, then we are dealing with
-            --  an implicit dereference. Do the same as for an explicit one.
-
-            elsif Is_Named_Access_Type (Etype (Pre)) then
-               return Type_Access_Level (Etype (Pre));
-
-            --  The current expression is a named access type, so there is no
-            --  reason to look at the prefix. Instead obtain the level of E's
-            --  named access type.
+            --  Objects of a named access type get their level from their type
 
             elsif Is_Named_Access_Type (Etype (E)) then
                return Type_Access_Level (Etype (E));
 
-            --  A nondiscriminant selected component where the component
-            --  is an anonymous access type means that its associated
-            --  level is that of the containing type - see RM 3.10.2 (16).
+            --  The level of a nondiscriminant component of an anonymous access
+            --  type is that of its containing type (RM 3.10.2(7)).
 
             --  Note that when restriction No_Dynamic_Accessibility_Checks is
-            --  in effect we treat discriminant components as regular
-            --  components.
+            --  in effect we treat discriminants as regular components.
 
-            elsif
-              (Nkind (E) = N_Selected_Component
-                and then Ekind (Etype (E))   =  E_Anonymous_Access_Type
-                and then Ekind (Etype (Pre)) /= E_Anonymous_Access_Type
-                and then (not (Nkind (Selector_Name (E)) in N_Has_Entity
-                                and then Ekind (Entity (Selector_Name (E)))
-                                           = E_Discriminant)
-
-                           --  The alternative accessibility models both treat
-                           --  discriminants as regular components.
-
-                           or else (No_Dynamic_Accessibility_Checks_Enabled (E)
-                                     and then Allow_Alt_Model)))
-
-              --  Arrays featuring components of anonymous access components
-              --  get their corresponding level from their containing type's
-              --  declaration.
-
-              or else
-                (Nkind (E) = N_Indexed_Component
-                  and then Ekind (Etype (E)) = E_Anonymous_Access_Type
-                  and then Ekind (Etype (Pre)) in Array_Kind
-                  and then Ekind (Component_Type (Base_Type (Etype (Pre))))
-                             = E_Anonymous_Access_Type)
+            elsif Ekind (Etype (E)) = E_Anonymous_Access_Type
+              and then (Is_Local_Anonymous_Access (Etype (E))
+                         or else
+                           (No_Dynamic_Accessibility_Checks_Enabled (E)
+                             and then Allow_Alt_Model))
             then
                --  When restriction No_Dynamic_Accessibility_Checks is active
                --  and -gnatd_b set, the level is that of the designated type.
@@ -1086,7 +1057,17 @@ package body Accessibility is
 
                --  Otherwise proceed normally
 
-               return Type_Access_Level (Etype (Prefix (E)));
+               if Is_Access_Type (Etype (Pre)) then
+                  return Type_Access_Level (Designated_Type (Etype (Pre)));
+               else
+                  return Type_Access_Level (Etype (Pre));
+               end if;
+
+            --  If the prefix is a named access type, then we are dealing with
+            --  an implicit dereference. Do the same as for an explicit one.
+
+            elsif Is_Named_Access_Type (Etype (Pre)) then
+               return Type_Access_Level (Etype (Pre));
 
             --  The accessibility calculation routine that handles function
             --  calls (Function_Call_Or_Allocator_Level) assumes, in the case
@@ -1099,9 +1080,7 @@ package body Accessibility is
             --  a function call, which tells us that one of its components has
             --  been identified and is being accessed.
 
-            elsif Nkind (Pre) = N_Function_Call
-              and then not Is_Named_Access_Type (Etype (Pre))
-            then
+            elsif Nkind (Pre) = N_Function_Call then
                --  Even if the result is not used "in it entirety", if the call
                --  has an accessibility level tied to that of the result of the
                --  enclosing function, it is nevertheless considered to define
@@ -1117,7 +1096,7 @@ package body Accessibility is
 
                return Enclosing_Master_Level (Expr);
 
-            --  Otherwise, continue recursing over the expression prefixes
+            --  Otherwise, continue recursing over the expression prefix
 
             else
                return Accessibility_Level (Prefix (E));
