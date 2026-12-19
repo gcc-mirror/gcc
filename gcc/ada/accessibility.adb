@@ -1005,8 +1005,8 @@ package body Accessibility is
             end if;
 
          --  Handle indexed and selected components including the special cases
-         --  whereby there is an implicit dereference, a component of a
-         --  composite type, or a function call in prefix notation.
+         --  where there is an implicit dereference, a component of a composite
+         --  type, or a function call in prefix notation.
 
          when N_Indexed_Component | N_Selected_Component | N_Slice =>
             Pre := Prefix (E);
@@ -1030,9 +1030,8 @@ package body Accessibility is
             if Nkind (Expr) = N_Function_Call then
                return Function_Call_Or_Allocator_Level (Expr);
 
-            --  If the prefix is a named access type, then we are dealing
-            --  with an implicit deferences. In that case the level is that
-            --  of the named access type in the prefix.
+            --  If the prefix is a named access type, then we are dealing with
+            --  an implicit dereference. Do the same as for an explicit one.
 
             elsif Is_Named_Access_Type (Etype (Pre)) then
                return Type_Access_Level (Etype (Pre));
@@ -1227,29 +1226,26 @@ package body Accessibility is
          --  Qualified expressions
 
          when N_Qualified_Expression =>
-            if Is_Named_Access_Type (Etype (E)) then
-               return Type_Access_Level (Etype (E));
-            else
-               return Accessibility_Level (Expression (E));
-            end if;
+            return Accessibility_Level (Expression (E));
 
-         --  Handle function calls
+         --  Function calls
 
          when N_Function_Call =>
             return Function_Call_Or_Allocator_Level (E);
 
-         --  Explicit dereference accessibility level calculation
+         --  Explicit dereferences: the accessibility level of a view of an
+         --  object or subprogram designated by an access value is the same
+         --  as that of the access type (RM 3.10.2(15)).
 
          when N_Explicit_Dereference =>
             Pre := Original_Node (Prefix (E));
 
-            --  The prefix is a named access type so the level is taken from
-            --  its type.
+            --  For a named access type, the level of its declaration
 
             if Is_Named_Access_Type (Etype (Pre)) then
                return Type_Access_Level (Etype (Pre));
 
-            --  Otherwise, recurse deeper
+            --  For an anonymous access type, recurse deeper
 
             else
                return Accessibility_Level (Prefix (E));
@@ -1258,31 +1254,37 @@ package body Accessibility is
          --  Type conversions
 
          when N_Type_Conversion | N_Unchecked_Type_Conversion =>
-            --  View conversions are special in that they require use to
+            --  View conversions are special in that they require us to
             --  inspect the expression of the type conversion.
 
             --  Allocators of anonymous access types are internally generated,
             --  so recurse deeper in that case as well.
 
+            --  In Ada 95, implement the combination RM95 6.2(10) & 6.5(18) as
+            --  clarified by AI95-0316 and required by ACATS CD10002.
+
             if Is_View_Conversion (E)
               or else Ekind (Etype (E)) = E_Anonymous_Access_Type
+              or else (Ada_Version <= Ada_95
+                        and then (In_Return_Context
+                                   or else In_Return_Value (Expr))
+                        and then Is_By_Reference_Type (Etype (Expression (E))))
             then
                return Accessibility_Level (Expression (E));
 
-            --  We don't care about the master if we are looking at a named
-            --  access type.
+            --  Once the conversion to a named access type passes the required
+            --  accessibility checks, the accessibility level of the designated
+            --  object is the same as that of the access type (RM 3.10.2(15)).
 
             elsif Is_Named_Access_Type (Etype (E)) then
                return Type_Access_Level (Etype (E));
 
-            --  In section RM 3.10.2 (10/4) the accessibility rules for
+            --  In the RM 3.10.2(10) bullet, the accessibility rules for
             --  aggregates and value conversions are outlined. Are these
             --  followed in the case of initialization of an object ???
 
-            --  Should use Enclosing_Master_Level ???
-
             else
-               return Accessibility_Level (Current_Scope);
+               return Enclosing_Master_Level (Expr);
             end if;
 
          --  Default to the type accessibility level for the type of the
