@@ -29,13 +29,17 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+with System.Address_To_Access_Conversions;
+with System.Byte_Swapping; use System.Byte_Swapping;
 with System.Storage_Elements; use System.Storage_Elements;
-
-with Ada.Unchecked_Conversion;
 
 package body System.Compare_Array_Signed_16 is
 
+   pragma Suppress (Range_Check);
+   --  Required for the manual byte swapping below
+
    type Word is mod 2 ** 32;
+   for Word'Size use 32;
    --  Used to process operands by words
 
    type Half is range -(2 ** 15) .. (2 ** 15) - 1;
@@ -46,13 +50,12 @@ package body System.Compare_Array_Signed_16 is
    for Uhalf'Alignment use 1;
    --  Used to process operands when unaligned
 
-   type WP is access Word;
-   type HP is access Half;
-   type UP is access Uhalf;
+   package To_Word  is new Address_To_Access_Conversions (Word);
+   package To_Half  is new Address_To_Access_Conversions (Half);
+   package To_Uhalf is new Address_To_Access_Conversions (Uhalf);
 
-   function W is new Ada.Unchecked_Conversion (Address, WP);
-   function H is new Ada.Unchecked_Conversion (Address, HP);
-   function U is new Ada.Unchecked_Conversion (Address, UP);
+   function Swap_H (X : Half) return Half is (Half (Bswap_16 (U16 (X))));
+   function Swap_U (X : Uhalf) return Uhalf is (Uhalf (Bswap_16 (U16 (X))));
 
    -----------------------
    -- Compare_Array_S16 --
@@ -65,7 +68,8 @@ package body System.Compare_Array_Signed_16 is
      (Left      : System.Address;
       Right     : System.Address;
       Left_Len  : Natural;
-      Right_Len : Natural) return Integer
+      Right_Len : Natural;
+      Rev_SSO   : Boolean) return Integer
    is
       Clen : Natural := Natural'Min (Left_Len, Right_Len);
       --  Number of elements left to compare
@@ -81,7 +85,7 @@ package body System.Compare_Array_Signed_16 is
         and then Right mod Storage_Offset (4) = 0
       then
          while Clen > 1
-           and then W (L).all = W (R).all
+           and then To_Word.To_Pointer (L).all = To_Word.To_Pointer (R).all
          loop
             Clen := Clen - 2;
             L := L + Storage_Offset (4);
@@ -95,11 +99,22 @@ package body System.Compare_Array_Signed_16 is
         and then Right mod Storage_Offset (2) = 0
       then
          while Clen /= 0 loop
-            if H (L).all /= H (R).all then
-               if H (L).all > H (R).all then
-                  return +1;
+            if To_Half.To_Pointer (L).all /= To_Half.To_Pointer (R).all then
+               if Rev_SSO then
+                  if Swap_H (To_Half.To_Pointer (L).all) >
+                       Swap_H (To_Half.To_Pointer (R).all)
+                  then
+                     return +1;
+                  else
+                     return -1;
+                  end if;
                else
-                  return -1;
+                  if To_Half.To_Pointer (L).all > To_Half.To_Pointer (R).all
+                  then
+                     return +1;
+                  else
+                     return -1;
+                  end if;
                end if;
             end if;
 
@@ -112,11 +127,22 @@ package body System.Compare_Array_Signed_16 is
 
       else
          while Clen /= 0 loop
-            if U (L).all /= U (R).all then
-               if U (L).all > U (R).all then
-                  return +1;
+            if To_Uhalf.To_Pointer (L).all /= To_Uhalf.To_Pointer (R).all then
+               if Rev_SSO then
+                  if Swap_U (To_Uhalf.To_Pointer (L).all) >
+                       Swap_U (To_Uhalf.To_Pointer (R).all)
+                  then
+                     return +1;
+                  else
+                     return -1;
+                  end if;
                else
-                  return -1;
+                  if To_Uhalf.To_Pointer (L).all > To_Uhalf.To_Pointer (R).all
+                  then
+                     return +1;
+                  else
+                     return -1;
+                  end if;
                end if;
             end if;
 

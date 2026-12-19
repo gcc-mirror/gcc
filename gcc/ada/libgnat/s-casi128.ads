@@ -42,11 +42,25 @@ package System.Compare_Array_Signed_128 is
      (Left      : System.Address;
       Right     : System.Address;
       Left_Len  : Natural;
-      Right_Len : Natural) return Integer;
-   --  Compare the array starting at address Left of length Left_Len
-   --  with the array starting at address Right of length Right_Len.
-   --  The comparison is in the normal Ada semantic sense of array
-   --  comparison. The result is -1,0,+1 for Left<Right, Left=Right,
-   --  Left>Right respectively.
+      Right_Len : Natural;
+      Rev_SSO   : Boolean) return Integer;
+   --  Compare the array starting at address ``Left`` of length ``Left_Len``
+   --  with the array starting at address ``Right`` of length ``Right_Len``,
+   --  stored in reverse scalar storage order when ``Rev_SSO`` is True. The
+   --  comparison is in the normal Ada semantic sense of array comparison.
+   --
+   --  The result is -1, 0, +1 for ``Left`` < ``Right``, ``Left`` = ``Right``,
+   --  ``Left`` > ``Right`` respectively.
+   --
+   --  If the addresses are quadruple word aligned, the function iterates on
+   --  the quadruple words, and returns as soon as two quadruple words are not
+   --  equal.
+   --
+   --  Otherwise, the function iterates on the unaligned quadruple words,
+   --  compares them using unaligned accesses, and returns as soon as two
+   --  quadruple words are not equal.
+   --
+   --  Finally, at this point all the quadruple words are equal. The result is
+   --  decided by comparing their lengths.
 
 end System.Compare_Array_Signed_128;
