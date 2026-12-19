@@ -263,12 +263,11 @@ package body Exp_Aggr is
    --  by the backend. If this is the case, True is returned.
 
    function Build_Array_Aggr_Code
-     (N           : Node_Id;
-      Ctype       : Entity_Id;
-      Index       : Node_Id;
-      Into        : Node_Id;
-      Scalar_Comp : Boolean;
-      Indexes     : List_Id := No_List) return List_Id;
+     (N       : Node_Id;
+      Ctype   : Entity_Id;
+      Index   : Node_Id;
+      Into    : Node_Id;
+      Indexes : List_Id := No_List) return List_Id;
    --  This recursive routine returns a list of statements containing the
    --  loops and assignments that are needed for the expansion of the array
    --  aggregate N.
@@ -276,13 +275,13 @@ package body Exp_Aggr is
    --    N is the (sub-)aggregate node to be expanded into code. This node has
    --    been fully analyzed, and its Etype is properly set.
    --
+   --    Ctype is the component type of the aggregate
+   --
    --    Index is the index node corresponding to the array subaggregate N
    --
    --    Into is the target expression into which we are copying the aggregate.
    --    Note that this node may not have been analyzed yet, and so the Etype
    --    field may not be set.
-   --
-   --    Scalar_Comp is True if the component type of the aggregate is scalar
    --
    --    Indexes is the current list of expressions used to index the object we
    --    are writing into.
@@ -998,12 +997,11 @@ package body Exp_Aggr is
    --             end loop;
 
    function Build_Array_Aggr_Code
-     (N           : Node_Id;
-      Ctype       : Entity_Id;
-      Index       : Node_Id;
-      Into        : Node_Id;
-      Scalar_Comp : Boolean;
-      Indexes     : List_Id := No_List) return List_Id
+     (N       : Node_Id;
+      Ctype   : Entity_Id;
+      Index   : Node_Id;
+      Into    : Node_Id;
+      Indexes : List_Id := No_List) return List_Id
    is
       Loc          : constant Source_Ptr := Sloc (N);
       Typ          : constant Entity_Id  := Etype (N);
@@ -1293,10 +1291,10 @@ package body Exp_Aggr is
 
          Stmts : constant List_Id := New_List;
 
-         Comp_Typ     : Entity_Id := Empty;
          Expr_Q       : Node_Id;
          Indexed_Comp : Node_Id;
          Init_Call    : Node_Id;
+         Init_Typ     : Entity_Id;
          New_Indexes  : List_Id;
 
       --  Start of processing for Gen_Assign
@@ -1318,7 +1316,6 @@ package body Exp_Aggr is
                    Ctype       => Ctype,
                    Index       => Next_Index (Index),
                    Into        => Into,
-                   Scalar_Comp => Scalar_Comp,
                    Indexes     => New_Indexes));
          end if;
 
@@ -1337,50 +1334,6 @@ package body Exp_Aggr is
 
          Expr_Q := Unqualify (Expr);
 
-         if Present (Etype (N)) and then Etype (N) /= Any_Composite then
-            Comp_Typ := Get_Corresponding_Mutably_Tagged_Type_If_Present
-                          (Component_Type (Etype (N)));
-
-         elsif Present (Next (First (New_Indexes))) then
-
-            --  Ada 2005 (AI-287): Do nothing in case of default initialized
-            --  component because we have received the component type in
-            --  the formal parameter Ctype.
-
-            --  ??? Some assert pragmas have been added to check if this new
-            --  formal can be used to replace this code in all cases.
-
-            if Present (Expr) then
-
-               --  This is a multidimensional array. Recover the component type
-               --  from the outermost aggregate, because subaggregates do not
-               --  have an assigned type.
-
-               declare
-                  P : Node_Id;
-
-               begin
-                  P := Parent (Expr);
-                  while Present (P) loop
-                     if Nkind (P) = N_Aggregate
-                       and then Present (Etype (P))
-                     then
-                        Comp_Typ := Component_Type (Etype (P));
-                        exit;
-
-                     else
-                        P := Parent (P);
-                     end if;
-                  end loop;
-
-                  pragma Assert (Comp_Typ = Ctype); --  AI-287
-               end;
-            end if;
-         end if;
-
-         --  Ada 2005 (AI-287): We only analyze the expression in case of non-
-         --  default initialized components (otherwise Expr_Q is not present).
-
          if Present (Expr_Q)
            and then Nkind (Expr_Q) in N_Aggregate | N_Extension_Aggregate
          then
@@ -1395,7 +1348,7 @@ package body Exp_Aggr is
             --  of the generated loop will analyze the expression in the
             --  proper context, in which the loop parameter is visible.
 
-            if Present (Comp_Typ) and then not Is_Array_Type (Comp_Typ) then
+            if Present (Ctype) and then not Is_Array_Type (Ctype) then
                if Nkind (Parent (Expr_Q)) = N_Iterated_Component_Association
                  or else Nkind (Parent (Parent ((Expr_Q)))) =
                            N_Iterated_Component_Association
@@ -1413,16 +1366,12 @@ package body Exp_Aggr is
                --  the qualified expression is a descendant of the root type
                --  of the mutably class-wide tagged type.
 
-               elsif Is_Mutably_Tagged_Type (Comp_Typ)
+               elsif Is_Mutably_Tagged_CW_Equivalent_Type (Ctype)
                  and then Nkind (Expr) = N_Qualified_Expression
                then
-                  --  Avoid class-wide expected type for aggregate
-                  --  (which would be rejected as illegal)
-                  --  if the aggregate is explicitly qualified.
-
                   Analyze_And_Resolve (Expr_Q, Etype (Expr));
                else
-                  Analyze_And_Resolve (Expr_Q, Comp_Typ);
+                  Analyze_And_Resolve (Expr_Q, Ctype);
                end if;
             end if;
 
@@ -1438,10 +1387,10 @@ package body Exp_Aggr is
                --  generated in the usual fashion, and sliding will take place.
 
                if Nkind (Parent (N)) = N_Assignment_Statement
-                 and then Is_Array_Type (Comp_Typ)
+                 and then Is_Array_Type (Ctype)
                  and then Present (Component_Associations (Expr_Q))
                  and then
-                   Must_Slide (N, Etype (Expr_Q), Comp_Typ, Assign => True)
+                   Must_Slide (N, Etype (Expr_Q), Ctype, Assign => True)
                then
                   Set_Expansion_Delayed (Expr_Q, False);
                   Set_Analyzed (Expr_Q, False);
@@ -1456,39 +1405,33 @@ package body Exp_Aggr is
 
          if Present (Expr) then
             Initialize_Component
-              (N          => N,
-               Comp       => Indexed_Comp,
-               Comp_Typ   => Comp_Typ,
-               Init_Expr  => Expr,
-               Stmts      => Stmts);
+              (N         => N,
+               Comp      => Indexed_Comp,
+               Comp_Typ  => Ctype,
+               Init_Expr => Expr,
+               Stmts     => Stmts);
 
          --  Ada 2005 (AI-287): In case of default initialized component, call
          --  the initialization subprogram associated with the component type.
-         --  If the component type is an access type, add an explicit null
-         --  assignment, because for the back-end there is an initialization
-         --  present for the whole aggregate, and no default initialization
-         --  will take place.
 
          --  In addition, if the component type is controlled, we must call
          --  its Initialize procedure explicitly, because there is no explicit
          --  object creation that will invoke it otherwise.
 
          else
-            --  For mutably tagged class-wide types, default initialization is
-            --  performed by the init procedure of their specific type.
+            --  For mutably tagged types, default initialization is performed
+            --  by the init procedure of the corresponding tagged type.
 
-            if Is_Mutably_Tagged_Type (Comp_Typ) then
-               Comp_Typ := Find_Specific_Type (Comp_Typ);
-            end if;
+            Init_Typ := Get_Corresponding_Tagged_Type_If_Present (Ctype);
 
-            if Present (Base_Init_Proc (Comp_Typ)) then
+            if Present (Base_Init_Proc (Init_Typ)) then
                Check_Restriction (No_Default_Initialization, N);
 
                if not Restriction_Active (No_Default_Initialization) then
                   Append_List_To (Stmts,
                     Build_Initialization_Call (N,
                       Id_Ref            => Indexed_Comp,
-                      Typ               => Comp_Typ,
+                      Typ               => Init_Typ,
                       With_Default_Init => True));
                end if;
 
@@ -1497,17 +1440,17 @@ package body Exp_Aggr is
                --  be analyzed and resolved before the code for initialization
                --  of other components.
 
-               if Has_Invariants (Comp_Typ) then
-                  Set_Etype (Indexed_Comp, Comp_Typ);
+               if Has_Invariants (Init_Typ) then
+                  Set_Etype (Indexed_Comp, Init_Typ);
                   Append_To (Stmts, Make_Invariant_Call (Indexed_Comp));
                end if;
             end if;
 
-            if Needs_Finalization (Comp_Typ) then
+            if Needs_Finalization (Init_Typ) then
                Init_Call :=
                  Make_Init_Call
                    (Obj_Ref => New_Copy_Tree (Indexed_Comp),
-                    Typ     => Comp_Typ);
+                    Typ     => Init_Typ);
 
                --  Guard against a missing [Deep_]Initialize when the component
                --  type was not properly frozen.
@@ -1528,13 +1471,13 @@ package body Exp_Aggr is
             --  is not empty, but a default init still applies, such as for
             --  Default_Value cases, in which case we won't get here. ???
 
-            if Has_DIC (Comp_Typ)
-              and then Present (DIC_Procedure (Comp_Typ))
+            if Has_DIC (Init_Typ)
+              and then Present (DIC_Procedure (Init_Typ))
             then
                Append_To (Stmts,
                  Build_DIC_Call (Loc,
                    Obj_Name => New_Copy_Tree (Indexed_Comp),
-                   Typ      => Comp_Typ));
+                   Typ      => Init_Typ));
             end if;
          end if;
 
@@ -1546,8 +1489,6 @@ package body Exp_Aggr is
       --------------
 
       function Gen_Loop (L, H : Node_Id; Expr : Node_Id) return List_Id is
-         Comp_Typ : Entity_Id;
-
          Is_Iterated_Component : constant Boolean :=
            Parent_Kind (Expr) = N_Iterated_Component_Association;
 
@@ -1573,67 +1514,11 @@ package body Exp_Aggr is
          S : constant List_Id := New_List;
          --  List of statements
 
-         Tcopy : Node_Id;
-         --  Copy of expression tree, used for checking purposes
-
       begin
          --  If loop bounds define an empty range return the null statement
 
          if Empty_Range (L, H) then
-            Append_To (S, Make_Null_Statement (Loc));
-
-            --  Ada 2005 (AI-287): Nothing else need to be done in case of
-            --  default initialized component.
-
-            if No (Expr) then
-               null;
-
-            else
-               --  The expression must be type-checked even though no component
-               --  of the aggregate will have this value. This is done only for
-               --  actual components of the array, not for subaggregates. Do
-               --  the check on a copy, because the expression may be shared
-               --  among several choices, some of which might be non-null.
-
-               if Present (Etype (N))
-                 and then Is_Array_Type (Etype (N))
-                 and then No (Next_Index (Index))
-               then
-                  Tcopy := New_Copy_Tree (Expr);
-                  Set_Parent (Tcopy, N);
-
-                  Comp_Typ := Component_Type (Etype (N));
-
-                  if Is_Class_Wide_Equivalent_Type (Comp_Typ) then
-                     Comp_Typ := Corresponding_Mutably_Tagged_Type (Comp_Typ);
-                  end if;
-
-                  --  For iterated_component_association (pre)analyze and
-                  --  resolve the expression with name of the index parameter
-                  --  visible. To manipulate scopes, we use entity of the
-                  --  implicit loop.
-
-                  if Is_Iterated_Component then
-                     declare
-                        Index_Parameter : constant Entity_Id :=
-                          Defining_Identifier (Parent (Expr));
-                     begin
-                        Push_Scope (Scope (Index_Parameter));
-                        Enter_Name (Index_Parameter);
-                        Preanalyze_And_Resolve (Tcopy, Comp_Typ);
-                        End_Scope;
-                     end;
-
-                  --  For ordinary component association, just (pre)analyze and
-                  --  resolve the expression.
-
-                  else
-                     Preanalyze_And_Resolve (Tcopy, Comp_Typ);
-                  end if;
-               end if;
-            end if;
-
-            return S;
+            return New_List (Make_Null_Statement (Loc));
 
          --  If loop bounds are the same then generate an assignment, unless
          --  the parent construct is an Iterated_Component_Association.
@@ -1642,11 +1527,10 @@ package body Exp_Aggr is
             return Gen_Assign (New_Copy_Tree (L), Expr);
 
          --  If H - L <= 2 then generate a sequence of assignments when we are
-         --  processing the bottom most aggregate and it contains scalar
-         --  components.
+         --  processing innermost aggregate and it contains scalar components.
 
          elsif No (Next_Index (Index))
-           and then Scalar_Comp
+           and then Is_Scalar_Type (Ctype)
            and then Local_Compile_Time_Known_Value (L)
            and then Local_Compile_Time_Known_Value (H)
            and then Local_Expr_Value (H) - Local_Expr_Value (L) <= 2
@@ -4941,14 +4825,10 @@ package body Exp_Aggr is
       Loc : constant Source_Ptr := Sloc (N);
 
       Typ : constant Entity_Id := Etype (N);
-      --  Typ is the correct constrained array subtype of the aggregate
+      --  Typ is the constrained array subtype of the aggregate
 
-      Component_Typ : constant Entity_Id := Component_Type (Typ);
-      --  Component_Typ is the corresponding component type
-
-      Ctyp : constant Entity_Id :=
-        Get_Corresponding_Mutably_Tagged_Type_If_Present (Component_Typ);
-      --  Ctyp is the corresponding component type to be used
+      Ctyp : constant Entity_Id := Component_Type (Typ);
+      --  Ctyp is the corresponding component type
 
       Aggr_Dimension : constant Pos := Number_Dimensions (Typ);
       --  Number of aggregate index dimensions
@@ -6396,11 +6276,11 @@ package body Exp_Aggr is
          end if;
 
          Aggr_Code :=
-           Build_Array_Aggr_Code (N,
-             Ctype       => Ctyp,
-             Index       => First_Index (Typ),
-             Into        => Target,
-             Scalar_Comp => Is_Scalar_Type (Ctyp));
+           Build_Array_Aggr_Code
+             (N     => N,
+              Ctype => Ctyp,
+              Index => First_Index (Typ),
+              Into  => Target);
 
          --  Save the last assignment statement associated with the aggregate
          --  when building a controlled object. This reference is utilized by
@@ -9019,11 +8899,10 @@ package body Exp_Aggr is
       if Is_Array_Type (Typ) then
          Aggr_Code :=
            Build_Array_Aggr_Code
-             (N           => N,
-              Ctype       => Component_Type (Typ),
-              Index       => First_Index (Typ),
-              Into        => Target,
-              Scalar_Comp => Is_Scalar_Type (Component_Type (Typ)));
+             (N     => N,
+              Ctype => Component_Type (Typ),
+              Index => First_Index (Typ),
+              Into  => Target);
 
       else
          Aggr_Code := Build_Record_Aggr_Code (N, Typ, Target, Ptr_Typ);
