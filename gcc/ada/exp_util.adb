@@ -12916,11 +12916,11 @@ package body Exp_Util is
       Scope_Suppress.Suppress := (others => True);
 
       --  If this is a side-effect-free attribute reference whose expressions
-      --  are also side-effect-free and whose prefix is not a name, remove the
-      --  side effects of the prefix. A copy of the prefix is required in this
-      --  case and it is better not to make an additional one for the attribute
-      --  itself, because the return type of many of them is universal integer,
-      --  which is a very large type for a temporary.
+      --  are also side-effect-free and whose prefix is neither a name nor a
+      --  type reference, then remove the side effects from the prefix. A copy
+      --  of the prefix is required in this case and it is better not to make
+      --  an additional one for the attribute itself, since the return type of
+      --  many of them is universal_integer, which is a very large type.
       --  The prefix of an attribute reference Reduce may be syntactically an
       --  aggregate, but will be expanded into a loop, so no need to remove
       --  side effects.
@@ -12931,6 +12931,8 @@ package body Exp_Util is
         and then (Attribute_Name (Exp) /= Name_Reduce
                    or else Nkind (Prefix (Exp)) /= N_Aggregate)
         and then not Is_Name_Reference (Prefix (Exp))
+        and then not (Is_Entity_Name (Prefix (Exp))
+                       and then Is_Type (Entity (Prefix (Exp))))
       then
          Remove_Side_Effects
            (Exp                => Prefix (Exp),
