@@ -31,6 +31,7 @@ with Elists;         use Elists;
 with Errid;          use Errid;
 with Errout;         use Errout;
 with Expander;       use Expander;
+with Exp_Aggr;       use Exp_Aggr;
 with Exp_Tss;        use Exp_Tss;
 with Exp_Util;       use Exp_Util;
 with Freeze;         use Freeze;
@@ -5937,33 +5938,6 @@ package body Sem_Aggr is
       -----------------------
 
       procedure Resolve_Aggr_Expr (Expr : Node_Id; Component : Entity_Id) is
-         function Has_Expansion_Delayed (Expr : Node_Id) return Boolean;
-         --  If the expression is an aggregate (possibly qualified) then its
-         --  expansion is delayed until the enclosing aggregate is expanded
-         --  into assignments. In that case, do not generate checks on the
-         --  expression, because they will be generated later, and will other-
-         --  wise force a copy (to remove side effects) that would leave a
-         --  dynamic-sized aggregate in the code, something that gigi cannot
-         --  handle.
-
-         ---------------------------
-         -- Has_Expansion_Delayed --
-         ---------------------------
-
-         function Has_Expansion_Delayed (Expr : Node_Id) return Boolean is
-         begin
-            return
-               (Nkind (Expr) in N_Aggregate | N_Extension_Aggregate
-                 and then Present (Etype (Expr))
-                 and then Is_Record_Type (Etype (Expr))
-                 and then Expansion_Delayed (Expr))
-              or else
-                (Nkind (Expr) = N_Qualified_Expression
-                  and then Has_Expansion_Delayed (Expression (Expr)));
-         end Has_Expansion_Delayed;
-
-         --  Local variables
-
          Expr_Type : Entity_Id := Empty;
          New_C     : Entity_Id := Component;
          New_Expr  : Node_Id;
@@ -6078,17 +6052,30 @@ package body Sem_Aggr is
             Error_Msg_N ("dynamically tagged expression not allowed", Expr);
          end if;
 
-         if not Has_Expansion_Delayed (Expr) then
+         --  If the expression is a (qualified) delayed aggregate, then its
+         --  expansion is delayed until the enclosing aggregate is expanded
+         --  into assignments. In that case, do not generate checks on the
+         --  expression, because they will be generated later, and will other-
+         --  wise force a copy (to remove side effects) that would leave a
+         --  dynamic-sized aggregate in the code, something that gigi cannot
+         --  handle.
+
+         if Is_Delayed_Aggregate (Expr)
+           and then Is_Record_Type (Expr_Type)
+         then
+            null;
+         else
             Aggregate_Constraint_Checks (Expr, Expr_Type);
          end if;
 
-         --  If an aggregate component has a type with predicates, an explicit
-         --  predicate check must be applied, as for an assignment statement,
-         --  because the aggregate might not be expanded into individual
-         --  component assignments.
+         --  If a component has a type with predicates, a predicate check must
+         --  be applied to the expression now, as for an assignment statement,
+         --  because the aggregate might not be expanded into component-wise
+         --  assignments, except for a conditional expression whose expansion
+         --  is delayed, which forces component-wise handling (see Exp_Aggr).
 
          if Has_Predicates (Expr_Type)
-           and then Analyzed (Expr)
+           and then not Is_Delayed_Conditional_Expression (Expr)
          then
             Apply_Predicate_Check (Expr, Expr_Type);
          end if;
