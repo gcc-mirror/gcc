@@ -6669,16 +6669,18 @@ package body Exp_Util is
          Op := Node (Prim);
 
          --  We can retrieve primitive operations by name if it is an internal
-         --  name. For equality, we must check that both of its operands have
-         --  the same type, to avoid confusion with user-defined equalities,
-         --  which may have an asymmetric signature. For controlled operations,
-         --  we check that the primitive is a procedure with a single In Out
-         --  parameter of a non-access type.
+         --  name. For equality, we must check that both operands have the same
+         --  type and that it returns Boolean, in order to avoid confusion with
+         --  user-defined "=" operators that may have an asymmetric signature.
+         --  For controlled operations, we must check that the primitive is a
+         --  procedure with a single In Out parameter of a non-access type.
 
          exit when Chars (Op) = Name
            and then
              (Name /= Name_Op_Eq
-               or else Etype (First_Formal (Op)) = Etype (Last_Formal (Op)))
+               or else
+                 (Etype (First_Formal (Op)) = Etype (Last_Formal (Op))
+                   and then Base_Type (Etype (Op)) = Standard_Boolean))
            and then
              (not Controlled_Op
                or else
