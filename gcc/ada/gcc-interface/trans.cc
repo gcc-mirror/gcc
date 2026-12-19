@@ -7860,8 +7860,6 @@ gnat_to_gnu (Node_Id gnat_node)
 		= real_zerop (gnu_rhs)
 		  ? integer_zero_node
 		  : fold_convert (integer_type_node, gnu_rhs);
-	      tree dest = build_fold_addr_expr (gnu_lhs);
-	      tree t = builtin_decl_explicit (BUILT_IN_MEMSET);
 	      /* Be extra careful not to write too much data.  */
 	      tree size;
 	      if (TREE_CODE (gnu_lhs) == COMPONENT_REF)
@@ -7871,16 +7869,27 @@ gnat_to_gnu (Node_Id gnat_node)
 	      else
 		size = TYPE_SIZE_UNIT (TREE_TYPE (gnu_lhs));
 	      size = SUBSTITUTE_PLACEHOLDER_IN_EXPR (size, gnu_lhs);
-	      if (TREE_CODE (value) == INTEGER_CST && !integer_zerop (value))
+	      if (TREE_CONSTANT (size) && integer_zerop (value))
+		gnu_result
+		  = build2 (INIT_EXPR, void_type_node,
+			    gnu_lhs,
+			    build_constructor (TREE_TYPE (gnu_lhs), NULL));
+	      else
 		{
-		  tree mask
-		    = build_int_cst (integer_type_node,
-				     ((HOST_WIDE_INT) 1 << BITS_PER_UNIT) - 1);
-		  value = int_const_binop (BIT_AND_EXPR, value, mask);
+		  tree dest = build_fold_addr_expr (gnu_lhs);
+		  tree mset = builtin_decl_explicit (BUILT_IN_MEMSET);
+		  if (TREE_CODE (value) == INTEGER_CST
+		      && !int_fits_type_p (value, unsigned_char_type_node))
+		    {
+		      tree mask
+			= build_int_cst
+			  (integer_type_node, (1 << CHAR_TYPE_SIZE) - 1);
+		      value = int_const_binop (BIT_AND_EXPR, value, mask);
+		    }
+		  gnu_result = build_call_expr (mset, 3, dest, value, size);
+		  Check_Restriction_No_Dependence_On_System (Name_Memory_Set,
+							     gnat_node);
 		}
-	      gnu_result = build_call_expr (t, 3, dest, value, size);
-	      Check_Restriction_No_Dependence_On_System (Name_Memory_Set,
-							 gnat_node);
 	    }
 
 	  else
