@@ -1,3 +1,19 @@
+2026-12-18  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	Backported from master:
+	2026-10-16  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	PR middle-end/114432
+	* gcc.target/s390/pr114432-1.c: New test.
+
+2026-12-18  Igor Shevlyakov  <igor@tachyum.com>
+
+	Backported from master:
+	2026-10-17  Igor Shevlyakov  <igor@tachyum.com>
+
+	PR rtl-optimization/127903
+	* gcc.dg/torture/pr127903.c: New test.
+
 2026-12-17  liuhongt  <hongtao.liu@intel.com>
 
 	Backported from master:

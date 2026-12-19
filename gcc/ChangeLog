@@ -1,3 +1,24 @@
+2026-12-18  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	Backported from master:
+	2026-10-16  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
+
+	PR middle-end/114432
+	* explow.cc (allocate_dynamic_stack_space): Save and restore
+	stack_pointer_delta also if expander allocate_stack is
+	available.
+
+2026-12-18  Igor Shevlyakov  <igor@tachyum.com>
+
+	Backported from master:
+	2026-10-17  Igor Shevlyakov  <igor@tachyum.com>
+
+	PR rtl-optimization/127903
+	* simplify-rtx.cc (simplify_context::simplify_subreg): Pass VOIDmode,
+	not INNERMODE, as the comparison mode of a subreg'd vector comparison.
+	(test_vector_subreg_of_fp_comparison): New selftest.
+	(test_vector_ops): Call it for float vector modes.
+
 2026-12-17  liuhongt  <hongtao.liu@intel.com>
 
 	Backported from master:
