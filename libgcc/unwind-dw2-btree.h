@@ -63,9 +63,12 @@ version_lock_try_lock_exclusive (struct version_lock *vl)
   uintptr_type state = __atomic_load_n (&vl->version_lock, __ATOMIC_SEQ_CST);
   if (state & 1)
     return false;
-  return __atomic_compare_exchange_n (&vl->version_lock, &state, state | 1,
-				      false, __ATOMIC_SEQ_CST,
-				      __ATOMIC_SEQ_CST);
+  if (!__atomic_compare_exchange_n (&vl->version_lock, &state, state | 1,
+				    false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
+    return false;
+  // Make sure no later write is visible before the CAS.
+  __atomic_thread_fence (__ATOMIC_RELEASE);
+  return true;
 }
 
 // Lock the node exclusive, blocking as needed.
@@ -84,7 +87,11 @@ restart:
       if (__atomic_compare_exchange_n (&vl->version_lock, &state, state | 1,
 				       false, __ATOMIC_SEQ_CST,
 				       __ATOMIC_SEQ_CST))
-	return;
+	{
+	  // Make sure no later write is visible before the CAS.
+	  __atomic_thread_fence (__ATOMIC_RELEASE);
+	  return;
+	}
     }
 
     // We did get contention, wait properly.
@@ -100,6 +107,8 @@ restart:
 					   state | 1, false, __ATOMIC_SEQ_CST,
 					   __ATOMIC_SEQ_CST))
 	    {
+	      // Make sure no later write is visible before the CAS.
+	      __atomic_thread_fence (__ATOMIC_RELEASE);
 	      __gthread_mutex_unlock (&version_lock_mutex);
 	      return;
 	    }
