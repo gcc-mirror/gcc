@@ -3101,6 +3101,16 @@ package Einfo is
 --       access parameters, access discriminants, and (in Ada 2012 and later
 --       versions of the language) stand-alone objects.
 
+--       The fact that an anonymous access type created for an access result
+--       is considered to be local is arguably questionable in light of the
+--       RM 3.10.2(14.5) rule, which says that the accessibility level of such
+--       a type is that of the master of the call within a return statement.
+--       However the RM 3.10.2(19-19.5) rules do not exclude the accessibility
+--       level of such a type from the statically deeper relationship, so the
+--       static accessibility check must fail when an access value designating
+--       a local object is returned from the function through it, which is more
+--       naturally implemented as a local anonymous access type.
+
 --    Is_Loop_Parameter
 --       Applies to all entities. Certain loops, in particular "for ... of"
 --       loops, get transformed so that the loop parameter is declared by a
