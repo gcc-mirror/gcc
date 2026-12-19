@@ -7438,6 +7438,15 @@ ada_handle_simd_attribute (tree *node, tree name, tree args, int,
     {
       tree t = get_identifier ("omp declare simd");
       tree attr = NULL_TREE;
+
+      /* The SIMD version of floating-point elementary functions does not
+	 generally abide by the same requirements as the default one.  */
+      if (!flag_unsafe_math_optimizations)
+	{
+	  *no_add_attrs = true;
+	  return NULL_TREE;
+	}
+
       if (args)
 	{
 	  tree id = TREE_VALUE (args);
