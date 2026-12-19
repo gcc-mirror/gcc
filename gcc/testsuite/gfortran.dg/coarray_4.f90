@@ -31,7 +31,7 @@ subroutine valid2()
     integer, allocatable :: b[:]
   end type tt
   type(tt), save :: foo
-  type(tt) :: bar
+  type(tt) :: bar ! { dg-error "has a coarray component and is not ALLOCATABLE" }
 end subroutine valid2
 
 subroutine invalid(n)

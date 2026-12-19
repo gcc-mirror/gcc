@@ -4737,6 +4737,20 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
   if (ptr_seen)
     instance->attr.pointer_comp = 1;
 
+  /* As for a derived type declared directly (parse.cc), the instance has a
+     coarray potential subobject component if a component is a coarray, or has
+     a non-pointer component of such a type.  */
+  for (gfc_component *cc = instance->components; cc; cc = cc->next)
+    if (cc->attr.codimension
+	|| (cc->ts.type == BT_DERIVED && cc->ts.u.derived
+	    && cc->ts.u.derived->attr.coarray_comp && !cc->attr.pointer)
+	|| (cc->ts.type == BT_CLASS && cc->attr.class_ok && CLASS_DATA (cc)
+	    && (CLASS_DATA (cc)->attr.codimension
+		|| (CLASS_DATA (cc)->ts.u.derived
+		    && CLASS_DATA (cc)->ts.u.derived->attr.coarray_comp
+		    && !CLASS_DATA (cc)->attr.class_pointer))))
+      instance->attr.coarray_comp = 1;
+
   gfc_set_sym_referenced (instance);
   gfc_commit_symbol (instance);
 

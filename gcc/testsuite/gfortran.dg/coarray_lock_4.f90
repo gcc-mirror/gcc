@@ -46,7 +46,7 @@ subroutine more_tests
   type t1
     type(lock_type), allocatable :: c2(:)[:] ! OK 
   end type t1
-  type(t1) :: x1 ! OK
+  type(t1) :: x1 ! { dg-error "has a coarray component and is not ALLOCATABLE" }
 
   type t2
     type(lock_type), allocatable :: c1(:)

@@ -13,6 +13,6 @@
     type t
       integer, allocatable :: a(:)[:]
     end type t
-    type(t) :: x
+    type(t) :: x ! { dg-error "has a coarray component and is not ALLOCATABLE" }
     allocate(x%a(1)[*])
   end subroutine test2

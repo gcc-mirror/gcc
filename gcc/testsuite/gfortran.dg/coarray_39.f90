@@ -13,7 +13,7 @@ type t2
   type(t), allocatable :: caf2[:]
 end type t2
 type(t), save :: caf[*],x
-type(t2) :: y
+type(t2) :: y ! { dg-error "has a coarray component and is not ALLOCATABLE" }
 
 x = caf[4]
 x%a = caf[4]%a
@@ -33,7 +33,7 @@ type t2
   type(t), allocatable :: caf2[:]
 end type t2
 type(t), save :: caf[*],x
-type(t2) :: y
+type(t2) :: y ! { dg-error "has a coarray component and is not ALLOCATABLE" }
 
 x = caf[4]
 x%a = caf[4]%a
@@ -53,7 +53,7 @@ type t2
 end type t2
 type(t), save :: caf(10)[*]
 integer :: x(10)
-type(t2) :: y
+type(t2) :: y ! { dg-error "has a coarray component and is not ALLOCATABLE" }
 
 x(1) = caf(2)[4]%b
 x(:) = caf(:)[4]%b
@@ -73,7 +73,7 @@ type t2
 end type t2
 class(t), allocatable :: caf[:]
 type(t) :: x
-type(t2) :: y
+type(t2) :: y ! { dg-error "has a coarray component and is not ALLOCATABLE" }
 
 x = caf[4]
 x%a = caf[4]%a
@@ -94,7 +94,7 @@ type t2
 end type t2
 class(t), save, allocatable :: caf[:]
 type(t) :: x
-type(t2) :: y
+type(t2) :: y ! { dg-error "has a coarray component and is not ALLOCATABLE" }
 
 x = caf[4]
 x%a = caf[4]%a
@@ -114,7 +114,7 @@ type t2
 end type t2
 class(t), save, allocatable :: caf(:)[:]
 integer :: x(10)
-type(t2) :: y
+type(t2) :: y ! { dg-error "has a coarray component and is not ALLOCATABLE" }
 
 x(1) = caf(2)[4]%b
 x(:) = caf(:)[4]%b

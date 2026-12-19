@@ -19879,8 +19879,7 @@ skip_interfaces:
   /* F2008, C525.  */
   if ((((sym->ts.type == BT_DERIVED && sym->ts.u.derived->attr.coarray_comp)
 	 || (sym->ts.type == BT_CLASS && sym->attr.class_ok
-	     && sym->ts.u.derived && CLASS_DATA (sym)
-	     && CLASS_DATA (sym)->attr.coarray_comp))
+	     && declared_has_coarray_comp))
        || class_attr.codimension)
       && (sym->attr.result || sym->result == sym))
     {
@@ -19898,13 +19897,18 @@ skip_interfaces:
       return;
     }
 
-  /* F2008, C525.  */
+  /* F2023, C825.  An entity whose type has a coarray potential subobject
+     component shall not be a pointer or a coarray.  F2008 C525 and its F2018
+     successor also forbid an ALLOCATABLE or dimensioned entity.  The pointer
+     attribute that gfc_change_class gives a SELECT TYPE or ASSOCIATE name of
+     CLASS type is not a declared one.  */
   if (((sym->ts.type == BT_DERIVED && sym->ts.u.derived->attr.coarray_comp)
 	|| (sym->ts.type == BT_CLASS && sym->attr.class_ok
-	    && sym->ts.u.derived && CLASS_DATA (sym)
-	    && CLASS_DATA (sym)->attr.coarray_comp))
-      && (class_attr.codimension || class_attr.pointer || class_attr.dimension
-	  || class_attr.allocatable))
+	    && declared_has_coarray_comp
+	    && !sym->attr.select_type_temporary && !sym->attr.associate_var))
+      && (class_attr.codimension || class_attr.pointer
+	  || (!(gfc_option.allow_std & GFC_STD_F2023)
+	      && (class_attr.dimension || class_attr.allocatable))))
     {
       gfc_error ("Variable %qs at %L with coarray component shall be a "
 		 "nonpointer, nonallocatable scalar, which is not a coarray",
@@ -19940,6 +19944,31 @@ skip_interfaces:
     {
       gfc_error ("Allocatable coarray variable %qs at %L must have "
 		 "deferred shape", sym->name, &sym->declared_at);
+      return;
+    }
+
+  /* F2023, C826.  An object with a coarray potential subobject component
+     shall be an associate name or a dummy argument, or have the ALLOCATABLE
+     or SAVE attribute.  Pointers are dealt with above, and in F2008 and F2018
+     an allocatable object is excluded by C525 above.  Block data has no
+     namespace procedure, and its variables are not local.  */
+  if (((sym->ts.type == BT_DERIVED && sym->ts.u.derived->attr.coarray_comp)
+       || (sym->ts.type == BT_CLASS && sym->attr.class_ok
+	   && declared_has_coarray_comp))
+      && !class_attr.pointer && sym->attr.flavor == FL_VARIABLE
+      && sym->ns->proc_name
+      && !(sym->attr.dummy || sym->attr.save || sym->attr.data
+	   || class_attr.allocatable
+	   || sym->attr.select_type_temporary
+	   || sym->attr.associate_var
+	   || (sym->ns->save_all && !sym->attr.automatic)
+	   || sym->ns->proc_name->attr.flavor == FL_MODULE
+	   || sym->ns->proc_name->attr.is_main_program
+	   || sym->attr.function || sym->attr.result || sym->attr.use_assoc))
+    {
+      gfc_error ("Variable %qs at %L has a coarray component and is not "
+		 "ALLOCATABLE, SAVE nor a dummy argument", sym->name,
+		 &sym->declared_at);
       return;
     }
 

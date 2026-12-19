@@ -12,7 +12,7 @@ type t2
 end type t2
 type(t), allocatable :: A(:)[:], B(:)[:]
 type(t) :: D(1)[*], E[*]
-type(t2) :: C
+type(t2) :: C ! { dg-error "has a coarray component and is not ALLOCATABLE" }
 save :: D, E
 
 ! Coarrays are fine if they are local/not coindexed:

@@ -19,7 +19,7 @@ end
   call bar
 contains
   subroutine foo
-    type (s) :: a
+    type (s), save :: a
     integer(4) :: i = 42_4
     allocate (a%a[*], source = i)     ! This caused runtime segfaults
     select type (z => a%a)            ! ditto
@@ -28,7 +28,7 @@ contains
     end select
   end subroutine
   subroutine bar                      ! Arrays always worked
-    type (t) :: a
+    type (t), save :: a
     allocate (a%a(3)[*], source = [1_4, 2_4, 3_4])
     select type (z => a%a)
       type is (integer(4))
