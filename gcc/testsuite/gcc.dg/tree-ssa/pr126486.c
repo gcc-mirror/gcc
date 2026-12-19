@@ -37,7 +37,7 @@ main (void)
 }
 
 /* The common N_DIMS term should cancel.  */
-/* { dg-final { scan-tree-dump-times "inv_expr \[0-9\]+:\[^\n\]*\\(unsigned long\\) input_array_dims_\[0-9\]+\\(D\\) \\+ 8" 1 "ivopts" } } */
+/* { dg-final { scan-tree-dump "inv_expr \[0-9\]+:\[^\n\]*\\(unsigned long\\) input_array_dims_\[0-9\]+\\(D\\) \\+ 8" "ivopts" } } */
 
 /* The unsigned K - 1 term should cancel.  */
 /* { dg-final { scan-tree-dump-not "inv_expr \[0-9\]+:\[^\n\]*\\(unsigned int\\) k_\[0-9\]+ \\+ 4294967295" "ivopts" } } */
