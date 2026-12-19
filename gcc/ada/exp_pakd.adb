@@ -2007,7 +2007,10 @@ package body Exp_Pakd is
                  Prefix         => R,
                  Attribute_Name => Name_Address),
 
-               RLexpr)));
+               RLexpr,
+
+               New_Occurrence_Of
+                 (Boolean_Literals (Reverse_Storage_Order (Ltyp)), Loc))));
       end if;
 
       Analyze_And_Resolve (N, Standard_Boolean, Suppress => All_Checks);
