@@ -50,20 +50,26 @@ package body System.Bit_Ops is
 
    function To_Bits is new Ada.Unchecked_Conversion (Address, Bits);
 
-   LE : constant := Standard'Default_Bit_Order;
-   --  Static constant set to 0 for big-endian, 1 for little-endian
-
-   --  The following is an array of masks used to mask the final byte, either
+   --  The following are arrays of masks used to mask the final byte, either
    --  at the high end (big-endian case) or the low end (little-endian case).
 
-   Masks : constant array (1 .. 7) of Packed_Byte := [
-     (1 - LE) * 2#1000_0000# + LE * 2#0000_0001#,
-     (1 - LE) * 2#1100_0000# + LE * 2#0000_0011#,
-     (1 - LE) * 2#1110_0000# + LE * 2#0000_0111#,
-     (1 - LE) * 2#1111_0000# + LE * 2#0000_1111#,
-     (1 - LE) * 2#1111_1000# + LE * 2#0001_1111#,
-     (1 - LE) * 2#1111_1100# + LE * 2#0011_1111#,
-     (1 - LE) * 2#1111_1110# + LE * 2#0111_1111#];
+   Masks_BE : constant array (1 .. 7) of Packed_Byte := [
+     2#1000_0000#,
+     2#1100_0000#,
+     2#1110_0000#,
+     2#1111_0000#,
+     2#1111_1000#,
+     2#1111_1100#,
+     2#1111_1110#];
+
+   Masks_LE : constant array (1 .. 7) of Packed_Byte := [
+     2#0000_0001#,
+     2#0000_0011#,
+     2#0000_0111#,
+     2#0000_1111#,
+     2#0001_1111#,
+     2#0011_1111#,
+     2#0111_1111#];
 
    -----------------------
    -- Local Subprograms --
@@ -103,11 +109,16 @@ package body System.Bit_Ops is
    ------------
 
    function Bit_Eq
-     (Left  : Address;
-      Llen  : Natural;
-      Right : Address;
-      Rlen  : Natural) return Boolean
+     (Left    : Address;
+      Llen    : Natural;
+      Right   : Address;
+      Rlen    : Natural;
+      Rev_SSO : Boolean) return Boolean
    is
+      LE : constant Boolean :=
+             (if Rev_SSO
+               then System.Default_Bit_Order = High_Order_First
+               else System.Default_Bit_Order = Low_Order_First);
       LeftB  : constant Bits := To_Bits (Left);
       RightB : constant Bits := To_Bits (Right);
 
@@ -130,7 +141,7 @@ package body System.Bit_Ops is
             elsif Bitc /= 0 then
                return
                  ((LeftB (BLen + 1) xor RightB (BLen + 1))
-                   and Masks (Bitc)) = 0;
+                   and (if LE then Masks_LE (Bitc) else Masks_BE (Bitc))) = 0;
 
             else -- Bitc = 0
                return True;
