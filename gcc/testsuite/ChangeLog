@@ -1,3 +1,320 @@
+2026-12-18  Jason Merrill  <jason@redhat.com>
+
+	PR c++/129101
+	* g++.dg/reflect/expr7.C: Now correctly errors.
+	* g++.dg/reflect/p4466-20.C: Remove xfail.
+	* g++.dg/reflect/p4466-21.C: Likewise.
+	* g++.dg/reflect/p4466-27.C: Likewise.
+	* g++.dg/reflect/p4466-28.C: Likewise.
+
+2026-12-18  Marek Polacek  <polacek@redhat.com>
+	    Jason Merrill  <jason@redhat.com>
+
+	PR c++/124169
+	PR c++/129101
+	* g++.dg/reflect/expr20.C: New test.
+
+2026-12-18  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	* gcc.dg/tree-ssa/and-ctz-1.c: New test.
+	* gcc.dg/tree-ssa/and-shift-1.c: New test.
+	* gcc.dg/tree-ssa/clamp-1.c: New test.
+	* gcc.dg/tree-ssa/umax-sub-1.c: New test.
+
+2026-12-18  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/126905
+	* g++.dg/opt/pr126905.C: New test.
+
+2026-12-18  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129670
+	* gfortran.dg/pdt_100.f90: New test.
+
+2026-12-18  Giuliano Belinassi  <giuliano.belinassi@suse.com>
+
+	* gcc.dg/tree-ssa/builtin-sprintf-47.c: New test.
+
+2026-12-18  Filip Kastl  <fkastl@suse.cz>
+	    Giuliano Belinassi  <gbelinassi@suse.de>
+
+	* gcc.dg/tree-ssa/builtin-sprintf-46.c: New test.
+
+2026-12-18  Filip Kastl  <fkastl@suse.cz>
+	    Giuliano Belinassi  <gbelinassi@suse.de>
+
+	* gcc.dg/tree-ssa/builtin-sprintf-30.c: Tweak comment.
+	* gcc.dg/tree-ssa/builtin-sprintf-32.c: Factor out non-const
+	integer testcases into the new files.
+	* gcc.dg/tree-ssa/builtin-sprintf-38.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-39.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-40.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-41.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-42.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-48.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-49.c: New test.
+	* gcc.target/m68k/sprintf-1.c: New test.
+
+2026-12-18  Filip Kastl  <fkastl@suse.cz>
+	    Giuliano Belinassi  <gbelinassi@suse.de>
+
+	* gcc.dg/tree-ssa/builtin-sprintf-30.c: Add tests for
+	integer constants.
+	* gcc.dg/tree-ssa/builtin-sprintf-32.c: Ditto.
+	* gcc.dg/charset/builtin-sprintf-constant-integer1.c: New test.
+
+2026-12-18  Filip Kastl  <fkastl@suse.cz>
+	    Giuliano Belinassi  <gbelinassi@suse.de>
+
+	* gcc.dg/tree-ssa/builtin-sprintf-30.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-31.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-32.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-33.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-34.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-35.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-36.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-37.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-gimplefe-1.c: New test.
+	* gcc.dg/tree-ssa/builtin-sprintf-prec-1.c: New test.
+
+2026-12-18  Jakub Jelinek  <jakub@redhat.com>
+	    Jason Merrill  <jason@redhat.com>
+
+	PR c++/129101
+	* g++.dg/modules/p4466-1_a.C: Update the test so that it doesn't fail.
+	* g++.dg/modules/p4466-1_b.C: Likewise.
+	* g++.dg/reflect/p4466-1.C: Likewise.
+	* g++.dg/reflect/p4466-10.C: New test.
+	* g++.dg/reflect/p4466-11.C: New test.
+	* g++.dg/reflect/p4466-12.C: New test.
+	* g++.dg/reflect/p4466-13.C: New test.
+	* g++.dg/reflect/p4466-14.C: New test.
+	* g++.dg/reflect/p4466-15.C: New test.
+	* g++.dg/reflect/p4466-16.C: New test.
+	* g++.dg/reflect/p4466-17.C: New test.
+	* g++.dg/reflect/p4466-18.C: New test.
+	* g++.dg/reflect/p4466-19.C: New test.
+	* g++.dg/reflect/p4466-20.C: New test.
+	* g++.dg/reflect/p4466-21.C: New test.
+	* g++.dg/reflect/p4466-22.C: New test.
+	* g++.dg/reflect/p4466-23.C: New test.
+	* g++.dg/reflect/p4466-24.C: New test.
+	* g++.dg/reflect/p4466-25.C: New test.
+	* g++.dg/reflect/p4466-26.C: New test.
+	* g++.dg/reflect/p4466-27.C: New test.
+	* g++.dg/reflect/p4466-28.C: New test.
+	* g++.dg/reflect/p4466-29.C: New test.
+	* g++.dg/reflect/p4466-30.C: New test.
+	* g++.dg/reflect/p4466-31.C: New test.
+	* g++.dg/reflect/p4466-32.C: New test.
+	* g++.dg/reflect/ambig1.C: New test.
+	* g++.dg/modules/p4466-2_a.H: New test.
+	* g++.dg/modules/p4466-2_b.H: New test.
+	* g++.dg/modules/p4466-2_c.C: New test.
+	* g++.dg/modules/p4466-2_d.C: New test.
+	* g++.dg/modules/p4466-3_a.C: New test.
+	* g++.dg/modules/p4466-3_b.C: New test.
+
+2026-12-18  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* gcc.target/aarch64/ivopts-local-array.c: New test.
+
+2026-12-18  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128585
+	* gcc.dg/torture/pr110293-bitint.c: New test.
+	* gcc.dg/torture/pr128585.c: New test.
+	* gcc.dg/tree-ssa/pr128585.c: New test.
+
+2026-12-18  Uros Bizjak  <ubizjak@gmail.com>
+
+	* gcc.target/i386/large-frame-1.c: New test.
+	* gcc.target/i386/large-frame-2.c: Ditto.
+	* gcc.target/i386/large-frame-3.c: Ditto.
+	* gcc.target/i386/large-frame-4.c: Ditto.
+
+2026-12-18  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129617
+	* gcc.target/i386/pr129617.c: New test.
+
+2026-12-18  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129425
+	* gcc.dg/tree-ssa/pr129425.c: New testcase.
+	* gcc.dg/tree-ssa/pr129425-2.c: Likewise.
+
+2026-12-18  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129425
+	* gcc.dg/torture/pr129425.c: New testcase.
+	* gcc.dg/tree-ssa/pr126486.c: Adjust.
+
+2026-12-18  Andrew Stubbs  <ams@baylibre.com>
+
+	* gcc.target/gcn/fixdfdi-1.c: New test.
+
+2026-12-18  Tianle Shi  <shitl1017@gmail.com>
+
+	PR tree-optimization/129093
+	* gcc.target/i386/vect-partial-profitability-1.c: New test.
+	* gcc.target/i386/vect-partial-profitability-2.c: Likewise.
+	* gcc.target/i386/vect-partial-profitability-3.c: Likewise.
+	* gcc.target/i386/vect-partial-profitability-4.c: Likewise.
+	* gcc.target/i386/vect-partial-profitability-5.c: Likewise.
+	* gcc.target/i386/vect-partial-profitability-6.c: Likewise.
+	* gcc.target/i386/vect-partial-profitability-run-1.c: Likewise.
+	* gcc.target/riscv/rvv/autovec/vect-partial-profitability-1.c:
+	New test.
+	* gcc.target/riscv/rvv/autovec/vect-partial-profitability-2.c:
+	Likewise.
+
+2026-12-18  Martin Jambor  <mjambor@suse.cz>
+
+	* g++.dg/ipa/whole-hier-1.C: New test.
+	* g++.dg/lto/whole-hier-1_0.C: Likewise.
+
+2026-12-18  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129565
+	* gcc.target/i386/pr129565.c: New test.
+
+2026-12-18  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/ipa/pr127171-6.c: New test.
+	* g++.dg/ipa/pr127171-1.C: New test.
+
+2026-12-18  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/ipa/modref-ptr-adjust-1.c: New test.
+	Assisted-by: Google Carbon
+
+2026-12-18  Tianle Shi  <shitianle@hygon.cn>
+	    Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/129130
+	* gcc.dg/vect/pr129130.c: New test.
+	* gcc.dg/vect/pr129130-2.c: New test.
+	* gcc.target/aarch64/sve/pr129130.c: New test.
+	* gcc.target/i386/pr129130-1.c: New test.
+	* gcc.target/i386/pr129130-2.c: New test.
+	* gcc.target/riscv/rvv/autovec/pr129130.c: New test.
+	* gcc.target/riscv/rvv/autovec/pr129130-run.c: New test.
+
+2026-12-18  Juan Andres Garcia Manrique  <juan.gmanrique64@gmail.com>
+
+	PR target/79870
+	PR target/79870
+	* gcc.target/arc/builtin_simd_immediates.c: New test.
+
+2026-12-18  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/129613
+	* gcc.target/i386/pr129613-1.c: New test.
+	* gcc.target/i386/pr129613-2.c: New test.
+
+2026-12-18  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/ipa/pr127171-4.c: New test.
+	* gcc.dg/ipa/pr127171-5.c: New test.
+	Assisted-by: Google Carbon
+
+2026-12-18  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* gcc.target/aarch64/callee_save_4.c: Add
+	-fno-late-combine-instructions.
+	* gcc.target/aarch64/store-cost-1.c: New test.
+	* gcc.target/aarch64/store-cost-2.c: New test.
+
+2026-12-18  Eldar Osmanovic  <eldar.osmanovic@htecgroup.com>
+
+	* gcc.target/riscv/abi/rv32be-abi-2xlen-float-incoming.c:
+	Update the expected floating-point scalar GPR ordering.
+	* gcc.target/riscv/abi/rv64be-abi-2xlen-float-incoming.c: New test.
+
+2026-12-18  Kito Cheng  <kito.cheng@sifive.com>
+	    Jiawei  <jiawei@iscas.ac.cn>
+
+	* gcc.target/riscv/arch-zibi.c: New test.
+	* gcc.target/riscv/zibi.c: New test.
+	* gcc.target/riscv/zibi-2.c: New test.
+	* gcc.target/riscv/zibi-3.c: New test.
+	* gcc.target/riscv/zibi-long-branch.c: New test.
+	* gcc.target/riscv/zibi-sfb.c: New test.
+	* gcc.target/riscv/zibi-xcvbi.c: New test.
+
+2026-12-18  Roger Sayle  <roger@nextmovesoftware.com>
+
+	PR middle-end/129580
+	* gcc.dg/builtins-71.c: New test case.
+	* gcc.dg/builtins-72.c: Likewise.
+	* gcc.dg/builtins-73.c: Likewise.
+	* gcc.dg/builtins-74.c: Likewise.
+	* gcc.dg/builtins-75.c: Likewise.
+
+2026-12-18  Hu, Lin1  <lin1.hu@intel.com>
+
+	PR target/126581
+	* gcc.target/i386/pr126581-1.c: New test.
+	* gcc.target/i386/sse-14.c: Add tests for the
+	_mm_cvtts_round{sd,ss}_ep{i,u}{32,64} aliases.
+	* gcc.target/i386/sse-22.c: Likewise.
+
+2026-12-18  Roger Sayle  <roger@nextmovesoftware.com>
+
+	* gcc.target/nvptx/rotate-2.c: New test case.
+	* gcc.target/nvptx/rotate-run-2.c: Likewise.
+
+2026-12-18  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/ipa/iinline-cstagg-6.c: New test.
+	* gcc.dg/ipa/iinline-cstagg-7.c: New test.
+	* gcc.dg/ipa/iinline-cstagg-8.c: New test.
+
+2026-12-18  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/ipa/iinline-cstagg-5.c: New test.
+	* gcc.dg/ipa/ipcp-cstagg-8.c: New test.
+	* gcc.dg/ipa/ipcp-cstagg-9.c: New test.
+	Assisted-by: Google Carbon
+
+2026-12-18  Haochen Jiang  <haochen.jiang@intel.com>
+
+	* gcc.target/i386/acev1-op4mxbf8ps-2.c: Adjust BSR handle.
+	* gcc.target/i386/acev1-op4mxbhf8ps-2.c: Ditto.
+	* gcc.target/i386/acev1-op4mxbssps-2.c: Ditto.
+	* gcc.target/i386/acev1-op4mxhbf8ps-2.c: Ditto.
+	* gcc.target/i386/acev1-op4mxhf8ps-2.c: Ditto.
+
+2026-12-18  Elia Migliore  <migliorelia@gmail.com>
+
+	PR sanitizer/99673
+	* gcc.dg/asan/pr99673.c: Remove xfail and dg-skip-if.
+
+2026-12-18  Naveen  <naveen.siddegowda@oss.qualcomm.com>
+
+	* gcc.dg/vect/pr129202-prologue.c: Restrict bitfield-lowering and
+	alignment-peeling scans to LP64.
+
+2026-12-18  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129372
+	* gfortran.dg/do_concurrent_15.f90: Expect no error.
+	* gfortran.dg/do_concurrent_26.f90: New test.
+
+2026-12-18  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129375
+	* gfortran.dg/do_concurrent_22.f90: New test.
+	* gfortran.dg/do_concurrent_constraints.f90: Expect the coarray
+	error for LOCAL and LOCAL_INIT, and none for REDUCE.
+
+2026-12-18  liuhongt  <hongtao.liu@intel.com>
+
+	PR tree-optimization/129584
+	* gcc.target/riscv/rvv/autovec/pr129584-1.c: New test.
+	* gcc.target/riscv/rvv/autovec/pr129584-2.c: New test.
+
 2026-12-17  Jeff Law  <jeffreyalaw@gmail.com>
 
 	* gcc.target/riscv/rvv/autovec/gather-scatter/strided_store-2.c:

@@ -1,3 +1,618 @@
+2026-12-18  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/127166
+	* tree-ssa-phiopt.cc (match_simplify_replacement): Support multiple statements
+	in the middle bbs. Only allowing if the first stmt (cast) is referenced or none
+	are referenced.
+
+2026-12-18  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	* tree-ssa-phiopt.cc (gsi_next_nondebug_nonnop_non_predict): New function.
+	(enum bbfeeding_info): New enum.
+	(empty_bb_or_one_feeding_into_p): Rename to ...
+	(feeding_bb_info): This and support few different other cases.
+	(match_simplify_replacement): Call feeding_bb_info instead
+	of empty_bb_or_one_feeding_into_p and update the check.
+
+2026-12-18  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	* tree-ssa-phiopt.cc  (auto_flow_sensitive): Increase
+	the vect base size to 4.
+	(auto_flow_sensitive::auto_flow_sensitive(gimple*)): Split
+	out into ...
+	(auto_flow_sensitive::save_stmt): This.
+	(auto_flow_sensitive::auto_flow_sensitive(basic_block)): New
+	constructor.
+	(match_simplify_replacement): Pass middle_bb/middle_bb_alt instead of
+	stmt_to_move/stmt_to_move_alt.
+
+2026-12-18  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	* tree-ssa-phiopt.cc (match_simplify_replacement): Set middle_bb_alt
+	to null if this is a triangle shared conditional. Assume if middle_bb_alt
+	is null then this is not a diamond.
+
+2026-12-18  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	* tree-ssa-phiopt.cc (enum references_info): New enum.
+	(check_uses):  Extand to take the result and stmts and
+	change the return type to references_info.  Update
+	the working function to handle the 2 stmts.  Update
+	to return the more expressive info.
+	(match_simplify_replacement): Update call to check_uses.
+	Disallow if either both bb are referenced or both the stmts
+	are referenced.
+
+2026-12-18  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/126905
+	* range-op.cc (operator_logical_and::op1_range): For BRS_FALSE
+	case use op2.contains_zero_p () instead of
+	op2.contains_p (wi::zero (TYPE_PRECISION (op2.type ()))).
+
+2026-12-18  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* omp-offload.cc (subst_simtpriv_var_op): New.
+	(execute_omp_device_lower): Use it.
+
+2026-12-18  Giuliano Belinassi  <giuliano.belinassi@suse.com>
+
+	* gimple-ssa-sprintf.cc (try_simplify_call_sprintf): Special
+	case ends of format strings so that we sometimes avoid
+	memcpy-ing \0 separately.
+
+2026-12-18  Filip Kastl  <fkastl@suse.cz>
+
+	* gimple-fold.cc (gimple_fold_builtin_sprintf): Remove.
+	(gimple_fold_builtin): Add a comment explaining we don't fold
+	sprintf and snprintf due to pr77671.
+	* gimple-fold.h (gimple_fold_builtin_sprintf): Don't declare.
+
+2026-12-18  Filip Kastl  <fkastl@suse.cz>
+
+	* gimple-ssa-sprintf.cc: Rework description at the top of the
+	file to also talk about simplification of calls to sprintf and
+	similar functions.
+
+2026-12-18  Filip Kastl  <fkastl@suse.cz>
+	    Giuliano Belinassi  <gbelinassi@suse.de>
+
+	* doc/params.texi (sprintf-fold-max-pieces): Document.
+	* gimple-ssa-sprintf.cc: Include predict.h.
+	(try_simplify_call_sprintf): Don't fold
+	calls with more than param_sprintf_fold_max_pieces pieces.
+	When optimizing for size, only fold calls whose format string
+	consists of plain strings and %s directives.
+	* opts.cc (default_options_table): Set
+	param_sprintf_fold_max_pieces to 2 for -Os and -Oz.
+	* params.opt (-param=sprintf-fold-max-pieces=): New.
+
+2026-12-18  Filip Kastl  <fkastl@suse.cz>
+	    Giuliano Belinassi  <gbelinassi@suse.de>
+
+	* Makefile.in (GTFILES): Add gimple-ssa-sprintf.cc.
+	* doc/libgcc.texi (Conversion functions): Document __gcc_ltoa
+	and __gcc_ultoa.
+	* doc/params.texi (sprintf-fold-ltoa): Document.
+	* gimple-ssa-sprintf.cc: Include gt-gimple-ssa-sprintf.h.
+	(ultoa_fn, ltoa_fn): New GTY variables.
+	(get_ltoa_ultoa_decl): New.
+	(build_conversion_fn_decl): New.
+	(try_simplify_call_sprintf): Handle %d, %i and %u directives
+	whose argument is not an INTEGER_CST by emitting calls to
+	__gcc_ltoa or __gcc_ultoa.  Don't do it if
+	param_sprintf_fold_ltoa is 0.
+	* params.opt (-param=sprintf-fold-ltoa=): New.
+
+2026-12-18  Filip Kastl  <fkastl@suse.cz>
+	    Giuliano Belinassi  <gbelinassi@suse.de>
+
+	* gimple-ssa-sprintf.cc (get_type_tree_for_integer): New,
+	factored out from...
+	(format_integer): ...here.
+	(int_cst_to_string_literal): New.
+	(try_simplify_call_sprintf): Handle %d, %i and %u.
+
+2026-12-18  Filip Kastl  <fkastl@suse.cz>
+	    Giuliano Belinassi  <gbelinassi@suse.de>
+
+	* gimple-ssa-sprintf.cc (directive::have_any_set_flag): New.
+	(directive::is_plain_format): New.
+	(directive::to_string_literal): New.
+	(call_info::directives): New.
+	(struct directive, format_plain): Forward declare.
+	(compute_format_length): Store the directives into info.
+	(try_simplify_call_sprintf): New.  Handle multiple plain strings
+	and %s directives.
+	(try_simplify_call): Call try_simplify_call_sprintf instead of
+	gimple_fold_builtin_sprintf.
+
+2026-12-18  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* tree-ssa-loop-ivopts.cc (simple_inv_p): New function.
+	(get_address_cost): Use it.
+	(get_computation_cost): Likewise.
+
+2026-12-18  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/128585
+	* match.pd (x ==/!= (typeof x)(x ==/!= CST)): Compare CST with -1
+	for a signed one-bit x.
+
+2026-12-18  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386.cc (pro_epilogue_adjust_stack): Do not use
+	%r11 for the offset when Pmode is SImode.
+	(ix86_adjust_stack_and_probe): Use gen_int_mode for the size
+	of the probe loop.
+	(ix86_expand_prologue): Ditto for the frame size passed to the
+	stack probe worker.  Limit the end of the probed area for
+	static stack checking below 2GB also for 32-bit targets.
+	(ix86_expand_split_stack_prologue): Use gen_int_mode for the
+	constants derived from the frame size and from the size of
+	the incoming arguments.
+
+2026-12-18  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129617
+	* config/i386/i386.cc (ix86_expand_prologue): Without a valid
+	frame pointer, save SSE registers before the rest of the frame
+	is allocated when the register save area is not addressable
+	from the stack pointer afterwards.
+
+2026-12-18  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129425
+	* tree-affine.h (name_expansion_hash_t): New.
+	(name_expansion_cache_t): Key on SSA name and precision.
+	* tree-affine.cc (aff_combination_expand): Distribute widening
+	conversions into the operands of non-overflowing operations.
+	Cache expansions per SSA name and precision and sign.
+	(free_name_expansion): Adjust.
+
+2026-12-18  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129425
+	* tree-affine.cc (aff_combination_scale): Use an unsigned
+	type for scaling and accumulating to REST.
+	(aff_combination_add_elt): Likewise.
+	(aff_combination_convert): Convert REST to an unsigned
+	type or sizetype.
+
+2026-12-18  Richard Biener  <rguenther@suse.de>
+
+	PR tree-optimization/129425
+	* tree-affine.cc (aff_combination_to_tree): For
+	non-pointers use an unsigned type to accumulate and scale
+	elements.
+	(print_aff): Print the scale as SIGNED.
+
+2026-12-18  Richard Biener  <rguenther@suse.de>
+
+	* tree-affine.h (name_expansion_cache_t): Declare.
+	(aff_combination_expand): Use.
+	(tree_to_aff_combination_expand): Likewise.
+	(free_affine_expand_cache): Likewise.
+	* tree-affine.cc (aff_combination_expand): Likewise.
+	(tree_to_aff_combination_expand): Likewise.
+	(free_affine_expand_cache): Likewise.
+	* gimple-ssa-strength-reduction.cc: Likewise.
+	* tree-predcom.cc (pcom_worker): Likewise.
+	* tree-scalar-evolution.cc (simplify_peeled_chrec): Likewise.
+	* tree-ssa-loop-im.cc (memory_accesses): Likewise.
+	(mem_refs_may_alias_p): Likewise.
+	* tree-ssa-loop-ivopts.cc (struct ivopts_data): Likewise.
+
+2026-12-18  Andrew Stubbs  <ams@baylibre.com>
+
+	* config/gcn/gcn-valu.md (MATH_UNOP_1OR2REG): Add UNSPEC_TRUNC.
+	(math_unop): Likewise.
+	(math_unop_insn): Likewise.
+	(<cvt_name>dfdi2): New.
+	* config/gcn/gcn.md (unspec): Add UNSPEC_TRUNC.
+
+2026-12-18  Andrew Stubbs  <ams@baylibre.com>
+
+	* config/gcn/gcn.cc (gcn_conditional_register_usage): Make all
+	AVGPRs call-used when !TARGET_AVGPR_MEMOPS.
+	* config/gcn/gcn.h (CALL_USED_REGISTERS): Make a16-a23, a32-a39,
+	and so on, call-saved.
+
+2026-12-18  Tianle Shi  <shitl1017@gmail.com>
+
+	PR tree-optimization/129093
+	* tree-vect-loop-manip.cc (vect_do_peeling): Use
+	vect_epilog_peeling_bound.
+	* tree-vect-loop.cc (_loop_vec_info::_loop_vec_info): Initialize
+	versioning_for_profitability.
+	(vect_analyze_loop_costing): Set
+	LOOP_REQUIRES_VERSIONING_FOR_PROFITABILITY for partial-vector main
+	loops without epilogue peeling that require a runtime profitability
+	check, or reject them under VECT_COST_MODEL_VERY_CHEAP.
+	(vect_analyze_loop_2): Reset
+	LOOP_REQUIRES_VERSIONING_FOR_PROFITABILITY on retry.
+	* tree-vectorizer.h (class _loop_vec_info): Add
+	versioning_for_profitability field.
+	(LOOP_REQUIRES_VERSIONING_FOR_PROFITABILITY): New macro.
+	(LOOP_REQUIRES_VERSIONING): Include
+	LOOP_REQUIRES_VERSIONING_FOR_PROFITABILITY.
+	(vect_epilog_peeling_bound): New inline helper.
+
+2026-12-18  Martin Jambor  <mjambor@suse.cz>
+
+	* cgraphunit.cc (walk_polymorphic_call_targets): Pass false to
+	parameter complete_hierarchy_p of possible_polymorphic_call_targets
+	and dump_possible_polymorphic_call_targets.
+	* ipa-cp.cc (ipa_get_indirect_edge_target_1): Pass appropriate values
+	of parameter complete_hierarchy_p to possible_polymorphic_call_targets
+	and try_speculative_devirtualization.
+	* ipa-devirt.cc (odr_type_known_to_have_no_derivations_p): Add
+	parameter complete_hierarchy_p.
+	(type_known_to_have_no_derivations_p): Pass false to parameter
+	complete_hierarchy_p of odr_type_known_to_have_no_derivations_p.
+	(possible_polymorphic_call_targets_1): New parameter
+	complete_hierarchy_p, use it.
+	(class polymorphic_call_target_d): New field complete_hierarchy_p.
+	(polymorphic_call_target_hasher::hash): Hash the new field.
+	(polymorphic_call_target_hasher::equal): Compare the new field.
+	(possible_polymorphic_call_targets): New parameter
+	complete_hierarchy_p, use it.
+	(dump_possible_polymorphic_call_targets): Likewise.
+	(possible_polymorphic_call_target_p): Pass false to parameter
+	complete_hierarchy_p of possible_polymorphic_call_targets.
+	(try_speculative_devirtualization): New parameter
+	complete_hierarchy_p, use it.
+	(ipa_devirt): Pass appropriate values of parameter
+	complete_hierarchy_p to possible_polymorphic_call_targets and
+	dump_possible_polymorphic_call_targets.
+	* ipa-prop.cc (try_make_edge_direct_virtual_call): Pass appropriate
+	values of parameter complete_hierarchy_p to
+	possible_polymorphic_call_targets and
+	try_speculative_devirtualization.
+	* ipa-utils.h (possible_polymorphic_call_targets): Add parameter
+	complete_hierarchy_p to two of the overloads, pass the appropriate
+	value to the main implementation from the other two variants.
+	(dump_possible_polymorphic_call_targets): Add parameter
+	complete_hierarchy_p.
+	(try_speculative_devirtualization): Likewise.
+	* ipa.cc (walk_polymorphic_call_targets): New parameter
+	complete_hierarchy_p, pass it to possible_polymorphic_call_targets.
+	(symbol_table::remove_unreachable_nodes): Pass appropriate value as
+	complete_hierarchy_p to walk_polymorphic_call_targets.
+	* lto-cgraph.cc (compute_ltrans_boundary): Pass false to parameter
+	complete_hierarchy_p of possible_polymorphic_call_targets.
+	* tree-ssa-sccvn.cc (eliminate_dom_walker::eliminate_stmt): Likewise,
+	and to dump_possible_polymorphic_call_targets.
+	* doc/invoke.texi (fcomplete-class-hierarchy): New.
+
+2026-12-18  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129565
+	* gimple-ssa-store-merging.cc (get_status_for_store_merging): In the
+	cfun->can_throw_non_call_exceptions && cfun->eh case don't trust
+	last_stmt if num_statements >= 2 || num_constructors, instead compute
+	it using last_nondebug_stmt (bb).
+
+2026-12-18  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-prop.cc: Include ipa-modref-tree.h and ipa-modref.h.
+	(ipa_unknown_off_parm_data): Add allow_null, crossed_mem_adjust,
+	visited_vars and init.
+	(ipa_unknown_off_parm_leaf): Declare, factor invariant constant and
+	parameter recording, and handle loads from addressable scalar pointer
+	variables via process_local_ptr_var.
+	(record_invariant_cst_origin, record_parm_origin): New helpers.
+	(find_var_wi_cb, expr_mentions_var_p, stmt_mentions_var_p): New
+	helpers.
+	(collect_local_ptr_var_stores, process_local_ptr_var): New functions.
+	(analyze_unknown_offset_ptr_origin): Use ipa_unknown_off_parm_data::init.
+	(analyze_local_ptr_var_origin): New function.
+	(ipa_load_from_parm_agg_unknown_offset): Use init and check
+	crossed_mem_adjust before parm_ref_data_preserved_p.
+	(determine_known_aggregate_parts): Fall back to
+	analyze_local_ptr_var_origin when passing &var for an addressable
+	scalar pointer variable.
+
+2026-12-18  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* tree-core.h (EAF_POINTER_ADJUST): Define (1 << 10).
+	* ipa-modref.h (implicit_const_eaf_flags): Include EAF_POINTER_ADJUST.
+	(implicit_pure_eaf_flags): Likewise.
+	(ignore_stores_eaf_flags): Likewise.
+	(interposable_eaf_flags): Restore EAF_POINTER_ADJUST when clearing
+	EAF_UNUSED.
+	* ipa-modref.cc (dump_eaf_flags): Dump EAF_POINTER_ADJUST as
+	"pointer_adjust".
+	(get_zero_offset_ptr_deref_base): New helper using
+	get_ref_base_and_extent_hwi.
+	(strip_ptr_copies): New helper.
+	(struct modref_ptr_adjust_data): New struct.
+	(modref_ptr_adjust_leaf_cb): New helper.
+	(pointer_adjust_store_p): New helper using ipa_walk_ptr_adjustments.
+	(deref_flags): Preserve EAF_POINTER_ADJUST on dereference.
+	(modref_lattice::init): Initialize EAF_POINTER_ADJUST.
+	(modref_lattice::merge_direct_store): Clear EAF_POINTER_ADJUST.
+	(callee_to_caller_flags): Set EAF_POINTER_ADJUST when EAF_UNUSED or
+	EAF_NO_DIRECT_CLOBBER is set.
+	(modref_eaf_analysis::analyze_ssa_name): Clear EAF_POINTER_ADJUST on
+	call target and non-copy uses; preserve it on pointer-adjust stores
+	when clearing EAF_NO_DIRECT_CLOBBER.
+	(analyze_parms): Normalize fnspec attr_flags with EAF_POINTER_ADJUST
+	when EAF_UNUSED or EAF_NO_DIRECT_CLOBBER is set.
+	(modref_merge_call_site_flags): Likewise for merged flags.
+	(ipa_merge_modref_summary_after_inlining): Likewise.
+
+2026-12-18  Tianle Shi  <shitianle@hygon.cn>
+	    Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/129130
+	* tree-vect-stmts.cc (get_load_store_type): Restrict partial
+	vectors when clearing overrun_p via alignment exemption without
+	sufficient per-iteration step alignment, or via trailing
+	omission and half-vector shortening.
+
+2026-12-18  Juan Andres Garcia Manrique  <juan.gmanrique64@gmail.com>
+
+	PR target/79870
+	PR target/79870
+	* config/arc/arc.cc (arc_expand_builtin): Combine the three
+	out-of-range immediate diagnostics into one format string.
+
+2026-12-18  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/129613
+	* config/i386/i386-protos.h (ix86_use_rsqrt_p): Declare.
+	* config/i386/i386.cc (use_rsqrt_p): Rename to...
+	(ix86_use_rsqrt_p): ...this.  Make non-static.
+	(ix86_optab_supported_p): Update.
+	* config/i386/i386-builtins.cc (ix86_builtin_reciprocal): Return
+	NULL_TREE if ix86_use_rsqrt_p is false.
+
+2026-12-18  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* ipa-prop.h: Update top-level jump function documentation comment for
+	IPA_JF_CONST_UNKNOWN_OFFSET and unknown-offset POINTER_PLUS_EXPR.
+	(enum jump_func_type): Add IPA_JF_CONST_UNKNOWN_OFFSET.
+	(struct ipa_pass_through_data): Document NULL_TREE operand semantics
+	for POINTER_PLUS_EXPR.
+	(struct ipa_agg_jf_item): Add constant_unknown_offset union member.
+	(struct ipa_argagg_value): Add and document unknown_offset field.
+	(class ipa_argagg_value_list): Declare get_base_value.
+	(struct ipa_jump_func): Add constant_unknown_offset union member.
+	(ipa_get_jf_constant_unknown_offset): New inline helper.
+	(ipa_jf_pass_through_unknown_offset_p): New inline helper.
+	(class ipa_call_arg_values): Add m_known_base_vals and
+	safe_base_sval_at.
+	(class ipa_auto_call_arg_values): Add m_known_base_vals and
+	safe_base_sval_at.
+	(ipa_base_value_from_jfunc): Declare.
+	(ipa_push_agg_values_from_jfunc): Add default allow_unknown_offset
+	parameter.
+	* ipa-prop.cc (ipa_dump_jump_function): Dump unknown-offset constants
+	and pass-throughs and assert POINTER_PLUS_EXPR for NULL operand.
+	(ipa_set_jf_constant): Handle constant_unknown_offset.
+	(ipa_set_jf_constant_unknown_offset): New function.
+	(ipa_set_jf_arith_pass_through): Allow NULL_TREE operand only for
+	POINTER_PLUS_EXPR.
+	(struct ipa_unknown_off_parm_data): Track aggregate fields,
+	modifiability, and invariant base constants.
+	(ipa_unknown_off_parm_leaf): Recognize aggregate loads and invariant
+	base address constants when allowed.
+	(analyze_unknown_offset_ptr_origin): New function.
+	(ipa_load_from_parm_agg_unknown_offset): Support unknown-offset loads
+	from aggregate pointer fields and initialize new fields of
+	ipa_unknown_off_parm_data.
+	(struct ipa_known_agg_contents_list): Add constant_unknown_offset
+	field.
+	(build_agg_jump_func_from_list): Build IPA_JF_CONST_UNKNOWN_OFFSET
+	items and assert POINTER_PLUS_EXPR for NULL operand.
+	(analyze_agg_content_value): Require constant_unknown_offset_p and
+	analyze unknown-offset pointer origins for aggregate fields.
+	(extract_mem_content): Update for unknown-offset pointer items.
+	(ipa_compute_jump_functions_for_edge): Build IPA_JF_CONST_UNKNOWN_OFFSET
+	and unknown-offset POINTER_PLUS_EXPR pass-through jump functions.
+	(update_jump_functions_after_inlining): Handle unknown-offset scalar
+	and aggregate jump functions across inlining.
+	(ipa_duplicate_jump_function): Copy constant_unknown_offset.
+	(ipa_write_jump_function): Stream IPA_JF_CONST_UNKNOWN_OFFSET and
+	assert POINTER_PLUS_EXPR for NULL binary operand.
+	(ipa_read_jump_function): Likewise.
+	(write_ipcp_transformation_info): Stream ipa_argagg_value
+	unknown_offset flag.
+	(read_ipcp_transformation_info): Likewise.
+	(ipcp_get_aggregate_const): Skip unknown_offset aggregate values.
+	(ipa_agg_jump_functions_equivalent_p): Compare
+	IPA_JF_CONST_UNKNOWN_OFFSET items.
+	(ipa_jump_functions_equivalent_p): Compare IPA_JF_CONST_UNKNOWN_OFFSET.
+	* ipa-cp.cc: Include "tree-dfa.h".
+	(ipa_argagg_value_list::dump): Dump unknown-offset items.
+	(ipa_argagg_value_list::get_value): Skip unknown_offset items.
+	(ipa_argagg_value_list::get_base_value): New method.
+	(ipa_argagg_value_list::superset_of_p): Require exact unknown_offset
+	match.
+	(ipa_argagg_value_list::push_adjusted_values): Preserve unknown_offset.
+	(push_agg_values_from_plats): Initialize unknown_offset to false.
+	(intersect_argaggs_with): Preserve matching unknown_offset entries.
+	(ipa_get_jf_arith_result): Handle and assert NULL operand only for
+	POINTER_PLUS_EXPR.
+	(ipa_value_from_jfunc): Ignore IPA_JF_CONST_UNKNOWN_OFFSET for exact
+	values.
+	(ipa_base_value_from_jfunc): New function.
+	(ipa_vr_intersect_with_arith_jfunc): Guard against NULL operand and
+	assert POINTER_PLUS_EXPR.
+	(ipa_agg_value_from_jfunc): Ignore IPA_JF_CONST_UNKNOWN_OFFSET for exact
+	values.
+	(ipa_agg_base_value_from_jfunc): New function.
+	(ipa_push_agg_values_from_jfunc): Handle allow_unknown_offset and assert
+	non-negative item offsets.
+	(propagate_bits_across_jump_function): Skip and assert
+	POINTER_PLUS_EXPR for NULL binary operand.
+	(propagate_aggregate_lattice): Mark IPA_JF_CONST_UNKNOWN_OFFSET items as
+	containing a variable value.
+	(estimate_local_effects): Initialize unknown_offset to false.
+	(push_agg_values_for_index_from_edge): Initialize unknown_offset to
+	false.
+	* ipa-predicate.h (struct condition): Clarify offset and unknown_offset
+	comments for direct vs aggregate-field pointer dereferences.
+	(ipa_predicate::remap_after_inlining): Add ipa_edge_args * parameter.
+	* ipa-predicate.cc (ipa_predicate::add_clause): Compare offset when
+	unknown_offset is set.
+	(dump_condition): Dump non-negative unknown_offset conditions and assert
+	negative offset is -1.
+	(ipa_predicate::remap_after_inlining): Remap unknown-offset conditions
+	and 1-byte exact-offset by-ref conditions across POINTER_PLUS_EXPR
+	and aggregate jump functions, asserting offset invariants.
+	(add_condition): Tighten offset == -1 and unknown_offset assertions.
+	* ipa-fnsummary.cc (evaluate_unknown_offset_condition): Evaluate
+	1-byte integer unknown-offset and exact-offset by-ref conditions from
+	base values and assert offset >= -1.
+	(evaluate_conditions_for_known_args): Fall back to
+	evaluate_unknown_offset_condition for exact-offset by-ref conditions.
+	(evaluate_properties_for_edge): Populate m_known_base_vals and pass
+	allow_unknown_offset to ipa_push_agg_values_from_jfunc.
+	(unmodified_parm_or_parm_agg_item): Assert aggpos->offset >= -1 and
+	require by_ref && unknown_offset when offset == -1.
+	(ipa_cached_call_context::duplicate_from): Reset m_known_base_vals.
+	(ipa_cached_call_context::release): Release m_known_base_vals.
+	(ipa_call_context::equal_to): Compare unknown_offset flags.
+	(remap_edge_params): Handle IPA_JF_CONST_UNKNOWN_OFFSET.
+	(remap_edge_summaries): Thread args to remap_after_inlining.
+	(remap_freqcounting_predicate): Likewise.
+	(ipa_merge_fn_summary_after_inlining): Pass args when remapping edge
+	summaries and predicates.
+	(inline_read_section): Stream signed offset when agg_contents is set.
+	(ipa_fn_summary_write): Likewise.
+
+2026-12-18  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-prop.h (ipa_ptr_leaf_fn): New typedef.
+	(ipa_walk_ptr_adjustments): Declare.
+	* ipa-prop.cc (ipa_walk_ptr_adjustments): New function factored out
+	from ipa_load_from_parm_agg_unknown_offset.
+	(ipa_unknown_off_parm_data): New struct.
+	(ipa_unknown_off_parm_leaf): New function.
+	(ipa_load_from_parm_agg_unknown_offset): Use ipa_walk_ptr_adjustments.
+
+2026-12-18  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-prop.cc (ipa_dump_jump_function): Print item->value.pass_through.op_type
+	when dumping aggregate pass-through or load-agg items.
+
+2026-12-18  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* config/aarch64/aarch64.cc (aarch64_rtx_costs): Cost a SET
+	with a MEM destination as at least one instruction.
+
+2026-12-18  Eldar Osmanovic  <eldar.osmanovic@htecgroup.com>
+
+	* config/riscv/riscv.cc (riscv_2xlen_significance_scalar_p):
+	Handle scalar floating-point modes and types.
+
+2026-12-18  Kito Cheng  <kito.cheng@sifive.com>
+	    Jiawei  <jiawei@iscas.ac.cn>
+
+	* config/riscv/constraints.md (zibi): New constraint.
+	* config/riscv/predicates.md (branch_on_immediate_operand): New
+	predicate.
+	(relational_comparison_operator): Likewise.
+	* config/riscv/riscv-ext.def (zibi): New extension.
+	* config/riscv/riscv-ext.opt: Regenerate.
+	* config/riscv/riscv.cc (riscv_extend_comparands): Do not
+	sign-extend a CONST_INT.
+	(riscv_emit_int_compare): Keep a Zibi immediate for EQ and NE.
+	(riscv_target_conditional_move): Force a Zibi immediate into a
+	register for SFB.
+	* config/riscv/riscv.md (ext): Add zibi.
+	(ext_enabled): Handle zibi.
+	(*branch<mode>): Split into...
+	(*branch<mode>_eqne): ...this, with a Zibi alternative, and...
+	(*branch<mode>_relational_comparison): ...this.
+	* doc/riscv-ext.texi: Regenerate.
+
+2026-12-18  Roger Sayle  <roger@nextmovesoftware.com>
+
+	PR middle-end/129580
+	* fold-const-call.cc (fold_const_call_ss): Use the same idioms
+	as elsewhere in this function for the CASE_CFN_SIGNBIT and
+	CASE_CFN_ISINF cases.
+	<case CFN_BUILT_IN_ISNORMAL>: Call new real_isnormal function
+	to evaluate __builtin_isnormal at compile-time.
+	* real.cc (real_isnormal): New function for __builtin_isnormal.
+	* real.h (real_isnormal): Prototype here.
+
+2026-12-18  Hu, Lin1  <lin1.hu@intel.com>
+
+	PR target/126581
+	* config/i386/avx10_2satcvtintrin.h
+	(_mm_cvtts_sd_epi32): New alias of _mm_cvtts_sd_i32.
+	(_mm_cvtts_sd_epu32): New alias of _mm_cvtts_sd_u32.
+	(_mm_cvtts_ss_epi32): New alias of _mm_cvtts_ss_i32.
+	(_mm_cvtts_ss_epu32): New alias of _mm_cvtts_ss_u32.
+	(_mm_cvtts_roundsd_epi32): New alias of _mm_cvtts_roundsd_i32.
+	(_mm_cvtts_roundsd_epu32): New alias of _mm_cvtts_roundsd_u32.
+	(_mm_cvtts_roundss_epi32): New alias of _mm_cvtts_roundss_i32.
+	(_mm_cvtts_roundss_epu32): New alias of _mm_cvtts_roundss_u32.
+	(_mm_cvtts_sd_epi64): New alias of _mm_cvtts_sd_i64.
+	(_mm_cvtts_sd_epu64): New alias of _mm_cvtts_sd_u64.
+	(_mm_cvtts_ss_epi64): New alias of _mm_cvtts_ss_i64.
+	(_mm_cvtts_ss_epu64): New alias of _mm_cvtts_ss_u64.
+	(_mm_cvtts_roundsd_epi64): New alias of _mm_cvtts_roundsd_i64.
+	(_mm_cvtts_roundsd_epu64): New alias of _mm_cvtts_roundsd_u64.
+	(_mm_cvtts_roundss_epi64): New alias of _mm_cvtts_roundss_i64.
+	(_mm_cvtts_roundss_epu64): New alias of _mm_cvtts_roundss_u64.
+
+2026-12-18  Roger Sayle  <roger@nextmovesoftware.com>
+
+	* config/nvptx/nvptx.md (*rotlsi3_1): define_insn for rotlsi3
+	with constant operand 2.
+	(*rotlsi3_umin32): define_insn for clamp form of rotlsi3.
+	(*rotrsi3_1): define_insn for rotrsi3 with constant operand 2.
+	(*rotrsi3_umin32): define_insn for clamp form of rotrsi3.
+
+2026-12-18  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-prop.cc (jfunc_points_to_readonly_memory_p): New function.
+	(update_jump_functions_after_inlining): Allow propagating by-ref
+	IPA_JF_LOAD_AGG items across !agg_preserved jump functions when the
+	source points to readonly memory.
+	(update_indirect_edges_after_inlining): Keep tracking by-ref indirect
+	calls when !agg_preserved and clear sii->guaranteed_unmodified instead
+	of invalidating param_index.
+
+2026-12-18  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* ipa-cp.cc (ipa_agg_value_from_jfunc): Handle IPA_JF_LOAD_AGG items
+	via ipa_find_agg_cst_from_init from known_csts or agreeing values in
+	src_plats->itself.
+	(propagate_aggregate_lattice): Fall back to folding values in
+	src_plats->itself for by-ref IPA_JF_LOAD_AGG items when no aggregate
+	lattice entry matches.
+	* ipa-prop.cc (update_jump_functions_after_inlining): Fold
+	IPA_JF_LOAD_AGG items fed by IPA_JF_CONST inputs.
+
+2026-12-18  Elia Migliore  <migliorelia@gmail.com>
+
+	PR sanitizer/99673
+	* gimple-ssa-warn-access.cc (pass_waccess): Add
+	m_conservative_bounds.
+	(pass_waccess::pass_waccess): Initialize it.
+	(pass_waccess::set_pass_param): Handle the new parameter.
+	(pass_waccess::maybe_check_access_sizes): Use whole-object bounds
+	only when requested by the pass instance.
+	* passes.def: Request conservative bounds only for the final
+	warn-access pass instance.
+
+2026-12-18  liuhongt  <hongtao.liu@intel.com>
+
+	PR tree-optimization/129584
+	* tree-vectorizer.h (vect_conversion_data): New.
+	* tree-vect-stmts.cc (vectorizable_conversion): Record the steps
+	from supportable_indirect_convert_operation in the SLP node data
+	and use them when transforming.
+
 2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
 
 	PR target/129634

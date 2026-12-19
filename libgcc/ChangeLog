@@ -1,3 +1,21 @@
+2026-12-18  Filip Kastl  <fkastl@suse.cz>
+	    Giuliano Belinassi  <gbelinassi@suse.de>
+
+	* Makefile.in (lib2funcs): Add __gcc_ltoa and __gcc_ultoa.
+	* libgcc-std.ver.in (GCC_17.0.0): New version.  Export
+	__gcc_ltoa and __gcc_ultoa.
+	* libgcc2.c (BUF_SIZE): New macro.
+	(__gcc_ultoa_1): New.
+	(__gcc_ltoa, __gcc_ultoa): New.
+	* libgcc2.h (__gcc_ltoa, __gcc_ultoa): Declare.
+
+2026-12-18  Jakub Jelinek  <jakub@redhat.com>
+
+	* config/rs6000/libgcc-glibc.ver: Change %inherit of GCC_17.0.0 from
+	GCC_4.2.0 to GCC_14.0.0.
+	* config/s390/libgcc-glibc.ver: Change %inherit of GCC_16.0.0 from
+	GCC_4.1.0 to GCC_14.0.0.
+
 2026-12-16  Andrew Stubbs  <ams@baylibre.com>
 
 	* config/gcn/t-amdgcn (crt0.o): Compile with -mfixed-waves-per-cu=4.

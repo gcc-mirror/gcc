@@ -1,3 +1,160 @@
+2026-12-18  Jason Merrill  <jason@redhat.com>
+
+	PR c++/129101
+	* pt.cc (tsubst_qualified_id): Pass KEEP_USING.
+	* semantics.cc (check_accessibility_of_qualified_id):
+	Don't ICE on USING_DECL.
+	* parser.cc (cp_parser_reflect_expression): Tell
+	cp_parser_lookup_name to keep_using.
+	* reflect.cc (get_reflection): Check CONST_DECL_USING_P.
+	* name-lookup.cc (extract_conversion_operator): Use
+	ovl_insert to preserve using-ness.
+	(get_class_binding_direct): Check linear search
+	for using.
+	(do_nonmember_using_decl): Keep using if -freflection.
+
+2026-12-18  Jason Merrill  <jason@redhat.com>
+
+	PR c++/124169
+	PR c++/129101
+	* search.cc (struct lookup_field_info): Replace want_type/keep_using
+	fields with want.
+	(lookup_member): Take want parm instead of want_type/keep_using.
+	(lookup_field_r): Adjust.
+	* name-lookup.cc (search_anon_aggr): Take want parm instead of
+	want_type/keep_using.
+	(maybe_strip_ovl, fields_linear_search): Likewise.
+	(name_independent_linear_search, strip_using_decl): Likewise.
+	(get_class_binding_direct, get_class_binding): Likewise.
+	(name_lookup::add_value, name_lookup::add_type): Adjust.
+	(name_lookup::process_binding): Adjust.
+	(name_lookup::search_unqualified): Adjust.
+	(lookup_class_binding): Adjust.
+	(lookup_qualified_name): Adjust.
+	(lookup_name): Adjust.
+	* cp-tree.h (lookup_member): Add inline overload
+	for want_type callers.
+	* name-lookup.h: Adjust.
+	* parser.cc: Adjust.
+
+2026-12-18  Marek Polacek  <polacek@redhat.com>
+	    Jason Merrill  <jason@redhat.com>
+
+	PR c++/124169
+	PR c++/129101
+	* cp-tree.h: Remove cp_preserve_using_decl.
+	(lookup_member): Adjust declaration.
+	(strip_using_decl): Likewise.
+	(lookup_maybe_add): Likewise.
+	* name-lookup.cc (search_anon_aggr): Make static.  New bool
+	parameter.  Pass it down to get_class_binding_direct.
+	(maybe_strip_ovl): New bool parameter.  Adjust callers.
+	(name_lookup::add_value): Check want & LOOK_want::KEEP_USING
+	instead of cp_preserve_using_decl.  Adjust strip_using_decl calls.
+	(name_lookup::add_type): Likewise.
+	(name_lookup::add_overload): Pass want to lookup_maybe_add.
+	(name_lookup::process_binding): Likewise.  Adjust calls to
+	strip_using_decl.
+	(fields_linear_search): New bool parameter.  Pass it down to
+	search_anon_aggr.  Adjust the call to strip_using_decl.
+	(name_independent_linear_search): Likewise.
+	(get_class_binding_direct): New bool parameter.  Pass it down to
+	name_independent_linear_search and fields_linear_search.
+	(get_class_binding): New bool parameter.  Pass it down to
+	get_class_binding_direct.
+	(strip_using_decl): New bool parameter.  If it's true, don't
+	strip USING_DECLs.  Don't check cp_preserve_using_decl.
+	(lookup_class_binding): Adjust the call to fields_linear_search.
+	(lookup_qualified_name): Check want instead of
+	cp_preserve_using_decl.  Adjust the call to lookup_member.
+	(lookup_name): Don't strip block-scope bindings if
+	want & LOOK_want::KEEP_USING.
+	(maybe_lazily_declare): Remove cp_preserve_using_decl override.
+	* name-lookup.h (LOOK_want): Add KEEP_USING.
+	(search_anon_aggr): Remove declaration.
+	(get_class_binding_direct): Adjust declaration.
+	(get_class_binding): Likewise.
+	* parser.cc: Remove cp_preserve_using_decl.
+	(cp_parser_reflection_name): Don't override
+	cp_preserve_using_decl.  Call cp_parser_lookup_name with
+	keep_using instead of cp_parser_lookup_name_simple.
+	(cp_parser_lookup_name): New bool parameter.  Use it.  Adjust
+	calls to lookup_qualified_name, lookup_member, and lookup_name.
+	* search.cc (struct lookup_field_info): Add keep_using.
+	(lookup_field_r): Pass lfi->keep_using to get_class_binding.
+	(lookup_member): New bool parameter.  Use it to set
+	lfi.keep_using.  Pass it to strip_using_decl.
+	* tree.cc (lookup_maybe_add): New bool parameter.  Use it instead
+	of cp_preserve_using_decl.
+	* module.cc (lazy_load_binding, lazy_load_pendings): Remove
+	cp_preserve_using_decl overrides.
+	* pt.cc (get_partial_spec_bindings): Likewise.
+
+2026-12-18  Jakub Jelinek  <jakub@redhat.com>
+	    Jason Merrill  <jason@redhat.com>
+
+	PR c++/129101
+	* name-lookup.cc (maybe_strip_ovl): New function.
+	(name_lookup::add_value): For cp_preserve_using_decl
+	if value or new_val is USING_DECL, temporarily disable
+	cp_preserve_using_decl, call strip_using_decl and if that results
+	value or TYPE_DECL for compatible typedef, override value to new_val.
+	(name_lookup::add_type): Similarly for types.
+	(name_lookup::process_binding): Add scope argument.
+	If cp_preserve_using_decl strip OVL_USING_P bits from
+	reflection_transparent_p OVERLOADs.
+	(name_lookup::process_module_binding): Add scope argument.  Pass it
+	through to process_binding.
+	(name_lookup::search_namespace_only): Adjust process_module_binding
+	and process_binding callers.
+	(name_lookup::search_unqualified): Use maybe_strip_ovl.
+	(maybe_lazily_declare): Temporarily clear cp_preserve_using_decl.
+	(pop_local_binding): Don't ICE during error recovery on NULL binding
+	for TYPE_DECL_WAS_UNNAMED.  Handle TYPE_DECLs vs. USING_DECLs for
+	those similarly to CONST_DECLs.  Handle both even in the _ case.
+	Don't crash if binding->value is NULL_TREE.  Instead of ignoring
+	the TYPE_DECL/CONST_DECL vs. USING_DECL, remove them from the
+	binding.
+	(supplement_binding): For flag_reflection and USING_DECL for
+	already present TYPE_DECL update binding->value but still result in
+	ok = false.  Move the name_independent_decl_p handling after the
+	USING_DECL handling.  Make sure ok is false even in the CONST_DECL
+	vs. USING_DECL flag_reflection case.
+	(update_binding): For name_independent_p call name_lookup::ambiguous
+	with old_bval rather than old.
+	(lookup_qualified_name): Use maybe_strip_ovl.
+	(lookup_name): Likewise.
+	* tree.cc (lookup_maybe_add): For cp_preserve_using_decl make sure to
+	preserve OVL_USING_P if FUNCTION_DECL has been found previously
+	without using decl and then with using d ecl.
+	* parser.cc (cp_parser_reflection_name): Use cp_parser_lookup_name
+	instead of cp_parser_lookup_name_simple, and don't call
+	cp_parser_name_lookup_error if ambiguous_decls is non-NULL.
+	(cp_parser_reflect_expression): Similarly.  Call
+	cp_parser_parse_definitely earlier but if it failed, make sure
+	not to do return get_reflection.  If cp_parser_reflection_name
+	succeed and result was USING_DECL of a TYPE_DECL, remember it and
+	fail tentative parse, and during ^^ type-id parsing if it consumed
+	same tokens as ^^ reflection-name in that case call get_reflection
+	on the USING_DECL.  Formatting fix.
+	* reflect.cc (get_reflection): Don't diagnose OVERLOAD with
+	OVL_USING_P set if not OVL_SINGLE_P.  Add complain argument defaulted
+	to tf_warning_or_error, guard all error_at calls with
+	if (complain & tf_error).  Pass complain to
+	resolve_nondeduced_context_or_error instead of tf_warning_or_error.
+	(eval_is_vararg_function): Use maybe_get_first_fn instead of
+	MAYBE_BASELINK_FUNCTIONS.
+	(eval_is_literal_operator): Change argument type from const_tree to
+	tree.  Call maybe_get_first_fn.
+	(namespace_members_of): Handle USING_DECL for CONST_DECL of an
+	anonymous enum.
+	* cp-tree.h (get_reflection): Add tsubst_flags_t argument defaulted
+	to tf_warning_or_error.
+	* pt.cc (tsubst_expr): Pass complain to get_reflection.
+	(most_specialized_partial_spec): Turn off cp_preserve_using_decl.
+	* module.cc (lazy_load_binding, lazy_load_pendings): Temporarily
+	disable cp_preserve_using_decl.
+
 2026-12-16  Adrian Herrmann  <adrian.herrmann.xyz@gmail.com>
 
 	PR c++/123970

@@ -1,3 +1,10 @@
+2026-12-18  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
+
+	PR libfortran/128721
+	* io/async.c (async_io): For skipped AIO_DATA_TRANSFER_INIT items
+	lock io_lock and free the parameter block, for skipped
+	AIO_TRANSFER_ARRAY items free the descriptor.
+
 2026-12-17  John David Anglin  <danglin@gcc.gnu.org>
 
 	* configure.ac (gfortran_use_symver): Default to no on hpux*.

@@ -1,3 +1,9 @@
+2026-12-18  Xionghu Luo  <luoxhu@gcc.gnu.org>
+
+	* MAINTAINERS.yml: Drop the inactive flag, use the name Xionghu Luo,
+	and certify luoxhu@gcc.gnu.org and yinyuefengyi@gmail.com under the DCO.
+	* MAINTAINERS: Regenerate.
+
 2026-12-11  Jan Beulich  <jbeulich@suse.com>
 
 	* MAINTAINERS.yml: Update email address.

@@ -1,3 +1,11 @@
+2026-12-18  Jakub Jelinek  <jakub@redhat.com>
+
+	* c.opt.urls: Regenerate.
+
+2026-12-18  Martin Jambor  <mjambor@suse.cz>
+
+	* c.opt (-fcomplete-class-hierarchy): New.
+
 2026-12-15  Martin Uecker  <uecker@tugraz.at>
 
 	PR c/128060

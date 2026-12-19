@@ -1,3 +1,30 @@
+2026-12-18  John David Anglin  <danglin@gcc.gnu.org>
+
+	PR c++/81337
+	* testsuite/libgomp.c++/target-cdtor-2.C: Skip on hppa*-*-hpux*.
+
+2026-12-18  John David Anglin  <danglin@gcc.gnu.org>
+
+	* config/posix/time.c (omp_get_wtick): Fall back to
+	1.0 / sysconf (_SC_CLK_TCK) if clock_getres fails.
+
+2026-12-18  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* testsuite/libgomp.c-c++-common/simt-private-mem-ref-1.c: New.
+	* testsuite/libgomp.c-c++-common/simt-private-mem-ref-2.c:
+	Likewise.
+	* testsuite/libgomp.c++/simt-private-clobber-1.C: Likewise.
+
+2026-12-18  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129371
+	* testsuite/libgomp.fortran/block-automatic-1.f90: New test.
+
+2026-12-18  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
+
+	PR libfortran/128721
+	* testsuite/libgomp.fortran/async_io_12.f90: New test.
+
 2026-12-17  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
 
 	PR libfortran/128719

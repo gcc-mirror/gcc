@@ -1,3 +1,37 @@
+2026-12-18  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129670
+	* trans-types.cc (gfc_get_derived_type): Look for the canonical type
+	of a use-associated PDT instance in the earlier namespaces.
+
+2026-12-18  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129372
+	* trans-stmt.cc (struct symbol_and_tree_t): Add as.
+	(gfc_trans_concurrent_locality_spec): Make the copy of an
+	assumed-shape array in a LOCAL or LOCAL_INIT spec an automatic
+	array with the bounds of the outer array, and restore the array
+	spec after the body.
+
+2026-12-18  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129375
+	* resolve.cc (resolve_locality_spec): Accept a scalar coarray that
+	is not coindexed.
+
+2026-12-18  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129371
+	* trans-decl.cc (add_array_info_decl): New function.
+	(create_index_var): Add LOCAL argument and use add_array_info_decl.
+	(gfc_build_qualified_array): Declare the bound, offset and size
+	temporaries of a BLOCK entity in the BLOCK.
+	(gfc_build_dummy_array_decl): Update call to create_index_var.
+	(gfc_trans_vla_one_sizepos): Add LOCAL argument; if set, declare the
+	temporary in the current binding level.
+	(gfc_trans_vla_type_sizes_1): Add LOCAL argument and pass it on.
+	(gfc_trans_vla_type_sizes): Set it for a BLOCK entity.
+
 2026-12-17  Mikael Morin  <mikael@gcc.gnu.org>
 
 	PR fortran/129597
