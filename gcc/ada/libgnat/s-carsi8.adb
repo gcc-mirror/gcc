@@ -29,18 +29,16 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+with System.Address_To_Access_Conversions;
 with System.Storage_Elements; use System.Storage_Elements;
-
-with Ada.Unchecked_Conversion;
 
 package body System.Compare_Array_Signed_8 is
 
    type Word is mod 2 ** 32;
+   for Word'Size use 32;
    --  Used to process operands by words
 
    type Big_Words is array (Natural) of Word;
-   type Big_Words_Ptr is access Big_Words;
-   for Big_Words_Ptr'Storage_Size use 0;
    --  Array type used to access by words
 
    type Byte is range -128 .. +127;
@@ -48,15 +46,10 @@ package body System.Compare_Array_Signed_8 is
    --  Used to process operands by bytes
 
    type Big_Bytes is array (Natural) of Byte;
-   type Big_Bytes_Ptr is access Big_Bytes;
-   for Big_Bytes_Ptr'Storage_Size use 0;
    --  Array type used to access by bytes
 
-   function To_Big_Words is new
-     Ada.Unchecked_Conversion (System.Address, Big_Words_Ptr);
-
-   function To_Big_Bytes is new
-     Ada.Unchecked_Conversion (System.Address, Big_Bytes_Ptr);
+   package To_Big_Words is new Address_To_Access_Conversions (Big_Words);
+   package To_Big_Bytes is new Address_To_Access_Conversions (Big_Bytes);
 
    pragma Annotate (Gnatcheck, Exempt_On, "Improper_Returns",
                     "early returns for performance");
@@ -86,10 +79,10 @@ package body System.Compare_Array_Signed_8 is
       --  Here we can go by words
 
       declare
-         LeftP                   : constant Big_Words_Ptr :=
-                                     To_Big_Words (Left);
-         RightP                  : constant Big_Words_Ptr :=
-                                     To_Big_Words (Right);
+         LeftP                   : constant To_Big_Words.Object_Pointer :=
+                                     To_Big_Words.To_Pointer (Left);
+         RightP                  : constant To_Big_Words.Object_Pointer :=
+                                     To_Big_Words.To_Pointer (Right);
          Words_To_Compare        : constant Natural := Compare_Len / 4;
          Bytes_Compared_As_Words : constant Natural := Words_To_Compare * 4;
 
@@ -130,8 +123,10 @@ package body System.Compare_Array_Signed_8 is
    is
       Compare_Len : constant Natural := Natural'Min (Left_Len, Right_Len);
 
-      LeftP  : constant Big_Bytes_Ptr := To_Big_Bytes (Left);
-      RightP : constant Big_Bytes_Ptr := To_Big_Bytes (Right);
+      LeftP  : constant To_Big_Bytes.Object_Pointer :=
+                 To_Big_Bytes.To_Pointer (Left);
+      RightP : constant To_Big_Bytes.Object_Pointer :=
+                 To_Big_Bytes.To_Pointer (Right);
 
    begin
       for J in 0 .. Compare_Len - 1 loop

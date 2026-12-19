@@ -1422,6 +1422,12 @@ package body Exp_Ch4 is
                Comp_Op : Node_Id;
 
             begin
+               if Component_Size (Typ1) /= 8 then
+                  Append_To (Parameter_Associations (Comp_Call),
+                    New_Occurrence_Of
+                      (Boolean_Literals (Reverse_Storage_Order (Typ1)), Loc));
+               end if;
+
                case Nkind (N) is
                   when N_Op_Lt =>
                      Comp_Op := Make_Op_Lt (Loc, Comp_Call, Zero);
