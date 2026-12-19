@@ -42,11 +42,17 @@ package System.Compare_Array_Unsigned_128 is
      (Left      : System.Address;
       Right     : System.Address;
       Left_Len  : Natural;
-      Right_Len : Natural) return Integer;
-   --  Compare the array starting at address Left of length Left_Len
-   --  with the array starting at address Right of length Right_Len.
-   --  The comparison is in the normal Ada semantic sense of array
-   --  comparison. The result is -1,0,+1 for Left<Right, Left=Right,
-   --  Left>Right respectively.
+      Right_Len : Natural;
+      Rev_SSO   : Boolean) return Integer;
+   --  Compare the array starting at address ``Left`` of length ``Left_Len``
+   --  with the array starting at address ``Right`` of length ``Right_Len``,
+   --  stored in reverse scalar storage order when ``Rev_SSO`` is True. The
+   --  comparison is in the normal Ada semantic sense of array comparison.
+   --
+   --  The result is -1, 0, +1 for ``Left`` < ``Right``, ``Left`` = ``Right``,
+   --  ``Left`` > ``Right`` respectively.
+   --
+   --  The same algorithm is used as in package
+   --  ``System.Compare_Array_Signed_128``.
 
 end System.Compare_Array_Unsigned_128;
