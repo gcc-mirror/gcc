@@ -211,12 +211,6 @@ range_op_handler::discriminator_fail (const vrange &r1,
   gcc_unreachable ();
 }
 
-static inline bool
-has_pointer_operand_p (const vrange &r1, const vrange &r2, const vrange &r3)
-{
-  return is_a <prange> (r1) || is_a <prange> (r2) || is_a <prange> (r3);
-}
-
 // Dispatch a call to fold_range based on the types of R, LH and RH.
 
 bool
