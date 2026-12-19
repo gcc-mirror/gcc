@@ -27,7 +27,13 @@ ADAC=$(CC)
 endif
 
 ifeq ($(LLVM_CONFIG),)
-LLVM_BUILD := $(shell $(ADAC) -v | grep ^llvm-gcc)
+# Do not trust the output of the shell command on Windows
+LLVM_GCC := $(shell $(ADAC) -v | grep ^llvm-gcc)
+ifeq ($(findstring llvm-gcc,$(LLVM_GCC)),llvm-gcc)
+LLVM_BUILD := $(LLVM_GCC)
+else
+LLVM_BUILD :=
+endif
 else
 LLVM_BUILD := llvm-gcc
 endif
