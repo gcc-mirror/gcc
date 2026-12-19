@@ -1700,8 +1700,9 @@ build_comparison_op (tree fndecl, bool defining, tsubst_flags_t complain)
 	    }
 	  else
 	    {
-	      /* if (auto v = x<=>y, v == 0); else return v; */
-	      if (TREE_CODE (comp) == SPACESHIP_EXPR)
+	      /* if (auto v = x<=>y; v == 0); else return v; */
+	      if (TREE_CODE (comp) == SPACESHIP_EXPR
+		  && cat_tag_for (rettype) != cc_last)
 		TREE_TYPE (comp) = rettype;
 	      else
 		comp = build_static_cast (input_location, rettype, comp,
@@ -1709,7 +1710,7 @@ build_comparison_op (tree fndecl, bool defining, tsubst_flags_t complain)
 	      info.check (comp);
 	      if (defining)
 		{
-		  tree var = create_temporary_var (rettype);
+		  tree var = create_temporary_var (non_reference (rettype));
 		  DECL_NAME (var) = get_identifier ("retval");
 		  pushdecl (var);
 		  cp_finish_decl (var, comp, false, NULL_TREE, flags);
