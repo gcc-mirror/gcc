@@ -275,10 +275,11 @@ free_format_data (format_data **fmt)
   if (fmt == NULL || *fmt == NULL)
     return;
 
-  /* Free vlist descriptors in the fnode_array if one was allocated.  */
-  for (fnp = (*fmt)->array.array; fnp < &(*fmt)->array.array[FARRAY_SIZE] &&
-       fnp->format != FMT_NONE; fnp++)
-    if (fnp->format == FMT_DT)
+  /* Free the vlist descriptors of the DT nodes handed out.  */
+  for (fa = &(*fmt)->array; fa; fa = fa->next)
+    for (fnp = fa->array;
+	 fnp < &fa->array[FARRAY_SIZE] && fnp != (*fmt)->avail; fnp++)
+      if (fnp->format == FMT_DT)
 	{
 	  free (GFC_DESCRIPTOR_DATA(fnp->u.udf.vlist));
 	  free (fnp->u.udf.vlist);
@@ -1106,9 +1107,10 @@ parse_format_list (st_parameter_dt *dtp, bool *seen_dd)
 	}
       if (t == FMT_LPAREN)
         {
-	  /* Temporary buffer to hold the vlist values.  */
-	  GFC_INTEGER_4 temp[FARRAY_SIZE];
-	  int i = 0;
+	  /* The values go straight into the vlist, so that
+	     free_format_data frees them also after an error.  */
+	  gfc_full_array_i4 *vp = tail->u.udf.vlist;
+	  size_t i = 0, n = 0;
 	loop:
 	  t = format_lex (fmt);
 	  if (t != FMT_POSINT)
@@ -1116,19 +1118,19 @@ parse_format_list (st_parameter_dt *dtp, bool *seen_dd)
 	      fmt->error = posint_required;
 	      goto finished;
 	    }
-	  /* Save the positive integer value.  */
-	  temp[i++] = fmt->value;
+	  if (i == n)
+	    {
+	      n = n ? 2 * n : 8;
+	      GFC_DESCRIPTOR_DATA(vp)
+		= xrealloc (GFC_DESCRIPTOR_DATA(vp), n * sizeof (GFC_INTEGER_4));
+	    }
+	  GFC_DESCRIPTOR_DATA(vp)[i++] = fmt->value;
 	  t = format_lex (fmt);
 	  if (t == FMT_COMMA)
 	    goto loop;
 	  if (t == FMT_RPAREN)
 	    {
-	      /* We have parsed the complete vlist so initialize the
-	         array descriptor and save it in the format node.  */
-	      gfc_full_array_i4 *vp = tail->u.udf.vlist;
-	      GFC_DESCRIPTOR_DATA(vp) = xmalloc (i * sizeof(GFC_INTEGER_4));
-	      GFC_DIMENSION_SET(vp->dim[0],1, i, 1);
-	      memcpy (GFC_DESCRIPTOR_DATA(vp), temp, i * sizeof(GFC_INTEGER_4));
+	      GFC_DIMENSION_SET(vp->dim[0], 1, i, 1);
 	      break;
 	    }
 	  fmt->error = unexpected_element;
@@ -1414,11 +1416,8 @@ parse_format (st_parameter_dt *dtp, bool async)
   fmt->reversion_ok = 0;
   fmt->saved_format = NULL;
 
-  /* Initialize the fnode_array.  */
-
-  memset (&(fmt->array), 0, sizeof(fmt->array));
-
-  /* Allocate the first format node as the root of the tree.  */
+  /* Allocate the first format node as the root of the tree.  get_fnode
+     clears each later node as it hands it out.  */
 
   fmt->last = &fmt->array;
   fmt->last->next = NULL;
