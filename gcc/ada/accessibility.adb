@@ -98,9 +98,9 @@ package body Accessibility is
    function Accessibility_Level
      (Expr              : Node_Id;
       Level             : Accessibility_Level_Kind;
-      Static            : Boolean := False;
-      In_Return_Context : Boolean := False;
-      Allow_Alt_Model   : Boolean := True) return Level_T;
+      Static            : Boolean;
+      In_Return_Context : Boolean;
+      Allow_Alt_Model   : Boolean) return Level_T;
    --  Centralized accessibility level calculation routine for finding the
    --  accessibility level of a given expression Expr. Level is as described
    --  above. If Static is True, the result is meant for a static context,
@@ -155,26 +155,26 @@ package body Accessibility is
    --  for entities declared, and master constructs present, within Subp, when
    --  a dynamic accessibility level is being computed.
 
-   type Type_Level_T is record
-      Base   : Entity_Id;
-      Offset : Uint;
-   end record;
-   --  Result type of the Type_Access_Level function, containing a base entity
-   --  and an offset. The static accessibility level of the input type is the
-   --  sum of the local accessibility level of the base entity and the offset.
-
    function Type_Access_Level
      (Typ             : Entity_Id;
-      Deepest         : Boolean := False;
-      Allow_Alt_Model : Boolean := True;
-      Assoc_Node      : Node_Id := Empty) return Type_Level_T;
-   --  Return the static accessibility level of Typ
+      Deepest         : Boolean;
+      Static          : Boolean;
+      Allow_Alt_Model : Boolean;
+      Assoc_Node      : Node_Id) return Level_T;
+   --  Return the static accessibility level of Typ, in the sense of the other
+   --  cases than Dynamic_Level described for Accessibility_Level_Kind above.
 
    --  When Deepest is True, and Typ is that of an Ada 2012 stand-alone object
    --  of an anonymous access type, then return the static accessibility level
    --  of the declaration of the object instead of the library level; moreover,
    --  in the case of a descendant of a generic formal type, return Int'Last
    --  instead of the library level.
+
+   --  If Static is True, the result is meant for a static context, typically
+   --  a static accessibility check, and is therefore required to be a value
+   --  of Level_T (S => True) subtype; otherwise, the result is meant for a
+   --  dynamic context, typically a dynamic accessibility check, and is
+   --  therefore required to be a value of Level_T (S => False) subtype.
 
    --  The Allow_Alt_Model parameter allows the alternative level calculation
    --  under the restriction No_Dynamic_Accessibility_Checks to be performed.
@@ -245,9 +245,9 @@ package body Accessibility is
    function Accessibility_Level
      (Expr              : Node_Id;
       Level             : Accessibility_Level_Kind;
-      Static            : Boolean := False;
-      In_Return_Context : Boolean := False;
-      Allow_Alt_Model   : Boolean := True) return Level_T
+      Static            : Boolean;
+      In_Return_Context : Boolean;
+      Allow_Alt_Model   : Boolean) return Level_T
    is
       Loc : constant Source_Ptr := Sloc (Expr);
 
@@ -286,13 +286,7 @@ package body Accessibility is
       --  Local renaming to select the appropriate variant for subprograms
 
       function Type_Access_Level (Typ : Entity_Id) return Level_T is
-        (if Static
-         then (S => True,
-               U => Static_Type_Access_Level
-                      (Typ, Allow_Alt_Model => Allow_Alt_Model))
-         else (S => False,
-               N => Dynamic_Type_Access_Level
-                      (Typ, Allow_Alt_Model => Allow_Alt_Model)));
+        (Type_Access_Level (Typ, False, Static, Allow_Alt_Model, Empty));
       --  Local renaming to select the appropriate variant for types
 
       ----------------------------
@@ -618,9 +612,11 @@ package body Accessibility is
 
                   when N_Object_Declaration =>
                      return Accessibility_Level
-                              (Expr   => Defining_Identifier (Par),
-                               Level  => Object_Decl_Level,
-                               Static => Static);
+                              (Expr              => Defining_Identifier (Par),
+                               Level             => Object_Decl_Level,
+                               Static            => Static,
+                               In_Return_Context => False,
+                               Allow_Alt_Model   => Allow_Alt_Model);
 
                   --  For the dynamic allocation of an object, return the
                   --  accessibility level of the allocator.
@@ -648,7 +644,8 @@ package body Accessibility is
                               (Expr              => Name (Par),
                                Level             => Object_Decl_Level,
                                Static            => Static,
-                               In_Return_Context => In_Return_Context);
+                               In_Return_Context => In_Return_Context,
+                               Allow_Alt_Model   => Allow_Alt_Model);
 
                   when others =>
                      --  Prevent the search from going too far
@@ -2596,30 +2593,13 @@ package body Accessibility is
       Deepest         : Boolean := False;
       Allow_Alt_Model : Boolean := True) return Node_Id
    is
-      Loc : constant Source_Ptr := Sloc (Typ);
-      Val : constant Type_Level_T :=
-              Type_Access_Level (Typ, Deepest, Allow_Alt_Model, Empty);
-
    begin
-      if Present (Val.Base) then
-         declare
-            Dynamic_Level : constant Node_Id :=
-              Dynamic_Local_Access_Level (Val.Base);
-
-         begin
-            if Val.Offset /= Uint_0 then
-               return
-                 Make_Op_Add (Loc,
-                   Left_Opnd  => Dynamic_Level,
-                   Right_Opnd => Make_Integer_Literal (Loc, Val.Offset));
-            else
-               return Dynamic_Level;
-            end if;
-         end;
-
-      else
-         return Make_Integer_Literal (Loc, Val.Offset);
-      end if;
+      return
+        Type_Access_Level (Typ             => Typ,
+                           Deepest         => Deepest,
+                           Static          => False,
+                           Allow_Alt_Model => Allow_Alt_Model,
+                           Assoc_Node      => Empty).N;
    end Dynamic_Type_Access_Level;
 
    -------------------------
@@ -3010,7 +2990,8 @@ package body Accessibility is
         Accessibility_Level (Expr              => Expr,
                              Level             => Level,
                              Static            => True,
-                             In_Return_Context => In_Return_Context).U;
+                             In_Return_Context => In_Return_Context,
+                             Allow_Alt_Model   => True).U;
    end Static_Accessibility_Level;
 
    -------------------------------
@@ -3045,15 +3026,13 @@ package body Accessibility is
       Allow_Alt_Model : Boolean := True;
       Assoc_Node      : Node_Id := Empty) return Uint
    is
-      Val : constant Type_Level_T :=
-              Type_Access_Level (Typ, Deepest, Allow_Alt_Model, Assoc_Node);
-
    begin
-      if Present (Val.Base) then
-         return Static_Local_Access_Level (Val.Base) + Val.Offset;
-      else
-         return Val.Offset;
-      end if;
+      return
+        Type_Access_Level (Typ             => Typ,
+                           Deepest         => Deepest,
+                           Static          => True,
+                           Allow_Alt_Model => Allow_Alt_Model,
+                           Assoc_Node      => Assoc_Node).U;
    end Static_Type_Access_Level;
 
    -----------------------
@@ -3062,12 +3041,39 @@ package body Accessibility is
 
    function Type_Access_Level
      (Typ             : Entity_Id;
-      Deepest         : Boolean := False;
-      Allow_Alt_Model : Boolean := True;
-      Assoc_Node      : Node_Id := Empty) return Type_Level_T
+      Deepest         : Boolean;
+      Static          : Boolean;
+      Allow_Alt_Model : Boolean;
+      Assoc_Node      : Node_Id) return Level_T
    is
+      Loc : constant Source_Ptr := Sloc (Typ);
+
+      function Make_Result (E : Entity_Id; Off : Uint) return Level_T is
+        (if Present (E)
+         then (if Static
+               then (S => True,
+                     U => Static_Local_Access_Level (E) + Off)
+               else (S => False,
+                     N => (if Off = Uint_0
+                           then Dynamic_Local_Access_Level (E)
+                           else Make_Op_Add (Loc,
+                                  Dynamic_Local_Access_Level (E),
+                                  Make_Integer_Literal (Loc, Off)))))
+         else (if Static
+               then (S => True, U => Off)
+               else (S => False, N => Make_Integer_Literal (Loc, Off))));
+      --  Compute the result as the sum of the level of E and the offset Off
+
+      function Type_Access_Level (T : Entity_Id) return Level_T is
+        (Type_Access_Level (T, Deepest, Static, Allow_Alt_Model, Assoc_Node));
+      --  Renaming of the enclosing function to facilitate recursive calls
+
+      --  Local variables
+
       Btyp    : Entity_Id := Base_Type (Typ);
       Def_Ent : Entity_Id;
+
+   --  Start of processing for Type_Access_Level
 
    begin
       if Ekind (Typ) = E_Anonymous_Access_Type
@@ -3084,7 +3090,7 @@ package body Accessibility is
          --  Typ is the type of an Ada 2012 stand-alone object of an anonymous
          --  access type.
 
-         return
+         return Make_Result
            (Defining_Identifier (Associated_Node_For_Itype (Typ)), Uint_0);
 
       --  Ada 2005 (AI-230): For most cases of anonymous access types, we
@@ -3107,8 +3113,7 @@ package body Accessibility is
                --  type is always that of the designated type.
 
                if Debug_Flag_Underscore_B then
-                  return Type_Access_Level
-                           (Designated_Type (Btyp), Allow_Alt_Model);
+                  return Type_Access_Level (Designated_Type (Btyp));
                end if;
 
                --  When an anonymous access type's Assoc_Node is specified,
@@ -3119,7 +3124,7 @@ package body Accessibility is
                --  but in some cases it is not fine grained enough ???
 
                if Present (Assoc_Node) then
-                  return
+                  return Make_Result
                     (Empty,
                      Static_Accessibility_Level
                        (Assoc_Node, Object_Decl_Level => True));
@@ -3151,19 +3156,19 @@ package body Accessibility is
                      --  in the called subprogram.
 
                      if In_Open_Scopes (Def_Ent) then
-                        return (First_Formal (Def_Ent), Uint_0);
+                        return Make_Result (First_Formal (Def_Ent), Uint_0);
 
                      --  The level is the deepest possible in the caller
 
                      else
-                        return (Empty, UI_From_Int (Int'Last));
+                        return Make_Result (Empty, UI_From_Int (Int'Last));
                      end if;
 
                   --  When the type is an access discriminant, the level is
                   --  that of the type.
 
                   elsif Ekind (Def_Ent) = E_Discriminant then
-                     return (Scope (Def_Ent), Uint_0);
+                     return Make_Result (Scope (Def_Ent), Uint_0);
                   end if;
                end if;
 
@@ -3173,7 +3178,7 @@ package body Accessibility is
             --  fail static accessibility checks.
 
             elsif not Is_Local_Anonymous_Access (Typ) then
-               return (Empty, Scope_Depth (Standard_Standard));
+               return Make_Result (Empty, Scope_Depth (Standard_Standard));
 
             --  If this is a return object, the accessibility level is that of
             --  the result subtype of the enclosing function. The test here is
@@ -3194,8 +3199,7 @@ package body Accessibility is
                       (Defining_Identifier (Associated_Node_For_Itype (Btyp))))
             then
                return
-                 Type_Access_Level
-                   (Etype (Enclosing_Subprogram (Btyp)), Allow_Alt_Model);
+                 Type_Access_Level (Etype (Enclosing_Subprogram (Btyp)));
             end if;
          end if;
 
@@ -3217,7 +3221,7 @@ package body Accessibility is
            and then Nkind (Associated_Node_For_Itype (Typ)) =
                                                  N_Discriminant_Specification
          then
-            return (Btyp, Uint_1);
+            return Make_Result (Btyp, Uint_1);
          end if;
       end if;
 
@@ -3234,13 +3238,13 @@ package body Accessibility is
 
       if Is_Generic_Type (Root_Type (Btyp)) then
          if Deepest then
-            return (Empty, UI_From_Int (Int'Last));
+            return Make_Result (Empty, UI_From_Int (Int'Last));
          else
-            return (Empty, Scope_Depth (Standard_Standard));
+            return Make_Result (Empty, Scope_Depth (Standard_Standard));
          end if;
       end if;
 
-      return (Btyp, Uint_0);
+      return Make_Result (Btyp, Uint_0);
    end Type_Access_Level;
 
 end Accessibility;
