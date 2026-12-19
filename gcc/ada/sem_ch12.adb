@@ -9174,7 +9174,7 @@ package body Sem_Ch12 is
                     and then
                       Renamed_Entity (E) = Renamed_Entity (Entity (Gen_Id))
                   then
-                     Ren_Decl := Parent (E);
+                     Ren_Decl := Declaration_Node (E);
                      Inst_Par := Entity (Prefix (Name (Ren_Decl)));
 
                      if not In_Open_Scopes (Inst_Par) then
