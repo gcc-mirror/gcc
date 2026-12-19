@@ -853,11 +853,16 @@ gfc_convert_boz (gfc_expr *expr, gfc_typespec *ts)
   encode_integer (expr->ts.kind, expr->value.integer, buffer, buffer_size);
   mpz_clear (expr->value.integer);
 
-  mpfr_init (expr->value.real);
-  gfc_interpret_float (ts->kind, buffer, buffer_size, expr->value.real);
-
-  expr->ts.type = ts->type;
-  expr->ts.kind = ts->kind;
-
-  return true;
+  if (gfc_interpret_float (ts->kind, buffer, buffer_size, expr->value.real))
+    {
+      expr->ts.type = ts->type;
+      expr->ts.kind = ts->kind;
+      return true;
+    }
+  else
+    {
+      expr->expr_type = EXPR_UNKNOWN;
+      expr->ts.type = BT_UNKNOWN;
+      return false;
+    }
 }

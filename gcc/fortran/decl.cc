@@ -11876,9 +11876,25 @@ enumerator_decl (void)
   if (initializer == NULL)
     initializer = enum_initializer (last_initializer, old_locus);
 
-  if (initializer == NULL || initializer->ts.type != BT_INTEGER)
+  if (initializer && initializer->ts.type == BT_BOZ)
     {
-      gfc_error ("ENUMERATOR %L not initialized with integer expression",
+      if (!gfc_notify_std (GFC_STD_F2023,
+			   "BOZ initializer in ENUM declaration at %L",
+			   &var_locus))
+	{
+	  m = MATCH_ERROR;
+	  goto cleanup;
+	}
+
+      if (!gfc_boz2int (initializer, gfc_c_int_kind))
+	{
+	  m = MATCH_ERROR;
+	  goto cleanup;
+	}
+    }
+  else if (initializer == NULL || initializer->ts.type != BT_INTEGER)
+    {
+      gfc_error ("ENUMERATOR %L not initialized with integer or BOZ expression",
 		 &var_locus);
       m = MATCH_ERROR;
       goto cleanup;

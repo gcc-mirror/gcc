@@ -5,5 +5,5 @@ program foo
   print *, a(z'1')            ! { dg-error "Invalid BOZ literal constant" }
   print *, a(1:z'3')          ! { dg-error "Invalid BOZ literal constant" }
   print *, a(1:2:z'2')        ! { dg-error "Invalid BOZ literal constant" }
-  print *, a([z'2',z'1'])     ! { dg-error "cannot appear in an array constructor" }
+  print *, a([z'2',z'1'])     ! { dg-error "array constructor without type-spec" }
 end program foo

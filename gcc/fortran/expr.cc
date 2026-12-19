@@ -4182,8 +4182,9 @@ gfc_check_assign (gfc_expr *lvalue, gfc_expr *rvalue, int conform,
 	  if (lvalue->ts.type == BT_REAL
 	      && gfc_boz2real (rvalue, lvalue->ts.kind))
 	    {
-	      if (gfc_invalid_boz ("BOZ literal constant near %L cannot "
-				   "be assigned to a REAL variable",
+	      if (!gfc_notify_std (GFC_STD_F2008,
+				   "BOZ literal constant near %L in "
+				   "assignment to a REAL variable",
 				   &rvalue->where))
 		return false;
 	      return true;
@@ -4191,9 +4192,10 @@ gfc_check_assign (gfc_expr *lvalue, gfc_expr *rvalue, int conform,
 	}
 
       if (!lvalue->symtree->n.sym->attr.data
-	  && gfc_invalid_boz ("BOZ literal constant at %L is neither a "
-			      "data-stmt-constant nor an actual argument to "
-			      "INT, REAL, DBLE, or CMPLX intrinsic function",
+	  && (lvalue->ts.type == BT_INTEGER || lvalue->ts.type == BT_REAL)
+	  && !gfc_notify_std (GFC_STD_F2023,
+			      "BOZ literal constant at %L in initialization "
+			      "or assignment to INTEGER or REAL variable",
 			      &rvalue->where))
 	return false;
 

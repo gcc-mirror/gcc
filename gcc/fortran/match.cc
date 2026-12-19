@@ -2880,6 +2880,13 @@ apply_typespec_to_iterator (gfc_forall_iterator *iter, gfc_typespec *ts,
       gfc_set_sym_referenced (st->n.sym);
     }
 
+  /* Skip type conversion on error in FORALL/DO CONCURRENT header so that a
+     wrong type can be reported by resolve_forall_iterators.  */
+  if ((iter->start && iter->start->ts.type != BT_INTEGER)
+      || (iter->end && iter->end->ts.type != BT_INTEGER)
+      || (iter->stride && iter->stride->ts.type != BT_INTEGER))
+    return;
+
   /* Convert iterator bounds to the specified type.  */
   gfc_convert_type (iter->start, ts, 1);
   gfc_convert_type (iter->end, ts, 1);

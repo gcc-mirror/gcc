@@ -118,6 +118,9 @@ boz_args_check(gfc_expr *i, gfc_expr *j)
 static bool
 is_boz_constant (gfc_expr *a)
 {
+  if (a->expr_type != EXPR_CONSTANT && a->ts.type == BT_BOZ)
+    gfc_simplify_expr (a, 0);
+
   if (a->expr_type != EXPR_CONSTANT)
     {
       gfc_error ("Invalid use of BOZ literal constant at %L", &a->where);

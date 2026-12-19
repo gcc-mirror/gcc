@@ -8,5 +8,5 @@
 !
 program bug
   implicit none
-   integer(1) :: a(2) = (/ Z'FF', Z'FF' /) ! { dg-error "cannot appear in" }
+   integer(1) :: a(2) = (/ Z'FF', Z'FF' /) ! { dg-error "array constructor without type-spec" }
 end program bug

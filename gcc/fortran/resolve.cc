@@ -9337,8 +9337,7 @@ resolve_forall_iterators (gfc_forall_iterator *it)
 	  if (iter->stride->ts.type != BT_INTEGER || iter->stride->rank != 0)
 	    gfc_error ("FORALL stride expression at %L must be a scalar %s",
 		       &iter->stride->where, "INTEGER");
-
-	  if (iter->stride->expr_type == EXPR_CONSTANT
+	  else if (iter->stride->expr_type == EXPR_CONSTANT
 	      && mpz_cmp_ui (iter->stride->value.integer, 0) == 0)
 	    gfc_error ("FORALL stride expression at %L cannot be zero",
 		       &iter->stride->where);
@@ -13667,10 +13666,11 @@ resolve_ordinary_assign (gfc_code *code, gfc_namespace *ns)
   /* Handle the case of a BOZ literal on the RHS.  */
   if (rhs->ts.type == BT_BOZ)
     {
-      if (gfc_invalid_boz ("BOZ literal constant at %L is neither a DATA "
-			   "statement value nor an actual argument of "
-			   "INT/REAL/DBLE/CMPLX intrinsic subprogram",
-			   &rhs->where))
+      if ((lhs->ts.type == BT_INTEGER || lhs->ts.type == BT_REAL)
+	  && !gfc_notify_std (GFC_STD_F2023,
+			      "BOZ literal constant at %L in initialization "
+			      "or assignment to INTEGER or REAL variable",
+			      &rhs->where))
 	return false;
 
       switch (lhs->ts.type)

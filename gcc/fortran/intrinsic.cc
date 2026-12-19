@@ -5653,6 +5653,20 @@ gfc_convert_type_warn (gfc_expr *expr, gfc_typespec *ts, int eflag, int wflag,
       && (gfc_numeric_ts (ts) || ts->type == BT_LOGICAL))
     goto bad;
 
+  if (from_ts.type == BT_BOZ
+      && (ts->type == BT_INTEGER || ts->type == BT_REAL))
+    {
+      if (!gfc_notify_std (GFC_STD_F2023,
+			   "BOZ literal constant at %L", &expr->where))
+	return false;
+
+      if (ts->type == BT_INTEGER)
+	return gfc_boz2int (expr, ts->kind);
+
+      if (ts->type == BT_REAL)
+	return gfc_boz2real (expr, ts->kind);
+    }
+
   sym = find_conv (&expr->ts, ts);
   if (sym == NULL)
     goto bad;
