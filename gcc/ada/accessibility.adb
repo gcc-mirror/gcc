@@ -911,6 +911,41 @@ package body Accessibility is
             then
                return Library_Level;
 
+            --  The accessibility level of a return object with an anonymous
+            --  access type is that of the result subtype of the enclosing
+            --  function (RM 3.10.2(13.2)).
+
+            elsif Is_Return_Object (E)
+              and then Is_Anonymous_Access_Type (Etype (E))
+            then
+               declare
+                  Enclosing_Func : constant Entity_Id :=
+                    Return_Applies_To (Scope (E));
+                  Extra_Formal : constant Entity_Id :=
+                    Extra_Accessibility_Of_Result (Enclosing_Func);
+
+               begin
+                  --  Within a return statement (extended in this case), the
+                  --  accessibility level of the result subtype is that of the
+                  --  master of the call (RM 3.10.2(14.5)).
+
+                  if Present (Extra_Formal) and then Level = Dynamic_Level then
+                     return (S => False,
+                             N => New_Occurrence_Of (Extra_Formal, Loc));
+
+                  --  Without extra accessibility formal in the dynamic case,
+                  --  or if explicitly requested, return the library level.
+
+                  elsif Level in Dynamic_Level | Library_On_Dynamic_Level then
+                     return Library_Level;
+
+                  --  Otherwise the level of the declaration of the subtype
+
+                  else
+                     return Subprogram_Access_Level (Enclosing_Func);
+                  end if;
+               end;
+
             --  Initialization procedures have a special extra accessibility
             --  parameter associated with the level at which the object
             --  being initialized exists
@@ -1520,6 +1555,7 @@ package body Accessibility is
    begin
       if Present (Extra_Accessibility_Of_Result (Func))
         and then not Has_Level_Tied_To_Explicitly_Aliased_Parameter (Exp)
+        and then Nkind (Exp) /= N_Null
       then
          Insert_Action (Insert_Node,
            Make_Raise_Program_Error (Loc,
