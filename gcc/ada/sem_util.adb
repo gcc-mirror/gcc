@@ -15009,9 +15009,17 @@ package body Sem_Util is
                while Present (F) loop
                   exit Parent_Loop when No (A);
 
+                  --  Controlling actuals of a dispatching call are heavily
+                  --  massaged, so we may end up with several copies of them.
+
                   if A = Prev
                     or else (Nkind (Prev) = N_Parameter_Association
                               and then A = Explicit_Actual_Parameter (Prev))
+                    or else (Is_Controlling_Actual (A)
+                              and then Is_Entity_Name (A)
+                              and then Is_Entity_Name (Prev)
+                              and then Entity (A) = Entity (Prev)
+                              and then Sloc (A) = Sloc (Prev))
                   then
                      if Is_Aliased (F) then
                         exit;

@@ -538,7 +538,7 @@ package body Accessibility is
             --  result of such a function F, then the master of the call is
             --  that of the master of the call invoking F.
 
-            if In_Return_Context or In_Return_Value (N) then
+            if In_Return_Context or In_Return_Value (Expr) then
                declare
                   Extra_Formal : constant Entity_Id :=
                     Extra_Accessibility_Of_Result (Current_Subprogram);
@@ -733,9 +733,9 @@ package body Accessibility is
          when N_Aggregate =>
             return Enclosing_Master_Level (Expr);
 
-         --  The accessibility level is that of the access type, except for
-         --  anonymous allocators which have special rules defined in RM 3.10.2
-         --  (14/3).
+         --  The accessibility level of an allocator is that of the access
+         --  type, except for anonymous allocators, which have special rules
+         --  defined in RM 3.10.2(14).
 
          when N_Allocator =>
             return Function_Call_Or_Allocator_Level (E);
@@ -1062,6 +1062,10 @@ package body Accessibility is
             if Nkind (Expr) = N_Function_Call then
                return Function_Call_Or_Allocator_Level (Expr);
 
+            elsif Is_Captured_Function_Call (Expr) then
+               return Function_Call_Or_Allocator_Level
+                        (Prefix (Constant_Value (Entity (Prefix (Expr)))));
+
             --  Objects of a named access type get their level from their type
 
             elsif Is_Named_Access_Type (Etype (E)) then
@@ -1098,11 +1102,20 @@ package body Accessibility is
                   return Type_Access_Level (Etype (Pre));
                end if;
 
-            --  If the prefix is a named access type, then we are dealing with
-            --  an implicit dereference. Do the same as for an explicit one.
+            --  If the prefix is of a named access type, then we are dealing
+            --  with an implicit dereference. Do the same as for an explicit
+            --  one below.
 
             elsif Is_Named_Access_Type (Etype (Pre)) then
                return Type_Access_Level (Etype (Pre));
+
+            --  Likewise if the prefix is of an anonymous access type or a
+            --  type with implicit dereference.
+
+            elsif Ekind (Etype (Pre)) = E_Anonymous_Access_Type
+              or else Has_Implicit_Dereference (Etype (Pre))
+            then
+               return Accessibility_Level (Prefix (E));
 
             --  The accessibility calculation routine that handles function
             --  calls (Function_Call_Or_Allocator_Level) assumes, in the case
@@ -1116,19 +1129,6 @@ package body Accessibility is
             --  been identified and is being accessed.
 
             elsif Nkind (Pre) = N_Function_Call then
-               --  Even if the result is not used "in it entirety", if the call
-               --  has an accessibility level tied to that of the result of the
-               --  enclosing function, it is nevertheless considered to define
-               --  the result for the purpose of determining its master and its
-               --  accessibility level by the RM 3.10.2(10.5/5) rule.
-
-               if (Ekind (Etype (Pre)) = E_Anonymous_Access_Type
-                    or else Has_Implicit_Dereference (Etype (Pre)))
-                 and then (In_Return_Context or else In_Return_Value (E))
-               then
-                  return Function_Call_Or_Allocator_Level (Prefix (E));
-               end if;
-
                return Enclosing_Master_Level (Expr);
 
             --  Otherwise, continue recursing over the expression prefix
