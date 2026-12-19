@@ -1,3 +1,18 @@
+2026-12-18  Igor Shevlyakov  <igor@tachyum.com>
+
+	Backported from master:
+	2026-10-17  Igor Shevlyakov  <igor@tachyum.com>
+
+	PR rtl-optimization/127903
+	* gcc.dg/torture/pr127903.c: New test.
+
+2026-12-18  Thomas Koenig  <tkoenig@gcc.gnu.org>
+
+	Backported from master:
+	2026-01-06  Thomas Koenig  <tkoenig@gcc.gnu.org>
+
+	* gfortran.dg/pr119136.f90: New test.
+
 2026-12-17  John David Anglin  <danglin@gcc.gnu.org>
 
 	* g++.dg/ipa/devirt-28a.C: Restrict -Wl,--no-undefined to
