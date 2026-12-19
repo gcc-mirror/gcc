@@ -1,3 +1,11 @@
+2026-12-18  Igor Shevlyakov  <igor@tachyum.com>
+
+	Backported from master:
+	2026-10-17  Igor Shevlyakov  <igor@tachyum.com>
+
+	PR rtl-optimization/127903
+	* gcc.dg/torture/pr127903.c: New test.
+
 2026-12-17  Kyrylo Tkachov  <ktkachov@nvidia.com>
 
 	Backported from master:
