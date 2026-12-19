@@ -1137,7 +1137,11 @@ gnat_to_gnu_entity (Entity_Id gnat_entity, tree gnu_expr, bool definition)
 		tree gnu_init = NULL_TREE;
 
 		if (type_annotate_only && TREE_CODE (gnu_expr) == ERROR_MARK)
-		  break;
+		  {
+		    gnu_decl = gnu_expr;
+		    saved = true;
+		    break;
+		  }
 
 		gnu_expr
 		  = elaborate_reference (gnu_expr, gnat_entity, definition,
