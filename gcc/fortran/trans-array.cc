@@ -11327,19 +11327,21 @@ structure_alloc_comps (gfc_symbol * der_type, tree decl, tree dest,
 		tmp = strlen;
 	      else
 		tmp = TYPE_SIZE_UNIT (gfc_get_element_type (ctype));
-	      tmp = fold_convert (gfc_array_index_type, tmp);
+	      tree elem_size
+		= gfc_evaluate_now (fold_convert (gfc_array_index_type, tmp),
+				    &fnblock);
 	      size = fold_build2_loc (input_location, MULT_EXPR,
-				      gfc_array_index_type, size, tmp);
+				      gfc_array_index_type, size, elem_size);
 	      size = gfc_evaluate_now (size, &fnblock);
 	      tmp = gfc_call_malloc (&fnblock, NULL, size);
 	      gfc_conv_descriptor_data_set (&fnblock, comp, tmp);
 	      gfc_conv_descriptor_dtype_set (&fnblock, comp,
 					     gfc_get_dtype (ctype));
+	      gfc_conv_descriptor_span_set (&fnblock, comp, elem_size);
 	      if (strlen != NULL_TREE)
 		{
 		  tmp = gfc_conv_descriptor_elem_len_get (comp);
 		  gfc_add_modify (&fnblock, tmp, fold_convert (TREE_TYPE (tmp), strlen));
-		  gfc_conv_descriptor_span_set (&fnblock, comp, strlen);
 		}
 
 	      if (c->initializer && c->initializer->rank)

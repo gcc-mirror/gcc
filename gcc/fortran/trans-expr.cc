@@ -12957,6 +12957,10 @@ fcncall_realloc_result (gfc_se *se, int rank, tree dtype)
   tmp = gfc_conv_descriptor_data_get (res_desc);
   gfc_conv_descriptor_data_set (&se->post, desc, tmp);
 
+  /* The library does not set the span.  */
+  tmp = gfc_conv_descriptor_elem_len_get (res_desc);
+  gfc_conv_descriptor_span_set (&se->post, desc, tmp);
+
   /* Check that the shapes are the same between lhs and expression.
      The evaluation of the shape is done in 'shape_block' to avoid
      uninitialized warnings from the lhs bounds. */
