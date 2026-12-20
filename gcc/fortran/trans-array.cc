@@ -4015,6 +4015,8 @@ build_class_array_ref (gfc_se *se, tree base, tree index)
     }
 
   se->class_vptr = gfc_evaluate_now (gfc_class_vptr_get (decl), &se->pre);
+  se->class_len = gfc_evaluate_now (gfc_class_len_or_zero_get (decl),
+				    &se->pre);
 
   size = gfc_class_vtab_size_get (decl);
   /* For unlimited polymorphic entities then _len component needs to be
@@ -4280,8 +4282,36 @@ gfc_conv_array_ref (gfc_se * se, gfc_array_ref * ar, gfc_expr *expr,
       && ar->as->type != AS_DEFERRED)
     decl = sym->backend_decl;
 
+  /* The descriptor passed for a rank-1 explicit-shape or assumed-size
+     CLASS dummy has the rank and bounds of the actual, so index from the
+     dummy's own lower bound with the stride of the descriptor.  */
+  tree seq_stride = NULL_TREE;
+  if (IS_CLASS_ARRAY (sym)
+      && sym->attr.dummy
+      && ar->as == CLASS_DATA (sym)->as
+      && ar->dimen == 1
+      && (ar->as->type == AS_EXPLICIT || ar->as->type == AS_ASSUMED_SIZE)
+      && GFC_DESCRIPTOR_TYPE_P (TREE_TYPE (se->expr))
+      && sym->backend_decl
+      && GFC_ARRAY_TYPE_P (TREE_TYPE (sym->backend_decl)))
+    {
+      seq_stride = gfc_conv_descriptor_stride_get (se->expr,
+						   gfc_rank_cst[0]);
+      decl = sym->backend_decl;
+    }
+
   cst_offset = offset = gfc_index_zero_node;
-  add_to_offset (&cst_offset, &offset, gfc_conv_array_offset (decl));
+  if (seq_stride)
+    {
+      tree lbound = gfc_conv_array_lbound (decl, 0);
+      tree t = fold_build1_loc (input_location, NEGATE_EXPR,
+				gfc_array_index_type, lbound);
+      t = fold_build2_loc (input_location, MULT_EXPR, gfc_array_index_type,
+			   t, seq_stride);
+      add_to_offset (&cst_offset, &offset, t);
+    }
+  else
+    add_to_offset (&cst_offset, &offset, gfc_conv_array_offset (decl));
 
   /* Calculate the offsets from all the dimensions.  Make sure to associate
      the final offset so that we form a chain of loop invariant summands.  */
@@ -4349,7 +4379,7 @@ gfc_conv_array_ref (gfc_se * se, gfc_array_ref * ar, gfc_expr *expr,
 	}
 
       /* Multiply the index by the stride.  */
-      stride = gfc_conv_array_stride (decl, n);
+      stride = seq_stride ? seq_stride : gfc_conv_array_stride (decl, n);
       tmp = fold_build2_loc (input_location, MULT_EXPR, gfc_array_index_type,
 			     indexse.expr, stride);
 
@@ -4394,7 +4424,10 @@ gfc_conv_array_ref (gfc_se * se, gfc_array_ref * ar, gfc_expr *expr,
 	  gfc_init_se (&tmpse, NULL);
 	  gfc_conv_expr (&tmpse, class_expr);
 	  if (!se->class_vptr)
-	    se->class_vptr = gfc_class_vptr_get (tmpse.expr);
+	    {
+	      se->class_vptr = gfc_class_vptr_get (tmpse.expr);
+	      se->class_len = gfc_class_len_or_zero_get (tmpse.expr);
+	    }
 	  gfc_free_expr (class_expr);
 	  decl = tmpse.expr;
 	}
@@ -9377,16 +9410,15 @@ gfc_conv_array_parameter (gfc_se *se, gfc_expr *expr, bool g77,
 	      gfc_conv_descriptor_dtype_set (&block, arr, dtype_val);
 	      gfc_conv_descriptor_rank_set (&block, arr, 1);
 	      gfc_conv_descriptor_span_set (&block, arr,
-					    gfc_conv_descriptor_span_get (arr));
+					    gfc_conv_descriptor_span_get (
+					      se->expr));
 	      gfc_conv_descriptor_offset_set (&block, arr, gfc_index_zero_node);
 	      se->expr = arr;
 	    }
 	  if (expr->rank == -1)
 	    gfc_resize_assumed_rank_dim_field (se, &block, tmp);
-	  else if (CLASS_DATA (fsym)->as->rank == -1)
-	    gfc_class_array_data_assign (&block, tmp, se->expr, false);
 	  else
-	    gfc_class_array_data_assign (&block, tmp, se->expr, true);
+	    gfc_class_array_data_assign (&block, tmp, se->expr);
 
 	  /* Handle optional.  */
 	  if (fsym && fsym->attr.optional && sym && sym->attr.optional)

@@ -82,6 +82,10 @@ static GTY(()) tree gfc_array_descriptor_base[2 * (GFC_MAX_DIMENSIONS+1)];
 static GTY(()) tree gfc_array_descriptor_base_caf[2 * (GFC_MAX_DIMENSIONS+1)];
 static GTY(()) tree gfc_cfi_descriptor_base[2 * (CFI_MAX_RANK + 2)];
 
+/* Canonical types of class containers, one per layout.  Written by
+   gfc_class_container_canonical.  */
+static GTY(()) tree gfc_class_container_bases;
+
 /* Arrays for all integral and real kinds.  We'll fill this in at runtime
    after the target has a chance to process command-line options.  */
 
@@ -2898,6 +2902,65 @@ cobounds_match_decl (const gfc_symbol *derived)
   return true;
 }
 
+/* Return the type of a field of a canonical class container for a field of
+   type TYPE: void * for a pointer, else the canonical type of TYPE.  */
+
+static tree
+class_canonical_field_type (tree type)
+{
+  return POINTER_TYPE_P (type) ? ptr_type_node : TYPE_CANONICAL (type);
+}
+
+
+/* Return the canonical type for the class container TYPENODE, whose fields
+   are complete.  As for array descriptors, all containers of one layout
+   share it, since the frontend converts between them.  Its pointer fields
+   are void *, which aliases every pointer.  */
+
+static tree
+gfc_class_container_canonical (tree typenode)
+{
+  tree f, b, l;
+
+  for (f = TYPE_FIELDS (typenode); f; f = DECL_CHAIN (f))
+    if (!class_canonical_field_type (TREE_TYPE (f)))
+      return NULL_TREE;
+
+  for (l = gfc_class_container_bases; l; l = TREE_CHAIN (l))
+    {
+      for (f = TYPE_FIELDS (typenode), b = TYPE_FIELDS (TREE_VALUE (l));
+	   f && b; f = DECL_CHAIN (f), b = DECL_CHAIN (b))
+	if (DECL_NAME (f) != DECL_NAME (b)
+	    || class_canonical_field_type (TREE_TYPE (f)) != TREE_TYPE (b))
+	  break;
+      if (!f && !b)
+	return TREE_VALUE (l);
+    }
+
+  tree base = make_node (RECORD_TYPE);
+  tree *chain = NULL;
+  TYPE_PACKED (base) = TYPE_PACKED (typenode);
+  /* The frontend also tests GFC_CLASS_TYPE_P of the canonical type.  */
+  GFC_CLASS_TYPE_P (base) = 1;
+  for (f = TYPE_FIELDS (typenode); f; f = DECL_CHAIN (f))
+    {
+      b = gfc_add_field_to_struct (base, DECL_NAME (f),
+				   class_canonical_field_type (TREE_TYPE (f)),
+				   &chain);
+      DECL_PACKED (b) = DECL_PACKED (f);
+    }
+  /* TYPENODE gets the layout warnings.  */
+  TYPE_ARTIFICIAL (base) = 1;
+  int save_warn_packed = warn_packed;
+  warn_packed = 0;
+  layout_type (base);
+  warn_packed = save_warn_packed;
+  gfc_class_container_bases = tree_cons (NULL_TREE, base,
+					 gfc_class_container_bases);
+  return base;
+}
+
+
 /* Build a tree node for a derived type.  If there are equal
    derived types, with different local names, these are built
    at the same time.  If an equal derived type has been built
@@ -3237,6 +3300,9 @@ gfc_get_derived_type (gfc_symbol * derived, int codimen)
 	      || (!derived->attr.is_class && c->attr.pointer)))
 	GFC_DECL_PTR_ARRAY_P (c->backend_decl) = 1;
     }
+
+  if (!canonical && derived->attr.is_class)
+    canonical = gfc_class_container_canonical (typenode);
 
   /* Now lay out the derived type, including the fields.  */
   if (canonical)

@@ -266,7 +266,7 @@ gfc_class_len_get (tree decl)
 /* Try to get the _len component of a class.  When the class is not unlimited
    poly, i.e. no _len field exists, then return a zero node.  */
 
-static tree
+tree
 gfc_class_len_or_zero_get (tree decl)
 {
   tree len;
@@ -753,9 +753,12 @@ gfc_get_vptr_from_expr (tree expr)
   return NULL_TREE;
 }
 
+/* Assign the array descriptor RHS_DESC to LHS_DESC.  Only the dimensions
+   both have are copied, since their ranks differ for an assumed-rank,
+   explicit-shape or assumed-size dummy.  */
+
 void
-gfc_class_array_data_assign (stmtblock_t *block, tree lhs_desc, tree rhs_desc,
-			     bool lhs_type)
+gfc_class_array_data_assign (stmtblock_t *block, tree lhs_desc, tree rhs_desc)
 {
   tree lhs_dim, rhs_dim, type;
 
@@ -773,12 +776,20 @@ gfc_class_array_data_assign (stmtblock_t *block, tree lhs_desc, tree rhs_desc,
   lhs_dim = gfc_get_descriptor_dimension (lhs_desc);
   rhs_dim = gfc_get_descriptor_dimension (rhs_desc);
 
-  type = lhs_type ? TREE_TYPE (lhs_dim) : TREE_TYPE (rhs_dim);
+  type = TREE_TYPE (lhs_dim);
+  if (tree_int_cst_lt (TYPE_SIZE_UNIT (TREE_TYPE (rhs_dim)),
+		       TYPE_SIZE_UNIT (type)))
+    type = TREE_TYPE (rhs_dim);
   lhs_dim = build4_loc (input_location, ARRAY_RANGE_REF, type, lhs_dim,
 			gfc_index_zero_node, NULL_TREE, NULL_TREE);
   rhs_dim = build4_loc (input_location, ARRAY_RANGE_REF, type, rhs_dim,
 			gfc_index_zero_node, NULL_TREE, NULL_TREE);
   gfc_add_modify (block, lhs_dim, rhs_dim);
+
+  /* Only LHS_RANK dimensions were copied when the RHS has more.  */
+  int lhs_rank = GFC_TYPE_ARRAY_RANK (TREE_TYPE (lhs_desc));
+  if (lhs_rank < GFC_TYPE_ARRAY_RANK (TREE_TYPE (rhs_desc)))
+    gfc_conv_descriptor_rank_set (block, lhs_desc, lhs_rank);
 
   /* The corank dimensions are not copied by the ARRAY_RANGE_REF.  */
   gfc_copy_coarray_desc_part (block, lhs_desc, rhs_desc);
@@ -1249,9 +1260,10 @@ gfc_conv_intrinsic_to_class (gfc_se *parmse, gfc_expr *e,
    optional_alloc_ptr is false when the dummy is neither allocatable
    nor a pointer; that's relevant for the optional handling.
    Set copyback to true if class container's _data and _vtab pointers
-   might get modified.  */
+   might get modified.  Return the class temporary when a copy of
+   it with the dummy's type is passed instead, else NULL_TREE.  */
 
-void
+tree
 gfc_conv_class_to_class (gfc_se *parmse, gfc_expr *e, gfc_typespec class_ts,
 			 bool elemental, bool copyback, bool optional,
 		         bool optional_alloc_ptr)
@@ -1260,6 +1272,7 @@ gfc_conv_class_to_class (gfc_se *parmse, gfc_expr *e, gfc_typespec class_ts,
   tree var;
   tree tmp;
   tree vptr;
+  tree temp = NULL_TREE;
   tree cond = NULL_TREE;
   tree slen = NULL_TREE;
   gfc_ref *ref;
@@ -1277,8 +1290,45 @@ gfc_conv_class_to_class (gfc_se *parmse, gfc_expr *e, gfc_typespec class_ts,
       parmse->expr = TREE_OPERAND (parmse->expr, 0);
       if (!VAR_P (parmse->expr))
 	parmse->expr = gfc_evaluate_now (parmse->expr, &parmse->pre);
+      /* Copy a container of another declared type or layout.  E's own
+	 type, as ALLOCATE passes, keeps the temporary, since E->ts of a
+	 RESHAPE or SPREAD result has the rank of the argument.  */
+      gfc_symbol *declared = class_ts.u.derived->components->ts.u.derived;
+      tmp = gfc_typenode_for_spec (&class_ts);
+      if (class_ts.u.derived != e->ts.u.derived
+	  && (e->ts.type != BT_CLASS
+	      || !gfc_compare_derived_types (CLASS_DATA (e)->ts.u.derived,
+					     declared)
+	      || (TYPE_CANONICAL (tmp)
+		  != TYPE_CANONICAL (TREE_TYPE (parmse->expr)))))
+	{
+	  var = gfc_create_var (tmp, "class");
+	  ctree = gfc_class_data_get (var);
+	  tmp = gfc_class_data_get (parmse->expr);
+	  if (!GFC_DESCRIPTOR_TYPE_P (TREE_TYPE (ctree)))
+	    gfc_add_modify (&parmse->pre, ctree,
+			    fold_convert (TREE_TYPE (ctree), tmp));
+	  else if (GFC_DESCRIPTOR_TYPE_P (TREE_TYPE (tmp)))
+	    gfc_class_array_data_assign (&parmse->pre, ctree, tmp);
+	  else
+	    gfc_set_descriptor_from_scalar_class (&parmse->pre, ctree, tmp);
+
+	  ctree = gfc_class_vptr_get (var);
+	  gfc_add_modify (&parmse->pre, ctree,
+			  fold_convert (TREE_TYPE (ctree),
+					gfc_class_vptr_get (parmse->expr)));
+	  if (declared->attr.unlimited_polymorphic)
+	    {
+	      ctree = gfc_class_len_get (var);
+	      tmp = gfc_class_len_or_zero_get (parmse->expr);
+	      gfc_add_modify (&parmse->pre, ctree,
+			      fold_convert (TREE_TYPE (ctree), tmp));
+	    }
+	  temp = parmse->expr;
+	  parmse->expr = var;
+	}
       parmse->expr = gfc_build_addr_expr (NULL_TREE, parmse->expr);
-      return;
+      return temp;
     }
 
   gfc_init_block (&block);
@@ -1294,11 +1344,18 @@ gfc_conv_class_to_class (gfc_se *parmse, gfc_expr *e, gfc_typespec class_ts,
 	break;
     }
 
+  /* The scalarizer gives the vptr of an element of a class array that
+     is not a variable, such as a function result or (X).  */
+  bool elem_vptr = (parmse->class_vptr != NULL_TREE
+		    && (gfc_is_class_array_function (e)
+			|| (e->expr_type != EXPR_VARIABLE
+			    && e->ts.type == BT_CLASS && e->rank != 0)));
+
   if ((ref == NULL || class_ref == ref)
-      && !(gfc_is_class_array_function (e) && parmse->class_vptr != NULL_TREE)
+      && !elem_vptr
       && (!class_ts.u.derived->components->as
 	  || class_ts.u.derived->components->as->rank != -1))
-    return;
+    return NULL_TREE;
 
   /* Test for FULL_ARRAY.  */
   if (e->rank == 0
@@ -1322,7 +1379,7 @@ gfc_conv_class_to_class (gfc_se *parmse, gfc_expr *e, gfc_typespec class_ts,
       if (e->rank == 0)
 	gfc_set_descriptor_from_scalar_class (&block, ctree, parmse->expr);
       else
-	gfc_class_array_data_assign (&block, ctree, parmse->expr, false);
+	gfc_class_array_data_assign (&block, ctree, parmse->expr);
     }
   else
     {
@@ -1348,8 +1405,7 @@ gfc_conv_class_to_class (gfc_se *parmse, gfc_expr *e, gfc_typespec class_ts,
 					 gfc_conv_descriptor_data_get (ctree)));
 	    }
 	  else
-	    gfc_class_array_data_assign (&parmse->post, parmse->expr, ctree,
-					 true);
+	    gfc_class_array_data_assign (&parmse->post, parmse->expr, ctree);
 	}
       else
 	gfc_add_modify (&parmse->post, parmse->expr, ctree);
@@ -1362,8 +1418,7 @@ gfc_conv_class_to_class (gfc_se *parmse, gfc_expr *e, gfc_typespec class_ts,
      First we have to find the corresponding class reference.  */
 
   tmp = NULL_TREE;
-  if (gfc_is_class_array_function (e)
-      && parmse->class_vptr != NULL_TREE)
+  if (elem_vptr)
     tmp = parmse->class_vptr;
   else if (class_ref == NULL
 	   && e->symtree && e->symtree->n.sym->ts.type == BT_CLASS)
@@ -1402,7 +1457,7 @@ gfc_conv_class_to_class (gfc_se *parmse, gfc_expr *e, gfc_typespec class_ts,
   if (TREE_CODE (TREE_TYPE (tmp)) == REFERENCE_TYPE)
     tmp = build_fold_indirect_ref_loc (input_location, tmp);
 
-  if (!(gfc_is_class_array_function (e) && parmse->class_vptr))
+  if (!elem_vptr)
     vptr = gfc_class_vptr_get (tmp);
   else
     vptr = tmp;
@@ -1424,7 +1479,7 @@ gfc_conv_class_to_class (gfc_se *parmse, gfc_expr *e, gfc_typespec class_ts,
     {
       ctree = gfc_class_len_get (var);
       if (UNLIMITED_POLY (e))
-	tmp = gfc_class_len_get (tmp);
+	tmp = elem_vptr ? parmse->class_len : gfc_class_len_get (tmp);
       else if (e->ts.type == BT_CHARACTER)
 	{
 	  gcc_assert (slen != NULL_TREE);
@@ -1492,6 +1547,8 @@ gfc_conv_class_to_class (gfc_se *parmse, gfc_expr *e, gfc_typespec class_ts,
 			       cond, parmse->expr,
 			       fold_convert (TREE_TYPE (parmse->expr),
 					     null_pointer_node));
+
+  return NULL_TREE;
 }
 
 
@@ -2948,9 +3005,10 @@ gfc_conv_component_ref (gfc_se * se, gfc_ref * ref)
       /* Found a ref to the _data component.  Store the associated ref to
 	 the vptr in se->class_vptr.  */
       se->class_vptr = gfc_class_vptr_get (decl);
+      se->class_len = gfc_class_len_or_zero_get (decl);
     }
   else
-    se->class_vptr = NULL_TREE;
+    se->class_vptr = se->class_len = NULL_TREE;
 
   tmp = fold_build3_loc (input_location, COMPONENT_REF, TREE_TYPE (field),
 			 decl, field, NULL_TREE);
@@ -7317,6 +7375,23 @@ pointer_result_var (stmtblock_t *block, gfc_expr *e)
 }
 
 
+/* Convert the class actual E in CLASS_SE for the class dummy FSYM.  Return
+   the class temporary when a copy of it is passed instead.  */
+
+static tree
+conv_class_actual (gfc_se *class_se, gfc_expr *e, gfc_symbol *fsym)
+{
+  bool alloc_ptr = (CLASS_DATA (fsym)->attr.class_pointer
+		    || CLASS_DATA (fsym)->attr.allocatable);
+  return gfc_conv_class_to_class (class_se, e, fsym->ts, false,
+				  fsym->attr.intent != INTENT_IN && alloc_ptr,
+				  fsym->attr.optional
+				  && e->expr_type == EXPR_VARIABLE
+				  && e->symtree->n.sym->attr.optional,
+				  alloc_ptr);
+}
+
+
 /* Generate code for a procedure call.  Note can return se->post != NULL.
    If se->direct_byref is set then se->expr contains the return parameter.
    Return nonzero, if the call has alternate specifiers.
@@ -7468,6 +7543,8 @@ gfc_conv_procedure_call (gfc_se * se, gfc_symbol * sym,
     {
       bool finalized = false;
       tree derived_array = NULL_TREE;
+      /* A class temporary passed as a copy of the dummy's type.  */
+      tree class_temp = NULL_TREE;
       symbol_attribute *attr;
 
       e = arg->expr;
@@ -7701,15 +7778,23 @@ gfc_conv_procedure_call (gfc_se * se, gfc_symbol * sym,
 	  /* The scalarizer does not repackage the reference to a class
 	     array - instead it returns a pointer to the data element.  */
 	  if (fsym && fsym->ts.type == BT_CLASS && e->ts.type == BT_CLASS)
-	    gfc_conv_class_to_class (&parmse, e, fsym->ts, true,
-				     fsym->attr.intent != INTENT_IN
-				     && (CLASS_DATA (fsym)->attr.class_pointer
-					 || CLASS_DATA (fsym)->attr.allocatable),
-				     fsym->attr.optional
-				     && e->expr_type == EXPR_VARIABLE
-				     && e->symtree->n.sym->attr.optional,
-				     CLASS_DATA (fsym)->attr.class_pointer
-				     || CLASS_DATA (fsym)->attr.allocatable);
+	    {
+	      gfc_conv_class_to_class (&parmse, e, fsym->ts, true,
+				       fsym->attr.intent != INTENT_IN
+				       && (CLASS_DATA (fsym)->attr.class_pointer
+					   || CLASS_DATA (fsym)->attr.allocatable),
+				       fsym->attr.optional
+				       && e->expr_type == EXPR_VARIABLE
+				       && e->symtree->n.sym->attr.optional,
+				       CLASS_DATA (fsym)->attr.class_pointer
+				       || CLASS_DATA (fsym)->attr.allocatable);
+	      /* The value of (X) is a copy of each element.  */
+	      if (e->rank != 0 && parenthesized_variable (e))
+		{
+		  conv_class_value_copy (&parmse);
+		  parmse.expr = gfc_build_addr_expr (NULL_TREE, parmse.expr);
+		}
+	    }
 	}
       else
 	{
@@ -8067,15 +8152,7 @@ gfc_conv_procedure_call (gfc_se * se, gfc_symbol * sym,
 		      gfc_init_block (&class_se.pre);
 		      gfc_init_block (&class_se.post);
 
-		      gfc_conv_class_to_class (&class_se, e, fsym->ts, false,
-				     fsym->attr.intent != INTENT_IN
-				     && (CLASS_DATA (fsym)->attr.class_pointer
-					 || CLASS_DATA (fsym)->attr.allocatable),
-				     fsym->attr.optional
-				     && e->expr_type == EXPR_VARIABLE
-				     && e->symtree->n.sym->attr.optional,
-				     CLASS_DATA (fsym)->attr.class_pointer
-				     || CLASS_DATA (fsym)->attr.allocatable);
+		      class_temp = conv_class_actual (&class_se, e, fsym);
 
 		      parmse.expr = class_se.expr;
 		      stmtblock_t *class_pre_block = defer_to_dealloc_blk
@@ -8253,15 +8330,7 @@ gfc_conv_procedure_call (gfc_se * se, gfc_symbol * sym,
 
 	      /* The conversion does not repackage the reference to a class
 	         array - _data descriptor.  */
-	      gfc_conv_class_to_class (&class_se, e, fsym->ts, false,
-				     fsym->attr.intent != INTENT_IN
-				     && (CLASS_DATA (fsym)->attr.class_pointer
-					 || CLASS_DATA (fsym)->attr.allocatable),
-				     fsym->attr.optional
-				     && e->expr_type == EXPR_VARIABLE
-				     && e->symtree->n.sym->attr.optional,
-				     CLASS_DATA (fsym)->attr.class_pointer
-				     || CLASS_DATA (fsym)->attr.allocatable);
+	      class_temp = conv_class_actual (&class_se, e, fsym);
 
 	      parmse.expr = class_se.expr;
 	      stmtblock_t *class_pre_block = defer_to_dealloc_blk
@@ -8276,13 +8345,13 @@ gfc_conv_procedure_call (gfc_se * se, gfc_symbol * sym,
 		{
 		  tree cond;
 		  tree dealloc_expr = gfc_finish_block (&parmse.post);
-		  tmp = TREE_OPERAND (parmse.expr, 0);
+		  tree temp = class_temp ? class_temp
+					 : TREE_OPERAND (parmse.expr, 0);
 		  gfc_init_block (&parmse.post);
-		  cond = gfc_class_data_get (tmp);
 		  tmp = gfc_deallocate_alloc_comp_no_caf (e->ts.u.derived,
-							  tmp, e->rank, true);
+							  temp, e->rank, true);
 		  gfc_add_expr_to_block (&parmse.post, tmp);
-		  cond = gfc_class_data_get (TREE_OPERAND (parmse.expr, 0));
+		  cond = gfc_class_data_get (temp);
 		  cond = gfc_conv_descriptor_data_get (cond);
 		  cond = fold_build2_loc (input_location, NE_EXPR,
 					  logical_type_node, cond,
@@ -8708,6 +8777,10 @@ gfc_conv_procedure_call (gfc_se * se, gfc_symbol * sym,
 					     tmp);
 	      break;
 	    }
+
+	  /* Free the components through the temporary, not its copy.  */
+	  if (class_temp)
+	    tmp = class_temp;
 
 	  if (e->ts.type == BT_DERIVED && fsym && fsym->ts.type == BT_CLASS)
 	    {
@@ -11624,6 +11697,16 @@ gfc_conv_expr_reference (gfc_se * se, gfc_expr * expr)
     }
 
   gfc_conv_expr (se, expr);
+
+  /* An element of a class array has the dynamic type, which a copy of the
+     declared type would cut off.  */
+  if (expr->ts.type == BT_CLASS && se->class_vptr)
+    {
+      if (!expr->must_finalize)
+	gfc_add_block_to_block (&se->pre, &se->post);
+      se->expr = gfc_build_addr_expr (NULL_TREE, se->expr);
+      return;
+    }
 
   /* Create a temporary var to hold the value.  */
   if (TREE_CONSTANT (se->expr))

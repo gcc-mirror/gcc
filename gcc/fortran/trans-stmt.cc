@@ -2364,10 +2364,15 @@ trans_associate_var (gfc_symbol *sym, gfc_wrapped_block *block)
 	      /* F2018:19.5.1.6 "If a selector has the POINTER attribute,
 		 it shall be associated; the associate name is associated
 		 with the target of the pointer and does not have the
-		 POINTER attribute."  */
+		 POINTER attribute."  A container of another declared type
+		 is copied too, since its pointer fields have other types.  */
 	      if (e->rank == 0 && ctree
 		  && (!GFC_CLASS_TYPE_P (TREE_TYPE (se.expr))
-		      || CLASS_DATA (e)->attr.class_pointer))
+		      || CLASS_DATA (e)->attr.class_pointer
+		      || (!CLASS_DATA (e)->attr.codimension
+			  && !gfc_compare_derived_types (
+				CLASS_DATA (e)->ts.u.derived,
+				CLASS_DATA (sym)->ts.u.derived))))
 		{
 		  tree stmp;
 		  tree dtmp;
@@ -7354,6 +7359,10 @@ gfc_trans_allocate (gfc_code * code, gfc_omp_namelist *omp_allocate)
 	    {
 	      gfc_allocate_lang_decl (var);
 	      GFC_DECL_SAVED_DESCRIPTOR (var) = desc;
+	      /* The expr3 rhs has the declared type, so index the elements of a
+		 class array by the span of the descriptor.  */
+	      if (code->expr3->ts.type == BT_CLASS && !is_coarray)
+		GFC_DECL_PTR_ARRAY_P (var) = 1;
 	    }
 	  gfc_add_modify_loc (input_location, &block, var, tmp);
 

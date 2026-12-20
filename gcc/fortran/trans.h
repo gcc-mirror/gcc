@@ -57,6 +57,9 @@ typedef struct gfc_se
      here.  */
   tree class_vptr;
 
+  /* The _len of the class object of CLASS_VPTR, or zero.  */
+  tree class_len;
+
   /* When expr is a reference to a direct subobject of a class, store
      the reference to the class object here.  */
   tree class_container;
@@ -430,6 +433,7 @@ tree gfc_class_set_static_fields (tree, tree, tree);
 tree gfc_class_data_get (tree);
 tree gfc_class_vptr_get (tree);
 tree gfc_class_len_get (tree);
+tree gfc_class_len_or_zero_get (tree);
 tree gfc_resize_class_size_with_len (stmtblock_t *, tree, tree);
 gfc_expr * gfc_find_and_cut_at_last_class_ref (gfc_expr *, bool is_mold = false,
 					       gfc_typespec **ts = NULL);
@@ -462,10 +466,10 @@ void gfc_finalize_tree_expr (gfc_se *, gfc_symbol *, const symbol_attribute &,
 			     int);
 bool gfc_assignment_finalizer_call (gfc_se *, gfc_expr *, bool);
 
-void gfc_class_array_data_assign (stmtblock_t *, tree, tree, bool);
+void gfc_class_array_data_assign (stmtblock_t *, tree, tree);
 void gfc_conv_derived_to_class (gfc_se *, gfc_expr *, gfc_symbol *fsym, tree,
 				bool, bool, const char *, tree * = nullptr);
-void gfc_conv_class_to_class (gfc_se *, gfc_expr *, gfc_typespec, bool, bool,
+tree gfc_conv_class_to_class (gfc_se *, gfc_expr *, gfc_typespec, bool, bool,
 			      bool, bool);
 
 /* Initialize an init/cleanup block.  */
