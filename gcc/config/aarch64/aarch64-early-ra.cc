@@ -2996,8 +2996,13 @@ early_ra::allocate_colors ()
   sorted_colors.qsort (cmp_allocation_order);
 
   for (unsigned int i = 0; i < 32; ++i)
-    if (!crtl->abi->clobbers_full_reg_p (V0_REGNUM + i))
-      m_call_preserved_fprs |= 1U << i;
+    {
+      if (!crtl->abi->clobbers_full_reg_p (V0_REGNUM + i))
+	m_call_preserved_fprs |= 1U << i;
+      // Fixed registers are never available for allocation.
+      if (fixed_regs[V0_REGNUM + i])
+	m_allocated_fprs |= 1U << i;
+    }
 
   for (auto *color : sorted_colors)
     {
@@ -3243,6 +3248,7 @@ early_ra::finalize_allocation ()
       allocno->hard_regno = group_regno + allocno->offset * group->stride;
       gcc_checking_assert (!fpr_conflicts_with_allocno_p
 			   (allocno->hard_regno - V0_REGNUM, allocno));
+      gcc_checking_assert (!fixed_regs[allocno->hard_regno]);
     }
   for (auto *allocno : m_shared_allocnos)
     allocno->hard_regno = m_allocnos[allocno->related_allocno]->hard_regno;
