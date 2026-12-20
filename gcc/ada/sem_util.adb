@@ -23227,8 +23227,8 @@ package body Sem_Util is
       --    Obj := new ...'(new Coextension ...);
 
       if Nkind (Context_Nod) = N_Assignment_Statement then
-         Is_Dynamic := Nkind (Expression (Context_Nod)) in
-                         N_Allocator | N_Qualified_Expression;
+         Is_Dynamic := Nkind (Root_Nod) in N_Allocator
+                                         | N_Qualified_Expression;
 
       --  An allocator that appears within the expression of a simple return
       --  statement is treated as a potentially dynamic coextension when the
@@ -23238,8 +23238,9 @@ package body Sem_Util is
       --    return new ...'(new Coextension ...);
 
       elsif Nkind (Context_Nod) = N_Simple_Return_Statement then
-         Is_Dynamic := Nkind (Expression (Context_Nod)) in
-                         N_Aggregate | N_Allocator | N_Qualified_Expression;
+         Is_Dynamic := Nkind (Root_Nod) in N_Aggregate
+                                         | N_Allocator
+                                         | N_Qualified_Expression;
 
       --  An alloctor that appears within the initialization expression of an
       --  object declaration is considered a potentially dynamic coextension

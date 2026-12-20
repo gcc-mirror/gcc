@@ -481,13 +481,10 @@ package body Accessibility is
                return Enclosing_Master_Level (Expr);
             end if;
 
-         --  We ignore coextensions as they cannot be implemented under the
-         --  "small integer" model.
+         --  We ignore dynamic coextensions as they cannot be implemented under
+         --  the "small integer" model.
 
-         elsif Nkind (N) = N_Allocator
-           and then (Is_Static_Coextension (N)
-                      or else Is_Dynamic_Coextension (N))
-         then
+         elsif Nkind (N) = N_Allocator and then Is_Dynamic_Coextension (N) then
             return Library_Level;
 
          --  Objects of a named access type get their level from their type
@@ -623,6 +620,22 @@ package body Accessibility is
 
                   when N_Allocator =>
                      return Accessibility_Level (Par);
+
+                  --  Likewise for a coextension of a dynamic allocation
+
+                  when N_Subtype_Declaration =>
+                     if Nkind (N) = N_Allocator then
+                        declare
+                           R_Expr : constant Node_Id :=
+                             Related_Expression (Defining_Identifier (Par));
+                        begin
+                           if Present (R_Expr)
+                             and then Nkind (R_Expr) = N_Allocator
+                           then
+                              return Accessibility_Level (R_Expr);
+                           end if;
+                        end;
+                     end if;
 
                   --  RM 3.10.2(10.3/5): If the result is of an anonymous
                   --  access type and is converted to a (named or anonymous)
@@ -1714,10 +1727,10 @@ package body Accessibility is
       elsif not Has_Anonymous_Access_Discriminant (Typ) then
          return;
 
-      --  We ignore coextensions as they cannot be implemented under the
-      --  "small integer" model.
+      --  We ignore dynamic coextensions as they cannot be implemented under
+      --  the "small integer" model.
 
-      elsif Is_Static_Coextension (N) or else Is_Dynamic_Coextension (N) then
+      elsif Is_Dynamic_Coextension (N) then
          return;
 
       --  If we are allocating a function result, then that function will
@@ -2526,8 +2539,11 @@ package body Accessibility is
            and then Ekind (Etype (Disc)) = E_Anonymous_Access_Type
            and then
              Static_Accessibility_Level
-               (Assoc_Expr, In_Return_Context => True)
-                 > Static_Subprogram_Access_Level (Scope_Id)
+               (Assoc_Expr,
+                In_Return_Context =>
+                  No (Obj_Decl)
+                    or else Is_Return_Object (Defining_Identifier (Obj_Decl)))
+               > Static_Subprogram_Access_Level (Scope_Id)
          then
             Accessibility_Error;
          end if;
@@ -2715,32 +2731,6 @@ package body Accessibility is
       return False;
    end Has_Anonymous_Access_Discriminant;
 
-   --------------------------------------------
-   -- Has_Unconstrained_Access_Discriminants --
-   --------------------------------------------
-
-   function Has_Unconstrained_Access_Discriminants
-     (Subtyp : Entity_Id) return Boolean
-   is
-      Discr : Entity_Id;
-
-   begin
-      if Has_Discriminants (Subtyp)
-        and then not Is_Constrained (Subtyp)
-      then
-         Discr := First_Discriminant (Subtyp);
-         while Present (Discr) loop
-            if Ekind (Etype (Discr)) = E_Anonymous_Access_Type then
-               return True;
-            end if;
-
-            Next_Discriminant (Discr);
-         end loop;
-      end if;
-
-      return False;
-   end Has_Unconstrained_Access_Discriminants;
-
    --------------------------------------
    -- Needs_Result_Accessibility_Level --
    --------------------------------------
@@ -2769,7 +2759,9 @@ package body Accessibility is
          --  Only limited types can have access discriminants with
          --  defaults.
 
-         elsif Has_Unconstrained_Access_Discriminants (Comp_Typ) then
+         elsif not Is_Constrained (Comp_Typ)
+           and then Has_Anonymous_Access_Discriminant (Comp_Typ)
+         then
             return True;
 
          elsif Is_Array_Type (Comp_Typ) then
@@ -2866,7 +2858,9 @@ package body Accessibility is
       elsif Is_Tagged_Type (Func_Typ) then
          return not Disable_Tagged_Cases;
 
-      elsif Has_Unconstrained_Access_Discriminants (Func_Typ) then
+      elsif not Is_Constrained (Func_Typ)
+        and then Has_Anonymous_Access_Discriminant (Func_Typ)
+      then
          return True;
 
       elsif Has_Unconstrained_Access_Discriminant_Component (Func_Typ) then

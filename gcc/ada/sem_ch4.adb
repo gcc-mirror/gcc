@@ -694,7 +694,7 @@ package body Sem_Ch4 is
                if Expander_Active
                  or else (GNATprove_Mode and then not In_Spec_Expression)
                then
-                  Def_Id := Make_Temporary (Loc, 'S');
+                  Def_Id := Make_Temporary (Loc, 'S', N);
 
                   declare
                      Subtype_Decl : constant Node_Id :=

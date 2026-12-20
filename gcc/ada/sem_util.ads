@@ -2772,10 +2772,10 @@ package Sem_Util is
    --  such statement exists, Empty is returned.
 
    procedure Mark_Coextensions (Context_Nod : Node_Id; Root_Nod : Node_Id);
-   --  Given a node which designates the context of analysis and an origin in
-   --  the tree, traverse from Root_Nod and mark all allocators as either
-   --  dynamic or static depending on Context_Nod. Any incorrect marking is
-   --  cleaned up during resolution.
+   --  Given Context_Nod that designates the context of analysis, traverse
+   --  the tree from Root_Nod and mark all allocators as either dynamic or
+   --  static coextensions depending on Context_Nod. Any incorrect marking
+   --  is cleaned up during resolution.
 
    procedure Mark_Elaboration_Attributes
      (N_Id     : Node_Or_Entity_Id;
