@@ -47,6 +47,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "attribs.h"
 #include "asan.h"
 #include "gimplify.h"
+#include "stor-layout.h"
 
 /* In some instances a tree and a gimple need to be stored in a same table,
    i.e. in hash tables. This is a structure to do this. */
@@ -2770,7 +2771,8 @@ parm_decl_from_ptr (tree ptr)
 
 /* If PTR is a parameter of the current function, or the default definition
    of one, that is known to designate a whole object, return the size of that
-   object in bytes.  Otherwise return NULL_TREE.
+   object in bytes and store the alignment in bytes that the object is known
+   to have in *ALIGN.  Otherwise return NULL_TREE.
 
    Two kinds of parameter qualify.  The this pointer of a method points to
    an object of the method base type.  A parameter whose reference type
@@ -2778,7 +2780,7 @@ parm_decl_from_ptr (tree ptr)
    In both cases the pointed-to object is at least as large as that type.  */
 
 static tree
-whole_object_param_size (tree ptr)
+whole_object_param_size (tree ptr, unsigned HOST_WIDE_INT *align)
 {
   tree type;
 
@@ -2797,6 +2799,7 @@ whole_object_param_size (tree ptr)
   else
     return NULL_TREE;
 
+  *align = min_align_of_type (type);
   return nonnull_arg_p (ptr) ? TYPE_SIZE_UNIT (type) : NULL_TREE;
 }
 
@@ -2902,10 +2905,21 @@ tree_could_trap_1 (tree expr, bool lhs)
 	}
       if (!lhs)
 	{
-	  if (tree size = whole_object_param_size (TREE_OPERAND (expr, 0)))
+	  unsigned HOST_WIDE_INT known_align;
+	  if (tree size = whole_object_param_size (TREE_OPERAND (expr, 0),
+						   &known_align))
 	    {
 	      poly_offset_int off = mem_ref_offset (expr);
 	      if (maybe_lt (off, 0))
+		return true;
+	      /* The object is only known to have the alignment that its type
+		 requires in a structure.  An access that assumes more can
+		 trap.  Compare the alignments in bytes, as expansion does
+		 for MEM_REFs.  */
+	      if (maybe_ne (off, 0))
+		known_align = MIN (known_align,
+				   known_alignment (off.force_uhwi ()));
+	      if (min_align_of_type (TREE_TYPE (expr)) > known_align)
 		return true;
 	      tree refsz = TYPE_SIZE_UNIT (TREE_TYPE (expr));
 	      return ref_outside_object_p (size, off, refsz);
