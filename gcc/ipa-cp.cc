@@ -208,6 +208,31 @@ ipcp_lattice<valtype>::is_single_const ()
     return true;
 }
 
+/* Unwrap pointer NOP_EXPRs and zero-offset MEM_REF wrappers inside
+   ADDR_EXPR so ADDR_EXPRs of constant-pool/CONST_DECL objects normalize
+   identically for values_equal_for_ipcp_p and hash_ipcp_value.  */
+
+static tree
+ipcp_const_decl_for_addr (tree x)
+{
+  STRIP_NOPS (x);
+  if (TREE_CODE (x) != ADDR_EXPR)
+    return NULL_TREE;
+  tree base = TREE_OPERAND (x, 0);
+  if (TREE_CODE (base) == MEM_REF
+      && integer_zerop (TREE_OPERAND (base, 1)))
+    {
+      tree ptr = TREE_OPERAND (base, 0);
+      STRIP_NOPS (ptr);
+      if (TREE_CODE (ptr) == ADDR_EXPR)
+	base = TREE_OPERAND (ptr, 0);
+    }
+  if (TREE_CODE (base) == CONST_DECL
+      || (TREE_CODE (base) == VAR_DECL && DECL_IN_CONSTANT_POOL (base)))
+    return base;
+  return NULL_TREE;
+}
+
 /* Return true iff X and Y should be considered equal values by IPA-CP.  */
 
 bool
@@ -218,17 +243,11 @@ values_equal_for_ipcp_p (tree x, tree y)
   if (x == y)
     return true;
 
-  if (TREE_CODE (x) == ADDR_EXPR
-      && TREE_CODE (y) == ADDR_EXPR
-      && (TREE_CODE (TREE_OPERAND (x, 0)) == CONST_DECL
-	  || (TREE_CODE (TREE_OPERAND (x, 0)) == VAR_DECL
-	      && DECL_IN_CONSTANT_POOL (TREE_OPERAND (x, 0))))
-      && (TREE_CODE (TREE_OPERAND (y, 0)) == CONST_DECL
-	  || (TREE_CODE (TREE_OPERAND (y, 0)) == VAR_DECL
-	      && DECL_IN_CONSTANT_POOL (TREE_OPERAND (y, 0)))))
-    return TREE_OPERAND (x, 0) == TREE_OPERAND (y, 0)
-	   || operand_equal_p (DECL_INITIAL (TREE_OPERAND (x, 0)),
-			       DECL_INITIAL (TREE_OPERAND (y, 0)), 0);
+  tree dx = ipcp_const_decl_for_addr (x);
+  tree dy = ipcp_const_decl_for_addr (y);
+  if (dx && dy)
+    return dx == dy
+	   || operand_equal_p (DECL_INITIAL (dx), DECL_INITIAL (dy), 0);
   else
     return operand_equal_p (x, y, 0);
 }
@@ -2489,6 +2508,27 @@ allocate_and_init_ipcp_value (ipa_polymorphic_call_context ctx,
   return val;
 }
 
+/* Active frequent-value recovery hook used by ipcp_lattice::add_value so
+   recovery reuses the normal propagate_*_across_jump_function routines without
+   adding per-lattice storage.  */
+
+template <typename valtype> struct freq_val_table;
+
+template <typename valtype>
+struct active_freq_recovery
+{
+  static ipcp_lattice<valtype> *lat;
+  static freq_val_table<valtype> *table;
+  static bool collecting;
+};
+
+template <typename valtype>
+ipcp_lattice<valtype> *active_freq_recovery<valtype>::lat;
+template <typename valtype>
+freq_val_table<valtype> *active_freq_recovery<valtype>::table;
+template <typename valtype>
+bool active_freq_recovery<valtype>::collecting;
+
 /* Try to add NEWVAL to LAT, potentially creating a new ipcp_value for it.  CS,
    SRC_VAL SRC_INDEX and OFFSET are meant for add_source and have the same
    meaning.  OFFSET -1 means the source is scalar and not a part of an
@@ -2512,6 +2552,17 @@ ipcp_lattice<valtype>::add_value (valtype newval, cgraph_edge *cs,
 
   if (val_p)
     *val_p = NULL;
+
+  if (active_freq_recovery<valtype>::lat == this)
+    {
+      if (active_freq_recovery<valtype>::collecting)
+	{
+	  active_freq_recovery<valtype>::table->record (newval, cs);
+	  return false;
+	}
+      if (!active_freq_recovery<valtype>::table->kept_p (newval))
+	return false;
+    }
 
   if (bottom)
     return false;
@@ -2539,8 +2590,9 @@ ipcp_lattice<valtype>::add_value (valtype newval, cgraph_edge *cs,
 	return false;
       }
 
-  if (!same_lat_gen_level && values_count >= opt_for_fn (cs->callee->decl,
-						param_ipa_cp_value_list_size))
+  if (!same_lat_gen_level
+      && values_count >= opt_for_fn (cs->callee->function_symbol ()->decl,
+				     param_ipa_cp_value_list_size))
     {
       /* We can only free sources, not the values themselves, because sources
 	 of other values in this SCC might point to them.   */
@@ -2554,6 +2606,7 @@ ipcp_lattice<valtype>::add_value (valtype newval, cgraph_edge *cs,
 	    }
 	}
       values = NULL;
+      overflowed = true;
       return set_to_bottom ();
     }
 
@@ -3187,11 +3240,30 @@ static bool
 merge_aggregate_lattices (struct cgraph_edge *cs,
 			  class ipcp_param_lattices *dest_plats,
 			  class ipcp_param_lattices *src_plats,
-			  int src_idx, HOST_WIDE_INT offset_delta)
+			  int src_idx, HOST_WIDE_INT offset_delta,
+			  ipcp_agg_lattice *only_aglat = NULL)
 {
   bool pre_existing = dest_plats->aggs != NULL;
   struct ipcp_agg_lattice **dst_aglat;
   bool ret = false;
+
+  if (only_aglat)
+    {
+      if (src_plats->aggs_by_ref != dest_plats->aggs_by_ref
+	  || src_plats->aggs_bottom)
+	return false;
+      for (ipcp_agg_lattice *sal = src_plats->aggs; sal; sal = sal->next)
+	if (sal->offset - offset_delta == only_aglat->offset
+	    && sal->size == only_aglat->size)
+	  {
+	    if (!sal->bottom)
+	      for (ipcp_value<tree> *val = sal->values; val; val = val->next)
+		ret |= only_aglat->add_value (val->value, cs, val, src_idx,
+					      sal->offset);
+	    break;
+	  }
+      return ret;
+    }
 
   if (set_check_aggs_by_ref (dest_plats, src_plats->aggs_by_ref))
     return true;
@@ -3368,7 +3440,8 @@ propagate_aggregate_lattice (struct cgraph_edge *cs,
 static bool
 propagate_aggs_across_jump_function (struct cgraph_edge *cs,
 				     struct ipa_jump_func *jfunc,
-				     class ipcp_param_lattices *dest_plats)
+				     class ipcp_param_lattices *dest_plats,
+				     ipcp_agg_lattice *only_aglat = NULL)
 {
   bool ret = false;
 
@@ -3389,7 +3462,7 @@ propagate_aggs_across_jump_function (struct cgraph_edge *cs,
 	     functions, replace with merging when we do.  */
 	  gcc_assert (!jfunc->agg.items);
 	  ret |= merge_aggregate_lattices (cs, dest_plats, src_plats,
-					   src_idx, 0);
+					   src_idx, 0, only_aglat);
 	  return ret;
 	}
     }
@@ -3407,8 +3480,11 @@ propagate_aggs_across_jump_function (struct cgraph_edge *cs,
 	     functions, replace with merging when we do.  */
 	  gcc_assert (!jfunc->agg.items);
 	  ret |= merge_aggregate_lattices (cs, dest_plats, src_plats, src_idx,
-					   ipa_get_jf_ancestor_offset (jfunc));
+					   ipa_get_jf_ancestor_offset (jfunc),
+					   only_aglat);
 	}
+      else if (only_aglat)
+	return false;
       else if (!src_plats->aggs_by_ref)
 	ret |= set_agg_lats_to_bottom (dest_plats);
       else
@@ -3418,6 +3494,23 @@ propagate_aggs_across_jump_function (struct cgraph_edge *cs,
 
   if (jfunc->agg.items)
     {
+      if (only_aglat)
+	{
+	  if (jfunc->agg.by_ref != dest_plats->aggs_by_ref)
+	    return false;
+	  ipa_agg_jf_item *item;
+	  int i;
+	  FOR_EACH_VEC_ELT (*jfunc->agg.items, i, item)
+	    if (item->offset == only_aglat->offset
+		&& item->jftype != IPA_JF_UNKNOWN)
+	      {
+		if (tree_to_shwi (TYPE_SIZE (item->type)) == only_aglat->size)
+		  ret |= propagate_aggregate_lattice (cs, item, only_aglat);
+		break;
+	      }
+	  return ret;
+	}
+
       bool pre_existing = dest_plats->aggs != NULL;
       struct ipcp_agg_lattice **aglat = &dest_plats->aggs;
       struct ipa_agg_jf_item *item;
@@ -3448,7 +3541,7 @@ propagate_aggs_across_jump_function (struct cgraph_edge *cs,
 
       ret |= set_chain_of_aglats_contains_variable (*aglat);
     }
-  else
+  else if (!only_aglat)
     ret |= set_agg_lats_contain_variable (dest_plats);
 
   return ret;
@@ -4345,6 +4438,324 @@ add_all_node_vals_to_toposort (cgraph_node *node, ipa_topo_info *topo)
     }
 }
 
+/* Hash a tree value consistently with values_equal_for_ipcp_p.  */
+
+static hashval_t
+hash_ipcp_value (const tree &x)
+{
+  inchash::hash hstate;
+  if (tree d = ipcp_const_decl_for_addr (x))
+    inchash::add_expr (DECL_INITIAL (d), hstate);
+  else
+    inchash::add_expr (x, hstate);
+  return hstate.end ();
+}
+
+/* Hash a polymorphic call context consistently with
+   ipa_polymorphic_call_context::equal_to.  */
+
+static hashval_t
+hash_ipcp_value (const ipa_polymorphic_call_context &ctx)
+{
+  if (ctx.useless_p ())
+    return 0;
+  if (ctx.invalid)
+    return 1;
+  inchash::hash hstate;
+  if (ctx.outer_type)
+    {
+      tree t = TYPE_MAIN_VARIANT (ctx.outer_type);
+      if (in_lto_p && type_with_linkage_p (t)
+	  && !type_in_anonymous_namespace_p (t)
+	  && TYPE_NAME (t) && DECL_ASSEMBLER_NAME_SET_P (TYPE_NAME (t)))
+	hstate.add_hwi (IDENTIFIER_HASH_VALUE
+			(DECL_ASSEMBLER_NAME (TYPE_NAME (t))));
+      else
+	hstate.add_ptr (t);
+      hstate.add_hwi (ctx.offset);
+      hstate.add_flag (ctx.maybe_in_construction);
+      hstate.add_flag (ctx.maybe_derived_type);
+      hstate.add_flag (ctx.dynamic);
+    }
+  return hstate.end ();
+}
+
+/* Accumulated frequency and caller count for a candidate frequent value.  */
+
+template <typename valtype>
+struct freq_val_entry
+{
+  valtype val;
+  sreal freq_sum;
+  cgraph_edge *last_edge;
+  unsigned caller_count;
+  unsigned first_seen;
+};
+
+/* Sort frequent values deterministically: highest freq_sum, then highest
+   caller_count, then earliest first_seen.  */
+
+template <typename valtype>
+static int
+compare_freq_val_entries (const void *a, const void *b)
+{
+  const freq_val_entry<valtype> *ea = (const freq_val_entry<valtype> *) a;
+  const freq_val_entry<valtype> *eb = (const freq_val_entry<valtype> *) b;
+  if (ea->freq_sum > eb->freq_sum)
+    return -1;
+  if (ea->freq_sum < eb->freq_sum)
+    return 1;
+  if (ea->caller_count > eb->caller_count)
+    return -1;
+  if (ea->caller_count < eb->caller_count)
+    return 1;
+  if (ea->first_seen < eb->first_seen)
+    return -1;
+  if (ea->first_seen > eb->first_seen)
+    return 1;
+  return 0;
+}
+
+/* Lookup key referencing a freq_val_table's entries vector.  */
+
+template <typename valtype>
+struct freq_val_lookup
+{
+  const vec<freq_val_entry<valtype>> *entries;
+  const valtype *val;
+};
+
+/* Hash-table descriptor mapping values to 1-based indices into entries.
+   Storing the index and precomputed hash avoids sentinel requirements on
+   valtype (such as ipa_polymorphic_call_context) and survives vector growth.  */
+
+template <typename valtype>
+struct freq_val_slot_hasher
+{
+  struct value_type
+  {
+    unsigned idx;
+    hashval_t hash;
+  };
+  typedef freq_val_lookup<valtype> compare_type;
+  static const bool empty_zero_p = true;
+  static hashval_t hash (const value_type &s) { return s.hash; }
+  static bool equal (const value_type &s, const compare_type &k)
+  {
+    return values_equal_for_ipcp_p ((*k.entries)[s.idx - 1].val, *k.val);
+  }
+  static void mark_empty (value_type &s) { s.idx = 0; }
+  static void mark_deleted (value_type &s) { s.idx = ~0u; }
+  static bool is_empty (const value_type &s) { return s.idx == 0; }
+  static bool is_deleted (const value_type &s) { return s.idx == ~0u; }
+  static void remove (value_type &) {}
+};
+
+/* Frequency table shared across all ipcp_lattice value types.  After
+   finalize(), the top nkeep entries are kept in entries[0..nkeep-1] and
+   membership is checked linearly (nkeep <= param_ipa_cp_value_list_size).  */
+
+template <typename valtype>
+struct freq_val_table
+{
+  auto_vec<freq_val_entry<valtype>, 16> entries;
+  hash_table<freq_val_slot_hasher<valtype>> map;
+  int nkeep = 0;
+
+  freq_val_table () : map (16) {}
+
+  void record (const valtype &val, cgraph_edge *cs)
+  {
+    hashval_t h = hash_ipcp_value (val);
+    freq_val_lookup<valtype> key = { &entries, &val };
+    typename freq_val_slot_hasher<valtype>::value_type *slot
+      = map.find_slot_with_hash (key, h, INSERT);
+    if (!slot->idx)
+      {
+	freq_val_entry<valtype> e;
+	e.val = val;
+	e.freq_sum = cs->sreal_frequency ();
+	e.last_edge = cs;
+	e.caller_count = 1;
+	e.first_seen = entries.length ();
+	entries.safe_push (e);
+	slot->idx = entries.length ();
+	slot->hash = h;
+      }
+    else
+      {
+	freq_val_entry<valtype> &e = entries[slot->idx - 1];
+	if (e.last_edge != cs)
+	  {
+	    e.last_edge = cs;
+	    e.freq_sum += cs->sreal_frequency ();
+	    e.caller_count++;
+	  }
+      }
+  }
+
+  bool finalize (int limit)
+  {
+    unsigned write = 0;
+    for (unsigned read = 0; read < entries.length (); read++)
+      if (entries[read].caller_count >= 2)
+	{
+	  if (write != read)
+	    entries[write] = entries[read];
+	  write++;
+	}
+    entries.truncate (write);
+    if (entries.is_empty ())
+      return false;
+    entries.qsort (compare_freq_val_entries<valtype>);
+    nkeep = MIN ((int) entries.length (), limit);
+    return true;
+  }
+
+  bool kept_p (const valtype &val) const
+  {
+    for (int k = 0; k < nkeep; k++)
+      if (values_equal_for_ipcp_p (entries[k].val, val))
+	return true;
+    return false;
+  }
+};
+
+/* Helper: return true if edge CS can be inspected for parameter IDX during
+   frequent-value recovery.  */
+
+static bool
+freq_val_edge_ok_p (cgraph_edge *cs, int idx)
+{
+  if (cs->caller->thunk || !cs->inline_failed || ignore_edge_p (cs)
+      || !cs->caller->has_gimple_body_p ()
+      || !opt_for_fn (cs->caller->decl, flag_ipa_cp)
+      || !opt_for_fn (cs->caller->decl, optimize))
+    return false;
+  ipa_node_params *caller_info = ipa_node_params_sum->get (cs->caller);
+  if (caller_info && caller_info->node_dead)
+    return false;
+  ipa_edge_args *args = ipa_edge_args_sum->get (cs);
+  if (!args || idx >= ipa_get_cs_argument_count (args))
+    return false;
+  if (idx == 0 && call_passes_through_thunk (cs))
+    return false;
+  return true;
+}
+
+/* Shared 2-pass recovery driver for an overflowed ipcp_lattice LAT of param
+   PARAM_IDX in NODE.  Reuses the existing propagate_*_across_jump_function
+   helpers via active_freq_recovery so no jump-function logic is duplicated.  */
+
+template <typename valtype, typename PropFn>
+static bool
+recover_frequent_values (cgraph_node *node, ipcp_lattice<valtype> *lat,
+			 int param_idx, int limit, PropFn prop)
+{
+  if (!lat->overflowed || !lat->bottom)
+    return false;
+
+  freq_val_table<valtype> table;
+  struct pass_ctx
+  {
+    int param_idx;
+    const PropFn *prop;
+  } pctx = { param_idx, &prop };
+
+  auto cb = [] (cgraph_node *n, void *data) -> bool
+    {
+      pass_ctx *p = (pass_ctx *) data;
+      for (cgraph_edge *cs = n->callers; cs; cs = cs->next_caller)
+	if (freq_val_edge_ok_p (cs, p->param_idx))
+	  (*p->prop) (cs, ipa_get_ith_jump_func (ipa_edge_args_sum->get (cs),
+						 p->param_idx));
+      return false;
+    };
+
+  active_freq_recovery<valtype>::lat = lat;
+  active_freq_recovery<valtype>::table = &table;
+  active_freq_recovery<valtype>::collecting = true;
+  lat->bottom = false;
+  lat->overflowed = false;
+  node->call_for_symbol_thunks_and_aliases (cb, &pctx, false);
+
+  bool ok = table.finalize (limit);
+  if (ok)
+    {
+      lat->values = NULL;
+      lat->values_count = 0;
+      lat->set_contains_variable ();
+      active_freq_recovery<valtype>::collecting = false;
+      node->call_for_symbol_thunks_and_aliases (cb, &pctx, false);
+    }
+  else
+    lat->bottom = true;
+
+  active_freq_recovery<valtype>::lat = NULL;
+  active_freq_recovery<valtype>::table = NULL;
+  return ok && !lat->bottom;
+}
+
+/* For any scalar, polymorphic-context, or aggregate parameter lattice of NODE
+   that overflowed param_ipa_cp_value_list_size, recover up to that many most
+   frequent values that appear at two or more callers (marking the lattice
+   contains_variable).  Skip SCC nodes since values of other SCC members may
+   point to discarded sources.  */
+
+static void
+recover_frequent_values_for_node (cgraph_node *node)
+{
+  if (!ipcp_versionable_function_p (node) || !node->has_gimple_body_p ())
+    return;
+  ipa_node_params *info = ipa_node_params_sum->get (node);
+  if (!info || info->node_within_scc || info->node_dead)
+    return;
+  int limit = opt_for_fn (node->decl, param_ipa_cp_value_list_size);
+  if (limit <= 0)
+    return;
+
+  int count = ipa_get_param_count (info);
+  for (int i = 0; i < count; i++)
+    {
+      if (!ipa_is_param_used (info, i))
+	continue;
+      ipcp_param_lattices *plats = ipa_get_parm_lattices (info, i);
+
+      tree param_type = ipa_get_type (info, i);
+      if (param_type
+	  && recover_frequent_values (node, &plats->itself, i, limit,
+	       [&] (cgraph_edge *cs, ipa_jump_func *jf)
+		 { propagate_scalar_across_jump_function (cs, jf,
+							  &plats->itself,
+							  param_type); })
+	  && dump_file && (dump_flags & TDF_DETAILS))
+	fprintf (dump_file, "  Recovered %i frequent values for overflowed "
+		 "param %i of %s.\n", plats->itself.values_count, i,
+		 node->dump_name ());
+
+      if (recover_frequent_values (node, &plats->ctxlat, i, limit,
+	    [&] (cgraph_edge *cs, ipa_jump_func *jf)
+	      { propagate_context_across_jump_function (cs, jf, i,
+							&plats->ctxlat); })
+	  && dump_file && (dump_flags & TDF_DETAILS))
+	fprintf (dump_file, "  Recovered %i frequent contexts for overflowed "
+		 "param %i of %s.\n", plats->ctxlat.values_count, i,
+		 node->dump_name ());
+
+      if (!plats->aggs_bottom)
+	for (ipcp_agg_lattice *aglat = plats->aggs; aglat; aglat = aglat->next)
+	  if (recover_frequent_values (node, aglat, i, limit,
+		[&] (cgraph_edge *cs, ipa_jump_func *jf)
+		  { propagate_aggs_across_jump_function (cs, jf, plats,
+							 aglat); })
+	      && dump_file && (dump_flags & TDF_DETAILS))
+	    fprintf (dump_file, "  Recovered %i frequent aggregate values for "
+		     "overflowed param %i offset " HOST_WIDE_INT_PRINT_DEC
+		     " of %s.\n", aglat->values_count, i, aglat->offset,
+		     node->dump_name ());
+    }
+}
+
 /* One pass of constants propagation along the call graph edges, from callers
    to callees (requires topological ordering in TOPO), iterate over strongly
    connected components.  */
@@ -4418,6 +4829,7 @@ propagate_constants_topo (class ipa_topo_info *topo)
 	  {
 	    struct cgraph_edge *cs;
 
+	    recover_frequent_values_for_node (v);
 	    estimate_local_effects (v);
 	    add_all_node_vals_to_toposort (v, topo);
 	    for (cs = v->callees; cs; cs = cs->next_callee)

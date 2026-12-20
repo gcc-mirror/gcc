@@ -142,6 +142,9 @@ public:
   /* The value of the lattice is bottom (i.e. variable and unusable for any
      propagation).  */
   bool bottom = false;
+  /* True if the lattice was set to bottom because values_count exceeded
+     param_ipa_cp_value_list_size.  */
+  bool overflowed = false;
 
   inline bool is_single_const ();
   inline bool set_to_bottom ();
