@@ -6866,7 +6866,9 @@ package body Exp_Ch3 is
          --  record parameter for an entry declaration. No master is created
          --  for such a type.
 
-         if Has_Task (Desig_Typ) then
+         if Has_Task (Desig_Typ)
+           and then not Is_Param_Block_Component_Type (Ptr_Typ)
+         then
             Build_Master_Entity (N);
             Build_Master_Renaming (Ptr_Typ);
 
@@ -6878,12 +6880,11 @@ package body Exp_Ch3 is
          --        can be used to reference tasks implementing them.
 
          --  Suppress the master creation for access types created for entry
-         --  formal parameters (parameter block component types). Seems like
-         --  suppression should be more general for compiler-generated types,
-         --  but testing Comes_From_Source may be too general in this case
-         --  (affects some test output)???
+         --  formal parameters (parameter block component types).
 
          elsif Is_Limited_Class_Wide_Type (Desig_Typ)
+           and then not
+             Has_Aspect (Root_Type (Desig_Typ), Aspect_No_Task_Parts)
            and then not Is_Param_Block_Component_Type (Ptr_Typ)
          then
             Build_Master_Entity (N);

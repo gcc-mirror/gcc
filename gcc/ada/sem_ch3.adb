@@ -944,26 +944,28 @@ package body Sem_Ch3 is
          Set_Has_Delayed_Freeze (Current_Scope);
       end if;
 
-      --  If the designated type is limited and class-wide, the object might
-      --  contain tasks, so we create a Master entity for the declaration. This
-      --  must be done before expansion of the full declaration, because the
-      --  declaration may include an expression that is an allocator, whose
-      --  expansion needs the proper Master for the created tasks.
-
       if Expander_Active
         and then Nkind (Related_Nod) = N_Object_Declaration
       then
-         if Is_Limited_Record (Desig_Type)
-           and then Is_Class_Wide_Type (Desig_Type)
+         --  If the type is an anonymous access that designates tasks, create
+         --  a Master entity for it in the current context. This must be done
+         --  before expansion of the full declaration, because the declaration
+         --  may include an expression that is an allocator, whose expansion
+         --  needs the proper Master for the created tasks.
+
+         if Has_Task (Desig_Type)
+           and then Comes_From_Source (Related_Nod)
          then
             Build_Master_Entity (Related_Nod);
             Build_Master_Renaming (Anon_Type);
 
-         --  Similarly, if the type is an anonymous access that designates
-         --  tasks, create a master entity for it in the current context.
+         --  Similarly, if the designated type is limited and class-wide, the
+         --  object might contain tasks, so we also create a Master entity.
 
-         elsif Has_Task (Desig_Type)
-           and then Comes_From_Source (Related_Nod)
+         elsif Is_Limited_Record (Desig_Type)
+           and then Is_Class_Wide_Type (Desig_Type)
+           and then not
+             Has_Aspect (Root_Type (Desig_Type), Aspect_No_Task_Parts)
          then
             Build_Master_Entity (Related_Nod);
             Build_Master_Renaming (Anon_Type);
