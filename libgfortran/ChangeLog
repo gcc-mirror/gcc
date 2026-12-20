@@ -1,3 +1,20 @@
+2026-12-19  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
+	    Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128722
+	* gfortran.map (GFORTRAN_17): Add _gfortran_transfer_array_span
+	and _gfortran_transfer_array_span_write.
+	* io/async.h (transfer_args): Add array.span.
+	* io/async.c (async_io): Pass it to transfer_array_inner.
+	* io/io.h (transfer_array_inner): Add argument SPAN.
+	* io/transfer.c (transfer_array_inner): Add argument SPAN and
+	compute byte strides from it.
+	(transfer_array_1): New function, from transfer_array, with
+	argument USE_SPAN.  Read the span or element size after the error
+	check.
+	(transfer_array): Call it to use the element size.
+	(transfer_array_span, transfer_array_span_write): New functions.
+
 2026-12-18  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
 
 	PR libfortran/128721

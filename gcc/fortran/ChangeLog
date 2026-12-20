@@ -1,3 +1,65 @@
+2026-12-19  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
+	    Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128722
+	* trans-io.cc (enum iocall): Add IOCALL_X_ARRAY_SPAN and
+	IOCALL_X_ARRAY_SPAN_WRITE.
+	(dt_async): New variable.
+	(gfc_build_io_library_fndecls): Build their decls.
+	(build_dt): Set dt_async.
+	(transfer_array_desc): Add argument SPAN to select them.
+	(gfc_trans_transfer): Pass pointer arrays of numeric or logical
+	type, and sections of pointer components, to the span entry
+	points, except the REAL and COMPLEX kinds that transfer_expr sends
+	to transfer_real128 and transfer_complex128.  Scalarize an item
+	with a vector subscript when dt_async is set.
+
+2026-12-19  Paul Thomas  <pault@gcc.gnu.org>
+	    Claude Haiku 5.5  <noreply@anthropic.com>
+
+	PR fortran/82173
+	* decl.cc (gfc_get_pdt_instance): Give an instance the coarray_comp
+	attribute if a component is a coarray, or has a nonpointer component of
+	such a type, or is a CLASS whose declared type has such a component.
+	* resolve.cc (resolve_symbol): Use declared_has_coarray_comp for CLASS
+	symbols in the C525 and C825 checks, exempting SELECT TYPE and ASSOCIATE
+	names.  Reject a dimensioned or ALLOCATABLE entity with a coarray
+	potential subobject component in the C525 check only when the standard
+	is not F2023.  Check C826 for a nonpointer variable with a coarray
+	potential subobject component, treating DATA-initialized and ALLOCATABLE
+	variables as exempt.
+
+2026-12-19  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/129583
+	* array.cc (match_array_cons_element): Adjust BOZ check for F2023,
+	and take into account whether a type-spec was specified.
+	(gfc_match_array_constructor): Indicate presence of type-spec for
+	matching array constructor elements.
+	* check.cc (is_boz_constant): Simplify potentially parenthesized
+	argument.
+	* decl.cc (enumerator_decl): F2023 allows BOZ in ENUM declaration.
+	* expr.cc (gfc_check_assign): Adjust BOZ checks for F2023 and
+	replace error message by standard notification.
+	* intrinsic.cc (gfc_convert_type_warn): Handle BOZ in conversions
+	of array constructor elements.
+	* match.cc (apply_typespec_to_iterator): Skip type conversion on
+	error in FORALL/DO CONCURRENT header.
+	* resolve.cc (resolve_forall_iterators): Prevent GMP error for
+	invalid non-integer stride.
+	(resolve_ordinary_assign): Adjust BOZ check for F2023 and replace
+	error message by standard notification.
+	* target-memory.cc (gfc_convert_boz): Fix GMP memleak during
+	conversion to float.  Handle failure of gfc_interpret_float.
+
+2026-12-19  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129678
+	* trans-array.cc (structure_alloc_comps): Set the span of every
+	PDT array component, not only of a character one.
+	* trans-expr.cc (fcncall_realloc_result): Set the span of the
+	left-hand side.
+
 2026-12-18  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR fortran/129670

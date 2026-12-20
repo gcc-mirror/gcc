@@ -1,3 +1,11 @@
+2026-12-19  Jakub Jelinek  <jakub@redhat.com>
+
+	PR c++/127456
+	* method.cc (build_comparison_op): Fix comment typo.  Only change
+	SPACESHIP_EXPR TREE_TYPE if rettype is a comparison category type.
+	Create retval with non_reference (rettype) type rather than
+	rettype.
+
 2026-12-18  Jason Merrill  <jason@redhat.com>
 
 	PR c++/129101

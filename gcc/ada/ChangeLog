@@ -1,3 +1,195 @@
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gcc-interface/misc.cc (gnat_init_options_struct): Declare a few
+	more settings coming from the front-end.
+	* gcc-interface/utils.cc (handle_simd_attribute): Bail out if unsafe
+	math optimizations are not enabled.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gcc-interface/trans.cc (gnat_to_gnu) <N_Assignment_Statement>:
+	Use an empty CONSTRUCTOR to implement clearing for fixed sizes.
+	* gcc-interface/utils2.cc (gnat_build_constructor): Do not set the
+	CONSTRUCTOR_NO_CLEARING flag with -fzero-init-padding-bits=all.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gcc-interface/decl.cc (gnat_to_gnu_entity) <E_Variable>: When only
+	annotating types, propagate an error mark from the renamed object to
+	its renaming instead of returning null.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* Makefile.rtl (LLVM_BUILD): Make sure "llvm-gcc" is present.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* exp_ch4.adb (Expand_Array_Comparison): When the component size is
+	not 8, pass the Reverse_Storage_Order setting of the type in the
+	call to the comparison routine.
+	* libgnat/s-carsi8.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions.
+	(Compare_Array_S8): Use an instance of the latter to convert from
+	addresses to pointers.
+	(Compare_Array_S8_Unaligned): Likewise.
+	* libgnat/s-carun8.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions.
+	(Compare_Array_U8): Use an instance of the latter to convert from
+	addresses to pointers.
+	(Compare_Array_U8_Unaligned): Likewise.
+	* libgnat/s-casi16.ads (Compare_Array_S16): Add Rev_SSO parameter.
+	* libgnat/s-casi16.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_S16): Add Rev_SSO parameter and byte-swap the values
+	if it is set to True.
+	* libgnat/s-caun16.ads (Compare_Array_U16): Add Rev_SSO parameter.
+	* libgnat/s-caun16.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_U16): Add Rev_SSO parameter and byte-swap the values
+	if it is set to True.
+	* libgnat/s-casi32.ads (Compare_Array_S32): Add Rev_SSO parameter.
+	* libgnat/s-casi32.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_S32): Add Rev_SSO parameter and byte-swap the values
+	if it is set to True.
+	* libgnat/s-caun32.ads (Compare_Array_U32): Add Rev_SSO parameter.
+	* libgnat/s-caun32.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_U32): Add Rev_SSO parameter and byte-swap the values
+	if it is set to True.
+	* libgnat/s-casi64.ads (Compare_Array_S64): Add Rev_SSO parameter.
+	* libgnat/s-casi64.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_S64): Add Rev_SSO parameter and byte-swap the values
+	if it is set to True.
+	* libgnat/s-caun64.ads: (Compare_Array_U64): Add Rev_SSO parameter.
+	* libgnat/s-caun64.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_U64): Add Rev_SSO parameter and byte-swap the values
+	if it is set to True.
+	* libgnat/s-casi128.ads (Compare_Array_S128): Add Rev_SSO parameter
+	* libgnat/s-casi128.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_S128): Add Rev_SSO parameter and byte-swap the values
+	if it is set to True.
+	* libgnat/s-caun128.ads (Compare_Array_U128): Add Rev_SSO parameter
+	* libgnat/s-caun128.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_U128): Add Rev_SSO parameter and byte-swap the
+	values if it is set to True.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* exp_pakd.adb (Expand_Packed_Eq): Pass the Reverse_Storage_Order
+	setting of the type in the call to the Bit_Eq routine.
+	* libgnat/s-bitops.ads (Bit_Eq): Add Rev_SSO boolean parameter.
+	* libgnat/s-bitops.adb (LE): Delete.
+	(Masks): Likewise.
+	(Masks_BE): New constant array.
+	(Masks_LE): Likewise.
+	(Bit_Eq): Add Rev_SSO boolean parameter and toggle the value of
+	System.Default_Bit_Order with it.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* libgnat/a-cbinho.adb (Write): Invoke the 'Output attribute of
+	constituents instead of the 'Write attribute.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* sem_ch12.adb (Check_Generic_Child_Unit): Call Declaration_Node to
+	get the declaration node of an entity.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* exp_util.adb (Find_Optional_Prim_Op): Also check the result type
+	for the primitive equality operator.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* exp_util.adb (Remove_Side_Effects): Do not try to remove the side
+	effects from the prefix of an attribute if it is a type reference.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* sem_aggr.adb: Add clauses for Exp_Aggr.
+	(Resolve_Aggr_Expr): Delete local function Has_Expansion_Delayed
+	and call Is_Delayed_Aggregate instead.  Do not generate predicate
+	checks for a conditional expression whose expansion is delayed.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* exp_aggr.adb (Build_Array_Aggr_Code): Remove Scalar_Comp
+	parameter and document existing Ctype parameter.
+	(Gen_Assign): Use Ctype instead of recomputing the component type.
+	(Gen_Loop): In the empty range case, do not analyze the expression.
+	(Expand_Array_Aggregate): Adjust call to Build_Array_Aggr_Code.
+	(Late_Expansion): Likewise.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* accessibility.adb (Function_Call_Or_Allocator_Level): Invoke
+	In_Return_Value on Expr instead of N.
+	(Accessibility_Level) <N_Allocator>: Minor comment tweak.
+	<N_Selected_Component>: Deal with a prefix whose type is either an
+	anonymous access type or a type with implicit dereference uniformly
+	Do not call Function_Call_Or_Allocator_Level on the prefix.
+	* exp_ch6.adb (Create_Extra_Actuals): Remove obsolete code.
+	* sem_util.adb (In_Return_Value) <N_Function_Call>: Deal specially
+	with controlling actuals.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* accessibility.adb (Accessibility_Level) <N_Defining_Identifier>:
+	Deal specifically with return objects of an anonymous access type.
+	(Apply_Accessibility_Check_For_Anonymous_Return): Do nothing when
+	the expression to be returned is the null access value.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* einfo.ads (Is_Local_Anonymous_Access): Explain the design
+	decision for anonymous access types created for an access result.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* accessibility.adb (Accessibility_Level) <N_Indexed_Component>:
+	Deal with the type of the component before that of the prefix.
+	Streamline the handling of access components, fix an RM reference
+	and remove a condition that is always false.
+	* sem_attr.adb (Analyze_Attribute) <Loop_Entry>: Set the Etype both
+	on the attribute and enclosing indexed component.
+	* sem_ch3.adb (Check_Anonymous_Access_Component): Do not set the
+	Is_Local_Anonymous_Access flag for a discriminant specification.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* accessibility.adb (Accessibility_Level): Remove the default value
+	for all the formal parameters and adjust two recursive calls.
+	(Dynamic_Type_Access_Level): Simplify.
+	(Static_Accessibility_Level): Adjust call to Accessibility_Level.
+	(Static_Type_Access_Level): Simplify.
+	(Type_Access_Level): Remove the default value for all the formal
+	parameters, add Static formal parameters, change the result type
+	to match Accessibility_Level and implement the level computation
+	in a local expression function.
+
+2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* accessibility.adb (Accessibility_Level) <N_Indexed_Component>:
+	Tweak comments.
+	<N_Qualified_Expression>: Remove special case for access types.
+	<N_Explicit_Dereference>: Tweaks comments.
+	<N_Type_Conversion>: Implement the rule clarified by AI95-0316 in
+	Ada 95 and return the level of the enclosing master by default.
+
 2026-12-16  Alexandre Oliva  <oliva@adacore.com>
 
 	* libgnat/s-mmap.adb (Read): Handle Create_Mapping Use_Error

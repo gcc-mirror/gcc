@@ -1,3 +1,83 @@
+2026-12-19  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
+	    Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128722
+	* gfortran.dg/pointer_array_io_1.f90: New test.
+	* gfortran.dg/pointer_array_io_2.f90: New test.
+	* gfortran.dg/pointer_array_io_3.f90: New test.
+
+2026-12-19  Paul Thomas  <pault@gcc.gnu.org>
+	    Claude Haiku 5.5  <noreply@anthropic.com>
+
+	PR fortran/82173
+	* gfortran.dg/pdt_coarray_c825_1.f90: New test.
+	* gfortran.dg/pdt_coarray_c825_2.f90: New test.
+	* gfortran.dg/pdt_coarray_c826_1.f90: New test.
+	* gfortran.dg/coarray_select_type_c525_1.f90: New test.
+	* gfortran.dg/coarray_data_c826_1.f90: New test.
+	* gfortran.dg/coarray_alloc_var_c825_1.f90: New test.
+	* gfortran.dg/coarray_alloc_var_c525_f2018.f90: New test.
+	* gfortran.dg/coarray_25.f90: Expect the C826 error.
+	* gfortran.dg/coarray_38.f90: Likewise.
+	* gfortran.dg/coarray_39.f90: Likewise.
+	* gfortran.dg/coarray_4.f90: Likewise.
+	* gfortran.dg/coarray_lock_4.f90: Likewise.
+	* gfortran.dg/goacc/coindexed-1.f90: Likewise.
+	* gfortran.dg/coarray_poly_9.f90: Give the objects SAVE.
+	* gfortran.dg/coarray_lib_realloc_1.f90: Give the objects SAVE and use
+	an explicit DEALLOCATE for the deregistration check.
+
+2026-12-19  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/129583
+	* gfortran.dg/arithmetic_overflow_1.f90: Adjust options, patterns.
+	* gfortran.dg/boz_1.f90: Likewise.
+	* gfortran.dg/boz_3.f90: Likewise.
+	* gfortran.dg/boz_4.f90: Likewise.
+	* gfortran.dg/boz_5.f90: Likewise.
+	* gfortran.dg/dec_structure_6.f90: Likewise.
+	* gfortran.dg/enum_3.f90: Likewise.
+	* gfortran.dg/ibits.f90: Likewise.
+	* gfortran.dg/nan_4.f90: Likewise.
+	* gfortran.dg/pr58027.f90: Likewise.
+	* gfortran.dg/pr92019.f90: Likewise.
+	* gfortran.dg/pr93604.f90: Likewise.
+	* gfortran.dg/boz_16.f90: New test.
+	* gfortran.dg/boz_17.f90: New test.
+	* gfortran.dg/do_concurrent_typespec_7.f90: New test.
+
+2026-12-19  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/127292
+	* gcc.dg/tree-ssa/pr127292-1.c: New test.
+	* gcc.dg/torture/pr127292-2.c: New test.
+	* gcc.dg/torture/pr127292-3.c: New test.
+
+2026-12-19  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/129113
+	* gcc.target/aarch64/noce-loop-carried-4.c: Expect a CSEL.
+	* gcc.target/aarch64/pr123017_8.c (multi): Use a longer dependency
+	chain.
+	* gcc.target/aarch64/noce-loop-carried-6.c: New test.
+	* gcc.target/aarch64/noce-loop-carried-7.c: New test.
+	* gcc.target/aarch64/noce-loop-carried-8.c: New test.
+
+2026-12-19  Jakub Jelinek  <jakub@redhat.com>
+
+	PR c++/127456
+	* g++.dg/cpp2a/spaceship-synth18.C: New test.
+
+2026-12-19  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/rtl/aarch64/fold-mem-offsets-1.c: New test.
+	* gcc.dg/torture/fold-mem-offsets-1.c: New test.
+
+2026-12-19  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129678
+	* gfortran.dg/target_dummy_span_5.f90: New test.
+
 2026-12-18  Jason Merrill  <jason@redhat.com>
 
 	PR c++/129101

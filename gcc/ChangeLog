@@ -1,3 +1,31 @@
+2026-12-19  Kael Andrew Franco  <kaelfandrew@gmail.com>
+
+	PR middle-end/115428
+	* range-op.cc (has_pointer_operand_p): Remove.
+
+2026-12-19  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/127292
+	* fold-const.cc (comparison_result_p): New function.
+	* fold-const.h (comparison_result_p): Declare.
+	* match.pd (x ==/!= (typeof x)(x CMP CST)): Handle all
+	comparisons.  Use the results of the comparison for 0 and
+	(typeof x) 1.
+
+2026-12-19  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/129113
+	* config/aarch64/aarch64.cc (aarch64_noce_recurrence_p): Take the
+	noce_if_info.  Search the whole sequence for registers computed
+	from X.  Return true only if one of them other than X is live into
+	the join block.
+	(aarch64_noce_conversion_profitable_p): Update call and comment.
+
+2026-12-19  Dominic P  <gcc@gcc.dp11.uk>
+
+	* fold-mem-offsets.cc (fold_offsets): Truncate INFO->fold_insns
+	and INFO->fold_agnostic_insns when fold_offsets_1 fails.
+
 2026-12-18  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
 
 	PR tree-optimization/127166
