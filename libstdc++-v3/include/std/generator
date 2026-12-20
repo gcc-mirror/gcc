@@ -768,6 +768,9 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
   template<class _Ref, class _Val, class _Alloc>
     struct generator<_Ref, _Val, _Alloc>::_Iterator
     {
+      // _GLIBCXX_RESOLVE_LIB_DEFECTS
+      // 4117. generator::iterator should provide iterator_concept
+      using iterator_concept = input_iterator_tag;
       using value_type = _Value;
       using difference_type = ptrdiff_t;
 
