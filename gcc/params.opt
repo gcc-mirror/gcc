@@ -322,7 +322,7 @@ Common Joined UInteger Var(param_ipa_max_loop_predicates) Init(16) Param Optimiz
 Maximum number of different predicates used to track properties of loops in IPA analysis.
 
 -param=ipa-max-switch-predicate-bounds=
-Common Joined UInteger Var(param_ipa_max_switch_predicate_bounds) Init(5) Param Optimization
+Common Joined UInteger Var(param_ipa_max_switch_predicate_bounds) Init(8) Param Optimization
 Maximal number of boundary endpoints of case ranges of switch statement used during IPA function summary generation.
 
 -param=ipa-sra-deref-prob-threshold=

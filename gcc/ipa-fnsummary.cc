@@ -2186,7 +2186,9 @@ set_cond_stmt_execution_predicate (struct ipa_func_body_info *fbi,
    When FOR_EXECUTION_P is true, bypass computing predicates for edges whose
    destination post-dominates BB (since BB's execution predicate already implies
    execution of its post-dominators).  Populate *EDGE_PREDS with one predicate
-   per edge in BB->succs and return true on success.  */
+   per edge in BB->succs and, when NEG_EDGE_PREDS is non-NULL, populate
+   *NEG_EDGE_PREDS with the negation of each non-default edge's case set
+   (aligned with *EDGE_PREDS).  Return true on success.  */
 
 static bool
 compute_switch_edge_predicates (struct ipa_func_body_info *fbi,
@@ -2195,7 +2197,8 @@ compute_switch_edge_predicates (struct ipa_func_body_info *fbi,
 				basic_block bb,
 				gswitch *swtch,
 				bool for_execution_p,
-				vec<ipa_predicate> *edge_preds)
+				vec<ipa_predicate> *edge_preds,
+				vec<ipa_predicate> *neg_edge_preds = NULL)
 {
   tree op;
   int index;
@@ -2212,7 +2215,13 @@ compute_switch_edge_predicates (struct ipa_func_body_info *fbi,
 			     &param_ops))
     return false;
 
-  auto_vec<std::pair<tree, tree> > ranges;
+  struct switch_case_range
+  {
+    tree min;
+    tree max;
+    bool single_labels_only;
+  };
+  auto_vec<switch_case_range> ranges;
   tree type = TREE_TYPE (op);
   int bound_limit = opt_for_fn (fbi->node->decl,
 				param_ipa_max_switch_predicate_bounds);
@@ -2231,6 +2240,12 @@ compute_switch_edge_predicates (struct ipa_func_body_info *fbi,
   value_range_kind vr_type = get_legacy_range (vr, vr_min, vr_max);
   wide_int vr_wmin = wi::to_wide (vr_min);
   wide_int vr_wmax = wi::to_wide (vr_max);
+  wide_int eff_wmin = (vr_type == VR_RANGE
+		       ? vr_wmin
+		       : wide_int (wi::to_wide (TYPE_MIN_VALUE (type))));
+  wide_int eff_wmax = (vr_type == VR_RANGE
+		       ? vr_wmax
+		       : wide_int (wi::to_wide (TYPE_MAX_VALUE (type))));
 
   hash_map<edge, unsigned> edge_map;
   unsigned edge_idx = 0;
@@ -2238,6 +2253,8 @@ compute_switch_edge_predicates (struct ipa_func_body_info *fbi,
     {
       edge_map.put (e, edge_idx++);
       edge_preds->safe_push (false);
+      if (neg_edge_preds)
+	neg_edge_preds->safe_push (true);
     }
 
   edge default_edge = gimple_switch_edge (cfun, swtch, 0);
@@ -2293,6 +2310,31 @@ compute_switch_edge_predicates (struct ipa_func_body_info *fbi,
       (*edge_preds)[*slot]
 	= p.or_with (summary->conds, (*edge_preds)[*slot]);
 
+      if (neg_edge_preds && e != default_edge)
+	{
+	  ipa_predicate neg_p;
+	  if (min == max)
+	    neg_p = add_condition (summary, params_summary, index, param_type,
+				   &aggpos, NE_EXPR, min, param_ops);
+	  else
+	    {
+	      neg_p = false;
+	      if (wi::lt_p (eff_wmin, wi::to_wide (min), TYPE_SIGN (type)))
+		neg_p = neg_p.or_with (summary->conds,
+				       add_condition (summary, params_summary,
+						      index, param_type,
+						      &aggpos, LT_EXPR,
+						      min, param_ops));
+	      if (wi::lt_p (wi::to_wide (max), eff_wmax, TYPE_SIGN (type)))
+		neg_p = neg_p.or_with (summary->conds,
+				       add_condition (summary, params_summary,
+						      index, param_type,
+						      &aggpos, GT_EXPR,
+						      max, param_ops));
+	    }
+	  (*neg_edge_preds)[*slot] &= neg_p;
+	}
+
       /* If there are too many disjoint case ranges, predicate for default
 	 case might become too complicated.  So add a limit here.  */
       if (bound_count > bound_limit)
@@ -2303,7 +2345,7 @@ compute_switch_edge_predicates (struct ipa_func_body_info *fbi,
       if (!ranges.is_empty ())
 	{
 	  wide_int curr_wmin = wi::to_wide (min);
-	  wide_int last_wmax = wi::to_wide (ranges.last ().second);
+	  wide_int last_wmax = wi::to_wide (ranges.last ().max);
 
 	  /* Merge case ranges if they are continuous.  */
 	  if (curr_wmin == last_wmax + 1)
@@ -2325,12 +2367,19 @@ compute_switch_edge_predicates (struct ipa_func_body_info *fbi,
       if (new_range)
 	{
 	  bound_count += (min == max) ? 1 : 2;
-	  ranges.safe_push (std::make_pair (min, max));
+	  switch_case_range r = { min, max, min == max };
+	  ranges.safe_push (r);
 	}
       else
 	{
-	  bound_count += (ranges.last ().first == ranges.last ().second);
-	  ranges.last ().second = max;
+	  wide_int curr_wmin = wi::to_wide (min);
+	  wide_int last_wmax = wi::to_wide (ranges.last ().max);
+	  bound_count += (ranges.last ().min == ranges.last ().max);
+	  if (curr_wmin != last_wmax + 1)
+	    ranges.last ().single_labels_only = false;
+	  else
+	    ranges.last ().single_labels_only &= (min == max);
+	  ranges.last ().max = max;
 	}
     }
 
@@ -2339,69 +2388,89 @@ compute_switch_edge_predicates (struct ipa_func_body_info *fbi,
     (*edge_preds)[default_slot] = true;
   else
     {
-      ipa_predicate p_seg = true;
-      ipa_predicate p_all = false;
-
-      if (vr_type != VR_RANGE)
-	{
-	  vr_wmin = wi::to_wide (TYPE_MIN_VALUE (type));
-	  vr_wmax = wi::to_wide (TYPE_MAX_VALUE (type));
-	}
-
-      /* Construct predicate to represent default range set that is negation of
-	 all case ranges.  Case range is classified as containing
-	 single/non-single values.  Suppose a piece of case ranges in the
-	 following.
-
-		    [D1...D2]  [S1] ... [Sn]  [D3...D4]
-
-	 To represent default case's range sets between two non-single value
-	 case ranges (From D2 to D3), we construct predicate as:
-
-		  D2 < x < D3 && x != S1 && ... && x != Sn
-       */
+      /* Prefer NE_EXPR for small contiguous runs of discrete singleton cases
+	 so the default predicate reuses the same NE_EXPR conditions created
+	 for the switch's nonconst predicate instead of allocating new LT/GT
+	 conditions.  */
+      int expanded_clauses = 0;
       for (size_t i = 0; i < ranges.length (); i++)
 	{
-	  tree min = ranges[i].first;
-	  tree max = ranges[i].second;
+	  tree min = ranges[i].min;
+	  tree max = ranges[i].max;
+	  if (min == max)
+	    expanded_clauses += 1;
+	  else if (ranges[i].single_labels_only
+		   && wi::to_widest (max) - wi::to_widest (min) <= 2)
+	    expanded_clauses
+	      += (wi::to_widest (max) - wi::to_widest (min)).to_shwi () + 1;
+	  else
+	    expanded_clauses += 1;
+	}
+      /* Keep default clauses comfortably within ipa_predicate::max_clauses (16)
+	 to leave room for enclosing conditions after inlining.  Only expand
+	 for unknown-offset string switches where NE_EXPR is also stronger for
+	 character-set evaluation and avoids allocating LT/GT conditions.  */
+      bool expand_singletons = (aggpos.unknown_offset
+				&& expanded_clauses <= bound_limit
+				&& expanded_clauses <= 12);
+
+      /* Construct predicate in CNF representing default range set that is
+	 the negation of all merged case ranges:
+	   AND_i (x < min_i || x > max_i)  (or x != min_i for singletons).
+	 Suppress bounds outside [eff_wmin, eff_wmax].  */
+      ipa_predicate p_all = true;
+      for (size_t i = 0; i < ranges.length (); i++)
+	{
+	  tree min = ranges[i].min;
+	  tree max = ranges[i].max;
+	  ipa_predicate p_out;
 
 	  if (min == max)
-	    p_seg &= add_condition (summary, params_summary, index,
-				    param_type, &aggpos, NE_EXPR,
-				    min, param_ops);
+	    p_out = add_condition (summary, params_summary, index,
+				   param_type, &aggpos, NE_EXPR,
+				   min, param_ops);
+	  else if (expand_singletons
+		   && ranges[i].single_labels_only
+		   && wi::to_widest (max) - wi::to_widest (min) <= 2)
+	    {
+	      p_out = true;
+	      widest_int wmin = wi::to_widest (min);
+	      widest_int wmax = wi::to_widest (max);
+	      for (widest_int v = wmin; v <= wmax; ++v)
+		p_out &= add_condition (summary, params_summary, index,
+					param_type, &aggpos, NE_EXPR,
+					wide_int_to_tree (type, v),
+					param_ops);
+	    }
 	  else
 	    {
-	      /* Do not create sub-predicate for range that is beyond low
-		 bound of switch index.  */
-	      if (wi::lt_p (vr_wmin, wi::to_wide (min), TYPE_SIGN (type)))
-		{
-		  p_seg &= add_condition (summary, params_summary, index,
-					  param_type, &aggpos,
-					  LT_EXPR, min, param_ops);
-		  p_all = p_all.or_with (summary->conds, p_seg);
-		}
-
-	      /* Do not create sub-predicate for range that is beyond up bound
-		 of switch index.  */
-	      if (wi::le_p (vr_wmax, wi::to_wide (max), TYPE_SIGN (type)))
-		{
-		  p_seg = false;
-		  break;
-		}
-
-	      p_seg = add_condition (summary, params_summary, index,
-				     param_type, &aggpos, GT_EXPR,
-				     max, param_ops);
+	      p_out = false;
+	      if (wi::lt_p (eff_wmin, wi::to_wide (min), TYPE_SIGN (type)))
+		p_out = p_out.or_with (summary->conds,
+				       add_condition (summary, params_summary,
+						      index, param_type,
+						      &aggpos, LT_EXPR,
+						      min, param_ops));
+	      if (wi::lt_p (wi::to_wide (max), eff_wmax, TYPE_SIGN (type)))
+		p_out = p_out.or_with (summary->conds,
+				       add_condition (summary, params_summary,
+						      index, param_type,
+						      &aggpos, GT_EXPR,
+						      max, param_ops));
 	    }
+	  p_all &= p_out;
 	}
 
-      p_all = p_all.or_with (summary->conds, p_seg);
       (*edge_preds)[default_slot]
 	= p_all.or_with (summary->conds, (*edge_preds)[default_slot]);
     }
 
   if (!for_execution_p && default_slot != 0)
-    std::swap ((*edge_preds)[0], (*edge_preds)[default_slot]);
+    {
+      std::swap ((*edge_preds)[0], (*edge_preds)[default_slot]);
+      if (neg_edge_preds)
+	std::swap ((*neg_edge_preds)[0], (*neg_edge_preds)[default_slot]);
+    }
 
   vec_free (param_ops);
   return true;
@@ -2695,9 +2764,11 @@ will_be_nonconstant_predicate (struct ipa_func_body_info *fbi,
       if (gswitch *swtch = dyn_cast <gswitch *> (stmt))
 	{
 	  auto_vec<ipa_predicate, 8> edge_preds;
+	  auto_vec<ipa_predicate, 8> neg_edge_preds;
 	  if (!compute_switch_edge_predicates (fbi, summary, params_summary,
 					       gimple_bb (swtch), swtch,
-					       false, &edge_preds))
+					       false, &edge_preds,
+					       &neg_edge_preds))
 	    return p;
 
 	  unsigned n_edges = edge_preds.length ();
@@ -2710,24 +2781,15 @@ will_be_nonconstant_predicate (struct ipa_func_body_info *fbi,
 	      return p;
 
 	  /* Switch is non-constant when at least two distinct outgoing edges
-	     may be taken, i.e. for each edge m some edge j != m is not
-	     excluded.  */
-	  auto_vec<ipa_predicate, 8> suffix_or;
-	  suffix_or.safe_grow_cleared (n_edges + 1, true);
-	  suffix_or[n_edges] = false;
-	  for (unsigned i = n_edges; i-- > 0;)
-	    suffix_or[i]
-	      = suffix_or[i + 1].or_with (summary->conds, edge_preds[i]);
-
-	  ipa_predicate prefix_or = false;
-	  op_non_const = true;
-	  for (unsigned m = 0; m < n_edges; m++)
-	    {
-	      ipa_predicate others
-		= prefix_or.or_with (summary->conds, suffix_or[m + 1]);
-	      op_non_const &= others;
-	      prefix_or = prefix_or.or_with (summary->conds, edge_preds[m]);
-	    }
+	     may be taken: some non-default edge may be taken AND for every
+	     non-default edge m, the index may fall outside edge m's cases.  */
+	  ipa_predicate non_default_or = false;
+	  for (unsigned j = 1; j < n_edges; j++)
+	    non_default_or
+	      = non_default_or.or_with (summary->conds, edge_preds[j]);
+	  op_non_const = non_default_or;
+	  for (unsigned m = 1; m < n_edges; m++)
+	    op_non_const &= neg_edge_preds[m];
 	  return op_non_const;
 	}
 
