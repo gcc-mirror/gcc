@@ -819,13 +819,27 @@ case ${target} in
           ;;
   esac
   case ${target} in
+      # The logic here needs to match that in
+      # config/darwin-driver.cc:darwin_find_version_from_kernel()
+      #
       # Darwin 4 to 19 correspond to macOS 10.0 to 10.15
       *-*-darwin[4-9]* | *-*-darwin1[0-9]*)
         macos_min=`expr $darwin_maj - 4`
         ;;
-      *-*-darwin2*)
-        # Darwin 20 corresponds to macOS 11, Darwin 21 to macOS 12.
+      *-*-darwin2[0-4]*)
+        # Darwin 20 corresponds to macOS 11, Darwin 21 to macOS 12,
+        # etc. until Darwin 24 == macOS 15.
         macos_maj=`expr $darwin_maj - 9`
+        def_ld64=609.0
+        ;;
+      *-*-darwin2[5-6]*)
+        # Darwin 25 corresponds to macOS 26
+        macos_maj=`expr $darwin_maj + 1`
+        def_ld64=609.0
+        ;;
+      *-*-darwin2[7-9]*)
+        # Darwin 27 corresponds to macOS 27
+        macos_maj=$darwin_maj
         def_ld64=609.0
         ;;
       *-*-darwin)

@@ -160,9 +160,11 @@ darwin_find_version_from_kernel (void)
   if (*version_p++ != '.')
     goto parse_failed;
 
-  /* macOS 27 aligned version number with Darwin27.  */
+  /* The logic in this function needs to match the calculation
+     of macos_min in gcc/config.gcc.  */
   if (major_vers >= 27)
-    /* Apple clang doesn't include the minor version or the patch level
+    /* macOS 27 aligned version number with Darwin27.
+       Apple clang doesn't include the minor version or the patch level
        in the object file, nor does it pass it to ld  */
     asprintf (&new_flag, "%d.00.00", major_vers);
   /* Darwin25 saw a transition to macOS 26.  */
