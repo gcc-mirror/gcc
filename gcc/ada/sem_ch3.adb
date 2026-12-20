@@ -965,7 +965,7 @@ package body Sem_Ch3 is
          elsif Is_Limited_Record (Desig_Type)
            and then Is_Class_Wide_Type (Desig_Type)
            and then not
-             Has_Aspect (Root_Type (Desig_Type), Aspect_No_Task_Parts)
+             Has_Enabled_Aspect (Root_Type (Desig_Type), Aspect_No_Task_Parts)
          then
             Build_Master_Entity (Related_Nod);
             Build_Master_Renaming (Anon_Type);

@@ -6884,7 +6884,7 @@ package body Exp_Ch3 is
 
          elsif Is_Limited_Class_Wide_Type (Desig_Typ)
            and then not
-             Has_Aspect (Root_Type (Desig_Typ), Aspect_No_Task_Parts)
+             Has_Enabled_Aspect (Root_Type (Desig_Typ), Aspect_No_Task_Parts)
            and then not Is_Param_Block_Component_Type (Ptr_Typ)
          then
             Build_Master_Entity (N);
