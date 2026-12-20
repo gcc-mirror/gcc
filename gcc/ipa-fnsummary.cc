@@ -4226,21 +4226,24 @@ estimate_edge_devirt_benefit (struct cgraph_edge *ie,
   return isummary->inlinable;
 }
 
-/* Increase SIZE, MIN_SIZE (if non-NULL) and TIME for size and time needed to
-   handle edge E with probability PROB.  Set HINTS accordingly if edge may be
-   devirtualized.  AVALS, if non-NULL, describes the context of the call site
-   as far as values of parameters are concerned.  */
+/* Increase SIZE, MIN_SIZE (if non-NULL), TIME (if non-NULL) and NONSPEC_TIME
+   (if non-NULL) for size and time needed to handle edge E with probability
+   PROB.  Set HINTS accordingly if edge may be devirtualized.  AVALS, if
+   non-NULL, describes the context of the call site as far as values of
+   parameters are concerned.  */
 
 static inline void
 estimate_edge_size_and_time (struct cgraph_edge *e, int *size, int *min_size,
-			     sreal *time, ipa_call_arg_values *avals,
-			     ipa_hints *hints)
+			     sreal *time, sreal *nonspec_time,
+			     ipa_call_arg_values *avals, ipa_hints *hints)
 {
   class ipa_call_summary *es = ipa_call_summaries->get (e);
   int call_size = es->call_stmt_size;
   int call_time = es->call_stmt_time;
   int cur_size;
 
+  if (nonspec_time)
+    *nonspec_time += ((sreal)call_time) * e->sreal_frequency ();
   if ((!e->callee || e->speculative)
       && estimate_edge_devirt_benefit (e, &call_size, &call_time, avals))
     {
@@ -4256,9 +4259,9 @@ estimate_edge_size_and_time (struct cgraph_edge *e, int *size, int *min_size,
 }
 
 
-/* Increase SIZE, MIN_SIZE and TIME for size and time needed to handle all
-   calls in NODE.  POSSIBLE_TRUTHS and AVALS describe the context of the call
-   site.
+/* Increase SIZE, MIN_SIZE, TIME and NONSPEC_TIME for size and time needed to
+   handle all calls in NODE.  POSSIBLE_TRUTHS, NONSPEC_POSSIBLE_TRUTHS and
+   AVALS describe the context of the call site.
 
    Helper for estimate_calls_size_and_time which does the same but
    (in most cases) faster.  */
@@ -4266,8 +4269,10 @@ estimate_edge_size_and_time (struct cgraph_edge *e, int *size, int *min_size,
 static void
 estimate_calls_size_and_time_1 (struct cgraph_node *node, int *size,
 			        int *min_size, sreal *time,
+			        sreal *nonspec_time,
 			        ipa_hints *hints,
 			        clause_t possible_truths,
+			        clause_t nonspec_possible_truths,
 				ipa_call_arg_values *avals)
 {
   struct cgraph_edge *e;
@@ -4277,7 +4282,8 @@ estimate_calls_size_and_time_1 (struct cgraph_node *node, int *size,
 	{
 	  gcc_checking_assert (!ipa_call_summaries->get (e));
 	  estimate_calls_size_and_time_1 (e->callee, size, min_size, time,
-					  hints, possible_truths, avals);
+					  nonspec_time, hints, possible_truths,
+					  nonspec_possible_truths, avals);
 
 	  continue;
 	}
@@ -4290,23 +4296,33 @@ estimate_calls_size_and_time_1 (struct cgraph_node *node, int *size,
 	  continue;
 	}
       if (!es->predicate
-	  || es->predicate->evaluate (possible_truths))
+	  || es->predicate->evaluate (nonspec_possible_truths))
 	{
-	  /* Predicates of calls shall not use NOT_CHANGED codes,
-	     so we do not need to compute probabilities.  */
-	  estimate_edge_size_and_time (e, size,
-				       es->predicate ? NULL : min_size,
-				       time, avals, hints);
+	  if (!es->predicate || es->predicate->evaluate (possible_truths))
+	    /* Predicates of calls shall not use NOT_CHANGED codes,
+	       so we do not need to compute probabilities.  */
+	    estimate_edge_size_and_time (e, size,
+					 es->predicate ? NULL : min_size,
+					 time, nonspec_time, avals, hints);
+	  else if (nonspec_time)
+	    *nonspec_time
+	      += ((sreal) es->call_stmt_time) * e->sreal_frequency ();
 	}
     }
   for (e = node->indirect_calls; e; e = e->next_callee)
     {
       class ipa_call_summary *es = ipa_call_summaries->get (e);
       if (!es->predicate
-	  || es->predicate->evaluate (possible_truths))
-	estimate_edge_size_and_time (e, size,
-				     es->predicate ? NULL : min_size,
-				     time, avals, hints);
+	  || es->predicate->evaluate (nonspec_possible_truths))
+	{
+	  if (!es->predicate || es->predicate->evaluate (possible_truths))
+	    estimate_edge_size_and_time (e, size,
+					 es->predicate ? NULL : min_size,
+					 time, nonspec_time, avals, hints);
+	  else if (nonspec_time)
+	    *nonspec_time
+	      += ((sreal) es->call_stmt_time) * e->sreal_frequency ();
+	}
     }
 }
 
@@ -4328,7 +4344,7 @@ summarize_calls_size_and_time (struct cgraph_node *node,
       int size = 0;
       sreal time = 0;
 
-      estimate_edge_size_and_time (e, &size, NULL, &time, NULL, NULL);
+      estimate_edge_size_and_time (e, &size, NULL, &time, NULL, NULL, NULL);
 
       ipa_predicate pred = true;
       class ipa_call_summary *es = ipa_call_summaries->get (e);
@@ -4342,7 +4358,7 @@ summarize_calls_size_and_time (struct cgraph_node *node,
       int size = 0;
       sreal time = 0;
 
-      estimate_edge_size_and_time (e, &size, NULL, &time, NULL, NULL);
+      estimate_edge_size_and_time (e, &size, NULL, &time, NULL, NULL, NULL);
       ipa_predicate pred = true;
       class ipa_call_summary *es = ipa_call_summaries->get (e);
 
@@ -4352,15 +4368,17 @@ summarize_calls_size_and_time (struct cgraph_node *node,
     }
 }
 
-/* Increase SIZE, MIN_SIZE and TIME for size and time needed to handle all
-   calls in NODE.  POSSIBLE_TRUTHS and AVALS (the latter if non-NULL) describe
-   context of the call site.  */
+/* Increase SIZE, MIN_SIZE, TIME and NONSPEC_TIME for size and time needed to
+   handle all calls in NODE.  POSSIBLE_TRUTHS, NONSPEC_POSSIBLE_TRUTHS and
+   AVALS (the latter if non-NULL) describe context of the call site.  */
 
 static void
 estimate_calls_size_and_time (struct cgraph_node *node, int *size,
 			      int *min_size, sreal *time,
+			      sreal *nonspec_time,
 			      ipa_hints *hints,
 			      clause_t possible_truths,
+			      clause_t nonspec_possible_truths,
 			      ipa_call_arg_values *avals)
 {
   class ipa_fn_summary *sum = ipa_fn_summaries->get (node);
@@ -4415,6 +4433,7 @@ estimate_calls_size_and_time (struct cgraph_node *node, int *size,
 
       int old_size = *size;
       sreal old_time = time ? *time : 0;
+      sreal old_nonspec_time = nonspec_time ? *nonspec_time : 0;
 
       if (min_size)
 	*min_size += sum->call_size_time_table[0].size;
@@ -4425,11 +4444,16 @@ estimate_calls_size_and_time (struct cgraph_node *node, int *size,
       /* Walk the table and account sizes and times.  */
       for (i = 0; sum->call_size_time_table.iterate (i, &e);
 	   i++)
-	if (e->exec_predicate.evaluate (possible_truths))
+	if (e->exec_predicate.evaluate (nonspec_possible_truths))
 	  {
-	    *size += e->size;
-	    if (time)
-	      *time += e->time;
+	    if (nonspec_time)
+	      *nonspec_time += e->time;
+	    if (e->exec_predicate.evaluate (possible_truths))
+	      {
+		*size += e->size;
+		if (time)
+		  *time += e->time;
+	      }
 	  }
 
       /* Be careful and see if both methods agree.  */
@@ -4439,20 +4463,33 @@ estimate_calls_size_and_time (struct cgraph_node *node, int *size,
 	  && sum->call_size_time_table.length ()
 	     < ipa_fn_summary::max_size_time_table_size)
 	{
-	  estimate_calls_size_and_time_1 (node, &old_size, NULL, &old_time, NULL,
-					  possible_truths, avals);
+	  estimate_calls_size_and_time_1 (node, &old_size, NULL,
+					  time ? &old_time : NULL,
+					  nonspec_time ? &old_nonspec_time
+						       : NULL,
+					  NULL, possible_truths,
+					  nonspec_possible_truths, avals);
 	  gcc_assert (*size == old_size);
 	  if (time && (*time - old_time > 1 || *time - old_time < -1)
 	      && dump_file)
 	    fprintf (dump_file, "Time mismatch in call summary %f!=%f\n",
 		     old_time.to_double (),
 		     time->to_double ());
+	  if (nonspec_time
+	      && (*nonspec_time - old_nonspec_time > 1
+		  || *nonspec_time - old_nonspec_time < -1)
+	      && dump_file)
+	    fprintf (dump_file,
+		     "\nNonspec time mismatch in call summary %f!=%f\n",
+		     old_nonspec_time.to_double (),
+		     nonspec_time->to_double ());
 	}
     }
   /* Slow path by walking all edges.  */
   else
-    estimate_calls_size_and_time_1 (node, size, min_size, time, hints,
-				    possible_truths, avals);
+    estimate_calls_size_and_time_1 (node, size, min_size, time, nonspec_time,
+				    hints, possible_truths,
+				    nonspec_possible_truths, avals);
 }
 
 /* Main constructor for ipa call context.  Memory allocation of ARG_VALUES
@@ -4751,13 +4788,13 @@ ipa_call_context::estimate_size_and_time (ipa_call_estimates *estimates,
 	  }
     }
 
+  sreal nonspecialized_time = 0;
   if (m_node->callees || m_node->indirect_calls)
     estimate_calls_size_and_time (m_node, &size, &min_size,
 				  est_times ? &time : NULL,
+				  est_times ? &nonspecialized_time : NULL,
 				  est_hints ? &hints : NULL, m_possible_truths,
-				  &m_avals);
-
-  sreal nonspecialized_time = time;
+				  m_nonspec_possible_truths, &m_avals);
 
   min_size += info->size_time_table[0].size;
   for (i = 0; info->size_time_table.iterate (i, &e); i++)
@@ -5239,7 +5276,8 @@ ipa_merge_fn_summary_after_inlining (struct cgraph_edge *edge)
       int edge_size = 0;
       sreal edge_time = 0;
 
-      estimate_edge_size_and_time (edge, &edge_size, NULL, &edge_time, NULL, 0);
+      estimate_edge_size_and_time (edge, &edge_size, NULL, &edge_time, NULL,
+				   NULL, 0);
       /* Unaccount size and time of the optimized out call.  */
       info->account_size_time (-edge_size, -edge_time,
 	 		       es->predicate ? *es->predicate : true,
@@ -5278,10 +5316,13 @@ ipa_update_overall_fn_summary (struct cgraph_node *node, bool reset)
   if (reset)
     info->call_size_time_table.release ();
   if (node->callees || node->indirect_calls)
-    estimate_calls_size_and_time (node, &size_info->size, &info->min_size,
-				  &info->time, NULL,
-				  ~(clause_t) (1 << ipa_predicate::false_condition),
-				  NULL);
+    {
+      clause_t all_true
+	= ~(clause_t) (1 << ipa_predicate::false_condition);
+      estimate_calls_size_and_time (node, &size_info->size, &info->min_size,
+				    &info->time, NULL, NULL, all_true,
+				    all_true, NULL);
+    }
   size_info->size = RDIV (size_info->size, ipa_fn_summary::size_scale);
   info->min_size = RDIV (info->min_size, ipa_fn_summary::size_scale);
 }
