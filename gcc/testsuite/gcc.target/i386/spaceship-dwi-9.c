@@ -15,7 +15,9 @@ int fm1 (U a)
 { return a > 0x5ffffffffULL ? 1 : a < 0x5ffffffffULL ? -1 : 0; }
 
 /* { dg-final { scan-tree-dump-times {\.SPACESHIP \([^,]+, [^,]+, 1\)} 2 "widening_mul" } } */
-/* { dg-final { scan-assembler-times {\tsbbl\t(?!\$0,)} 2 } } */
+/* { dg-final { scan-assembler-times {\tsbbl\t(?!\$0,)} 1 } } */
+/* { dg-final { scan-assembler-times {\tnegl\t} 1 } } */
+/* { dg-final { scan-assembler-times {\tadcl\t} 1 } } */
 /* { dg-final { scan-assembler-times {\tcmpl\t\$5, } 2 } } */
 /* { dg-final { scan-assembler-times {\tset(?:zu)?a\t} 1 } } */
 /* { dg-final { scan-assembler-not {\tj[a-z]+\t} } } */

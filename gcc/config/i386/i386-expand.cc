@@ -2503,6 +2503,84 @@ ix86_expand_xorsign (rtx operands[])
     emit_move_insn (dest, lowpart_subreg (mode, vdest, vmode));
 }
 
+/* Helper function to set FLAGS_REG for the comparison CODE of
+   HI_A:LO_A and HI_B:LO_B, effectively the flags after A-B.  */
+
+static void
+ix86_expand_doubleword_cmp_cc (machine_mode mode, machine_mode submode,
+			       enum rtx_code code, rtx lo_a, rtx hi_a,
+			       rtx lo_b, rtx hi_b)
+{
+  rtx tmp;
+
+  /* If the high words are MEMs, ensure they are valid, so that
+     force_reg doesn't potentially clobber the flags register.  */
+  if (MEM_P (hi_a))
+    hi_a = validize_mem (hi_a);
+  if (MEM_P (hi_b))
+    hi_b = validize_mem (hi_b);
+
+  if (lo_a == const0_rtx && submode == SImode)
+    {
+      tmp = gen_reg_rtx (SImode);
+      emit_insn (gen_x86_negsi_ccc (tmp, force_reg (SImode, lo_b)));
+    }
+  else if (lo_a == const0_rtx && submode == DImode)
+    {
+      tmp = gen_reg_rtx (DImode);
+      emit_insn (gen_x86_negdi_ccc (tmp, force_reg (DImode, lo_b)));
+    }
+  else
+    {
+      /* Force LO_A to a register, so that the compare never gets two
+	 memory operands.  */
+      lo_a = force_reg (submode, lo_a);
+      if (!x86_64_general_operand (lo_b, submode))
+	lo_b = force_reg (submode, lo_b);
+      emit_insn (gen_cmp_1 (submode, lo_a, lo_b));
+    }
+
+  /* If we only care about the carry flag, and the high words are
+     known to be identical, then we're done.  */
+  if ((code == LTU || code == GEU)
+      && rtx_equal_p (hi_a, hi_b)
+      && !side_effects_p (hi_a))
+    return;
+
+  /* Instead of mov X, hi_a; sbb X, hi_b  use  adc hi_b, ~hi_a.  */
+  if ((code == LTU || code == GEU)
+      && (submode == SImode || submode == DImode)
+      && CONST_INT_P (hi_a)
+      && register_operand (hi_b, submode))
+    {
+      rtx cmpl = gen_int_mode (~INTVAL (hi_a), submode);
+      if (x86_64_general_operand (cmpl, submode))
+	{
+	  rtx (*addcarry_insn) (rtx, rtx, rtx, rtx, rtx, rtx)
+	    = submode == SImode ? gen_addcarrysi : gen_addcarrydi;
+	  rtx cf = gen_rtx_REG (CCCmode, FLAGS_REG);
+	  tmp = gen_reg_rtx (submode);
+	  cmpl = force_reg (submode, cmpl);
+	  emit_insn (addcarry_insn (tmp, hi_b, cmpl, cf,
+				    gen_rtx_LTU (mode, cf, const0_rtx),
+				    gen_rtx_LTU (submode, cf, const0_rtx)));
+	  return;
+	}
+    }
+
+  bool uns = (code == LTU || code == GEU);
+  rtx (*sbb_insn) (machine_mode, rtx, rtx, rtx)
+    = uns ? gen_sub3_carry_ccc : gen_sub3_carry_ccgz;
+  tmp = gen_rtx_SCRATCH (submode);
+
+  if (!register_operand (hi_a, submode))
+    hi_a = force_reg (submode, hi_a);
+  if (uns ? !nonimmediate_operand (hi_b, submode)
+	  : !x86_64_general_operand (hi_b, submode))
+    hi_b = force_reg (submode, hi_b);
+  emit_insn (sbb_insn (submode, tmp, hi_a, hi_b));
+}
+
 static rtx ix86_expand_compare (enum rtx_code code, rtx op0, rtx op1);
 
 void
@@ -2660,26 +2738,10 @@ ix86_expand_branch (enum rtx_code code, rtx op0, rtx op1, rtx label)
 
 	  case LT: case LTU: case GE: case GEU:
 	    {
+	      ix86_expand_doubleword_cmp_cc (mode, submode, code,
+					     lo[0], hi[0], lo[1], hi[1]);
+
 	      bool uns = (code == LTU || code == GEU);
-	      rtx (*sbb_insn) (machine_mode, rtx, rtx, rtx)
-		= uns ? gen_sub3_carry_ccc : gen_sub3_carry_ccgz;
-
-	      if (!nonimmediate_operand (lo[0], submode))
-		lo[0] = force_reg (submode, lo[0]);
-	      if (!x86_64_general_operand (lo[1], submode))
-		lo[1] = force_reg (submode, lo[1]);
-
-	      if (!register_operand (hi[0], submode))
-		hi[0] = force_reg (submode, hi[0]);
-	      if ((uns && !nonimmediate_operand (hi[1], submode))
-		  || (!uns && !x86_64_general_operand (hi[1], submode)))
-		hi[1] = force_reg (submode, hi[1]);
-
-	      emit_insn (gen_cmp_1 (submode, lo[0], lo[1]));
-
-	      tmp = gen_rtx_SCRATCH (submode);
-	      emit_insn (sbb_insn (submode, tmp, hi[0], hi[1]));
-
 	      tmp = gen_rtx_REG (uns ? CCCmode : CCGZmode, FLAGS_REG);
 	      ix86_expand_branch (code, tmp, const0_rtx, label);
 	      return;
@@ -3349,30 +3411,10 @@ static rtx
 ix86_expand_doubleword_lt (machine_mode mode, machine_mode submode,
 			   rtx lo_a, rtx hi_a, rtx lo_b, rtx hi_b, bool uns)
 {
-  rtx tmp;
-  rtx (*sbb_insn) (machine_mode, rtx, rtx, rtx)
-    = uns ? gen_sub3_carry_ccc : gen_sub3_carry_ccgz;
-
-  /* Force LO_A to a register, so that the compare never gets two
-     memory operands.  */
-  lo_a = force_reg (submode, lo_a);
-  if (!x86_64_general_operand (lo_b, submode))
-    lo_b = force_reg (submode, lo_b);
-
-  if (!register_operand (hi_a, submode))
-    hi_a = force_reg (submode, hi_a);
-  if (uns
-      ? !nonimmediate_operand (hi_b, submode)
-      : !x86_64_general_operand (hi_b, submode))
-    hi_b = force_reg (submode, hi_b);
-
-  emit_insn (gen_cmp_1 (submode, lo_a, lo_b));
-
-  tmp = gen_rtx_SCRATCH (submode);
-  emit_insn (sbb_insn (submode, tmp, hi_a, hi_b));
-
+  machine_mode dwmode = (submode == DImode) ? TImode : DImode;
+  ix86_expand_doubleword_cmp_cc (dwmode, submode, uns ? LTU : LT,
+				 lo_a, hi_a, lo_b, hi_b);
   rtx flags = gen_rtx_REG (uns ? CCCmode : CCGZmode, FLAGS_REG);
-
   return ix86_expand_setcc_zext (uns ? LTU : LT, flags, const0_rtx, mode);
 }
 
