@@ -1,3 +1,109 @@
+2026-12-20  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* exp_ch4.adb (Expand_Array_Comparison): When the component size is
+	not 8, pass the Reverse_Storage_Order setting of the type in the
+	call to the comparison routine.
+	* libgnat/s-carsi8.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions.
+	(Compare_Array_S8): Use an instance of the latter to convert from
+	addresses to pointers.
+	(Compare_Array_S8_Unaligned): Likewise.
+	* libgnat/s-carun8.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions.
+	(Compare_Array_U8): Use an instance of the latter to convert from
+	addresses to pointers.
+	(Compare_Array_U8_Unaligned): Likewise.
+	* libgnat/s-casi16.ads (Compare_Array_S16): Add Rev_SSO parameter.
+	* libgnat/s-casi16.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_S16): Add Rev_SSO parameter and byte-swap the values
+	if it is set to True.
+	* libgnat/s-caun16.ads (Compare_Array_U16): Add Rev_SSO parameter.
+	* libgnat/s-caun16.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_U16): Add Rev_SSO parameter and byte-swap the values
+	if it is set to True.
+	* libgnat/s-casi32.ads (Compare_Array_S32): Add Rev_SSO parameter.
+	* libgnat/s-casi32.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_S32): Add Rev_SSO parameter and byte-swap the values
+	if it is set to True.
+	* libgnat/s-caun32.ads (Compare_Array_U32): Add Rev_SSO parameter.
+	* libgnat/s-caun32.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_U32): Add Rev_SSO parameter and byte-swap the values
+	if it is set to True.
+	* libgnat/s-casi64.ads (Compare_Array_S64): Add Rev_SSO parameter.
+	* libgnat/s-casi64.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_S64): Add Rev_SSO parameter and byte-swap the values
+	if it is set to True.
+	* libgnat/s-caun64.ads: (Compare_Array_U64): Add Rev_SSO parameter.
+	* libgnat/s-caun64.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_U64): Add Rev_SSO parameter and byte-swap the values
+	if it is set to True.
+	* libgnat/s-casi128.ads (Compare_Array_S128): Add Rev_SSO parameter
+	* libgnat/s-casi128.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_S128): Add Rev_SSO parameter and byte-swap the values
+	if it is set to True.
+	* libgnat/s-caun128.ads (Compare_Array_U128): Add Rev_SSO parameter
+	* libgnat/s-caun128.adb: Remove clause for Ada.Unchecked_Conversion
+	and add clause for System.Address_To_Access_Conversions, as well
+	as for System.Byte_Swapping.
+	(Compare_Array_U128): Add Rev_SSO parameter and byte-swap the
+	values if it is set to True.
+
+2026-12-20  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* exp_pakd.adb (Expand_Packed_Eq): Pass the Reverse_Storage_Order
+	setting of the type in the call to the Bit_Eq routine.
+	* libgnat/s-bitops.ads (Bit_Eq): Add Rev_SSO boolean parameter.
+	* libgnat/s-bitops.adb (LE): Delete.
+	(Masks): Likewise.
+	(Masks_BE): New constant array.
+	(Masks_LE): Likewise.
+	(Bit_Eq): Add Rev_SSO boolean parameter and toggle the value of
+	System.Default_Bit_Order with it.
+
+2026-12-20  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* sem_ch12.adb (Check_Generic_Child_Unit): Call Declaration_Node to
+	get the declaration node of an entity.
+
+2026-12-20  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* exp_util.adb (Find_Optional_Prim_Op): Also check the result type
+	for the primitive equality operator.
+
+2026-12-20  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* exp_util.adb (Remove_Side_Effects): Do not try to remove the side
+	effects from the prefix of an attribute if it is a type reference.
+
+2026-12-20  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* sem_aggr.adb: Add clauses for Exp_Aggr.
+	(Resolve_Aggr_Expr): Delete local function Has_Expansion_Delayed
+	and call Is_Delayed_Aggregate instead.  Do not generate predicate
+	checks for a conditional expression whose expansion is delayed.
+
+2026-12-20  Eric Botcazou  <ebotcazou@adacore.com>
+
+	PR ada/129397
+	* sem_aggr.adb (Resolve_Iterated_Component_Association): Give an
+	error if "reverse" is present for a choice list.
+	(Resolve_Array_Aggregate): Make a copy only when it will be used.
+	* sinfo.ads (Iterated component Association): Fix pasto.
+
 2026-11-26  Eric Botcazou  <ebotcazou@adacore.com>
 
 	PR ada/128723

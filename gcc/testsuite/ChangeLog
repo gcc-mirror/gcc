@@ -1,3 +1,7 @@
+2026-12-20  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gnat.dg/aggr37.adb: New test.
+
 2026-12-18  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
 
 	Backported from master:
