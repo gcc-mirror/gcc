@@ -111,6 +111,9 @@ Target RejectNegative Alias(misa=,sm_80)
 march-map=sm_87
 Target RejectNegative Alias(misa=,sm_80)
 
+march-map=sm_88
+Target RejectNegative Alias(misa=,sm_80)
+
 march-map=sm_89
 Target RejectNegative Alias(misa=,sm_89)
 
