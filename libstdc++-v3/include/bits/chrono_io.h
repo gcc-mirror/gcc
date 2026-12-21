@@ -5513,7 +5513,25 @@ namespace __detail
 	__is.setstate(__err);
       return __is;
     }
-  /// @endcond
+
+#if _GLIBCXX_EXTERN_TEMPLATE
+  extern template istream&
+    __detail::_Parser<seconds>::
+    operator()(istream&, const char*, string*, minutes*);
+  extern template istream&
+    __detail::_Parser<nanoseconds>::
+    operator()(istream&, const char*, string*, minutes*);
+# ifdef _GLIBCXX_USE_WCHAR_T
+  extern template wistream&
+    __detail::_Parser<seconds>::
+    operator()(wistream&, const wchar_t*, wstring*, minutes*);
+  extern template wistream&
+    __detail::_Parser<nanoseconds>::
+    operator()(wistream&, const wchar_t*, wstring*, minutes*);
+# endif
+#endif
+
+/// @endcond
 #undef _GLIBCXX_WIDEN
 
   /// @} group chrono

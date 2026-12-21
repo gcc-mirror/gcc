@@ -28,7 +28,9 @@ noinst_LTLIBRARIES = libc++20convenience.la
 headers =
 
 if ENABLE_DUAL_ABI
-extra_string_inst_sources = cow-string-inst.cc
+extra_string_inst_sources = \
+  cow-string-inst.cc \
+  cow-chrono-inst.cc
 else
 extra_string_inst_sources =
 endif
@@ -39,6 +41,7 @@ inst_sources = \
 	sstream-inst.cc \
 	format-inst.cc \
 	string-inst.cc \
+	chrono-inst.cc \
 	$(extra_string_inst_sources)
 else
 # XTEMPLATE_FLAGS =
@@ -52,6 +55,7 @@ vpath % $(top_srcdir)/src/c++20
 if ENABLE_DUAL_ABI
 # These files should be rebuilt if the .cc prerequisite changes.
 cow-string-inst.lo cow-string-inst.o: string-inst.cc
+cow-chrono-inst.lo cow-chrono-inst.o: chrono-inst.cc
 endif
 
 # This needs access to std::text_encoding and to the internals of std::locale.

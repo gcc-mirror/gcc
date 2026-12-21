@@ -125,10 +125,11 @@ CONFIG_CLEAN_VPATH_FILES =
 LTLIBRARIES = $(noinst_LTLIBRARIES)
 libc__20convenience_la_LIBADD =
 am__objects_1 = tzdb.lo format.lo atomic.lo clock.lo syncbuf.lo
-@ENABLE_DUAL_ABI_TRUE@am__objects_2 = cow-string-inst.lo
+@ENABLE_DUAL_ABI_TRUE@am__objects_2 = cow-string-inst.lo \
+@ENABLE_DUAL_ABI_TRUE@	cow-chrono-inst.lo
 @ENABLE_EXTERN_TEMPLATE_TRUE@am__objects_3 = sstream-inst.lo \
 @ENABLE_EXTERN_TEMPLATE_TRUE@	format-inst.lo string-inst.lo \
-@ENABLE_EXTERN_TEMPLATE_TRUE@	$(am__objects_2)
+@ENABLE_EXTERN_TEMPLATE_TRUE@	chrono-inst.lo $(am__objects_2)
 @GLIBCXX_HOSTED_TRUE@am_libc__20convenience_la_OBJECTS =  \
 @GLIBCXX_HOSTED_TRUE@	$(am__objects_1) $(am__objects_3)
 libc__20convenience_la_OBJECTS = $(am_libc__20convenience_la_OBJECTS)
@@ -433,7 +434,10 @@ AM_CPPFLAGS = $(GLIBCXX_INCLUDES) $(CPPFLAGS)
 noinst_LTLIBRARIES = libc++20convenience.la
 headers = 
 @ENABLE_DUAL_ABI_FALSE@extra_string_inst_sources = 
-@ENABLE_DUAL_ABI_TRUE@extra_string_inst_sources = cow-string-inst.cc
+@ENABLE_DUAL_ABI_TRUE@extra_string_inst_sources = \
+@ENABLE_DUAL_ABI_TRUE@  cow-string-inst.cc \
+@ENABLE_DUAL_ABI_TRUE@  cow-chrono-inst.cc
+
 # XTEMPLATE_FLAGS =
 @ENABLE_EXTERN_TEMPLATE_FALSE@inst_sources = 
 
@@ -442,6 +446,7 @@ headers =
 @ENABLE_EXTERN_TEMPLATE_TRUE@	sstream-inst.cc \
 @ENABLE_EXTERN_TEMPLATE_TRUE@	format-inst.cc \
 @ENABLE_EXTERN_TEMPLATE_TRUE@	string-inst.cc \
+@ENABLE_EXTERN_TEMPLATE_TRUE@	chrono-inst.cc \
 @ENABLE_EXTERN_TEMPLATE_TRUE@	$(extra_string_inst_sources)
 
 sources = tzdb.cc format.cc atomic.cc clock.cc syncbuf.cc
@@ -758,6 +763,7 @@ vpath % $(top_srcdir)/src/c++20
 
 # These files should be rebuilt if the .cc prerequisite changes.
 @ENABLE_DUAL_ABI_TRUE@cow-string-inst.lo cow-string-inst.o: string-inst.cc
+@ENABLE_DUAL_ABI_TRUE@cow-chrono-inst.lo cow-chrono-inst.o: chrono-inst.cc
 
 # This needs access to std::text_encoding and to the internals of std::locale.
 format.lo: format.cc

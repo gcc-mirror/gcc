@@ -2650,6 +2650,12 @@ GLIBCXX_3.4.37 {
     # __formatter_chrono<wchar_t>::_M_format<wformat_context, 1>(const _ChronoData<wchar_t>&, wformat_context&) const;
     _ZNKSt8__format18__formatter_chronoI[cw]E9_M_formatISt20basic_format_contextINS_10_Sink_iterI[cw]EE[cw]ELj1EEENT_8iteratorERKNS_11_ChronoDataI[cw]EERS7_;
 
+    # _Parser<seconds>::operator(istream&, const char*, string*, minutes*)
+    # _Parser<seconds>::operator(wistream&, const wchar_t*, wstring*, minutes*)
+    _ZNSt6chrono8__detail7_ParserINS_8durationI[lx]St5ratioIL[lx]1EL[lx]1EEEEEcl*;
+    # _Parser<nanoseconds>::operator(istream&, const char*, string*, minutes*)
+    # _Parser<nanoseconds>::operator(wistream&, const wchar_t*, wstring*, minutes*)
+    _ZNSt6chrono8__detail7_ParserINS_8durationI[lx]St5ratioIL[lx]1EL[lx]1000000000EEEEEcl*;
 } GLIBCXX_3.4.36;
 
 # Symbols in the support library (libsupc++) have their own tag.
