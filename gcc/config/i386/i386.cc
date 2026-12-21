@@ -21017,6 +21017,96 @@ ix86_gimple_fold_builtin (gimple_stmt_iterator *gsi)
   return false;
 }
 
+/* Implement TARGET_INSTRUCTION_SELECTION.
+
+   GT and LE comparisons of a signed value with zero need the overflow
+   flag to be clear, since no conditional jump tests only the zero and
+   the sign flag for them (CCNOmode).  The flags of the arithmetic
+   instruction that computes the value can not be used in this case.
+   When the value is known to be nonzero at the comparison, as in
+
+     if (diff == 0)
+       ...
+     else if (diff > 0)
+       ...
+
+   GT is equivalent to GE and LE is equivalent to LT, which test only
+   the sign flag (CCGOCmode).
+
+   Only conditional jumps on a value that is computed by an addition,
+   a subtraction or a negation are handled.  These instructions set
+   the zero and the sign flag as a comparison of their result with zero
+   does, but not the overflow flag.  Shifts do so as well, but only for
+   a nonzero shift count, and are not handled.
+
+   Other comparisons are better left as they are.  Logical instructions
+   clear the overflow flag, so their flags can be used for GT and LE
+   directly, and a value that is not computed by a flag-setting
+   instruction needs a separate comparison in any case.  Moreover,
+   a GE or LT comparison with zero that produces a value (also when
+   RTL if-conversion creates it from a conditional jump) is expanded
+   as a shift of the sign bit, while SETG and SETLE can use the flags
+   of a preceding comparison of the same value with zero.  */
+
+static bool
+ix86_instruction_selection (function *fun, gimple_stmt_iterator *gsi)
+{
+  if (!optimize)
+    return false;
+
+  gcond *cond = dyn_cast <gcond *> (gsi_stmt (*gsi));
+  if (!cond)
+    return false;
+
+  tree_code code = gimple_cond_code (cond);
+  tree op0 = gimple_cond_lhs (cond);
+  tree op1 = gimple_cond_rhs (cond);
+
+  if ((code != GT_EXPR && code != LE_EXPR)
+      || TREE_CODE (op0) != SSA_NAME
+      || !INTEGRAL_TYPE_P (TREE_TYPE (op0))
+      || TYPE_UNSIGNED (TREE_TYPE (op0))
+      || !integer_zerop (op1))
+    return false;
+
+  /* Look through a conversion to a type of the same precision.  */
+  gassign *def = dyn_cast <gassign *> (SSA_NAME_DEF_STMT (op0));
+  if (def && CONVERT_EXPR_CODE_P (gimple_assign_rhs_code (def)))
+    {
+      tree rhs = gimple_assign_rhs1 (def);
+      if (TREE_CODE (rhs) != SSA_NAME
+	  || !INTEGRAL_TYPE_P (TREE_TYPE (rhs))
+	  || (TYPE_PRECISION (TREE_TYPE (rhs))
+	      != TYPE_PRECISION (TREE_TYPE (op0))))
+	return false;
+      def = dyn_cast <gassign *> (SSA_NAME_DEF_STMT (rhs));
+    }
+  if (!def)
+    return false;
+
+  switch (gimple_assign_rhs_code (def))
+    {
+    case PLUS_EXPR:
+    case MINUS_EXPR:
+    case POINTER_DIFF_EXPR:
+    case NEGATE_EXPR:
+      break;
+    default:
+      return false;
+    }
+
+  int_range_max r;
+  if (!get_range_query (fun)->range_of_expr (r, op0, cond)
+      || r.undefined_p ()
+      || range_includes_zero_p (r))
+    return false;
+
+  gimple_cond_set_code (cond, code == GT_EXPR ? GE_EXPR : LT_EXPR);
+  update_stmt (cond);
+
+  return false;
+}
+
 /* Handler for an SVML-style interface to
    a library with vectorized intrinsics.  */
 
@@ -29969,6 +30059,9 @@ static const scoped_attribute_specs *const ix86_attribute_table[] =
 
 #undef TARGET_GIMPLE_FOLD_BUILTIN
 #define TARGET_GIMPLE_FOLD_BUILTIN ix86_gimple_fold_builtin
+
+#undef TARGET_INSTRUCTION_SELECTION
+#define TARGET_INSTRUCTION_SELECTION ix86_instruction_selection
 
 #undef TARGET_COMPARE_VERSION_PRIORITY
 #define TARGET_COMPARE_VERSION_PRIORITY ix86_compare_version_priority
