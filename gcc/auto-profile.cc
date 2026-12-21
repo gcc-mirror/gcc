@@ -4053,12 +4053,8 @@ determine_scale (vec <scale> *scales, profile_count max_count,
 /* Scale profile of the whole function to approximately match auto-profile.  */
 
 bool
-scale_bb_profile ()
+scale_bb_profile (const function_instance *s)
 {
-  const function_instance *s
-      = afdo_source_profile->get_function_instance_by_decl
-	  (current_function_decl);
-
   /* In the first pass only store non-zero counts.  */
   gcov_type head_count = s->head_count () * autofdo::afdo_count_scale;
   hash_set <basic_block> zero_bbs;
@@ -4513,7 +4509,7 @@ afdo_annotate_cfg (void)
 
   if (!param_auto_profile_bbs)
     {
-      if (scale_bb_profile ())
+      if (scale_bb_profile (s))
 	return;
     }
   else
