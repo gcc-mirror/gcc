@@ -2777,7 +2777,8 @@ timode_scalar_to_vector_candidate_p (rtx_insn *insn)
 }
 
 /* For a register REGNO, scan instructions for its defs and uses.
-   Put REGNO in REGS if a def or use isn't in CANDIDATES.  */
+   Put REGNO in REGS if a def or use isn't in CANDIDATES, or if a use
+   has no reaching def.  */
 
 static void
 timode_check_non_convertible_regs (bitmap candidates, bitmap regs,
@@ -2808,9 +2809,11 @@ timode_check_non_convertible_regs (bitmap candidates, bitmap regs,
        ref;
        ref = DF_REF_NEXT_REG (ref))
     {
-      /* Debug instructions are skipped.  */
+      /* Debug instructions are skipped.  A use with no reaching def is
+	 in a different chain than the def.  */
       if (NONDEBUG_INSN_P (DF_REF_INSN (ref))
-	  && !bitmap_bit_p (candidates, DF_REF_INSN_UID (ref)))
+	  && (!bitmap_bit_p (candidates, DF_REF_INSN_UID (ref))
+	      || !DF_REF_CHAIN (ref)))
 	{
 	  if (dump_file)
 	    fprintf (dump_file,
