@@ -2320,17 +2320,19 @@ compute_switch_edge_predicates (struct ipa_func_body_info *fbi,
 	    {
 	      neg_p = false;
 	      if (wi::lt_p (eff_wmin, wi::to_wide (min), TYPE_SIGN (type)))
-		neg_p = neg_p.or_with (summary->conds,
-				       add_condition (summary, params_summary,
-						      index, param_type,
-						      &aggpos, LT_EXPR,
-						      min, param_ops));
+		{
+		  ipa_predicate c = add_condition (summary, params_summary,
+						   index, param_type, &aggpos,
+						   LT_EXPR, min, param_ops);
+		  neg_p = neg_p.or_with (summary->conds, c);
+		}
 	      if (wi::lt_p (wi::to_wide (max), eff_wmax, TYPE_SIGN (type)))
-		neg_p = neg_p.or_with (summary->conds,
-				       add_condition (summary, params_summary,
-						      index, param_type,
-						      &aggpos, GT_EXPR,
-						      max, param_ops));
+		{
+		  ipa_predicate c = add_condition (summary, params_summary,
+						   index, param_type, &aggpos,
+						   GT_EXPR, max, param_ops);
+		  neg_p = neg_p.or_with (summary->conds, c);
+		}
 	    }
 	  (*neg_edge_preds)[*slot] &= neg_p;
 	}
@@ -2446,17 +2448,19 @@ compute_switch_edge_predicates (struct ipa_func_body_info *fbi,
 	    {
 	      p_out = false;
 	      if (wi::lt_p (eff_wmin, wi::to_wide (min), TYPE_SIGN (type)))
-		p_out = p_out.or_with (summary->conds,
-				       add_condition (summary, params_summary,
-						      index, param_type,
-						      &aggpos, LT_EXPR,
-						      min, param_ops));
+		{
+		  ipa_predicate c = add_condition (summary, params_summary,
+						   index, param_type, &aggpos,
+						   LT_EXPR, min, param_ops);
+		  p_out = p_out.or_with (summary->conds, c);
+		}
 	      if (wi::lt_p (wi::to_wide (max), eff_wmax, TYPE_SIGN (type)))
-		p_out = p_out.or_with (summary->conds,
-				       add_condition (summary, params_summary,
-						      index, param_type,
-						      &aggpos, GT_EXPR,
-						      max, param_ops));
+		{
+		  ipa_predicate c = add_condition (summary, params_summary,
+						   index, param_type, &aggpos,
+						   GT_EXPR, max, param_ops);
+		  p_out = p_out.or_with (summary->conds, c);
+		}
 	    }
 	  p_all &= p_out;
 	}
