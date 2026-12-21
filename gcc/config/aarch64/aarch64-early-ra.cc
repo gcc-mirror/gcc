@@ -222,7 +222,8 @@ private:
     unsigned int regno;
 
     // The offset of the first allocno (and thus this group) from the start
-    // of color_rep.
+    // of color_rep, measured in allocnos of color_rep.  Multiply by
+    // color_rep's stride to get an offset in FPRs.
     unsigned int color_rep_offset : 8;
 
     // The number of allocnos in the group, and thus the number of FPRs
@@ -2533,6 +2534,8 @@ early_ra::set_single_color_rep (allocno_info *allocno, allocno_group_info *rep,
   unsigned int factor = group->stride / rep->stride;
   gcc_checking_assert (rep_offset >= allocno->offset * factor);
   group->color_rep_offset = rep_offset - allocno->offset * factor;
+  gcc_checking_assert (group->color_rep_offset + (group->size - 1) * factor
+		       < rep->size);
   merge_fpr_info (rep, group, group->color_rep_offset);
 }
 
@@ -2850,7 +2853,7 @@ early_ra::form_chains ()
 	  while (ai != INVALID_ALLOCNO)
 	    {
 	      allocno = m_allocnos[ai];
-	      set_single_color_rep (allocno, rep, i * rep->stride);
+	      set_single_color_rep (allocno, rep, i);
 	      ai = allocno->chain_next;
 	    }
 	}
@@ -2942,7 +2945,8 @@ early_ra::process_copies ()
     {
       auto *allocno = m_allocnos[copy.allocno];
       auto *group = allocno->group ();
-      auto offset = group->color_rep_offset + allocno->offset;
+      auto offset = (group->color_rep_offset * group->color_rep ()->stride
+		     + allocno->offset * group->stride);
       if (offset > copy.fpr)
 	continue;
 
@@ -3225,7 +3229,7 @@ early_ra::finalize_allocation ()
       auto *group = allocno->group ();
       auto *rep = group->color_rep ();
       auto rep_regno = m_colors[rep->color]->hard_regno;
-      auto group_regno = rep_regno + group->color_rep_offset;
+      auto group_regno = rep_regno + group->color_rep_offset * rep->stride;
       allocno->hard_regno = group_regno + allocno->offset * group->stride;
     }
   for (auto *allocno : m_shared_allocnos)
