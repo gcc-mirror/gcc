@@ -1,3 +1,43 @@
+2026-12-20  Eric Botcazou  <ebotcazou@adacore.com>
+
+	PR ada/129685
+	* exp_ch3.adb (Expand_N_Full_Type_Declaration.Build_Master): Call
+	Has_Enabled_Aspect instead of Has_Aspect.
+	* sem_ch3.adb (Access_Definition): Likewise.
+
+2026-12-20  Johann Blieberger  <johann.blieberger@tuwien.ac.at>
+	    Eric Botcazou  <ebotcazou@adacore.com>
+
+	PR ada/129685
+	* exp_ch3.adb (Expand_N_Full_Type_Declaration.Build_Master):
+	Restore exclusion for components of the record parameter for an
+	entry declaration and add one for limited class-wide types whose
+	root type has the No_Task_Parts aspect.
+	* sem_ch3.adb (Access_Definition): Swap the two cases and do not
+	build a master entity for limited class-wide types whose root type
+	has the No_Task_Parts aspect.
+
+2026-12-20  Eric Botcazou  <ebotcazou@adacore.com>
+
+	PR ada/129682
+	* accessibility.ads (Has_Unconstrained_Access_Discriminants):
+	Delete.
+	* accessibility.adb (Function_Call_Or_Allocator_Level): Do not
+	return the library level for static coextensions.
+	<N_Subtype_Declaration>: Handle coextension of dynamic allocation.
+	(Apply_Accessibility_Check_For_Discriminated_Allocator): Do not
+	bail out for static coextensions.
+	(Check_Return_Construct_Accessibility): Pass In_Return_Context as
+	False in the call to Static_Accessibility_Level for the return of
+	a stand-alone object.
+	(Has_Unconstrained_Access_Discriminants): Delete.
+	(Needs_Result_Accessibility_Level): Replace a couple of calls to
+	above predicate with calls to Has_Anonymous_Access_Discriminant.
+	* sem_ch4.adb (Analyze_Allocator): Relate the subtype created in
+	the case of a subtype indication to the allocator.
+	* sem_util.ads (Mark_Coextensions): Adjust description.
+	* sem_util.adb (Mark_Coextensions): Minor tweak.
+
 2026-12-19  Eric Botcazou  <ebotcazou@adacore.com>
 
 	* gcc-interface/misc.cc (gnat_init_options_struct): Declare a few

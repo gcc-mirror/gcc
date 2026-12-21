@@ -1,3 +1,8 @@
+2026-12-20  Dominic P  <gcc@gcc.dp11.uk>
+
+	* lto-common.cc (read_cgraph_and_symbols): Set DECL_PT_UID of
+	every variable to the UID of its ultimate alias target.
+
 2026-12-10  Uros Bizjak  <ubizjak@gmail.com>
 
 	PR target/129347

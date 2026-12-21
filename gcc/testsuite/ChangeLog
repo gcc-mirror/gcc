@@ -1,3 +1,95 @@
+2026-12-20  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128761
+	* gfortran.dg/allocate_with_source_35.f90: New test.
+	* gfortran.dg/allocate_with_source_36.f90: New test.
+	* gfortran.dg/asan/class_result_12.f90: New test.
+	* gfortran.dg/asan/class_result_13.f90: New test.
+	* gfortran.dg/class_dummy_12.f90: New test.
+	* gfortran.dg/class_dummy_13.f90: New test.
+	* gfortran.dg/class_dummy_14.f90: New test.
+	* gfortran.dg/class_elemental_2.f90: New test.
+	* gfortran.dg/class_elemental_3.f90: New test.
+	* gfortran.dg/class_result_11.f90: New test.
+	* gfortran.dg/select_type_54.f90: New test.
+	* gfortran.dg/select_type_55.f90: New test.
+	* gfortran.dg/select_type_56.f90: New test.
+	* gfortran.dg/select_type_57.f90: New test.
+
+2026-12-20  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/torture/alias-ptr-compare-1.c: New test.
+	* gcc.dg/lto/alias-preempt-1_0.c: New test.
+	* gcc.dg/lto/alias-preempt-1_1.c: New file.
+	* gcc.dg/lto/alias-preempt-1_2.c: New file.
+
+2026-12-20  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR rtl-optimization/128055
+	* gcc.dg/torture/alias-size-1.c: New test.
+	* gcc.dg/torture/alias-weak-1.c: New test.
+	* gcc.dg/torture/alias-weak-1b.c: New file.
+	* gcc.dg/torture/alias-weakref-7.c: New test.
+	* gcc.dg/torture/alias-weakref-7b.c: New file.
+
+2026-12-20  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/torture/alias-weak-2.c: New test.
+	* gcc.dg/torture/alias-weak-2b.c: New file.
+
+2026-12-20  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/129280
+	* gcc.dg/torture/pr129280.c: New test.
+	* gcc.dg/torture/pr129280-2.c: New test.
+	* gcc.dg/torture/pr129280-3.c: New test.
+	* gcc.dg/torture/pr129280-4.c: New test.
+	* gcc.dg/torture/pr129280-5.c: New test.
+	* gcc.dg/tree-ssa/pr129280.c: New test.
+
+2026-12-20  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/129388
+	* gcc.dg/torture/crc-bitfield-1.c: New test.
+	* gcc.dg/torture/crc-bitint-4.c: New test.
+	* gcc.dg/torture/crc-bitint-5.c: New test.
+	* gcc.target/aarch64/crc-bitint-4-pmul.c: New test.
+	* gcc.target/avr/torture/crc-int24-1.c: New test.
+	* gcc.target/i386/crc-bitint-4-pclmul.c: New test.
+	* gcc.target/msp430/crc-int20-1.c: New test.
+
+2026-12-20  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/aarch64/neon/scalar_const_args.c: New test.
+	* gcc.target/aarch64/neon/scalar_const_args_2.c: New test.
+
+2026-12-20  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* gcc.dg/ipa/fnsummary-15.c: New test.
+	Assited by: Google Carbon
+
+2026-12-20  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/114621
+	* gcc.target/i386/pr114621-1.c: New test.
+	* gcc.target/i386/pr114621-2.c: Ditto.
+
+2026-12-20  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129668
+	* gcc.target/i386/pr129668-1.c: New test.
+	* gcc.target/i386/pr129668-2.c: Ditto.
+
+2026-12-20  Eric Botcazou  <ebotcazou@adacore.com>
+
+	* gnat.dg/coext1.adb: New test.
+
+2026-12-20  Reshma Roy  <Reshma.Roy@amd.com>
+
+	PR tree-optimization/126880
+	* gcc.dg/pr126880.c: New test.
+
 2026-12-19  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
 	    Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 

@@ -1,3 +1,46 @@
+2026-12-20  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128761
+	* trans-array.cc (build_class_array_ref): Set the class_len of SE.
+	(gfc_conv_array_ref): Index an element of a rank-1 explicit-shape or
+	assumed-size CLASS dummy from its own lower bound with the stride of
+	the descriptor.  Set the class_len of SE with its class_vptr.
+	(gfc_conv_array_parameter): Take the span of the flattened descriptor
+	from the actual.  Let gfc_class_array_data_assign choose the
+	dimensions to copy.
+	* trans-expr.cc (gfc_class_len_or_zero_get): Make it extern.
+	(gfc_class_array_data_assign): Remove the LHS_TYPE
+	argument.  Copy only the dimensions both descriptors have.  Set the
+	rank of a LHS of lower rank.
+	(gfc_conv_class_to_class): Copy a class temporary of another declared
+	type or layout into a container of the dummy's type and return the
+	temporary.  Take the vptr of an element of any class array expression
+	that is not a variable from the scalarizer, and its _len from the
+	class_len of PARMSE.  Update the calls to
+	gfc_class_array_data_assign.
+	(gfc_conv_component_ref): Set the class_len of SE with its
+	class_vptr.
+	(conv_class_actual): New function.
+	(gfc_conv_procedure_call): Use it.  Free the allocatable components
+	of a class temporary passed as a copy through the temporary.  Pass
+	a copy of each element of a parenthesized class array to an
+	elemental CLASS dummy.
+	(gfc_conv_expr_reference): Pass the address of an element of a class
+	array, not a copy of its declared type.
+	* trans-stmt.cc (trans_associate_var): Copy the container of a
+	scalar selector of another declared type.
+	(gfc_trans_allocate): Index a class array SOURCE= temporary by the
+	span of its descriptor.
+	* trans-types.cc (gfc_class_container_bases): New variable.
+	(class_canonical_field_type): New function.
+	(gfc_class_container_canonical): New function.
+	(gfc_get_derived_type): Use it to give the class containers of one
+	layout a common canonical type.
+	* trans.h (struct gfc_se): Add class_len.
+	(gfc_class_len_or_zero_get): Declare.
+	(gfc_class_array_data_assign): Remove the last argument.
+	(gfc_conv_class_to_class): Return tree.
+
 2026-12-19  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
 	    Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 

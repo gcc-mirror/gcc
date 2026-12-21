@@ -1,3 +1,102 @@
+2026-12-20  Dominic P  <gcc@gcc.dp11.uk>
+
+	* symtab.cc (set_alias_pt_uid): New function.
+	(symtab_node::resolve_alias): Use it to set DECL_PT_UID of the
+	aliases of a variable.
+
+2026-12-20  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR rtl-optimization/128055
+	* tree-ssa-alias.cc (distinct_alias_p): New function.
+	(same_addr_size_stores_p): Give up if the object's alias target
+	is unresolved or has an alias whose address may differ from it.
+	Compare the store size with the size of the alias target.
+
+2026-12-20  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gimple-ssa-pta-constraints.cc (get_constraint_for_ssa_var): Use
+	SET_DECL_PT_UID.
+
+2026-12-20  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/129280
+	* gimple-loop-interchange.cc (loop_cand::undo_simple_reduction):
+	Add COND argument and use it as the condition for a reduction with a
+	constant initial value.
+	(tree_loop_interchange::interchange_loops): Create COND for such a
+	reduction and define it from the canonical IV of the new outer loop.
+	Do not record that IV in m_niters_iv_var then.
+
+2026-12-20  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/129388
+	* gimple-crc-optimization.cc: Include gimple-fold.h.
+	(crc_optimization::optimize_crc_loop): Don't replace a CRC whose
+	type or data type has no scalar integer mode, or whose mode is
+	wider than HOST_WIDE_INT.  For a CRC type without mode
+	precision, compute the CRC in an unsigned type of mode precision
+	with the polynomial and, for a forward CRC, the CRC shifted left
+	by the difference, and convert the result back.
+	* expr.cc (calculate_table_based_CRC): Take the CRC width from
+	the mode precision.  Multiply the table index by the mode size.
+	(calculate_table_based_reversed_CRC): Likewise.
+
+2026-12-20  Dominic P  <gcc@gcc.dp11.uk>
+
+	* config/aarch64/aarch64-acle-builtins.h
+	(function_expander::arg_mode): New function.
+	* config/aarch64/aarch64-neon-builtins-base.cc
+	(gimple_halving_sub::expand, gimple_eor3::expand)
+	(gimple_bcax::expand)
+	(gimple_table_lookup::expand, gimple_qtbl::expand)
+	(gimple_luti::expand, gimple_cvt::expand)
+	(gimple_cvt_scalar::expand, gimple_cvt_n::expand)
+	(gimple_fcmla::expand_lane)
+	(gimple_reduce_minmax::expand, gimple_load_store_multiple::expand)
+	(gimple_load_store_interleaved::expand)
+	(gimple_load_store_lane::expand)
+	(gimple_load_store_lane_atomic::expand, gimple_widen_mult::expand)
+	(gimple_sat_mulh::code_for): Use it.
+
+2026-12-20  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* ipa-fnsummary.cc (estimate_edge_size_and_time): Add nonspec_time
+	parameter and accumulate un-devirtualized call_stmt_time before devirt.
+	(estimate_calls_size_and_time_1): Add nonspec_time and
+	nonspec_possible_truths; evaluate exec against nonspec_possible_truths.
+	(estimate_calls_size_and_time): Likewise for call_size_time_table and
+	verify nonspec_time agreement in checking/dump mode.
+	(summarize_calls_size_and_time): Pass NULL nonspec_time.
+	(ipa_call_context::estimate_size_and_time): Initialize
+	nonspecialized_time to 0 and pass it into estimate_calls_size_and_time.
+	(ipa_merge_fn_summary_after_inlining): Pass NULL nonspec_time.
+	(ipa_update_overall_fn_summary): Pass NULL nonspec_time and all_true
+	for both masks.
+
+2026-12-20  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/114621
+	* config/i386/i386.cc (legitimate_pic_operand_p): Handle
+	UNSPEC_NTPOFF and UNSPEC_DTPOFF.
+	(ix86_legitimate_address_p): Reject 64-bit PIC displacements
+	with an offset that doesn't fit in a sign-extended 32-bit field.
+
+2026-12-20  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129668
+	* config/i386/i386.md (*movabs<mode>_1): Print segment override
+	prefix of operand 0 in the movabs alternative.  Add the length
+	of the prefix to length_address.
+	(*movabs<mode>_2): Print segment override prefix of operand 1 in
+	the movabs alternative.  Add the length of the prefix to
+	length_address.
+
+2026-12-20  Reshma Roy  <Reshma.Roy@amd.com>
+
+	PR tree-optimization/126880
+	* match.pd: New pattern ((a | b) != 0 ? MAX/MIN (a, b) : 0)
+
 2026-12-19  Kael Andrew Franco  <kaelfandrew@gmail.com>
 
 	PR middle-end/115428
