@@ -3602,7 +3602,7 @@ namespace __format
 	      _M_write_failed = true;
 	  }
 	__catch(const __cxxabiv1::__forced_unwind&)
-	  { throw; }
+	  { __throw_exception_again; }
 	__catch(...)
 	  { _M_write_failed = true; }
       }
