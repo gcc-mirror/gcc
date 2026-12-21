@@ -283,16 +283,32 @@ extern bool real_arithmetic (REAL_VALUE_TYPE *, int, const REAL_VALUE_TYPE *,
 extern bool real_compare (int, const REAL_VALUE_TYPE *, const REAL_VALUE_TYPE *);
 
 /* Determine whether a floating-point value X is infinite.  */
-extern bool real_isinf (const REAL_VALUE_TYPE *);
+inline bool
+real_isinf (const REAL_VALUE_TYPE *r)
+{
+  return r->cl == rvc_inf;
+}
 
 /* Determine whether a floating-point value X is infinite with SIGN.  */
-extern bool real_isinf (const REAL_VALUE_TYPE *, bool sign);
+inline bool
+real_isinf (const REAL_VALUE_TYPE *r, bool sign)
+{
+  return r->cl == rvc_inf && r->sign == sign;
+}
 
 /* Determine whether a floating-point value X is a NaN.  */
-extern bool real_isnan (const REAL_VALUE_TYPE *);
+inline bool
+real_isnan (const REAL_VALUE_TYPE *r)
+{
+  return r->cl == rvc_nan;
+}
 
 /* Determine whether a floating-point value X is a signaling NaN.  */
-extern bool real_issignaling_nan (const REAL_VALUE_TYPE *);
+inline bool
+real_issignaling_nan (const REAL_VALUE_TYPE *r)
+{
+  return r->cl == rvc_nan && r->signalling;
+}
 
 /* Determine whether floating-point value R is a denormal.  This
    function is only valid for normalized values.  */
@@ -303,22 +319,42 @@ real_isdenormal (const REAL_VALUE_TYPE *r, machine_mode mode)
 }
 
 /* Determine whether a floating-point value X is finite.  */
-extern bool real_isfinite (const REAL_VALUE_TYPE *);
+inline bool
+real_isfinite (const REAL_VALUE_TYPE *r)
+{
+  return (r->cl != rvc_nan) && (r->cl != rvc_inf);
+}
+
+/* Determine whether a floating-point value X is negative.  */
+inline bool
+real_isneg (const REAL_VALUE_TYPE *r)
+{
+  return r->sign;
+}
+
+/* Determine whether a floating-point value X is minus zero.  */
+inline bool
+real_isnegzero (const REAL_VALUE_TYPE *r)
+{
+  return r->cl == rvc_zero && r->sign;
+}
+
+/* Determine whether a floating-point value X is plus or minus zero.  */
+inline bool
+real_iszero (const REAL_VALUE_TYPE *r)
+{
+  return r->cl == rvc_zero;
+}
+
+/* Determine whether a floating-point value X is zero with SIGN.  */
+inline bool
+real_iszero (const REAL_VALUE_TYPE *r, bool sign)
+{
+  return r->cl == rvc_zero && r->sign == sign;
+}
 
 /* Determine whether a floating-point value X is normal.  */
 extern bool real_isnormal (const REAL_VALUE_TYPE *, format_helper);
-
-/* Determine whether a floating-point value X is negative.  */
-extern bool real_isneg (const REAL_VALUE_TYPE *);
-
-/* Determine whether a floating-point value X is minus zero.  */
-extern bool real_isnegzero (const REAL_VALUE_TYPE *);
-
-/* Determine whether a floating-point value X is plus or minus zero.  */
-extern bool real_iszero (const REAL_VALUE_TYPE *);
-
-/* Determine whether a floating-point value X is zero with SIGN.  */
-extern bool real_iszero (const REAL_VALUE_TYPE *, bool sign);
 
 /* Test relationships between reals.  */
 extern bool real_identical (const REAL_VALUE_TYPE *, const REAL_VALUE_TYPE *);

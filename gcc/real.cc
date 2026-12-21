@@ -1244,44 +1244,6 @@ real_ldexp (REAL_VALUE_TYPE *r, const REAL_VALUE_TYPE *op0, int exp)
     }
 }
 
-/* Determine whether a floating-point value X is infinite.  */
-
-bool
-real_isinf (const REAL_VALUE_TYPE *r)
-{
-  return (r->cl == rvc_inf);
-}
-
-/* Determine whether a floating-point value X is infinite with SIGN.  */
-
-bool
-real_isinf (const REAL_VALUE_TYPE *r, bool sign)
-{
-  return real_isinf (r) && r->sign == sign;
-}
-
-/* Determine whether a floating-point value X is a NaN.  */
-
-bool
-real_isnan (const REAL_VALUE_TYPE *r)
-{
-  return (r->cl == rvc_nan);
-}
-
-/* Determine whether a floating-point value X is a signaling NaN.  */
-bool real_issignaling_nan (const REAL_VALUE_TYPE *r)
-{
-  return real_isnan (r) && r->signalling;
-}
-
-/* Determine whether a floating-point value X is finite.  */
-
-bool
-real_isfinite (const REAL_VALUE_TYPE *r)
-{
-  return (r->cl != rvc_nan) && (r->cl != rvc_inf);
-}
-
 /* Determine whether a floating-point value X is normal.  */
 bool
 real_isnormal (const REAL_VALUE_TYPE *r, format_helper fmt)
@@ -1299,38 +1261,6 @@ real_isnormal (const REAL_VALUE_TYPE *r, format_helper fmt)
   sprintf (buf, "1E%d", fmt->emin - 1);
   decimal_real_from_string (&rmin, buf);
   return decimal_do_compare (&absr, &rmin, -1) >= 0;
-}
-
-/* Determine whether a floating-point value X is negative.  */
-
-bool
-real_isneg (const REAL_VALUE_TYPE *r)
-{
-  return r->sign;
-}
-
-/* Determine whether a floating-point value X is plus or minus zero.  */
-
-bool
-real_iszero (const REAL_VALUE_TYPE *r)
-{
-  return r->cl == rvc_zero;
-}
-
-/* Determine whether a floating-point value X is zero with SIGN.  */
-
-bool
-real_iszero (const REAL_VALUE_TYPE *r, bool sign)
-{
-  return real_iszero (r) && r->sign == sign;
-}
-
-/* Determine whether a floating-point value X is minus zero.  */
-
-bool
-real_isnegzero (const REAL_VALUE_TYPE *r)
-{
-  return r->sign && r->cl == rvc_zero;
 }
 
 /* Compare two floating-point objects for bitwise identity.  */
