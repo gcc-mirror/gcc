@@ -107,8 +107,15 @@ namespace __format
 
   // Type-erased character sinks.
   template<typename _CharT> class _Sink;
+  template<typename _Seq> class _Seq_sink;
+
   template<typename _CharT> class _Fixedbuf_sink;
-  template<typename _Out, typename _CharT> class _Padding_sink;
+  template<typename _CharT, typename _Alloc = allocator<_CharT>>
+    using _Str_sink
+      = _Seq_sink<basic_string<_CharT, char_traits<_CharT>, _Alloc>>;
+
+  template<typename _Out, typename _CharT, typename _Buffer_sink = _Str_sink<_CharT>>
+    class _Padding_sink;
   template<typename _Out, typename _CharT> class _Escaping_sink;
 
   // Output iterator that writes to a type-erase character sink.
@@ -3810,12 +3817,11 @@ namespace __format
       }
     };
 
-  template<typename _CharT, typename _Alloc = allocator<_CharT>>
-    using _Str_sink
-      = _Seq_sink<basic_string<_CharT, char_traits<_CharT>, _Alloc>>;
 
-  // template<typename _CharT, typename _Alloc = allocator<_CharT>>
-  // using _Vec_sink = _Seq_sink<vector<_CharTthis-> sink that writes to an output iterator.
+  //template<typename _CharT, typename _Alloc = allocator<_CharT>>
+  //  using _Vec_sink = _Seq_sink<vector<_CharT, _Alloc>>;
+
+  // A sink that writes to an output iterator
   // Writes to a fixed-size buffer and then flushes to the output iterator
   // when the buffer fills up.
   template<typename _CharT, typename _OutIter>
@@ -4102,7 +4108,7 @@ namespace __format
 	&& same_as<iter_value_t<_OutIter>, _CharT>;
 
   // A sink for handling the padded outputs (_M_padwidth) or truncated
-  // (_M_maxwidth). The handling is done by writting to buffer (_Str_strink)
+  // (_M_maxwidth). The handling is done by writing to buffer (_Buffer_sink)
   // until sufficient number of characters is written. After that if sequence
   // is longer than _M_padwidth it's written to _M_out, and further writes are
   // either:
@@ -4110,8 +4116,11 @@ namespace __format
   //	* ignored otherwise
   // If field width of written sequence is no greater than _M_padwidth, the
   // sequence is written during _M_finish call.
-  template<typename _Out, typename _CharT>
-    class _Padding_sink : public _Str_sink<_CharT>
+  //
+  // The _Buffer_sink is used as template parameter, to provide both SSO
+  // and COW string versions.
+  template<typename _Out, typename _CharT, typename _Buffer_sink>
+    class _Padding_sink : public _Buffer_sink
     {
       size_t _M_padwidth;
       size_t _M_maxwidth;
@@ -4173,7 +4182,7 @@ namespace __format
 	// We reached _M_maxwidth that is smaller than _M_padwidth.
 	// Store the prefix sequence in _M_seq, and free _M_buf.
 	else
-	  _Str_sink<_CharT>::_M_overflow();
+	  _Buffer_sink::_M_overflow();
 
 	// Use internal buffer for writes to _M_out.
 	this->_M_reset(this->_M_buf);
@@ -4202,7 +4211,7 @@ namespace __format
 	// Update written count, and if input still should be buffered,
 	// flush the to _M_seq.
 	else if (_M_update(this->_M_used().size()))
-	  _Str_sink<_CharT>::_M_overflow();
+	  _Buffer_sink::_M_overflow();
       }
 
       _GLIBCXX_CONSTEXPR_FORMAT bool
