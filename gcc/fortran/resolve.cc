@@ -5745,14 +5745,15 @@ find_array_spec (gfc_expr *e)
 
       case REF_COMPONENT:
 	c = ref->u.c.component;
-	if (c->attr.dimension)
+	if (c->attr.dimension || c->attr.codimension)
 	  {
 	    if (as != NULL && !(class_as && as == c->as))
 	      gfc_internal_error ("find_array_spec(): unused as(1)");
 	    as = c->as;
 	  }
 	else if (c->ts.type == BT_CLASS && CLASS_DATA (c)
-		 && CLASS_DATA (c)->attr.dimension
+		 && (CLASS_DATA (c)->attr.dimension
+		     || CLASS_DATA (c)->attr.codimension)
 		 && ref->next && ref->next->type == REF_ARRAY)
 	  {
 	    /* CLASS array component with an implicit '_data' reference.  */
