@@ -1,6 +1,6 @@
 /* PR rtl-optimization/70467 */
 /* { dg-do compile { target ia32 } } */
-/* { dg-options "-O2" } */
+/* { dg-options "-O2 -mregparm=3" } */
 
 unsigned long long
 foo (unsigned long long x)

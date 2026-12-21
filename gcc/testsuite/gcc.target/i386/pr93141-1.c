@@ -1,6 +1,7 @@
 /* PR target/93141 */
 /* { dg-do compile } */
 /* { dg-options "-O2 -masm=att" } */
+/* { dg-additional-options "-mregparm=3" { target ia32 } } */
 /* { dg-final { scan-assembler-not "cmp\[lq]\t" } } */
 /* { dg-final { scan-assembler-times "setc\t%" 5 } } */
 /* { dg-final { scan-assembler-times "seto\t%" 7 } } */
