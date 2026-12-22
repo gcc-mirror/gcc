@@ -1,4 +1,4 @@
-/* { dg-do run { target riscv_zbkb } } */
+/* { dg-do run { target riscv_zbkb_ok } } */
 /* { dg-options "-march=rv64gc_zbkb -w -fdump-tree-crc-details" { target { rv64 } } } */
 /* { dg-options "-march=rv32gc_zbkb -w -fdump-tree-crc-details" { target { rv32 } } } */
 /* { dg-skip-if "" { *-*-* } { "-O0" "-O1" "-Os" "-Oz" "-Og" "-flto"} } */
