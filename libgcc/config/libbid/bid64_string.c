@@ -454,7 +454,7 @@ bid64_from_string (char *ps
 
          if (coefficient_x == 10000000000000000ull) {
             coefficient_x = 1000000000000000ull;
-            add_expon = 1;
+            add_expon++;
 	 }
 	}
       }
