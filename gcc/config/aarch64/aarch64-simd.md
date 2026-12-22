@@ -3819,12 +3819,12 @@
 ;; of that vector are used.  We can greatly simplify the RTL expression using
 ;; this splitter.
 (define_insn_and_split "*aarch64_<su>addlv<mode>_reduction"
- [(set (match_operand:<VWIDE_S> 0 "register_operand")
+ [(set (match_operand:<VWIDE_S> 0 "register_operand" "=w")
        (unspec:<VWIDE_S>
 	 [(plus:<VDBLW>
 	    (vec_select:<VDBLW>
 	      (ANY_EXTEND:<V2XWIDE>
-		(match_operand:VDQV_L 1 "register_operand"))
+		(match_operand:VDQV_L 1 "register_operand" "w"))
 	      (match_operand:<V2XWIDE> 2 "vect_par_cnst_select_half"))
 	    (vec_select:<VDBLW> (ANY_EXTEND:<V2XWIDE> (match_dup 1))
 	      (match_operand:<V2XWIDE> 3 "vect_par_cnst_select_half")))]
