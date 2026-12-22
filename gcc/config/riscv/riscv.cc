@@ -8133,15 +8133,16 @@ riscv_vector_required_min_vlen (machine_mode mode)
 static bool
 riscv_vector_fractional_lmul_p (const_tree type)
 {
-  machine_mode mode = TYPE_MODE (type);
-  if (VECTOR_MODE_P (mode))
-    {
-      enum vlmul_type vlmul = get_vlmul (mode);
-      if (vlmul == LMUL_F2 || vlmul == LMUL_F4 || vlmul == LMUL_F8)
-       return true;
-    }
+  /* TYPE_MODE can lose the vector mode for unsupported data types.  */
+  machine_mode mode = TYPE_MODE_RAW (type);
 
-  return false;
+  /* A mask can be shared by several SEW and LMUL combinations.  For
+     example, vbool16_t is a valid mask for e32,m2 on XTheadVector.  */
+  if (GET_MODE_CLASS (mode) == MODE_VECTOR_BOOL)
+    return false;
+
+  enum vlmul_type vlmul = get_vlmul (mode);
+  return vlmul == LMUL_F2 || vlmul == LMUL_F4 || vlmul == LMUL_F8;
 }
 
 static void
