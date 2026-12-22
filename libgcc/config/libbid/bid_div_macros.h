@@ -449,6 +449,7 @@ __div_256_by_128 (UINT128 * pCQ, UINT256 * pCA4, UINT128 CY) {
     __sub_borrow_in_out (CA4.w[1], carry64, CA4.w[1], CA2.w[1],
 			 carry64);
     CA4.w[2] = CA4.w[2] - CA2.w[2] - carry64;
+    CA4.w[3] = 0;
 
     lx = ((double) CA4.w[2] * d128 +
 	  ((double) CA4.w[1] * t64.d + (double) CA4.w[0]));
@@ -463,7 +464,7 @@ __div_256_by_128 (UINT128 * pCQ, UINT256 * pCA4, UINT128 CY) {
   CY51.w[1] = (CY.w[1] << 51) | (CY.w[0] >> (64 - 51));
   CY51.w[0] = CY.w[0] << 51;
 
-  if (CA4.w[2] > CY51.w[2] || ((CA4.w[2] == CY51.w[2])
+  if (CA4.w[3] || CA4.w[2] > CY51.w[2] || ((CA4.w[2] == CY51.w[2])
 			       &&
 			       (__unsigned_compare_gt_128 (CA4, CY51))))
   {
