@@ -1,10 +1,10 @@
-/* { dg-do compile } */
+/* { dg-do compile { target aarch64_little_endian } } */
 /* { dg-options "-O2 -fgimple -msve-vector-bits=scalable" } */
 
-/* A scalable vector constant with 9 explicitly initialized 8-bit integer
-   elements cannot currently be loaded with an Advanced SIMD quadword load or
-   GPR-to-SIMD move, but it's still a boundary condition worth testing.
- */
+/* Check that a scalable vector constant with 9 explicitly initialized
+   8-bit integer elements can be loaded with a single Advanced SIMD quadword
+   load.  The remaining elements are zero, including those beyond the minimum
+   SVE vector length.  */
 
 #include <arm_sve.h>
 
@@ -24,7 +24,9 @@ __GIMPLE (startwith ("expand")) f (void)
   return v;
 }
 
-/* The general-purpose expansion broadcasts a short repeated vector and
+/* { dg-final { scan-assembler-times {\tldr\tq[0-9]+,} 1 } } */
+
+/* The general-purpose expansion instead broadcasts a short repeated vector and
    then selects only the low elements.  */
-/* { dg-final { scan-assembler-times {\tld1rqb\t} 1 } } */
-/* { dg-final { scan-assembler-times {\tsel\tz[0-9]+} 1 } } */
+/* { dg-final { scan-assembler-not {\tld1rqb\t} } } */
+/* { dg-final { scan-assembler-not {\tsel\tz[0-9]+} } } */

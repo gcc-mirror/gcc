@@ -6751,7 +6751,8 @@ aarch64_expand_sve_const_vector_zero_tail (rtx target, rtx src,
 
   gcc_checking_assert (container_bits * npatterns == width);
 
-  if (width > 64 || BYTES_BIG_ENDIAN)
+  /* A forwarded 128-bit load needs an Adv. SIMD register move.  */
+  if (width > 128 || BYTES_BIG_ENDIAN || (width == 128 && !TARGET_SIMD))
     return NULL_RTX;
 
   /* Only single-byte loads are consistently lowered more efficiently by
@@ -6840,7 +6841,11 @@ aarch64_expand_sve_const_vector_zero_tail (rtx target, rtx src,
   machine_mode full_sve_mode = aarch64_full_sve_mode (elt_mode).require ();
   rtx full_sve = gen_reg_rtx (full_sve_mode);
 
-  scalar_int_mode load_mode = int_mode_for_size (load_width, 0).require ();
+  machine_mode load_mode;
+  if (load_width == 128)
+    load_mode = V16QImode;
+  else
+    load_mode = int_mode_for_size (load_width, 0).require ();
   aarch64_emit_load_store_through_mode (full_sve, val, load_mode);
 
   /* Reinterpret the temporary that has FULL_SVE_MODE (e.g., VNx16QImode) as
