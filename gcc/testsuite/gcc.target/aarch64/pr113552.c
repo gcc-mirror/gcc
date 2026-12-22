@@ -4,7 +4,7 @@
 __attribute__ ((__simd__ ("notinbranch"), const))
 double cos (double);
 
-void foo (float *a, double *b)
+void foo (float *a, double *restrict b)
 {
     for (int i = 0; i < 12; i+=3)
       {
