@@ -604,14 +604,14 @@ static vec<bitmap_head> live_vars_vec;
    __tsan_func_exit was successfully detected as tail call or not) and that
    will allow turning musttail calls before that call into tail calls as well
    by adding __tsan_func_exit call before the call.
-   IGNORED_EDGES and MUST_SEE_BBS are used in recursive calls when handling
-   GIMPLE_CONDs for cleanups.  */
+   IGNORED_EDGES, MUST_SEE_BBS and SEEN_CONDS are used in recursive calls
+   when handling GIMPLE_CONDs for cleanups.  */
 
 static void
 find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 		 bool only_musttail, bool &opt_tailcalls, bool diag_musttail,
 		 int &retry_tsan_func_exit, hash_set<edge> *ignored_edges,
-		 hash_set<basic_block> *must_see_bbs)
+		 bitmap must_see_bbs, bitmap seen_conds)
 {
   tree ass_var = NULL_TREE, ret_var, func, param;
   gimple *stmt;
@@ -628,6 +628,7 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
   bool has_tsan_func_exit = false;
   int eh_has_tsan_func_exit = -1;
   bool delete_ignored_edges = false;
+  bool free_seen_conds = false;
 
   if (!single_succ_p (bb)
       && (EDGE_COUNT (bb->succs) || !cfun->has_musttail || !diag_musttail))
@@ -693,6 +694,21 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	  && diag_musttail)
 	continue;
 
+      if (cfun->has_musttail
+	  && diag_musttail
+	  && (gimple_code (stmt) == GIMPLE_COND
+	      || gimple_code (stmt) == GIMPLE_SWITCH))
+	{
+	  if (!seen_conds)
+	    {
+	      seen_conds = BITMAP_ALLOC (NULL);
+	      free_seen_conds = true;
+	      bitmap_set_bit (seen_conds, bb->index);
+	    }
+	  else if (!bitmap_set_bit (seen_conds, bb->index))
+	    return;
+	}
+
       /* Especially at -O0 with -fsanitize=address we can end up with
 	 code like
 	   _26 = foo (x_24(D)); [must tail call]
@@ -732,7 +748,7 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	  if (!ignored_edges)
 	    {
 	      ignored_edges = new hash_set<edge>;
-	      must_see_bbs = new hash_set<basic_block>;
+	      must_see_bbs = BITMAP_ALLOC (NULL);
 	      delete_ignored_edges = true;
 	    }
 	  auto assign = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (lhs));
@@ -748,7 +764,7 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	    {
 	      gimple *phi = SSA_NAME_DEF_STMT (lhs);
 	      basic_block pbb = gimple_bb (phi);
-	      must_see_bbs->add (pbb);
+	      bitmap_set_bit (must_see_bbs, pbb->index);
 	      edge_iterator ei;
 	      FOR_EACH_EDGE (e, ei, pbb->preds)
 		{
@@ -779,7 +795,7 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	  if (!ignored_edges)
 	    {
 	      ignored_edges = new hash_set<edge>;
-	      must_see_bbs = new hash_set<basic_block>;
+	      must_see_bbs = BITMAP_ALLOC (NULL);
 	      delete_ignored_edges = true;
 	    }
 	  auto assign = dyn_cast<gassign *> (SSA_NAME_DEF_STMT (idx));
@@ -793,7 +809,7 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	    {
 	      gimple *phi = SSA_NAME_DEF_STMT (idx);
 	      basic_block pbb = gimple_bb (phi);
-	      must_see_bbs->add (pbb);
+	      bitmap_set_bit (must_see_bbs, pbb->index);
 	      edge_iterator ei;
 	      FOR_EACH_EDGE (e, ei, pbb->preds)
 		{
@@ -825,8 +841,10 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	      if (delete_ignored_edges)
 		{
 		  delete ignored_edges;
-		  delete must_see_bbs;
+		  BITMAP_FREE (must_see_bbs);
 		}
+	      if (free_seen_conds)
+		BITMAP_FREE (seen_conds);
 	      return;
 	    }
 	  if (bad_stmt)
@@ -867,7 +885,7 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
   if (gsi_end_p (gsi))
     {
       if (must_see_bbs)
-	must_see_bbs->remove (bb);
+	bitmap_clear_bit (must_see_bbs, bb->index);
 
       edge_iterator ei;
       /* Recurse to the predecessors.  */
@@ -877,20 +895,22 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 	    continue;
 	  find_tail_calls (e->src, e, ret, only_musttail, opt_tailcalls,
 			   diag_musttail, retry_tsan_func_exit, ignored_edges,
-			   must_see_bbs);
+			   must_see_bbs, seen_conds);
 	}
 
       goto maybe_delete_ignored_edges;
     }
 
-  if (must_see_bbs && !must_see_bbs->is_empty ())
+  if (must_see_bbs && !bitmap_empty_p (must_see_bbs))
     goto maybe_delete_ignored_edges;
 
   if (delete_ignored_edges)
     {
       delete ignored_edges;
-      delete must_see_bbs;
+      BITMAP_FREE (must_see_bbs);
     }
+  if (free_seen_conds)
+    BITMAP_FREE (seen_conds);
 
   if (!suitable_for_tail_opt_p (call, diag_musttail))
     return;
@@ -1222,7 +1242,7 @@ find_tail_calls (basic_block bb, edge esucc, struct tailcall **ret,
 
       /* See earlier comment on GIMPLE_CONDs.  Here we need to propagate
 	 through on the forward walk, so based on the edges vector we've
-	 walked through determine which edge to follow.  */ 
+	 walked through determine which edge to follow.  */
       if (ignored_edges)
 	{
 	  auto assign = dyn_cast<gassign *> (stmt);
@@ -2006,13 +2026,14 @@ tree_optimize_tail_calls_1 (bool opt_tailcalls, bool only_musttail,
 	{
 	  int retry_tsan_func_exit = 0;
 	  find_tail_calls (e->src, e, &tailcalls, only_musttail, opt_tailcalls,
-			   diag_musttail, retry_tsan_func_exit, NULL, NULL);
+			   diag_musttail, retry_tsan_func_exit, NULL, NULL,
+			   NULL);
 	  if (retry_tsan_func_exit == -1)
 	    {
 	      retry_tsan_func_exit = 1;
 	      find_tail_calls (e->src, e, &tailcalls, only_musttail,
 			       opt_tailcalls, diag_musttail,
-			       retry_tsan_func_exit, NULL, NULL);
+			       retry_tsan_func_exit, NULL, NULL, NULL);
 	    }
 	}
     }
@@ -2030,7 +2051,7 @@ tree_optimize_tail_calls_1 (bool opt_tailcalls, bool only_musttail,
 		&& gimple_call_noreturn_p (as_a <gcall *> (c)))
 	      find_tail_calls (bb, NULL, &tailcalls, only_musttail,
 			       opt_tailcalls, diag_musttail,
-			       retry_tsan_func_exit, NULL, NULL);
+			       retry_tsan_func_exit, NULL, NULL, NULL);
     }
 
   if (live_vars)
