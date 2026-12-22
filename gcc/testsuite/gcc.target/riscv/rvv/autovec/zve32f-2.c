@@ -1,5 +1,6 @@
 /* { dg-do compile } */
 /* { dg-options "-march=rv32gc_zve32f -mabi=ilp32d -fno-vect-cost-model -mrvv-vector-bits=zvl -fdump-tree-vect-details" } */
+/* { dg-additional-options "-mrvv-max-lmul=m1" } */
 
 #include "template-1.h"
 

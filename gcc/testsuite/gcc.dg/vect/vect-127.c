@@ -1,4 +1,5 @@
 // { dg-do compile }
+/* { dg-additional-options "-mrvv-max-lmul=m1" { target riscv_v } } */
 // { dg-require-effective-target vect_int }
 
 void foo (int *p)

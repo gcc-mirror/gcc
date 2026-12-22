@@ -1,5 +1,6 @@
 /* { dg-do compile } */
 /* { dg-options "-mrvv-vector-bits=scalable -march=rv64gcv -mabi=lp64d -O3" } */
+/* { dg-additional-options "-mrvv-max-lmul=m1" } */
 
 int printf(char *, ...);
 int a, l, i, p, q, t, n, o;

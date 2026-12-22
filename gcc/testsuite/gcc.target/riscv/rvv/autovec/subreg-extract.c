@@ -1,5 +1,6 @@
 /* { dg-do compile } */
 /* { dg-options "-O3 -march=rv64gcv_zvl256b -mabi=lp64d -mrvv-vector-bits=zvl -fno-vect-cost-model" } */
+/* { dg-additional-options "-mrvv-max-lmul=m1" } */
 
 int a[35] = { 1, 1, 3 };
 

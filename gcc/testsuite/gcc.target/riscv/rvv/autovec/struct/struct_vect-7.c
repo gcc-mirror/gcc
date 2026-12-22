@@ -1,5 +1,6 @@
 /* { dg-do compile } */
 /* { dg-additional-options "-std=c99 -march=rv32gcv_zvfh -mabi=ilp32d -mrvv-vector-bits=scalable -fno-vect-cost-model" } */
+/* { dg-additional-options "-mrvv-max-lmul=m1" } */
 
 #define TYPE uint16_t
 #define ITYPE int16_t

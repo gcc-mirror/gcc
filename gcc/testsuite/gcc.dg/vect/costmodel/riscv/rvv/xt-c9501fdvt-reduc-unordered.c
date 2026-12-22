@@ -1,5 +1,7 @@
 /* { dg-do compile } */
 /* { dg-options "-march=rv64gcv_zvfh -mabi=lp64d -mcpu=xt-c9501fdvt -O3 -mrvv-vector-bits=scalable -ffast-math -fvect-cost-model=unlimited -fdump-tree-vect-details" } */
+/* The reduction costs below are for m1.  */
+/* { dg-additional-options "-mrvv-max-lmul=m1" } */
 
 #include <stdint-gcc.h>
 

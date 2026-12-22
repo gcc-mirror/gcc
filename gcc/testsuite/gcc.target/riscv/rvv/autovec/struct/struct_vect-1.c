@@ -1,5 +1,7 @@
 /* { dg-do compile } */
 /* { dg-additional-options "-std=c99 -march=rv32gcv_zvfh -mabi=ilp32d -mrvv-vector-bits=zvl -funroll-all-loops -fno-schedule-insns -fno-schedule-insns2" } */
+/* The segment counts and immediate AVLs below are for m1.  */
+/* { dg-additional-options "-mrvv-max-lmul=m1" } */
 
 #include <stdint-gcc.h>
 #ifndef TYPE
