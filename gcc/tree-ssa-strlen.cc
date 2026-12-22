@@ -1645,10 +1645,12 @@ zero_length_string (tree ptr, strinfo *chainsi)
    related strinfos so that they match the new ORIGSI.  This involves:
 
    - adding ADJ to the nonzero_chars fields
-   - copying full_string_p from the new ORIGSI.  */
+   - copying full_string_p from the new ORIGSI
+   - setting dont_invalidate if DONT_INVALIDATE.  */
 
 static void
-adjust_related_strinfos (location_t loc, strinfo *origsi, tree adj)
+adjust_related_strinfos (location_t loc, strinfo *origsi, tree adj,
+			 bool dont_invalidate = true)
 {
   strinfo *si = verify_related_strinfos (origsi);
 
@@ -1675,7 +1677,8 @@ adjust_related_strinfos (location_t loc, strinfo *origsi, tree adj)
 	  si->full_string_p = origsi->full_string_p;
 
 	  si->endptr = NULL_TREE;
-	  si->dont_invalidate = true;
+	  if (dont_invalidate)
+	    si->dont_invalidate = true;
 	}
       nsi = get_next_strinfo (si);
       if (nsi == NULL)
@@ -2358,7 +2361,7 @@ strlen_pass::handle_builtin_strlen ()
 		  old = fold_convert_loc (loc, TREE_TYPE (lhs), old);
 		  tree adj = fold_build2_loc (loc, MINUS_EXPR,
 					      TREE_TYPE (lhs), lhs, old);
-		  adjust_related_strinfos (loc, si, adj);
+		  adjust_related_strinfos (loc, si, adj, false);
 		  /* Use the constant minimum length as the lower bound
 		     of the non-constant length.  */
 		  wide_int min = wi::to_wide (old);
