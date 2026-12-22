@@ -1343,6 +1343,56 @@ expand_const_vec_series (rtx target, rtx base, rtx step)
 }
 
 
+/* Return the lane number modulo the number of interleaved patterns.
+   If the pattern index does not fit in one element, return its high
+   byte in HIGH.  This can only happen for byte vectors.  */
+
+static rtx
+expand_pattern_index (const rvv_builder &builder, rtx vid, rtx &high)
+{
+  machine_mode mode = builder.int_mode ();
+  unsigned int mask = builder.npatterns () - 1;
+  rtx low = gen_reg_rtx (mode);
+  rtx ops[] = {low, vid, gen_int_mode (mask, builder.inner_int_mode ())};
+  emit_vlmax_insn (code_for_pred_scalar (AND, mode), BINARY_OP, ops);
+
+  high = NULL_RTX;
+  if (builder.inner_int_mode () == QImode && mask > 255)
+    {
+      /* Count the preceding wraps of the byte-sized index.  */
+      rtx last = gen_reg_rtx (builder.mask_mode ());
+      expand_vec_cmp (last, EQ, vid, CONSTM1_RTX (mode));
+      rtx wraps = gen_reg_rtx (mode);
+      rtx iota_ops[] = {wraps, last};
+      emit_vlmax_insn (code_for_pred_iota (mode), UNARY_OP, iota_ops);
+      high = gen_reg_rtx (mode);
+      rtx and_ops[] = {high, wraps, gen_int_mode (mask >> 8, QImode)};
+      emit_vlmax_insn (code_for_pred_scalar (AND, mode), BINARY_OP, and_ops);
+    }
+  return low;
+}
+
+/* Return a mask selecting pattern I of the index returned by
+   expand_pattern_index.  */
+
+static rtx
+expand_pattern_mask (rtx low, rtx high, unsigned int i)
+{
+  machine_mode mode = GET_MODE (low);
+  machine_mode mask_mode = get_mask_mode (mode);
+  rtx mask = gen_reg_rtx (mask_mode);
+  expand_vec_cmp (mask, EQ, low, gen_const_vector_dup (mode, i));
+  if (!high)
+    return mask;
+
+  rtx upper = gen_reg_rtx (mask_mode);
+  expand_vec_cmp (upper, EQ, high, gen_const_vector_dup (mode, i >> 8));
+  rtx result = gen_reg_rtx (mask_mode);
+  rtx ops[] = {result, mask, upper};
+  emit_vlmax_insn (code_for_pred (AND, mask_mode), BINARY_MASK_OP, ops);
+  return result;
+}
+
 /* We handle the case that we can find a vector container to hold
    element bitsize = NPATTERNS * ele_bitsize.
 
@@ -1391,19 +1441,10 @@ expand_const_vector_duplicate_default (rtx target, rvv_builder *builder)
 {
   machine_mode mode = GET_MODE (target);
   rtx result = register_operand (target, mode) ? target : gen_reg_rtx (mode);
-  unsigned int nbits = builder->npatterns () - 1;
-
-  /* Generate vid = { 0, 1, 2, 3, 4, 5, 6, 7, ... }.  */
   rtx vid = gen_reg_rtx (builder->int_mode ());
-  rtx op[] = {vid};
-  emit_vlmax_insn (code_for_pred_series (builder->int_mode ()), NULLARY_OP, op);
-
-  /* Generate vid_repeat = { 0, 1, ... nbits, ... }  */
-  rtx vid_repeat = gen_reg_rtx (builder->int_mode ());
-  rtx and_ops[] = {vid_repeat, vid,
-		   gen_int_mode (nbits, builder->inner_int_mode ())};
-  emit_vlmax_insn (code_for_pred_scalar (AND, builder->int_mode ()), BINARY_OP,
-		   and_ops);
+  expand_vec_series (vid, const0_rtx, const1_rtx);
+  rtx high;
+  rtx low = expand_pattern_index (*builder, vid, high);
 
   rtx tmp1 = gen_reg_rtx (builder->mode ());
   rtx dup_ops[] = {tmp1, builder->elt (0)};
@@ -1411,10 +1452,7 @@ expand_const_vector_duplicate_default (rtx target, rvv_builder *builder)
 
   for (unsigned int i = 1; i < builder->npatterns (); i++)
     {
-      /* Generate mask according to i.  */
-      rtx mask = gen_reg_rtx (builder->mask_mode ());
-      rtx const_vec = gen_const_vector_dup (builder->int_mode (), i);
-      expand_vec_cmp (mask, EQ, vid_repeat, const_vec);
+      rtx mask = expand_pattern_mask (low, high, i);
 
       /* Merge scalar to each i.  */
       rtx tmp2 = gen_reg_rtx (builder->mode ());
@@ -1443,55 +1481,58 @@ expand_const_vector_duplicate (rtx target, rvv_builder *builder)
     return expand_const_vector_duplicate_default (target, builder);
 }
 
+/* Return floor (lane / N), where N is the number of interleaved
+   patterns.  For byte vectors vid can wrap within the vector.  In
+   that case count the preceding group ends instead of shifting vid.  */
+
+static rtx
+expand_pattern_group (const rvv_builder &builder, rtx vid)
+{
+  machine_mode mode = builder.mode ();
+  unsigned int n = builder.npatterns ();
+  if (n == 1)
+    return vid;
+
+  rtx group = gen_reg_rtx (mode);
+  if (builder.inner_mode () == QImode
+      && maybe_gt (builder.full_nelts (), 256U))
+    {
+      rtx high;
+      rtx low = expand_pattern_index (builder, vid, high);
+      rtx mask = expand_pattern_mask (low, high, n - 1);
+      rtx ops[] = {group, mask};
+      emit_vlmax_insn (code_for_pred_iota (mode), UNARY_OP, ops);
+    }
+  else
+    {
+      rtx shift = gen_int_mode (exact_log2 (n), Pmode);
+      rtx ops[] = {group, vid, shift};
+      emit_vlmax_insn (code_for_pred_scalar (LSHIFTRT, mode), BINARY_OP, ops);
+    }
+  return group;
+}
+
 static void
 expand_const_vector_single_step_npatterns (rtx target, rvv_builder *builder)
 {
   machine_mode mode = GET_MODE (target);
   rtx result = register_operand (target, mode) ? target : gen_reg_rtx (mode);
 
-  /* Describe the case by choosing NPATTERNS = 4 as an example.  */
-  insn_code icode;
-
-  /* Step 1: Generate vid = { 0, 1, 2, 3, 4, 5, 6, 7, ... }.  */
-  rtx vid = gen_reg_rtx (builder->mode ());
-  rtx vid_ops[] = {vid};
-  icode = code_for_pred_series (builder->mode ());
-  emit_vlmax_insn (icode, NULLARY_OP, vid_ops);
+  rtx vid = gen_reg_rtx (mode);
+  expand_vec_series (vid, const0_rtx, const1_rtx);
 
   if (builder->npatterns_all_equal_p ())
     {
-      /* Generate the variable-length vector following this rule:
-	 { a, a, a + step, a + step, a + step * 2, a + step * 2, ...}
-	   E.g. { 0, 0, 8, 8, 16, 16, ... }
-
-	 We can build a series like
-		{ 0, 1, 2, 3, 4, 5, ... },
-	 shift right by log2 (patterns)
-		{ 0, 0, 1, 1, ... },
-	 multiply by step ( = elt (npatterns) - elt (0))
-		{ 0, 0, step, 2 * step, ... },
-	 and add builder->elt (0)
-		{ elt (0), elt (0), elt (0) + step, ... }.
-
-	 The last two steps expand_vec_series already handles.  */
-
-      rtx shifted_vid = gen_reg_rtx (builder->mode ());
-      /* log2 (npatterns) to get the shift amount to convert
-	 Eg.  { 0, 0, 0, 0, 4, 4, ... }
-	 into { 0, 0, 0, 0, 1, 1, ... }.  */
-      HOST_WIDE_INT shift_amt = exact_log2 (builder->npatterns ());
-      rtx shift = gen_int_mode (shift_amt, builder->inner_mode ());
-      rtx shift_ops[] = {shifted_vid, vid, shift};
-      icode = code_for_pred_scalar (LSHIFTRT, builder->mode ());
-      emit_vlmax_insn (icode, BINARY_OP, shift_ops);
-
+      /* The value of lane i is the common base plus the common
+	 step times floor (i / NPATTERNS).  */
+      rtx group = expand_pattern_group (*builder, vid);
       poly_int64 step
 	= rtx_to_poly_int64 (builder->elt (builder->npatterns ()))
 	- rtx_to_poly_int64 (builder->elt (0));
 
       rtx step_rtx = gen_int_mode (step, builder->inner_mode ());
 
-      expand_vec_series (result, builder->elt (0), step_rtx, shifted_vid);
+      expand_vec_series (result, builder->elt (0), step_rtx, group);
     }
   else
     {
@@ -1533,23 +1574,17 @@ expand_const_vector_single_step_npatterns (rtx target, rvv_builder *builder)
 	    v.quick_push (builder->elt (i));
 	  rtx new_base = v.build ();
 
-	  /* Step 2: Generate tmp1 = VID >> LOG2 (NPATTERNS).  */
-	  rtx shift_count = gen_int_mode (exact_log2 (builder->npatterns ()),
-					  builder->inner_mode ());
-	  rtx tmp1 = gen_reg_rtx (builder->mode ());
-	  rtx shift_ops[] = {tmp1, vid, shift_count};
-	  emit_vlmax_insn (code_for_pred_scalar (LSHIFTRT, builder->mode ()),
-			   BINARY_OP, shift_ops);
+	  rtx group = expand_pattern_group (*builder, vid);
 
-	  /* Step 3: Generate tmp2 = tmp1 * step.  */
+	  /* Generate tmp2 = group * step.  */
 	  rtx tmp2 = gen_reg_rtx (builder->mode ());
 	  rtx step
 	    = simplify_binary_operation (MINUS, builder->inner_mode (),
 					 builder->elt (builder->npatterns ()),
 					 builder->elt (0));
-	  expand_vec_series (tmp2, const0_rtx, step, tmp1);
+	  expand_vec_series (tmp2, const0_rtx, step, group);
 
-	  /* Step 4: Generate result = tmp2 + new_base.  */
+	  /* Generate result = tmp2 + new_base.  */
 	  rtx add_ops[] = {result, tmp2, new_base};
 	  emit_vlmax_insn (code_for_pred (PLUS, builder->mode ()), BINARY_OP,
 			   add_ops);
@@ -1577,27 +1612,15 @@ expand_const_vector_interleaved_stepped_npatterns (rtx target,
 
   rtx vid = gen_reg_rtx (mode);
   expand_vec_series (vid, const0_rtx, const1_rtx);
-  /* Transform into { 0, 0, 1, 1, 2, 2, ... }.  */
-  rtx shifted_vid;
-  if (lra_in_progress)
-    {
-      shifted_vid = gen_reg_rtx (mode);
-      rtx shift = gen_int_mode (1, Xmode);
-      rtx shift_ops[] = {shifted_vid, vid, shift};
-      emit_vlmax_insn (code_for_pred_scalar (LSHIFTRT, mode), BINARY_OP,
-		       shift_ops);
-    }
-  else
-    shifted_vid = expand_simple_binop (mode, LSHIFTRT, vid, const1_rtx,
-				       NULL_RTX, false, OPTAB_DIRECT);
+  rtx group = expand_pattern_group (*builder, vid);
   rtx tmp1 = gen_reg_rtx (mode);
   rtx tmp2 = gen_reg_rtx (mode);
   expand_vec_series (tmp1, base1,
 		     gen_int_mode (step1, builder->inner_mode ()),
-		     shifted_vid);
+		     group);
   expand_vec_series (tmp2, base2,
 		     gen_int_mode (step2, builder->inner_mode ()),
-		     shifted_vid);
+		     group);
 
   /* Transform into { 0, 1, 0, 1, 0, 1, ... }.  */
   rtx and_vid = gen_reg_rtx (mode);
@@ -1623,8 +1646,49 @@ expand_const_vector_stepped (rtx target, rvv_builder *builder)
   else if (builder->interleaved_stepped_npatterns_p ())
     return expand_const_vector_interleaved_stepped_npatterns (target, builder);
 
-  /* TODO: We will enable more variable-length vector in the future.  */
-  gcc_unreachable ();
+  /* Each of the N patterns encodes A, B, C, B + 2 * (C - B), ...
+     Use a vector of steps since they can differ between patterns.
+     If A is not on the progression, start at B and slide the first
+     group into place afterwards.  */
+  machine_mode mode = GET_MODE (target);
+  scalar_mode inner = builder->inner_mode ();
+  unsigned int n = builder->npatterns ();
+  rtx_vector_builder first (mode, n, 1);
+  rtx_vector_builder second (mode, n, 1);
+  rtx_vector_builder steps (mode, n, 1);
+  bool affine_p = true;
+  for (unsigned int i = 0; i < n; ++i)
+    {
+      rtx a = builder->elt (i);
+      rtx b = builder->elt (i + n);
+      rtx c = builder->elt (i + 2 * n);
+      rtx step = simplify_binary_operation (MINUS, inner, c, b);
+      if (!rtx_equal_p (step, simplify_binary_operation (MINUS, inner, b, a)))
+	affine_p = false;
+      first.quick_push (a);
+      second.quick_push (b);
+      steps.quick_push (step);
+    }
+
+  rtx vid = gen_reg_rtx (mode);
+  expand_vec_series (vid, const0_rtx, const1_rtx);
+  rtx group = expand_pattern_group (*builder, vid);
+  rtx offset = gen_reg_rtx (mode);
+  rtx mul_ops[] = {offset, group, steps.build ()};
+  emit_vlmax_insn (code_for_pred (MULT, mode), BINARY_OP, mul_ops);
+  rtx base = affine_p ? first.build () : second.build ();
+  rtx result = gen_reg_rtx (mode);
+  rtx add_ops[] = {result, offset, base};
+  emit_vlmax_insn (code_for_pred (PLUS, mode), BINARY_OP, add_ops);
+  if (!affine_p)
+    {
+      rtx tmp = gen_reg_rtx (mode);
+      rtx ops[] = {tmp, first.build (), result, gen_int_mode (n, Pmode)};
+      emit_vlmax_insn (code_for_pred_slide (UNSPEC_VSLIDEUP, mode),
+		       SLIDEUP_OP_MERGE, ops);
+      result = tmp;
+    }
+  emit_move_insn (target, result);
 }
 
 /* We don't actually allow this case in legitimate_constant_p but
