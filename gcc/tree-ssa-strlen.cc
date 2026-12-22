@@ -3889,6 +3889,10 @@ strlen_pass::handle_builtin_memset (bool *zero_write)
   tree memset_val = gimple_call_arg (memset_stmt, 1);
   tree memset_size = gimple_call_arg (memset_stmt, 2);
 
+  /* Let the caller know the memset call writes only zeros.  */
+  if (integer_zerop (memset_val))
+    *zero_write = true;
+
   /* Set to the non-constant offset added to PTR.  */
   wide_int offrng[2];
   int idx1 = get_stridx (ptr, memset_stmt, offrng, ptr_qry.rvals);
@@ -3932,10 +3936,8 @@ strlen_pass::handle_builtin_memset (bool *zero_write)
   gimple *alloc_stmt = si1->alloc;
   if (!alloc_stmt || !is_gimple_call (alloc_stmt))
     return false;
-  tree callee1 = gimple_call_fndecl (alloc_stmt);
   if (!valid_builtin_call (alloc_stmt))
     return false;
-  tree alloc_size = gimple_call_arg (alloc_stmt, 0);
 
   /* Check for overflow.  */
   maybe_warn_overflow (memset_stmt, false, memset_size, NULL, false, true);
@@ -3944,6 +3946,10 @@ strlen_pass::handle_builtin_memset (bool *zero_write)
      (the statement may be null even when SI1->ALLOC is not).  */
   if (!si1->stmt)
     return false;
+  bool calloc_p = gimple_call_builtin_p (si1->stmt, BUILT_IN_CALLOC);
+  if (!calloc_p && !gimple_call_builtin_p (si1->stmt, BUILT_IN_MALLOC))
+    return false;
+  tree alloc_size = gimple_call_arg (si1->stmt, 0);
 
   /* Avoid optimizing if store is at a variable offset from the beginning
      of the allocated object.  */
@@ -3954,16 +3960,11 @@ strlen_pass::handle_builtin_memset (bool *zero_write)
   if (!integer_zerop (memset_val))
     return false;
 
-  /* Let the caller know the memset call cleared the destination.  */
-  *zero_write = true;
-
-  enum built_in_function code1 = DECL_FUNCTION_CODE (callee1);
-  if (code1 == BUILT_IN_CALLOC)
+  if (calloc_p)
     /* Not touching alloc_stmt */ ;
   else if (!allow_memset_malloc_to_calloc (ptr, gimple_bb (si1->stmt), gimple_bb (memset_stmt)))
      return false;
-  else if (code1 == BUILT_IN_MALLOC
-	   && operand_equal_p (memset_size, alloc_size, 0))
+  else if (operand_equal_p (memset_size, alloc_size, 0))
     {
       /* Replace the malloc + memset calls with calloc.  */
       gimple_stmt_iterator gsi1 = gsi_for_stmt (si1->stmt);
