@@ -674,12 +674,14 @@ th_memidx_classify_address_index (struct riscv_address_info *info, rtx x,
 	   && GET_MODE (XEXP (offset, 0)) == DImode
 	   && REG_P (XEXP (XEXP (offset, 0), 0))
 	   && GET_MODE (XEXP (XEXP (offset, 0), 0)) == SImode
-	   && CONST_INT_P (XEXP (offset, 1)))
+	   && CONST_INT_P (XEXP (offset, 1))
+	   && pow2p_hwi (INTVAL (XEXP (offset, 1)))
+	   && IN_RANGE (exact_log2 (INTVAL (XEXP (offset, 1))), 1, 3))
     {
       type = (GET_CODE (XEXP (offset, 0)) == SIGN_EXTEND)
 	     ? ADDRESS_REG_REG : ADDRESS_REG_UREG;
-      shift = exact_log2 (INTVAL (offset));
-      offset = XEXP (XEXP (x, 0), 0);
+      shift = exact_log2 (INTVAL (XEXP (offset, 1)));
+      offset = XEXP (XEXP (offset, 0), 0);
     }
   /* (ashift:X (reg:X) (const_int shift)) */
   else if (GET_CODE (offset) == ASHIFT
