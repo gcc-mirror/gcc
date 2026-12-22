@@ -1713,6 +1713,15 @@ show_omp_namelist (int list_type, gfc_omp_namelist *n)
 	    fputs ("self,", dumpfile);
 	  if (n->u.map.close)
 	    fputs ("close,", dumpfile);
+	  if (n->u.map.ref_ptr && n->u.map.ref_ptee)
+	    fputs ("ref_ptr_ptee,", dumpfile);
+	  else
+	    {
+	      if (n->u.map.ref_ptr)
+		fputs ("ref_ptr,", dumpfile);
+	      if (n->u.map.ref_ptee)
+		fputs ("ref_ptee,", dumpfile);
+	    }
 	  if (n->u.map.readonly)
 	    fputs ("readonly,", dumpfile);
 	  if (n->u.map.force)

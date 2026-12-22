@@ -79,6 +79,14 @@ static bool first_actual_arg = false;
 
 static int omp_workshare_flag;
 
+/* True when reprocessing expresions of OpenMP declare mapper. Namely,
+   Variables inside OpenMP's 'declare mapper' might refer to global variables
+   at module scope - or in the parent scope. When invoking the mapper on a
+   'target ...' construct, those might be hidden or shadowed.  Thus, when
+   resolving a use-associated 'declare mapper' or when resolving (instantiating)
+   the mapper, do avoid import/use-only checks or adding the variable to the
+   current namespace.  */
+bool gfc_in_omp_mapper_resolve_flag = false;
 
 /* True if we are resolving a specification expression.  */
 static bool specification_expr = false;
@@ -7412,10 +7420,13 @@ check_host_association (gfc_expr *e)
 
   /*  If the expression is the result of substitution in
       interface.cc(gfc_extend_expr) because there is no way in
-      which the host association can be wrong.  */
+      which the host association can be wrong. Skip also when resolving OpenMP
+      declare_mapper, when the declare_mapper is from a module or when
+      instantiating a mapper.  */
   if (e->symtree == NULL
-	|| e->symtree->n.sym == NULL
-	|| e->user_operator)
+      || e->symtree->n.sym == NULL
+      || e->user_operator
+      || gfc_in_omp_mapper_resolve_flag)
     return retval;
 
   old_sym = e->symtree->n.sym;
@@ -8732,7 +8743,8 @@ gfc_resolve_expr (gfc_expr *e)
       && UNLIMITED_POLY (e->symtree->n.sym))
     e->do_not_resolve_again = 1;
 
-  if (t && gfc_current_ns->import_state != IMPORT_NOT_SET)
+  if (t && !gfc_in_omp_mapper_resolve_flag
+      && gfc_current_ns->import_state != IMPORT_NOT_SET)
     t = check_import_status (e);
 
   return t;

@@ -1430,6 +1430,21 @@ enum gfc_omp_map_op : uint16_t
   OMP_MAP_UNSET = 128		/* b1000'0000 = 8 bits used  */
 };
 
+struct gfc_omp_map_t
+{
+  enum gfc_omp_map_op op;
+  bool always : 1;
+  bool delete_p : 1;
+  bool present : 1;
+  bool self : 1;
+  bool close : 1;
+  bool ref_ptr : 1;
+  bool ref_ptee : 1;
+  /* OpenACC only:  */
+  bool force : 1;
+  bool readonly : 1;
+};
+
 enum gfc_omp_defaultmap
 {
   OMP_DEFAULTMAP_UNSET,
@@ -1473,18 +1488,7 @@ typedef struct gfc_omp_namelist
     {
       gfc_omp_reduction_op reduction_op;
       gfc_omp_depend_doacross_op depend_doacross_op;
-      struct
-        {
-	  enum gfc_omp_map_op op;
-	  bool always : 1;
-	  bool delete_p : 1;
-	  bool present : 1;
-	  bool self : 1;
-	  bool close : 1;
-	  /* OpenACC only:  */
-	  bool force : 1;
-	  bool readonly : 1;
-        } map;
+      struct gfc_omp_map_t map;
       gfc_expr *align;
       struct
 	{
@@ -1743,6 +1747,7 @@ typedef struct gfc_omp_clauses
   struct gfc_omp_assumptions *assume;
   struct gfc_expr_list *sizes_list;
   const char *critical_name;
+  gfc_namespace *ns;
   enum gfc_omp_default_sharing default_sharing;
   enum gfc_omp_atomic_op atomic_op;
   enum gfc_omp_defaultmap defaultmap[OMP_DEFAULTMAP_CAT_NUM];
@@ -4121,6 +4126,8 @@ void gfc_resolve_omp_do_blocks (gfc_code *, gfc_namespace *);
 void gfc_resolve_omp_declare (gfc_namespace *);
 void gfc_resolve_omp_udrs (gfc_symtree *);
 void gfc_resolve_omp_udms (gfc_symtree *);
+bool gfc_omp_instantiate_mappers (gfc_code *, gfc_omp_clauses *,
+				  enum gfc_omp_list_type);
 void gfc_omp_save_and_clear_state (struct gfc_omp_saved_state *);
 void gfc_omp_restore_state (struct gfc_omp_saved_state *);
 void gfc_free_expr_list (gfc_expr_list *);
@@ -4237,6 +4244,7 @@ void gfc_free_association_list (gfc_association_list *);
 void deallocate_allocated_coarrays (vec<gfc_expr *> *);
 
 /* resolve.cc */
+extern bool gfc_in_omp_mapper_resolve_flag;
 void gfc_resolve_symbol (gfc_symbol *);
 void gfc_expression_rank (gfc_expr *);
 bool gfc_op_rank_conformable (gfc_expr *, gfc_expr *);

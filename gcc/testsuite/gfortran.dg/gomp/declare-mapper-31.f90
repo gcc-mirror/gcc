@@ -11,11 +11,13 @@ allocate(var%arr(1:20))
 
 var%arr = 0
 
-! If we ask for a named mapper that hasn't been defined, an error should be
+! If we ask for a named mapper that hasn't been defined, a warning should be
 ! raised.  This isn't a *syntax* error, so the !$omp target..!$omp end target
 ! block should still be parsed correctly.
 !$omp target map(mapper(arraymapper), tofrom: var)
-! { dg-error "User-defined mapper .arraymapper. not found" "" { target *-*-* } .-1 }
+! { dg-warning "47: User-defined mapper 'arraymapper' not found for type 'TYPE\\(t\\)' at .1., using the predefined default mapper instead \\\[-Wopenmp\\\]" "" { target *-*-* } .-1 }
+
+
 block
 var%arr(5) = 5
 end block

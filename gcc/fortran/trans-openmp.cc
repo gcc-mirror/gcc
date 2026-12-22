@@ -4001,7 +4001,7 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
   enum omp_clause_code clause_code;
   gfc_omp_namelist *prev = NULL;
   gfc_se se;
-  vec<gfc_symbol *> descriptors = vNULL;
+  auto_vec<gfc_symbol *> descriptors;
 
   if (clauses == NULL)
     return NULL_TREE;
@@ -4491,16 +4491,10 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 	    {
 	      if (!openacc)
 		{
-		  if (n->u3.udm)
-		    gfc_error ("Sorry, declared mapper %qs, used for %qs at %L, "
-			       "is not yet supported",
-			       n->u3.udm->requested_mapper_id[0] != '\0'
-			       ? n->u3.udm->requested_mapper_id : "default",
-			       n->sym->name, &n->where);
-
 		  // Remove 'always' from storage/alloc/release as being pointless.
 		  if (n->u.map.always && (n->u.map.op & ~0x3) == 0)
 		    n->u.map.always = false;
+
 		  // Remove duplicates
 		  bool skip = false;
 		  for (gfc_omp_namelist *n2 = n->next; n2 != NULL;
@@ -4520,7 +4514,9 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 			  if (n2->u.map.always == n->u.map.always
 			      && n2->u.map.delete_p == n->u.map.delete_p
 			      && n2->u.map.present == n->u.map.present
-			      && n2->u.map.self == n->u.map.self)
+			      && n2->u.map.self == n->u.map.self
+			      && n2->u.map.ref_ptr == n->u.map.ref_ptr
+			      && n2->u.map.ref_ptee == n->u.map.ref_ptee)
 			    {
 			      if (n2->u.map.op == n->u.map.op)
 				{
@@ -5182,8 +5178,8 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 		{
 		  gfc_init_se (&se, NULL);
 		  se.expr = gfc_maybe_dereference_var (n->sym, decl);
-		  vec<tree> mid_descr = vNULL;
-		  vec<gfc_ref *> midref = vNULL;
+		  auto_vec<tree> mid_descr;
+		  auto_vec<gfc_ref *> midref;
 
 		  for (gfc_ref *ref = n->expr->ref; ref; ref = ref->next)
 		    {
@@ -5213,11 +5209,14 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 		    }
 
 		  tree inner = se.expr;
+		  gfc_add_block_to_block (&iter_block, &se.pre);
+		  gfc_add_block_to_block (&iter_block, &se.post);
 
 		  /* Last component is a derived type or class pointer.  */
 		  if (lastref->type == REF_COMPONENT
 		      && (lastref->u.c.component->ts.type == BT_DERIVED
-			  || lastref->u.c.component->ts.type == BT_CLASS))
+			  || lastref->u.c.component->ts.type == BT_CLASS)
+		      && lastref->u.c.component->ts.f90_type != BT_VOID)
 		    {
 		      if (pointer || allocatable)
 			{
@@ -5232,6 +5231,44 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 				= build_fold_addr_expr (inner);
 			      OMP_CLAUSE_SIZE (node) = size_zero_node;
 			      goto finalize_map_clause;
+			    }
+			  else if (n->u.map.ref_ptr && !n->u.map.ref_ptee)
+			    {
+			      /* TODO: In some cases, ref_ptr vs. automatic
+				 mapping, especially related to Fortran deep
+				 mapping of allocatable components fails at
+				 runtime. Additionally, there is a compile-time
+				 issue mostly related to pointers which yields
+				 the errors of the following form (related issue,
+				 but not handled by this 'sorry'): "error: data
+				 movement for component 'p.ptr' is not
+				 compatible with movement for struct 'p'".
+				 This is likely neither complete and might reject
+				 working code, but is a quick fix.  */
+			      tree t = lastref->u.c.component->backend_decl;
+			      if ((allocatable
+				   && (lastref->u.c.component->ts.type
+				       == BT_DERIVED))
+				  || gfc_has_alloc_comps (TREE_TYPE (t), t,
+							  true, false))
+				sorry_at (gfc_get_location (&n->where),
+					  "pointer attachment with user-defined"
+					  " mapper for the allocated component "
+					  "of type %qs",
+					  gfc_typename  (
+					    &lastref->u.c.component->ts,
+					    false));
+			      /* For a scalar pointer/allocatable component,
+				 undo the INDIRECT_REF added by
+				 gfc_conv_component_ref so we map the pointer
+				 itself.  */
+			      if (!GFC_DESCRIPTOR_TYPE_P (TREE_TYPE (inner))
+				  && INDIRECT_REF_P (inner))
+				inner = build_fold_addr_expr (inner);
+			      OMP_CLAUSE_DECL (node) = inner;
+			      OMP_CLAUSE_SIZE (node)
+				= TYPE_SIZE_UNIT (TREE_TYPE (inner));
+			      goto map_intermediate_descriptors;
 			    }
 
 			  gfc_omp_namelist *n2
@@ -5349,6 +5386,36 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 			  OMP_CLAUSE_SIZE (node) = size_zero_node;
 			  goto finalize_map_clause;
 			}
+		      else if (n->u.map.ref_ptr && !n->u.map.ref_ptee)
+			{
+			  /* TODO: In some cases, ref_ptr vs. automatic
+			     mapping, especially related to Fortran deep
+			     mapping of allocatable components fails at
+			     runtime. Additionally, there is a compile-time
+			     issue mostly related to pointers which yields
+			     the errors of the following form (related issue,
+			     but not handled by this 'sorry'): "error: data
+			     movement for component 'p.ptr' is not
+			     compatible with movement for struct 'p'".
+			     This is likely neither complete and might reject
+			     working code, but is a quick fix.  */
+			  tree t = lastref->u.c.component->backend_decl;
+			  if ((allocatable
+			       && (lastref->u.c.component->ts.type
+				   == BT_DERIVED))
+			      || gfc_has_alloc_comps (TREE_TYPE (t), t,
+						      true, false))
+			    sorry_at (gfc_get_location (&n->where),
+				      "pointer attachment with user-defined "
+				      "mapper for the allocated component of "
+				      "type %qs",
+				      gfc_typename  (
+					&lastref->u.c.component->ts, false));
+			  OMP_CLAUSE_DECL (node) = inner;
+			  OMP_CLAUSE_SIZE (node)
+			    = TYPE_SIZE_UNIT (TREE_TYPE (inner));
+			  goto map_intermediate_descriptors;
+			}
 
 		      if (GFC_DESCRIPTOR_TYPE_P (TREE_TYPE (inner)))
 			{
@@ -5375,6 +5442,7 @@ gfc_trans_omp_clauses (stmtblock_t *block, gfc_omp_clauses *clauses,
 		  else
 		    gcc_unreachable ();
 
+		map_intermediate_descriptors:
 		  /* Map intermediate array descriptors.  */
 		  if (!openacc && !mid_descr.is_empty ())
 		    for (size_t i = 0; i < mid_descr.length (); i++)
@@ -9659,6 +9727,13 @@ gfc_trans_omp_target (gfc_code *code)
     }
   /* FIXME: also 'if' and 'allocate' are target consistent.  */
 
+  if (flag_openmp
+      && !gfc_omp_instantiate_mappers (code, code->ext.omp_clauses,
+				       OMP_LIST_MAP))
+    {
+      gfc_add_expr_to_block (&block, error_mark_node);
+      return gfc_finish_block (&block);
+    }
   gfc_split_omp_clauses (code, clausesa);
   if (flag_openmp)
     omp_clauses
@@ -9927,11 +10002,17 @@ gfc_trans_omp_target_data (gfc_code *code)
   tree stmt, omp_clauses;
 
   gfc_start_block (&block);
-  omp_clauses = gfc_trans_omp_clauses (&block, code->ext.omp_clauses,
-				       code->loc);
-  stmt = gfc_trans_omp_code (code->block->next, true);
-  stmt = build2_loc (gfc_get_location (&code->loc), OMP_TARGET_DATA,
-		     void_type_node, stmt, omp_clauses);
+  gfc_omp_clauses *target_data_clauses = code->ext.omp_clauses;
+  if (gfc_omp_instantiate_mappers (code, target_data_clauses, OMP_LIST_MAP))
+    {
+      omp_clauses = gfc_trans_omp_clauses (&block, target_data_clauses,
+					   code->loc);
+      stmt = gfc_trans_omp_code (code->block->next, true);
+      stmt = build2_loc (gfc_get_location (&code->loc), OMP_TARGET_DATA,
+			 void_type_node, stmt, omp_clauses);
+    }
+  else
+    stmt = error_mark_node;
   gfc_add_expr_to_block (&block, stmt);
   return gfc_finish_block (&block);
 }
@@ -9943,10 +10024,17 @@ gfc_trans_omp_target_enter_data (gfc_code *code)
   tree stmt, omp_clauses;
 
   gfc_start_block (&block);
-  omp_clauses = gfc_trans_omp_clauses (&block, code->ext.omp_clauses,
-				       code->loc);
-  stmt = build1_loc (input_location, OMP_TARGET_ENTER_DATA, void_type_node,
-		     omp_clauses);
+  gfc_omp_clauses *target_enter_data_clauses = code->ext.omp_clauses;
+  if (gfc_omp_instantiate_mappers (code, target_enter_data_clauses,
+				   OMP_LIST_MAP))
+    {
+      omp_clauses = gfc_trans_omp_clauses (&block, target_enter_data_clauses,
+					   code->loc);
+      stmt = build1_loc (input_location, OMP_TARGET_ENTER_DATA, void_type_node,
+			 omp_clauses);
+    }
+  else
+    stmt = error_mark_node;
   gfc_add_expr_to_block (&block, stmt);
   return gfc_finish_block (&block);
 }
@@ -9958,10 +10046,17 @@ gfc_trans_omp_target_exit_data (gfc_code *code)
   tree stmt, omp_clauses;
 
   gfc_start_block (&block);
-  omp_clauses = gfc_trans_omp_clauses (&block, code->ext.omp_clauses,
-				       code->loc, GFC_ORT_OMP_EXIT_DATA);
-  stmt = build1_loc (input_location, OMP_TARGET_EXIT_DATA, void_type_node,
-		     omp_clauses);
+  gfc_omp_clauses *target_exit_data_clauses = code->ext.omp_clauses;
+  if (gfc_omp_instantiate_mappers (code, target_exit_data_clauses,
+				   OMP_LIST_MAP))
+    {
+      omp_clauses = gfc_trans_omp_clauses (&block, target_exit_data_clauses,
+					   code->loc, GFC_ORT_OMP_EXIT_DATA);
+      stmt = build1_loc (input_location, OMP_TARGET_EXIT_DATA, void_type_node,
+			 omp_clauses);
+    }
+  else
+    stmt = error_mark_node;
   gfc_add_expr_to_block (&block, stmt);
   return gfc_finish_block (&block);
 }

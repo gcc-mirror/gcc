@@ -1,3 +1,4 @@
+! { dg-additional-options "-fdump-tree-original" }
 module m
   implicit none
   private
@@ -26,7 +27,7 @@ subroutine sub
   use m2
   implicit none
   type(type) :: typevar
-  !$omp target exit data map(mapper( my ), from: typevar) ! { dg-error "Sorry, declared mapper 'my', used for 'typevar' at .1., is not yet supported" }
+  !$omp target exit data map(mapper( my ), from: typevar)
 end
 
 
@@ -34,6 +35,9 @@ use m
 implicit none
 type(t2) :: var
 ! Shall honor mapper
-!$omp target enter data map(mapper(default), to: var%y) ! { dg-error "Sorry, declared mapper 'default', used for 'var' at .1., is not yet supported" }
+!$omp target enter data map(mapper(default), to: var%y)
 
 end
+
+! { dg-final { scan-tree-dump "#pragma omp target exit data map\\(from:typevar\\.q\\)" "original" } }
+! { dg-final { scan-tree-dump "#pragma omp target enter data map\\(to:var\\.y\\.x\\)" "original" } }

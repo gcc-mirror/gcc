@@ -4691,9 +4691,18 @@ match_variable (gfc_expr **result, int equiv_flag, int host_flag)
      we force the changed_symbols mechanism to work by setting
      host_flag to 0. This prevents valid symbols that have the name
      of keywords, such as 'end', being turned into variables by
-     failed matching to assignments for, e.g., END INTERFACE.  */
-  if (gfc_current_state () == COMP_MODULE
-      || gfc_current_state () == COMP_SUBMODULE
+     failed matching to assignments for, e.g., END INTERFACE.
+
+     However, for OpenMP's declare mapper, besides mapping variables
+     for the derived type, any other visible variable may be matched;
+     as iterators create a subnamespace, the parent check is required
+     as well.  */
+  bool in_omp_declare_mapper = (gfc_current_ns->omp_udm_ns
+				|| (gfc_current_ns->parent
+				    && gfc_current_ns->parent->omp_udm_ns));
+  if (((gfc_current_state () == COMP_MODULE
+	|| gfc_current_state () == COMP_SUBMODULE)
+       && !in_omp_declare_mapper)
       || gfc_current_state () == COMP_INTERFACE
       || gfc_current_state () == COMP_CONTAINS)
     host_flag = 0;

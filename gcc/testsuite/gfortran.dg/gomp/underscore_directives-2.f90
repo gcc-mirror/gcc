@@ -1,4 +1,5 @@
 ! { dg-do compile }
+! { dg-additional-options "-fdump-tree-original" }
 
 ! OpenMP 6 adds underscore variants to the directive names
 ! Check declare_mapper here
@@ -11,10 +12,8 @@ module m2
 contains
   subroutine mapit(y)
     type(t) :: y
-    ! Must be last until implemented
-    !$omp target_enter_data map(mapper(mymapper), to: y) ! { dg-error "Sorry, declared mapper 'mymapper', used for 'y' at .1., is not yet supported" }
+    !$omp target_enter_data map(mapper(mymapper), to: y)
   end
 end
 
-
-
+! { dg-final { scan-tree-dump "#pragma omp target enter data map\\(to:y->ptr\\)" "original" } }

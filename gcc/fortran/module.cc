@@ -2242,7 +2242,8 @@ static const mstring omp_map_clause_ops[] =
 enum ab_omp_map_modifier
 {
   AB_OMP_MAP_MOD_ALWAYS, AB_OMP_MAP_MOD_DELETE, AB_OMP_MAP_MOD_PRESENT,
-  AB_OMP_MAP_MOD_SELF, AB_OMP_MAP_MOD_CLOSE
+  AB_OMP_MAP_MOD_SELF, AB_OMP_MAP_MOD_CLOSE, AB_OMP_MAP_MOD_REF_PTR,
+  AB_OMP_MAP_MOD_REF_PTEE
 };
 
 static const mstring omp_map_modifier_bits[] =
@@ -2252,6 +2253,8 @@ static const mstring omp_map_modifier_bits[] =
     minit ("PRESENT", AB_OMP_MAP_MOD_PRESENT),
     minit ("SELF", AB_OMP_MAP_MOD_SELF),
     minit ("CLOSE", AB_OMP_MAP_MOD_CLOSE),
+    minit ("REF_PTR", AB_OMP_MAP_MOD_REF_PTR),
+    minit ("REF_PTEE", AB_OMP_MAP_MOD_REF_PTEE),
     minit (NULL, -1)
 };
 
@@ -5564,7 +5567,7 @@ load_omp_udms (void)
 
       udm->where = gfc_current_locus;
       udm->mapper_id = mapper_id;
-      udm->mapper_ns = gfc_get_namespace (gfc_current_ns, 1);
+      udm->mapper_ns = gfc_get_namespace (NULL, 0);
       udm->mapper_ns->proc_name = gfc_current_ns->proc_name;
       udm->mapper_ns->omp_udm_ns = 1;
 
@@ -5610,6 +5613,12 @@ load_omp_udms (void)
 		  break;
 		case AB_OMP_MAP_MOD_CLOSE:
 		  n->u.map.close = true;
+		  break;
+		case AB_OMP_MAP_MOD_REF_PTR:
+		  n->u.map.ref_ptr = true;
+		  break;
+		case AB_OMP_MAP_MOD_REF_PTEE:
+		  n->u.map.ref_ptee = true;
 		  break;
 		}
 	    }
@@ -5928,6 +5937,7 @@ check_omp_declare_mappers (gfc_symtree *st)
   while (*udmp)
     {
       gfc_omp_udm *udm = *udmp;
+      udm->var_sym->attr.omp_udm_artificial_var = 1;
       tmp_st.n.omp_udm = udm->next;
       gfc_omp_udm *prev_udm = gfc_omp_udm_find (&tmp_st, &udm->ts);
       if (prev_udm)
@@ -6844,6 +6854,12 @@ write_omp_udm (gfc_omp_udm *udm)
 					omp_map_modifier_bits);
       if (n->u.map.close)
 	MIO_NAME (ab_omp_map_modifier) (AB_OMP_MAP_MOD_CLOSE,
+					omp_map_modifier_bits);
+      if (n->u.map.ref_ptr)
+	MIO_NAME (ab_omp_map_modifier) (AB_OMP_MAP_MOD_REF_PTR,
+					omp_map_modifier_bits);
+      if (n->u.map.ref_ptee)
+	MIO_NAME (ab_omp_map_modifier) (AB_OMP_MAP_MOD_REF_PTEE,
 					omp_map_modifier_bits);
       mio_rparen ();
       mio_symbol_ref (&n->sym);

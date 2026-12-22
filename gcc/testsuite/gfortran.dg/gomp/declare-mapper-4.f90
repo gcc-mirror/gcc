@@ -1,3 +1,6 @@
+! { dg-do compile }
+! { dg-additional-options "-fdump-tree-original" }
+
 module m
   implicit none
   private
@@ -5,7 +8,7 @@ module m
     integer :: x, z
   end type t
   type t2
- !  private
+ !   private  ! Note: Will lead to an error because 'var%y%x' is private
     type(t) :: y
   end type t2
   public :: t2
@@ -16,5 +19,7 @@ use m
 implicit none
 type(t2) :: var
 ! Shall honor mapper
-!$omp target enter data map(var%y) ! { dg-error "Sorry, declared mapper 'default', used for 'var' at .1., is not yet supported" }
+!$omp target enter data map(var%y)
 end
+
+! { dg-final { scan-tree-dump "#pragma omp target enter data map\\(to:var.y.x\\)" "original" } }
