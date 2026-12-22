@@ -13031,7 +13031,7 @@ builtin_fnspec (tree callee)
       /* But posix_memalign stores a pointer into the memory pointed to
 	 by its first argument.  */
       case BUILT_IN_POSIX_MEMALIGN:
-	return ".cOt";
+	return ".COt";
       case BUILT_IN_OMP_GET_MAPPED_PTR:
 	return ". R ";
 
