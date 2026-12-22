@@ -3811,7 +3811,8 @@ strlen_pass::handle_alloc_call (built_in_function bcode)
   si->alloc = stmt;
   set_strinfo (idx, si);
   si->writable = true;
-  si->dont_invalidate = true;
+  if (gimple_vdef (stmt))
+    si->dont_invalidate = true;
 }
 
 /* Returns true of the last statement of the bb is a conditional
