@@ -1003,10 +1003,20 @@ public:
   rtx expand (function_expander &e) const override
   {
     auto mode = e.tuple_mode (0);
-    return e.use_exact_insn (code_for_aarch64_sve_luti (m_bits, mode));
+    return e.use_exact_insn (code_for_aarch64_sve_luti_lane (m_bits, mode));
   }
 
   unsigned int m_bits;
+};
+
+class svluti6_impl : public function_base
+{
+public:
+  rtx expand (function_expander &e) const override
+  {
+    auto mode = e.tuple_mode (0);
+    return e.use_exact_insn (code_for_aarch64_sve_luti6 (mode));
+  }
 };
 
 /* The same as cond_or_uncond_unspec_function but the intrinsics with vector
@@ -1350,5 +1360,7 @@ FUNCTION (svzipq1, svzipq_impl, (0))
 FUNCTION (svzipq2, svzipq_impl, (1))
 FUNCTION (svluti2_lane, svluti_lane_impl, (2))
 FUNCTION (svluti4_lane, svluti_lane_impl, (4))
+FUNCTION (svluti6_lane, svluti_lane_impl, (6))
+FUNCTION (svluti6, svluti6_impl,)
 
 }

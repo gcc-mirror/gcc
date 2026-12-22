@@ -2911,6 +2911,7 @@
 ;; Includes:
 ;; - LUTI2 (SME2)
 ;; - LUTI4 (SME2)
+;; - LUTI6 (SME2p3)
 ;; -------------------------------------------------------------------------
 
 (define_c_enum "unspec" [
@@ -2948,14 +2949,58 @@
 ;; LUTI4 (four registers, 8-bit)
 ;; Variants are also available for: _u8
 ;; svint8x4_t svluti4_zt_s8_x4 (uint64_t zt0, svuint8x2_t zn)
-;;	      __arm_streaming __arm_in ("zt0");  */
-(define_insn "aarch64_sme_lut_zt"
+;;	      __arm_streaming __arm_in ("zt0");
+;;
+;; or
+;;
+;; LUTI6 (table, four registers, 8-bit)
+;; Variants are also available for: _u8 and _mf8.
+;; svint8x4_t svluti6_zt_s8_x4 (uint64_t zt0, svuint8x3_t zn)
+;;	      __arm_streaming __arm_in ("zt0");
+(define_insn "@aarch64_sme_lut_zt<mode>"
   [(set (match_operand:VNx64QI 0 "aligned_register_operand" "=Uw4")
 	(unspec:VNx64QI
 	  [(reg:V8DI ZT0_REGNUM)
 	   (reg:DI SME_STATE_REGNUM)
-	   (match_operand:VNx32QI 1 "register_operand" "w")]
+	   (match_operand:SME_LUT_ZT_INPUT 1 "register_operand" "<sme_lut_zt_input_constraint>")]
 	  UNSPEC_SME_LUTI_ZT))]
-  "TARGET_SME_LUTv2 && TARGET_STREAMING"
-  "luti4\t%0, zt0, {%Z1 - %T1}"
+  "TARGET_STREAMING"
+  {
+    if (<MODE>mode == VNx32QImode)
+      return "luti4\t%0, zt0, {%Z1 - %T1}";
+    return "luti6\t%0, zt0, {%Z1 - %U1}";
+  }
+)
+
+;; LUTI6 (table, single, 8-bit)
+;; Variants are also available for: _u8 and _mf8.
+;; svint8_t svluti6_zt_s8 (uint64_t zt0, svuint8_t zn)
+;;         __arm_streaming __arm_in ("zt0");
+(define_insn "aarch64_sme_luti6_zt_single"
+  [(set (match_operand:VNx16QI 0 "register_operand" "=w")
+	(unspec:VNx16QI
+	  [(reg:V8DI ZT0_REGNUM)
+	   (reg:DI SME_STATE_REGNUM)
+	   (match_operand:VNx16QI 1 "register_operand" "w")]
+	  UNSPEC_SME_LUTI_ZT))]
+  "TARGET_SME2p3 && TARGET_STREAMING"
+  "luti6\t%0.b, zt0, %Z1"
+)
+
+;; LUTI6 (vector, 16-bit)
+;; Variants are also available for: _u16, _f16 and _bf16.
+;; svint16x4_t svluti6_lane_s16_x4_s16_x2_u8_x2 (svint16x2_t table,
+;;                                               svuint8x2_t indices,
+;;                                               uint64_t imm_idx) __arm_streaming;
+
+(define_insn "@aarch64_sme_luti6<mode>"
+  [(set (match_operand:VNx32HI 0 "aligned_register_operand" "=Uw4")
+	(unspec:VNx32HI
+	 [(match_operand:SVE_FULL_Hx2 1 "register_operand" "w")
+	  (match_operand:VNx32QI  2 "register_operand" "w")
+	  (match_operand:DI 3 "const_int_operand")]
+	  UNSPEC_SME_LUTI))]
+  "TARGET_SME2p3 && TARGET_STREAMING"
+  "luti6\t%0, %1, {%Z2 - %T2}[%3]"
+  [(set_attr "sve_type" "sve_int_general")]
 )

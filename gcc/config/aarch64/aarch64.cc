@@ -30102,8 +30102,8 @@ aarch64_evpc_luti (struct expand_vec_perm_d *d, unsigned int bits)
   if (bits == 6)
     emit_insn (gen_aarch64_sve_luti6 (mode, d->target, table, sel));
   else if (sve_p)
-    emit_insn (gen_aarch64_sve_luti (bits, table_mode, d->target, table,
-				     sel, const0_rtx));
+    emit_insn (gen_aarch64_sve_luti_lane (bits, table_mode, d->target, table,
+    					  sel, const0_rtx));
   else
     emit_insn (gen_aarch64_lut (table_mode, sel_mode, d->target, table,
 				sel, const0_rtx, GEN_INT (bits)));

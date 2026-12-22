@@ -1426,6 +1426,9 @@ function_expander::arg_mode (unsigned int argno) const
   TYPES_s_data (S, D, T), \
   TYPES_d_data (S, D, T)
 
+#define TYPES_h_u8(S, D, T) \
+  D (u16, u8), D (s16, u8), D (f16, u8), D (bf16, u8)
+
 /* _f16_mf8.  */
 #define TYPES_h_float_mf8(S, D, T) \
   D (f16, mf8)
@@ -2296,6 +2299,7 @@ DEF_SVE_TYPES_ARRAY (all_arith);
 DEF_SVE_TYPES_ARRAY (all_arith_no_fp16);
 DEF_SVE_TYPES_ARRAY (all_data);
 DEF_SVE_TYPES_ARRAY (b);
+DEF_SVE_TYPES_ARRAY (b_data);
 DEF_SVE_TYPES_ARRAY (b_unsigned);
 DEF_SVE_TYPES_ARRAY (b_integer);
 DEF_SVE_TYPES_ARRAY (bh_integer);
@@ -2312,6 +2316,7 @@ DEF_SVE_TYPES_ARRAY (h_float);
 DEF_SVE_TYPES_ARRAY (h_float_mf8);
 DEF_SVE_TYPES_ARRAY (h_integer);
 DEF_SVE_TYPES_ARRAY (h_data);
+DEF_SVE_TYPES_ARRAY (h_u8);
 DEF_SVE_TYPES_ARRAY (hs_signed);
 DEF_SVE_TYPES_ARRAY (hs_integer);
 DEF_SVE_TYPES_ARRAY (hs_float);
@@ -2471,6 +2476,14 @@ static constexpr group_suffix_index groups_x12[] = {
 
 static constexpr group_suffix_index groups_x4[] = {
   GROUP_x4, NUM_GROUP_SUFFIXES
+};
+
+static constexpr group_suffix_index groups_x23[] = {
+  GROUP_x2, GROUP_x3, NUM_GROUP_SUFFIXES
+};
+
+static constexpr group_suffix_index groups_x14[] = {
+  GROUP_none, GROUP_x4, NUM_GROUP_SUFFIXES
 };
 
 static constexpr group_suffix_index groups_x24[] = {

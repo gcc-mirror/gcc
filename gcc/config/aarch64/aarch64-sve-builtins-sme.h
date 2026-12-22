@@ -47,6 +47,8 @@ namespace aarch64_acle
     extern const function_base *const svluti2_lane_zt;
     extern const function_base *const svluti4_lane_zt;
     extern const function_base *const svluti4_zt;
+    extern const function_base *const svluti6_zt;
+    extern const function_base *const svluti6_lane_sme;
     extern const function_base *const svmla_za;
     extern const function_base *const svmla_lane_za;
     extern const function_base *const svmls_za;

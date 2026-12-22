@@ -392,9 +392,17 @@ DEF_SVE_FUNCTION (svamin, binary_opt_single_n, all_float, mxz)
 #define REQUIRED_EXTENSIONS \
   sve_and_sme (AARCH64_FL_SVE2 | AARCH64_FL_LUT, \
 	       AARCH64_FL_SME2 | AARCH64_FL_LUT)
-DEF_SVE_FUNCTION (svluti2_lane, luti2, bh_data, none)
-DEF_SVE_FUNCTION (svluti4_lane, luti4, bh_data, none)
-DEF_SVE_FUNCTION_GS (svluti4_lane, luti4, h_data, x2, none)
+DEF_SVE_FUNCTION (svluti2_lane, luti2_lane, bh_data, none)
+DEF_SVE_FUNCTION (svluti4_lane, luti4_lane, bh_data, none)
+DEF_SVE_FUNCTION_GS (svluti4_lane, luti4_lane, h_data, x2, none)
+#undef REQUIRED_EXTENSIONS
+
+#define REQUIRED_EXTENSIONS nonstreaming_sve (AARCH64_FL_SVE2p3)
+DEF_SVE_FUNCTION_GS (svluti6, luti6, b_data, x2, none)
+#undef REQUIRED_EXTENSIONS
+
+#define REQUIRED_EXTENSIONS sve_and_sme (AARCH64_FL_SVE2p3, AARCH64_FL_SME2p3)
+DEF_SVE_FUNCTION_GS (svluti6_lane, luti6_lane, h_data, x2, none)
 #undef REQUIRED_EXTENSIONS
 
 #define REQUIRED_EXTENSIONS streaming_only (AARCH64_FL_SME_F16F16)

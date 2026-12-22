@@ -609,6 +609,9 @@
 ;; Fully-packed SVE integer vector modes that have 8-bit or 16-bit elements.
 (define_mode_iterator SVE_FULL_BHI [VNx16QI VNx8HI])
 
+;; {u8, s8, mf8}x2
+(define_mode_iterator SVE_FULL_BIx2 [VNx32QI])
+
 ;; Fully-packed SVE integer vector modes that have 8-bit, 16-bit or 32-bit
 ;; elements.
 (define_mode_iterator SVE_FULL_BHSI [VNx16QI VNx8HI VNx4SI])
@@ -885,6 +888,9 @@
 (define_mode_iterator SVE_BFx24 [VNx16BF VNx32BF])
 
 (define_mode_iterator SVE_SFx24 [VNx8SF VNx16SF])
+
+(define_mode_iterator SME_LUT_ZT_INPUT [(VNx32QI "TARGET_SME_LUTv2")
+					(VNx48QI "TARGET_SME2p3")])
 
 ;; The modes used to represent different ZA access sizes.
 (define_mode_iterator SME_ZA_I [VNx16QI VNx8HI VNx4SI VNx2DI VNx1TI])
@@ -3270,6 +3276,8 @@
 	(VNx8DF  "VNx8DI")  ;; f64_x4  -> s64_x4
 ])
 
+(define_mode_attr sme_lut_zt_input_constraint [(VNx32QI "w")
+					       (VNx48QI "Uwl")])
 
 ;; -------------------------------------------------------------------
 ;; Code Iterators
@@ -4574,6 +4582,10 @@
 (define_int_iterator BHSD_BITS [8 16 32 64])
 
 (define_int_iterator LUTI_BITS [2 4])
+
+(define_int_iterator SVE_LUTI_BITS [(2 "TARGET_LUT && TARGET_SVE2_OR_SME2")
+				    (4 "TARGET_LUT && TARGET_SVE2_OR_SME2")
+				    (6 "TARGET_SVE2p3_OR_SME2p3")])
 
 (define_int_iterator GET_FPSCR
   [UNSPECV_GET_FPSR UNSPECV_GET_FPCR])

@@ -370,10 +370,48 @@ public:
   {
     // Remove `zt0` argument, since it is ignored.
     e.args.ordered_remove (0);
-    return e.use_exact_insn (CODE_FOR_aarch64_sme_lut_zt);
+    if (e.vectors_per_tuple () == 4)
+      {
+	machine_mode mode = GET_MODE (e.args [0]);
+	return e.use_exact_insn (code_for_aarch64_sme_lut_zt (mode));
+      }
+    return e.use_exact_insn (CODE_FOR_aarch64_sme_luti6_zt_single);
   }
 
   unsigned int m_bits;
+};
+
+class svluti6_lane_impl : public function_base
+{
+public:
+  rtx
+  expand (function_expander &e) const override
+  {
+    if (e.group_suffix_id == aarch64_acle::GROUP_x3)
+      {
+	/* lane selects which 2 registers we pick from the x3 argument.
+	   If lane == 0 we take the lower 2, otherwise we take the upper 2.
+	   This gets set as the indices argument and the same RTL backend is
+	   used as in the x2 case.  */
+	rtx indices = gen_reg_rtx (E_VNx32QImode);
+	emit_clobber (indices);
+	for (int i = 0; i < 2; i++)
+	  {
+	    rtx src = force_subreg (
+		E_VNx16QImode, e.args[1], GET_MODE (e.args[1]),
+		(i + INTVAL (e.args[2])) * BYTES_PER_SVE_VECTOR);
+	    rtx dst
+		= simplify_gen_subreg (E_VNx16QImode, indices, E_VNx32QImode,
+				       i * BYTES_PER_SVE_VECTOR);
+	    emit_move_insn (dst, src);
+	  }
+	e.args[1] = indices;
+      }
+
+    machine_mode mode = GET_MODE (e.args[0]);
+    rtx res = e.use_exact_insn (code_for_aarch64_sme_luti6 (mode));
+    return aarch64_sve_reinterpret (e.result_mode (), res);
+  }
 };
 
 template<insn_code (*CODE) (machine_mode)>
@@ -676,6 +714,8 @@ FUNCTION (svldr_zt, svldr_zt_impl, )
 FUNCTION (svluti2_lane_zt, svluti_lane_zt_impl, (2))
 FUNCTION (svluti4_lane_zt, svluti_lane_zt_impl, (4))
 FUNCTION (svluti4_zt, svluti_zt_impl, (4))
+FUNCTION (svluti6_lane_sme, svluti6_lane_impl,)
+FUNCTION (svluti6_zt, svluti_zt_impl, (6))
 FUNCTION (svmla_za, sme_2mode_function, (UNSPEC_SME_SMLA, UNSPEC_SME_UMLA,
 					 UNSPEC_SME_FMLA, UNSPEC_SME_FMLAL))
 FUNCTION (svmla_lane_za, sme_2mode_lane_function, (UNSPEC_SME_SMLA,

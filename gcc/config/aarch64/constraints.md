@@ -67,6 +67,10 @@
   "4-tuple-aligned SVE/AdvSIMD/FP registers, V0, V4, ..., V28."
   "regno % 4 == 0")
 
+(define_register_constraint "Uwl" "FP_REGS"
+  "@internal An SVE register starting at Z0-Z7."
+  "(regno & 0x18) == 0")
+
 (define_register_constraint "Uwd" "FP_REGS"
   "@internal The first register in a tuple of 2 strided FPRs."
   "(regno & 0x8) == 0")

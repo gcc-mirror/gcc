@@ -4918,7 +4918,7 @@
 ;; Includes:
 ;; - LUTI2
 ;; - LUTI4
-;; - LUTI6
+;; - LUTI6 (SVE2p3)
 ;; -------------------------------------------------------------------------
 
 (define_insn "@aarch64_sve_luti6<mode>"
@@ -4937,7 +4937,7 @@
   [(set_attr "sve_type" "sve_int_general")]
 )
 
-(define_insn "@aarch64_sve_luti<LUTI_BITS><mode>"
+(define_insn "@aarch64_sve_luti<LUTI_BITS>_lane<mode>"
   [(set (match_operand:SVE_FULL_BH 0 "register_operand" "=w")
 	(unspec:SVE_FULL_BH
 	 [(match_operand:SVE_FULL_BH 1 "register_operand" "w")
@@ -4950,16 +4950,27 @@
   [(set_attr "sve_type" "sve_int_general")]
 )
 
-(define_insn "@aarch64_sve_luti<LUTI_BITS><mode>"
+(define_insn "@aarch64_sve_luti<SVE_LUTI_BITS>_lane<mode>"
   [(set (match_operand:<VSINGLE> 0 "register_operand" "=w")
 	(unspec:<VSINGLE>
 	 [(match_operand:SVE_FULL_Hx2 1 "register_operand" "w")
 	  (match_operand:VNx16QI 2 "register_operand" "w")
 	  (match_operand:DI 3 "const_int_operand")
-	  (const_int LUTI_BITS)]
+	  (const_int SVE_LUTI_BITS)]
 	  UNSPEC_SVE_LUTI))]
-  "TARGET_LUT && TARGET_SVE2_OR_SME2"
-  "luti<LUTI_BITS>\t%0.<Vetype>, %1, %2[%3]"
+  ""
+  "luti<SVE_LUTI_BITS>\t%0.<Vetype>, %1, %2[%3]"
+  [(set_attr "sve_type" "sve_int_general")]
+)
+
+(define_insn "@aarch64_sve_luti6<mode>"
+  [(set (match_operand:<VSINGLE> 0 "register_operand" "=w")
+	(unspec:<VSINGLE>
+	 [(match_operand:SVE_FULL_BIx2 1 "register_operand" "w")
+	  (match_operand:VNx16QI 2 "register_operand" "w")]
+	  UNSPEC_SVE_LUTI))]
+  "TARGET_SVE2p3 && TARGET_NON_STREAMING"
+  "luti6\t%0.<Vetype>, %1, %2"
   [(set_attr "sve_type" "sve_int_general")]
 )
 
