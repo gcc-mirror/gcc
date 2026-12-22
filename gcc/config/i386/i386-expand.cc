@@ -5153,18 +5153,18 @@ ix86_expand_fp_vec_cmp (rtx operands[])
 					   &operands[2], &operands[3]);
   if (code == UNKNOWN)
     {
-      rtx temp;
+      rtx temp = gen_reg_rtx (GET_MODE (operands[0]));
       switch (GET_CODE (operands[1]))
 	{
 	case LTGT:
-	  temp = ix86_expand_sse_cmp (operands[0], LT, operands[2],
+	  temp = ix86_expand_sse_cmp (temp, LT, operands[2],
 				      operands[3], NULL, NULL);
 	  cmp = ix86_expand_sse_cmp (operands[0], LT, operands[3],
 				     operands[2], NULL, NULL);
 	  code = IOR;
 	  break;
 	case UNEQ:
-	  temp = ix86_expand_sse_cmp (operands[0], UNORDERED, operands[2],
+	  temp = ix86_expand_sse_cmp (temp, UNORDERED, operands[2],
 				      operands[3], NULL, NULL);
 	  cmp = ix86_expand_sse_cmp (operands[0], EQ, operands[2],
 				     operands[3], NULL, NULL);
