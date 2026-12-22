@@ -2067,7 +2067,7 @@ __BID_INLINE__ UINT128 *
 get_BID128_string (UINT128 * pres, UINT64 sgn, int expon, UINT128 coeff) {
   UINT128 D2, D8;
   UINT64 tmp;
-  unsigned rmode = 0, status;
+  unsigned rmode = 0, status = 0;
 
   // coeff==10^34?
   if (coeff.w[1] == 0x0001ed09bead87c0ull
