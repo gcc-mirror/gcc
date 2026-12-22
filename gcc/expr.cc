@@ -13118,6 +13118,14 @@ expand_expr_real_1 (tree exp, rtx target, machine_mode tmode,
 	  op0 = adjust_address (op0, mode, 0);
 	}
 
+      /* On !bitint_extended targets extend VIEW_CONVERT_EXPRs to narrower
+	 _BitInt.  */
+      if (BITINT_TYPE_P (type)
+	  && (!INTEGRAL_TYPE_P (TREE_TYPE (treeop0))
+	      || TYPE_PRECISION (type) < TYPE_PRECISION (TREE_TYPE (treeop0))
+	      || TYPE_UNSIGNED (type) != TYPE_UNSIGNED (TREE_TYPE (treeop0))))
+	return EXTEND_BITINT (op0);
+
       return op0;
 
     case MODIFY_EXPR:
