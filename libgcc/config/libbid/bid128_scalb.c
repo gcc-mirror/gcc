@@ -83,8 +83,24 @@ if (exp64 > MAX_DECIMAL_EXPONENT_128) {
   if (exp64 <= MAX_DECIMAL_EXPONENT_128) {
     get_BID128_very_fast (&res, sign_x, exponent_x, CX);
     BID_RETURN (res);
-  } else
-    exponent_x = 0x7fffffff;	// overflow
+  }
+  else {
+    if ((exp64 == 1 + MAX_DECIMAL_EXPONENT_128)
+	&& (CX.w[1] == 0x314dc6448d93ull)
+	&& (CX.w[0] <= 0x38C15B09FFFFFFFFull))
+      {
+	CX8.w[1] = (CX.w[1] << 3) | (CX.w[0] >> 61);
+	CX8.w[0] = CX.w[0] << 3;
+	CX2.w[1] = (CX.w[1] << 1) | (CX.w[0] >> 63);
+	CX2.w[0] = CX.w[0] << 1;
+	__add_128_128 (CX, CX2, CX8);
+	exponent_x = MAX_DECIMAL_EXPONENT_128;
+	get_BID128_very_fast (&res, sign_x, exponent_x, CX);
+	BID_RETURN (res);
+      }
+    else
+      exponent_x = 0x7fffffff;	// overflow
+  }
 }
   // exponent < 0
   // the BID pack routine will round the coefficient
