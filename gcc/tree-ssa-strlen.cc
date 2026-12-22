@@ -1406,10 +1406,19 @@ maybe_invalidate (gimple *stmt, bool zero_write = false)
       bool dont_invalidate = si->dont_invalidate;
       si->dont_invalidate = false;
 
+      ao_ref r;
+      if (!zero_write
+	  && si->stmt
+	  && gimple_call_builtin_p (si->stmt, BUILT_IN_CALLOC))
+	{
+	  ao_ref_init_from_ptr_and_size (&r, si->ptr, NULL_TREE);
+	  if (stmt_may_clobber_ref_p_1 (stmt, &r))
+	    si->stmt = NULL;
+	}
+
       if (dont_invalidate)
 	continue;
 
-      ao_ref r;
       tree size = si->nonzero_chars;
       ao_ref_init_from_ptr_and_size (&r, si->ptr, size);
       /* Include the terminating nul in the size of the string
@@ -1438,23 +1447,6 @@ maybe_invalidate (gimple *stmt, bool zero_write = false)
 	  set_strinfo (i, NULL);
 	  free_strinfo (si);
 	  continue;
-	}
-
-      if (size
-	  && !zero_write
-	  && si->stmt
-	  && is_gimple_call (si->stmt)
-	  && (DECL_FUNCTION_CODE (gimple_call_fndecl (si->stmt))
-	      == BUILT_IN_CALLOC))
-	{
-	  /* If the clobber test above considered the length of
-	     the string (including the nul), then for (potentially)
-	     non-zero writes that might modify storage allocated by
-	     calloc consider the whole object and if it might be
-	     clobbered by the statement reset the statement.  */
-	  ao_ref_init_from_ptr_and_size (&r, si->ptr, NULL_TREE);
-	  if (stmt_may_clobber_ref_p_1 (stmt, &r))
-	    si->stmt = NULL;
 	}
     }
 
