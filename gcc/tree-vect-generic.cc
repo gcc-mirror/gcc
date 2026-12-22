@@ -46,6 +46,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "optabs-libfuncs.h"
 #include "cfgloop.h"
 #include "tree-vectorizer.h"
+#include "cfganal.h"
 
 
 /* Build a ternary operation and gimplify it.  Emit code before GSI.
@@ -2446,8 +2447,22 @@ expand_vector_operations (void)
   basic_block bb;
   bool cfg_changed = false;
 
-  FOR_EACH_BB_FN (bb, cfun)
+  /* Visit definitions before their uses.  Folding during vector
+     lowering can otherwise introduce unsupported vector operations
+     from definitions that have not yet been lowered.  */
+  auto_vec<int, 64> rpo;
+  rpo.safe_grow (n_basic_blocks_for_fn (cfun));
+  int n = pre_and_rev_post_order_compute_fn (cfun, nullptr,
+					     rpo.address (), false);
+  for (int i = 0; i < n; ++i)
     {
+      bb = BASIC_BLOCK_FOR_FN (cfun, rpo[i]);
+
+      /* Purging dead EH edges while lowering an earlier block
+	 may have removed this block.  */
+      if (!bb)
+	continue;
+
       for (gsi = gsi_start_bb (bb); !gsi_end_p (gsi); gsi_next (&gsi))
 	{
 	  expand_vector_operations_1 (&gsi);
