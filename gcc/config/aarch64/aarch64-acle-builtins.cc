@@ -255,6 +255,15 @@ static constexpr function_group_info sme_function_groups[] = {
     /* .extensions = */ aarch64_required_extensions::REQUIRED_EXTENSIONS \
 			.and_also (AARCH64_FL_ZA_ON),		  \
     /* .fpm_mode   = */ FPM_##FPM_MODE },
+#define DEF_SME_FUNCTION_BASE_GS_FPM(NAME, BASE, SHAPE, TYPES, GROUPS, PREDS, FPM_MODE) \
+  { /* .base_name  = */ #NAME,						\
+    /* .base       = */ &functions::BASE,				\
+    /* .shape      = */ &shapes::SHAPE,					\
+    /* .types      = */ types_##TYPES,					\
+    /* .groups     = */ groups_##GROUPS,				\
+    /* .preds      = */ preds_##PREDS,					\
+    /* .extensions = */ aarch64_required_extensions::REQUIRED_EXTENSIONS, \
+    /* .fpm_mode   = */ FPM_##FPM_MODE },
 #include "aarch64-sve-builtins-sme.def"
 };
 
@@ -699,11 +708,9 @@ function_builder::get_name (const function_instance &instance,
       }
   else
     append_name (instance.mode_suffix ().string);
-  for (unsigned int i = 0; i < 3; ++i)
-    if (!overloaded_p || instance.shape->explicit_type_suffix_p (i))
-      append_name (instance.type_suffix (i).string);
-  if (!overloaded_p || instance.shape->explicit_group_suffix_p ())
-    append_name (instance.group_suffix ().string);
+
+  instance.shape->append_type_and_group_suffixes (*this, instance, overloaded_p);
+
   append_name (pred_suffixes[instance.pred]);
   if (instance.fpm_mode == FPM_set)
     append_name ("_fpm");

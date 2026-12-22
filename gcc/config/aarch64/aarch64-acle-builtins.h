@@ -456,9 +456,9 @@ public:
 				 mode_suffix_index);
 
   void register_function_group (const function_group_info &);
+  void append_name (const char *);
 
 private:
-  void append_name (const char *);
   char *finish_name ();
 
   char *get_name (const function_instance &, bool);
@@ -846,6 +846,22 @@ public:
   /* Check whether the given call is semantically valid.  Return true
      if it is, otherwise report an error and return false.  */
   virtual bool check (function_checker &) const { return true; }
+
+  /* Append the type and group suffixes for INSTANCE.  OVERLOADED_P selects the
+     overloaded spelling.  Shapes can override this when the suffix layout
+     differs from the standard type-type-group ordering.  */
+  virtual void
+  append_type_and_group_suffixes (function_builder &b,
+				  const function_instance &instance,
+				  bool overloaded_p) const
+  {
+    for (unsigned int i = 0; i < 3; ++i)
+      if (!overloaded_p || explicit_type_suffix_p (i))
+	b.append_name (instance.type_suffix (i).string);
+
+    if (!overloaded_p || explicit_group_suffix_p ())
+      b.append_name (instance.group_suffix ().string);
+  }
 };
 
 /* RAII class for temporarily disabling the effect of any -fpack-struct option.

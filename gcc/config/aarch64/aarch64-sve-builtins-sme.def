@@ -44,6 +44,10 @@
 DEF_SME_ZA_FUNCTION_GS_FPM (NAME, SHAPE, TYPES, none, PREDS, unused)
 #endif
 
+/* Same as `DEF_SME_FUNCTION_GS` above, but with differing NAME and function BASE name.  */
+#define DEF_SME_FUNCTION_BASE_GS(NAME, BASE, SHAPE, TYPES, GROUPS, PREDS) \
+  DEF_SME_FUNCTION_BASE_GS_FPM (NAME, BASE, SHAPE, TYPES, GROUPS, PREDS, unused)
+
 #define REQUIRED_EXTENSIONS streaming_compatible (0)
 DEF_SME_FUNCTION (arm_has_sme, bool_inherent, none, none)
 DEF_SME_FUNCTION (arm_in_streaming_mode, bool_inherent, none, none)
@@ -409,3 +413,5 @@ DEF_SME_ZA_FUNCTION_GS_FPM (svtmopa_lane, ternary_za_uint_dual_single, tmop_s_mf
 #undef DEF_SME_ZA_FUNCTION_GS_FPM
 #undef DEF_SME_FUNCTION
 #undef DEF_SME_FUNCTION_GS
+#undef DEF_SME_FUNCTION_BASE_GS
+#undef DEF_SME_FUNCTION_BASE_GS_FPM
