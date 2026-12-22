@@ -48,11 +48,9 @@ along with GCC; see the file COPYING3.  If not see
 #define LINK_EH_SPEC "%{!static|static-pie:--eh-frame-hdr} "
 #endif
 
-#ifdef TARGET_LIBC_PROVIDES_SSP
 #define LINK_SSP_SPEC "%{fstack-protector|fstack-protector-all" \
 		       "|fstack-protector-strong|fstack-protector-explicit" \
-		       ":-lssp_nonshared}"
-#endif
+		       ":-lssp_nonshared %{!flibc-ssp:-lssp}}"
 
 #undef TARGET_LIBC_HAS_FUNCTION
 #define TARGET_LIBC_HAS_FUNCTION bsd_libc_has_function

@@ -66,3 +66,9 @@ extern void file_end_indicate_exec_stack_and_gnu_property (void);
 
 #undef TARGET_ASM_FILE_END
 #define TARGET_ASM_FILE_END file_end_indicate_exec_stack_and_gnu_property
+
+/* See LINUX_SSP_GUARD_SPEC.  */
+#undef DRIVER_SELF_SPECS
+#define DRIVER_SELF_SPECS						\
+  LINUX_SSP_GUARD_SPEC ("-mstack-protector-guard=tls",			\
+			"-mstack-protector-guard=global")

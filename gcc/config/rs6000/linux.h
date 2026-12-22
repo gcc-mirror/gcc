@@ -126,10 +126,15 @@
 #undef	RS6000_ABI_NAME
 #define	RS6000_ABI_NAME "linux"
 
-#ifdef TARGET_LIBC_PROVIDES_SSP
-/* ppc32 glibc provides __stack_chk_guard in -0x7008(2).  */
+/* If glibc provides SSP (see -flibc-ssp), then ppc32 glibc provides
+   __stack_chk_guard in -0x7008(2).  */
 #define TARGET_THREAD_SSP_OFFSET	-0x7008
-#endif
+
+/* See LINUX_SSP_GUARD_SPEC.  */
+#undef SUBTARGET_DRIVER_SELF_SPECS
+#define SUBTARGET_DRIVER_SELF_SPECS					\
+  LINUX_SSP_GUARD_SPEC ("-mstack-protector-guard=tls",			\
+			"-mstack-protector-guard=global")
 
 #define POWERPC_LINUX
 

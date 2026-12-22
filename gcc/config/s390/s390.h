@@ -262,10 +262,15 @@ extern const char *s390_host_detect_local_cpu (int argc, const char **argv);
 # define MARCH_MTUNE_NATIVE_SPECS ""
 #endif
 
+#ifndef SUBTARGET_DRIVER_SELF_SPECS
+#define SUBTARGET_DRIVER_SELF_SPECS ""
+#endif
+
 /* Defaulting rules.  */
 #define DRIVER_SELF_SPECS					\
   MARCH_MTUNE_NATIVE_SPECS,					\
-  "%{!march=*:-march=z900}"
+  "%{!march=*:-march=z900}",					\
+  SUBTARGET_DRIVER_SELF_SPECS
 
 /* Target machine storage layout.  */
 

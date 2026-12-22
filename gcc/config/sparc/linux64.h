@@ -274,11 +274,13 @@ do {									\
 #undef NEED_INDICATE_EXEC_STACK
 #define NEED_INDICATE_EXEC_STACK 1
 
-#ifdef TARGET_LIBC_PROVIDES_SSP
-/* sparc glibc provides __stack_chk_guard in [%g7 + 0x14],
+/* If glibc provides SSP (see -flibc-ssp), then
+   sparc glibc provides __stack_chk_guard in [%g7 + 0x14],
    sparc64 glibc provides it at [%g7 + 0x28].  */
 #define TARGET_THREAD_SSP_OFFSET	(TARGET_ARCH64 ? 0x28 : 0x14)
-#endif
+
+/* Whether the guard is at TARGET_THREAD_SSP_OFFSET; see -flibc-ssp.  */
+#define TARGET_LIBC_HAS_TLS_SSP flag_libc_ssp
 
 /* Define if long doubles should be mangled as 'g'.  */
 #define TARGET_ALTERNATE_LONG_DOUBLE_MANGLING

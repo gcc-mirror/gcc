@@ -1023,15 +1023,22 @@ proper position among the other output files.  */
 #define LINK_GCC_C_SEQUENCE_SPEC "%G %{!nolibc:%L %G}"
 #endif
 
-#ifndef LINK_SSP_SPEC
+/* The default for -flibc-ssp, which says whether the C library provides
+   stack protector support itself.  */
+#ifndef LIBC_SSP_SPEC
 #ifdef TARGET_LIBC_PROVIDES_SSP
-#define LINK_SSP_SPEC "%{fstack-protector|fstack-protector-all" \
-		       "|fstack-protector-strong|fstack-protector-explicit:}"
+#define LIBC_SSP_SPEC "-flibc-ssp"
 #else
+#define LIBC_SSP_SPEC ""
+#endif
+#endif
+
+/* Link libssp for stack protector support, unless the C library provides
+   it.  */
+#ifndef LINK_SSP_SPEC
 #define LINK_SSP_SPEC "%{fstack-protector|fstack-protector-all" \
 		       "|fstack-protector-strong|fstack-protector-explicit" \
-		       ":-lssp_nonshared -lssp}"
-#endif
+		       ":%{!flibc-ssp:-lssp_nonshared -lssp}}"
 #endif
 
 #ifdef ENABLE_DEFAULT_PIE
@@ -1241,6 +1248,7 @@ static const char *cc1_spec = CC1_SPEC OS_CC1_SPEC;
 static const char *cc1plus_spec = CC1PLUS_SPEC;
 static const char *link_gcc_c_sequence_spec = LINK_GCC_C_SEQUENCE_SPEC;
 static const char *link_ssp_spec = LINK_SSP_SPEC;
+static const char *libc_ssp_spec = LIBC_SSP_SPEC;
 static const char *asm_spec = ASM_SPEC;
 static const char *asm_final_spec = ASM_FINAL_SPEC;
 static const char *link_spec = LINK_SPEC LIBC_LINK_SPEC;
@@ -1388,6 +1396,8 @@ static const char *const multilib_defaults_raw[] = MULTILIB_DEFAULTS;
 
 static const char *const driver_self_specs[] = {
   "%{fdump-final-insns:-fdump-final-insns=.} %<fdump-final-insns",
+  /* Default -flibc-ssp, before anything below derives from it.  */
+  "%{!flibc-ssp:%{!fno-libc-ssp:%(libc_ssp)}}",
   DRIVER_SELF_SPECS, CONFIGURE_SPECS, GOMP_SELF_SPECS, GTM_SELF_SPECS,
   /* This discards -fmultiflags at the end of self specs processing in the
      driver, so that it is effectively Ignored, without actually marking it as
@@ -1760,6 +1770,7 @@ static struct spec_list static_specs[] =
   INIT_STATIC_SPEC ("cc1plus",			&cc1plus_spec),
   INIT_STATIC_SPEC ("link_gcc_c_sequence",	&link_gcc_c_sequence_spec),
   INIT_STATIC_SPEC ("link_ssp",			&link_ssp_spec),
+  INIT_STATIC_SPEC ("libc_ssp",			&libc_ssp_spec),
   INIT_STATIC_SPEC ("endfile",			&endfile_spec),
   INIT_STATIC_SPEC ("link",			&link_spec),
   INIT_STATIC_SPEC ("lib",			&lib_spec),

@@ -117,6 +117,56 @@ see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see
 #undef TARGET_HAS_BIONIC
 #define TARGET_HAS_BIONIC (OPTION_BIONIC)
 
+/* The default for -flibc-ssp, by the C library in use.  For the default
+   C library, it is what configure found; for the others, what each is known
+   to do: glibc, musl and Bionic provide stack protector support, uClibc
+   only if built with it.  */
+#ifdef TARGET_LIBC_PROVIDES_SSP
+#define LINUX_DEFAULT_LIBC_SSP "-flibc-ssp"
+#else
+#define LINUX_DEFAULT_LIBC_SSP ""
+#endif
+#if DEFAULT_LIBC == LIBC_GLIBC
+#define LINUX_GLIBC_SSP LINUX_DEFAULT_LIBC_SSP
+#else
+#define LINUX_GLIBC_SSP "-flibc-ssp"
+#endif
+#if DEFAULT_LIBC == LIBC_UCLIBC
+#define LINUX_UCLIBC_SSP LINUX_DEFAULT_LIBC_SSP
+#else
+#define LINUX_UCLIBC_SSP ""
+#endif
+#if DEFAULT_LIBC == LIBC_BIONIC
+#define LINUX_BIONIC_SSP LINUX_DEFAULT_LIBC_SSP
+#else
+#define LINUX_BIONIC_SSP "-flibc-ssp"
+#endif
+#if DEFAULT_LIBC == LIBC_MUSL
+#define LINUX_MUSL_SSP LINUX_DEFAULT_LIBC_SSP
+#else
+#define LINUX_MUSL_SSP "-flibc-ssp"
+#endif
+#undef LIBC_SSP_SPEC
+#define LIBC_SSP_SPEC							\
+  CHOOSE_DYNAMIC_LINKER (/* glibc */ LINUX_GLIBC_SSP,			\
+			 /* uClibc */ LINUX_UCLIBC_SSP,			\
+			 /* Bionic */ LINUX_BIONIC_SSP,			\
+			 /* musl */ LINUX_MUSL_SSP)
+
+/* Default the stack protector guard, for backends that take
+   -mstack-protector-guard=: TLS when the C library provides stack protector
+   support (-flibc-ssp), else a global; always a global with Bionic.  An
+   explicit -mstack-protector-guard= wins.  TLS and GLOBAL are the backend's
+   option strings for each.  */
+#define LINUX_SSP_GUARD_1(TLS, GLOBAL)					\
+  "%{flibc-ssp:" TLS ";:" GLOBAL "}"
+#define LINUX_SSP_GUARD_SPEC(TLS, GLOBAL)				\
+  "%{!mstack-protector-guard=*:"					\
+  CHOOSE_DYNAMIC_LINKER (/* glibc */ LINUX_SSP_GUARD_1 (TLS, GLOBAL),	\
+			 /* uClibc */ LINUX_SSP_GUARD_1 (TLS, GLOBAL),	\
+			 /* Bionic */ GLOBAL,				\
+			 /* musl */ LINUX_SSP_GUARD_1 (TLS, GLOBAL)) "}"
+
 /* musl avoids problematic includes by rearranging the include directories.
  * Unfortunately, this is mostly duplicated from cppdefault.cc */
 #if DEFAULT_LIBC == LIBC_MUSL

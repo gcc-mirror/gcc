@@ -8309,9 +8309,13 @@
   ""
 {
 #ifdef TARGET_THREAD_SSP_OFFSET
-  rtx tlsreg = gen_rtx_REG (Pmode, 7);
-  rtx addr = gen_rtx_PLUS (Pmode, tlsreg, GEN_INT (TARGET_THREAD_SSP_OFFSET));
-  operands[1] = gen_rtx_MEM (Pmode, addr);
+  if (TARGET_LIBC_HAS_TLS_SSP)
+    {
+      rtx tlsreg = gen_rtx_REG (Pmode, 7);
+      rtx addr = gen_rtx_PLUS (Pmode, tlsreg,
+			       GEN_INT (TARGET_THREAD_SSP_OFFSET));
+      operands[1] = gen_rtx_MEM (Pmode, addr);
+    }
 #endif
   if (TARGET_ARCH64)
     emit_insn (gen_stack_protect_set64 (operands[0], operands[1]));
@@ -8352,9 +8356,13 @@
 {
   rtx result, test;
 #ifdef TARGET_THREAD_SSP_OFFSET
-  rtx tlsreg = gen_rtx_REG (Pmode, 7);
-  rtx addr = gen_rtx_PLUS (Pmode, tlsreg, GEN_INT (TARGET_THREAD_SSP_OFFSET));
-  operands[1] = gen_rtx_MEM (Pmode, addr);
+  if (TARGET_LIBC_HAS_TLS_SSP)
+    {
+      rtx tlsreg = gen_rtx_REG (Pmode, 7);
+      rtx addr = gen_rtx_PLUS (Pmode, tlsreg,
+			       GEN_INT (TARGET_THREAD_SSP_OFFSET));
+      operands[1] = gen_rtx_MEM (Pmode, addr);
+    }
 #endif
   if (TARGET_ARCH64)
     {
