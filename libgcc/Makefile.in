@@ -757,6 +757,13 @@ endif
 libgcc-objects += $(d128pbit-o)
 endif
 
+ifeq ($(enable_decimal_float),bid)
+# libbid changes the rounding mode at run time (DFP_INIT_ROUNDMODE), so the
+# compiler must not assume the default rounding mode.
+$(dfp-objects) $(d32pbit-o) $(d64pbit-o) $(d128pbit-o): \
+  INTERNAL_CFLAGS += -frounding-math
+endif
+
 endif
 
 ifeq ($(SYNC),yes)
