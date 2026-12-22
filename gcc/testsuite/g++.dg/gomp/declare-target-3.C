@@ -22,10 +22,13 @@ int *g = &f;	// Explicitly marked
 // { dg-final { scan-tree-dump "__attribute__\\\(\\\(omp declare target\\\)\\\)\\\nint bar \\\(\\\)" "gimple" } }
 // { dg-final { scan-tree-dump "__attribute__\\\(\\\(omp declare target\\\)\\\)\\\nint baz \\\(\\\)" "gimple" } }
 // { dg-final { scan-tree-dump "__attribute__\\\(\\\(omp declare target\\\)\\\)\\\nint qux \\\(\\\)" "gimple" } }
-// { dg-final { scan-assembler-not "\\\.offload_var_table:\\n.+\\\.(quad|long)\\s+a" { target { offloading_enabled } } } }
-// { dg-final { scan-assembler "\\\.offload_var_table:\\n.+\\\.(quad|long)\\s+b" { target { offloading_enabled } } } }
-// { dg-final { scan-assembler "\\\.offload_var_table:\\n.+\\\.(quad|long)\\s+c" { target { offloading_enabled } } } }
-// { dg-final { scan-assembler "\\\.offload_var_table:\\n.+\\\.(quad|long)\\s+d" { target { offloading_enabled } } } }
-// { dg-final { scan-assembler "\\\.offload_var_table:\\n.+\\\.(quad|long)\\s+e" { target { offloading_enabled } } } }
-// { dg-final { scan-assembler "\\\.offload_var_table:\\n.+\\\.(quad|long)\\s+f" { target { offloading_enabled } } } }
-// { dg-final { scan-assembler "\\\.offload_var_table:\\n.+\\\.(quad|long)\\s+g" { target { offloading_enabled } } } }
+
+// Check that 'a' doesn't appear in '.offload_var_table'.
+// { dg-final { scan-assembler-not {\.offload_var_table:\n(\s+\.[0-9a-z]+\s+\w+\n)*\s+\.[0-9a-z]+\s+a\n} { target { offloading_enabled } } } }
+// Check that 'b' etc. do appear in '.offload_var_table'.
+// { dg-final { scan-assembler {\.offload_var_table:\n(\s+\.[0-9a-z]+\s+\w+\n)*\s+\.[0-9a-z]+\s+b\n} { target { offloading_enabled } } } }
+// { dg-final { scan-assembler {\.offload_var_table:\n(\s+\.[0-9a-z]+\s+\w+\n)*\s+\.[0-9a-z]+\s+c\n} { target { offloading_enabled } } } }
+// { dg-final { scan-assembler {\.offload_var_table:\n(\s+\.[0-9a-z]+\s+\w+\n)*\s+\.[0-9a-z]+\s+d\n} { target { offloading_enabled } } } }
+// { dg-final { scan-assembler {\.offload_var_table:\n(\s+\.[0-9a-z]+\s+\w+\n)*\s+\.[0-9a-z]+\s+e\n} { target { offloading_enabled } } } }
+// { dg-final { scan-assembler {\.offload_var_table:\n(\s+\.[0-9a-z]+\s+\w+\n)*\s+\.[0-9a-z]+\s+f\n} { target { offloading_enabled } } } }
+// { dg-final { scan-assembler {\.offload_var_table:\n(\s+\.[0-9a-z]+\s+\w+\n)*\s+\.[0-9a-z]+\s+g\n} { target { offloading_enabled } } } }
