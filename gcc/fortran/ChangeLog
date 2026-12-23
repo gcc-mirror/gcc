@@ -1,3 +1,13 @@
+2026-12-22  Christopher Albert  <albert@tugraz.at>
+
+	Backported from master:
+	2026-12-14  Christopher Albert  <albert@tugraz.at>
+
+	PR fortran/113797
+	* trans-expr.cc (gfc_conv_procedure_call): Set the temporary for
+	the length of a deferred-length result to zero where it is
+	created, and do not make it static.
+
 2026-12-08  Harald Anlauf  <anlauf@gmx.de>
 
 	Backported from master:

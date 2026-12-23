@@ -1,3 +1,21 @@
+2026-12-22  Christopher Albert  <albert@tugraz.at>
+
+	Backported from master:
+	2026-12-14  Christopher Albert  <albert@tugraz.at>
+
+	PR fortran/113797
+	* gfortran.dg/pr113797.f90: New test.
+
+2026-12-21  Hongyu Wang  <hongyu.wang@intel.com>
+
+	PR target/129479
+	* gcc.target/i386/apx-insn-len-1.c: New test.
+	* gcc.target/i386/apx-insn-len-2.c: Likewise.
+	* gcc.target/i386/apx-insn-len-3.c: Likewise.
+	* gcc.target/i386/apx-insn-len-4.c: Likewise.
+	* gcc.target/i386/apx-insn-len-5.c: Likewise.
+	* gcc.target/i386/apx-insn-len-6.c: Likewise.
+
 2026-12-20  Eric Botcazou  <ebotcazou@adacore.com>
 
 	* gnat.dg/aggr37.adb: New test.

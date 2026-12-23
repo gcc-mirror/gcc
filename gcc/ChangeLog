@@ -1,3 +1,77 @@
+2026-12-21  Hongyu Wang  <hongyu.wang@intel.com>
+
+	PR target/129479
+	* config/i386/constraints.md (jM): Make it a special memory
+	constraint.
+	(jO): Likewise.
+	* config/i386/predicates.md (apx_evex_memory_operand): Check
+	segment and address size prefixes, SIB and displacement size
+	exactly.  Assume SIB for pseudo and eliminable base registers.
+	Account for the high half of doubleword operands.
+	* config/i386/i386.md (@ccmp<mode>): Use jM instead of m for the
+	memory alternative with an immediate operand.
+	(*add<mode>_2): Likewise.
+	(*addsi_2_zext): Likewise.
+	(*add<mode>_3): Likewise.
+	(*addsi_3_zext): Likewise.
+	(*add<mode>_5): Likewise.
+	(*addv<mode>4): Likewise.
+	(addv<mode>4_1): Likewise.
+	(*addv<mode>4_overflow_1): Likewise.
+	(*addv<mode>4_overflow_2): Likewise.
+	(*subsi_1_zext): Likewise.
+	(*sub<mode>_2): Likewise.
+	(*subsi_2_zext): Likewise.
+	(*subv<mode>4): Likewise.
+	(subv<mode>4_1): Likewise.
+	(*subv<mode>4_overflow_1): Likewise.
+	(*subv<mode>4_overflow_2): Likewise.
+	(*sub<mode>_3): Likewise.
+	(*subsi_3_zext): Likewise.
+	(@add<mode>3_carry): Likewise.
+	(*addsi3_carry_zext): Likewise.
+	(*addcarry<mode>_1): Likewise.
+	(@sub<mode>3_carry): Likewise.
+	(*subsi3_carry_zext): Likewise.
+	(*subborrow<mode>_1): Likewise.
+	(*add<mode>3_cconly_overflow_1): Likewise.
+	(*addsi3_zext_cc_overflow_1): Likewise.
+	(*add<mode>3_cconly_overflow_2): Likewise.
+	(*add<mode>3_cc_overflow_2): Likewise.
+	(*addsi3_zext_cc_overflow_2): Likewise.
+	(*mul<mode>3_1<nf_name>): Use jM instead of m for the NF memory
+	alternative with an immediate operand.
+	(*mulsi3_1_zext<nf_name>): Likewise.
+	(*anddi_2): Likewise.
+	(*andsi_2_zext): Likewise.
+	(*and<mode>_2): Likewise.
+	(*notxor<mode>_1): Likewise.
+	(*<code>si_1_zext_imm): Likewise.
+	(*<code><mode>_2): Likewise.
+	(*<code>si_2_zext): Likewise.
+	(*<code>si_2_zext_imm): Likewise.
+	(*add<dwi>3_doubleword): Use jO instead of o for the
+	memory alternatives with an immediate or a register operand.
+	(*sub<dwi>3_doubleword): Use jO instead of o for the
+	memory alternative with an immediate operand.
+	(*subv<dwi>4_doubleword_1): Likewise.
+	(*add<dwi>3_doubleword_cc_overflow_1): Likewise.
+	(*and<dwi>3_doubleword): Likewise.
+	(*<code><dwi>3_doubleword): Likewise.
+	(*add<dwi>3_doubleword_zext): Use jO instead of o for the NDD
+	memory alternative.
+	(*addv<dwi>4_doubleword): Likewise.
+	(*sub<dwi>3_doubleword_zext): Likewise.
+	(*subv<dwi>4_doubleword): Likewise.
+	(*neg<dwi>2_doubleword): Likewise.
+	(*one_cmpl<mode>2_2): Use jM instead of m for the NDD memory
+	alternative.
+	(*one_cmplsi2_2_zext): Likewise.
+	(NOT to XOR peephole2): Require jM for a memory source with
+	another destination.
+	(QImode test promotion splitter): Require jM for the SImode
+	memory operand.
+
 2026-12-18  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
 
 	Backported from master:
