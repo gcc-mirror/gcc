@@ -1964,7 +1964,7 @@ eval_is_deleted (tree r)
   if (TREE_CODE (r) == FUNCTION_DECL && DECL_MAYBE_DELETED (r))
     {
       ++function_depth;
-      maybe_synthesize_method (r);
+      synthesize_method (r);
       --function_depth;
     }
   if (TREE_CODE (r) == FUNCTION_DECL && DECL_DELETED_FN (r))
@@ -7179,7 +7179,7 @@ class_members_of (location_t loc, const constexpr_ctx *ctx, tree r,
 	  if (DECL_MAYBE_DELETED (field))
 	    {
 	      ++function_depth;
-	      maybe_synthesize_method (field);
+	      synthesize_method (field);
 	      --function_depth;
 	    }
 	}

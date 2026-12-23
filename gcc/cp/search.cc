@@ -2032,6 +2032,10 @@ check_final_overrider (tree overrider, tree basefn)
   if (DECL_INVALID_OVERRIDER_P (overrider))
     return 0;
 
+  /* We'll handle these in defaulted_late_check.  */
+  if (DECL_MAYBE_DELETED (overrider))
+    return 0;
+
   if (same_type_p (base_return, over_return))
     /* OK */;
   else if ((CLASS_TYPE_P (over_return) && CLASS_TYPE_P (base_return))

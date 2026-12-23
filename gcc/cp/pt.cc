@@ -28951,7 +28951,7 @@ maybe_instantiate_noexcept (tree fn, tsubst_flags_t complain)
 	return true;
 
       ++function_depth;
-      maybe_synthesize_method (fn);
+      synthesize_method (fn);
       --function_depth;
       return !DECL_DELETED_FN (fn);
     }

@@ -6704,7 +6704,7 @@ mark_used (tree decl, tsubst_flags_t complain /* = tf_warning_or_error */)
       if (DECL_MAYBE_DELETED (decl))
 	{
 	  ++function_depth;
-	  maybe_synthesize_method (decl);
+	  synthesize_method (decl);
 	  --function_depth;
 	}
 

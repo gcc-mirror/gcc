@@ -19,7 +19,7 @@ struct D {
   virtual std::strong_ordering operator<=>(const struct E&) const = 0;
 };
 struct E : D {							       // { dg-error "no match" }
-  std::strong_ordering operator<=>(const E&) const override = default; // { dg-message "default" }
+  std::strong_ordering operator<=>(const E&) const override = default; // { dg-message "overriding" }
 };
 
 auto x = E() <=> E();		// { dg-error "deleted" }

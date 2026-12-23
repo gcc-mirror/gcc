@@ -8148,7 +8148,7 @@ finish_struct_1 (tree t)
     if (DECL_DECLARES_FUNCTION_P (x))
       {
 	/* Synthesize constexpr defaulted comparisons.  */
-	if (!DECL_ARTIFICIAL (x)
+	if (TREE_CODE (x) == FUNCTION_DECL
 	    && DECL_DEFAULTED_IN_CLASS_P (x)
 	    && special_function_p (x) == sfk_comparison)
 	  defaulted_late_check (x);
