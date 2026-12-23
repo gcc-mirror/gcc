@@ -685,10 +685,12 @@ disable_temp_cleanups_since (vec<tree,va_gc> **flags, unsigned len)
 /* The recursive part of split_nonconstant_init.  DEST is an lvalue
    expression to which INIT should be assigned.  INIT is a CONSTRUCTOR.
    Return true if the whole of the value was initialized by the
-   generated statements or modifying DECL_INITIAL.  */
+   generated statements or modifying DECL_INITIAL.  LAST is -1 if
+   this is the outermost object, 1 if it's the last subobject of the
+   immediately enclosing object, or 0 otherwise.  */
 
 static bool
-split_nonconstant_init_1 (tree dest, tree init, bool last,
+split_nonconstant_init_1 (tree dest, tree init, int last,
 			  vec<tree,va_gc> **flags)
 {
   unsigned HOST_WIDE_INT idx, tidx = HOST_WIDE_INT_M1U;
@@ -718,6 +720,11 @@ split_nonconstant_init_1 (tree dest, tree init, bool last,
 	      cp_complete_array_type (&type, init, /*default*/true);
 	      dest = build1 (VIEW_CONVERT_EXPR, type, dest);
 	    }
+
+	  /* If the complete object is an array, build_vec_init's cleanup is
+	     enough.  */
+	  if (last == -1 && TREE_CODE (TREE_TYPE (dest)) == ARRAY_TYPE)
+	    flags = nullptr;
 
 	  /* For an array, we only need/want a single cleanup region rather
 	     than one per element.  build_vec_init will handle it.  */
@@ -961,12 +968,9 @@ split_nonconstant_init (tree dest, tree init)
       init = cp_fully_fold_init (init);
       code = push_stmt_list ();
 
-      /* If the complete object is an array, build_vec_init's cleanup is
-	 enough.  Otherwise, collect flags for disabling subobject
-	 cleanups once the complete object is fully constructed.  */
-      vec<tree, va_gc> *flags = nullptr;
-      if (TREE_CODE (TREE_TYPE (dest)) != ARRAY_TYPE)
-	flags = make_tree_vector ();
+      /* Collect flags for disabling subobject cleanups once the complete
+	 object is fully constructed.  */
+      vec<tree, va_gc> *flags = make_tree_vector ();
 
       /* We are about to call split_nonconstant_init_1 which might
 	 set DECL_INITIAL, so make sure we aren't overwriting an
@@ -975,7 +979,7 @@ split_nonconstant_init (tree dest, tree init)
 	 sure it's null so that we're not forgetting to clear it.  */
       gcc_assert (!(VAR_P (dest) && DECL_INITIAL (dest)));
 
-      if (split_nonconstant_init_1 (dest, init, true, &flags))
+      if (split_nonconstant_init_1 (dest, init, -1, &flags))
 	init = NULL_TREE;
 
       for (tree f : flags)
