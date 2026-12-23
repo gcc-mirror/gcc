@@ -3417,7 +3417,9 @@
 {
   if (!flag_finite_math_only || flag_signed_zeros)
     {
-      operands[1] = force_reg (<MODE>mode, operands[1]);
+      /* Don't copy a SUBREG, ix86_erase_embedded_rounding wants one insn.  */
+      if (!register_operand (operands[1], <MODE>mode))
+	operands[1] = force_reg (<MODE>mode, operands[1]);
       emit_insn (gen_ieee_<maxmin_float><mode>3<mask_name><round_saeonly_name>
 		 (operands[0], operands[1], operands[2]
 		  <mask_operand_arg34>
