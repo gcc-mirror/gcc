@@ -33,6 +33,9 @@ UrlSuffix(gcc/Darwin-Options.html#index-mkernel)
 mmacosx-version-min=
 UrlSuffix(gcc/Darwin-Options.html#index-mmacosx-version-min)
 
+mmacos-version-min=
+UrlSuffix(gcc/Darwin-Options.html#index-mmacos-version-min)
+
 mone-byte-bool
 UrlSuffix(gcc/Darwin-Options.html#index-mone-byte-bool)
 

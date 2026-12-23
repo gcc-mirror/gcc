@@ -1059,6 +1059,7 @@ Objective-C and Objective-C++ Dialects}.
 -image_base  -init @var{symbol-name}  -install_name  -keep_private_externs
 -matt-stubs  -mconstant-cfstrings  -mdynamic-no-pic
 -mfix-and-continue  -mkernel  -mmacosx-version-min=@var{version}
+-mmacos-version-min=@var{version}
 -mone-byte-bool  -msymbol-stubs  -mtarget-linker@r{[}=@r{]}@var{version}
 -nodefaultexport  -nodefaultrpaths
 -pagezero_size  -preload  -read_only_relocs
@@ -26215,13 +26216,14 @@ applicable.  This mode also sets @option{-mno-altivec},
 @option{-mlong-branch} for PowerPC targets.
 
 @opindex mmacosx-version-min
+@opindex mmacos-version-min
 @opindex asm_macosx_version_min
 @item -mmacosx-version-min=@var{version}
+@itemx -mmacos-version-min=@var{version}
 @itemx -asm_macosx_version_min=@var{version}
-The @option{-mmacosx-version-min} option specifies
-the earliest version of MacOS X that this executable will run on is
-@var{version}.  Typical values supported for @var{version} include @code{12},
-@code{10.12}, and @code{10.5.8}.
+The @option{-mmacosx-version-min} option specifies the earliest version of
+MacOS that this executable will run on is @var{version}.  Typical values
+supported for @var{version} include @code{26}, @code{10.12}, and @code{10.5.8}.
 
 If the compiler was built to use the system's headers by default,
 then the default for this option is the system version on which the
@@ -26230,6 +26232,9 @@ are compatible with as many systems and code bases as possible.
 
 @option{-asm_macosx_version_min=@var{version}} is similar, but the GCC
 driver passes its @var{version} information only to the assembler.
+
+@option{-mmacos-version-min=@var{version}} is the modern spelling
+for @option{-mmacosx-version-min=@var{version}}.
 
 @opindex mone-byte-bool
 @item -mone-byte-bool

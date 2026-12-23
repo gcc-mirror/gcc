@@ -74,6 +74,11 @@ mmacosx-version-min=
 Target RejectNegative Joined Var(darwin_macosx_version_min) Init(DEF_MIN_OSX_VERSION)
 The earliest macOS version on which this program will run.
 
+; Modern version, reflecting that macOS is no longer "X" i.e 10.something.
+mmacos-version-min=
+Target Alias(mmacosx-version-min=)
+The earliest macOS version on which this program will run.
+
 ; Really, only relevant to PowerPC which has a 4 byte bool by default.
 mone-byte-bool
 Target RejectNegative Var(darwin_one_byte_bool)
