@@ -1,3 +1,13 @@
+2026-12-21  Hongyu Wang  <hongyu.wang@intel.com>
+
+	PR target/129479
+	* gcc.target/i386/apx-insn-len-1.c: New test.
+	* gcc.target/i386/apx-insn-len-2.c: Likewise.
+	* gcc.target/i386/apx-insn-len-3.c: Likewise.
+	* gcc.target/i386/apx-insn-len-4.c: Likewise.
+	* gcc.target/i386/apx-insn-len-5.c: Likewise.
+	* gcc.target/i386/apx-insn-len-6.c: Likewise.
+
 2026-12-19  Stefan Schulze Frielinghaus  <stefansf@gcc.gnu.org>
 
 	Backported from master:
