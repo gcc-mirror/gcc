@@ -1484,7 +1484,8 @@ gfc_create_string_length (gfc_symbol * sym)
 			   || (flag_max_stack_var_size == 0
 			       && !gfc_locals_stay_automatic (sym->ns)
 			       && sym->ts.deferred && !sym->attr.dummy
-			       && !sym->attr.result && !sym->attr.function);
+			       && !sym->attr.result && !sym->attr.function
+			       && !sym->attr.automatic);
 
       /* Also prefix the mangled name. We need to call GFC_PREFIX for static
 	 variables as some systems do not support the "." in the assembler name.
@@ -5621,6 +5622,7 @@ gfc_trans_deferred_vars (gfc_symbol * proc_sym, gfc_wrapped_block * block)
 	  if (!sym->attr.save
 	      && (flag_max_stack_var_size != 0
 		  || gfc_locals_stay_automatic (sym->ns)
+		  || sym->attr.automatic
 		  || sym->attr.dummy
 		  || sym->attr.result))
 	    {

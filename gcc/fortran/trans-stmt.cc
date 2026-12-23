@@ -5230,6 +5230,7 @@ struct symbol_and_tree_t
   tree cl_passed;
   const char *module;
   gfc_expr *value;
+  gfc_association_list *assoc;
   tree decl;
   tree cleanup;
   symbol_attribute attr;
@@ -5264,6 +5265,7 @@ gfc_trans_concurrent_locality_spec (bool after_body, stmtblock_t *body,
 	  (*saved_decls)[i].sym->result = (*saved_decls)[i].result;
 	  (*saved_decls)[i].sym->module = (*saved_decls)[i].module;
 	  (*saved_decls)[i].sym->value = (*saved_decls)[i].value;
+	  (*saved_decls)[i].sym->assoc = (*saved_decls)[i].assoc;
 	  if ((*saved_decls)[i].sym->as != (*saved_decls)[i].as)
 	    {
 	      gfc_free_array_spec ((*saved_decls)[i].sym->as);
@@ -5314,6 +5316,7 @@ gfc_trans_concurrent_locality_spec (bool after_body, stmtblock_t *body,
 	(*saved_decls)[cnt].result = sym->result;
 	(*saved_decls)[cnt].module = sym->module;
 	(*saved_decls)[cnt].value = sym->value;
+	(*saved_decls)[cnt].assoc = sym->assoc;
 	(*saved_decls)[cnt].as = sym->as;
 	(*saved_decls)[cnt].decl = sym->backend_decl;
 	(*saved_decls)[cnt].cleanup = NULL_TREE;
@@ -5352,6 +5355,7 @@ gfc_trans_concurrent_locality_spec (bool after_body, stmtblock_t *body,
 	sym->attr.omp_declare_target_link = 0;
 	sym->attr.omp_declare_target_local = 0;
 	sym->attr.omp_groupprivate = 0;
+	sym->attr.omp_allocate = 0;
 	sym->attr.oacc_declare_create = 0;
 	sym->attr.oacc_declare_copyin = 0;
 	sym->attr.oacc_declare_deviceptr = 0;
@@ -5360,11 +5364,30 @@ gfc_trans_concurrent_locality_spec (bool after_body, stmtblock_t *body,
 	/* F2018 11.1.7.5: the copy does not have the SAVE attribute.  */
 	sym->attr.automatic = 1;
 	sym->module = NULL;
+	/* The copy of an associate name is a variable of its own.  Only a
+	   SELECT RANK name can be a pointer; for others these attributes tell
+	   how the selector is addressed.  */
+	if (sym->assoc && !sym->attr.select_rank_temporary)
+	  {
+	    sym->attr.pointer = 0;
+	    sym->attr.allocatable = 0;
+	    sym->attr.subref_array_pointer = 0;
+	  }
+	sym->assoc = NULL;
+	sym->attr.associate_var = 0;
+	sym->attr.select_type_temporary = 0;
+	sym->attr.select_rank_temporary = 0;
 
-	/* The copy of an assumed-shape array is an automatic array whose
-	   bounds are set from the outer array below.  */
+	/* The copy of an assumed-shape array, or of an explicit-shape array
+	   with nonconstant bounds, is a packed automatic array whose bounds
+	   are set from the outer array below.  The outer array of a function
+	   result need not be packed.  */
 	bool assumed_shape = (sym->attr.dimension
-			      && sym->as->type == AS_ASSUMED_SHAPE);
+			      && !sym->attr.pointer
+			      && (sym->as->type == AS_ASSUMED_SHAPE
+				  || outer_sym.assoc
+				  || (sym->as->type == AS_EXPLICIT
+				      && !gfc_is_compile_time_shape (sym->as))));
 	if (assumed_shape)
 	  {
 	    sym->as = gfc_get_array_spec ();
@@ -5372,10 +5395,12 @@ gfc_trans_concurrent_locality_spec (bool after_body, stmtblock_t *body,
 	    sym->as->type = AS_EXPLICIT;
 	  }
 
-	/* A deferred-length copy gets its own string length.  The
-	   expressions of the body share the charlen, so its decls are
-	   swapped; OUTER_CL keeps the outer ones for LOCAL_INIT.  */
-	bool deferred_len = sym->ts.type == BT_CHARACTER && sym->ts.deferred;
+	/* A deferred-length pointer copy gets its own string length; the
+	   length of an associate name cannot change.  The expressions of the
+	   body share the charlen, so its decls are swapped; OUTER_CL keeps the
+	   outer ones for LOCAL_INIT.  */
+	bool deferred_len = (sym->ts.type == BT_CHARACTER && sym->ts.deferred
+			     && sym->attr.pointer);
 	gfc_charlen outer_cl;
 	if (deferred_len)
 	  {
@@ -5421,9 +5446,18 @@ gfc_trans_concurrent_locality_spec (bool after_body, stmtblock_t *body,
 		  gfc_add_modify (body, GFC_TYPE_ARRAY_UBOUND (type, n),
 				  gfc_conv_array_ubound (outer_decl, n));
 		}
+	      /* The outer variable shares the string length; do not evaluate
+		 it again.  */
+	      gfc_charlen *cl = (sym->ts.type == BT_CHARACTER
+				 ? sym->ts.u.cl : NULL);
+	      gfc_expr *length = cl ? cl->length : NULL;
+	      if (cl)
+		cl->length = NULL;
 	      gfc_wrapped_block alloc;
 	      gfc_start_wrapped_block (&alloc, NULL_TREE);
 	      gfc_trans_auto_array_allocation (decl, sym, &alloc);
+	      if (cl)
+		cl->length = length;
 	      gfc_add_expr_to_block (body, alloc.init);
 	      (*saved_decls)[cnt].cleanup = alloc.cleanup;
 	    }
@@ -5468,6 +5502,12 @@ gfc_trans_concurrent_locality_spec (bool after_body, stmtblock_t *body,
 	    gfc_add_modify (body, decl, gfc_call_malloc (body, ptype, size));
 	    (*saved_decls)[cnt].cleanup = gfc_call_free (decl);
 	  }
+
+	/* TARGET applies to the data, not to the pointer to it.  A simd loop
+	   would privatize an addressable pointer by reference.  */
+	if (POINTER_TYPE_P (TREE_TYPE (decl))
+	    && GFC_ARRAY_TYPE_P (TREE_TYPE (decl)))
+	  TREE_ADDRESSABLE (decl) = 0;
 
 	symbol_attribute attr = gfc_expr_attr (el->expr);
 	if (type == LOCALITY_LOCAL

@@ -9144,6 +9144,12 @@ resolve_locality_spec (gfc_code *code, gfc_namespace *ns)
 			   " for %qs in %s locality-spec at %L",
 			   sym->name, name, &expr->where);
 
+	      else if (expr->ts.type == BT_CLASS && sym->assoc
+		       && !(sym->attr.select_rank_temporary && attr.pointer))
+		gfc_error ("Sorry, polymorphic associate name in %s "
+			   "locality-spec at %L is not yet supported",
+			   name, &expr->where);
+
 	      else if (attr.codimension)
 		gfc_error ("Coarray not permitted for %qs in %s locality-spec "
 			   "at %L",
