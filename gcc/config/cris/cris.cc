@@ -2072,6 +2072,15 @@ cris_rtx_costs (rtx x, machine_mode mode, int outer_code, int opno,
       return true;
 
     default:
+      /* If this is a cstore or cbranch, but not with 0 in the second
+	 operand of the comparison, then raise the cost 1 unit.  This
+	 way, we avoid eliminating a canonical variant, which would
+	 get us something that doesn't fit the cmpelim pass.  */
+      if (((outer_code == SET && opno == 1)
+	   || (outer_code == IF_THEN_ELSE && opno == 0))
+	  && COMPARISON_P (x)
+	  && XEXP (x, 1) != const0_rtx)
+	*total = *total + 1;
       return false;
     }
 }
