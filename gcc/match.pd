@@ -11267,11 +11267,24 @@ x == ~x is impossible, so le/ge behave like lt/gt. */
        && (wi::to_wide (@4)
 	   & wi::mask (TYPE_PRECISION (TREE_TYPE (@0)),
 		       true, TYPE_PRECISION (type))) == 0)
-   (if (TYPE_OVERFLOW_WRAPS (TREE_TYPE (@0)))
+   (if (TYPE_OVERFLOW_WRAPS (TREE_TYPE (@0))
+	&& TREE_CODE (TREE_TYPE (@0)) != BOOLEAN_TYPE
+	&& TREE_CODE (TREE_TYPE (@0)) != ENUMERAL_TYPE)
     (with { tree ntype = TREE_TYPE (@0); }
      (convert (bit_and (op @0 @1) (convert:ntype @4))))
-    (with { tree utype = unsigned_type_for (TREE_TYPE (@0)); }
-     (convert (bit_and (op (convert:utype @0) (convert:utype @1))
+    /* Otherwise do the operation in an unsigned integer type, also for
+       a boolean or an enumeral type, since the result need not be
+       a value of such a type.  unsigned_type_for returns these unchanged
+       when they are unsigned, and their conversion to an integer type of
+       the same precision and signedness is useless in GIMPLE, so give
+       the type of the operation explicitly.  */
+    (with { tree itype = TREE_TYPE (@0);
+	    tree utype
+	      = ((TREE_CODE (itype) == BOOLEAN_TYPE
+		  || TREE_CODE (itype) == ENUMERAL_TYPE)
+		 ? build_nonstandard_integer_type (TYPE_PRECISION (itype), 1)
+		 : unsigned_type_for (itype)); }
+     (convert (bit_and (op:utype (convert:utype @0) (convert:utype @1))
 	       (convert:utype @4))))))))
 
 /* Transform (@0 < @1 and @0 < @2) to use min,
