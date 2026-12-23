@@ -1,3 +1,134 @@
+2026-12-22  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-12-20  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/114621
+	* config/i386/i386.cc (legitimate_pic_operand_p): Handle
+	UNSPEC_NTPOFF and UNSPEC_DTPOFF.
+	(ix86_legitimate_address_p): Reject 64-bit PIC displacements
+	with an offset that doesn't fit in a sign-extended 32-bit field.
+
+2026-12-22  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-12-20  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129668
+	* config/i386/i386.md (*movabs<mode>_1): Print segment override
+	prefix of operand 0 in the movabs alternative.  Add the length
+	of the prefix to length_address.
+	(*movabs<mode>_2): Print segment override prefix of operand 1 in
+	the movabs alternative.  Add the length of the prefix to
+	length_address.
+
+2026-12-22  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129634
+	* config/i386/i386.md (*mov<mode>_and): Reject volatile memory
+	locations.
+	(*mov<mode>_or): Ditto.
+	(-Oz mov $0,mem and mov $-1,mem peephole2): Ditto.  Use
+	const0_or_m1_operand predicate for operand 1.
+
+2026-12-22  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-12-15  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129559
+	* config/i386/sse.md (avx2_permv2ti): Emit vmovups instead of
+	vmovaps when operand 2 is a misaligned memory operand.  Use
+	a switch on the masked immediate.
+
+2026-12-22  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	PR target/124984
+	PR target/129677
+	* config/riscv/thead.cc (th_memidx_classify_address_index): Validate
+	the scale as a power of two in [1,3], read it from XEXP (offset, 1)
+	and extract the index from XEXP (XEXP (offset, 0), 0) in the
+	extended-index MULT branch.
+
+2026-12-21  Hongyu Wang  <hongyu.wang@intel.com>
+
+	PR target/129479
+	* config/i386/constraints.md (jM): Make it a special memory
+	constraint.
+	(jO): Likewise.
+	* config/i386/predicates.md (apx_evex_memory_operand): Check
+	segment and address size prefixes, SIB and displacement size
+	exactly.  Assume SIB for pseudo and eliminable base registers.
+	Account for the high half of doubleword operands.
+	* config/i386/i386.md (@ccmp<mode>): Use jM instead of m for the
+	memory alternative with an immediate operand.
+	(*add<mode>_2): Likewise.
+	(*addsi_2_zext): Likewise.
+	(*add<mode>_3): Likewise.
+	(*addsi_3_zext): Likewise.
+	(*add<mode>_5): Likewise.
+	(*addv<mode>4): Likewise.
+	(addv<mode>4_1): Likewise.
+	(*addv<mode>4_overflow_1): Likewise.
+	(*addv<mode>4_overflow_2): Likewise.
+	(*subsi_1_zext): Likewise.
+	(*sub<mode>_2): Likewise.
+	(*subsi_2_zext): Likewise.
+	(*subv<mode>4): Likewise.
+	(subv<mode>4_1): Likewise.
+	(*subv<mode>4_overflow_1): Likewise.
+	(*subv<mode>4_overflow_2): Likewise.
+	(*sub<mode>_3): Likewise.
+	(*subsi_3_zext): Likewise.
+	(@add<mode>3_carry): Likewise.
+	(*add<mode>3_carry_2): Likewise.
+	(*addsi3_carry_zext): Likewise.
+	(*addcarry<mode>_1): Likewise.
+	(@sub<mode>3_carry): Likewise.
+	(*sub<mode>3_carry_2): Likewise.
+	(*subsi3_carry_zext): Likewise.
+	(*subborrow<mode>_1): Likewise.
+	(*add<mode>3_cconly_overflow_1): Likewise.
+	(*addsi3_zext_cc_overflow_1): Likewise.
+	(*add<mode>3_cconly_overflow_2): Likewise.
+	(*add<mode>3_cc_overflow_2): Likewise.
+	(*addsi3_zext_cc_overflow_2): Likewise.
+	(*mul<mode>3_1<nf_name>): Use jM instead of m for the NF memory
+	alternative with an immediate operand.
+	(*mulsi3_1_zext<nf_name>): Likewise.
+	(*anddi_2): Likewise.
+	(*andsi_2_zext): Likewise.
+	(*and<mode>_2): Likewise.
+	(*notxor<mode>_1): Likewise.
+	(*<code>si_1_zext_imm): Likewise.
+	(*<code><mode>_2): Likewise.
+	(*<code>si_2_zext): Likewise.
+	(*<code>si_2_zext_imm): Likewise.
+	(*add<dwi>3_doubleword): Use jO instead of o for the
+	memory alternatives with an immediate or a register operand.
+	(*sub<dwi>3_doubleword): Use jO instead of o for the
+	memory alternative with an immediate operand.
+	(*subv<dwi>4_doubleword_1): Likewise.
+	(*add<dwi>3_doubleword_cc_overflow_1): Likewise.
+	(*and<dwi>3_doubleword): Likewise.
+	(*<code><dwi>3_doubleword): Likewise.
+	(*add<dwi>3_doubleword_zext): Use jO instead of o for the NDD
+	memory alternative.
+	(*addv<dwi>4_doubleword): Likewise.
+	(*sub<dwi>3_doubleword_zext): Likewise.
+	(*subv<dwi>4_doubleword): Likewise.
+	(*neg<dwi>2_doubleword): Likewise.
+	(*one_cmpl<mode>2_2): Use jM instead of m for the NDD memory
+	alternative.
+	(*one_cmplsi2_2_zext): Likewise.
+	(NOT to XOR peephole2): Require jM for a memory source with
+	another destination.
+	(QImode test promotion splitter): Require jM for the SImode
+	memory operand.
+
 2026-12-18  Igor Shevlyakov  <igor@tachyum.com>
 
 	Backported from master:
