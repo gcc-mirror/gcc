@@ -3511,7 +3511,7 @@ _mm512_maskz_min_round_ph (__mmask32 __A, __m512h __B, __m512h __C,
 #endif /* __OPTIMIZE__ */
 
 /* vcmpph */
-#ifdef __OPTIMIZE
+#ifdef __OPTIMIZE__
 extern __inline __mmask32
 __attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
 _mm512_cmp_ph_mask (__m512h __A, __m512h __B, const int __C)

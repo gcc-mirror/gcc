@@ -521,7 +521,7 @@ _mm256_abs_ph (__m256h __A)
 }
 
 /* vcmpph */
-#ifdef __OPTIMIZE
+#ifdef __OPTIMIZE__
 extern __inline __mmask8
 __attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
 _mm_cmp_ph_mask (__m128h __A, __m128h __B, const int __C)
@@ -540,7 +540,7 @@ _mm_mask_cmp_ph_mask (__mmask8 __A, __m128h __B, __m128h __C,
 
 extern __inline __mmask16
 __attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
-_mm_cmp_ph_mask (__m256h __A, __m256h __B, const int __C)
+_mm256_cmp_ph_mask (__m256h __A, __m256h __B, const int __C)
 {
   return (__mmask16) __builtin_ia32_cmpph256_mask (__A, __B, __C,
 						   (__mmask16) -1);
@@ -548,8 +548,8 @@ _mm_cmp_ph_mask (__m256h __A, __m256h __B, const int __C)
 
 extern __inline __mmask16
 __attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
-_mm_mask_cmp_ph_mask (__mmask16 __A, __m256h __B, __m256h __C,
-		      const int __D)
+_mm256_mask_cmp_ph_mask (__mmask16 __A, __m256h __B, __m256h __C,
+			 const int __D)
 {
   return (__mmask16) __builtin_ia32_cmpph256_mask (__B, __C, __D,
 						   __A);
