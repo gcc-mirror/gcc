@@ -722,6 +722,7 @@ evaluate_control_stmt_using_entry_checks (gimple *stmt,
       /* Try a symbolic match which works for floating point and fully
 	 symbolic conditions.  */
       if (gimple_cond_code (cond) == TREE_CODE (last_predicate->condition)
+	  && operand_equal_p (lhs, TREE_OPERAND (last_predicate->condition, 0))
 	  && operand_equal_p (gimple_cond_rhs (cond),
 			      TREE_OPERAND (last_predicate->condition, 1)))
 	return true_edge ? boolean_true_node : boolean_false_node;
