@@ -11146,12 +11146,29 @@ x == ~x is impossible, so le/ge behave like lt/gt. */
       suitable unsigned type (to avoid introducing undefined behavior),
       perform the operation and convert the result to the desired type.  */
    (if (INTEGRAL_TYPE_P (type)
-	&& op != MULT_EXPR
 	&& op != RDIV_EXPR
 	/* We check for type compatibility between @0 and @1 below,
 	   so there's no need to check that @2/@4 are integral types.  */
 	&& INTEGRAL_TYPE_P (TREE_TYPE (@1))
 	&& INTEGRAL_TYPE_P (TREE_TYPE (@3))
+	/* Narrow a multiplication only when the narrow type wraps and
+	   the wide product has no other use.  The high part of a product
+	   with more uses is likely wanted too, and :s does not prevent
+	   the simplification when its result is a single statement.
+	   Do this late, so that inlining and CSE can first share a wide
+	   product whose high part is used elsewhere.  As in do_narrow,
+	   don't hide an overflow of the wide multiplication from the
+	   sanitizer, and don't remove its trap with -ftrapv.  The product
+	   need not be a value of a boolean or an enumeral type, so don't
+	   narrow to these.  */
+	&& (op != MULT_EXPR
+	    || (TREE_CODE (TREE_TYPE (@1)) != BOOLEAN_TYPE
+		&& TREE_CODE (TREE_TYPE (@1)) != ENUMERAL_TYPE
+		&& TYPE_OVERFLOW_WRAPS (TREE_TYPE (@1))
+		&& !TYPE_OVERFLOW_SANITIZED (TREE_TYPE (@0))
+		&& !TYPE_OVERFLOW_TRAPS (TREE_TYPE (@0))
+		&& fold_before_rtl_expansion_p ()
+		&& single_use (@0)))
 	/* The precision of the type of each operand must match the
 	   precision of the mode of each operand, similarly for the
 	   result.  */
@@ -11245,9 +11262,9 @@ x == ~x is impossible, so le/ge behave like lt/gt. */
    operands.   Like the previous case we have to convert the operands
    to unsigned types to avoid introducing undefined behavior for the
    arithmetic operation.  */
-(for op (minus plus)
+(for op (minus plus mult)
  (simplify
-  (bit_and (op:s (convert@2 @0) (convert@3 @1)) INTEGER_CST@4)
+  (bit_and (op:s (convert@2 @0) (convert?@3 @1)) INTEGER_CST@4)
   (if (INTEGRAL_TYPE_P (type)
        /* We check for type compatibility between @0 and @1 below,
 	  so there's no need to check that @1/@3 are integral types.  */
@@ -11261,7 +11278,20 @@ x == ~x is impossible, so le/ge behave like lt/gt. */
        && type_has_mode_precision_p (type)
        /* The inner conversion must be a widening conversion.  */
        && TYPE_PRECISION (TREE_TYPE (@2)) > TYPE_PRECISION (TREE_TYPE (@0))
-       && types_match (@0, @1)
+       && (types_match (@0, @1)
+	   /* Or the second operand of a multiplication is const integer
+	      or converted const integer from valueize.  */
+	   || (op == MULT_EXPR && poly_int_tree_p (@3)))
+       /* As above, narrow a multiplication only late, when the narrow
+	  type is neither boolean nor enumeral and wraps, and the wide
+	  multiplication is neither sanitized nor trapping.  */
+       && (op != MULT_EXPR
+	   || (TREE_CODE (TREE_TYPE (@0)) != BOOLEAN_TYPE
+	       && TREE_CODE (TREE_TYPE (@0)) != ENUMERAL_TYPE
+	       && TYPE_OVERFLOW_WRAPS (TREE_TYPE (@0))
+	       && !TYPE_OVERFLOW_SANITIZED (type)
+	       && !TYPE_OVERFLOW_TRAPS (type)
+	       && fold_before_rtl_expansion_p ()))
        && (tree_int_cst_min_precision (@4, TYPE_SIGN (TREE_TYPE (@0)))
 	   <= TYPE_PRECISION (TREE_TYPE (@0)))
        && (wi::to_wide (@4)
@@ -11271,7 +11301,7 @@ x == ~x is impossible, so le/ge behave like lt/gt. */
 	&& TREE_CODE (TREE_TYPE (@0)) != BOOLEAN_TYPE
 	&& TREE_CODE (TREE_TYPE (@0)) != ENUMERAL_TYPE)
     (with { tree ntype = TREE_TYPE (@0); }
-     (convert (bit_and (op @0 @1) (convert:ntype @4))))
+     (convert (bit_and (op @0 (convert:ntype @1)) (convert:ntype @4))))
     /* Otherwise do the operation in an unsigned integer type, also for
        a boolean or an enumeral type, since the result need not be
        a value of such a type.  unsigned_type_for returns these unchanged

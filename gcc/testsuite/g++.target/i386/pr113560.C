@@ -13,7 +13,7 @@ auto f(char *buf, unsigned long long in) noexcept
 }
 
 /* { dg-final { scan-assembler-times "mulx" 1 } } */
-/* { dg-final { scan-assembler-times "mulq" 1 } } */
+/* { dg-final { scan-assembler-times "imulq" 1 } } */
 /* { dg-final { scan-assembler-not "addq" } } */
 /* { dg-final { scan-assembler-not "adcq" } } */
 /* { dg-final { scan-assembler-not "salq" } } */
