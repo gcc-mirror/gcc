@@ -1711,9 +1711,10 @@ it.
 @cindex @code{SAVE} statement
 @cindex statement, @code{SAVE}
 @item -fno-automatic
-Treat each program unit (except those marked as @code{RECURSIVE}) as if the
-@code{SAVE} statement were specified for every local variable and array
-referenced in it. Does not affect common blocks. (Some Fortran compilers
+Treat each program unit (except those marked as @code{RECURSIVE} or
+@code{PURE}, and @code{ELEMENTAL} procedures not marked @code{IMPURE}) as
+if the @code{SAVE} statement were specified for every local variable and
+array referenced in it. Does not affect common blocks. (Some Fortran compilers
 provide this option under the name @option{-static} or @option{-save}.)
 The default, which is @option{-fautomatic}, uses the stack for local
 variables smaller than the value given by @option{-fmax-stack-var-size}.

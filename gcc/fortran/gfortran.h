@@ -4257,6 +4257,7 @@ void gfc_resolve_blocks (gfc_code *, gfc_namespace *);
 void gfc_resolve_formal_arglist (gfc_symbol *);
 bool gfc_impure_variable (gfc_symbol *);
 bool gfc_pure (gfc_symbol *);
+bool gfc_locals_stay_automatic (gfc_namespace *);
 bool gfc_implicit_pure (gfc_symbol *);
 void gfc_unset_implicit_pure (gfc_symbol *);
 bool gfc_elemental (gfc_symbol *);

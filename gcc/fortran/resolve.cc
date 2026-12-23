@@ -16063,7 +16063,7 @@ apply_default_init_local (gfc_symbol *sym)
   if (!sym->attr.automatic
       && (sym->attr.save || sym->ns->save_all
 	  || (flag_max_stack_var_size == 0 && !sym->attr.result
-	      && (sym->ns->proc_name && !sym->ns->proc_name->attr.recursive)
+	      && sym->ns->proc_name && !gfc_locals_stay_automatic (sym->ns)
 	      && (!sym->attr.dimension || !is_non_constant_shape_array (sym)))))
     {
       /* Don't clobber an existing initializer!  */
@@ -20733,6 +20733,30 @@ gfc_pure (gfc_symbol *sym)
 }
 
 
+/* Return true if the local variables of namespace NS keep automatic storage
+   despite -fno-automatic and -fmax-stack-var-size=0: in a RECURSIVE
+   procedure, and with -fno-automatic in a PURE procedure, whose local
+   variables cannot have the SAVE attribute (F2023 C1598).  */
+
+bool
+gfc_locals_stay_automatic (gfc_namespace *ns)
+{
+  if (ns->proc_name && ns->proc_name->attr.recursive)
+    return true;
+
+  gfc_namespace *proc_ns = gfc_find_proc_namespace (ns);
+  gfc_symbol *proc = proc_ns->proc_name;
+  /* The master procedure of ENTRY statements lacks the prefix attributes
+     of the procedure they are in.  */
+  if (proc && proc->attr.entry_master)
+    proc = proc_ns->entries->sym;
+  if (proc && proc->attr.recursive)
+    return true;
+
+  return !flag_automatic && proc && gfc_pure (proc);
+}
+
+
 /* Test whether a symbol is implicitly pure or not.  For a NULL pointer,
    checks if the current namespace is implicitly pure.  Note that this
    function returns false for a PURE procedure.  */
@@ -21451,7 +21475,6 @@ resolve_types (gfc_namespace *ns)
   gfc_data *d;
   gfc_equiv *eq;
   gfc_namespace* old_ns = gfc_current_ns;
-  bool recursive = ns->proc_name && ns->proc_name->attr.recursive;
 
   if (ns->types_resolved)
     return;
@@ -21508,7 +21531,7 @@ resolve_types (gfc_namespace *ns)
 
   gfc_traverse_ns (ns, resolve_values);
 
-  if (ns->save_all || (!flag_automatic && !recursive))
+  if (ns->save_all || (!flag_automatic && !gfc_locals_stay_automatic (ns)))
     gfc_save_all (ns);
 
   iter_stack = NULL;

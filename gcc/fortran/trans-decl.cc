@@ -773,7 +773,7 @@ gfc_finish_var_decl (tree decl, gfc_symbol * sym)
     }
 
   /* Keep variables larger than max-stack-var-size off stack.  */
-  if (!(sym->ns->proc_name && sym->ns->proc_name->attr.recursive)
+  if (!gfc_locals_stay_automatic (sym->ns)
       && !sym->attr.automatic
       && !sym->attr.associate_var
       && sym->attr.save != SAVE_EXPLICIT
@@ -1482,6 +1482,7 @@ gfc_create_string_length (gfc_symbol * sym)
       bool static_length = sym->attr.save
 			   || sym->ns->proc_name->attr.flavor == FL_MODULE
 			   || (flag_max_stack_var_size == 0
+			       && !gfc_locals_stay_automatic (sym->ns)
 			       && sym->ts.deferred && !sym->attr.dummy
 			       && !sym->attr.result && !sym->attr.function);
 
@@ -5453,7 +5454,9 @@ gfc_trans_deferred_vars (gfc_symbol * proc_sym, gfc_wrapped_block * block)
 	}
 
       if (sym->ts.type == BT_CLASS
-	  && (sym->attr.save || flag_max_stack_var_size == 0)
+	  && (sym->attr.save
+	      || (flag_max_stack_var_size == 0
+		  && !gfc_locals_stay_automatic (sym->ns)))
 	  && CLASS_DATA (sym)->attr.allocatable)
 	{
 	  tree vptr;
@@ -5617,6 +5620,7 @@ gfc_trans_deferred_vars (gfc_symbol * proc_sym, gfc_wrapped_block * block)
 	     sets flag_max_stack_var_size=0.  */
 	  if (!sym->attr.save
 	      && (flag_max_stack_var_size != 0
+		  || gfc_locals_stay_automatic (sym->ns)
 		  || sym->attr.dummy
 		  || sym->attr.result))
 	    {

@@ -11753,7 +11753,8 @@ dc_static_local (gfc_namespace *ns, gfc_symtree *st)
   if (sym->ns == ns
       && sym->attr.flavor == FL_VARIABLE
       && (sym->attr.save != SAVE_NONE || sym->attr.data
-	  || (flag_max_stack_var_size >= 0 && !sym->attr.automatic)))
+	  || (flag_max_stack_var_size >= 0 && !sym->attr.automatic
+	      && !gfc_locals_stay_automatic (ns))))
     return true;
 
   return dc_static_local (ns, st->left) || dc_static_local (ns, st->right);
