@@ -15698,6 +15698,10 @@ tsubst_function_decl (tree t, tree args, tsubst_flags_t complain,
   determine_visibility (r);
   if (DECL_SECTION_NAME (t))
     set_decl_section_name (r, t);
+
+  if (DECL_DEFAULTED_FN (r))
+    defaulted_rettype_check (r, args);
+
   if (DECL_DEFAULTED_OUTSIDE_CLASS_P (r)
       && COMPLETE_TYPE_P (DECL_CONTEXT (r))
       && !processing_template_decl)

@@ -1185,20 +1185,8 @@ early_check_defaulted_comparison (tree fn)
       return false;
     }
 
-  if (!DECL_OVERLOADED_OPERATOR_IS (fn, SPACESHIP_EXPR)
-      && !same_type_p (TREE_TYPE (TREE_TYPE (fn)), boolean_type_node))
-    {
-      enum diagnostics::kind kind = diagnostics::kind::unspecified;
-      int opt = 0;
-      if (is_auto (TREE_TYPE (fn)))
-	kind = diagnostics::kind::pedwarn;
-      else
-	kind = diagnostics::kind::error;
-      emit_diagnostic (kind, loc, opt,
-		       "defaulted %qD must return %<bool%>", fn);
-      if (kind == diagnostics::kind::error)
-	ok = false;
-    }
+  if (defaulted_rettype_check (fn))
+    ok = false;
 
   bool mem = DECL_IOBJ_MEMBER_FUNCTION_P (fn);
   if (mem && type_memfn_quals (TREE_TYPE (fn)) != TYPE_QUAL_CONST)
@@ -1426,7 +1414,8 @@ do_one_comp (location_t loc, const comp_info &info, tree sub, tree lhs, tree rhs
     }
 
   if (FNDECL_USED_AUTO (fndecl)
-      && cat_tag_for (TREE_TYPE (comp)) == cc_last)
+      && (cat_tag_for (TREE_TYPE (comp)) == cc_last
+	  || TYPE_QUALS (TREE_TYPE (comp)) != TYPE_UNQUALIFIED))
     {
       /* The operator function is defined as deleted if ... Ri is not a
 	 comparison category type.  */
@@ -1494,6 +1483,7 @@ build_comparison_op (tree fndecl, tsubst_flags_t complain)
   tree_code code = info.code = op->tree_code;
 
   iloc_sentinel ils (info.loc);
+  bool bad = false;
 
   /* A defaulted comparison operator function for class C is defined as
      deleted if ... C has variant members.  */
@@ -1502,8 +1492,14 @@ build_comparison_op (tree fndecl, tsubst_flags_t complain)
     {
       if (complain & tf_error)
 	inform (info.loc, "cannot default compare union %qT", ctype);
-      DECL_DELETED_FN (fndecl) = true;
-      return;
+      if (code == SPACESHIP_EXPR
+	  && type_uses_auto (TREE_TYPE (TREE_TYPE (fndecl))))
+	bad = true;
+      else
+	{
+	  DECL_DELETED_FN (fndecl) = true;
+	  return;
+	}
     }
 
   tree compound_stmt = NULL_TREE;
@@ -1524,7 +1520,6 @@ build_comparison_op (tree fndecl, tsubst_flags_t complain)
       if (code == SPACESHIP_EXPR && !FNDECL_USED_AUTO (fndecl))
 	retcat = cat_tag_for (rettype);
 
-      bool bad = false;
       auto_vec<tree> comps;
 
       /* Compare the base subobjects.  We handle them this way, rather than in
@@ -1645,10 +1640,43 @@ build_comparison_op (tree fndecl, tsubst_flags_t complain)
 	    }
 	  comps.safe_push (comp);
 	}
-      if (code == SPACESHIP_EXPR && is_auto (rettype))
+      if (code == SPACESHIP_EXPR)
 	{
-	  rettype = common_comparison_type (comps);
-	  apply_deduced_return_type (fndecl, rettype);
+	  if (cxx_dialect < cxx29 && is_auto (rettype))
+	    {
+	      rettype = common_comparison_type (comps);
+	      apply_deduced_return_type (fndecl, rettype);
+	    }
+	  else if (cxx_dialect >= cxx29 && type_uses_auto (rettype))
+	    {
+	      tree pattern = TREE_TYPE (TREE_TYPE (fndecl));
+	      tree auto_node = type_uses_auto (pattern);
+	      tree seql = lookup_comparison_result (cc_strong_ordering,
+						    "equal", complain);
+	      if (bad)
+		rettype = lookup_comparison_category (cc_strong_ordering);
+	      else
+		rettype = common_comparison_type (comps);
+	      tree init = build_static_cast (input_location, rettype, seql,
+					     complain);
+	      if (init != error_mark_node)
+		{
+		  tree type = do_auto_deduction (pattern, init, auto_node,
+						 complain, adc_return_type);
+		  if (type != error_mark_node)
+		    {
+		      apply_deduced_return_type (fndecl, type);
+		      rettype = TREE_TYPE (TREE_TYPE (fndecl));
+		      if (cat_tag_for (rettype) == cc_last
+			  || (TYPE_QUALS (rettype) != TYPE_UNQUALIFIED))
+			error_at (input_location,
+				  "defaulted %qD must return %qs, %qs or %qs",
+				  fndecl, "std::partial_ordering",
+				  "std::weak_ordering",
+				  "std::strong_ordering");
+		    }
+		}
+	    }
 	}
       tree retvaleq;
       if (code == EQ_EXPR)
@@ -3886,6 +3914,101 @@ maybe_delete_defaulted_fn (tree fn, tree implicit_fn)
 	    "expected signature: %qD", implicit_fn);
 }
 
+/* Perform checks of the return type of defaulted sfk_comparison
+   or SFK_ASSIGN FN for C++29.  Returns true if an error has been
+   diagnosed.  */
+
+bool
+defaulted_rettype_check (tree fn, tree targs)
+{
+  special_function_kind sfk = special_function_p (fn);
+  location_t loc = DECL_SOURCE_LOCATION (fn);
+
+  switch (sfk)
+    {
+    case sfk_copy_assignment:
+    case sfk_move_assignment:
+      if (!processing_template_decl
+	  && type_uses_auto (TREE_TYPE (TREE_TYPE (fn))))
+	{
+	  tree pattern = TREE_TYPE (TREE_TYPE (fn));
+	  tree auto_node = type_uses_auto (pattern);
+	  tree init
+	    = build_stub_object (build_reference_type (DECL_CONTEXT (fn)));
+	  tree type = do_auto_deduction (pattern, init, auto_node,
+					 tf_warning_or_error, adc_return_type, targs);
+	  if (type != error_mark_node)
+	    {
+	      apply_deduced_return_type (fn, type);
+	      gcc_assert (!DECL_PENDING_INLINE_P (fn));
+	      FNDECL_USED_AUTO (fn) = true;
+	      DECL_SAVED_AUTO_RETURN_TYPE (fn) = pattern;
+	    }
+	  if (cxx_dialect < cxx29)
+	    pedwarn (loc, OPT_Wc__29_extensions,
+		     "deducing return type of %qD only "
+		     "available with %<-std=c++2d%> or %<-std=gnu++2d%>", fn);
+	}
+      return false;
+    case sfk_comparison:
+      if (!DECL_OVERLOADED_OPERATOR_IS (fn, SPACESHIP_EXPR))
+	{
+	  tree pattern = TREE_TYPE (TREE_TYPE (fn));
+	  if (tree auto_node = type_uses_auto (pattern))
+	    {
+	      if (processing_template_decl
+		  && is_constrained_auto (auto_node))
+		return false;
+	      tree type = do_auto_deduction (pattern, boolean_true_node,
+					     auto_node, tf_warning_or_error,
+					     adc_return_type, targs);
+	      if (type != error_mark_node && !processing_template_decl)
+		{
+		  apply_deduced_return_type (fn, type);
+		  gcc_assert (!DECL_PENDING_INLINE_P (fn));
+		  FNDECL_USED_AUTO (fn) = true;
+		  DECL_SAVED_AUTO_RETURN_TYPE (fn) = pattern;
+		}
+	      if (cxx_dialect < cxx29)
+		pedwarn (loc, OPT_Wc__29_extensions,
+			 "deducing return type of %qD only "
+			 "available with %<-std=c++2d%> or %<-std=gnu++2d%>",
+			 fn);
+	      if (processing_template_decl)
+		{
+		  if (!same_type_p (type, boolean_type_node))
+		    {
+		      error_at (loc, "defaulted %qD must return %<bool%>", fn);
+		      return true;
+		    }
+		  return false;
+		}
+	    }
+	  if ((cxx_dialect <= cxx26
+	       || !uses_template_parms (TREE_TYPE (TREE_TYPE (fn))))
+	      && !same_type_p (TREE_TYPE (TREE_TYPE (fn)), boolean_type_node))
+	    {
+	      error_at (loc, "defaulted %qD must return %<bool%>", fn);
+	      return true;
+	    }
+	}
+      else if (cxx_dialect >= cxx29
+	       && !uses_template_parms (TREE_TYPE (TREE_TYPE (fn)))
+	       && (cat_tag_for (TREE_TYPE (TREE_TYPE (fn))) == cc_last
+		   || (TYPE_QUALS (TREE_TYPE (TREE_TYPE (fn)))
+		       != TYPE_UNQUALIFIED)))
+	{
+	  error_at (loc, "defaulted %qD must return %qs, %qs or %qs",
+		    fn, "std::partial_ordering", "std::weak_ordering",
+		    "std::strong_ordering");
+	  return true;
+	}
+      return false;
+    default:
+      return false;
+    }
+}
+
 /* Gives any errors about defaulted functions which need to be deferred
    until the containing class is complete.  IMP_CONST is false or true
    if we are called from check_bases_and_members and signals whether
@@ -4002,6 +4125,8 @@ defaultable_fn_check (tree fn)
 	kind = sfk_copy_assignment;
       else if (move_fn_p (fn))
 	kind = sfk_move_assignment;
+      if (kind != sfk_none && !processing_template_decl)
+	defaulted_rettype_check (fn);
     }
   else if (DECL_OVERLOADED_OPERATOR_CODE_RAW (fn) >= OVL_OP_EQ_EXPR
 	   && DECL_OVERLOADED_OPERATOR_CODE_RAW (fn) <= OVL_OP_SPACESHIP_EXPR)

@@ -21,7 +21,7 @@ struct duration {
   constexpr duration (void) = default;
   constexpr duration (const duration& d) = default;
   constexpr bool operator== (const duration& d) const = default;
-  constexpr bool operator<=> (const duration& d) const = default;
+  constexpr bool operator<=> (const duration& d) const = default;	// { dg-error "defaulted 'constexpr bool duration<N>::operator<=>\\\(const duration<N>\\\&\\\) const' must return 'std::partial_ordering', 'std::weak_ordering' or 'std::strong_ordering'" "" { target c++29 } }
   long _d;
 };
 

@@ -3300,6 +3300,8 @@ duplicate_decls (tree newdecl, tree olddecl, bool hiding, bool was_hidden)
 	     FIXME: this could be better handled by keeping both
 	     function as separate declarations.  */
 	  DECL_UNINLINABLE (newdecl) = 1;
+	  FNDECL_USED_AUTO (olddecl) = 0;
+	  DECL_SAVED_AUTO_RETURN_TYPE (newdecl) = NULL_TREE;
 	}
       else
 	{
@@ -20403,8 +20405,6 @@ start_preparsed_function (tree decl1, tree attrs, int flags)
   /* If we are (erroneously) defining a function that we have already
      defined before, wipe out what we knew before.  */
   gcc_checking_assert (!DECL_PENDING_INLINE_P (decl1));
-  FNDECL_USED_AUTO (decl1) = false;
-  DECL_SAVED_AUTO_RETURN_TYPE (decl1) = NULL;
 
   if (!processing_template_decl && type_uses_auto (restype))
     {
