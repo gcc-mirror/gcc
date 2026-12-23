@@ -13775,6 +13775,20 @@ dc_add_if (tree stmt, tree cond, stmtblock_t *block)
 }
 
 
+/* Return true if the DO CONCURRENT construct CODE has a REDUCE spec for an
+   array.  */
+
+static bool
+dc_reduces_array (gfc_code *code)
+{
+  for (gfc_expr_list *el = code->ext.concur.locality[LOCALITY_REDUCE];
+       el; el = el->next)
+    if (el->expr->expr_type == EXPR_VARIABLE && el->expr->rank != 0)
+      return true;
+  return false;
+}
+
+
 /* Translate the DO CONCURRENT construct CODE into an OpenMP loop on the
    host, or on a device if DEVICE.  */
 
@@ -13791,6 +13805,13 @@ dc_trans_omp (gfc_code *code, bool device)
   dc_scan_body (code, &scan);
   for (fa = code->ext.concur.forall_iterator; fa; fa = fa->next)
     collapse++;
+
+  /* On a device, a collapsed SIMD loop runs many times slower than a
+     nest whose innermost loop alone is vectorized, so the first
+     control stays a sequential loop inside the collapsed ones.  Its
+     IVDEP annotation would be wrong for an array reduction, in which
+     several iterations may update the same element.  */
+  bool seq = device && collapse > 1 && !dc_reduces_array (code);
 
   gfc_start_block (&block);
 
@@ -13830,6 +13851,8 @@ dc_trans_omp (gfc_code *code, bool device)
       it->step = dc_limit_expr (ctl->stride, limits[3 * k + 2],
 				&limit_exprs);
       it->annot = ctl->annot;
+      if (seq && k == 0)
+	it->annot.ivdep = true;
 
       d->loc = code->loc;
       d->ext.iterator = it;
@@ -13857,11 +13880,12 @@ dc_trans_omp (gfc_code *code, bool device)
 
   /* 'parallel do simd': the SIMD part keeps the vectorization that the
      serial lowering gets from its implicit IVDEP annotation.  On a
-     device, the same under 'target teams distribute'.  A called
+     device, the same under 'target teams distribute', or without SIMD
+     if SEQ, where the sequential loop has the annotation.  A called
      procedure or final subroutine may contain OpenMP constructs, which
      must not be encountered in a simd region (OpenMP 5.2, 10.4), so no
      SIMD then.  */
-  bool simd = !scan.calls && !scan.internal_calls;
+  bool simd = !seq && !scan.calls && !scan.internal_calls;
   gfc_exec_op op = (!device ? (simd ? EXEC_OMP_PARALLEL_DO_SIMD
 			       : EXEC_OMP_PARALLEL_DO)
 		    : simd ? EXEC_OMP_TARGET_TEAMS_DISTRIBUTE_PARALLEL_DO_SIMD
@@ -13869,7 +13893,15 @@ dc_trans_omp (gfc_code *code, bool device)
 
   par = gfc_get_code (op);
   par->loc = code->loc;
-  par->ext.omp_clauses = dc_build_clauses (code, &scan, collapse, device);
+  par->ext.omp_clauses = dc_build_clauses (code, &scan, collapse - seq,
+					   device);
+  if (seq)
+    {
+      gfc_omp_namelist *n = gfc_get_omp_namelist ();
+      n->sym = controls[0]->var->symtree->n.sym;
+      n->where = code->loc;
+      par->ext.omp_clauses->lists[OMP_LIST_PRIVATE] = n;
+    }
   par->block = gfc_get_code (op);
   par->block->loc = code->loc;
   par->block->next = first;
