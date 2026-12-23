@@ -853,16 +853,18 @@ gfc_convert_boz (gfc_expr *expr, gfc_typespec *ts)
   encode_integer (expr->ts.kind, expr->value.integer, buffer, buffer_size);
   mpz_clear (expr->value.integer);
 
-  if (gfc_interpret_float (ts->kind, buffer, buffer_size, expr->value.real))
+  if (!gfc_interpret_float (ts->kind, buffer, buffer_size, expr->value.real))
     {
-      expr->ts.type = ts->type;
-      expr->ts.kind = ts->kind;
-      return true;
+      /* We get here if the pattern does not survive a round-trip or suffer
+	 from some other issue.  Unconditionally generate an NaN. */
+      gfc_warning (0, "Conversion of BOZ constant at %L to REAL(%d) failed",
+		   &expr->where, ts->kind);
+      mpfr_init (expr->value.real);
+      mpfr_set_nan (expr->value.real);
     }
-  else
-    {
-      expr->expr_type = EXPR_UNKNOWN;
-      expr->ts.type = BT_UNKNOWN;
-      return false;
-    }
+
+  expr->ts.type = ts->type;
+  expr->ts.kind = ts->kind;
+
+  return true;
 }

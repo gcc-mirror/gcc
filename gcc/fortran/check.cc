@@ -211,7 +211,7 @@ hex2bin(int nbits, char *hex)
 static void
 bin2real (gfc_expr *x, int kind)
 {
-  char buf[114], *sp;
+  char buf[114], *sp, *sp0;
   int b, i, ie, t, w;
   bool sgn;
   mpz_t em;
@@ -234,6 +234,9 @@ bin2real (gfc_expr *x, int kind)
   else
     sp = x->boz.str;
 
+  /* Remember start of pattern.  */
+  sp0 = sp;
+
   /* Extract sign bit. */
   sgn = *sp != '0';
 
@@ -250,11 +253,14 @@ bin2real (gfc_expr *x, int kind)
 
   sp += w;		/* Set to first digit in significand. */
   b = (1 << w) - 1;
-  if ((i == 0 && ie == b) || (i == 1 && ie == b)
-      || ((i == 2 || i == 3) && ie == b))
+  if (ie == b)
     {
+      /* IEEE Infinity or NaN.  */
       bool zeros = true;
-      if (i == 2) sp++;
+
+      /* Significand of 80-bit extended precision distinguishes between
+	 pseudo-infinity/NaN values and regular ones.  Ignore for now.  */
+      if (kind == 10) sp++;
       for (; *sp; sp++)
 	{
 	  if (*sp != '0')
@@ -271,12 +277,29 @@ bin2real (gfc_expr *x, int kind)
     }
   else
     {
-      if (i == 2)
-	strncpy (buf, sp, t + 1);
+      if (kind == 10)
+	{
+	  /* 80-bit extended precision with explicit significand.  */
+	  strncpy (buf, sp, t + 1);
+	  /* x86 subnormal (significand '0') and pseudo-subnormal ('1') numbers
+	     need a shift of the exponent by 1.  For examples see:
+	     https://en.wikipedia.org/wiki/Extended_precision#Examples .  */
+	  if (ie == 0 && gfc_real_kinds[i].min_exponent == -16381)
+	    ie = 1;
+	}
       else
 	{
-	  /* Significand with hidden bit. */
- 	  buf[0] = '1';
+	  if (ie == 0)
+	    {
+	      /* IEEE higher precision subnormal number.  */
+	      buf[0] = '0';
+	      ie = 1;
+	    }
+	  else
+	    {
+	      /* Significand with hidden bit. */
+	      buf[0] = '1';
+	    }
 	  strncpy (&buf[1], sp, t);
 	}
 
@@ -289,6 +312,12 @@ bin2real (gfc_expr *x, int kind)
    if (sgn) mpfr_neg (x->value.real, x->value.real, GFC_RND_MODE);
 
    mpz_clear (em);
+
+   if (x->boz.rdx == 16 || x->boz.rdx == 8)
+     free (sp0);
+
+   free (x->boz.str);
+   x->boz.str = NULL;
 }
 
 

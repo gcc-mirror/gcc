@@ -4173,24 +4173,6 @@ gfc_check_assign (gfc_expr *lvalue, gfc_expr *rvalue, int conform,
   /* Handle the case of a BOZ literal on the RHS.  */
   if (rvalue->ts.type == BT_BOZ)
     {
-      if (lvalue->symtree->n.sym->attr.data)
-	{
-	  if (lvalue->ts.type == BT_INTEGER
-	      && gfc_boz2int (rvalue, lvalue->ts.kind))
-	    return true;
-
-	  if (lvalue->ts.type == BT_REAL
-	      && gfc_boz2real (rvalue, lvalue->ts.kind))
-	    {
-	      if (!gfc_notify_std (GFC_STD_F2008,
-				   "BOZ literal constant near %L in "
-				   "assignment to a REAL variable",
-				   &rvalue->where))
-		return false;
-	      return true;
-	    }
-	}
-
       if (!lvalue->symtree->n.sym->attr.data
 	  && (lvalue->ts.type == BT_INTEGER || lvalue->ts.type == BT_REAL)
 	  && !gfc_notify_std (GFC_STD_F2023,
@@ -4202,6 +4184,18 @@ gfc_check_assign (gfc_expr *lvalue, gfc_expr *rvalue, int conform,
       if (lvalue->ts.type == BT_INTEGER
 	  && gfc_boz2int (rvalue, lvalue->ts.kind))
 	return true;
+
+      if (lvalue->ts.type == BT_REAL)
+	{
+	  if (lvalue->symtree->n.sym->attr.data)
+	    {
+	      if (!gfc_notify_std (GFC_STD_F2008,
+				   "BOZ literal constant near %L in "
+				   "assignment to a REAL variable",
+				   &rvalue->where))
+		return false;
+	    }
+	}
 
       if (lvalue->ts.type == BT_REAL
 	  && gfc_boz2real (rvalue, lvalue->ts.kind))
