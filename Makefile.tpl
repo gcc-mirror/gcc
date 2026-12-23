@@ -1664,19 +1664,18 @@ ENDIF raw_cxx +]
 [+ ENDFOR recursive_targets +]
 [+ ENDFOR target_modules +]
 
+.PHONY: check-target-libgomp-c++ check-target-libgomp-fortran
 @if target-libgomp
-.PHONY: check-target-libgomp-c++
 check-target-libgomp-c++:
 	$(MAKE) RUNTESTFLAGS="$(RUNTESTFLAGS) c++.exp" check-target-libgomp
 
-.PHONY: check-target-libgomp-fortran
 check-target-libgomp-fortran:
 	$(MAKE) RUNTESTFLAGS="$(RUNTESTFLAGS) fortran.exp" check-target-libgomp
 
 @endif target-libgomp
 
-@if target-libitm
 .PHONY: check-target-libitm-c++
+@if target-libitm
 check-target-libitm-c++:
 	$(MAKE) RUNTESTFLAGS="$(RUNTESTFLAGS) c++.exp" check-target-libitm
 
