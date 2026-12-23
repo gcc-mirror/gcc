@@ -1,3 +1,144 @@
+2026-12-22  Julian Brown  <julian@codesourcery.com>
+	    Tobias Burnus  <tburnus@baylibre.com>
+
+	* dump-parse-tree.cc (show_omp_namelist): Print ref_ptr, ref_ptee,
+	and ref_ptr_ptee map modifiers.
+	* gfortran.h (struct gfc_omp_map_t): New struct extracted from
+	gfc_omp_namelist, with new ref_ptr and ref_ptee bitfields.
+	(gfc_omp_namelist): Use struct gfc_omp_map_t for u.map.
+	(gfc_omp_clauses): Add gfc_namespace *ns field.
+	(gfc_omp_instantiate_mappers): New prototype.
+	(gfc_in_omp_mapper_resolve_flag): Declare.
+	* primary.cc (match_variable): Don't set host_flag to 0 for
+	declare mapper namespace.
+	* module.cc (enum ab_omp_map_modifier): Add AB_OMP_MAP_MOD_REF_PTR
+	and AB_OMP_MAP_MOD_REF_PTEE.
+	(omp_map_modifier_bits): Add REF_PTR and REF_PTEE entries.
+	(load_omp_udms): Handle AB_OMP_MAP_MOD_REF_PTR and
+	AB_OMP_MAP_MOD_REF_PTEE.
+	(check_omp_declare_mappers): Mark udm->var_sym as
+	omp_udm_artificial_var.
+	(write_omp_udm): Write AB_OMP_MAP_MOD_REF_PTR and
+	AB_OMP_MAP_MOD_REF_PTEE.
+	(load_omp_udms): Create with namespace set to NULL.
+	* openmp.cc (gfc_match_omp_clauses): Match and reject ref_ptr,
+	ref_ptee, and ref_ptr_ptee map modifiers; store ref_ptr and
+	ref_ptee in n->u.map.
+	(resolve_omp_clauses_aff_dep_map_cache): Add ns and resolve_udm
+	parameters; use passed namespace, handle declare_mapper placeholder
+	variables, warn instead of error when a mapper is not found or does
+	not apply, and free unused n->u3.udm.
+	(resolve_omp_mapper_clauses): New function.
+	(resolve_omp_clauses): Add resolve_udm parameter, preserve ns in
+	omp_clauses->ns, and pass ns and resolve_udm to
+	resolve_omp_clauses_aff_dep_map_cache.
+	(omp_map_decayed_type, omp_basic_map_kind_name): New functions.
+	(gfc_subst_in_expr_1, gfc_subst_in_expr, gfc_subst_mapper_var,
+	gfc_omp_instantiate_mapper, gfc_omp_instantiate_mappers): New.
+	(gfc_resolve_omp_udm): Pass resolve_udm argument to
+	resolve_omp_clauses.
+	* resolve.cc (gfc_in_omp_mapper_resolve_flag): New flag.
+	(check_host_association): Skip checks if set.
+	(gfc_resolve_expr): Skip check_import_status check if set.
+	* trans-openmp.cc (gfc_trans_omp_clauses): Remove sorry when a
+	'mapper' modifier is used in a MAP clause; handle ref_ptr without
+	ref_ptee; add and use new map_intermediate_descriptors goto label.
+	(gfc_trans_omp_target, gfc_trans_omp_target_data,
+	gfc_trans_omp_target_enter_data, gfc_trans_omp_target_exit_data):
+	Call gfc_omp_instantiate_mappers and handle error return.
+
+2026-12-22  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/82173
+	* decl.cc (build_struct): Pass the component's own param_list to
+	gfc_get_pdt_instance, rather than a copy.
+	(gfc_get_pdt_instance): Restore the enclosing declaration's
+	type_param_spec_list on every return path, and hand the instance's
+	list to the caller without copying it.
+	(gfc_match_data_decl): Clear type_param_spec_list when the declaration
+	parser finishes.
+
+2026-12-22  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+	    Claude Haiku 5.5  <noreply@anthropic.com>
+
+	PR fortran/82173
+	* trans-decl.cc (pdt_static_once_p): New function.
+	(generate_static_ctor): New function, from generate_coarray_init.
+	(fill_coarray_init): New function.
+	(generate_coarray_init): Use generate_static_ctor.
+	(pdt_static_len_storage_p): New function.  Include types with a LEN
+	parameter.
+	(check_pdt_sym_init): New function.
+	(generate_pdt_sym_init): New function.  Assign an explicit initializer
+	of a non-PDT variable with PDT components.
+	(fill_pdt_init): New function.
+	(generate_pdt_init): New function.
+	(gfc_get_symbol_decl): Do not give static PDT storage a run-time
+	initialization that generate_pdt_init provides.
+	(gfc_trans_deferred_vars): Likewise, for static PDT variables.
+	(gfc_generate_module_vars): Call generate_pdt_init.
+	(gfc_generate_function_code): Likewise.
+	(gfc_process_block_locals): Likewise.
+	(pdt_explicit_init_p): New function.
+	(gfc_init_default_pdt): Use it.
+	(pdt_has_len_param): New function.
+	(pdt_params_constant_p): New function.
+	(pdt_static_once_p): Procedure locals need constant type parameters to
+	be set up statically.
+
+2026-12-22  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/82173
+	* decl.cc (build_struct): Instantiate a nonpointer, nonallocatable PDT
+	component of a type that is not a PDT when the type is parsed, so that
+	the component takes the default initializer of its instance.
+
+2026-12-22  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+	    Claude Haiku 5.5  <noreply@anthropic.com>
+
+	PR fortran/82173
+	* array.cc (gfc_match_array_constructor): Save the kind expression of
+	the enclosing declaration around the type-spec match.  Do not walk an
+	array constructor for numeric conversion while the kind is unknown.
+	* decl.cc (gfc_get_pdt_instance): Give a template initializer of
+	unknown kind the kind of the component, clear the initializer when it
+	cannot be reduced, and do not give a CHARACTER array constructor
+	initializer the component's type, so that its elements keep their kind.
+	(gfc_take_saved_kind_expr): New function.
+	(gfc_restore_saved_kind_expr): New function.
+	* match.h: Declare gfc_take_saved_kind_expr and
+	gfc_restore_saved_kind_expr.
+	* resolve.cc (resolve_structure_cons): Give a default from a PDT
+	template the kind of the component.
+	(resolve_component): Exempt any template initializer of unknown kind
+	from the assignment check, not only REAL ones.
+
+2026-12-22  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/82173
+	* decl.cc (gfc_get_pdt_instance): Generate the default initializer of
+	a PDT parent, unless its storage depends on LEN parameters and is set up
+	at run time.
+
+2026-12-22  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	PR fortran/128590
+	* gfortran.h (enum gfc_exec_op): Add 'EXEC_FIRST_IO_EXEC',
+	'EXEC_LAST_IO_EXEC', 'EXEC_OACC_FIRST_OPENACC_EXEC',
+	'EXEC_OACC_LAST_OPENACC_EXEC'.
+	* trans-openmp.cc (dc_scan_code): Use these, and
+	'EXEC_OMP_FIRST_OPENMP_EXEC', 'EXEC_OMP_LAST_OPENMP_EXEC'.
+
+2026-12-21  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129004
+	* trans-decl.cc (create_function_arglist): Set GFC_DECL_RESULT on
+	the hidden result argument.
+
+2026-12-21  Tobias Burnus  <tburnus@baylibre.com>
+
+	* resolve.cc (find_array_spec): Also handle coarray scalars.
+
 2026-12-20  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR fortran/128761

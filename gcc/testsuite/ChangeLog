@@ -1,3 +1,459 @@
+2026-12-22  Frank Scheiner  <frank.scheiner@web.de>
+
+	* c-c++-common/attr-retain-2.c: Also pass -G0 on ia64.
+	* c-c++-common/attr-retain-3.c: Likewise.
+	* c-c++-common/attr-retain-4.c: Likewise.
+	* gcc.c-torture/compile/attr-retain-1.c: Likewise.
+	* gcc.c-torture/compile/attr-retain-2.c: Likewise.
+
+2026-12-22  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/127345
+	* gcc.dg/torture/pr127345.c: New test.
+	* gcc.dg/torture/pr129564.c: New test.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/129661
+	* gcc.dg/torture/pr129661.c: New test.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/128170
+	* gcc.dg/torture/pr128170-1.c: New test.
+	* gcc.dg/torture/pr128170-2.c: New test.
+
+2026-12-22  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/129455
+	* gcc.dg/pr129455.c: New test.
+
+2026-12-22  Christian Sagstetter  <christian.sagstetter@gmail.com>
+
+	* gcc.target/riscv/bitreverse-1-zbkb.c: Use riscv_zbkb_ok.
+	* gcc.target/riscv/crc-4-zbkb.c: Likewise.
+	* gcc.target/riscv/crc-5-zbkb.c: Likewise.
+	* gcc.target/riscv/crc-8-zbkb.c: Likewise.
+	* gcc.target/riscv/crc-22-zbkb.c: Likewise.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/i386/vect-ltgt-uneq-O0-1.c: New test.
+	* gcc.target/i386/vect-ltgt-uneq-O0-2.c: New test.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/i386/volatile-notxor.c: New test.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/i386/volatile-rmw-order.c: New test.
+
+2026-12-22  Julian Brown  <julian@codesourcery.com>
+	    Tobias Burnus  <tburnus@baylibre.com>
+
+	* gfortran.dg/gomp/declare-mapper-3.f90: Remove sorry, add
+	scan-tree-dump test.
+	* gfortran.dg/gomp/declare-mapper-4.f90: Likewise.
+	* gfortran.dg/gomp/declare-mapper-6.f90: Likewise.
+	* gfortran.dg/gomp/declare-mapper-12.f90: Likewise.
+	* gfortran.dg/gomp/underscore_directives-2.f90: Likewise.
+	* gfortran.dg/gomp/declare-mapper-31.f90: Change dg-error to
+	dg-warning.
+	* gfortran.dg/gomp/map-12.f90: Add ref to PR 129547.
+	* gfortran.dg/gomp/declare-mapper-9.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-10.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-11.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-14.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-15.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-16.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-17.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-18.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-18b.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-19.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-20.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-21.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-22.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-23.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-24.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-25.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-26.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-27.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-28.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-29.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-30.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-32.f90: New test.
+	* gfortran.dg/gomp/declare-mapper-33.f90: New test.
+	* gfortran.dg/gomp/map-type-decay.f90: New test.
+
+2026-12-22  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/127107
+	* gcc.dg/tree-ssa/long-mul-carry.c: Update for the mode changes.
+	* gcc.dg/tree-ssa/long-mul-chain-cse-128.c: Likewise.
+	xfail also.
+	* gcc.dg/tree-ssa/long-mul-extra-addend.c: Update for the mode changes.
+	* gcc.dg/tree-ssa/long-mul-ladder.c: Likewise.
+	* gcc.dg/tree-ssa/long-mul-two-carry.c: Likewise.
+	* gcc.dg/tree-ssa/long-mul-two-carry-1a.c: Likewise.
+	* gcc.dg/tree-ssa/long-mul-two-carry-orient.c: Likewise.
+	* gcc.target/i386/long-mul-phi-split.c: Likewise.
+	* gcc.target/i386/long-mul-sweep.c: Likewise.
+
+2026-12-22  Jason Merrill  <jason@redhat.com>
+
+	PR c++/129699
+	* g++.dg/reflect/extern-c-pr129699.h: New test.
+	* g++.dg/reflect/extern-c-pr129699.C: New test.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/torture/strlen-calloc-memset-1.c: New test.
+	* gcc.dg/tree-ssa/strlen-calloc-memset-1.c: New test.
+	* gcc.dg/tree-ssa/strlen-calloc-memset-2.c: New test.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/129421
+	PR tree-optimization/129521
+	* gcc.dg/torture/pr129421.c: New test.
+	* gcc.dg/torture/pr129521.c: New test.
+
+2026-12-22  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/82173
+	* gfortran.dg/pdt_ctor_missing_1.f90: New test.
+
+2026-12-22  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+	    Claude Haiku 5.5  <noreply@anthropic.com>
+
+	PR fortran/82173
+	* gfortran.dg/pdt_80.f03: Expect 29 __builtin_free calls, not 33.
+	* gfortran.dg/pdt_static_init_1.f90: New test.
+	* gfortran.dg/pdt_static_init_2.f90: New test.
+	* gfortran.dg/pdt_static_comp_init_3.f90: New test.
+	* gfortran.dg/pdt_static_len_only_1.f90: New test.
+	* gfortran.dg/pdt_noauto_1.f90: New test.
+
+2026-12-22  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/82173
+	* gfortran.dg/pdt_comp_init_1.f90: New test.
+	* gfortran.dg/pdt_comp_init_2.f90: New test.
+
+2026-12-22  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+	    Claude Haiku 5.5  <noreply@anthropic.com>
+
+	PR fortran/82173
+	* gfortran.dg/pdt_kind_init_1.f90: New test.
+	* gfortran.dg/pdt_kind_init_2.f90: New test.
+	* gfortran.dg/pdt_kind_init_3.f90: New test.
+	* gfortran.dg/pdt_kind_init_4.f90: New test.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* gcc.target/aarch64/sve/ffr_1.c: New test.
+	* gcc.target/aarch64/sve/ffr_2.c: New test.
+	* gcc.target/aarch64/sve/ffr_3.c: New test.
+	* gcc.target/aarch64/sve/ffr_4.c: New test.
+	* gcc.target/aarch64/sve/ffr_5.c: New test.
+	* gcc.target/aarch64/sve/noeffect11.c: Update to disable HSSR
+	codegen which breaks the test spuriously.
+	* gcc.target/aarch64/sve/peel_ind_1.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_11.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_12.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_13.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_14.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_15.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_16.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_17.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_2.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_3.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_4.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_5.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_6.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_7.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_8.c: Likewise.
+	* gcc.target/aarch64/sve/peel_ind_9.c: Likewise.
+	* gcc.target/aarch64/sve/peeled.c: Likewise.
+	* gcc.target/aarch64/sve/peeled1.c: Likewise.
+	* gcc.target/aarch64/sve/peeled2.c: Likewise.
+	* gcc.target/aarch64/sve/peeled3.c: Likewise.
+	* gcc.target/aarch64/sve/pr119351.c: Likewise.
+	* gcc.target/aarch64/sve/cmpelim-sve-ptest.c: Likewise.
+	* gcc.target/aarch64/sve/cmpelim-sve-ptest-2.c: Likewise.
+	* gcc.dg/vect/vect-early-break-hssr_6.c: New file.
+	* gcc.target/aarch64/sve/ffr_6.c: New file.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* lib/target-supports.exp
+	(check_effective_target_vect_hssr): Update as aarch64 now
+	supports hssr.
+	(add_options_for_vect_hssr): Likewise.
+	(check_effective_target_vect_hssr_hw): Likewise.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* gcc.dg/vect/vect-early-break-hssr-ice_1.c: New test.
+	* gcc.dg/vect/vect-early-break-hssr-ice_2.c: New test.
+	* gcc.dg/vect/vect-early-break-hssr-ice_3.c: New test.
+	* gcc.dg/vect/vect-early-break-hssr-ice_4.c: New test.
+	* gcc.dg/vect/vect-early-break-hssr-run_1.c: New test.
+	* gcc.dg/vect/vect-early-break-hssr_1.c: New test.
+	* gcc.dg/vect/vect-early-break-hssr_2.c: New test.
+	* gcc.dg/vect/vect-early-break-hssr_3.c: New test.
+	* gcc.dg/vect/vect-early-break-hssr_4.c: New test.
+	* gcc.dg/vect/vect-early-break-hssr_5.c: New test.
+	* gcc.dg/vect/vect-early-break-hssr_7.c: New file.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* lib/target-supports.exp
+	(check_effective_target_implements_vect_hssr): New function.
+	(check_vect_hssr_usage): Likewise.
+	(check_effective_target_vect_hssr): Likewise.
+
+2026-12-22  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* g++.dg/gomp/declare-target-3.C: Generalize and tighten
+	'scan-assembler' checks.
+
+2026-12-22  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* gcc.target/aarch64/advsimd-intrinsics/vdot-3-3.c: Update the
+	expected error message.
+	* gcc.target/aarch64/advsimd-intrinsics/vdot-3-4.c: Likewise.
+	* gcc.target/aarch64/advsimd-intrinsics/fdot-3.c: Likewise.
+	* gcc.target/aarch64/neon/arm_neon_test.h: Enable dotprod and
+	f16f32dot features.
+	* gcc.target/aarch64/neon/vdot.c: New test.
+	* gcc.target/aarch64/neon/vdot-be.c: New test.
+
+2026-12-22  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* gcc.target/aarch64/advsimd-intrinsics/vmulx_lane_f32_indices_1.c:
+	Update the expected error message.
+	* gcc.target/aarch64/advsimd-intrinsics/vmulx_lane_f64_indices_1.c:
+	Likewise.
+	* gcc.target/aarch64/advsimd-intrinsics/vmulx_laneq_f32_indices_1.c:
+	Likewise.
+	* gcc.target/aarch64/advsimd-intrinsics/vmulx_laneq_f64_indices_1.c:
+	Likewise.
+	* gcc.target/aarch64/advsimd-intrinsics/vmulxd_lane_f64_indices_1.c:
+	Likewise.
+	* gcc.target/aarch64/advsimd-intrinsics/vmulxd_laneq_f64_indices_1.c:
+	Likewise.
+	* gcc.target/aarch64/advsimd-intrinsics/vmulxq_lane_f32_indices_1.c:
+	Likewise.
+	* gcc.target/aarch64/advsimd-intrinsics/vmulxq_lane_f64_indices_1.c:
+	Likewise.
+	* gcc.target/aarch64/advsimd-intrinsics/vmulxq_laneq_f32_indices_1.c:
+	Likewise.
+	* gcc.target/aarch64/advsimd-intrinsics/vmulxq_laneq_f64_indices_1.c:
+	Likewise.
+	* gcc.target/aarch64/advsimd-intrinsics/vmulxs_lane_f32_indices_1.c:
+	Likewise.
+	* gcc.target/aarch64/advsimd-intrinsics/vmulxs_laneq_f32_indices_1.c:
+	Likewise.
+	* gcc.target/aarch64/neon/vmulx.c: New test.
+	* gcc.target/aarch64/neon/vmulx-be.c: New test.
+
+2026-12-22  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* gcc.target/aarch64/neon/arm_neon_test.h: Enable i8mm feature.
+	* gcc.target/aarch64/neon/vmmla.c: New test.
+
+2026-12-22  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* gcc.target/aarch64/neon/arm_neon_test.h: Enable frintts feature.
+	* gcc.target/aarch64/neon/vrnd32_64.c: New test.
+
+2026-12-22  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	PR target/124984
+	PR target/129677
+	* gcc.target/riscv/pr124984-rtl.c: New test.
+
+2026-12-22  Sendao Yan  <yansendao@126.com>
+
+	* gcc.target/aarch64/vect-prefetch-drop.c: Add
+	-fvect-cost-model=unlimited.
+	* gcc.target/aarch64/sve/slp_10.c: Likewise.
+
+2026-12-22  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129566
+	* c-c++-common/musttail33.c: New test.
+
+2026-12-22  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/82173
+	* gfortran.dg/pdt_parent_init_1.f90: New test.
+
+2026-12-22  Abhishek Kaushik  <abhishek.kaushik@arm.com>
+
+	PR tree-optimization/126666
+	* gcc.dg/torture/pr126666.c
+
+2026-12-22  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/129708
+	PR tree-optimization/129718
+	* g++.dg/opt/pr129708.C: New test.
+	* g++.dg/opt/pr129718.C: New test.
+
+2026-12-22  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/129710
+	* gcc.target/aarch64/pr129710.c: New test.
+
+2026-12-22  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/129573
+	* gcc.target/aarch64/sme/strided_4.c: New test.
+
+2026-12-22  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/129571
+	* gcc.target/aarch64/sme/strided_3.c: New test.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.target/aarch64/addlv_reduction_1.c: New test.
+	* gcc.target/aarch64/addlv_reduction_2.c: New test.
+	* gcc.target/aarch64/addlv_reduction_run_1.c: New test.
+
+2026-12-22  Sendao Yan  <yansendao@126.com>
+
+	PR testsuite/129220
+	* gcc.target/aarch64/pr113552.c (foo): Add restrict to b.
+
+2026-12-22  Ezra Sitorus  <ezra.sitorus@arm.com>
+
+	* gcc.target/aarch64/sme2/acle-asm/luti6_lane_bf16_x4_u8_x2.c: New test.
+	* gcc.target/aarch64/sme2/acle-asm/luti6_lane_bf16_x4_u8_x3.c: Likewise.
+	* gcc.target/aarch64/sme2/acle-asm/luti6_lane_f16_x4_u8_x2.c: Likewise.
+	* gcc.target/aarch64/sme2/acle-asm/luti6_lane_f16_x4_u8_x3.c: Likewise.
+	* gcc.target/aarch64/sme2/acle-asm/luti6_lane_s16_x4_u8_x2.c: Likewise.
+	* gcc.target/aarch64/sme2/acle-asm/luti6_lane_s16_x4_u8_x3.c: Likewise.
+	* gcc.target/aarch64/sme2/acle-asm/luti6_lane_u16_x4_u8_x2.c: Likewise.
+	* gcc.target/aarch64/sme2/acle-asm/luti6_lane_u16_x4_u8_x3.c: Likewise.
+	* gcc.target/aarch64/sme2/acle-asm/luti6_zt_mf8.c: Likewise.
+	* gcc.target/aarch64/sme2/acle-asm/luti6_zt_s8.c: Likewise.
+	* gcc.target/aarch64/sme2/acle-asm/luti6_zt_u8.c: Likewise.
+	* gcc.target/aarch64/sve2/acle/asm/luti6_lane_bf16.c: Likewise.
+	* gcc.target/aarch64/sve2/acle/asm/luti6_lane_f16.c: Likewise.
+	* gcc.target/aarch64/sve2/acle/asm/luti6_lane_s16.c: Likewise.
+	* gcc.target/aarch64/sve2/acle/asm/luti6_lane_u16.c: Likewise.
+	* gcc.target/aarch64/sve2/acle/asm/luti6_mf8.c: Likewise.
+	* gcc.target/aarch64/sve2/acle/asm/luti6_s8.c: Likewise.
+	* gcc.target/aarch64/sve2/acle/asm/luti6_u8.c: Likewise.
+
+2026-12-21  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+	    Tamar Christina  <Tamar.Christina@arm.com>
+
+	* gcc.target/riscv/rvv/autovec/early-break-6.c: New test.
+
+2026-12-21  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129004
+	* gfortran.dg/gomp/target-result-1.f90: New test.
+
+2026-12-21  Iain Sandoe  <iain@sandoe.co.uk>
+
+	PR c++/125359
+	* g++.dg/opt/declone4.C: New test.
+	* g++.dg/opt/declone5.C: New test.
+	* g++.dg/opt/declone6-b.cc: New test.
+	* g++.dg/opt/declone6.C: New test.
+	* g++.dg/opt/declone6.h: New test.
+	* g++.dg/opt/declone7-lto.C: New test.
+	* g++.dg/opt/declone7.C: New test.
+	* g++.dg/opt/declone8-b.cc: New test.
+	* g++.dg/opt/declone8.C: New test.
+	* g++.dg/opt/declone8.h: New test.
+	* g++.dg/modules/clone-6_a.C: New file.
+	* g++.dg/modules/clone-6_b.C: New file.
+	* g++.dg/opt/declone9.C: New file.
+
+2026-12-21  Tobias Burnus  <tburnus@baylibre.com>
+
+	* gfortran.dg/coarray/alloc_comp_11.f90: New test.
+
+2026-12-21  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/129632
+	* gcc.target/aarch64/sve2/pr129632.c: New test.
+
+2026-12-21  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129704
+	* gcc.target/i386/pr129704-1.c: New test.
+	* gcc.target/i386/pr129704-2.c: New test.
+	* gcc.target/i386/pr70467-2.c (dg-options): Add -mregparm=3.
+	* gcc.target/i386/pr93141-1.c (dg-additional-options): Add
+	-mregparm=3 for ia32 targets.
+
+2026-12-21  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/125672
+	* gcc.dg/tree-ssa/pr125672-1.c: New test.
+	* gcc.dg/tree-ssa/pr125672-2.c: New test.
+	* gcc.dg/tree-ssa/pr125672-3.c: New test.
+	* gcc.dg/tree-ssa/pr125672-4.c: New test.
+	* gcc.dg/tree-ssa/pr125672-5.c: New test.
+	* gcc.dg/tree-ssa/pr125672-6.c: New test.
+	* gcc.dg/tree-ssa/pr125672-7.c: New test.
+	* gcc.dg/tree-ssa/pr125672-8.c: New test.
+	* gcc.dg/tree-ssa/pr125672-9.c: New test.
+	* gcc.dg/tree-ssa/pr125672-10.c: New test.
+
+2026-12-21  Roger Sayle  <roger@nextmovesoftware.com>
+	    Uros Bizjak  <ubizjak@gmail.com>
+
+	* gcc.target/i386/cmpdi1.c: New test case.
+	* gcc.target/i386/spaceship-dwi-9.c: Update test case.
+
+2026-12-21  Sendao Yan  <yansendao@126.com>
+
+	PR tree-optimization/127166
+	* gcc.target/aarch64/noce-loop-carried-4.c: Use a 0/2 condition so
+	the update still reaches RTL if-conversion.
+	* gcc.target/aarch64/noce-loop-carried-5.c: Likewise.
+	* gcc.target/aarch64/noce-loop-carried-7.c: Likewise.
+	* gcc.target/aarch64/noce-loop-carried-8.c: Likewise.
+
+2026-12-21  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* gcc.dg/ipa/fnsummary-16.c: New test.
+
+2026-12-21  Xin Wang  <wangxinw@hygon.cn>
+
+	* gcc.dg/rtl/i386/hygon-fusion-1.c: New test.
+	* gcc.dg/rtl/x86_64/branch-fusion-k8.c: Likewise.
+	* gcc.dg/rtl/x86_64/branch-fusion-symbol.c: Likewise.
+	* gcc.dg/rtl/x86_64/branch-fusion-znver2.c: Likewise.
+	* gcc.dg/rtl/x86_64/branch-fusion-znver3.c: Likewise.
+	* gcc.dg/rtl/x86_64/hygon-fusion-1.c: Likewise.
+	* gcc.dg/rtl/x86_64/hygon-fusion-2.c: Likewise.
+	* gcc.dg/rtl/x86_64/hygon-fusion-3.c: Likewise.
+	* gcc.dg/rtl/x86_64/hygon-fusion-4.c: Likewise.
+	* gcc.dg/rtl/x86_64/hygon-fusion-5.c: Likewise.
+	* gcc.dg/rtl/x86_64/hygon-fusion-6.c: Likewise.
+	* gcc.dg/rtl/x86_64/hygon-fusion-7.c: Likewise.
+
+2026-12-21  Hongyu Wang  <hongyu.wang@intel.com>
+
+	PR target/129479
+	* gcc.target/i386/apx-insn-len-1.c: New test.
+	* gcc.target/i386/apx-insn-len-2.c: Likewise.
+	* gcc.target/i386/apx-insn-len-3.c: Likewise.
+	* gcc.target/i386/apx-insn-len-4.c: Likewise.
+	* gcc.target/i386/apx-insn-len-5.c: Likewise.
+	* gcc.target/i386/apx-insn-len-6.c: Likewise.
+
 2026-12-20  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR fortran/128761

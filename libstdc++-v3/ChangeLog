@@ -1,3 +1,65 @@
+2026-12-21  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* config/abi/pre/gnu.ver (GLIBCXX_3.4.37): Export
+	_Parser::operator() for seconds/nanoseconds.
+	* include/bits/chrono_io.h (_Parser::operator()): Declare
+	explicit instantiation for seconds/nanoseconds duration
+	and char/wchar_t.
+	* src/c++20/Makefile.am (chrono-inst.cc): Add to inst_sources.
+	(cow-chrono-inst.cc): Add to extra_string_inst_sources.
+	* src/c++20/Makefile.in: Regenerate.
+	* src/c++20/cow-chrono-inst.cc: New file.
+	* src/c++20/chrono-inst.cc: New file.
+
+2026-12-21  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* config/abi/pre/gnu.ver (GLIBCXX_3.4.37): Export
+	__formatter_chrono::_M_format for char/format_context and
+	wchar_t/wformat_context.
+	* include/bits/chrono_io.h (__formatter_chrono::_M_format_to):
+	Define out of line.
+	(__formatter_chrono::_M_format): Add second template parameter,
+	define out of line and declare explicit specializations for
+	char/wchar_t and (w)format_context.
+	* src/c++20/format-inst.cc: Static assert that wide literal
+	encoding is Unicode.
+	(__formatter_chrono::_M_format): Define and expor explicit
+	specializations for char/format_context and
+	wchar_t/wformat_context.
+
+2026-12-21  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* doc/html/manual/using_macros.html (_GLIBCXX_NO_INLINE_PRINT):
+	Remove entry.
+	* doc/xml/manual/using.xml: Regenerate.
+	* include/bits/ostream_print.h (_GLIBCXX_PRINT_INLINE_USED):
+	Remove the macro and it's uses.
+	* include/bits/print.h (_GLIBCXX_PRINT_INLINE_USED): Likewise.
+	* include/std/print: Include bits/print.h unconditionally.
+	(std::println): Remove separate vprint_nonunicode path.
+	* include/std/ostream: Include bits/ostream_print.h
+	unconditionally.
+	* src/c++23/print.cc (_GLIBCXX_NO_INLINE_PRINT): Remove macro
+	definition.
+
+2026-12-21  Tomasz Kamiński  <tkaminsk@redhat.com>
+
+	* include/std/format (_Seq_sink): Forward declare.
+	(_Str_sink): Move definition to the top of the file.
+	(_Padding_sink): Forward declare, and add third template
+	parameter configuring sink used for buffer.
+
+2026-12-21  Jakub Jelinek  <jakub@redhat.com>
+
+	* include/std/format (__format::_Streambuf_sink::_M_flush): Use
+	__throw_exception_again instead of throw.
+
+2026-12-21  Yuao Ma  <c8ef@outlook.com>
+
+	* include/std/generator (generator::iterator): Define
+	iterator_concept.
+	* testsuite/24_iterators/range_generators/lwg4117.cc: New test.
+
 2026-12-18  Zhongteng Gui  <dragon-archer@outlook.com>
 
 	* acinclude.m4 (GLIBCXX_ENABLE_FILESYSTEM_TS): Enable by default

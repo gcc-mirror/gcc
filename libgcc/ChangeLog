@@ -1,3 +1,15 @@
+2026-12-22  Wilco Dijkstra  <wilco.dijkstra@arm.com>
+
+	PR target/126935
+	* config/aarch64/cpuinfo.c (__init_cpu_features_constructor):
+	Clear SVE2 features if SVE is not enabled.
+
+2026-12-22  Thomas Neumann  <tneumann@users.sourceforge.net>
+
+	* unwind-dw2-btree.h (version_lock_try_lock_exclusive): Add a
+	release fence after acquiring the lock.
+	(version_lock_lock_exclusive): Likewise.
+
 2026-12-18  Filip Kastl  <fkastl@suse.cz>
 	    Giuliano Belinassi  <gbelinassi@suse.de>
 

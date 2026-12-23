@@ -1,3 +1,869 @@
+2026-12-22  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/127345
+	* range-op.cc (operator_view::fold_range): Only use
+	m_cast.fold_range if type has smaller or equal precision than
+	op1.type () or op1.type () is BOOLEAN_TYPE.
+	(operator_view::op1_range): Only use m_cast.op1_range if type has
+	greater or equal precision than lhs.type ().
+	(operator_view::update_bitmask): Only use m_cast.update_bitmask
+	if r.type () has smaller or equal precision than lh.type or
+	lh.type () is BOOLEAN_TYPE.
+	* expr.cc (expand_expr_real_1) <case VIEW_CONVERT_EXPR>: Use
+	EXTEND_BITINT for VCEs from wider precision to narrower BITINT_TYPE
+	or to BITINT_TYPE from non-integral.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/129661
+	* tree-ssa-strlen.cc (strlen_pass::handle_alloc_call): Set
+	dont_invalidate only if the call has a VDEF.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/128170
+	* tree-ssa-strlen.cc (adjust_related_strinfos): Add DONT_INVALIDATE
+	parameter and set the related strinfos' dont_invalidate only if it
+	is true.
+	(strlen_pass::handle_builtin_strlen): Pass false to it.
+
+2026-12-22  Jakub Jelinek  <jakub@redhat.com>
+
+	PR middle-end/129455
+	* builtins.cc (builtin_fnspec) <case BUILT_IN_POSIX_MEMALIGN>: Return
+	".COt" rather than ".cOt".
+
+2026-12-22  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	PR tree-optimization/129783
+	PR tree-optimization/120451
+	PR tree-optimization/85063
+	* tree-switch-conversion.cc (switch_conversion::build_one_array):
+	In offloaded functions, use OpenMP 'omp declare target' with
+	'local' clause.
+
+2026-12-22  John David Anglin  <danglin@gcc.gnu.org>
+
+	* config/pa/pa64-hpux.h (LIB_SPECS): Link -ldld -lc when
+	neither -static nor -nolibdld is specified.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	* config/i386/i386-expand.cc (ix86_expand_fp_vec_cmp): Expand the
+	first compare of LTGT and UNEQ into a new pseudo.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	* config/i386/i386.md (*notxor<mode>_1, *notxorqi_1): Reject a
+	volatile memory destination.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	* config/i386/i386.md (read-modify-write peephole2s for sub, adc,
+	sbb, addcarry, subborrow and add with CCC flags): Do not apply
+	when both memory operands are volatile.
+
+2026-12-22  Andrea Pinski  <andrew.pinski@oss.qualcomm.com>
+
+	PR tree-optimization/127107
+	* tree-ssa-forwprop.cc (long_mul_classify_match): Check
+	targetm.scalar_mode_supported_p for the wide mode.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	* tree-ssa-strlen.cc (strlen_pass::handle_builtin_memset): Set
+	zero_write at the start if the value is zero.  Take the
+	allocation kind and size from si1->stmt and give up unless it is
+	a malloc or calloc call.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/129421
+	PR tree-optimization/129521
+	* tree-ssa-strlen.cc (maybe_invalidate): Reset a calloc
+	statement also in strinfos marked dont_invalidate.  Use
+	gimple_call_builtin_p.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* params.opt: Change param_vect_hssr_usage to initialize to 2.
+	* tree-vect-loop.cc (vect_skip_hssr_mode_p): New function.
+	(vect_analyze_loop): Add vect_skip_hssr_mode_p to bypass
+	HSSR analysis on targets that don't support it.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* config/aarch64/aarch64.cc
+	(aarch64_vector_costs::count_ops): Add HSSR case.
+	* config/aarch64/aarch64-sve-builtins-base.cc
+	(svldxf1_impl): Update to use hssr internal functions and optabs.
+	(svrdffr_impl): Likewise.
+	(svsetffr_impl): Likewise.
+	(svwrffr_impl): Likewise.
+	* config/aarch64/aarch64-sve.md (aarch64_wrffr): Change to...
+	(@set_hssr_state<mode>): ... this and add other required modes.
+	(aarch64_rdffr): Change to...
+	(aarch64_rdffr<mode>): ...this and add support for new modes.
+	(read_hssr_state<mode>): New define expand.
+	(aarch64_rdffr_z): Change to...
+	(aarch64_rdffr_z<mode>): ...this and add support for new modes.
+	(*aarch64_rdffr_z_ptest): Change to...
+	(*aarch64_rdffr_z_ptest<mode>): ...this and add support for new modes.
+	(*aarch64_rdffr_ptest): Change to...
+	(*aarch64_rdffr_ptest<mode>): ...this and add support for new modes.
+	(*aarch64_rdffr_z_cc): Change to...
+	(*aarch64_rdffr_z_cc<mode>): ...this and add support for new modes.
+	(*aarch64_rdffr_cc): Change to...
+	(*aarch64_rdffr_cc<mode>): ...this and add support for new modes.
+	(detect_hssr_fault<mode>): New define expand.
+	(aarch64_ld<fn>f1<mode>): Add support for parial mode loads via
+	extending loads.
+	(mask_ff_hssr_load<mode><vpred>): New define expand.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* config/aarch64/aarch64-protos.h (struct sve_vec_cost): Add
+	read_ffr_cost member.
+	* config/aarch64/aarch64.cc (aarch64_builtin_vectorization_cost):
+	Add handling for hssr_read using read_ffr_cost.
+	(aarch64_vector_costs::count_ops):
+	Add handling for hssr_read.
+	* config/aarch64/aarch64-json-schema.h: Add read_ffr_cost.
+	* config/aarch64/aarch64-json-tunings-parser-generated.inc:
+	Update.
+	* config/aarch64/aarch64-json-tunings-printer-generated.inc:
+	Likewise.
+	* config/aarch64/tuning_models/a64fx.h: Add entry for
+	read_ffr_cost.
+	* config/aarch64/tuning_models/cortexa320.h: Likewise.
+	* config/aarch64/tuning_models/cortexx925.h: Likewise.
+	* config/aarch64/tuning_models/generic.h: Likewise.
+	* config/aarch64/tuning_models/generic_armv8_a.h: Likewise.
+	* config/aarch64/tuning_models/generic_armv9_a.h: Likewise.
+	* config/aarch64/tuning_models/hip12.h: Likewise.
+	* config/aarch64/tuning_models/neoverse512tvb.h: Likewise.
+	* config/aarch64/tuning_models/neoversen2.h: Likewise.
+	* config/aarch64/tuning_models/neoversen3.h: Likewise.
+	* config/aarch64/tuning_models/neoversev1.h: Likewise.
+	* config/aarch64/tuning_models/neoversev2.h: Likewise.
+	* config/aarch64/tuning_models/neoversev3.h: Likewise.
+	* config/aarch64/tuning_models/neoversev3ae.h: Likewise.
+	* config/aarch64/tuning_models/olympus.h: Likewise.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* tree-vect-loop-manip.cc (vect_loop_versioning): Add logic so we
+	don't version for alignment when doing HSSR versioning.
+	(vect_loop_hssr_alias_versioning): New function.
+	* tree-vect-loop.cc (_loop_vec_info::_loop_vec_info): Add
+	use_hssr_unaligned_version_p.
+	(vect_determine_hssr_and_versioning): Add logic for opting into
+	HSSR versioning when already versioning for alignment.
+	(vect_analyze_loop_1): Add force_hssr option.
+	(vect_analyze_loop): Add logic for enabling HSSR versioning.
+	(vect_transform_loop): Add simduid_to_vf_htab and
+	num_vectorized_loops arguments and logic for doing HSSR
+	versioning.
+	* tree-vectorizer.cc (class simduid_to_vf): Move to
+	tree-vectorizer.h.
+	(vect_transform_loops): Add simduid_to_vf_htab and
+	num_vectorized_loops arguments to vect_transform_loop call.
+	(try_vectorize_loop_1): Make non-static and add
+	hssr_alignment_loop flag.
+	(try_vectorize_loop): Update call to try_vectorize_loop_1.
+	* tree-vectorizer.h (LOOP_VINFO_USE_HSSR_UNALIGNED_VERSION_P):
+	New macro.
+	(class _loop_vec_info ): Add use_ffr_unaligned_version_p flag.
+	(vect_analyze_loop): Add new argument.
+	(class simduid_to_vf): Move from tree-vectorizer.cc
+	(vect_transform_loop): Add new arguments.
+	(try_vectorize_loop_1): Add new arguments.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* tree-vect-loop-manip.cc (vect_get_loop_iv_increment):
+	Add exclude_loop_variants argument.
+	(vect_add_hssr_fixup_controls): New function.
+	* tree-vect-loop.cc (vectorize_fold_left_reduction): Add
+	HSSR region index argument to vect_get_loop_mask.
+	(vect_transform_reduction): Likewise.
+	(vectorizable_live_operation_1): Likewise.
+	(vect_get_loop_mask): Add hssr region index and logic for
+	fetching it.
+	(vect_transform_loop): Add logic for saving and restoring HSSR
+	state before HSSR vectorized function.
+	* tree-vect-slp.cc (vect_schedule_slp_node): Add logic to ensure
+	nodes that need a hssr mask come after the mask read point.
+	(vect_add_hssr_read): New function.
+	(vect_schedule_slp): Add logic to insert a HSSR state read for
+	each region.
+	* tree-vect-stmts.cc (vectorizable_call): Add HSSR region index
+	argument to vect_get_loop_mask.
+	(vectorizable_simd_clone_call): Likewise.
+	(vectorizable_operation): Likewise.
+	(vectorizable_store): Likewise.
+	(vectorizable_condition): Likewise.
+	(vectorizable_early_exit): Likewise.
+	(vectorizable_load): Add logic for emitting HSSR loads when
+	required and to get the correct mask when governed by a region.
+	* tree-vectorizer.h (LOOP_VINFO_IV_INCREMENT_INVARIANT_P):
+	Update logic for HSSR.
+	(vect_add_hssr_fixup_controls): New function.
+	(vect_get_loop_mask): Add hssr_region_index argument.
+	(vect_get_loop_iv_increment): Add optional argument.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* tree-vect-data-refs.cc (vect_enhance_data_refs_alignment):
+	Add logic to disable peeling when using HSSR.
+	(vect_supportable_dr_alignment): Add logic that unaligned safe
+	speculative loads are supported when using HSSR.
+	* tree-vect-loop-manip.cc (vect_can_add_hssr_controls): New
+	function.
+	* tree-vect-loop.cc (_loop_vec_info::_loop_vec_info):
+	Add new memebers must_use_hssr_p, can_use_hssr_p, using_hssr_p.
+	(release_vec_loop_hssr_regions): New function.
+	(_loop_vec_info::~_loop_vec_info): Add call to
+	release_vec_loop_hssr_regions.
+	(vect_verify_full_masking):
+	Add call to vect_can_add_hssr_controls.
+	(set_hssr_regions): New function.
+	(sort_instances_by_dominators): New function.
+	(vect_determine_hssr_and_versioning): New function.
+	(vect_better_loop_vinfo_p): Add logic to prefer HSSR loops
+	if vect_hssr_usage is 3.
+	(vectorizable_induction): Add logic to disable HSSR for multilane
+	inductions.
+	(vect_get_hssr_region): New helper function.
+	* tree-vect-slp.cc (_slp_tree::_slp_tree): Add hssr region index
+	member.
+	(vect_build_slp_instance): Likewise.
+	(vect_analyze_slp_reduc_chain): Add initialization for hssr_region.
+	(vect_analyze_slp_reduction): Likewise.
+	(vect_analyze_slp_reduction_group): Likewise.
+	(vect_analyze_slp_instance): Likewise.
+	* tree-vect-stmts.cc (vect_hssr_load_ifn_for): New function.
+	(get_load_store_type): Add logic to detect if hssr is possible
+	for this load.
+	(vectorizable_conversion): Add setting of
+	SLP_TREE_HSSR_MASK_NEEDED to false when no fault could be caused
+	by this SLP node.
+	(vectorizable_load): Add logic to determine if HSSR can be used
+	for this load, and to emit the correct load when it is required.
+	* tree-vectorizer.h (struct hssr_region): New struct.
+	(struct vect_load_store_data): Add hssr_ifn and defines_region
+	members.
+	(struct _slp_tree): Add hssr_region_index and hssr_mask_required
+	members.
+	(struct vec_loop_masks): Add
+	(SLP_INSTANCE_HSSR_REGION): New macro.
+	(SLP_TREE_HSSR_REGION): Likewise.
+	(SLP_TREE_HSSR_MASK_NEEDED): Likewise.
+	(LOOP_VINFO_CAN_USE_HSSR_P): Likewise.
+	(LOOP_VINFO_MUST_USE_HSSR_P): Likewise.
+	(LOOP_VINFO_USING_HSSR_P): Likewise.
+	(add_stmt_cost): Add costing for HSSR regions.
+	(vect_can_add_hssr_controls): New function.
+	(vect_get_hssr_region): New function.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* tree-vect-loop-manip.cc (vect_iv_increment_position): Remove.
+	* tree-vectorizer.h (vect_iv_increment_position): Likewise.
+	* tree-vect-loop.cc (vect_create_epilog_for_reduction): Change
+	use of vect_iv_increment_position to use
+	standard_iv_increment_position.
+	(vect_update_ivs_after_vectorizer_for_early_breaks): Likewise.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* config/aarch64/aarch64.cc (aarch64_vector_costs::count_ops):
+	Add default case.
+	* target.h (enum vect_cost_for_stmt): Add hssr_read item.
+	* targhooks.cc (default_builtin_vectorization_cost): Add handling
+	of hssr_read.
+	* tree-vectorizer.cc (dump_stmt_cost): Likewise.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* params.opt (vect-hssr-usage): New param.
+	(vect-hssr-fixup-branch): Likewise.
+	* doc/sourcebuild.texi (vect_hssr): Document new predicate.
+	(vect_hssr_hw): Likewise.
+	* doc/params.texi (vect-hssr-usage): Document new param.
+	(vect-hssr-fixup-branch): Likewise.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* doc/ifn.texi: Document new internal functions.
+	* doc/md.texi: Document new optabs.
+	* gimple-fold.cc (gimple_fold_partial_load_store_mem_ref):
+	Add handling of IFN_MASK_FF_HSSR_LOAD.
+	(gimple_fold_partial_load_store): Likewise.
+	(gimple_fold_call): Likewise.
+	* tree-data-ref.cc (get_references_in_stmt): Likewise.
+	* tree-ssa-alias.cc (ref_maybe_used_by_call_p_1): Likewise.
+	* tree-ssa-loop-ivopts.cc (get_mem_type_for_internal_fn):
+	Likewise.
+	(get_alias_ptr_type_for_ptr_address): Likewise.
+	* tree-vect-slp.cc (vect_get_operand_map): Likewise.
+	* internal-fn.cc (read_hssr_state_direct): New macro.
+	(set_hssr_state_direct): New macro.
+	(detect_hssr_fault_direct): New macro.
+	(expand_read_hssr_state_optab_fn): New function.
+	(expand_set_hssr_state_optab_fn): New function.
+	(expand_detect_hssr_fault_optab_fn): New macro.
+	(direct_read_hssr_state_optab_supported_p): New macro.
+	(direct_set_hssr_state_optab_supported_p): New macro.
+	(direct_detect_hssr_fault_optab_supported_p): New macro.
+	(internal_load_fn_p): Add support for IFN_MASK_FF_HSSR_LOAD.
+	(internal_hssr_load_fn_p): New function.
+	(internal_fn_else_index): Add support for IFN_MASK_FF_HSSR_LOAD.
+	(internal_fn_mask_index): Add support for IFN_MASK_FF_HSSR_LOAD.
+	(internal_fn_alias_ptr_index): Add support for IFN_MASK_FF_HSSR_LOAD.
+	* internal-fn.def (MASK_FF_HSSR_LOAD): New IFN.
+	(SET_HSSR_STATE): New IFN.
+	(READ_HSSR_STATE): New IFN.
+	(DETECT_HSSR_FAULT): New IFN.
+	* internal-fn.h (internal_hssr_load_fn_p): Add definition.
+	* optabs.def (mask_ff_hssr_load_optab): New optab.
+	(read_hssr_state_optab): Likewise.
+	(set_hssr_state_optab): Likewise.
+	(detect_hssr_fault_optab): Likewise.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* config/aarch64/aarch64.cc (aarch64_vector_costs::finish_cost):
+	Change to check required rather than type member.
+	* tree-vect-loop.cc (can_produce_all_loop_masks_p): Likewise.
+	(vect_verify_full_masking_avx512): Likewise.
+	(vect_estimate_min_profitable_iters): Likewise.
+	(vect_record_loop_len): Likewise.
+	(vect_verify_full_masking):
+	Add initialization of required memeber.
+	* tree-vectorizer.h (struct rgroup_controls): Add required
+	member.
+
+2026-12-22  Alfie Richards  <alfie.richards@arm.com>
+
+	* tree-vect-loop-manip.cc (vect_maybe_permute_loop_masks):
+	Change signature of funciton to allow coming up with mask.
+
+2026-12-22  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* config/aarch64/aarch64-neon-builtins-base.cc (class gimple_dot):
+	New class.
+	(vdot, vdotq, vdot_lane, vdot_laneq, vdotq_lane, vdotq_laneq, vusdot,
+	vusdotq, vusdot_lane, vusdot_laneq, vusdotq_lane, vusdotq_laneq,
+	vsudot_lane, vsudot_laneq, vsudotq_lane, vsudotq_laneq): Register new
+	functions.
+	* config/aarch64/aarch64-neon-builtins-base.def (vdot, vdotq,
+	vdot_lane, vdot_laneq, vdotq_lane, vdotq_laneq, vusdot, vusdotq,
+	vusdot_lane, vusdot_laneq, vusdotq_lane, vusdotq_laneq, vsudot_lane,
+	vsudot_laneq, vsudotq_lane, vsudotq_laneq): Declare new functions.
+	* config/aarch64/aarch64-neon-builtins-shapes.cc (dot_prod_lane): New
+	function.
+	* config/aarch64/aarch64-builtins.cc
+	(aarch64_types_ternop_suss_qualifiers, TYPES_TERNOP_SUSS,
+	aarch64_types_quadopu_lane_qualifiers, TYPES_QUADOPU_LANE,
+	aarch64_types_quadopssus_lane_quadtup_qualifiers,
+	TYPES_QUADOPSSUS_LANE_QUADTUP,
+	aarch64_types_quadopsssu_lane_quadtup_qualifiers,
+	TYPES_QUADOPSSSU_LANE_QUADTUP): Delete, now that no builtin uses
+	them.
+	(CODE_FOR_aarch64_sdot_prodv8qi, CODE_FOR_aarch64_udot_prodv8qi,
+	CODE_FOR_aarch64_usdot_prodv8qi, CODE_FOR_aarch64_sdot_prodv16qi,
+	CODE_FOR_aarch64_udot_prodv16qi, CODE_FOR_aarch64_usdot_prodv16qi,
+	CODE_FOR_sdot_prodv4hf, CODE_FOR_sdot_prodv8hf): Likewise.
+	(enum simd_arg_type): Delete SIMD_ARG_LANE_QUADTUP_INDEX.
+	(aarch64_simd_expand_args, aarch64_simd_expand_builtin): Drop the
+	handling of lane quadtuple indices.
+	* config/aarch64/aarch64-builtins.h (enum aarch64_type_qualifiers):
+	Delete qualifier_lane_quadtup_index.
+	* config/aarch64/aarch64-simd-builtins.def (sdot_prod, udot_prod,
+	usdot_prod, sdot_lane, udot_lane, sdot_laneq, udot_laneq, usdot_lane,
+	usdot_laneq, sudot_lane, sudot_laneq): Delete builtin function
+	declarations.
+	* config/aarch64/aarch64-simd.md (aarch64_<sur>dot_lane<vsi2qi>): Rename
+	to ...
+	(@aarch64_<sur>dot_lane<vsi2qi>): ... this.
+	(aarch64_<sur>dot_laneq<vsi2qi>): Rename to ...
+	(@aarch64_<sur>dot_laneq<vsi2qi>): ... this.
+	(aarch64_<DOTPROD_I8MM:sur>dot_lane<VB:isquadop><VS:vsi2qi>): Rename
+	to ...
+	(@aarch64_<DOTPROD_I8MM:sur>dot_lane<VB:isquadop><VS:vsi2qi>): ...
+	this.
+	(sdot_lane<VF:isquadop><VDQSF:vsi2qi>): Rename to ...
+	(@sdot_lane<VF:isquadop><VDQSF:vsi2qi>): ... this.
+	* config/aarch64/arm_neon.h (vdot_u32, vdotq_u32, vdot_s32, vdotq_s32,
+	vdot_lane_u32, vdot_laneq_u32, vdotq_lane_u32, vdotq_laneq_u32,
+	vdot_lane_s32, vdot_laneq_s32, vdotq_lane_s32, vdotq_laneq_s32,
+	vdot_f32_f16, vdotq_f32_f16, vdot_lane_f32_f16, vdot_laneq_f32_f16,
+	vdotq_lane_f32_f16, vdotq_laneq_f32_f16, vusdot_s32, vusdotq_s32,
+	vusdot_lane_s32, vusdot_laneq_s32, vusdotq_lane_s32,
+	vusdotq_laneq_s32, vsudot_lane_s32, vsudot_laneq_s32,
+	vsudotq_lane_s32, vsudotq_laneq_s32): Delete function definitions.
+
+2026-12-22  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* config/aarch64/aarch64-builtins.cc
+	(aarch64_general_gimple_fold_builtin): Delete the case folding the
+	scalar `fmulx` builtins.
+	* config/aarch64/aarch64-neon-builtins-base.cc (class gimple_fmulx):
+	New class.
+	(vmulx, vmulxq, vmulxs, vmulxd, vmulx_lane, vmulx_laneq, vmulxq_lane,
+	vmulxq_laneq, vmulxs_lane, vmulxs_laneq, vmulxd_lane, vmulxd_laneq,
+	vmulxh_lane, vmulxh_laneq, vmulx_n, vmulxq_n): Register new
+	functions.
+	* config/aarch64/aarch64-neon-builtins-base.def (vmulx, vmulxq,
+	vmulxs, vmulxd, vmulx_lane, vmulx_laneq, vmulxq_lane, vmulxq_laneq,
+	vmulxs_lane, vmulxs_laneq, vmulxd_lane, vmulxd_laneq, vmulxh_lane,
+	vmulxh_laneq, vmulx_n, vmulxq_n): Declare new functions.
+	* config/aarch64/aarch64-simd-builtins.def (fmulx): Declare for
+	HFmode only.
+	* config/aarch64/aarch64-simd.md (aarch64_fmulx<mode>): Rename to ...
+	(@aarch64_fmulx<mode>): ... this.
+	* config/aarch64/arm_neon.h (vmulx_f32, vmulxq_f32, vmulx_f64,
+	vmulxq_f64, vmulxs_f32, vmulxd_f64, vmulx_lane_f32, vmulx_lane_f64,
+	vmulxq_lane_f32, vmulxq_lane_f64, vmulx_laneq_f32, vmulx_laneq_f64,
+	vmulxq_laneq_f32, vmulxq_laneq_f64, vmulxs_lane_f32,
+	vmulxs_laneq_f32, vmulxd_lane_f64, vmulxd_laneq_f64, vmulx_f16,
+	vmulxq_f16, vmulxh_lane_f16, vmulx_lane_f16, vmulxq_lane_f16,
+	vmulxh_laneq_f16, vmulx_laneq_f16, vmulxq_laneq_f16, vmulx_n_f16,
+	vmulxq_n_f16): Delete function definitions.
+
+2026-12-22  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* config/aarch64/aarch64-neon-builtins-base.cc (class vmmlaq_impl):
+	Take the unspec as a template parameter and handle the integer
+	forms.
+	(vusmmlaq): Register new function.
+	* config/aarch64/aarch64-neon-builtins-base.def (vmmlaq, vusmmlaq):
+	Declare new functions.
+	* config/aarch64/aarch64-builtins.cc
+	(aarch64_types_ternop_ssus_qualifiers, TYPES_TERNOP_SSUS): Delete,
+	now that no builtin uses them.
+	* config/aarch64/aarch64-simd-builtins.def (simd_smmla, simd_ummla,
+	simd_usmmla): Delete builtin function declarations.
+	* config/aarch64/aarch64-simd.md (aarch64_simd_<sur>mmlav16qi):
+	Rename to ...
+	(@aarch64_simd_<sur>mmlav16qi): ... this.
+	* config/aarch64/arm_neon.h (vmmlaq_s32, vmmlaq_u32, vusmmlaq_s32):
+	Delete function definitions.
+
+2026-12-22  Dhruv Chawla  <dhruvc@nvidia.com>
+
+	* config/aarch64/aarch64-neon-builtins-base.cc (vrnd32z, vrnd32zq,
+	vrnd32x, vrnd32xq, vrnd64z, vrnd64zq, vrnd64x, vrnd64xq): Register
+	new functions.
+	* config/aarch64/aarch64-neon-builtins-base.def (vrnd32z, vrnd32zq,
+	vrnd32x, vrnd32xq, vrnd64z, vrnd64zq, vrnd64x, vrnd64xq): Declare
+	new functions.
+	* config/aarch64/aarch64-simd-builtins.def (frint32z, frint32x,
+	frint64z, frint64x): Declare for the scalar modes only.
+	* config/aarch64/aarch64.md (aarch64_<frintnzs_op><mode>): Rename
+	to ...
+	(@aarch64_<frintnzs_op><mode>): ... this.
+	* config/aarch64/arm_neon.h (vrnd32z_f32, vrnd32zq_f32, vrnd32z_f64,
+	vrnd32zq_f64, vrnd32x_f32, vrnd32xq_f32, vrnd32x_f64, vrnd32xq_f64,
+	vrnd64z_f32, vrnd64zq_f32, vrnd64z_f64, vrnd64zq_f64, vrnd64x_f32,
+	vrnd64xq_f32, vrnd64x_f64, vrnd64xq_f64): Delete function
+	definitions.
+
+2026-12-22  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	PR target/124984
+	PR target/129677
+	* config/riscv/thead.cc (th_memidx_classify_address_index): Validate
+	the scale as a power of two in [1,3], read it from XEXP (offset, 1)
+	and extract the index from XEXP (XEXP (offset, 0), 0) in the
+	extended-index MULT branch.
+
+2026-12-22  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129566
+	* tree-tailcall.cc (find_tail_calls): Change must_see_bbs argument
+	type from hash_set<basic_block> * to bitmap, adjust all uses.  Add
+	seen_conds argument, return if a bb with GIMPLE_COND or GIMPLE_SWITCH
+	is visited second time.
+	(tree_optimize_tail_calls_1): Adjust find_tail_calls callers.
+
+2026-12-22  Abhishek Kaushik  <abhishek.kaushik@arm.com>
+
+	PR tree-optimization/126666
+	* tree-vect-generic.cc (expand_vector_operations): Visit
+	basic blocks in reverse postorder.
+
+2026-12-22  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/129708
+	PR tree-optimization/129718
+	* tree-eh.cc (whole_object_param_size): Add ALIGN parameter
+	and set it to the alignment of the object type.
+	(tree_could_trap_1): Treat an access that assumes more alignment
+	than the parameter type and the offset guarantee as trapping.
+
+2026-12-22  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/129710
+	* config/aarch64/aarch64-early-ra.cc (early_ra::allocate_colors):
+	Mark fixed FPRs as allocated.
+	(early_ra::finalize_allocation): Assert that the allocated register
+	is not fixed.
+
+2026-12-22  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/129573
+	* config/aarch64/aarch64-early-ra.cc (early_ra::form_chains):
+	Scale the allocno offset by the group's stride when recording
+	conflicts.
+	(early_ra::finalize_allocation): Assert that allocnos do not
+	conflict with the registers they are allocated.
+
+2026-12-22  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/129571
+	* config/aarch64/aarch64-early-ra.cc (early_ra::allocate_colors):
+	Use the group's stride when checking, weighting and marking the
+	FPRs of a color.  Add a checking assert that the FPRs are free.
+	(early_ra::finalize_allocation): Use the stride when updating
+	m_fpr_recency.
+
+2026-12-22  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* config/aarch64/aarch64-early-ra.cc
+	(early_ra::allocno_group_info): Document the unit of
+	color_rep_offset.
+	(early_ra::set_single_color_rep): Assert that the group fits in
+	the color representative.
+	(early_ra::form_chains): Pass an allocno offset to
+	set_single_color_rep.
+	(early_ra::process_copies): Scale color_rep_offset and the allocno
+	offset by their strides.
+	(early_ra::finalize_allocation): Scale color_rep_offset by the
+	stride of the color representative.
+
+2026-12-22  Dominic P  <gcc@gcc.dp11.uk>
+
+	* config/aarch64/aarch64-simd.md (*aarch64_<su>addlv<mode>_reduction):
+	Add constraints.
+
+2026-12-22  Ezra Sitorus  <ezra.sitorus@arm.com>
+
+	* config/aarch64/aarch64-acle-builtins.h (TYPES_h_u8): New data type.
+	(b_data): Instantiate.
+	(groups_x23): New group suffix.
+	(groups_x14): New group suffix.
+	* config/aarch64/aarch64-sme.md
+	(@aarch64_sme_lut_zt<mode>): Rename insn from aarch64_sme_lut_zt.
+	(@aarch64_sme_luti6_zt_single): New insn.
+	(@aarch64_sme_luti6<mode>): New insn.
+	* config/aarch64/aarch64-sve-builtins-shapes.cc
+	(parse_type): Add 'm', 'p' options for vectors per tuple minus/plus
+	one.
+	(struct luti_lane_base): Rename from struct luti_base.
+	(luti2_lane_def, luti4_lane_def): Rename.
+	(luti6_lane_def): New.
+	(luti6_def): New.
+	(luti6_lane_sme_def): New.
+	(luti6_zt_def): New.
+	* config/aarch64/aarch64-sve-builtins-shapes.h
+	(luti2_lane, luti4_lane): Rename.
+	(luti6_lane, luti6, luti6_lane_sme, luti6_zt): Declare new
+	shapes.
+	* config/aarch64/aarch64-sve-builtins-sme.cc
+	(svluti_zt_impl::expand): Adjust for new insns.
+	(svluti6_lane_impl): New class.
+	(svluti6_lane_sme, svluti6_zt): New function entries.
+	* config/aarch64/aarch64-sve-builtins-sme.def
+	(svluti6_lane, svluti6_zt): Define new SME functions.
+	* config/aarch64/aarch64-sve-builtins-sme.h
+	(svluti6_zt, svluti6_lane): Declare new function base.
+	* config/aarch64/aarch64-sve-builtins-sve2.cc
+	(svluti_lane_impl::expand): Adjust for new insn name.
+	(svluti6_impl): New.
+	(svluti6_lane, svluti6): New function entries.
+	* config/aarch64/aarch64-sve-builtins-sve2.def
+	(svluti2_lane, svluti4_lane): Adjust for renamed shape.
+	(svluti6, svluti6_lane): Define new SVE functions.
+	* config/aarch64/aarch64-sve-builtins-sve2.h
+	(svluti6, svluti6_lane): Declare new function base.
+	* config/aarch64/aarch64-sve2.md
+	(@aarch64_sve_luti<LUTI_BITS>_lane<mode>): Rename insn.
+	(@aarch64_sve_luti<SVE_LUTI_BITS>_lane<mode>): Rename insn and use
+	SVE_LUTI_BITS iterator.
+	(@aarch64_sve_luti6<mode>): New pattern.
+	* config/aarch64/aarch64.cc (aarch64_evpc_luti): Use new insn
+	name.
+	* config/aarch64/constraints.md ("Uwl"): New register constraint.
+	* config/aarch64/iterators.md
+	(SVE_FULL_BIx2): New mode iterator.
+	(SME_LUT_ZT_INPUT): New mode iterator.
+	(sme_lut_zt_input_constraint): New mode attribute.
+	(SVE_LUTI_BITS): New int iterator.
+
+2026-12-22  Ezra Sitorus  <ezra.sitorus@arm.com>
+
+	* config/aarch64/aarch64-acle-builtins.cc (sme_function_groups): Define
+	DEF_SME_FUNCTION_BASE_GS_FPM
+	(function_builder::get_name): Call append_type_and_group_suffixes.
+	* config/aarch64/aarch64-acle-builtins.h (append_name): Make public.
+	(append_type_and_group_suffixes): New function.
+	* config/aarch64/aarch64-sve-builtins-sme.def
+	(DEF_SME_FUNCTION_BASE_GS): New define.
+
+2026-12-21  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129003
+	* omp-low.cc (lower_omp_target): For OpenACC firstprivate, take the
+	size of a variable privatized by reference from its pointed-to type.
+
+2026-12-21  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	PR target/129623
+	* config/riscv/riscv-v.cc (expand_const_vector_single_step_npatterns):
+	Call expand_vec_series.
+
+2026-12-21  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+	    Tamar Christina  <Tamar.Christina@arm.com>
+
+	* tree-vect-loop-manip.cc (vect_do_peeling): Force an epilog if
+	we skip the vector loop.
+
+2026-12-21  Robin Dapp  <rdapp.gcc@gmail.com>
+
+	* tree-vect-loop.cc (vectorizable_live_operation): Check for
+	var_idx extract.
+	(vect_early_break_index_based_p): New function.
+	(vect_build_len_mask_reduction): Likewise.
+	(vect_can_build_early_break_index_p): Likewise.
+	(vect_build_early_break_index): Likewise.
+	(vect_update_ivs_after_vectorizer_for_early_breaks): Use
+	vect_build_early_break_index.
+	* tree-vect-stmts.cc (vectorizable_early_exit): Add index-based
+	approach.
+	* tree-vectorizer.h (vect_early_break_index_based_p): Declare.
+	(vect_can_build_early_break_index_p): Declare.
+	(vect_build_len_mask_reduction): Declare.
+	(vect_build_early_break_index): Declare.
+
+2026-12-21  Robin Dapp  <rdapp.gcc@gmail.com>
+
+	* doc/md.texi: Document.
+	* internal-fn.cc (internal_fn_len_index): Add
+	COND_LEN_ANY_ACTIVE.
+	(internal_fn_mask_index): Ditto.
+	* internal-fn.def (COND_LEN_ANY_ACTIVE): Define.
+	* optabs.def (OPTAB_D): New optab.
+
+2026-12-21  François-Xavier Coudert  <fxcoudert@gcc.gnu.org>
+
+	* config.gcc: Fix macOS version calculation from darwin number.
+	* config/darwin-driver.cc (darwin_find_version_from_kernel):
+	Add comment.
+
+2026-12-21  Prathamesh Kulkarni  <prathameshk@nvidia.com>
+
+	* auto-profile.cc (scale_bb_profile): New parameter function_instance.
+	(afdo_annotate_cfg): Pass s to scale_bb_profile.
+
+2026-12-21  Iain Sandoe  <iain@sandoe.co.uk>
+
+	* config/darwin.h (ASM_GENERATE_INTERNAL_LABEL): Check lengths
+	where literals exceed 10 charcters.
+
+2026-12-21  Iain Sandoe  <iain@sandoe.co.uk>
+
+	* configure: Regenerate.
+
+2026-12-21  Iain Sandoe  <iain@sandoe.co.uk>
+
+	* configure: Regenerate.
+	* configure.ac: Allow older Darwin to enable -stdlib with in-tree
+	paths.
+
+2026-12-21  Iain Sandoe  <iain@sandoe.co.uk>
+
+	PR c++/125359
+	* doc/invoke.texi (fdeclone-ctor-dtor): Note restrictions on the
+	applicability of the optimisation.
+
+2026-12-21  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR target/129632
+	* config/aarch64/aarch64-sve2.md (cml<fcmac1><conj_op><mode>4):
+	Use operand 3 as the accumulator.
+
+2026-12-21  Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386.md (*bsf<mode>_1): Enable only for !TARGET_BMI.
+	(*bsf<mode>_1_falsedep): Ditto.
+
+2026-12-21  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	* ipa-fnsummary.cc (compute_switch_edge_predicates): Call
+	add_condition before reading summary->conds for or_with.
+
+2026-12-21  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129704
+	* config/i386/i386.md (*add<dwi>3_doubleword): Mark operand 0
+	earlyclobber in the alternative with tied operand 1 and memory
+	operand 2.
+	(*addv<dwi>4_doubleword): Ditto.
+	(*sub<dwi>3_doubleword): Ditto.
+	(*subv<dwi>4_doubleword): Ditto.
+	(*add<dwi>3_doubleword_cc_overflow_1): Ditto.
+	(*and<dwi>3_doubleword): Ditto.
+	(*<code><dwi>3_doubleword): Ditto.
+	(*andn<dwi>3_doubleword_bmi): Ditto.
+
+2026-12-21  Kyrylo Tkachov  <ktkachov@nvidia.com>
+
+	PR tree-optimization/125672
+	* Makefile.in (OBJS): Add gimple-ssa-merge-diamonds.o.
+	* dbgcnt.def (cond_diamond_merge): New counter.
+	* doc/passes.texi: Document pass_merge_diamonds.
+	* gimple-ssa-merge-diamonds.cc: New file.
+	* passes.def: Add pass_merge_diamonds before the first
+	pass_thread_jumps_full.
+	* timevar.def (TV_TREE_MERGE_DIAMONDS): New timevar.
+	* tree-pass.h (make_pass_merge_diamonds): Declare.
+
+2026-12-21  Roger Sayle  <roger@nextmovesoftware.com>
+	    Uros Bizjak  <ubizjak@gmail.com>
+
+	* config/i386/i386-expand.cc (ix86_expand_doubleword_cmp_cc):
+	New helper function to set the flags register appropriately
+	for a double word comparison, refactored from callers below.
+	(ix86_expand_branch): Call ix86_expand_doubleword_cmp_cc to
+	calculate the condition code.
+	(ix86_expand_doubleword_lt): Likewise.
+
+2026-12-21  Roger Sayle  <roger@nextmovesoftware.com>
+
+	* real.cc (real_isinf): Move to inline function in real.h.
+	(real_isnan): Likewise.
+	(real_issignaling_nan): Likewise.
+	(real_isfinite): Likewise.
+	(real_isneg): Likewise.
+	(real_iszero): Likewise.
+	(real_isnegzero): Likewise.
+	* real.h (real_isinf): Inline function moved from real.cc.
+	(real_isnan): Likewise.
+	(real_issignaling_nan): Likewise.
+	(real_isfinite): Likewise.
+	(real_isneg): Likewise.
+	(real_isnegzero): Likewise.
+	(real_iszero): Likewise.
+
+2026-12-21  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* ipa-fnsummary.cc (compute_switch_edge_predicates): Add optional
+	neg_edge_preds parameter, construct default predicates in CNF, and
+	reuse NE_EXPR for small contiguous singleton runs when
+	aggpos.unknown_offset is set.
+	(will_be_nonconstant_predicate): Use neg_edge_preds for gswitch.
+	* params.opt (ipa-max-switch-predicate-bounds): Default Init(5) ->
+	Init(8).
+
+2026-12-21  Xin Wang  <wangxinw@hygon.cn>
+
+	* config/i386/i386.cc (ix86_decompose_address): Rewrite a doubled
+	index before checking for a mandatory base displacement.
+	* config/i386/i386.h (TARGET_FUSE_CMP_AND_BRANCH_RESTRICTED_ENCODING):
+	New macro.
+	* config/i386/x86-tune-sched.cc (ix86_macro_fusion_pair_p): Honor
+	the branch fusion tune.  Use the recognized memory operand and
+	encoded immediate length.  Check the final SUB in a stack
+	protector test.  Apply the HYGON displacement and length limits.
+	* config/i386/x86-tune.def (X86_TUNE_FUSE_ALU_AND_BRANCH_MEM): Enable
+	for c86-4g-m4, c86-4g-m7 and c86-4g-m8.
+	(X86_TUNE_FUSE_ALU_AND_BRANCH_MEM_IMM): Enable for c86-4g-m4 and
+	c86-4g-m7.
+	(X86_TUNE_FUSE_CMP_AND_BRANCH_RESTRICTED_ENCODING): New tune.
+
+2026-12-21  Xin Wang  <wangxinw@hygon.cn>
+
+	* config/i386/x86-tune-costs.h (c86_4g_m4_cost): Increase branch
+	mispredict scale from COSTS_N_INSNS (2) to COSTS_N_INSNS (3) + 2.
+	(c86_4g_m7_cost): Likewise.
+
+2026-12-21  Hongyu Wang  <hongyu.wang@intel.com>
+
+	PR target/129479
+	* config/i386/constraints.md (jM): Make it a special memory
+	constraint.
+	(jO): Likewise.
+	* config/i386/predicates.md (apx_evex_memory_operand): Check
+	segment and address size prefixes, SIB and displacement size
+	exactly. Assume SIB for pseudo and eliminable base registers.
+	Account for the high half of doubleword operands.
+	* config/i386/i386.md (@ccmp<mode>): Use jM instead of m for the
+	memory alternative with an immediate operand.
+	(*add<mode>_2): Likewise.
+	(*addsi_2_zext): Likewise.
+	(*add<mode>_3): Likewise.
+	(*addsi_3_zext): Likewise.
+	(*add<mode>_5): Likewise.
+	(*addv<mode>4): Likewise.
+	(addv<mode>4_1): Likewise.
+	(*addv<mode>4_overflow_1): Likewise.
+	(*addv<mode>4_overflow_2): Likewise.
+	(*subsi_1_zext): Likewise.
+	(*sub<mode>_2): Likewise.
+	(*subsi_2_zext): Likewise.
+	(*subv<mode>4): Likewise.
+	(subv<mode>4_1): Likewise.
+	(*subv<mode>4_overflow_1): Likewise.
+	(*subv<mode>4_overflow_2): Likewise.
+	(*sub<mode>_3): Likewise.
+	(*subsi_3_zext): Likewise.
+	(@add<mode>3_carry): Likewise.
+	(*add<mode>3_carry_2): Likewise.
+	(*addsi3_carry_zext): Likewise.
+	(*addcarry<mode>_1): Likewise.
+	(@sub<mode>3_carry): Likewise.
+	(*sub<mode>3_carry_2): Likewise.
+	(*subsi3_carry_zext): Likewise.
+	(*subborrow<mode>_1): Likewise.
+	(*add<mode>3_cconly_overflow_1): Likewise.
+	(*addsi3_zext_cc_overflow_1): Likewise.
+	(*addsi3_zext_cc_overflow_2): Likewise.
+	(*mul<mode>3_1<nf_name>): Use jM instead of m for the NF memory
+	alternative with an immediate operand.
+	(*mulsi3_1_zext<nf_name>): Likewise.
+	(*anddi_2): Likewise.
+	(*andsi_2_zext): Likewise.
+	(*and<mode>_2): Likewise.
+	(*notxor<mode>_1): Likewise.
+	(*<code>si_1_zext_imm): Likewise.
+	(*<code><mode>_2): Likewise.
+	(*<code>si_2_zext): Likewise.
+	(*<code>si_2_zext_imm): Likewise.
+	(*add<dwi>3_doubleword): Use jO instead of o for the
+	memory alternatives with an immediate or a register operand.
+	(*sub<dwi>3_doubleword): Use jO instead of o for the
+	memory alternative with an immediate operand.
+	(*subv<dwi>4_doubleword_1): Likewise.
+	(*add<dwi>3_doubleword_cc_overflow_1): Likewise.
+	(*and<dwi>3_doubleword): Likewise.
+	(*<code><dwi>3_doubleword): Likewise.
+	(*add<dwi>3_doubleword_zext): Use jO instead of o for the NDD
+	memory alternative.
+	(*addv<dwi>4_doubleword): Likewise.
+	(*sub<dwi>3_doubleword_zext): Likewise.
+	(*subv<dwi>4_doubleword): Likewise.
+	(*neg<dwi>2_doubleword): Likewise.
+	(*one_cmpl<mode>2_2): Use jM instead of m for the NDD memory
+	alternative.
+	(*one_cmplsi2_2_zext): Likewise.
+	(NOT to XOR peephole2): Require jM for a memory source with
+	another destination.
+	(QImode test promotion splitter): Require jM for the SImode
+	memory operand.
+
 2026-12-20  Dominic P  <gcc@gcc.dp11.uk>
 
 	* symtab.cc (set_alias_pt_uid): New function.
