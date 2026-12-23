@@ -4830,8 +4830,9 @@ vect_recog_sat_add_pattern (vec_info *vinfo, stmt_vec_info stmt_vinfo,
   tree ops[2];
   tree lhs = gimple_assign_lhs (last_stmt);
 
-  if (gimple_unsigned_integer_sat_add (lhs, ops, NULL)
-      || gimple_signed_integer_sat_add (lhs, ops, NULL))
+  if ((gimple_unsigned_integer_sat_add (lhs, ops, NULL)
+       || gimple_signed_integer_sat_add (lhs, ops, NULL))
+      && type_has_mode_precision_p (TREE_TYPE (lhs)))
     {
       /* .SAT_ADD saturates in the type of its first operand, which must be
 	 the type of the result.  */
@@ -4918,7 +4919,7 @@ vect_recog_sat_sub_pattern_transform (vec_info *vinfo,
 }
 
 /*
- * Try to detect saturation sub pattern (SAT_ADD), aka below gimple:
+ * Try to detect saturation sub pattern (SAT_SUB), aka below gimple:
  * Unsigned:
  *   _7 = _1 >= _2;
  *   _8 = _1 - _2;
@@ -4962,8 +4963,9 @@ vect_recog_sat_sub_pattern (vec_info *vinfo, stmt_vec_info stmt_vinfo,
   tree ops[2];
   tree lhs = gimple_assign_lhs (last_stmt);
 
-  if (gimple_unsigned_integer_sat_sub (lhs, ops, NULL)
-      || gimple_signed_integer_sat_sub (lhs, ops, NULL))
+  if ((gimple_unsigned_integer_sat_sub (lhs, ops, NULL)
+       || gimple_signed_integer_sat_sub (lhs, ops, NULL))
+      && type_has_mode_precision_p (TREE_TYPE (lhs)))
     {
       vect_recog_sat_sub_pattern_transform (vinfo, stmt_vinfo, lhs, ops);
       gimple *stmt = vect_recog_build_binary_gimple_stmt (vinfo, stmt_vinfo,

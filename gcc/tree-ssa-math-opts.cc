@@ -4139,6 +4139,8 @@ build_saturation_binary_arith_call_and_replace (gimple_stmt_iterator *gsi,
 						tree op_0, tree op_1)
 {
   tree itype = TREE_TYPE (op_0);
+  if (!type_has_mode_precision_p (itype))
+    return false;
   gcc_checking_assert (TREE_CODE (op_1) == INTEGER_CST
 		       || types_compatible_p (itype, TREE_TYPE (op_1)));
   if (direct_internal_fn_supported_p (fn, itype, OPTIMIZE_FOR_BOTH))
