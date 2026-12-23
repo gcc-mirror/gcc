@@ -1257,12 +1257,9 @@ reg_set_p (const_rtx reg, const_rtx uncast_insn)
 		  || find_reg_fusage (insn, CLOBBER, reg)))))
     return true;
 
-  /* There are no REG_INC notes for SP autoinc.  REG is not always
-     stack_pointer_rtx, for example when it is not in Pmode or when
-     it is a register variable.  */
-  if (REG_P (reg)
-      && REGNO (reg) == STACK_POINTER_REGNUM
-      && INSN_P (insn))
+  /* There are no REG_INC notes for autoincs of stack_pointer_rtx.
+     Look in the pattern for those if REG would be affected by them.  */
+  if (INSN_P (insn) && reg_overlap_mentioned_p (reg, stack_pointer_rtx))
     {
       subrtx_var_iterator::array_type array;
       FOR_EACH_SUBRTX_VAR (iter, array, PATTERN (insn), NONCONST)
