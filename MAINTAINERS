@@ -330,7 +330,7 @@ Plugin                  Le-Chun Wu              <lcwu@google.com>
 register allocation     Peter Bergner           <bergner@tenstorrent.com>
 register allocation     Seongbae Park           <seongbae.park@gmail.com>
 register allocation     Kenneth Zadeck          <zadeck@naturalbridge.com>
-riscv port              Juzhe Zhong             <juzhe.zhong@rivai.ai>
+riscv port              Juzhe Zhong             <juzhezhong@hengyijiyuan.com>
 rs6000/powerpc port     Surya Kumari Jangala    <jskumari@linux.ibm.com>
 RTL optimizers          Steven Bosscher         <steven@gcc.gnu.org>
 selective scheduling    Andrey Belevantsev      <abel@ispras.ru>
@@ -975,7 +975,7 @@ Yufeng Zhang                    yufeng          <yufeng.zhang@arm.com>
 Qing Zhao                       qinzhao         <qing.zhao69@gmail.com>
 Shujing Zhao                    pzhao           <pearly.zhao@oracle.com>
 Pengxuan Zheng                  pzheng          <pengxuan.zheng@oss.qualcomm.com>
-Juzhe Zhong                     juzhe           <juzhe.zhong@rivai.ai>
+Juzhe Zhong                     juzhe           <juzhezhong@hengyijiyuan.com>
 Luke Zhuang                     lukezhuang      <luke.zhuang@linux.alibaba.com>
 Roman Zhuykov                   zhroma          <zhroma@ispras.ru>
 Jon Ziegler                     jonz            <jonz@apple.com>

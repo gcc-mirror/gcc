@@ -7013,12 +7013,14 @@ users:
 - sn: Zhong
   cn: Juzhe Zhong
   email:
-  - juzhe.zhong@rivai.ai
+  - juzhezhong@hengyijiyuan.com
   - juzhe@gcc.gnu.org
   roles:
   - Reviewer: riscv port
   - WriteAfter
   account: juzhe
+  inactive_email:
+  - juzhe.zhong@rivai.ai
 - sn: Zhuang
   cn: Luke Zhuang
   email:
