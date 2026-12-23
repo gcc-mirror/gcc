@@ -319,6 +319,21 @@ get_amd_cpu (struct __processor_model *cpu_model,
 	  CHECK___builtin_cpu_is ("znver5");
 	  cpu_model->__cpu_subtype = AMDFAM1AH_ZNVER5;
 	}
+      else if ((model >= 0x50 && model <= 0x5f) ||
+	       (model >= 0x80 && model <= 0xcf) ||
+	       (model >= 0xd8 && model <= 0xe7))
+	{
+	  cpu = "znver6";
+	  CHECK___builtin_cpu_is ("znver6");
+	  cpu_model->__cpu_subtype = AMDFAM1AH_ZNVER6;
+	}
+      else if (has_cpu_feature (cpu_model, cpu_features2,
+				FEATURE_AVX512FP16))
+	{
+	  cpu = "znver6";
+	  CHECK___builtin_cpu_is ("znver6");
+	  cpu_model->__cpu_subtype = AMDFAM1AH_ZNVER6;
+	}
       else if (has_cpu_feature (cpu_model, cpu_features2,
 				FEATURE_AVX512VP2INTERSECT))
 	{

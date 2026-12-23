@@ -2212,7 +2212,8 @@ const char *const processor_names[] =
   "c86-4g-m4",
   "c86-4g-m6",
   "c86-4g-m7",
-  "c86-4g-m8"
+  "c86-4g-m8",
+  "znver6"
 };
 
 /* Guarantee that the array is aligned with enum processor_type.  */
@@ -2467,6 +2468,9 @@ const pta processor_alias_table[] =
   {"znver5", PROCESSOR_ZNVER5, CPU_ZNVER5,
     PTA_ZNVER5,
     M_CPU_SUBTYPE (AMDFAM1AH_ZNVER5), P_PROC_AVX512F},
+  {"znver6", PROCESSOR_ZNVER6, CPU_ZNVER5,
+    PTA_ZNVER6,
+    M_CPU_SUBTYPE (AMDFAM1AH_ZNVER6), P_PROC_AVX512F},
   {"btver1", PROCESSOR_BTVER1, CPU_GENERIC,
     PTA_BTVER1,
     M_CPU_TYPE (AMD_BTVER1), P_PROC_SSE4_A},

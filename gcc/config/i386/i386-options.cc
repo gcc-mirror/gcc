@@ -176,11 +176,12 @@ along with GCC; see the file COPYING3.  If not see
 #define m_ZNVER3 (HOST_WIDE_INT_1U<<PROCESSOR_ZNVER3)
 #define m_ZNVER4 (HOST_WIDE_INT_1U<<PROCESSOR_ZNVER4)
 #define m_ZNVER5 (HOST_WIDE_INT_1U<<PROCESSOR_ZNVER5)
+#define m_ZNVER6 (HOST_WIDE_INT_1U<<PROCESSOR_ZNVER6)
 #define m_BTVER1 (HOST_WIDE_INT_1U<<PROCESSOR_BTVER1)
 #define m_BTVER2 (HOST_WIDE_INT_1U<<PROCESSOR_BTVER2)
 #define m_BDVER	(m_BDVER1 | m_BDVER2 | m_BDVER3 | m_BDVER4)
 #define m_BTVER (m_BTVER1 | m_BTVER2)
-#define m_ZNVER (m_ZNVER1 | m_ZNVER2 | m_ZNVER3 | m_ZNVER4 | m_ZNVER5)
+#define m_ZNVER (m_ZNVER1 | m_ZNVER2 | m_ZNVER3 | m_ZNVER4 | m_ZNVER5 | m_ZNVER6)
 #define m_AMD_MULTIPLE (m_ATHLON_K8 | m_AMDFAM10 | m_BDVER | m_BTVER \
 			| m_ZNVER)
 #define m_C86_4G_M4 (HOST_WIDE_INT_1U<<PROCESSOR_C86_4G_M4)
@@ -827,7 +828,8 @@ static const struct processor_costs *processor_cost_table[] =
   &c86_4g_m4_cost,	/* PROCESSOR_C86_4G_M4.		*/
   &c86_4g_m6_cost,	/* PROCESSOR_C86_4G_M6.		*/
   &c86_4g_m7_cost,	/* PROCESSOR_C86_4G_M7.		*/
-  &c86_4g_m8_cost	/* PROCESSOR_C86_4G_M8.		*/
+  &c86_4g_m8_cost,	/* PROCESSOR_C86_4G_M8.		*/
+  &znver5_cost, /* PROCESSOR_ZNVER6.		*/
 };
 
 /* Guarantee that the array is aligned with enum processor_type.  */

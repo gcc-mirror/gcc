@@ -28317,8 +28317,14 @@ AMD Family 19h Zen version 3.
 @item znver4
 AMD Family 19h Zen version 4.
 
+@item amdfam1ah
+AMD Family 1ah CPU.
+
 @item znver5
 AMD Family 1ah Zen version 5.
+
+@item znver6
+AMD Family 1ah Zen version 6.
 
 @item hygonfam18h
 HYGON Family 18h CPU.
@@ -28334,6 +28340,7 @@ HYGON Family 18h model 7 chengdu CPU.
 
 @item c86-4g-m8
 HYGON Family 18h model 8 suzhou CPU.
+
 @end table
 
 Here is an example:
