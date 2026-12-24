@@ -52,7 +52,7 @@
 	(build_saturation_binary_arith_call_and_replace): Punt if itype
 	doesn't have mode precision.
 
-2026-12-23  Uros Bizjak  <author@example.invalid>
+2026-12-23  Uros Bizjak  <ubizjak@gmail.com>
 
 	* config/i386/i386.cc (ix86_instruction_selection): New function.
 	(TARGET_INSTRUCTION_SELECTION): Define.
