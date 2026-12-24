@@ -9267,7 +9267,7 @@
   "TARGET_VECTOR"
   "vwmaccu.vx\t%0,%z3,%4%p1"
   [(set_attr "type" "vimuladd")
-   (set_attr "mode" "<MODE>")])
+   (set_attr "mode" "<V_DOUBLE_TRUNC>")])
 
 (define_expand "@pred_widen_mul_plus_u_vx<mode>"
   [(set (match_operand:VWEXTI                   0 "register_operand")
