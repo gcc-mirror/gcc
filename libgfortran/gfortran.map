@@ -1488,6 +1488,11 @@ GFORTRAN_C99_8 {
     ynf;
 };
 
+GFORTRAN_LIBC_17 {
+  global:
+    strnlen;
+} GFORTRAN_C99_8;
+
 GFORTRAN_9 {
   global:
   CFI_address;
@@ -2079,5 +2084,4 @@ GFORTRAN_17 {
     _gfortran_specific__tand_r8;
     _gfortran_transfer_array_span;
     _gfortran_transfer_array_span_write;
-    strnlen;
 } GFORTRAN_16;
