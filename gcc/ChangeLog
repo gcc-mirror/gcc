@@ -1,3 +1,25 @@
+2026-12-23  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129634
+	* config/i386/i386.md (*mov<mode>_and): Reject volatile memory
+	locations.
+	(*mov<mode>_or): Ditto.
+	(-Oz mov $0,mem and mov $-1,mem peephole2): Ditto.  Use
+	const0_or_m1_operand predicate for operand 1.
+
+2026-12-23  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-12-15  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129559
+	* config/i386/sse.md (avx2_permv2ti): Emit vmovups instead of
+	vmovaps when operand 2 is a misaligned memory operand.  Use
+	a switch on the masked immediate.
+
 2026-12-21  Hongyu Wang  <hongyu.wang@intel.com>
 
 	PR target/129479
