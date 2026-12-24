@@ -1,3 +1,19 @@
+2026-12-23  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-12-17  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129634
+	* gcc.target/i386/pr129634.c: New test.
+
+2026-12-23  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-12-15  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129559
+	* gcc.target/i386/pr129559.c: New test.
+
 2026-12-22  Christopher Albert  <albert@tugraz.at>
 
 	Backported from master:
