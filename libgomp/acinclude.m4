@@ -237,17 +237,23 @@ if test x$enable_symvers = xyes ; then
   if test $enable_shared = no || test "x$LD" = x; then
     enable_symvers=no
   else
-    if test $with_gnu_ld = yes ; then
-      enable_symvers=gnu
-    else
-      case ${target_os} in
-        # Sun symbol versioning exists since Solaris 2.5.
-        solaris2.[[5-9]]* | solaris2.1[[0-9]]*)
-          enable_symvers=sun ;;
-        *)
-          enable_symvers=no ;;
-      esac
-    fi
+    case ${target_os} in
+      hpux*)
+        enable_symvers=no ;;
+      *)
+        if test $with_gnu_ld = yes ; then
+          enable_symvers=gnu
+        else
+          case ${target_os} in
+            # Sun symbol versioning exists since Solaris 2.5.
+            solaris2.[[5-9]]* | solaris2.1[[0-9]]*)
+              enable_symvers=sun ;;
+            *)
+              enable_symvers=no ;;
+          esac
+        fi
+        ;;
+    esac
   fi
 fi
 
@@ -364,7 +370,7 @@ if test $enable_symvers != no ; then
    case ${target_os} in
      # The Solaris 2 runtime linker doesn't support the GNU extension of
      # binding the same symbol to different versions
-     solaris2*)
+     solaris2* | hpux*)
        ;;
      # Other platforms with GNU symbol versioning (GNU/Linux, more?) do.
      *)
