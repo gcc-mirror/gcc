@@ -7462,7 +7462,6 @@ riscv_get_vector_arg (struct riscv_arg_info *info, const CUMULATIVE_ARGS *cum,
 {
   gcc_assert (riscv_vector_mode_p (mode));
 
-  info->mr_offset = cum->num_mrs;
   if (GET_MODE_CLASS (mode) == MODE_VECTOR_BOOL)
     {
       /* For scalable mask return value.  */
@@ -7773,6 +7772,7 @@ riscv_get_arg_info (struct riscv_arg_info *info, const CUMULATIVE_ARGS *cum,
   memset (info, 0, sizeof (*info));
   info->gpr_offset = cum->num_gprs;
   info->fpr_offset = cum->num_fprs;
+  info->mr_offset = cum->num_mrs;
 
   /* Passed by reference when the scalable vector argument is anonymous.
      VLS modes <= 2*XLEN follow regular aggregate rules per the psABI.  */
