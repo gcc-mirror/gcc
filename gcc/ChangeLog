@@ -1,3 +1,10 @@
+2026-12-23  Michael J. Eager  <eager@eagercon.com>
+
+	PR target/8639
+	* config/microblaze/microblaze.cc (microblaze_expand_divide):
+	use gen_zero_extendqisi2 for QImode to SImode conversion instead
+	of gen_rtx_SUBREG
+
 2026-12-22  Uros Bizjak  <ubizjak@gmail.com>
 
 	Backported from master:
