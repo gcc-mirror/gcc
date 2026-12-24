@@ -1,3 +1,16 @@
+2026-12-23  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* Makefile.tpl (check-target-libgomp-c++)
+	(check-target-libgomp-fortran, check-target-libitm-c++): Make
+	'.PHONY' declarations unconditional.
+	* Makefile.in: Regenerate.
+
+2026-12-23  Jiawei  <jiawei@iscas.ac.cn>
+
+	* MAINTAINERS.yml: Update Juzhe Zhong's email address and mark
+	his previous address as inactive.
+	* MAINTAINERS: Regenerate.
+
 2026-12-18  Xionghu Luo  <luoxhu@gcc.gnu.org>
 
 	* MAINTAINERS.yml: Drop the inactive flag, use the name Xionghu Luo,

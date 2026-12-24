@@ -1,3 +1,92 @@
+2026-12-23  Michael J. Eager  <eager@eagercon.com>
+
+	PR target/8639
+	* config/microblaze/microblaze.cc (microblaze_expand_divide):
+	use gen_zero_extendqisi2 for QImode to SImode conversion instead
+	of gen_rtx_SUBREG
+
+2026-12-23  Uros Bizjak  <ubizjak@gmail.com>
+
+	* rtlanal.cc (reg_set_p): Use reg_overlap_mentioned_p to check
+	if REG overlaps the stack pointer.
+
+2026-12-23  Hans-Peter Nilsson  <hp@axis.com>
+
+	PR target/119841
+	* config/cris/cris.cc (cris_rtx_costs): For (set ... (cmp... X Y)),
+	increase the cost by one unit, if Y is not literal 0.
+
+2026-12-23  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/129218
+	* tree-ssa-loop-unswitch.cc
+	(evaluate_control_stmt_using_entry_checks): Also require the
+	condition lhs to match operand 0 of the predicate condition
+	in the symbolic match.
+
+2026-12-23  Reshma Roy  <Reshma.Roy@amd.com>
+
+	PR target/128483
+	* config/i386/i386-features.cc: Include cfgcleanup.h, cfganal.h and lcm.h.
+	(redundant_pattern): Add multi_bbs and lcm_bbs.
+	(ix86_place_single_vector_set): Copy load->val.
+	(ix86_lcm_vector_sets): New. Place broadcasts of a nonzero constant
+	with LCM using the routine pre_edge_lcm.
+	(pass_x86_cse::x86_cse): Call delete_unreachable_blocks. Update comment.
+	Record basic blocks with more than one broadcast.  Call ix86_lcm_vector_sets.
+	Place broadcasts selected by LCM at entry of each basic block in lcm_bbs
+	instead of at the nearest common dominator.
+
+2026-12-23  Uros Bizjak  <ubizjak@gmail.com>
+
+	* rtlanal.cc (reg_set_p): Scan for the auto-modification of
+	the stack pointer for all REGs with STACK_POINTER_REGNUM.
+
+2026-12-23  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129474
+	* tree-vect-patterns.cc (vect_recog_sat_add_pattern): Don't optimize
+	if lhs doesn't have type with mode precision.
+	(vect_recog_sat_sub_pattern): Likewise.  Fix a comment pasto.
+	* tree-ssa-math-opts.cc
+	(build_saturation_binary_arith_call_and_replace): Punt if itype
+	doesn't have mode precision.
+
+2026-12-23  Uros Bizjak  <author@example.invalid>
+
+	* config/i386/i386.cc (ix86_instruction_selection): New function.
+	(TARGET_INSTRUCTION_SELECTION): Define.
+
+2026-12-23  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* config/nvptx/nvptx.opt (-march-map=sm_88): Add.
+
+2026-12-23  Tobias Burnus  <tburnus@baylibre.com>
+
+	* config/nvptx/nvptx.opt (march-map=): Add sm_107{,f,a} and
+	sm_110{,f,a}.
+
+2026-12-23  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* doc/invoke.texi (Nvidia PTX Options): Replaced outdated
+	'-march-map=sm_50' example.
+
+2026-12-23  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/126250
+	* config/i386/i386-features.cc (timode_check_non_convertible_regs):
+	Also reject a register with a use that has no reaching def.
+
+2026-12-23  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	* config/riscv/riscv-cores.def (RISCV_TUNE): Add xt-c9071,
+	xt-c9082, xt-c908x1, xt-c9203, xt-c9251 and xt-c9301.
+	(RISCV_CORE): Add XuanTie C906, C907, C908, C908V2, C908X,
+	C920V3, C925 and C930 configurations.  Drop unaligned_vector_mem
+	from the C9101 and C9202 entries.
+	* doc/riscv-mcpu.texi: Regenerate.
+	* doc/riscv-mtune.texi: Ditto.
+
 2026-12-22  Jakub Jelinek  <jakub@redhat.com>
 
 	PR tree-optimization/127345

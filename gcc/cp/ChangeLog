@@ -1,3 +1,54 @@
+2026-12-23  Jason Merrill  <jason@redhat.com>
+
+	PR c++/129723
+	PR c++/94041
+	* typeck2.cc (split_nonconstant_init): Move complete array
+	special case from here...
+	(split_nonconstant_init_1): ...to here.  Maek 'last' parm tristate
+	to distinguish between outermost object and last subobject.
+
+2026-12-23  Jakub Jelinek  <jakub@redhat.com>
+	    Jason Merrill  <jason@redhat.com>
+
+	P2952R5
+	PR c++/129103
+	* method.cc: Implement P2952R5 - Deduced return types for defaulted
+	operator functions.
+	(early_check_defaulted_comparison): Call defaulted_rettype_check.
+	(do_one_comp): Diagnose cv-qualified TREE_TYPE (comp).
+	(build_comparison_op): For C++29 if return type of defaulted three-way
+	comparison operator contains placeholder type try to deduce the return
+	type and if the deduced type is not comparison category type, diagnose
+	it.  If bad, don't call common_comparison_type during C++29 auto
+	deduction and use strong_ordering instead.  For SPACESHIP_EXPR in
+	non-empty union set bad = true and fallthrough instead of returning
+	early.
+	(defaulted_rettype_check): New function.
+	(defaultable_fn_check): Call it for SFK_ASSIGN_P operators.
+	* pt.cc (tsubst_function_decl): Call it for defaulted functions.
+	* cp-tree.h (defaulted_rettype_check): Declare.
+	* decl.cc (duplicate_decls): Clear FNDECL_USED_AUTO and
+	DECL_SAVED_AUTO_RETURN_TYPE when redeclaring gnu inline with a fn
+	definition.
+	(start_preparsed_function): Don't clear FNDECL_USED_AUTO and
+	DECL_SAVED_AUTO_RETURN_TYPE.
+
+2026-12-23  Jason Merrill  <jason@redhat.com>
+
+	* class.cc (finish_struct_1): Also check artificial op==.
+	* method.cc (build_comparison_op): Fail if incomplete.
+	Set current_function_returns_value.  Remove defining parm.
+	(synthesize_method): Inform about non-artificial comparison.
+	(defaulted_late_check): Also check virtuals.
+	(maybe_synthesize_method): Remove.
+	(maybe_explain_implicit_delete): Adjust.
+	* search.cc (check_final_overrider): Skip DECL_MAYBE_DELETED.
+	* cp-tree.h (maybe_synthesize_method): Remove.
+	* decl2.cc (mark_used): Adjust.
+	* pt.cc (maybe_instantiate_noexcept): Adjust.
+	* reflect.cc (eval_is_deleted): Adjust.
+	(class_members_of): Adjust.
+
 2026-12-22  Jason Merrill  <jason@redhat.com>
 
 	PR c++/129699

@@ -1,3 +1,48 @@
+2026-12-23  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/129729
+	* check.cc (bin2real): Fix handling of subnormal numbers for x86
+	80-bit extended precision and IEEE 128-bit quadruple precision.
+	Treat pseudo-infinity/NaN values as regular ones.  Fix minor
+	frontend memleaks.
+	* expr.cc (gfc_check_assign): Canonicalize error recovery path if
+	the conversion of a BOZ to REAL fails, e.g., for DATA statements.
+	* target-memory.cc (gfc_convert_boz): When gfc_interpret_float
+	fails, return a NaN and emit a warning.
+
+2026-12-23  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129038
+	* resolve.cc (resolve_locality_spec): Reject a polymorphic associate
+	name in LOCAL and LOCAL_INIT as not yet supported.
+	* trans-decl.cc (gfc_create_string_length): Do not make the length of
+	an automatic variable static.
+	(gfc_trans_deferred_vars): Nullify and free automatic variables also
+	with -fno-automatic.
+	* trans-stmt.cc (struct symbol_and_tree_t): Add assoc.
+	(gfc_trans_concurrent_locality_spec): Make the copy of an associate
+	name an ordinary variable that uses the string length of the outer
+	one.  Create the copy of an explicit-shape array with nonconstant
+	bounds like that of an assumed-shape array.  Do not
+	evaluate the string length again, clear omp_allocate, and do not make
+	the pointer to the data of an array copy addressable.
+
+2026-12-23  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129373
+	* gfortran.h (gfc_locals_stay_automatic): Declare.
+	* invoke.texi (-fno-automatic): Exempt PURE procedures and ELEMENTAL
+	procedures that are not IMPURE.
+	* resolve.cc (apply_default_init_local): Use gfc_locals_stay_automatic.
+	(gfc_locals_stay_automatic): New function.
+	(resolve_types): Use it.
+	* trans-decl.cc (gfc_finish_var_decl, gfc_create_string_length)
+	(gfc_trans_deferred_vars): Likewise.
+	* trans-common.cc (build_equiv_decl): Likewise.  Add namespace
+	argument.
+	(create_common): Pass it.
+	* trans-openmp.cc (dc_static_local): Use gfc_locals_stay_automatic.
+
 2026-12-22  Julian Brown  <julian@codesourcery.com>
 	    Tobias Burnus  <tburnus@baylibre.com>
 

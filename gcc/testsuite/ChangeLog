@@ -1,3 +1,171 @@
+2026-12-23  Jason Merrill  <jason@redhat.com>
+
+	PR c++/129723
+	PR c++/94041
+	* g++.dg/init/aggr-eh-pr129723.C: New test.
+
+2026-12-23  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/129729
+	* gfortran.dg/boz_18.F90: New test.
+
+2026-12-23  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129038
+	* gfortran.dg/do_concurrent_local_copy_1.f90: New test.
+	* gfortran.dg/do_concurrent_local_copy_2.f90: New test.
+	* gfortran.dg/do_concurrent_local_copy_3.f90: New test.
+	* gfortran.dg/do_concurrent_local_copy_4.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_local_copy_1.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_local_copy_2.f90: New test.
+	* gfortran.dg/no-automatic-realloc-1.f90: New test.
+
+2026-12-23  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129373
+	* gfortran.dg/equiv_12.f90: New test.
+	* gfortran.dg/gomp/do_concurrent_no_automatic_1.f90: New test.
+	* gfortran.dg/no-automatic-pure-1.f90: New test.
+	* gfortran.dg/no-automatic-pure-2.f90: New test.
+	* gfortran.dg/no-automatic-recursive-1.f90: New test.
+
+2026-12-23  Hans-Peter Nilsson  <hp@axis.com>
+
+	* gcc.target/cris/pr119841.c: New test.
+
+2026-12-23  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/129218
+	* gcc.dg/torture/pr129218.c: New test.
+	* gcc.dg/torture/pr129218-2.c: New test.
+
+2026-12-23  Reshma Roy  <Reshma.Roy@amd.com>
+
+	PR target/128483
+	* gcc.target/i386/pr120941-1.c: Update expected code.
+	* gcc.target/i386/x86-cse-lcm-1.c: New test.
+	* gcc.target/i386/x86-cse-lcm-2.c: New test.
+	* gcc.target/i386/x86-cse-lcm-3.c: New test.
+	* gcc.target/i386/x86-cse-lcm-4.c: New test.
+	* gcc.target/i386/x86-cse-lcm-5.c: New test.
+	* gcc.target/i386/x86-cse-lcm-6.c: New test.
+	* gcc.target/i386/x86-cse-lcm-7.c: New test.
+
+2026-12-23  Uros Bizjak  <ubizjak@gmail.com>
+
+	* gcc.dg/no-strict-overflow-8.c: Also accept i >= 0.
+
+2026-12-23  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129474
+	* gcc.dg/bitint-170.c: New test.
+
+2026-12-23  Jakub Jelinek  <jakub@redhat.com>
+	    Jason Merrill  <jason@redhat.com>
+
+	P2952R5
+	PR c++/129103
+	* g++.dg/cpp2a/spaceship-synth11.C: Expect different diagnostics
+	for C++29.
+	* g++.dg/cpp2a/spaceship-synth17.C: Likewise.
+	* g++.dg/cpp2a/spaceship-synth18.C: Likewise.
+	* g++.dg/cpp2a/spaceship-synth-neg6.C: Likewise.
+	* g++.dg/cpp2a/spaceship-synth-neg7.C: Likewise.
+	* g++.dg/cpp2a/spaceship-err4.C: Likewise.
+	* g++.dg/cpp2a/spaceship-err6.C: Likewise.
+	* g++.dg/cpp29/defaulted7.C: New test.
+	* g++.dg/cpp29/defaulted8.C: New test.
+	* g++.dg/cpp29/defaulted9.C: New test.
+	* g++.dg/cpp29/defaulted10.C: New test.
+	* g++.dg/cpp29/defaulted11.C: New test.
+	* g++.dg/cpp29/defaulted12.C: New test.
+	* g++.dg/cpp29/defaulted13.C: New test.
+	* g++.dg/cpp29/defaulted14.C: New test.
+	* g++.dg/cpp29/defaulted15.C: New test.
+	* g++.dg/cpp29/defaulted16.C: New test.
+	* g++.dg/cpp29/defaulted17.C: New test.
+	* g++.dg/cpp29/defaulted18.C: New test.
+	* g++.dg/cpp29/defaulted19.C: New test.
+	* g++.dg/cpp29/defaulted20.C: New test.
+	* g++.dg/cpp29/defaulted21.C: New test.
+	* g++.dg/cpp29/defaulted22.C: New test.
+	* g++.dg/cpp29/defaulted24.C: New test.
+	* g++.dg/ext/gnu-inline-auto.C: New test.
+
+2026-12-23  Jason Merrill  <jason@redhat.com>
+
+	* g++.dg/cpp2a/spaceship-synth8.C: Add errors.
+	* g++.dg/cpp2a/spaceship-synth8a.C: Adjust error.
+	* g++.dg/cpp29/defaulted23.C: New test.
+
+2026-12-23  Uros Bizjak  <author@example.invalid>
+
+	* gcc.target/i386/cmp-nonzero-1.c: New test.
+	* gcc.target/i386/cmp-nonzero-2.c: New test.
+
+2026-12-23  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* gcc.target/nvptx/march-map=sm_88.c: New.
+
+2026-12-23  Thomas Schwinge  <tschwinge@baylibre.com>
+
+	* gcc.target/nvptx/march-map=sm_107.c: New.
+	* gcc.target/nvptx/march-map=sm_107a.c: Likewise.
+	* gcc.target/nvptx/march-map=sm_107f.c: Likewise.
+	* gcc.target/nvptx/march-map=sm_110.c: Likewise.
+	* gcc.target/nvptx/march-map=sm_110a.c: Likewise.
+	* gcc.target/nvptx/march-map=sm_110f.c: Likewise.
+
+2026-12-23  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/126250
+	* gcc.target/i386/pr126250-1.c: New test.
+	* gcc.target/i386/pr126250-2.c: Likewise.
+
+2026-12-23  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	* gcc.target/riscv/mcpu-xt-c9061fdvt.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9061t.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9071fdt.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9071fdt-rv32.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9071fdvt.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9071fdvt-rv32.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9071t.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9071t-rv32.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9081fdt-rv32.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9081fdvt-rv32.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9081t.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9082.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9082fd.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9082fd-rv32.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9082fdt.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9082fdt-rv32.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9082fdv.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9082fdv-rv32.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9082fdvk.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9082fdvk-rv32.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9082fdvkt.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9082fdvkt-rv32.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9082fdvt.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9082fdvt-rv32.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9082t.c: New test.
+	* gcc.target/riscv/mcpu-xt-c908x1fdv.c: New test.
+	* gcc.target/riscv/mcpu-xt-c908x1fdvt.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9203fd.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9203fdt.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9203fdv.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9203fdvt.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9251fdt.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9251fdvkt.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9251fdvt.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9301fdt.c: New test.
+	* gcc.target/riscv/mcpu-xt-c9301fdvkt.c: New test.
+
+2026-12-23  Sendao Yan  <yansendao@126.com>
+
+	* gcc.dg/tree-ssa/pr126486.c: Use scan-tree-dump instead of
+	scan-tree-dump-times ... 1 for the common N_DIMS term.
+
 2026-12-22  Frank Scheiner  <frank.scheiner@web.de>
 
 	* c-c++-common/attr-retain-2.c: Also pass -G0 on ia64.
