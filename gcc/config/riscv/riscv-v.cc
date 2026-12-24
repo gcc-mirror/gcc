@@ -2855,7 +2855,7 @@ expand_vector_init_merge_combine_sequence (rtx target,
   /* Generate mask.  */
   rtx mask = gen_reg_rtx (mmode);
   insn_code icode = code_for_pred_cmp_scalar (imode);
-  rtx index = gen_int_mode (leading_ndups - 1, builder.inner_int_mode ());
+  rtx index = gen_int_mode (leading_ndups - 1, GET_MODE_INNER (imode));
   rtx dup_rtx = gen_rtx_VEC_DUPLICATE (imode, index);
   /* vmsgtu.vi/vmsgtu.vx.  */
   rtx cmp = gen_rtx_fmt_ee (GTU, mmode, vid, dup_rtx);
