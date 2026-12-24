@@ -1,5 +1,5 @@
 /* { dg-do run { target riscv_v } } */
-/* { dg-additional-options "-fdump-tree-optimized" } */
+/* { dg-additional-options "-std=c99 -fdump-tree-optimized" } */
 
 char a;
 long long b;
