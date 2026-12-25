@@ -8309,19 +8309,23 @@ riscv_return_value_is_vector_type_p (const_tree fntype, bool check_only)
 static bool
 riscv_arguments_is_vector_type_p (const_tree fntype, bool check_only)
 {
+  bool has_vector_arg = false;
+
   for (tree chain = TYPE_ARG_TYPES (fntype); chain && chain != void_list_node;
        chain = TREE_CHAIN (chain))
     {
       tree arg_type = TREE_VALUE (chain);
       if (riscv_vector_type_p (arg_type))
 	{
-	  if (!check_only)
-	    riscv_validate_vector_type (arg_type, "argument type");
-	  return true;
+	  if (check_only)
+	    return true;
+
+	  riscv_validate_vector_type (arg_type, "argument type");
+	  has_vector_arg = true;
 	}
     }
 
-  return false;
+  return has_vector_arg;
 }
 
 /* Return true if FUNC is a riscv_vector_cc function.
