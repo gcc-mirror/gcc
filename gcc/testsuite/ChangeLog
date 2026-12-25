@@ -1,3 +1,19 @@
+2026-12-24  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-24  liuhongt  <hongtao.liu@intel.com>
+
+	* gcc.target/i386/avx512fp16-vcmpph-2.c: New test.
+
+2026-12-24  Xionghu Luo  <yinyuefengyi@gmail.com>
+
+	Backported from master:
+	2026-11-28  Xionghu Luo  <yinyuefengyi@gmail.com>
+		    Cursor  <cursoragent@cursor.com>
+
+	PR tree-optimization/128196
+	* gcc.dg/strlenopt-98.c: New test.
+
 2026-12-23  Uros Bizjak  <ubizjak@gmail.com>
 
 	Backported from master:
