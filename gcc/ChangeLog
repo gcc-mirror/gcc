@@ -1,3 +1,32 @@
+2026-12-24  Iain Sandoe  <iain@sandoe.co.uk>
+
+	* config/darwin.opt: Add mmacos-version-min= as an alias
+	for mmacosx-version-min=.
+	* config/darwin.opt.urls: Regenerate.
+	* doc/invoke.texi: Document mmacos-version-min=.
+
+2026-12-24  Jin Ma  <jinma@linux.alibaba.com>
+
+	* common/config/riscv/riscv-common.cc (riscv_subset_list::add):
+	Preserve the explicit-version marker when replacing an implied
+	extension.
+
+2026-12-24  liuhongt  <hongtao.liu@intel.com>
+
+	* config/i386/avx512fp16intrin.h: Check __OPTIMIZE__ instead of
+	__OPTIMIZE for the vcmpph intrinsics.
+	* config/i386/avx512fp16vlintrin.h: Likewise.
+	(_mm_cmp_ph_mask): Rename the 256-bit function to...
+	(_mm256_cmp_ph_mask): ...this.
+	(_mm_mask_cmp_ph_mask): Rename the 256-bit function to...
+	(_mm256_mask_cmp_ph_mask): ...this.
+
+2026-12-24  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/127499
+	* config/i386/sse.md (<code><mode>3<mask_name><round_saeonly_name>):
+	Don't force operands[1] into a register if it already is one.
+
 2026-12-23  Michael J. Eager  <eager@eagercon.com>
 
 	PR target/8639

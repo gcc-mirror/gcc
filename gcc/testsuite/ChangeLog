@@ -1,3 +1,43 @@
+2026-12-24  Eldar Osmanovic  <eldar.osmanovic@htecgroup.com>
+
+	* gcc.target/riscv/rvv/autovec/pr125516.c: Add -std=c99.
+
+2026-12-24  Eldar Osmanovic  <eldar.osmanovic@htecgroup.com>
+
+	* gcc.target/riscv/rvv/vsetvl/vsetvl-23.c: Add -fno-crossjumping.
+
+2026-12-24  Eldar Osmanovic  <eldar.osmanovic@htecgroup.com>
+
+	* gcc.target/riscv/rvv/vsetvl/vlmax_back_prop-11.c: Add
+	-fno-unroll-loops.
+	* gcc.target/riscv/rvv/vsetvl/vlmax_back_prop-12.c: Likewise.
+	* gcc.target/riscv/rvv/vsetvl/vlmax_back_prop-13.c: Likewise.
+	* gcc.target/riscv/rvv/vsetvl/vlmax_back_prop-2.c: Likewise.
+	* gcc.target/riscv/rvv/vsetvl/vlmax_back_prop-4.c: Likewise.
+	* gcc.target/riscv/rvv/vsetvl/vlmax_back_prop-6.c: Likewise.
+
+2026-12-24  Christian Sagstetter  <christian.sagstetter@gmail.com>
+
+	* gcc.target/riscv/bitreverse-1-zbkb.c: Skip on riscv_abi_e.
+	* gcc.target/riscv/crc-4-zbkb.c: Likewise.
+	* gcc.target/riscv/crc-5-zbkb.c: Likewise.
+	* gcc.target/riscv/crc-8-zbkb.c: Likewise.
+	* gcc.target/riscv/crc-22-zbkb.c: Likewise.
+
+2026-12-24  Jin Ma  <jinma@linux.alibaba.com>
+
+	* gcc.target/riscv/arch-explicit-implied-version.c: New test.
+
+2026-12-24  liuhongt  <hongtao.liu@intel.com>
+
+	* gcc.target/i386/avx512fp16-vcmpph-2.c: New test.
+
+2026-12-24  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/127499
+	* gcc.target/i386/pr127499-1.c: New test.
+	* gcc.target/i386/pr127499-2.c: New test.
+
 2026-12-23  Jason Merrill  <jason@redhat.com>
 
 	PR c++/129723

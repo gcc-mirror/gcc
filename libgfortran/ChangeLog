@@ -1,3 +1,8 @@
+2026-12-24  John David Anglin  <danglin@gcc.gnu.org>
+
+	* gfortran.map (GFORTRAN_LIBC_17): New version node inheriting
+	from GFORTRAN_C99_8; move strnlen here from GFORTRAN_17.
+
 2026-12-19  Suvarchal Kumar Cheedela  <suvarchal.cheedela@awi.de>
 	    Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 

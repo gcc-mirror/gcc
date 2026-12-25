@@ -1,3 +1,9 @@
+2026-12-24  John David Anglin  <danglin@gcc.gnu.org>
+
+	* acinclude.m4 (LIBGOMP_ENABLE_SYMVERS): Default enable_symvers to
+	no on hpux* and exclude hpux* from GNU symbol versioning extensions.
+	* configure: Regenerate.
+
 2026-12-23  Thomas Schwinge  <tschwinge@baylibre.com>
 
 	* config/accel/oacc-profiling.c: New.
