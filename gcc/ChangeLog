@@ -1,3 +1,34 @@
+2026-12-24  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	Backported from master:
+	2026-04-28  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	* config/riscv/riscv.h (OPTION_DEFAULT_SPECS): Specify -mcpu
+	instead of -march when --with-cpu is used.
+
+2026-12-24  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-24  liuhongt  <hongtao.liu@intel.com>
+
+	* config/i386/avx512fp16intrin.h: Check __OPTIMIZE__ instead of
+	__OPTIMIZE for the vcmpph intrinsics.
+	* config/i386/avx512fp16vlintrin.h: Likewise.
+	(_mm_cmp_ph_mask): Rename the 256-bit function to...
+	(_mm256_cmp_ph_mask): ...this.
+	(_mm_mask_cmp_ph_mask): Rename the 256-bit function to...
+	(_mm256_mask_cmp_ph_mask): ...this.
+
+2026-12-24  Xionghu Luo  <yinyuefengyi@gmail.com>
+
+	Backported from master:
+	2026-11-28  Xionghu Luo  <yinyuefengyi@gmail.com>
+		    Cursor  <cursoragent@cursor.com>
+
+	PR tree-optimization/128196
+	* tree-ssa-strlen.cc (strlen_pass::handle_builtin_strlen): Do not
+	record a strnlen result as the full string length.
+
 2026-12-23  Michael J. Eager  <eager@eagercon.com>
 
 	PR target/8639
