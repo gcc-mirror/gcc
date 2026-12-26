@@ -30,6 +30,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "alloc-pool.h"
 #include "tree-pass.h"
 #include "ssa.h"
+#include "fold-const.h"
 #include "cgraph.h"
 #include "gcov-io.h"
 #include "diagnostic-core.h"
@@ -471,6 +472,10 @@ public:
   /* Remove inlined indirect call target profile for STMT in FN.  */
   void remove_icall_target (tree fn, gcall *stmt);
 
+  /* Return true if any indirect call target at STMT_OFFSET was already
+     removed after early inlining.  */
+  bool has_removed_icall_target (unsigned stmt_offset) const;
+
   /* Mark LOC as annotated.  */
   void mark_annotated (location_t loc);
 
@@ -489,7 +494,7 @@ public:
 
   /* Return true if function is removed from indir target list.  */
   bool
-  removed_icall_target ()
+  removed_icall_target () const
   {
     return removed_icall_target_;
   }
@@ -619,6 +624,11 @@ private:
   /* Map from source location to count_info.  */
   position_count_map pos_counts;
 
+  /* Statement offsets where an indirect call target was already removed
+     after early inlining.  Kept on the parent instance so it survives
+     offlining or pruning of an empty inlined callee block.  */
+  std::set<unsigned> removed_icall_offsets_;
+
   /* True if function was removed from indir target list.  */
   bool removed_icall_target_;
 
@@ -692,6 +702,8 @@ public:
 				  cgraph_node *node);
 
   void remove_icall_target (cgraph_edge *e);
+
+  bool has_removed_icall_target (gcall *stmt) const;
 
   /* Offline all functions not defined in the current translation unit.  */
   void offline_external_functions ();
@@ -827,12 +839,9 @@ get_combined_location (location_t loc, tree decl)
 			 LOCATION_LINE (loc) - DECL_SOURCE_LINE (decl));
   if (warned)
     inform (DECL_SOURCE_LOCATION (decl), "location offset is related to");
-  if ((unsigned)get_discriminator_from_loc (loc) >= (1u << 16))
-    warning_at (loc, OPT_Wauto_profile,
-		"auto-profile cannot encode discriminators "
-		"that exceeds 16 bytes");
+  unsigned discr = get_discriminator_components_from_loc (loc).base;
   return ((unsigned)(LOCATION_LINE (loc) - DECL_SOURCE_LINE (decl)) << 16)
-	 | get_discriminator_from_loc (loc);
+	 | discr;
 }
 
 /* Return the function decl of a given lexical BLOCK.  */
@@ -1469,6 +1478,9 @@ function_instance::merge (function_instance *other,
 	    pos_counts[iter->first].targets[titer->first]
 	      += titer->second;
       }
+
+  removed_icall_offsets_.insert (other->removed_icall_offsets_.begin (),
+				 other->removed_icall_offsets_.end ());
 }
 
 /* Make inline function FN offline.
@@ -2353,17 +2365,31 @@ void
 function_instance::remove_icall_target (tree fn, gcall *stmt)
 {
   unsigned stmt_offset = get_relative_location_for_stmt (fn, stmt);
+  position_count_map::iterator piter = pos_counts.find (stmt_offset);
   int n = 0;
 
   for (auto iter : callsites)
     if (iter.first.first == stmt_offset)
       {
 	iter.second->remove_icall_target ();
+	if (piter != pos_counts.end ())
+	  piter->second.targets.erase (iter.first.second);
 	n++;
       }
+  if (n)
+    removed_icall_offsets_.insert (stmt_offset);
   /* TODO: If we add support for multiple targets, we may want to
      remove only those we successfully inlined.  */
   gcc_assert (n);
+}
+
+/* Return true if any indirect call target at STMT_OFFSET was already
+   removed after early inlining.  */
+
+bool
+function_instance::has_removed_icall_target (unsigned stmt_offset) const
+{
+  return removed_icall_offsets_.count (stmt_offset) != 0;
 }
 
 /* Offline all functions not defined in the current unit.
@@ -2967,6 +2993,22 @@ autofdo_source_profile::remove_icall_target (cgraph_edge *e)
   s->remove_icall_target (e->caller->decl, e->call_stmt);
 }
 
+/* Return true if STMT has an indirect call target that was already
+   removed after early inlining.  */
+
+bool
+autofdo_source_profile::has_removed_icall_target (gcall *stmt) const
+{
+  inline_stack stack;
+  get_inline_stack (gimple_location (stmt), &stack);
+  if (stack.length () == 0)
+    return false;
+  function_instance *s = get_function_instance_by_inline_stack (stack);
+  if (s == NULL)
+    return false;
+  return s->has_removed_icall_target (stack[0].afdo_loc);
+}
+
 /* Find total count of the callee of EDGE.  */
 
 gcov_type
@@ -3550,22 +3592,28 @@ afdo_set_bb_count (basic_block bb, hash_set <basic_block> &zero_bbs)
       gimple *stmt = gsi_stmt (gsi);
       if (!stmt_loc_used_by_debug_info (stmt))
 	continue;
+      gcall *call = dyn_cast <gcall *> (stmt);
+      bool removed_icall
+	= (call && !gimple_call_internal_p (call)
+	   && !gimple_call_fndecl (call)
+	   && afdo_source_profile->has_removed_icall_target (call));
       if (afdo_source_profile->get_count_info (stmt, &info))
 	{
-	  if (info.count > max_count)
-	    max_count = info.count;
-	  if (dump_file)
+	  if (!removed_icall)
 	    {
-	      fprintf (dump_file, "  count %" PRIu64 " in stmt: ",
-		       (int64_t)info.count);
-	      print_gimple_stmt (dump_file, stmt, 0, TDF_SLIM);
+	      if (info.count > max_count)
+		max_count = info.count;
+	      if (dump_file)
+		{
+		  fprintf (dump_file, "  count %" PRIu64 " in stmt: ",
+			   (int64_t)info.count);
+		  print_gimple_stmt (dump_file, stmt, 0, TDF_SLIM);
+		}
 	    }
-	  gcall *call = dyn_cast <gcall *> (gsi_stmt (gsi));
 	  /* TODO; if inlined early and indirect call was not optimized out,
 	     we will end up speculating again.  Early inliner should remove
 	     all targets for edges it speculated into safely.  */
-	  if (call
-	      && info.targets.size () > 0)
+	  if (call && info.targets.size () > 0)
 	    afdo_vpt (call, info.targets, false, NULL);
 	}
     }
@@ -3667,20 +3715,120 @@ afdo_find_equiv_class (bb_set *annotated_bb)
   }
 }
 
+/* Return true if E (from LOOP->header into LOOP) is guaranteed to be taken
+   along every entry edge entering LOOP.  */
+
+static bool
+afdo_loop_guaranteed_entry_p (class loop *loop, edge e)
+{
+  gcond *cond = safe_dyn_cast <gcond *> (last_nondebug_stmt (loop->header));
+  if (!cond)
+    return false;
+
+  tree lhs = gimple_cond_lhs (cond);
+  tree rhs = gimple_cond_rhs (cond);
+  bool saw_entry = false;
+  edge pe;
+  edge_iterator pei;
+
+  FOR_EACH_EDGE (pe, pei, loop->header->preds)
+    {
+      if (flow_bb_inside_loop_p (loop, pe->src))
+	continue;
+      saw_entry = true;
+      tree lhs_val = lhs;
+      tree rhs_val = rhs;
+      if (TREE_CODE (lhs_val) == SSA_NAME)
+	if (gphi *phi = dyn_cast <gphi *> (SSA_NAME_DEF_STMT (lhs_val)))
+	  if (gimple_bb (phi) == loop->header)
+	    lhs_val = PHI_ARG_DEF_FROM_EDGE (phi, pe);
+      if (TREE_CODE (rhs_val) == SSA_NAME)
+	if (gphi *phi = dyn_cast <gphi *> (SSA_NAME_DEF_STMT (rhs_val)))
+	  if (gimple_bb (phi) == loop->header)
+	    rhs_val = PHI_ARG_DEF_FROM_EDGE (phi, pe);
+      if (!TREE_CONSTANT (lhs_val) || !TREE_CONSTANT (rhs_val))
+	return false;
+      tree res = fold_binary (gimple_cond_code (cond), boolean_type_node,
+			      lhs_val, rhs_val);
+      if (!res)
+	return false;
+      bool matches = (integer_onep (res) && (e->flags & EDGE_TRUE_VALUE))
+		     || (integer_zerop (res) && (e->flags & EDGE_FALSE_VALUE));
+      if (!matches)
+	return false;
+    }
+  return saw_entry;
+}
+
+/* Return true if inferring a hard 0 (auto FDO) count on edge E is safe.
+   Inspect both endpoints so loop entry, exit, latch backedge, and body-entry
+   edges of hot loops are protected regardless of propagation direction.
+   NONZERO_BODY_LOOPS marks loops containing an annotated non-zero block
+   other than the loop header.  */
+
+static bool
+afdo_can_infer_zero_edge_p (edge e, const_sbitmap nonzero_body_loops)
+{
+  class loop *src_loop = e->src->loop_father;
+  class loop *dest_loop = e->dest->loop_father;
+
+  /* Do not fabricate 0 on loop exit edges.  */
+  if (src_loop && src_loop->num != 0
+      && !flow_bb_inside_loop_p (src_loop, e->dest))
+    return false;
+
+  /* Do not fabricate 0 on loop entry edges.  */
+  if (dest_loop && dest_loop->num != 0
+      && e->dest == dest_loop->header
+      && !flow_bb_inside_loop_p (dest_loop, e->src))
+    return false;
+
+  /* Do not fabricate 0 on latch backedges of hot/single-block loops.  */
+  if (dest_loop && dest_loop->num != 0
+      && e->dest == dest_loop->header
+      && flow_bb_inside_loop_p (dest_loop, e->src)
+      && (dest_loop->num_nodes == 1
+	  || bitmap_bit_p (nonzero_body_loops, dest_loop->num)))
+    return false;
+
+  /* Do not fabricate 0 on edges from a loop header into its body when the
+     entry is guaranteed or the loop body has annotated non-zero blocks.  */
+  if (src_loop && src_loop->num != 0
+      && e->src == src_loop->header
+      && flow_bb_inside_loop_p (src_loop, e->dest)
+      && (src_loop->num_nodes == 1
+	  || afdo_loop_guaranteed_entry_p (src_loop, e)
+	  || bitmap_bit_p (nonzero_body_loops, src_loop->num)))
+    return false;
+
+  return true;
+}
+
 /* If a basic block's count is known, and only one of its in/out edges' count
    is unknown, its count can be calculated. Meanwhile, if all of the in/out
    edges' counts are known, then the basic block's unknown count can also be
    calculated. Also, if a block has a single predecessor or successor, the block's
    count can be propagated to that predecessor or successor.
    IS_SUCC is true if out edges of a basic blocks are examined.
+   When ALLOW_ZERO is false, defer inferring 0 (auto FDO) edge counts from
+   total_known_count >= bb->count so non-zero propagation converges first.
    Update ANNOTATED_BB accordingly.
    Return TRUE if any basic block/edge count is changed.  */
 
 static bool
-afdo_propagate_edge (bool is_succ, bb_set *annotated_bb)
+afdo_propagate_edge (bool is_succ, bb_set *annotated_bb, bool allow_zero)
 {
   basic_block bb;
   bool changed = false;
+  auto_sbitmap nonzero_body_loops (allow_zero ? number_of_loops (cfun) : 1);
+  bitmap_clear (nonzero_body_loops);
+  if (allow_zero)
+    FOR_EACH_BB_FN (bb, cfun)
+      if (is_bb_annotated (bb, *annotated_bb) && bb->count.nonzero_p ())
+	for (class loop *l = bb->loop_father; l && l->num != 0;
+	     l = loop_outer (l))
+	  if (bb != l->header)
+	    bitmap_set_bit (nonzero_body_loops, l->num);
 
   FOR_EACH_BB_FN (bb, cfun)
   {
@@ -3750,19 +3898,33 @@ afdo_propagate_edge (bool is_succ, bb_set *annotated_bb)
 	  {
 	    profile_count new_count = bb->count - total_known_count;
 	    AFDO_EINFO (unknown_edge)->set_count (new_count);
+	    if (dump_file)
+	      {
+		fprintf (dump_file, "  Annotated edge %i->%i with count ",
+			 unknown_edge->src->index, unknown_edge->dest->index);
+		AFDO_EINFO (unknown_edge)->get_count ().dump (dump_file);
+		fprintf (dump_file, "\n");
+	      }
+	    AFDO_EINFO (unknown_edge)->set_annotated ();
+	    changed = true;
 	  }
-	else
-	  AFDO_EINFO (unknown_edge)->set_count
-		  (profile_count::zero ().afdo ());
-	if (dump_file)
+	else if (!bb->count.nonzero_p ()
+		 || (allow_zero
+		     && afdo_can_infer_zero_edge_p (unknown_edge,
+						    nonzero_body_loops)))
 	  {
-	    fprintf (dump_file, "  Annotated edge %i->%i with count ",
-		     unknown_edge->src->index, unknown_edge->dest->index);
-	    AFDO_EINFO (unknown_edge)->get_count ().dump (dump_file);
-	    fprintf (dump_file, "\n");
+	    AFDO_EINFO (unknown_edge)->set_count
+		    (profile_count::zero ().afdo ());
+	    if (dump_file)
+	      {
+		fprintf (dump_file, "  Annotated edge %i->%i with count ",
+			 unknown_edge->src->index, unknown_edge->dest->index);
+		AFDO_EINFO (unknown_edge)->get_count ().dump (dump_file);
+		fprintf (dump_file, "\n");
+	      }
+	    AFDO_EINFO (unknown_edge)->set_annotated ();
+	    changed = true;
 	  }
-	AFDO_EINFO (unknown_edge)->set_annotated ();
-	changed = true;
       }
     else if (num_unknown_edges > 1
 	     && is_bb_annotated (bb, *annotated_bb)
@@ -3771,16 +3933,21 @@ afdo_propagate_edge (bool is_succ, bb_set *annotated_bb)
 	FOR_EACH_EDGE (e, ei, is_succ ? bb->succs : bb->preds)
 	  {
 	    gcc_assert (AFDO_EINFO (e) != NULL);
-	    if (! AFDO_EINFO (e)->is_annotated ())
+	    if (! AFDO_EINFO (e)->is_annotated ()
+		&& (!bb->count.nonzero_p ()
+		    || (allow_zero
+			&& afdo_can_infer_zero_edge_p (e,
+						       nonzero_body_loops))))
 	      {
 		AFDO_EINFO (e)->set_count
-		       	(profile_count::zero ().afdo ());
+			(profile_count::zero ().afdo ());
 		AFDO_EINFO (e)->set_annotated ();
+		changed = true;
 		if (dump_file)
 		  {
 		    fprintf (dump_file, "  Annotated edge %i->%i with count ",
 			     e->src->index, e->dest->index);
-		    AFDO_EINFO (unknown_edge)->get_count ().dump (dump_file);
+		    AFDO_EINFO (e)->get_count ().dump (dump_file);
 		    fprintf (dump_file, "\n");
 		  }
 	      }
@@ -3843,10 +4010,11 @@ afdo_propagate_edge (bool is_succ, bb_set *annotated_bb)
    In this case, we need to propagate through PHI to determine the edge
    count of BB1->BB.t1, BB.t1->BB.t2.  */
 
-static void
+static bool
 afdo_propagate_circuit (const bb_set &annotated_bb)
 {
   basic_block bb;
+  bool changed = false;
   FOR_ALL_BB_FN (bb, cfun)
   {
     gimple *def_stmt;
@@ -3902,15 +4070,18 @@ afdo_propagate_circuit (const bb_set &annotated_bb)
 	    {
 	      AFDO_EINFO (ep)->set_count (profile_count::zero ().afdo ());
 	      AFDO_EINFO (ep)->set_annotated ();
+	      changed = true;
 	    }
 	}
       if (total == 1 && ! AFDO_EINFO (only_one)->is_annotated ())
 	{
 	  AFDO_EINFO (only_one)->set_count (AFDO_EINFO (e)->get_count ());
 	  AFDO_EINFO (only_one)->set_annotated ();
+	  changed = true;
 	}
     }
   }
+  return changed;
 }
 
 /* Propagate the basic block count and edge count on the control flow
@@ -3944,11 +4115,21 @@ afdo_propagate (bb_set *annotated_bb)
     {
       changed = false;
 
-      if (afdo_propagate_edge (true, annotated_bb))
-        changed = true;
-      if (afdo_propagate_edge (false, annotated_bb))
-        changed = true;
-      afdo_propagate_circuit (*annotated_bb);
+      if (afdo_propagate_edge (true, annotated_bb, false))
+	changed = true;
+      if (afdo_propagate_edge (false, annotated_bb, false))
+	changed = true;
+      if (afdo_propagate_circuit (*annotated_bb))
+	changed = true;
+      if (!changed)
+	{
+	  if (afdo_propagate_edge (true, annotated_bb, true))
+	    changed = true;
+	  if (afdo_propagate_edge (false, annotated_bb, true))
+	    changed = true;
+	  if (changed)
+	    afdo_propagate_circuit (*annotated_bb);
+	}
     }
   if (dump_file)
     fprintf (dump_file, "Propagation took %i iterations %s\n",
