@@ -12915,8 +12915,17 @@ arrayfunc_assign_needs_temporary (gfc_expr * expr1, gfc_expr * expr2)
      condition can go away when we use span in the intrinsics
      directly.*/
   if (expr2->value.function.isym)
-    return (flag_realloc_lhs && sym->attr.allocatable && sym->attr.target)
-      || (sym->attr.pointer && sym->attr.subref_array_pointer);
+    return (flag_realloc_lhs
+	    && sym->attr.target
+	    && ((sym->ts.type == BT_CLASS
+		 && sym->ts.u.derived
+		 && sym->ts.u.derived->attr.is_class
+		 && CLASS_DATA (sym)->attr.allocatable)
+		|| (!(sym->ts.type == BT_CLASS
+		      && sym->ts.u.derived
+		      && sym->ts.u.derived->attr.is_class)
+		    && sym->attr.allocatable)))
+	   || (sym->attr.pointer && sym->attr.subref_array_pointer);
 
   /* If the LHS is a dummy, we need a temporary if it is not
      INTENT(OUT).  */
