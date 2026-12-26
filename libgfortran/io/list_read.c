@@ -258,6 +258,10 @@ next_char_internal (st_parameter_dt *dtp)
      internal array unit.  */
   if (is_array_io (dtp))
     {
+      /* A zero-sized array has no records.  */
+      if (dtp->u.p.current_unit->internal_unit_len == 0)
+	dtp->u.p.at_eof = 1;
+
       if (dtp->u.p.at_eof)
 	return EOF;
 
@@ -428,7 +432,8 @@ eat_spaces (st_parameter_dt *dtp)
      This is an optimization unique to character arrays with large
      character lengths (PR38199).  This code eliminates numerous calls
      to next_character.  */
-  if (is_array_io (dtp) && (dtp->u.p.current_unit->last_char == EOF - 1))
+  if (is_array_io (dtp) && dtp->u.p.current_unit->internal_unit_len > 0
+      && dtp->u.p.current_unit->last_char == EOF - 1)
     {
       gfc_offset offset = stell (dtp->u.p.current_unit->s);
       gfc_offset i;
@@ -4063,6 +4068,9 @@ find_nml_name:
       goto find_nml_name;
 
     case EOF:
+      /* finish_list_read reports this for an external unit.  */
+      if (is_internal_unit (dtp))
+	hit_eof (dtp);
       return;
 
     default:
