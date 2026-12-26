@@ -673,6 +673,8 @@ set_internal_unit (st_parameter_dt *dtp, gfc_unit *iunit, int kind)
   iunit->last_record=0;
   iunit->maxrec=0;
   iunit->current_record=0;
+  iunit->line_number = 1;
+  iunit->column_number = 0;
   iunit->read_bad = 0;
   iunit->endfile = NO_ENDFILE;
   iunit->last_char = 0;

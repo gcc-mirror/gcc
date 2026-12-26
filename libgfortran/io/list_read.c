@@ -511,20 +511,15 @@ eat_separator (st_parameter_dt *dtp)
     {
       eat_spaces (dtp);
       c = next_char (dtp);
-      if (c == ',')
+
+      /* The blank is the separator.  The next item, if any, reports a
+	 character that is no separator in this decimal mode.  */
+      if ((c == ','
+	   && dtp->u.p.current_unit->decimal_status == DECIMAL_COMMA)
+	  || (c == ';'
+	      && dtp->u.p.current_unit->decimal_status == DECIMAL_POINT))
 	{
-	  if (dtp->u.p.current_unit->decimal_status == DECIMAL_COMMA)
-	    unget_char (dtp, ';');
-	  dtp->u.p.comma_flag = 1;
-	  eat_spaces (dtp);
-	  return err;
-	}
-      if (c == ';')
-	{
-	  if (dtp->u.p.current_unit->decimal_status == DECIMAL_POINT)
-	    unget_char (dtp, ',');
-	  dtp->u.p.comma_flag = 1;
-	  eat_spaces (dtp);
+	  unget_char (dtp, c);
 	  return err;
 	}
     }
@@ -968,7 +963,9 @@ l_push_char (st_parameter_dt *dtp, char c)
   if (dtp->u.p.line_buffer == NULL)
     dtp->u.p.line_buffer = xcalloc (SCRATCH_SIZE, 1);
 
-  dtp->u.p.line_buffer[dtp->u.p.line_buffer_pos++] = c;
+  /* Keep the terminating NUL.  check_buffers replays fewer characters.  */
+  if (dtp->u.p.line_buffer_pos < SCRATCH_SIZE - 1)
+    dtp->u.p.line_buffer[dtp->u.p.line_buffer_pos++] = c;
 }
 
 
@@ -993,7 +990,7 @@ next:
       c = next_char (dtp);
       l_push_char (dtp, c);
 
-      if (!is_separator(c) && c != EOF)
+      if (dtp->u.p.namelist_mode && !is_separator(c) && c != EOF)
 	goto possible_name;
 
       unget_char (dtp, c);
@@ -1003,7 +1000,7 @@ next:
       c = next_char (dtp);
       l_push_char (dtp, c);
 
-      if (!is_separator(c) && c != EOF)
+      if (dtp->u.p.namelist_mode && !is_separator(c) && c != EOF)
 	goto possible_name;
 
       unget_char (dtp, c);
@@ -1028,12 +1025,14 @@ next:
     case '!':
       if (!dtp->u.p.namelist_mode)
         goto bad_logical;
+      free_line (dtp);
       eat_line (dtp);
       eat_spaces (dtp);
       goto next;
 
     CASE_SEPARATORS:
     case EOF:
+      free_line (dtp);
       unget_char (dtp, c);
       eat_separator (dtp);
       return;			/* Null value.  */
@@ -1075,10 +1074,6 @@ next:
 	}
       if (is_separator(c))
 	{
-	  /* All done if this is not a namelist read.  */
-	  if (!dtp->u.p.namelist_mode)
-	    goto logical_done;
-
 	  unget_char (dtp, c);
 	  eat_separator (dtp);
 	  c = next_char (dtp);
@@ -3983,6 +3978,34 @@ nml_err_ret:
   return false;
 }
 
+/* Return the text of a line of an internal unit, or NULL if there is no such
+   line or the unit is not of default character kind.  */
+
+static char *
+internal_unit_line (st_parameter_dt *dtp, int line)
+{
+  gfc_unit *u = dtp->u.p.current_unit;
+  gfc_offset n = line - 1;
+  gfc_offset record = 0;
+
+  if (is_char4_unit (dtp) || u->internal_unit_len <= 0)
+    return NULL;
+
+  if (is_array_io (dtp))
+    for (int i = 0; i < u->rank; i++)
+      {
+	index_type extent = u->ls[i].end - u->ls[i].start + 1;
+	record += (n % extent) * u->ls[i].step;
+	n /= extent;
+      }
+
+  if (n != 0)
+    return NULL;
+
+  return dtp->internal_unit + record * u->recl;
+}
+
+
 /* Entry point for namelist input.  Goes through input until namelist name
   is matched.  Then cycles through nml_get_obj_data until the input is
   completed or there is an error.  */
@@ -4107,9 +4130,9 @@ nml_err_ret:
 
       if (is_internal_unit (dtp) && dtp->internal_unit)
 	{
-	  GFC_IO_INT recl = dtp->u.p.current_unit->recl;
-	  line_text = dtp->internal_unit + (line - 1) * recl;
-	  line_len = recl;
+	  line_text = internal_unit_line (dtp, line);
+	  if (line_text)
+	    line_len = dtp->u.p.current_unit->recl;
 	}
       else if (dtp->u.p.current_unit->fbuf)
 	{
