@@ -12467,12 +12467,57 @@ dc_dom_restore (dc_scan *scan, unsigned mark)
 }
 
 
+/* True if exactly one of the blocks of statement C runs: C is an IF
+   construct with an ELSE block, or a SELECT construct with a default
+   block.  */
+
+static bool
+dc_one_block_runs (gfc_code *c)
+{
+  switch (c->op)
+    {
+    case EXEC_IF:
+      for (gfc_code *b = c->block; b; b = b->block)
+	if (!b->expr1)
+	  return true;
+      return false;
+
+    case EXEC_SELECT:
+    case EXEC_SELECT_TYPE:
+    case EXEC_SELECT_RANK:
+      for (gfc_code *b = c->block; b; b = b->block)
+	{
+	  gfc_case *cp = b->ext.block.case_list;
+	  if (cp && !cp->low && !cp->high && cp->ts.type == BT_UNKNOWN)
+	    return true;
+	}
+      return false;
+
+    default:
+      return false;
+    }
+}
+
+
+/* Record that a whole definition of SYM precedes the code walked next.  */
+
+static void
+dc_dom_add (dc_scan *scan, gfc_symbol *sym)
+{
+  if (scan->cond_depth == 0 && !scan->branched)
+    scan->uses.get (sym)->udef = true;
+  if (!scan->dom.add (sym))
+    scan->dom_order.safe_push (sym);
+}
+
+
 static bool dc_scan_list (dc_scan *, gfc_code *);
 
 /* Walk statement C of the body: first C without the statements it
    contains, whose definitions then precede what follows, and then the
    contained statements.  Only the body of a BLOCK or ASSOCIATE construct
-   runs exactly once.  */
+   runs exactly once.  A variable that each block of an IF or SELECT
+   construct defines is defined after it if one of them always runs.  */
 
 static bool
 dc_scan_stmt (dc_scan *scan, gfc_code *c)
@@ -12517,12 +12562,7 @@ dc_scan_stmt (dc_scan *scan, gfc_code *c)
     return false;
 
   for (gfc_symbol *sym : scan->pending)
-    {
-      if (scan->cond_depth == 0 && !scan->branched)
-	scan->uses.get (sym)->udef = true;
-      if (!scan->dom.add (sym))
-	scan->dom_order.safe_push (sym);
-    }
+    dc_dom_add (scan, sym);
   for (gfc_symbol *sym : scan->part_pending)
     scan->part_uses.get (sym)->defined = true;
   scan->part_pending.truncate (0);
@@ -12546,21 +12586,37 @@ dc_scan_stmt (dc_scan *scan, gfc_code *c)
 
   bool loop = (c->op == EXEC_DO || c->op == EXEC_DO_WHILE
 	       || c->op == EXEC_DO_CONCURRENT || c->op == EXEC_FORALL);
-  for (gfc_code *body : bodies)
+  bool one_runs = dc_one_block_runs (c);
+  int exits = scan->exits;
+  /* The variables that all blocks walked so far define.  */
+  auto_vec<gfc_symbol *> common;
+  for (unsigned n = 0; n < bodies.length (); n++)
     {
       unsigned mark = scan->dom_order.length ();
       unsigned outer_mark = scan->body_mark;
       scan->body_mark = mark;
       scan->cond_depth++;
       scan->loop_depth += loop;
-      bool ok = dc_scan_list (scan, body);
+      bool ok = dc_scan_list (scan, bodies[n]);
       scan->loop_depth -= loop;
       scan->cond_depth--;
       scan->body_mark = outer_mark;
+      if (one_runs && n == 0)
+	for (unsigned j = mark; j < scan->dom_order.length (); j++)
+	  common.safe_push (scan->dom_order[j]);
+      else
+	for (unsigned j = common.length (); j-- > 0; )
+	  if (!scan->dom.contains (common[j]))
+	    common.unordered_remove (j);
       dc_dom_restore (scan, mark);
       if (!ok)
 	return false;
     }
+
+  /* An EXIT from the construct skips the definitions after it.  */
+  if (scan->exits == exits)
+    for (gfc_symbol *sym : common)
+      dc_dom_add (scan, sym);
 
   return true;
 }
