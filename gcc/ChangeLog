@@ -1,3 +1,16 @@
+2026-12-25  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-25  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/129868
+	* config/i386/i386.md (*subborrow<mode>_1): Use
+	x86_64_neg_const_int_operand and constraint "n" for operand 2.
+	Remove the now redundant CONST_INT_P check.  Use gen_int_mode
+	for the printed immediate.
+	* config/i386/predicates.md (x86_64_neg_const_int_operand): New
+	predicate.
+
 2026-12-24  liuhongt  <hongtao.liu@intel.com>
 
 	Backported from master:
