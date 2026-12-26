@@ -51,6 +51,9 @@
 #include "cfgloop.h"
 #include "alloc-pool.h"
 #include "fibonacci_heap.h"
+#include "fold-const.h"
+#include "insn-config.h"
+#include "tree-ssa-operands.h"
 #include "tracer.h"
 
 static void analyze_bb (basic_block, int *);
@@ -265,6 +268,216 @@ transform_duplicate (basic_block bb, basic_block bb2)
   return (copy);
 }
 
+/* Return true if ARM is a small pure-arithmetic basic block suitable for
+   RTL if-conversion to conditional moves, incrementing *NOPS for each
+   assignment and rejecting if *NOPS exceeds MAX_OPS.  */
+
+static bool
+ifcvt_arm_p (basic_block arm, int *nops, int max_ops)
+{
+  for (gimple_stmt_iterator gsi = gsi_start_nondebug_after_labels_bb (arm);
+       !gsi_end_p (gsi); gsi_next_nondebug (&gsi))
+    {
+      gimple *stmt = gsi_stmt (gsi);
+      if (!is_gimple_assign (stmt)
+	  || !is_gimple_reg_type (TREE_TYPE (gimple_assign_lhs (stmt)))
+	  || gimple_has_side_effects (stmt)
+	  || gimple_vuse (stmt)
+	  || gimple_could_trap_p (stmt))
+	return false;
+      if (++(*nops) > max_ops)
+	return false;
+    }
+  return true;
+}
+
+/* If BB is a single-predecessor, single-successor diamond arm without a
+   complex or back outgoing edge, return its successor; otherwise NULL.  */
+
+static basic_block
+ifcvt_arm_succ (basic_block bb)
+{
+  if (single_pred_p (bb)
+      && single_succ_p (bb)
+      && !(single_succ_edge (bb)->flags & (EDGE_COMPLEX | EDGE_DFS_BACK)))
+    return single_succ (bb);
+  return NULL;
+}
+
+/* Return true if TEST_BB is the branch block of an IF-THEN-JOIN,
+   IF-ELSE-JOIN, or IF-THEN-ELSE-JOIN diamond whose arm(s) are small
+   pure-arithmetic blocks suitable for RTL if-conversion to conditional
+   moves.  If JOIN_BB_OUT is non-NULL and true is returned, store the
+   join block and its two diamond incoming edges in *JOIN_BB_OUT,
+   *JOIN_E0, and *JOIN_E1.  */
+
+static bool
+ifcvt_test_bb_p (basic_block test_bb, basic_block *join_bb_out = NULL,
+		 edge *join_e0 = NULL, edge *join_e1 = NULL)
+{
+  if (EDGE_COUNT (test_bb->succs) != 2)
+    return false;
+
+  gimple *last = last_nondebug_stmt (test_bb);
+  if (!last || gimple_code (last) != GIMPLE_COND)
+    return false;
+
+  edge e0 = EDGE_SUCC (test_bb, 0);
+  edge e1 = EDGE_SUCC (test_bb, 1);
+  if ((e0->flags & (EDGE_COMPLEX | EDGE_DFS_BACK))
+      || (e1->flags & (EDGE_COMPLEX | EDGE_DFS_BACK)))
+    return false;
+
+  basic_block b0 = e0->dest;
+  basic_block b1 = e1->dest;
+  if (b0 == b1)
+    return false;
+
+  /* Identify the arm(s) of an IF-THEN-JOIN (b0 -> b1), IF-ELSE-JOIN
+     (b1 -> b0), or IF-THEN-ELSE-JOIN (b0 -> join <- b1) diamond.  */
+  basic_block s0 = ifcvt_arm_succ (b0);
+  basic_block s1 = ifcvt_arm_succ (b1);
+  basic_block arm0, arm1 = NULL, join_bb;
+  edge je0, je1;
+  if (s0 == b1)
+    {
+      arm0 = b0;
+      join_bb = b1;
+      je0 = single_succ_edge (b0);
+      je1 = e1;
+    }
+  else if (s1 == b0)
+    {
+      arm0 = b1;
+      join_bb = b0;
+      je0 = e0;
+      je1 = single_succ_edge (b1);
+    }
+  else if (s0 && s0 == s1)
+    {
+      arm0 = b0;
+      arm1 = b1;
+      join_bb = s0;
+      je0 = single_succ_edge (b0);
+      je1 = single_succ_edge (b1);
+    }
+  else
+    return false;
+
+  int max_ops = MIN (4, param_max_rtl_if_conversion_insns);
+  int nops = 0;
+  if (!ifcvt_arm_p (arm0, &nops, max_ops)
+      || (arm1 && !ifcvt_arm_p (arm1, &nops, max_ops)))
+    return false;
+
+  int nphis = 0;
+  for (gphi_iterator gsi = gsi_start_phis (join_bb);
+       !gsi_end_p (gsi); gsi_next (&gsi))
+    {
+      gphi *phi = gsi.phi ();
+      tree res = gimple_phi_result (phi);
+      if (virtual_operand_p (res)
+	  || operand_equal_p (PHI_ARG_DEF_FROM_EDGE (phi, je0),
+			      PHI_ARG_DEF_FROM_EDGE (phi, je1), 0))
+	continue;
+      if (!is_gimple_reg_type (TREE_TYPE (res)))
+	return false;
+      ++nphis;
+      if (++nops > max_ops)
+	return false;
+    }
+  if (!nphis)
+    return false;
+
+  if (join_bb_out)
+    {
+      *join_bb_out = join_bb;
+      *join_e0 = je0;
+      *join_e1 = je1;
+    }
+  return true;
+}
+
+/* Return true if VAL is a PHI result in JOIN_BB that takes different
+   values on edges E0 and E1.  */
+
+static bool
+phi_depends_on_edges_p (tree val, basic_block join_bb, edge e0, edge e1)
+{
+  if (!val || TREE_CODE (val) != SSA_NAME)
+    return false;
+  gimple *def = SSA_NAME_DEF_STMT (val);
+  if (gimple_code (def) != GIMPLE_PHI || gimple_bb (def) != join_bb)
+    return false;
+  gphi *phi = as_a <gphi *> (def);
+  return !operand_equal_p (PHI_ARG_DEF_FROM_EDGE (phi, e0),
+			   PHI_ARG_DEF_FROM_EDGE (phi, e1), 0);
+}
+
+/* Return true if join block JOIN_BB contains an indirect or virtual call
+   that depends on a PHI in JOIN_BB taking different values on diamond
+   edges E0 and E1.  Duplicating such a join block onto a diamond arm can
+   enable devirtualization, which is more profitable than RTL
+   if-conversion.  */
+
+static bool
+ifcvt_join_has_indirect_call_p (basic_block join_bb, edge e0, edge e1)
+{
+  for (gimple_stmt_iterator gsi = gsi_start_nondebug_after_labels_bb (join_bb);
+       !gsi_end_p (gsi); gsi_next_nondebug (&gsi))
+    {
+      gimple *stmt = gsi_stmt (gsi);
+      if (!is_gimple_call (stmt)
+	  || gimple_call_internal_p (stmt)
+	  || gimple_call_fndecl (stmt))
+	continue;
+      tree fn = gimple_call_fn (stmt);
+      if (TREE_CODE (fn) == OBJ_TYPE_REF)
+	{
+	  if (phi_depends_on_edges_p (OBJ_TYPE_REF_OBJECT (fn),
+				      join_bb, e0, e1)
+	      || phi_depends_on_edges_p (OBJ_TYPE_REF_EXPR (fn),
+					 join_bb, e0, e1))
+	    return true;
+	}
+      else if (phi_depends_on_edges_p (fn, join_bb, e0, e1))
+	return true;
+    }
+  return false;
+}
+
+/* Return true if duplicating BB2 onto edge BB -> BB2 would break an
+   IF-THEN-JOIN, IF-ELSE-JOIN, or IF-THEN-ELSE-JOIN diamond that RTL
+   if-conversion could turn into conditional moves.  */
+
+static bool
+ifcvt_diamond_edge_p (basic_block bb, basic_block bb2)
+{
+  if (!flag_if_conversion
+      || !HAVE_conditional_move
+      || param_max_rtl_if_conversion_insns == 0
+      || bb == bb2)
+    return false;
+
+  /* Role 3: BB2 is TEST_BB of a downstream ifcvt diamond; duplicating it
+     would give its arm(s) multiple predecessors and break single_pred_p
+     in noce_find_if_block.  */
+  if (ifcvt_test_bb_p (bb2))
+    return true;
+
+  /* Role 2: BB is TEST_BB on the direct bypass edge BB -> BB2.
+     Role 1: BB is a THEN/ELSE arm feeding merge BB2.  */
+  basic_block join_bb;
+  edge je0, je1;
+  if ((ifcvt_test_bb_p (bb, &join_bb, &je0, &je1) && join_bb == bb2)
+      || (ifcvt_arm_succ (bb) == bb2
+	  && ifcvt_test_bb_p (single_pred (bb), &join_bb, &je0, &je1)
+	  && join_bb == bb2))
+    return !ifcvt_join_has_indirect_call_p (bb2, je0, je1);
+
+  return false;
+}
+
 /* Look for basic blocks in frequency order, construct traces and tail duplicate
    if profitable.  */
 
@@ -363,20 +576,33 @@ tail_duplicate (void)
 		 entries or at least rotate the loop.  */
 	      && bb2->loop_father->header != bb2)
 	    {
-	      nduplicated += counts [bb2->index];
-	      basic_block copy = transform_duplicate (bb, bb2);
+	      if (ifcvt_diamond_edge_p (bb, bb2))
+		{
+		  if (dump_file)
+		    fprintf (dump_file,
+			     "Skipping duplication of %i onto %i "
+			     "(ifcvt diamond)\n",
+			     bb2->index, bb->index);
+		}
+	      else
+		{
+		  nduplicated += counts [bb2->index];
+		  basic_block copy = transform_duplicate (bb, bb2);
 
-	      /* Reconsider the original copy of block we've duplicated.
-	         Removing the most common predecessor may make it to be
-	         head.  */
-	      blocks[bb2->index] = heap.insert (-bb2->count.to_frequency (cfun), bb2);
+		  /* Reconsider the original copy of block we've duplicated.
+		     Removing the most common predecessor may make it to be
+		     head.  */
+		  blocks[bb2->index]
+		    = heap.insert (-bb2->count.to_frequency (cfun), bb2);
 
-	      if (dump_file)
-		fprintf (dump_file, "Duplicated %i as %i [%i]\n",
-			 bb2->index, copy->index, copy->count.to_frequency (cfun));
+		  if (dump_file)
+		    fprintf (dump_file, "Duplicated %i as %i [%i]\n",
+			     bb2->index, copy->index,
+			     copy->count.to_frequency (cfun));
 
-	      bb2 = copy;
-	      changed = true;
+		  bb2 = copy;
+		  changed = true;
+		}
 	    }
 	  mark_bb_seen (bb2);
 	  bb = bb2;
