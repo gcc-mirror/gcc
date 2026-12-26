@@ -1,3 +1,29 @@
+2026-12-25  Ahmet Akkas  <ahmet.akkas@intel.com>
+
+	* bid_internal.h (get_BID128_string): Initialize
+	status to 0.
+
+2026-12-25  Ahmet Akkas  <ahmet.akkas@intel.com>
+
+	* bid_from_int.c (bid64_from_int32)
+	(bid128_from_int64): Negate in unsigned arithmetic.
+
+2026-12-25  Ahmet Akkas  <ahmet.akkas@intel.com>
+
+	* bid64_string.c (bid64_from_string): Use
+	add_expon++ instead of add_expon = 1 when the rounded coefficient
+	reaches 10^16.
+
+2026-12-25  Ahmet Akkas  <ahmet.akkas@intel.com>
+
+	* bid128_scalb.c (bid128_scalb): Return the finite
+	result for exponent MAX+1 with coefficient < 10^33.
+
+2026-12-25  Ahmet Akkas  <ahmet.akkas@intel.com>
+
+	* bid_div_macros.h (__div_256_by_128): Clear
+	CA4.w[3] and test it in the CY51 comparison.
+
 2025-10-07  H.J. Lu  <hjl.tools@gmail.com>
 
 	PR target/120691

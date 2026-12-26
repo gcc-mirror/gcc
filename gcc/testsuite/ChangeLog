@@ -1,3 +1,9 @@
+2026-12-25  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/129868
+	* gcc.target/i386/pr129868-1.c: New test.
+	* gcc.target/i386/pr129868-2.c: New test.
+
 2026-12-24  Eldar Osmanovic  <eldar.osmanovic@htecgroup.com>
 
 	* gcc.target/riscv/rvv/autovec/pr125516.c: Add -std=c99.
