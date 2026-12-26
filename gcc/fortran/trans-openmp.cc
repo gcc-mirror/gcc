@@ -10011,6 +10011,17 @@ gfc_trans_omp_parallel_master_masked (gfc_code *code)
   return gfc_finish_block (&block);
 }
 
+/* The TARGET DATA construct whose body is being translated and, through
+   OUTER, those around it.  Written by gfc_trans_omp_target_data.  */
+
+struct omp_target_data
+{
+  gfc_code *code;
+  omp_target_data *outer;
+};
+
+static omp_target_data *current_target_data;
+
 static tree
 gfc_trans_omp_target_data (gfc_code *code)
 {
@@ -10023,7 +10034,10 @@ gfc_trans_omp_target_data (gfc_code *code)
     {
       omp_clauses = gfc_trans_omp_clauses (&block, target_data_clauses,
 					   code->loc);
+      omp_target_data data = { code, current_target_data };
+      current_target_data = &data;
       stmt = gfc_trans_omp_code (code->block->next, true);
+      current_target_data = data.outer;
       stmt = build2_loc (gfc_get_location (&code->loc), OMP_TARGET_DATA,
 			 void_type_node, stmt, omp_clauses);
     }
@@ -13268,19 +13282,68 @@ dc_locality_ok (gfc_code *code)
 }
 
 
-/* Return how the DO CONCURRENT construct CODE is lowered to OpenMP;
-   GFC_DC_OMP_NONE keeps the serial lowering.  */
+/* The local NAME of a variable that a DO CONCURRENT construct references
+   and that the TARGET DATA construct REGION around it maps.  OWN has the
+   index-names and LOCAL variables of the construct and of those in it, which
+   may share the symbols of variables outside.  */
 
-enum gfc_dc_to_omp
-gfc_dc_omp_lowering (gfc_code *code)
+struct dc_mapped_ref
 {
-  gcc_assert (code->op == EXEC_DO_CONCURRENT);
+  hash_set<gfc_symbol *> own;
+  gfc_code *region;
+  const char *name;
+};
 
-  if (flag_do_concurrent_to_openmp == GFC_DC_OMP_NONE
-      || gfc_omp_construct_depth > 0
-      || code->ext.concur.forall_iterator == NULL)
-    return GFC_DC_OMP_NONE;
 
+static int
+dc_add_own_vars (gfc_code **cp, int *, void *data)
+{
+  gfc_code *c = *cp;
+  if (c->op != EXEC_DO_CONCURRENT && c->op != EXEC_FORALL)
+    return 0;
+
+  dc_mapped_ref *ref = (dc_mapped_ref *) data;
+  for (gfc_forall_iterator *fa = c->ext.concur.forall_iterator;
+       fa; fa = fa->next)
+    ref->own.add (fa->var->symtree->n.sym);
+  for (gfc_expr_list *el = c->ext.concur.locality[LOCALITY_LOCAL];
+       el; el = el->next)
+    ref->own.add (el->expr->symtree->n.sym);
+  return 0;
+}
+
+
+static int
+dc_find_mapped_ref (gfc_expr **ep, int *, void *data)
+{
+  dc_mapped_ref *ref = (dc_mapped_ref *) data;
+  if ((*ep)->expr_type != EXPR_VARIABLE)
+    return 0;
+
+  gfc_symbol *sym = (*ep)->symtree->n.sym;
+  if (ref->own.contains (sym))
+    return 0;
+
+  for (omp_target_data *d = current_target_data; d; d = d->outer)
+    for (gfc_omp_namelist *n = d->code->ext.omp_clauses->lists[OMP_LIST_MAP];
+	 n; n = n->next)
+      if (n->sym && dc_assoc_base (n->sym) == dc_assoc_base (sym))
+	{
+	  ref->region = d->code;
+	  ref->name = (*ep)->symtree->name;
+	  return 1;
+	}
+
+  return 0;
+}
+
+
+/* Return how the DO CONCURRENT construct CODE, which is not nested in an
+   OpenMP or OpenACC construct, is lowered to OpenMP.  */
+
+static enum gfc_dc_to_omp
+dc_omp_lowering (gfc_code *code)
+{
   if (!dc_locality_ok (code))
     {
       gfc_warning (OPT_Wdo_concurrent_to_openmp, "DO CONCURRENT at %L stays "
@@ -13331,6 +13394,50 @@ gfc_dc_omp_lowering (gfc_code *code)
     }
 
   return GFC_DC_OMP_HOST;
+}
+
+
+/* Return how the DO CONCURRENT construct CODE is lowered to OpenMP;
+   GFC_DC_OMP_NONE keeps the serial lowering.  Unless
+   -Wdo-concurrent-to-openmp is given, warn only about a construct that
+   was to be offloaded and references a variable that a TARGET DATA
+   construct around it maps.  */
+
+enum gfc_dc_to_omp
+gfc_dc_omp_lowering (gfc_code *code)
+{
+  gcc_assert (code->op == EXEC_DO_CONCURRENT);
+
+  if (flag_do_concurrent_to_openmp == GFC_DC_OMP_NONE
+      || gfc_omp_construct_depth > 0
+      || code->ext.concur.forall_iterator == NULL)
+    return GFC_DC_OMP_NONE;
+
+  dc_mapped_ref ref;
+  ref.region = NULL;
+  ref.name = NULL;
+  if (flag_do_concurrent_to_openmp == GFC_DC_OMP_DEVICE
+      && current_target_data)
+    {
+      dc_add_own_vars (&code, NULL, &ref);
+      if (!gfc_expr_walker (&code->expr1, dc_find_mapped_ref, &ref))
+	gfc_code_walker (&code->block->next, dc_add_own_vars,
+			 dc_find_mapped_ref, &ref);
+    }
+
+  int warn = warn_do_concurrent_to_openmp;
+  if (warn < 0 && !ref.name)
+    warn_do_concurrent_to_openmp = 0;
+  enum gfc_dc_to_omp kind = dc_omp_lowering (code);
+  warn_do_concurrent_to_openmp = warn;
+
+  if (ref.name && kind != GFC_DC_OMP_DEVICE)
+    gfc_warning (OPT_Wdo_concurrent_to_openmp, "DO CONCURRENT at %L uses the "
+		 "host copy of %qs, which may differ from the device copy "
+		 "that the TARGET DATA construct at %L maps", &code->loc,
+		 ref.name, &ref.region->loc);
+
+  return kind;
 }
 
 

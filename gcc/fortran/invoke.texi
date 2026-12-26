@@ -1364,8 +1364,13 @@ time.  This option is implied by @option{-Wall}.
 Warn when @option{-fdo-concurrent-to-openmp} translates a @code{DO
 CONCURRENT} construct serially, or, with @samp{device}, runs it on the
 host, and say why.  No warning is given for a construct nested in an
-OpenMP or OpenACC construct or in another @code{DO CONCURRENT}
-construct.
+OpenMP or OpenACC construct other than @code{TARGET DATA} or in another
+@code{DO CONCURRENT} construct.  With
+@option{-fdo-concurrent-to-openmp=device}, a construct inside a
+@code{TARGET DATA} construct that maps a variable it references is warned
+about by default, because on the host it uses the host copy of that
+variable, which may differ from the copy on the device;
+@option{-Wno-do-concurrent-to-openmp} disables this warning.
 
 @opindex Wdo-subscript
 @item -Wdo-subscript
@@ -1920,7 +1925,10 @@ body defines in place, such as @code{SHARED} variables, which are mapped
 @code{tofrom}, and variables that the body does not define, which are
 mapped @code{to} rather than @code{tofrom}.  Enclosing constructs in an
 @code{!$omp target data} region keeps their arrays on the device between
-them.  A construct with fewer than 32 iterations runs on the host, in
+them.  A construct in such a region that is not offloaded uses the host
+copies of the arrays, so @code{!$omp target update} directives have to
+update them before the construct and the device copies after it.  A
+construct with fewer than 32 iterations runs on the host, in
 the encountering thread, unless a variable that it references is present
 on the device, as in such a region, or it references a procedure other
 than an intrinsic one.  A construct in a procedure that may itself run
