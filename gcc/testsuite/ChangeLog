@@ -1,3 +1,11 @@
+2026-12-26  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-26  liuhongt  <hongtao.liu@intel.com>
+
+	* gcc.target/i386/bmi2-bzhi-4.c: New test.
+	* gcc.target/i386/bmi2-bzhi-5.c: New test.
+
 2026-12-25  liuhongt  <hongtao.liu@intel.com>
 
 	Backported from master:

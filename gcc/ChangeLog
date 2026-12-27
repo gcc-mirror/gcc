@@ -1,3 +1,11 @@
+2026-12-26  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-26  liuhongt  <hongtao.liu@intel.com>
+
+	* config/i386/i386.md (*bmi2_bzhi_zero_extendsidi_4): Print the
+	32-bit bzhi.  Set mode to SI.
+
 2026-12-25  liuhongt  <hongtao.liu@intel.com>
 
 	Backported from master:
