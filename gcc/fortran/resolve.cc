@@ -16982,7 +16982,7 @@ gfc_resolve_finalizers (gfc_symbol* derived, bool *finalizable)
       for (list = pdt_finalizers; list; list = list->next)
 	{
 	  gfc_formal_arglist *args = gfc_sym_get_dummy_args (list->proc_sym);
-	  if (args->sym
+	  if (args && args->sym
 	      && args->sym->ts.type == BT_DERIVED
 	      && args->sym->ts.u.derived
 	      && !strcmp (args->sym->ts.u.derived->name, derived->name))
