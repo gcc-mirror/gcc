@@ -9595,6 +9595,10 @@ known_cond (rtx x, enum rtx_code cond, rtx reg, rtx val)
   if (side_effects_p (x))
     return x;
 
+  /* X may be evaluated even if COND is false; don't make it trap then.  */
+  if (MEM_P (x) || may_trap_p (x))
+    return x;
+
   /* If either operand of the condition is a floating point value,
      then we have to avoid collapsing an EQ comparison.  */
   if (cond == EQ
