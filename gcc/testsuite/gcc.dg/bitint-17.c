@@ -31,7 +31,7 @@ static_assert (expr_has_type (s5.c + 1uwb, _BitInt(192)));
 #endif
 struct S6 s6;
 static_assert (expr_has_type (s6.a + 0wb, _BitInt(2)));
-#if defined(__x86_64__) && __LP64__ && __BITINT_MAXWIDTH__ >= 575
+#if (defined (__x86_64__) || defined (__powerpc64__)) && __LP64__ && __BITINT_MAXWIDTH__ >= 575
 static_assert (sizeof (struct S1) == 2);
 static_assert (sizeof (struct S2) == 5);
 static_assert (sizeof (struct S3) == 9);
