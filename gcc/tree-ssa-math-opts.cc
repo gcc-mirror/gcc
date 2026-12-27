@@ -7127,8 +7127,8 @@ narrow_long_mul_operands (tree op1, tree op2)
    target cannot multiply and every use reads only the low N bits, narrow it
    to res = (2N) ((N) a * (N) b) and return true.  The low N bits of a product
    depend only on the low N bits of the operands, so this preserves every use;
-   the unused high half becomes zero.  match.pd's shorten rule narrows only
-   a single-use MULT_EXPR whose operands are extended from N bits.  */
+   the unused high half becomes zero.  match.pd's shorten rule omits this for
+   MULT_EXPR.  */
 
 static bool
 narrow_long_mul_low_half (gimple_stmt_iterator *gsi)
