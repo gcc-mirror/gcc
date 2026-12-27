@@ -1,3 +1,28 @@
+2026-12-26  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR libfortran/129673
+	* gfortran.dg/failed_transfer_1.f90: New test.
+
+2026-12-26  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR libfortran/129674
+	* gfortran.dg/asan/list_read_leak_1.f90: New test.
+
+2026-12-26  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/129882
+	* gfortran.dg/realloc_on_assign_33.f90: New test.
+
+2026-12-26  liuhongt  <hongtao.liu@intel.com>
+
+	* gcc.target/i386/bmi2-bzhi-4.c: New test.
+	* gcc.target/i386/bmi2-bzhi-5.c: New test.
+
+2026-12-26  liuhongt  <hongtao.liu@intel.com>
+
+	PR rtl-optimization/129845
+	* gcc.dg/torture/pr129845.c: New test.
+
 2026-12-25  liuhongt  <hongtao.liu@intel.com>
 
 	PR target/129868

@@ -1,3 +1,10 @@
+2026-12-26  Mikael Morin  <mikael@gcc.gnu.org>
+
+	PR fortran/129882
+	* trans-expr.cc (arrayfunc_assign_needs_temporary): Check the
+	ALLOCATABLE attribute on the class container _data component for
+	polymorphic values.
+
 2026-12-23  Harald Anlauf  <anlauf@gmx.de>
 
 	PR fortran/129729

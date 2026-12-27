@@ -1,3 +1,39 @@
+2026-12-26  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR libfortran/129673
+	* io/async.c (async_io): Do not set the last good ID.
+	(async_drain): New function.
+	(collect_async_errors): Report the error through async_wait.
+	(async_wait_id): Likewise.  Check the ID only when there is no
+	error.
+	(async_wait): Drain the queue before reporting and clearing the
+	error.
+	* io/async.h (async_drain): Declare.
+	* io/close.c (st_close): Unlock the unit after an asynchronous
+	error.
+	* io/file_pos.c (st_backspace, st_endfile, st_rewind, st_flush):
+	Likewise.
+	* io/transfer.c (data_transfer_init): Mark the statement
+	asynchronous only when it is queued.
+	(finalize_transfer): Skip the namelist transfer after an error.
+	(st_write_done_worker): Do not truncate the file after an error.
+	(st_read_done, st_write_done): Wait for the queued statements.
+	* runtime/error.c (generate_error_common): Set the last good ID of
+	an asynchronous error, under the unit's lock.
+
+2026-12-26  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR libfortran/129674
+	* io/async.c (free_pdt): New function.
+	(update_pdt): Use it.
+	(async_io): Use it for a discarded statement.  Free the last queue
+	item of each batch.
+	(free_async_unit): Free the unit's statement copy.
+	* io/transfer.c (namelist_has_dtio): New function.
+	(data_transfer_init): Run a child data transfer statement and a
+	namelist transfer that uses defined I/O synchronously.
+	(st_read_done_worker): Free the buffers of a list-directed READ.
+
 2026-12-24  John David Anglin  <danglin@gcc.gnu.org>
 
 	* gfortran.map (GFORTRAN_LIBC_17): New version node inheriting

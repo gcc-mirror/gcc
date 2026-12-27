@@ -1,3 +1,16 @@
+2026-12-26  liuhongt  <hongtao.liu@intel.com>
+
+	* config/i386/i386.md (*bmi2_bzhi_zero_extendsidi_4): Print the
+	32-bit bzhi.  Set mode to SI.
+
+2026-12-26  liuhongt  <hongtao.liu@intel.com>
+
+	PR rtl-optimization/129845
+	* simplify-rtx.cc (simplify_context::simplify_binary_operation_1)
+	<case AND>: Don't canonicalize (subreg (lshiftrt X cnt)) into
+	(lshiftrt (subreg X) cnt) if the LSHIFTRT is not in a scalar
+	integer mode.
+
 2026-12-25  liuhongt  <hongtao.liu@intel.com>
 
 	PR target/129868
