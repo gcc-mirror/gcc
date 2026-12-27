@@ -3323,7 +3323,8 @@ gfc_free_symbol (gfc_symbol *&sym)
      is kept by the pdt_template and are freed with its f2k_derived.  */
   if (!sym->attr.pdt_type)
     gfc_free_namespace (sym->f2k_derived);
-  else if (sym->f2k_derived && sym->f2k_derived->finalizers)
+  else if (sym->f2k_derived && (sym->f2k_derived->finalizers
+				|| sym->template_sym))
     {
       gfc_finalizer *p, *q = NULL;
       for (p = sym->f2k_derived->finalizers; p; p = q)

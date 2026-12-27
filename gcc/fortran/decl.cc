@@ -4542,6 +4542,14 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
 	  if ((!IS_PDT (c2) || !gfc_pdt_len_component (c2->ts.u.derived))
 	      && !c2->ts.u.derived->attr.alloc_comp)
 	    c2->initializer = gfc_generate_initializer (&c2->ts, false);
+
+	  /* An instance whose only component is its parent must still have
+	     the namespace of its template, which may have finalizers.  */
+	  if (!instance->f2k_derived && pdt->f2k_derived)
+	    {
+	      instance->f2k_derived = pdt->f2k_derived;
+	      instance->f2k_derived->refs++;
+	    }
 	  continue;
 	}
 
