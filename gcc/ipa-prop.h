@@ -1311,6 +1311,12 @@ bool ipa_load_from_parm_agg (struct ipa_func_body_info *fbi,
 			     HOST_WIDE_INT *offset_p, poly_int64 *size_p,
 			     bool *by_ref, bool *guaranteed_unmodified = NULL,
 			     bool *unknown_offset_p = NULL);
+bool ipa_ptr_origin_from_parm (struct ipa_func_body_info *fbi,
+			       vec<ipa_param_descriptor, va_gc> *descriptors,
+			       gimple *stmt, tree start_ptr, int *index_p,
+			       HOST_WIDE_INT *offset_p, bool *by_ref_p,
+			       bool *guaranteed_unmodified = NULL,
+			       tree access_ref = NULL_TREE);
 
 /* Callback used by ipa_walk_ptr_adjustments when reaching a pointer leaf.
    STMT is NULL when EXPR is a default-definition SSA_NAME, or the defining

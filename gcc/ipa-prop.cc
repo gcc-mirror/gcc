@@ -2005,13 +2005,94 @@ analyze_local_ptr_var_origin (struct ipa_func_body_info *fbi,
   return out->found_index >= 0 || out->found_cst != NULL_TREE;
 }
 
+/* Trace pointer SSA_NAME START_PTR at STMT backwards through pointer
+   adjustments, copies, conversions, pointer-returning calls, and PHIs to
+   verify that every reachable path originates from a single parameter (or
+   unmodified parameter-aggregate slot).  If so, store the parameter index in
+   *INDEX_P, the byte/bit slot offset (or -1 for the parameter itself) in
+   *OFFSET_P, *BY_REF_P, and optionally whether the pointed-to memory is
+   unmodified in *GUARANTEED_UNMODIFIED.  If ACCESS_REF is non-NULL and no PHI,
+   call, or addressable-local adjustment was crossed, check preservation of
+   only ACCESS_REF; otherwise check whole-object preservation via
+   parm_ref_data_pass_through_p.  */
+
+bool
+ipa_ptr_origin_from_parm (struct ipa_func_body_info *fbi,
+			  vec<ipa_param_descriptor, va_gc> *descriptors,
+			  gimple *stmt, tree start_ptr, int *index_p,
+			  HOST_WIDE_INT *offset_p, bool *by_ref_p,
+			  bool *guaranteed_unmodified, tree access_ref)
+{
+  if (!start_ptr
+      || TREE_CODE (start_ptr) != SSA_NAME
+      || !POINTER_TYPE_P (TREE_TYPE (start_ptr)))
+    return false;
+
+  tree pointee_type = (access_ref ? TREE_TYPE (access_ref)
+				  : TREE_TYPE (TREE_TYPE (start_ptr)));
+  bool null_invalid_p
+    = ((fbi && fbi->node
+	? opt_for_fn (fbi->node->decl, flag_delete_null_pointer_checks)
+	: flag_delete_null_pointer_checks)
+       && !targetm.addr_space.zero_address_valid
+	     (TYPE_ADDR_SPACE (pointee_type)));
+
+  /* Integer zero operands cannot reach a valid dereference or whole-string
+     scan when NULL_INVALID_P holds and can be skipped (FOUND_INDEX < 0 still
+     ensures at least one parameter path exists).  */
+  ipa_unknown_off_parm_data d;
+  d.init (fbi, descriptors, guaranteed_unmodified, false, null_invalid_p);
+  bool saw_phi = false;
+  bool saw_call = false;
+  if (!ipa_walk_ptr_adjustments (start_ptr, null_invalid_p,
+				 ipa_unknown_off_parm_leaf, &d, &saw_phi,
+				 &saw_call))
+    return false;
+
+  if (d.found_index < 0)
+    return false;
+
+  if (d.is_agg)
+    {
+      if (!d.agg_guaranteed_unmodified && !guaranteed_unmodified)
+	return false;
+
+      *index_p = d.found_index;
+      *offset_p = d.agg_offset;
+      *by_ref_p = d.by_ref;
+      if (guaranteed_unmodified)
+	*guaranteed_unmodified = d.agg_guaranteed_unmodified;
+      return true;
+    }
+
+  /* When a PHI or pointer-returning call was crossed (for instance a pointer
+     induction variable in a loop), or when no single element ACCESS_REF was
+     provided (e.g. a string scan), check preservation of the whole pointed-to
+     object via parm_ref_data_pass_through_p.  */
+  bool data_preserved
+    = (gimple_vuse (stmt)
+       ? ((saw_phi || saw_call || d.crossed_mem_adjust || !access_ref)
+	  ? (d.parm_ptr
+	     && parm_ref_data_pass_through_p (fbi, d.found_index, stmt,
+					      d.parm_ptr))
+	  : parm_ref_data_preserved_p (fbi, d.found_index, stmt, access_ref))
+       : false);
+  if (!data_preserved && !guaranteed_unmodified)
+    return false;
+
+  *index_p = d.found_index;
+  *offset_p = -1;
+  *by_ref_p = true;
+  if (guaranteed_unmodified)
+    *guaranteed_unmodified = data_preserved;
+  return true;
+}
+
 /* Fallback for ipa_load_from_parm_agg when OP is a 1-byte integral (char)
    load whose byte offset is unknown (for example due to a variable ARRAY_REF
    index or pointer arithmetic from a parameter).  Use get_base_address to
-   strip component references down to a MEM_REF and walk backwards through
-   pointer adjustments, copies, conversions and PHI nodes via
-   ipa_walk_ptr_adjustments, verifying that every reachable path originates from
-   the same function parameter (or unmodified parameter-aggregate slot).  If so,
+   strip component references down to a MEM_REF and trace back via
+   ipa_ptr_origin_from_parm.  If all paths originate from the same parameter,
    record *OFFSET_P as -1 (or the slot offset for aggregate loads) and set
    *UNKNOWN_OFFSET_P to true.  */
 
@@ -2038,73 +2119,13 @@ ipa_load_from_parm_agg_unknown_offset (struct ipa_func_body_info *fbi,
   if (!base || TREE_CODE (base) != MEM_REF)
     return false;
 
-  tree start_ptr = TREE_OPERAND (base, 0);
-  if (TREE_CODE (start_ptr) != SSA_NAME)
+  if (!ipa_ptr_origin_from_parm (fbi, descriptors, stmt,
+				 TREE_OPERAND (base, 0), index_p, offset_p,
+				 by_ref_p, guaranteed_unmodified, op))
     return false;
 
-  bool null_invalid_p
-    = ((fbi && fbi->node
-	? opt_for_fn (fbi->node->decl, flag_delete_null_pointer_checks)
-	: flag_delete_null_pointer_checks)
-       && !targetm.addr_space.zero_address_valid
-	     (TYPE_ADDR_SPACE (TREE_TYPE (base))));
-
-  /* Since BASE is dereferenced at STMT and POINTER_PLUS_EXPR,
-     same-address-space conversions and PHIs preserve null provenance,
-     integer_zerop operands cannot reach a valid dereference when
-     NULL_INVALID_P holds and can be skipped (FOUND_INDEX < 0 still ensures
-     at least one parameter path exists).  */
-  ipa_unknown_off_parm_data d;
-  d.init (fbi, descriptors, guaranteed_unmodified, false, null_invalid_p);
-  bool saw_phi = false;
-  bool saw_call = false;
-  if (!ipa_walk_ptr_adjustments (start_ptr, null_invalid_p,
-				 ipa_unknown_off_parm_leaf, &d, &saw_phi,
-				 &saw_call))
-    return false;
-
-  if (d.found_index < 0)
-    return false;
-
-  if (d.is_agg)
-    {
-      if (!d.agg_guaranteed_unmodified && !guaranteed_unmodified)
-	return false;
-
-      *index_p = d.found_index;
-      *offset_p = d.agg_offset;
-      *by_ref_p = d.by_ref;
-      if (size_p)
-	*size_p = BITS_PER_UNIT;
-      if (guaranteed_unmodified)
-	*guaranteed_unmodified = d.agg_guaranteed_unmodified;
-      *unknown_offset_p = true;
-      return true;
-    }
-
-  /* When a PHI or pointer-returning call was crossed (for instance a pointer
-     induction variable in a loop), a store to ptr + 1 in a previous iteration
-     aliases *ptr in the next iteration even though both share the same SSA_NAME
-     base, so check preservation of the whole pointed-to object via
-     parm_ref_data_pass_through_p.  */
-  bool data_preserved
-    = (gimple_vuse (stmt)
-       ? ((saw_phi || saw_call || d.crossed_mem_adjust)
-	  ? (d.parm_ptr
-	     && parm_ref_data_pass_through_p (fbi, d.found_index, stmt,
-					      d.parm_ptr))
-	  : parm_ref_data_preserved_p (fbi, d.found_index, stmt, op))
-       : false);
-  if (!data_preserved && !guaranteed_unmodified)
-    return false;
-
-  *index_p = d.found_index;
-  *offset_p = -1;
-  *by_ref_p = true;
   if (size_p)
     *size_p = BITS_PER_UNIT;
-  if (guaranteed_unmodified)
-    *guaranteed_unmodified = data_preserved;
   *unknown_offset_p = true;
   return true;
 }

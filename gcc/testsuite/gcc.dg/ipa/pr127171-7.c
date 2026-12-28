@@ -112,7 +112,7 @@ int
 caller_with_bracket (const char *needle)
 {
   return scan_strchr_loop ("alpha [beta] gamma")
-	 + scan_memchr_strrchr ("a[b],c", 6)
+	 + scan_memchr_strrchr ("a|b[c]:d", 8)
 	 + scan_strstr_strpbrk ("a[b],c", needle);
 }
 

@@ -2119,6 +2119,59 @@ add_builtin_constant_p_parm (class ipa_fn_summary *summary, int parm)
   summary->builtin_constant_p_parms.safe_push (parm);
 }
 
+/* If CALL is a character search builtin (strchr, strrchr, index, rindex, or
+   memchr) searching a parameter-derived pointer for a compile-time constant
+   character, fill *INDEX_P, *AGGPOS, and *CHAR_VAL_P (as char_type_node) and
+   return true.  A non-NULL return from CALL implies the string contains a
+   byte equal to *CHAR_VAL_P.  */
+
+static bool
+analyze_char_search_builtin (struct ipa_func_body_info *fbi, gcall *call,
+			     int *index_p, struct agg_position_info *aggpos,
+			     tree *char_val_p)
+{
+  if (!fbi || !fbi->info
+      || !gimple_call_builtin_p (call, BUILT_IN_NORMAL))
+    return false;
+
+  switch (DECL_FUNCTION_CODE (gimple_call_fndecl (call)))
+    {
+    case BUILT_IN_STRCHR:
+    case BUILT_IN_STRRCHR:
+    case BUILT_IN_INDEX:
+    case BUILT_IN_RINDEX:
+      if (gimple_call_num_args (call) < 2)
+	return false;
+      break;
+    case BUILT_IN_MEMCHR:
+      if (gimple_call_num_args (call) < 3)
+	return false;
+      break;
+    default:
+      return false;
+    }
+
+  tree c = gimple_call_arg (call, 1);
+  if (TREE_CODE (c) != INTEGER_CST || !INTEGRAL_TYPE_P (TREE_TYPE (c)))
+    return false;
+
+  tree ptr = gimple_call_arg (call, 0);
+  bool guaranteed_unmodified = false;
+  if (!ipa_ptr_origin_from_parm (fbi, fbi->info->descriptors, call, ptr,
+				 index_p, &aggpos->offset, &aggpos->by_ref,
+				 &guaranteed_unmodified))
+    return false;
+
+  aggpos->agg_contents = true;
+  aggpos->unknown_offset = true;
+  aggpos->maybe_modified = !guaranteed_unmodified;
+  gcc_checking_assert (!aggpos->maybe_modified || aggpos->by_ref);
+  gcc_checking_assert (aggpos->offset >= -1);
+  gcc_checking_assert (aggpos->offset != -1 || aggpos->by_ref);
+  *char_val_p = fold_convert (char_type_node, c);
+  return TREE_CODE (*char_val_p) == INTEGER_CST;
+}
+
 /* If BB ends by a conditional we can turn into predicates, attach corresponding
    predicates to the CFG edges.   */
 
@@ -2180,6 +2233,38 @@ set_cond_stmt_execution_predicate (struct ipa_func_body_info *fbi,
 
   if (TREE_CODE (op) != SSA_NAME)
     return;
+  enum tree_code cmp_code = gimple_cond_code (last);
+  if ((cmp_code != NE_EXPR && cmp_code != EQ_EXPR)
+      || !integer_zerop (gimple_cond_rhs (last)))
+    return;
+
+  tree cur = ipa_strip_ptr_copies (op);
+  if (TREE_CODE (cur) != SSA_NAME || SSA_NAME_IS_DEFAULT_DEF (cur))
+    return;
+  set_stmt = SSA_NAME_DEF_STMT (cur);
+
+  /* If OP is compared against NULL and comes from strchr/memchr/strrchr
+     searching for constant char C, a non-NULL outcome requires C to appear
+     in the parameter string.  (A NULL outcome cannot be predicated away.)  */
+  tree char_val;
+  if (gcall *call = dyn_cast <gcall *> (set_stmt))
+    if (analyze_char_search_builtin (fbi, call, &index, &aggpos, &char_val))
+      {
+	unsigned int nonnull_flag
+	  = (cmp_code == NE_EXPR ? EDGE_TRUE_VALUE : EDGE_FALSE_VALUE);
+	FOR_EACH_EDGE (e, ei, bb->succs)
+	  if ((e->flags & nonnull_flag)
+	      && !dominated_by_p (CDI_POST_DOMINATORS, bb, e->dest))
+	    {
+	      ipa_predicate p
+		= add_condition (summary, params_summary, index,
+				 char_type_node, &aggpos, EQ_EXPR, char_val);
+	      e->aux = edge_predicate_pool.allocate ();
+	      *(ipa_predicate *) e->aux = p;
+	    }
+	return;
+      }
+
   /* Special case
      if (builtin_constant_p (op))
      constant_code
@@ -2190,10 +2275,8 @@ set_cond_stmt_execution_predicate (struct ipa_func_body_info *fbi,
      for this and also the constant code is not known to be
      optimized away when inliner doesn't see operand is constant.
      Other optimizers might think otherwise.  */
-  if (gimple_cond_code (last) != NE_EXPR
-      || !integer_zerop (gimple_cond_rhs (last)))
+  if (cmp_code != NE_EXPR)
     return;
-  set_stmt = SSA_NAME_DEF_STMT (op);
   if (!gimple_call_builtin_p (set_stmt, BUILT_IN_CONSTANT_P)
       || gimple_call_num_args (set_stmt) != 1)
     return;
@@ -2739,6 +2822,24 @@ will_be_nonconstant_predicate (struct ipa_func_body_info *fbi,
   bool is_load;
   int base_index;
   struct agg_position_info aggpos;
+
+  /* Character search builtins return NULL (a compile-time constant) when
+     the searched character does not appear in the parameter string.  */
+  if (gcall *call = dyn_cast <gcall *> (stmt))
+    {
+      tree char_val;
+      if (analyze_char_search_builtin (fbi, call, &base_index, &aggpos,
+				       &char_val))
+	{
+	  op_non_const
+	    = add_condition (summary, params_summary, base_index,
+			     char_type_node, &aggpos, EQ_EXPR, char_val);
+	  if (tree lhs = gimple_call_lhs (call))
+	    if (TREE_CODE (lhs) == SSA_NAME)
+	      nonconstant_names[SSA_NAME_VERSION (lhs)] = op_non_const;
+	  return op_non_const;
+	}
+    }
 
   /* What statements might be optimized away
      when their arguments are constant.  */
