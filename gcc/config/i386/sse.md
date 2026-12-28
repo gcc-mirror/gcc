@@ -26249,7 +26249,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   if (!MEM_P (operands[1]))
     {
       rtx op1 = force_reg (V4QImode, operands[1]);
-      op1 = lowpart_subreg (V16QImode, operands[1], V4QImode);
+      op1 = lowpart_subreg (V16QImode, op1, V4QImode);
       emit_insn (gen_avx2_<code>v4qiv4di2 (operands[0], op1));
       DONE;
     }
