@@ -6937,6 +6937,10 @@ AC_CACHE_CHECK(__stack_chk_fail in target C library,
 	 AC_CHECK_FUNC(__stack_chk_fail,[gcc_cv_libc_provides_ssp=yes],
            [echo "no __stack_chk_fail on this target"])
         ;;
+       *-*-mingw*)
+        # mingw-w64 CRT provides __stack_chk_fail
+        # (in libmingwex.a since mingw-w64 v11.0.0).
+        gcc_cv_libc_provides_ssp=yes;;
        *) gcc_cv_libc_provides_ssp=no ;;
     esac
   fi])
