@@ -828,25 +828,45 @@ function_info::add_phi_nodes (build_info &bi)
 
   bitmap_copy (bi.ebb_def_regs, &phis.regs);
 
-  if (bb->next_bb ())
+  auto_bitmap extra_regs;
+  auto_bitmap live_out_def_regs;
+  for (auto *bb2 : ebb->bbs ())
     {
+      auto bb2_lr_info = DF_LR_BB_INFO (bb2->cfg_bb ());
+
       // If a live input is redefined by later blocks in the same EBB, we need
       // to add live-out uses to prevent the later definition from being moved
       // into earlier blocks.  Create degenerate phis that can be used for
       // that purpose, if phis are not naturally needed.
-      auto_bitmap extra_regs;
-      for (auto *bb2 : ebb->bbs ())
-	if (bb2 != bb)
-	  bitmap_ior_into (extra_regs, &DF_LR_BB_INFO (bb2->cfg_bb ())->def);
-      bitmap_and_compl_into (extra_regs, &phis.regs);
-      EXECUTE_IF_AND_IN_BITMAP (extra_regs, DF_LR_IN (cfg_bb), 0, regno, in_bi)
-	if (set_info *value = bi.current_reg_value (regno))
-	  {
-	    create_degenerate_phi (bi, value);
-	    // Record that live-out uses are needed for this phi.
-	    bitmap_set_bit (bi.ebb_def_regs, regno);
-	  }
+      if (bb2 != bb)
+	IOR_REG_SET (live_out_def_regs, &bb2_lr_info->def);
+
+      // Only uses that are exposed to the phi insn really count here; a use
+      // that follows a definition in an earlier block should be ignored.
+      // We cope with that by ANDing with the live-in set below (which also
+      // excludes undefined uses).  If a register is live-in and defined in
+      // the first block, there must be a preceding use.  If the register is
+      // live-in and defined in a subsequent block, the code above will add it
+      // to the set anyway.
+      IOR_REG_SET (extra_regs, &bb2_lr_info->use);
     }
+
+  // Anticipate the way that add_artificial_accesses handles global registers;
+  // see there for details.
+  if (EDGE_COUNT (ebb->last_bb ()->cfg_bb ()->succs) == 0)
+    IOR_REG_SET_HRS (extra_regs, global_reg_set);
+
+  bitmap_ior_into (extra_regs, live_out_def_regs);
+  bitmap_and_compl_into (extra_regs, &phis.regs);
+  bitmap_and_into (extra_regs, bi.potential_phi_regs_bitmap);
+  EXECUTE_IF_AND_IN_BITMAP (extra_regs, DF_LR_IN (cfg_bb), 0, regno, in_bi)
+    if (set_info *value = bi.current_reg_value (regno))
+      {
+	create_degenerate_phi (bi, value);
+	if (bitmap_bit_p (live_out_def_regs, regno))
+	  // Record that live-out uses are needed for this phi.
+	  bitmap_set_bit (bi.ebb_def_regs, regno);
+      }
 
   // Collect the live-in memory definitions and record whether they're
   // all the same.

@@ -84,6 +84,9 @@ public:
   // can temporarily be the use of regno I - 1 by that instruction.
   auto_vec<access_info *> last_access;
 
+  // Used temporarily while building instructions.
+  auto_vec<access_info *> prev_last_access;
+
   // A bitmap used to hold EBB_LIVE_IN.
   auto_bitmap tmp_ebb_live_in;
 

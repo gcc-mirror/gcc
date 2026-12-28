@@ -477,16 +477,27 @@ function_info::create_reg_use (build_info &bi, insn_info *insn,
 			       resource_info resource)
 {
   set_info *value = bi.current_reg_value (resource.regno);
-  if (value && value->ebb () != bi.current_ebb)
+  if (value
+      && value->ebb () != bi.current_ebb
+      && bitmap_bit_p (bi.potential_phi_regs, resource.regno))
     {
-      if (insn->is_debug_insn ())
-	value = look_through_degenerate_phi (value);
-      else if (bitmap_bit_p (bi.potential_phi_regs, resource.regno))
-	// VALUE is defined by a previous EBB and RESOURCE has multiple
-	// definitions.  Create a degenerate phi in the current EBB
-	// so that all definitions and uses follow a linear RPO view;
-	// see rtl.texi for details.
-	value = create_degenerate_phi (bi, value);
+      // If the register is live on entry to the EBB but not defined within it,
+      // VALUE is the correct live-in value.
+      if (!bi.ebb_live_in)
+	calculate_ebb_live_in (bi);
+      if (bitmap_bit_p (bi.ebb_live_in, resource.regno))
+	{
+	  value = look_through_degenerate_phi (value);
+	  if (!insn->is_debug_insn ())
+	    // VALUE is defined by a previous EBB and RESOURCE has multiple
+	    // definitions.  Create a degenerate phi in the current EBB
+	    // so that all definitions and uses follow a linear RPO view;
+	    // see rtl.texi for details.
+	    value = create_degenerate_phi (bi, value);
+	}
+      else
+	// The use is of a dead register.
+	value = nullptr;
     }
   auto *use = allocate<use_info> (insn, resource, value);
   add_use (use);
@@ -507,56 +518,10 @@ function_info::record_use (build_info &bi, insn_info *insn,
   use_info *use = safe_dyn_cast<use_info *> (access);
   if (!use)
     {
-      set_info *value = safe_dyn_cast<set_info *> (access);
-      // In order to ensure that -g doesn't affect codegen, uses in debug
-      // instructions do not affect liveness, either in DF or here.
-      // This means that there might be no correct definition of the resource
-      // available (e.g. if it would require a phi node that the nondebug
-      // code doesn't need).  Perhaps we could have "debug phi nodes" as
-      // well as "debug instructions", but that would require a method
-      // of building phi nodes that didn't depend on DF liveness information,
-      // and so might be significantly more expensive.
-      //
-      // Therefore, the only value we try to attach to a use by a debug
-      // instruction is VALUE itself (as we would for nondebug instructions).
-      // We then need to make a conservative check for whether VALUE is
-      // actually correct.
-      auto value_is_valid = [&]()
-	{
-	  // Memory always has a valid definition.
-	  if (ref.is_mem ())
-	    return true;
-
-	  // If VALUE would lead to an uninitialized use anyway, there's
-	  // nothing to check.
-	  if (!value)
-	    return false;
-
-	  // If the previous definition occurs in the same EBB then it
-	  // is certainly correct.
-	  if (value->ebb () == bi.current_ebb)
-	    return true;
-
-	  // Check if VALUE is the function's only definition of REGNO.
-	  // (We already know that it dominates the use.)
-	  if (!bitmap_bit_p (bi.potential_phi_regs, regno))
-	    return true;
-
-	  // If the register is live on entry to the EBB but not used
-	  // within it, VALUE is the correct live-in value.
-	  if (!bi.ebb_live_in)
-	    calculate_ebb_live_in (bi);
-	  if (bitmap_bit_p (bi.ebb_live_in, regno))
-	    return true;
-
-	  // Punt for other cases.
-	  return false;
-	};
-      if (insn->is_debug_insn () && !value_is_valid ())
-	value = nullptr;
-
       use = create_reg_use (bi, insn, { mode, regno });
       m_temp_uses.safe_push (use);
+      if (access && !use->def ())
+	bi.prev_last_access.safe_push (access);
       bi.last_access[ref.regno + 1] = use;
       use->record_reference (ref, true);
     }
@@ -724,6 +689,9 @@ function_info::add_insn_to_block (build_info &bi, rtx_insn *rtl)
       gcc_checking_assert (bi.last_access[regno + 1] == access);
       bi.last_access[regno + 1] = as_a<use_info *> (access)->def ();
     }
+  for (access_info *access : bi.prev_last_access)
+    bi.last_access[access->regno () + 1] = access;
+  bi.prev_last_access.truncate (0);
 
   // Record the definitions.
   for (rtx_obj_reference ref : properties.refs ())
