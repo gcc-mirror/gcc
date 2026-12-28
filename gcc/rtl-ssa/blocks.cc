@@ -605,12 +605,11 @@ function_info::append_bb (bb_info *bb)
   m_last_bb = bb;
 }
 
-// Calculate BI.potential_phi_regs and BI.potential_phi_regs_for_debug.
+// Calculate BI.potential_phi_regs and BI.potential_phi_regs_bitmap.
 void
 function_info::calculate_potential_phi_regs (build_info &bi)
 {
   auto *lr_info = DF_LR_BB_INFO (ENTRY_BLOCK_PTR_FOR_FN (m_fn));
-  bool is_debug = MAY_HAVE_DEBUG_INSNS;
   for (unsigned int regno = 0; regno < m_num_regs; ++regno)
     if (regno >= DF_REG_SIZE (DF)
 	// Exclude registers that have a single definition that dominates
@@ -622,8 +621,7 @@ function_info::calculate_potential_phi_regs (build_info &bi)
 	    && bitmap_bit_p (&lr_info->out, regno)))
       {
 	bitmap_set_bit (bi.potential_phi_regs, regno);
-	if (is_debug)
-	  bitmap_set_bit (bi.potential_phi_regs_for_debug, regno);
+	bitmap_set_bit (bi.potential_phi_regs_bitmap, regno);
       }
 }
 
@@ -794,7 +792,7 @@ function_info::calculate_ebb_live_in_for_debug (build_info &bi)
 {
   gcc_checking_assert (bitmap_empty_p (bi.tmp_ebb_live_in_for_debug));
   bi.ebb_live_in_for_debug = bi.tmp_ebb_live_in_for_debug;
-  bitmap_and (bi.ebb_live_in_for_debug, bi.potential_phi_regs_for_debug,
+  bitmap_and (bi.ebb_live_in_for_debug, bi.potential_phi_regs_bitmap,
 	      DF_LR_IN (bi.current_ebb->first_bb ()->cfg_bb ()));
   bitmap_tree_view (bi.ebb_live_in_for_debug);
 }

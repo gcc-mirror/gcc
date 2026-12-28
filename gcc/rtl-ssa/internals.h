@@ -99,9 +99,8 @@ public:
   // Before RA, about 5% of registers are typically in the set.
   auto_sbitmap potential_phi_regs;
 
-  // A sparse bitmap representation of POTENTIAL_PHI_REGS.  Only used if
-  // MAY_HAVE_DEBUG_INSNS.
-  auto_bitmap potential_phi_regs_for_debug;
+  // A sparse bitmap representation of POTENTIAL_PHI_REGS.
+  auto_bitmap potential_phi_regs_bitmap;
 
   // The set of registers that have been defined so far in the current EBB.
   auto_bitmap ebb_def_regs;
