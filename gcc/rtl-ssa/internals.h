@@ -119,22 +119,22 @@ public:
   // an EBB having consecutive positions.
   auto_vec<int> bb_to_rpo;
 
-  // This stack is divided into sections, with one section for the
+  // These two stacks are divided into sections, with one section for the
   // current basic block and one section for each dominating block.
-  // Each element is a register definition.
   //
-  // If the section for block B contains a definition D of a register R,
-  // then one of two things is true:
+  // The FIRST_DEF_STACK section for a block B contains register number R
+  // if B defines R and no definition of R dominates B.
   //
-  // - D occurs in B and no definition of R dominates B.
-  // - D dominates B and is the nearest dominating definition of R.
-  //
-  // The two cases are distinguished by the value of D->bb ().
-  auto_vec<def_info *> def_stack;
+  // The PREV_DEF_STACK section for a block B contains a definition D
+  // if D dominates B and is the nearest dominating definition of D's
+  // register.
+  auto_vec<unsigned int> first_def_stack;
+  auto_vec<def_info *> prev_def_stack;
 
-  // The top of this stack records the start of the current block's
-  // section in DEF_STACK.
-  auto_vec<unsigned int> old_def_stack_limit;
+  // The top of these stacks record the start of the current block's
+  // section in FIRST_DEF_STACK and PREV_DEF_STACK respectively.
+  auto_vec<unsigned int> old_first_def_stack_limit;
+  auto_vec<unsigned int> old_prev_def_stack_limit;
 
   // The block that dominates the exit block, or null if the exit block
   // is unreachable.

@@ -128,7 +128,7 @@ function_info::bb_walker::after_dom_children (basic_block bb)
       before_dom_children (EXIT_BLOCK_PTR_FOR_FN (m_function->m_fn));
       after_dom_children (EXIT_BLOCK_PTR_FOR_FN (m_function->m_fn));
     }
-  m_function->end_block (m_bi, m_function->bb (bb));
+  m_function->end_block (m_bi);
 }
 
 // See the comment above the declaration.
@@ -1091,8 +1091,9 @@ function_info::start_block (build_info &bi, bb_info *bb)
   else
     gcc_assert (bi.current_ebb == ebb);
 
-  // Record the start of this block's definitions in the definitions stack.
-  bi.old_def_stack_limit.safe_push (bi.def_stack.length ());
+  // Record the start of this block's definitions in the definition stacks.
+  bi.old_first_def_stack_limit.safe_push (bi.first_def_stack.length ());
+  bi.old_prev_def_stack_limit.safe_push (bi.prev_def_stack.length ());
 
   // If the block starts an EBB, create the phi insn.  This insn should exist
   // for all EBBs, even if they don't (yet) need phis.
@@ -1139,23 +1140,24 @@ function_info::start_block (build_info &bi, bb_info *bb)
     }
 }
 
-// Finish adding BB and the blocks that it dominates to the SSA information.
+// Finish adding the current block and the blocks that it dominates to the SSA
+// information.
 void
-function_info::end_block (build_info &bi, bb_info *bb)
+function_info::end_block (build_info &bi)
 {
   // Restore the register last_access information to the state it was
   // in before we started processing BB.
-  unsigned int old_limit = bi.old_def_stack_limit.pop ();
-  while (bi.def_stack.length () > old_limit)
+  unsigned int old_limit = bi.old_prev_def_stack_limit.pop ();
+  while (bi.prev_def_stack.length () > old_limit)
     {
-      // We pushed a definition in BB if it was the first dominating
-      // definition (and so the previous entry was null).  In other
-      // cases we pushed the previous dominating definition.
-      def_info *def = bi.def_stack.pop ();
-      unsigned int regno = def->regno ();
-      if (def->bb () == bb)
-	def = nullptr;
-      bi.last_access[regno + 1] = def;
+      def_info *def = bi.prev_def_stack.pop ();
+      bi.last_access[def->regno () + 1] = def;
+    }
+  old_limit = bi.old_first_def_stack_limit.pop ();
+  while (bi.first_def_stack.length () > old_limit)
+    {
+      unsigned int regno = bi.first_def_stack.pop ();
+      bi.last_access[regno + 1] = nullptr;
     }
 }
 
@@ -1351,8 +1353,10 @@ function_info::process_all_blocks ()
     {
       // The definition stack should be empty and all register definitions
       // should be back in their original undefined state.
-      gcc_assert (bi.def_stack.is_empty ()
-		  && bi.old_def_stack_limit.is_empty ());
+      gcc_assert (bi.first_def_stack.is_empty ()
+		  && bi.prev_def_stack.is_empty ()
+		  && bi.old_first_def_stack_limit.is_empty ()
+		  && bi.old_prev_def_stack_limit.is_empty ());
       for (unsigned int regno = 0; regno < m_num_regs; ++regno)
 	gcc_assert (!bi.last_access[regno + 1]);
     }

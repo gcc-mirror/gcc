@@ -341,7 +341,7 @@ private:
   void add_block_contents (build_info &);
   void record_block_live_out (build_info &);
   void start_block (build_info &, bb_info *);
-  void end_block (build_info &, bb_info *);
+  void end_block (build_info &);
   void populate_phi_inputs (build_info &);
   void process_all_blocks ();
 
