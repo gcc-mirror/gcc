@@ -19,13 +19,13 @@ void foo12 () {vuint64m4_t t;}
 void foo13 () {vint64m8_t t;}
 void foo14 () {vuint64m8_t t;}
 
-void new_foo0 (vbool64_t t) { }
-void new_foo1 (vint8mf8_t t) { }
-void new_foo2 (vuint8mf8_t t) { }
-void new_foo3 (vint16mf4_t t) { }
-void new_foo4 (vuint16mf4_t t) { }
-void new_foo5 (vint32mf2_t t) { }
-void new_foo6 (vuint32mf2_t t) { }
+void new_foo0 (vbool64_t t) { }    /* { dg-error {argument type 'vbool64_t' requires an ELEN of at least 64 bits} } */
+void new_foo1 (vint8mf8_t t) { }   /* { dg-error {argument type 'vint8mf8_t' requires an ELEN of at least 64 bits} } */
+void new_foo2 (vuint8mf8_t t) { }  /* { dg-error {argument type 'vuint8mf8_t' requires an ELEN of at least 64 bits} } */
+void new_foo3 (vint16mf4_t t) { }  /* { dg-error {argument type 'vint16mf4_t' requires an ELEN of at least 64 bits} } */
+void new_foo4 (vuint16mf4_t t) { } /* { dg-error {argument type 'vuint16mf4_t' requires an ELEN of at least 64 bits} } */
+void new_foo5 (vint32mf2_t t) { }  /* { dg-error {argument type 'vint32mf2_t' requires an ELEN of at least 64 bits} } */
+void new_foo6 (vuint32mf2_t t) { } /* { dg-error {argument type 'vuint32mf2_t' requires an ELEN of at least 64 bits} } */
 
 void new_foo7 (vint64m1_t t) { }   /* { dg-error {argument type 'vint64m1_t' requires the zve64x, zve64f, zve64d or v ISA extension} } */
 void new_foo8 (vuint64m1_t t) { }  /* { dg-error {argument type 'vuint64m1_t' requires the zve64x, zve64f, zve64d or v ISA extension} } */
