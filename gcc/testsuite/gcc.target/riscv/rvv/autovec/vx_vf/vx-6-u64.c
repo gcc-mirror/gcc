@@ -32,6 +32,6 @@ DEF_VX_BINARY_CASE_3_WRAP(T, AVG_CEIL_FUNC_WRAP(T), avg_ceil, VX_BINARY_FUNC_BOD
 /* { dg-final { scan-assembler-not {vremu.vx} } } */
 /* { dg-final { scan-assembler-not {vmaxu.vx} } } */
 /* { dg-final { scan-assembler-not {vminu.vx} } } */
-/* { dg-final { scan-assembler-not {vsaddu.vx} } } */
-/* { dg-final { scan-assembler-not {vssubu.vx} } } */
-/* { dg-final { scan-assembler-not {vaaddu.vx} } } */
+/* { dg-final { scan-assembler {vsaddu.vx} { target { any-opts "-mrvv-vector-bits=zvl" } } } } */
+/* { dg-final { scan-assembler {vssubu.vx} { target { any-opts "-mrvv-vector-bits=zvl" } } } } */
+/* { dg-final { scan-assembler {vaaddu.vx} { target { no-opts "-mrvv-max-lmul=m4" } } } } */
