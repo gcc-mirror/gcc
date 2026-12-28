@@ -328,18 +328,18 @@ get_amd_cpu (struct __processor_model *cpu_model,
 	  cpu_model->__cpu_subtype = AMDFAM1AH_ZNVER6;
 	}
       else if (has_cpu_feature (cpu_model, cpu_features2,
-				FEATURE_AVX512VP2INTERSECT))
-	{
-	  cpu = "znver5";
-	  CHECK___builtin_cpu_is ("znver5");
-	  cpu_model->__cpu_subtype = AMDFAM1AH_ZNVER5;
-	}
-      else if (has_cpu_feature (cpu_model, cpu_features2,
 				FEATURE_AVX512BMM))
 	{
 	  cpu = "znver6";
 	  CHECK___builtin_cpu_is ("znver6");
 	  cpu_model->__cpu_subtype = AMDFAM1AH_ZNVER6;
+	}
+      else if (has_cpu_feature (cpu_model, cpu_features2,
+				FEATURE_AVX512VP2INTERSECT))
+	{
+	  cpu = "znver5";
+	  CHECK___builtin_cpu_is ("znver5");
+	  cpu_model->__cpu_subtype = AMDFAM1AH_ZNVER5;
 	}
       break;
     default:
