@@ -2681,26 +2681,26 @@ df_def_record_1 (class df_collection_rec *collection_rec,
     }
 
   /* At this point if we do not have a reg or a subreg, just return.  */
-  if (REG_P (dst))
-    {
-      df_ref_record (DF_REF_REGULAR, collection_rec,
-		     dst, loc, bb, insn_info, DF_REF_REG_DEF, flags);
-
-      /* We want to keep sp alive everywhere - by making all
-	 writes to sp also use of sp. */
-      if (REGNO (dst) == STACK_POINTER_REGNUM)
-	df_ref_record (DF_REF_BASE, collection_rec,
-		       dst, NULL, bb, insn_info, DF_REF_REG_USE, flags);
-    }
-  else if (GET_CODE (dst) == SUBREG && REG_P (SUBREG_REG (dst)))
+  rtx reg = dst;
+  if (GET_CODE (dst) == SUBREG)
     {
       if (read_modify_subreg_p (dst))
 	flags |= DF_REF_READ_WRITE | DF_REF_PARTIAL;
 
       flags |= DF_REF_SUBREG;
 
+      reg = SUBREG_REG (dst);
+    }
+  if (REG_P (reg))
+    {
       df_ref_record (DF_REF_REGULAR, collection_rec,
 		     dst, loc, bb, insn_info, DF_REF_REG_DEF, flags);
+
+      /* We want to keep sp alive everywhere - by making all
+	 writes to sp also use of sp. */
+      if (REGNO (reg) == STACK_POINTER_REGNUM)
+	df_ref_record (DF_REF_BASE, collection_rec,
+		       dst, NULL, bb, insn_info, DF_REF_REG_USE, flags);
     }
 }
 
