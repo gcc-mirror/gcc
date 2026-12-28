@@ -1,3 +1,60 @@
+2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	Revert:
+	2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR tree-optimization/129828
+	* match.pd (((W)a op (W)b) & CST -> (W)((a op b) & CST)): Do the
+	operation in an unsigned integer type when the type of a is
+	a boolean or an enumeral type.
+
+2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	Revert:
+	2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR tree-optimization/128166
+	PR target/113560
+	* match.pd ((T)((W)a op (W)b) -> a op b): Handle MULT_EXPR before
+	RTL expansion when the narrow type is neither boolean nor enumeral
+	and wraps, the wide multiplication is neither sanitized nor
+	trapping and its result has a single use.
+	(((W)a op (W)b) & CST -> (W)((a op b) & CST)): Handle MULT_EXPR
+	before RTL expansion when the narrow type is neither boolean nor
+	enumeral and wraps, and the wide multiplication is neither
+	sanitized nor trapping.  Allow a constant second operand for
+	MULT_EXPR.
+	* tree-ssa-math-opts.cc (narrow_long_mul_low_half): Update comment.
+
+2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129974
+	* config/i386/i386.md (AND with mode mask -> zero extension
+	splitter): Do not narrow volatile memory operand.  Load it to
+	the destination register and zero extend the register instead.
+
+2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR tree-optimization/128166
+	PR target/113560
+	* match.pd ((T)((W)a op (W)b) -> a op b): Handle MULT_EXPR before
+	RTL expansion when the narrow type is neither boolean nor enumeral
+	and wraps, the wide multiplication is neither sanitized nor
+	trapping and its result has a single use.
+	(((W)a op (W)b) & CST -> (W)((a op b) & CST)): Handle MULT_EXPR
+	before RTL expansion when the narrow type is neither boolean nor
+	enumeral and wraps, and the wide multiplication is neither
+	sanitized nor trapping.  Allow a constant second operand for
+	MULT_EXPR.
+	* tree-ssa-math-opts.cc (narrow_long_mul_low_half): Update comment.
+
+2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR tree-optimization/129828
+	* match.pd (((W)a op (W)b) & CST -> (W)((a op b) & CST)): Do the
+	operation in an unsigned integer type when the type of a is
+	a boolean or an enumeral type.
+
 2026-12-26  liuhongt  <hongtao.liu@intel.com>
 
 	* config/i386/i386.md (*bmi2_bzhi_zero_extendsidi_4): Print the

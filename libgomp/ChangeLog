@@ -1,3 +1,15 @@
+2026-12-27  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR libfortran/129671
+	* testsuite/libgomp.fortran/async_io_16.f90: New test.
+
+2026-12-27  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR libfortran/129672
+	* testsuite/libgomp.fortran/async_io_15.f90: New test.
+	* testsuite/libgomp.fortran/async_io_3.f90: Expect error
+	termination.
+
 2026-12-26  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR libfortran/129673

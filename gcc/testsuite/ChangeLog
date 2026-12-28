@@ -1,3 +1,66 @@
+2026-12-27  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR libfortran/128796
+	* gfortran.dg/pr128796.f90: New test.
+
+2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	Revert:
+	2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR tree-optimization/129828
+	* g++.dg/opt/pr129828.C: New test.
+
+2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	Revert:
+	2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR tree-optimization/128166
+	PR target/113560
+	* g++.dg/opt/pr128166.C: New test.
+	* g++.target/i386/pr113560.C: Scan for imulq instead of mulq.
+	* gcc.dg/tree-ssa/pr128166.c: New test.
+	* gcc.target/i386/pr128166.c: Ditto.
+
+2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129974
+	* gcc.target/i386/pr129974-1.c: New test.
+	* gcc.target/i386/pr129974-2.c: New test.
+
+2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR tree-optimization/128166
+	PR target/113560
+	* g++.dg/opt/pr128166.C: New test.
+	* g++.target/i386/pr113560.C: Scan for imulq instead of mulq.
+	* gcc.dg/tree-ssa/pr128166.c: New test.
+	* gcc.target/i386/pr128166.c: Ditto.
+
+2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR tree-optimization/129828
+	* g++.dg/opt/pr129828.C: New test.
+
+2026-12-27  Paul Thomas  <pault@gcc.gnu.org>
+
+	PR fortran/129385
+	* gfortran.dg/pdt_101.f90: New test.
+
+2026-12-27  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	* gfortran.dg/list_read_18.f90: New test.
+	* gfortran.dg/namelist_107.f90: New test.
+
+2026-12-27  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	* gfortran.dg/list_read_15.f90: New test.
+	* gfortran.dg/list_read_16.f90: New test.
+	* gfortran.dg/list_read_17.f90: New test.
+	* gfortran.dg/namelist_105.f90: New test.
+	* gfortran.dg/namelist_106.f90: New test.
+
 2026-12-26  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR libfortran/129673

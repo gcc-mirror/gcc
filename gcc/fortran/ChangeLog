@@ -1,3 +1,10 @@
+2026-12-27  Paul Thomas  <pault@gcc.gnu.org>
+
+	PR fortran/129385
+	* resolve.cc (gfc_resolve_finalizers): A specific PDT instance
+	might have args NULL because it does not share this finalizer
+	and so the dereference must be guarded.
+
 2026-12-26  Mikael Morin  <mikael@gcc.gnu.org>
 
 	PR fortran/129882

@@ -1,3 +1,57 @@
+2026-12-27  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR libfortran/128796
+	* io/transfer.c (transfer_array_inner): Drop dimensions of extent 1
+	and merge the leading dimensions that are contiguous in memory.
+
+2026-12-27  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	* io/list_read.c (next_char_internal): Return EOF for a zero-sized
+	array.
+	(eat_spaces): Do not look ahead in a zero-sized array.
+	(namelist_read): Report the end of file for an internal unit.
+
+2026-12-27  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	* io/list_read.c (eat_separator): Do not take a semicolon or comma
+	after a blank as a separator if the decimal mode does not allow it.
+	(l_push_char): Do not write past the end of the buffer.
+	(read_logical): Look for an object name only in a namelist read.
+	Free the line buffer after a null value or a comment.
+	(internal_unit_line): New function.
+	(namelist_read): Use it.
+	* io/unit.c (set_internal_unit): Reset the line and column numbers.
+
+2026-12-27  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR libfortran/129671
+	* io/format.c (reset_fnode_counters): Rename to ...
+	(reset_format): ... this.  Also reset the reversion state.  Make
+	it global.
+	(save_parsed_format): Add ASYNC argument.  Do not replace an
+	occupied slot for an asynchronous statement.  Return whether the
+	format was saved.
+	(parse_format): Add ASYNC argument.  Do not reset a cached format;
+	point the format string at the cached copy instead.
+	* io/format.h (parse_format): Update prototype.
+	(reset_format): Declare.
+	* io/transfer.c (data_transfer_init): Tell parse_format whether
+	the statement is asynchronous.
+	(data_transfer_init_worker): Reset a cached format.
+
+2026-12-27  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR libfortran/129672
+	* io/async.c: Include errno.h.
+	(free_async_unit): Free the error message.
+	(init_async_unit): Initialize it.
+	(async_wait): Restore the errno of the failed transfer and report the
+	error with generate_error.  Free the message.
+	* io/async.h (struct async_unit): Make the error message a copy.
+	Replace fatal_error with os_errno.
+	* runtime/error.c (generate_error_common): Record errno and a copy
+	of the message for an asynchronous error.
+
 2026-12-26  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR libfortran/129673
