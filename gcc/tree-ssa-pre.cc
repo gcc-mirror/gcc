@@ -4364,10 +4364,8 @@ compute_avail (function *fun)
 	    }
 
 	  /* Cache whether the basic-block has any non-visible side-effect
-	     or control flow.
-	     If this isn't a call or it is the last stmt in the
-	     basic-block then the CFG represents things correctly.  */
-	  if (is_gimple_call (stmt) && !stmt_ends_bb_p (stmt))
+	     or control flow.  */
+	  if (is_gimple_call (stmt))
 	    {
 	      /* Non-looping const functions always return normally.
 		 Otherwise the call might not return or have side-effects
