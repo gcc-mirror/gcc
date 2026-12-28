@@ -12237,7 +12237,8 @@ x == ~x is impossible, so le/ge behave like lt/gt. */
     (with { tree type0 = TREE_TYPE (@0);
 	    tree type2 = TREE_TYPE (@2); }
       (if (INTEGRAL_TYPE_P (type0)
-	   && TYPE_PRECISION (type2) <= TYPE_PRECISION (type0))
+	   && (TYPE_PRECISION (type2) <= TYPE_PRECISION (type0)
+	       || TYPE_UNSIGNED (type0)))
 	/* Use an explicit bool conversion to avoid errors when the
 	   POPCOUNT result is assigned to a type (e.g. int) that
 	   will generate a "bogus comparison result type" error.  */
