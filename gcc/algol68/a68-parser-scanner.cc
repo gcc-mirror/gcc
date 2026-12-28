@@ -643,7 +643,7 @@ skip_pragmat (LINE_T **top, char **ch, int delim, bool whitespace)
 	      *ch = &v[1];
 	      return true;
 	    }
-	  else if (v[0] == ']' && v[1] == ']' && delim == STYLE_I_PRAGMAT_BEGIN_SYMBOL)
+	  else if (v[0] == '|' && v[1] == ']' && delim == STYLE_I_PRAGMAT_BEGIN_SYMBOL)
 	    {
 	      *top = u;
 	      *ch = &v[1];
@@ -776,8 +776,8 @@ next_preprocessor_item (LINE_T **top, char **ch, int *delim)
 		       && is_bold (v, "PR"))
 		   || (a68_find_keyword (A68 (top_keyword), "ORDER") != NO_KEYWORD
 		       && is_bold (v, "ORDER"))
-		   || (a68_find_keyword (A68 (top_keyword), "[[") != NO_KEYWORD
-		       && v[0] == '[' && v[1] == '['))
+		   || (a68_find_keyword (A68 (top_keyword), "[|") != NO_KEYWORD
+		       && v[0] == '[' && v[1] == '|'))
 	    {
 	      /* We caught a PRAGMAT.  */
 	      char *item;
@@ -791,12 +791,12 @@ next_preprocessor_item (LINE_T **top, char **ch, int *delim)
 		  *delim = STYLE_I_PRAGMAT_SYMBOL;
 		  v = &v[strlen ("PR")];
 		}
-	      else if (v[0] == '[' && v[1] == '['
+	      else if (v[0] == '[' && v[1] == '|'
 		       && !OPTION_STRICT (&A68_JOB)
 		       && OPTION_STROPPING (&A68_JOB) == SUPPER_STROPPING)
 		{
 		  *delim = STYLE_I_PRAGMAT_BEGIN_SYMBOL;
-		  v = &v[strlen ("[[")];
+		  v = &v[strlen ("[|")];
 		}
 	      item = get_pragmat_item (&u, &v);
 	      SCAN_ERROR (item == NO_TEXT, start_l, start_c,
@@ -1237,7 +1237,7 @@ pragment (int type, LINE_T **ref_l, char **ref_c)
 	}
       else if (type == STYLE_I_PRAGMAT_BEGIN_SYMBOL)
 	{
-	  term_s = "]]";
+	  term_s = "|]";
 	  pragmat = true;
 	}
       else if (type == BOLD_PRAGMAT_SYMBOL)
@@ -1863,10 +1863,10 @@ string break character point"));
 	   && !OPTION_STRICT (&A68_JOB)
 	   && OPTION_STROPPING (&A68_JOB) == SUPPER_STROPPING)
     {
-      /* Either a single [ or [[ for a pragmat.  */
+      /* Either a single [ or [| for a pragmat.  */
       (sym++)[0] = c;
       c = next_char (ref_l, ref_s, false);
-      if (c == '[')
+      if (c == '|')
 	{
 	  (sym++)[0] = c;
 	  (void) next_char (ref_l, ref_s, false);
@@ -1874,14 +1874,16 @@ string break character point"));
       sym[0] = '\0';
       *att = STOP;
     }
-  else if (c == ']'
-	   && !OPTION_STRICT (&A68_JOB)
-	   && OPTION_STROPPING (&A68_JOB) == SUPPER_STROPPING)
+  else if (c == '|')
     {
-      /* Either a single ] or ]] for a pragmat.  */
+      /* Either a single |, |: or |] for a pragmat.  */
       (sym++)[0] = c;
       c = next_char (ref_l, ref_s, false);
-      if (c == ']')
+
+      if (c == ':'
+	  || (c == ']'
+	      && !OPTION_STRICT (&A68_JOB)
+	      && OPTION_STROPPING (&A68_JOB) == SUPPER_STROPPING))
 	{
 	  (sym++)[0] = c;
 	  (void) next_char (ref_l, ref_s, false);
@@ -1894,19 +1896,6 @@ string break character point"));
       /* Single character symbols.  */
       (sym++)[0] = c;
       (void) next_char (ref_l, ref_s, false);
-      sym[0] = '\0';
-      *att = STOP;
-    }
-  else if (c == '|')
-    {
-      /* Bar.  */
-      (sym++)[0] = c;
-      c = next_char (ref_l, ref_s, false);
-      if (c == ':')
-	{
-	  (sym++)[0] = c;
-	  (void) next_char (ref_l, ref_s, false);
-	}
       sym[0] = '\0';
       *att = STOP;
     }

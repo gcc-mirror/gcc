@@ -1950,8 +1950,8 @@ h) bold comment begin symbol{92a}       NOTE
    bold pragmat end symbol              REDRO
    brief comment begin symbol{92a}      {
    brief comment end symbol{92a}        }
-   style i pragmat begin symbol         [[
-   style i pragmat end symbol           ]]
+   style i pragmat begin symbol         [|
+   style i pragmat end symbol           |]
 
 10.1.1 Syntax
 

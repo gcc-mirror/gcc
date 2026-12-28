@@ -147,8 +147,8 @@ a68_set_up_tables (void)
       add_keyword (&A68 (top_keyword), ORF_SYMBOL, "OREL");
       add_keyword (&A68 (top_keyword), BRIEF_COMMENT_BEGIN_SYMBOL, "{");
       add_keyword (&A68 (top_keyword), BRIEF_COMMENT_END_SYMBOL, "}");
-      add_keyword (&A68 (top_keyword), STYLE_I_PRAGMAT_BEGIN_SYMBOL, "[[");
-      add_keyword (&A68 (top_keyword), STYLE_I_PRAGMAT_END_SYMBOL, "]]");
+      add_keyword (&A68 (top_keyword), STYLE_I_PRAGMAT_BEGIN_SYMBOL, "[|");
+      add_keyword (&A68 (top_keyword), STYLE_I_PRAGMAT_END_SYMBOL, "|]");
       add_keyword (&A68 (top_keyword), QUOTE_SYMBOL, "'");
       add_keyword (&A68 (top_keyword), WORD_SYMBOL, "WORD");
 
