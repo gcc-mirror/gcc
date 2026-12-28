@@ -49,6 +49,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "tree-inline.h"
 #include "cfg.h"
 #include "basic-block.h"
+#include "gimple.h"
 #include "ipa-utils.h"
 #include "ipa-modref-tree.h"
 #include "ipa-modref.h"
@@ -821,6 +822,7 @@ inline_transform (struct cgraph_node *node)
   profile_count num = node->count;
   profile_count den = ENTRY_BLOCK_PTR_FOR_FN (cfun)->count;
   bool scale = num.initialized_p () && !(num == den);
+  bool downgraded_to_local = scale && den.ipa_p () && !num.ipa_p ();
   if (scale)
     {
       profile_count::adjust_for_ipa_scaling (&num, &den);
@@ -861,6 +863,45 @@ inline_transform (struct cgraph_node *node)
 	}
       else
 	cgraph_edge::redirect_call_stmt_to_callee (e);
+    }
+  if (downgraded_to_local)
+    {
+      /* When an IPA profile is downgraded to a local one (for example under
+	 -fprofile-partial-training), earlier IPA edge-count adjustments may
+	 have drifted from their call-statement BB counts.  Speculative calls
+	 on NODE have already been expanded or resolved by
+	 redirect_call_stmt_to_callee above (preserving relative target
+	 probabilities and updating expanded edge counts from their BBs).
+	 Resync local direct (including callback and callback-carrying) and
+	 indirect edges to their BB counts, recursively scaling inlined callee
+	 subtrees, so counts stay consistent for thunks, inlining, and
+	 cgraph_node::verify_node.  */
+      for (e = node->callees; e; e = e->next_callee)
+	{
+	  gcc_checking_assert (e->call_stmt);
+	  gcc_checking_assert (!e->speculative);
+	  gcc_checking_assert (e->count.compatible_p (node->count));
+	  if (!e->count.ipa_p ())
+	    {
+	      basic_block bb = gimple_bb (e->call_stmt);
+	      if (!e->inline_failed)
+		{
+		  profile_count cnum = bb->count;
+		  profile_count cden = e->callee->count;
+		  profile_count::adjust_for_ipa_scaling (&cnum, &cden);
+		  e->callee->apply_scale (cnum, cden);
+		}
+	      e->count = bb->count;
+	    }
+	}
+      for (e = node->indirect_calls; e; e = e->next_callee)
+	{
+	  gcc_checking_assert (e->call_stmt);
+	  gcc_checking_assert (!e->speculative);
+	  gcc_checking_assert (e->count.compatible_p (node->count));
+	  if (!e->count.ipa_p ())
+	    e->count = gimple_bb (e->call_stmt)->count;
+	}
     }
   node->remove_all_references ();
 

@@ -2340,11 +2340,16 @@ copy_bb (copy_body_data *id, basic_block bb,
 			  edge
 			    = edge->clone (id->dst_node, call_stmt,
 					   gimple_uid (stmt), num, den, true);
+			  edge->count = copy_basic_block->count;
 			  cgraph_edge *e;
 			  for (e = old_edge->first_callback_edge (); e;
 			       e = e->next_callback_edge ())
-			    edge = e->clone (id->dst_node, call_stmt,
-					     gimple_uid (stmt), num, den, true);
+			    {
+			      edge = e->clone (id->dst_node, call_stmt,
+					       gimple_uid (stmt), num, den,
+					       true);
+			      edge->count = copy_basic_block->count;
+			    }
 			}
 		      else
 			{

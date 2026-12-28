@@ -5191,12 +5191,19 @@ update_counts_for_self_gen_clones (cgraph_node *orig_node,
     {
       if (cs->callee->ultimate_alias_target () == orig_node)
 	{
+	  /* Count only edges whose caller and edge counts are IPA so DEN
+	     matches the exact set of edges divided below; skip division
+	     when DEN <= 1 since there is nothing to split.  */
 	  unsigned den = 0;
 	  for (cgraph_edge *e = cs; e; e = get_next_cgraph_edge_clone (e))
 	    if (e->callee->ultimate_alias_target () == orig_node
 		&& processed_edges.contains (e))
-	      den++;
-	  if (den > 0)
+	      {
+		gcc_checking_assert (e->count.compatible_p (e->caller->count));
+		if (e->caller->count.ipa_p () && e->count.ipa_p ())
+		  den++;
+	      }
+	  if (den > 1)
 	    for (cgraph_edge *e = cs; e; e = get_next_cgraph_edge_clone (e))
 	      if (e->callee->ultimate_alias_target () == orig_node
 		  && processed_edges.contains (e)
@@ -5206,6 +5213,7 @@ update_counts_for_self_gen_clones (cgraph_node *orig_node,
 		     modified by IPA code, but so far it does not seem
 		     to be worth the effort.  With local counts the profile
 		     will not propagate at IPA level.  */
+		  && e->caller->count.ipa_p ()
 		  && e->count.ipa_p ())
 		e->count /= den;
 	}
