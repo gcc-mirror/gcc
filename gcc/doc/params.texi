@@ -2028,6 +2028,21 @@ bubbles.  This is the current default.  Zero means the scheduling description
 might not be available/accurate or perhaps not applicable at all, such as for
 modern out-of-order processors.
 
+@paindex rtl-ssa-max-avg-fan-in
+@item rtl-ssa-max-avg-fan-in
+If the number of edges in the control flow graph divided by the number of
+basic blocks exceeds this parameter, RTL-SSA avoids creating phi nodes
+and instead treats each extended basic block in isolation.
+
+This parameter is intended to help with passes that run after the
+duplication of computed gotos for interpreter- or emulator-style inputs.
+That duplication can lead to a situation in which almost any block
+can jump to almost any other block, leading to many phi nodes with
+many inputs each.
+
+Setting the parameter to 0 forces this ``philess'' mode to be used
+for all inputs, which can be a useful way of stress-testing the mode.
+
 @end table
 
 @node Target-Specific Parameters

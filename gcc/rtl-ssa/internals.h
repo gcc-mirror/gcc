@@ -137,6 +137,11 @@ public:
   auto_vec<unsigned int> old_first_def_stack_limit;
   auto_vec<unsigned int> old_prev_def_stack_limit;
 
+  // A list of artificial definitions that belong to the current EBB's
+  // phi insn and that stand in for normal phi nodes.  Such definitions
+  // only exist in philess mode.
+  auto_vec<access_info *> philess_defs;
+
   // The block that dominates the exit block, or null if the exit block
   // is unreachable.
   basic_block exit_block_dominator;

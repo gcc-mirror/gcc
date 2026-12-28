@@ -445,29 +445,38 @@ function_info::append_artificial_insn (bb_info *bb, rtx_insn *rtl)
   return insn;
 }
 
+// Set INSN's list of accesses to the definitions in DEFS and the uses in USES.
+// Sort the arrays before using them.
+void
+function_info::set_insn_accesses (insn_info *insn, vec<access_info *> &defs,
+				  vec<access_info *> &uses)
+{
+  unsigned int num_defs = defs.length ();
+  unsigned int num_uses = uses.length ();
+  obstack_make_room (&m_obstack, num_defs + num_uses);
+  if (num_defs)
+    {
+      sort_accesses (defs);
+      obstack_grow (&m_obstack, defs.address (),
+		    num_defs * sizeof (access_info *));
+    }
+  if (num_uses)
+    {
+      sort_accesses (uses);
+      obstack_grow (&m_obstack, uses.address (),
+		    num_uses * sizeof (access_info *));
+    }
+  void *addr = obstack_finish (&m_obstack);
+  insn->set_accesses (static_cast<access_info **> (addr), num_defs, num_uses);
+}
+
 // Finish building a new list of uses and definitions for instruction INSN.
 void
 function_info::finish_insn_accesses (insn_info *insn)
 {
-  unsigned int num_defs = m_temp_defs.length ();
-  unsigned int num_uses = m_temp_uses.length ();
-  obstack_make_room (&m_obstack, num_defs + num_uses);
-  if (num_defs)
-    {
-      sort_accesses (m_temp_defs);
-      obstack_grow (&m_obstack, m_temp_defs.address (),
-		    num_defs * sizeof (access_info *));
-      m_temp_defs.truncate (0);
-    }
-  if (num_uses)
-    {
-      sort_accesses (m_temp_uses);
-      obstack_grow (&m_obstack, m_temp_uses.address (),
-		    num_uses * sizeof (access_info *));
-      m_temp_uses.truncate (0);
-    }
-  void *addr = obstack_finish (&m_obstack);
-  insn->set_accesses (static_cast<access_info **> (addr), num_defs, num_uses);
+  set_insn_accesses (insn, m_temp_defs, m_temp_uses);
+  m_temp_defs.truncate (0);
+  m_temp_uses.truncate (0);
 }
 
 // Called while building SSA form using BI.  Create and return a use of
@@ -477,27 +486,62 @@ function_info::create_reg_use (build_info &bi, insn_info *insn,
 			       resource_info resource)
 {
   set_info *value = bi.current_reg_value (resource.regno);
-  if (value
-      && value->ebb () != bi.current_ebb
-      && bitmap_bit_p (bi.potential_phi_regs, resource.regno))
+  if (m_philess_mode)
     {
-      // If the register is live on entry to the EBB but not defined within it,
-      // VALUE is the correct live-in value.
-      if (!bi.ebb_live_in)
-	calculate_ebb_live_in (bi);
-      if (bitmap_bit_p (bi.ebb_live_in, resource.regno))
+      auto *def = safe_as_a<def_info *> (bi.last_access[resource.regno + 1]);
+      if ((!def || def->ebb () != bi.current_ebb)
+	  && bitmap_bit_p (bi.potential_phi_regs, resource.regno))
 	{
-	  value = look_through_degenerate_phi (value);
-	  if (!insn->is_debug_insn ())
-	    // VALUE is defined by a previous EBB and RESOURCE has multiple
-	    // definitions.  Create a degenerate phi in the current EBB
-	    // so that all definitions and uses follow a linear RPO view;
-	    // see rtl.texi for details.
-	    value = create_degenerate_phi (bi, value);
+	  if (insn->is_debug_insn ())
+	    // We preemptively create a definition of REGNO at the start of
+	    // an EBB if DF believes that the EBB uses REGNO's live-in value.
+	    // In other cases, we rely on live-out uses to record that other
+	    // EBBs use the value in unspecified ways.  The latter case applies
+	    // if we reach here, so it should not matter that we cannot provide
+	    // a real definition.
+	    value = nullptr;
+	  else
+	    {
+	      // Each EBB that uses the live-in value needs its own independent
+	      // definition of REGNO.  As noted above, these definitions are
+	      // normally added when processing the start of the EBB, but uses
+	      // in things like REG_EQUAL notes are not treated as uses for
+	      // DF liveness purposes.  We therefore need to handle such uses
+	      // on the fly.
+	      if (!bi.ebb_live_in)
+		calculate_ebb_live_in (bi);
+	      if (bitmap_bit_p (bi.ebb_live_in, resource.regno))
+		value = create_philess_reg_def (bi, resource.regno);
+	      else
+		// The use is of a dead register.
+		value = nullptr;
+	    }
 	}
-      else
-	// The use is of a dead register.
-	value = nullptr;
+    }
+  else
+    {
+      if (value
+	  && value->ebb () != bi.current_ebb
+	  && bitmap_bit_p (bi.potential_phi_regs, resource.regno))
+	{
+	  // If the register is live on entry to the EBB but not defined
+	  // within it, VALUE is the correct live-in value.
+	  if (!bi.ebb_live_in)
+	    calculate_ebb_live_in (bi);
+	  if (bitmap_bit_p (bi.ebb_live_in, resource.regno))
+	    {
+	      value = look_through_degenerate_phi (value);
+	      if (!insn->is_debug_insn ())
+		// VALUE is defined by a previous EBB and RESOURCE has multiple
+		// definitions.  Create a degenerate phi in the current EBB
+		// so that all definitions and uses follow a linear RPO view;
+		// see rtl.texi for details.
+		value = create_degenerate_phi (bi, value);
+	    }
+	  else
+	    // The use is of a dead register.
+	    value = nullptr;
+	}
     }
   auto *use = allocate<use_info> (insn, resource, value);
   add_use (use);

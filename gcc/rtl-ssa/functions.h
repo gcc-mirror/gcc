@@ -297,6 +297,8 @@ private:
   insn_info *append_artificial_insn (bb_info *, rtx_insn * = nullptr);
 
   void start_insn_accesses ();
+  void set_insn_accesses (insn_info *, vec<access_info *> &,
+			  vec<access_info *> &);
   void finish_insn_accesses (insn_info *);
 
   use_info *create_reg_use (build_info &, insn_info *, resource_info);
@@ -307,7 +309,7 @@ private:
 
   void add_reg_unused_notes (insn_info *);
 
-  void add_live_out_use (bb_info *, set_info *);
+  void add_live_out_use (bb_info *, set_info *, bool = true);
   void commit_make_use_available (use_info *);
 
   void append_phi (ebb_info *, phi_info *);
@@ -335,10 +337,15 @@ private:
   void create_ebbs (build_info &);
   void add_entry_block_defs (build_info &);
   void calculate_ebb_live_in (build_info &);
+  set_info *create_philess_reg_def (build_info &, unsigned int);
   phi_info *create_degenerate_phi (build_info &, set_info *);
-  void add_phi_nodes (build_info &);
+  void add_reg_phi_nodes (build_info &);
+  void add_extra_live_in_defs (build_info &);
+  void add_mem_phi_node (build_info &);
+  void add_philess_mem_def (build_info &);
   void add_artificial_accesses (build_info &, df_ref_flags);
   void add_block_contents (build_info &);
+  void propagate_successor_phi_inputs (build_info &);
   void record_block_live_out (build_info &);
   void start_block (build_info &, bb_info *);
   void end_block (build_info &);
@@ -360,6 +367,15 @@ private:
 
   // The highest in-use register number plus one.
   unsigned int m_num_regs;
+
+  // True if the limit imposed by --param rtl-ssa-max-avg-fan-in has
+  // been reached.  In this mode, if a register does not have a single
+  // definition that dominates all uses, we create an artificial definition
+  // at the head of every EBB that uses the register's live-in value.
+  // These artificial definitions replace the normal phi nodes.  Live-out
+  // uses then act as surrogates for uses in other EBBs (which will have
+  // their own independent definitions).
+  bool m_philess_mode;
 
   // M_DEFS[R] is the first definition of register R - 1 in a reverse
   // postorder traversal of the function, or null if the function has

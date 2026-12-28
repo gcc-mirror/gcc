@@ -1430,6 +1430,11 @@ function_info::make_use_available (use_info *use, bb_info *bb,
       return nullptr;
     }
 
+  // Philess mode doesn't maintain enough information to change liveness
+  // across EBB boundaries.
+  if (m_philess_mode)
+    return nullptr;
+
   basic_block cfg_bb = bb->cfg_bb ();
   bb_info *use_bb = use->bb ();
   if (single_pred_p (cfg_bb)

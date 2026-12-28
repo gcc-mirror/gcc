@@ -47,9 +47,13 @@ function_info::function_info (function *fn)
   m_obstack_start = XOBNEWVAR (&m_obstack, char, 0);
   m_temp_obstack_start = XOBNEWVAR (&m_temp_obstack, char, 0);
 
+  m_philess_mode = (n_edges_for_fn (m_fn) / n_basic_blocks_for_fn (m_fn)
+		    > param_rtl_ssa_max_avg_fan_in);
+
   init_function_data ();
   process_all_blocks ();
-  simplify_phis ();
+  if (!m_philess_mode)
+    simplify_phis ();
 }
 
 function_info::~function_info ()

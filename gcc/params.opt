@@ -1029,6 +1029,10 @@ Work bound when discovering transitive relations from existing relations.
 Common Joined UInteger Var(param_rpo_vn_max_loop_depth) Init(7) IntegerRange(2, 65536) Param Optimization
 Maximum depth of a loop nest to fully value-number optimistically.
 
+-param=rtl-ssa-max-avg-fan-in=
+Common Joined UInteger Var(param_rtl_ssa_max_avg_fan_in) Init(30) Param Optimization
+Maximum average fan-in (= number of edges / number of blocks) beyond which RTL-SSA stops creating phi nodes.
+
 -param=sccvn-max-alias-queries-per-access=
 Common Joined UInteger Var(param_sccvn_max_alias_queries_per_access) Init(1000) Param Optimization
 Maximum number of disambiguations to perform per memory access.
