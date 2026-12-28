@@ -1320,6 +1320,7 @@ bool ipa_load_from_parm_agg (struct ipa_func_body_info *fbi,
 typedef bool (*ipa_ptr_leaf_fn) (gimple *stmt, tree expr,
 				 vec<tree> &more_ptrs, void *data);
 
+tree ipa_strip_ptr_copies (tree op);
 bool ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
 			       ipa_ptr_leaf_fn leaf_cb, void *data,
 			       bool *saw_phi_p = NULL,

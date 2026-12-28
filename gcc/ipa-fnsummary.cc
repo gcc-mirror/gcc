@@ -93,6 +93,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "tree-dfa.h"
 #include "attr-callback.h"
 #include "callback-info.h"
+#include "pointer-query.h"
 
 /* Summaries.  */
 fast_function_summary <ipa_fn_summary *, va_gc> *ipa_fn_summaries;
@@ -1692,12 +1693,24 @@ unmodified_parm (ipa_func_body_info *fbi, gimple *stmt, tree op,
   if (res)
     return res;
 
-  if (TREE_CODE (op) == SSA_NAME
-      && !SSA_NAME_IS_DEFAULT_DEF (op)
-      && gimple_assign_single_p (SSA_NAME_DEF_STMT (op)))
-    return unmodified_parm (fbi, SSA_NAME_DEF_STMT (op),
-			    gimple_assign_rhs1 (SSA_NAME_DEF_STMT (op)),
-			    size_p);
+  if (TREE_CODE (op) == SSA_NAME && !SSA_NAME_IS_DEFAULT_DEF (op))
+    {
+      gimple *def = SSA_NAME_DEF_STMT (op);
+      if (gimple_assign_single_p (def))
+	return unmodified_parm (fbi, def, gimple_assign_rhs1 (def), size_p);
+      if (gcall *call = dyn_cast <gcall *> (def))
+	{
+	  unsigned int arg_no;
+	  bool adjusted = false;
+	  if (gimple_call_return_arg_index (call, &arg_no, nullptr, &adjusted)
+	      && !adjusted)
+	    {
+	      tree arg = gimple_call_arg (call, arg_no);
+	      if (useless_type_conversion_p (TREE_TYPE (op), TREE_TYPE (arg)))
+		return unmodified_parm (fbi, call, arg, size_p);
+	    }
+	}
+    }
   return NULL_TREE;
 }
 
@@ -1732,10 +1745,27 @@ unmodified_parm_or_parm_agg_item (struct ipa_func_body_info *fbi,
 
   if (TREE_CODE (op) == SSA_NAME)
     {
-      if (SSA_NAME_IS_DEFAULT_DEF (op)
-	  || !gimple_assign_single_p (SSA_NAME_DEF_STMT (op)))
+      if (SSA_NAME_IS_DEFAULT_DEF (op))
 	return false;
-      stmt = SSA_NAME_DEF_STMT (op);
+      gimple *def = SSA_NAME_DEF_STMT (op);
+      if (gcall *call = dyn_cast <gcall *> (def))
+	{
+	  unsigned int arg_no;
+	  bool adjusted = false;
+	  if (gimple_call_return_arg_index (call, &arg_no, nullptr, &adjusted)
+	      && !adjusted)
+	    {
+	      tree arg = gimple_call_arg (call, arg_no);
+	      if (useless_type_conversion_p (TREE_TYPE (op), TREE_TYPE (arg)))
+		return unmodified_parm_or_parm_agg_item (fbi, call, arg,
+							 index_p, size_p,
+							 aggpos);
+	    }
+	  return false;
+	}
+      if (!gimple_assign_single_p (def))
+	return false;
+      stmt = def;
       op = gimple_assign_rhs1 (stmt);
       if (!REFERENCE_CLASS_P (op))
 	return unmodified_parm_or_parm_agg_item (fbi, stmt, op, index_p, size_p,
@@ -1985,13 +2015,15 @@ decompose_param_expr (struct ipa_func_body_info *fbi,
 
       if (gcall *call = dyn_cast <gcall *> (stmt))
 	{
-	  int flags = gimple_call_return_flags (call);
-	  if (!(flags & ERF_RETURNS_ARG))
+	  unsigned int arg_no;
+	  bool adjusted = false;
+	  if (!gimple_call_return_arg_index (call, &arg_no, nullptr, &adjusted)
+	      || adjusted)
 	    goto fail;
-	  int arg = flags & ERF_RETURN_ARG_MASK;
-	  if (arg >= (int)gimple_call_num_args (call))
+	  tree arg = gimple_call_arg (call, arg_no);
+	  if (!useless_type_conversion_p (TREE_TYPE (expr), TREE_TYPE (arg)))
 	    goto fail;
-	  expr = gimple_call_arg (stmt, arg);
+	  expr = arg;
 	  continue;
 	}
 

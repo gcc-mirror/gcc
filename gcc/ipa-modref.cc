@@ -1981,29 +1981,6 @@ get_zero_offset_ptr_deref_base (tree op)
   return NULL_TREE;
 }
 
-/* Strip simple SSA pointer copies and pointer conversions from P.  */
-
-static tree
-strip_ptr_copies (tree p)
-{
-  for (int depth = 0; depth < 8 && p && TREE_CODE (p) == SSA_NAME; depth++)
-    {
-      gimple *def = SSA_NAME_DEF_STMT (p);
-      if (!def || !is_gimple_assign (def))
-	break;
-      enum tree_code code = gimple_assign_rhs_code (def);
-      tree rhs1 = gimple_assign_rhs1 (def);
-      if (code == SSA_NAME
-	  || (CONVERT_EXPR_CODE_P (code)
-	      && POINTER_TYPE_P (TREE_TYPE (p))
-	      && POINTER_TYPE_P (TREE_TYPE (rhs1))))
-	p = rhs1;
-      else
-	break;
-    }
-  return p;
-}
-
 struct modref_ptr_adjust_data
 {
   tree store_ptr;
@@ -2029,7 +2006,8 @@ modref_ptr_adjust_leaf_cb (gimple *stmt, tree expr, vec<tree> &,
     return false;
   tree load_ptr = get_zero_offset_ptr_deref_base (gimple_assign_rhs1 (stmt));
   return (load_ptr
-	  && strip_ptr_copies (load_ptr) == strip_ptr_copies (d->store_ptr));
+	  && ipa_strip_ptr_copies (load_ptr)
+	     == ipa_strip_ptr_copies (d->store_ptr));
 }
 
 /* Return true if ASSIGN only stores NULL or an adjustment of *store_ptr back

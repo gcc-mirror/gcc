@@ -1319,6 +1319,71 @@ parm_ref_data_pass_through_p (struct ipa_func_body_info *fbi, int index,
   return !modified;
 }
 
+/* Return true if a pointer conversion from SRC_TYPE to DST_TYPE preserves
+   mode, precision, and pointed-to address space.  */
+
+static inline bool
+ipa_safe_ptr_conversion_p (tree dst_type, tree src_type)
+{
+  return (POINTER_TYPE_P (dst_type)
+	  && POINTER_TYPE_P (src_type)
+	  && TYPE_MODE (dst_type) == TYPE_MODE (src_type)
+	  && TYPE_PRECISION (dst_type) == TYPE_PRECISION (src_type)
+	  && (TYPE_ADDR_SPACE (TREE_TYPE (dst_type))
+	      == TYPE_ADDR_SPACE (TREE_TYPE (src_type))));
+}
+
+/* Strip SSA copies, pointer conversions, and unmodified-argument-returning
+   calls from OP.  */
+
+tree
+ipa_strip_ptr_copies (tree op)
+{
+  tree cur = op;
+  for (unsigned steps = 0;
+       steps < 16 && cur && TREE_CODE (cur) == SSA_NAME
+       && !SSA_NAME_IS_DEFAULT_DEF (cur);
+       steps++)
+    {
+      gimple *def = SSA_NAME_DEF_STMT (cur);
+      if (gassign *a = dyn_cast <gassign *> (def))
+	{
+	  enum tree_code rcode = gimple_assign_rhs_code (a);
+	  tree rhs1 = gimple_assign_rhs1 (a);
+	  if (TREE_CODE (rhs1) == SSA_NAME
+	      && (rcode == SSA_NAME
+		  || (CONVERT_EXPR_CODE_P (rcode)
+		      && ipa_safe_ptr_conversion_p (TREE_TYPE (cur),
+						    TREE_TYPE (rhs1)))))
+	    cur = rhs1;
+	  else
+	    break;
+	}
+      else if (gcall *c = dyn_cast <gcall *> (def))
+	{
+	  unsigned int arg_no;
+	  bool adjusted = false;
+	  if (gimple_call_return_arg_index (c, &arg_no, nullptr, &adjusted)
+	      && !adjusted)
+	    {
+	      tree arg = gimple_call_arg (c, arg_no);
+	      if (TREE_CODE (arg) == SSA_NAME
+		  && (!POINTER_TYPE_P (TREE_TYPE (cur))
+		      || ipa_safe_ptr_conversion_p (TREE_TYPE (cur),
+						    TREE_TYPE (arg))))
+		{
+		  cur = arg;
+		  continue;
+		}
+	    }
+	  break;
+	}
+      else
+	break;
+    }
+  return cur;
+}
+
 /* Walk backwards from pointer SSA_NAME START_PTR through POINTER_PLUS_EXPR,
    SSA copies, pointer-to-pointer conversions, ADDR_EXPR (MEM_REF) address
    arithmetic, calls returning an argument via fnspec or known string/memory
@@ -1401,8 +1466,8 @@ ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
 	  if (rhs_code == POINTER_PLUS_EXPR
 	      || rhs_code == SSA_NAME
 	      || (CONVERT_EXPR_CODE_P (rhs_code)
-		  && POINTER_TYPE_P (TREE_TYPE (ptr))
-		  && POINTER_TYPE_P (TREE_TYPE (rhs1))))
+		  && ipa_safe_ptr_conversion_p (TREE_TYPE (ptr),
+						TREE_TYPE (rhs1))))
 	    {
 	      if (allow_null && integer_zerop (rhs1))
 		continue;
@@ -1440,8 +1505,7 @@ ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
 	  if (gimple_call_return_arg_index (call, &arg_no, &maybe_null))
 	    {
 	      tree arg = gimple_call_arg (call, arg_no);
-	      if (POINTER_TYPE_P (TREE_TYPE (ptr))
-		  && POINTER_TYPE_P (TREE_TYPE (arg)))
+	      if (ipa_safe_ptr_conversion_p (TREE_TYPE (ptr), TREE_TYPE (arg)))
 		{
 		  if (saw_call_p)
 		    *saw_call_p = true;
@@ -2111,9 +2175,10 @@ ipa_load_from_parm_agg (struct ipa_func_body_info *fbi,
 	  && TREE_CODE (TREE_OPERAND (base, 0)) == SSA_NAME
 	  && integer_zerop (TREE_OPERAND (base, 1)))
 	{
-	  if (SSA_NAME_IS_DEFAULT_DEF (TREE_OPERAND (base, 0)))
+	  tree base_ssa = ipa_strip_ptr_copies (TREE_OPERAND (base, 0));
+	  if (SSA_NAME_IS_DEFAULT_DEF (base_ssa))
 	    {
-	      tree parm = SSA_NAME_VAR (TREE_OPERAND (base, 0));
+	      tree parm = SSA_NAME_VAR (base_ssa);
 	      index = ipa_get_param_decl_index_1 (descriptors, parm);
 	    }
 	  else
@@ -2133,7 +2198,7 @@ ipa_load_from_parm_agg (struct ipa_func_body_info *fbi,
 		 gdp = &p;
 	      */
 
-	      gimple *def = SSA_NAME_DEF_STMT (TREE_OPERAND (base, 0));
+	      gimple *def = SSA_NAME_DEF_STMT (base_ssa);
 	      index = load_from_unmodified_param (fbi, descriptors, def);
 	    }
 
@@ -2423,7 +2488,7 @@ compute_complex_assign_jump_func (struct ipa_func_body_info *fbi,
       || !mem_ref_offset (base).is_constant (&mem_offset))
     return;
   offset += mem_offset.to_short_addr () * BITS_PER_UNIT;
-  ssa = TREE_OPERAND (base, 0);
+  ssa = ipa_strip_ptr_copies (TREE_OPERAND (base, 0));
   if (TREE_CODE (ssa) != SSA_NAME
       || !SSA_NAME_IS_DEFAULT_DEF (ssa)
       || offset < 0)
@@ -3517,12 +3582,79 @@ ipa_compute_jump_functions_for_edge (struct ipa_func_body_info *fbi,
 	    gcc_assert (!jfunc->m_vr);
 	}
 
-      arg = skip_a_safe_conversion_op (arg);
+      tree orig_arg = arg;
+      tree orig_type = TREE_TYPE (orig_arg);
+      bool stripped_int_conv = false;
+      for (unsigned steps = 0; steps < 16 && TREE_CODE (arg) == SSA_NAME;
+	   steps++)
+	{
+	  tree next = skip_a_safe_conversion_op (arg);
+	  if (next != arg)
+	    {
+	      if (!stripped_int_conv
+		  || (TYPE_SIGN (TREE_TYPE (next))
+		      == TYPE_SIGN (TREE_TYPE (arg))
+		      && TYPE_SIGN (TREE_TYPE (arg))
+			 == TYPE_SIGN (orig_type)))
+		{
+		  stripped_int_conv = true;
+		  arg = next;
+		  continue;
+		}
+	      break;
+	    }
+	  if (SSA_NAME_IS_DEFAULT_DEF (arg))
+	    break;
+	  gimple *def = SSA_NAME_DEF_STMT (arg);
+	  if (gassign *a = dyn_cast <gassign *> (def))
+	    {
+	      enum tree_code rcode = gimple_assign_rhs_code (a);
+	      tree rhs1 = gimple_assign_rhs1 (a);
+	      if (rcode == SSA_NAME
+		  || (CONVERT_EXPR_CODE_P (rcode)
+		      && ipa_safe_ptr_conversion_p (TREE_TYPE (arg),
+						    TREE_TYPE (rhs1))))
+		{
+		  arg = rhs1;
+		  continue;
+		}
+	    }
+	  else if (gcall *def_call = dyn_cast <gcall *> (def))
+	    {
+	      unsigned int ret_arg;
+	      bool adjusted = false;
+	      if (gimple_call_return_arg_index (def_call, &ret_arg, nullptr,
+						&adjusted)
+		  && !adjusted)
+		{
+		  tree inner = gimple_call_arg (def_call, ret_arg);
+		  if (useless_type_conversion_p (TREE_TYPE (arg),
+						 TREE_TYPE (inner)))
+		    {
+		      arg = inner;
+		      continue;
+		    }
+		}
+	    }
+	  break;
+	}
+      /* Do not turn an unwrapped SSA_NAME into an IPA_JF_CONST ADDR_EXPR of a
+	 function or global/static variable (including subobjects):
+	 ipa_set_jf_constant or adjust_references_in_caller would expect
+	 cs->call_stmt to own the IPA_REF_ADDR reference.  */
+      if (arg != orig_arg && TREE_CODE (arg) == ADDR_EXPR)
+	{
+	  tree base = get_base_address (TREE_OPERAND (arg, 0));
+	  if (base
+	      && (TREE_CODE (base) == FUNCTION_DECL
+		  || (VAR_P (base) && is_global_var (base))))
+	    arg = orig_arg;
+	}
       if (is_gimple_ip_invariant (arg)
 	  || (VAR_P (arg) && is_global_var (arg) && TREE_READONLY (arg)))
 	{
 	  ipa_set_jf_constant (jfunc, arg, cs);
-	  if (TREE_CODE (arg) == ADDR_EXPR)
+	  if (arg == orig_arg && TREE_CODE (arg) == ADDR_EXPR)
 	    {
 	      tree pointee = TREE_OPERAND (arg, 0);
 	      if (TREE_CODE (pointee) == FUNCTION_DECL && !cs->callback
@@ -4435,6 +4567,21 @@ ipa_analyze_controlled_uses (struct cgraph_node *node)
 		  if (is_gimple_call (stmt))
 		    {
 		      if (gimple_call_internal_p (stmt))
+			{
+			  call_uses = IPA_UNDESCRIBED_USE;
+			  break;
+			}
+		      gcall *call_stmt = as_a <gcall *> (stmt);
+		      tree lhs = gimple_call_lhs (call_stmt);
+		      unsigned int ret_arg;
+		      bool adjusted = false;
+		      if (lhs
+			  && (TREE_CODE (lhs) != SSA_NAME
+			      || !has_zero_uses (lhs))
+			  && gimple_call_return_arg_index (call_stmt, &ret_arg,
+							   nullptr, &adjusted)
+			  && !adjusted
+			  && gimple_call_arg (call_stmt, ret_arg) == ddef)
 			{
 			  call_uses = IPA_UNDESCRIBED_USE;
 			  break;
