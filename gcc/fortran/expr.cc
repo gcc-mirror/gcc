@@ -7049,7 +7049,8 @@ gfc_check_vardef_context (gfc_expr* e, bool pointer, bool alloc_obj,
 	{
 	  gfc_expr* t = sym->assoc->target;
 
-	  gcc_assert (t->expr_type == EXPR_VARIABLE);
+	  gcc_assert (t->expr_type == EXPR_VARIABLE
+		      || t->expr_type == EXPR_FUNCTION);
 	  name = t->symtree->name;
 
 	  if (t->symtree->n.sym->assoc)
