@@ -1910,7 +1910,11 @@ allow.
 @item @samp{device}
 Translate @code{DO CONCURRENT} constructs into OpenMP @code{target teams
 distribute parallel do simd} loops that run on the default device, or on
-the host when no device is available, see @option{-foffload}.  Variables
+the host when no device is available, see @option{-foffload}.  When a
+construct has several concurrent-controls, and those after the first have
+at least 128 iterations together, @code{target teams distribute parallel
+do} applies to them, and the first control becomes a vectorizable loop
+inside, unless the construct reduces an array.  Variables
 are mapped implicitly as OpenMP prescribes, apart from scalars that the
 body defines in place, such as @code{SHARED} variables, which are mapped
 @code{tofrom}, and variables that the body does not define, which are

@@ -2660,7 +2660,8 @@ gfc_trans_block_construct (gfc_code* code)
 
 static tree
 gfc_trans_simple_do (gfc_code * code, stmtblock_t *pblock, tree dovar,
-		     tree from, tree to, tree step, tree exit_cond)
+		     tree from, tree to, tree step, tree exit_cond,
+		     tree set_index = NULL_TREE)
 {
   stmtblock_t body;
   tree type;
@@ -2755,6 +2756,9 @@ gfc_trans_simple_do (gfc_code * code, stmtblock_t *pblock, tree dovar,
       gfc_trans_runtime_check (true, false, tmp, &body, &code->loc,
 			       "Loop iterates infinitely");
     }
+
+  if (set_index)
+    gfc_add_expr_to_block (&body, set_index);
 
   /* Main loop body.  */
   tmp = gfc_trans_code_cond (code->block->next, exit_cond);
@@ -2982,6 +2986,27 @@ gfc_trans_do (gfc_code * code, tree exit_cond)
       gfc_trans_runtime_check (true, false, tmp, &block, &code->loc,
 			       "DO step value is zero");
     }
+
+  /* Count the iterations if an index-name could overflow.  */
+  if (code->ext.iterator->index_name)
+    if (tree count_type = gfc_index_counter_type (from, to, step))
+      {
+	tree last = gfc_loop_count_expr (from, to, step, count_type, loc);
+	last = fold_build2_loc (loc, MINUS_EXPR, count_type, last,
+				build_one_cst (count_type));
+	last = gfc_evaluate_now (last, &block);
+	tree count = gfc_create_var (count_type, "count");
+	utype = unsigned_type_for (type);
+	tmp = fold_build2_loc (loc, MULT_EXPR, utype,
+			       fold_convert (utype, count),
+			       fold_convert (utype, step));
+	tmp = fold_build2_loc (loc, PLUS_EXPR, utype,
+			       fold_convert (utype, from), tmp);
+	tmp = build2_v (MODIFY_EXPR, dovar, fold_convert (type, tmp));
+	return gfc_trans_simple_do (code, &block, count,
+				    build_zero_cst (count_type), last,
+				    build_one_cst (count_type), exit_cond, tmp);
+      }
 
   /* Special case simple loops.  */
   if (TREE_CODE (type) == INTEGER_TYPE

@@ -3,12 +3,13 @@
 ! PR 128590
 !
 ! -fdo-concurrent-to-openmp=device lowers DO CONCURRENT to 'target teams
-! distribute parallel do simd', or with several concurrent-controls to
-! 'target teams distribute parallel do' around a sequential IVDEP loop
-! for the first control.  Scalars that the body defines in place
-! are mapped tofrom, since a target construct otherwise makes them
-! firstprivate.  The DO variable of a loop in a BLOCK construct is
-! defined by every iteration, so plain lastprivate gives it its value.
+! distribute parallel do simd'; with several concurrent-controls, it
+! chooses at run time between that and 'target teams distribute parallel
+! do' around a sequential IVDEP loop for the first control.  Scalars that
+! the body defines in place are mapped tofrom, since a target construct
+! otherwise makes them firstprivate.  The DO variable of a loop in a
+! BLOCK construct is defined by every iteration, so plain lastprivate
+! gives it its value.
 
 subroutine offloaded (a, b, n)
   integer :: n, i
@@ -88,13 +89,13 @@ subroutine read_only (a, x, y, str)
   end do
 end subroutine read_only
 
-! { dg-final { scan-tree-dump-times "#pragma omp target" 9 "original" } }
+! { dg-final { scan-tree-dump-times "#pragma omp target" 10 "original" } }
 ! { dg-final { scan-tree-dump-times "#pragma omp target data" 1 "original" } }
 ! { dg-final { scan-tree-dump-not "OMP_TARGET_DEVICE_MATCHES" "original" } }
-! { dg-final { scan-tree-dump-times "#pragma omp teams" 8 "original" } }
-! { dg-final { scan-tree-dump-times "#pragma omp distribute" 8 "original" } }
-! { dg-final { scan-tree-dump-times "#pragma omp simd" 7 "original" } }
-! { dg-final { scan-tree-dump-not "collapse\\(2\\)" "original" } }
+! { dg-final { scan-tree-dump-times "#pragma omp teams" 9 "original" } }
+! { dg-final { scan-tree-dump-times "#pragma omp distribute" 9 "original" } }
+! { dg-final { scan-tree-dump-times "#pragma omp simd" 8 "original" } }
+! { dg-final { scan-tree-dump-times "collapse\\(2\\)" 3 "original" } }
 ! { dg-final { scan-tree-dump "#pragma omp parallel private\\(i\\.\[0-9\]+\\)" "original" } }
 ! { dg-final { scan-tree-dump-times "ANNOTATE_EXPR <\[^\n\r\]*, ivdep>" 1 "original" } }
 ! { dg-final { scan-tree-dump "target map\\(tofrom:\\*flag\\)" "original" } }

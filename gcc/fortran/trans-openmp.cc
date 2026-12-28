@@ -13789,186 +13789,6 @@ dc_reduces_array (gfc_code *code)
 }
 
 
-/* Translate the DO CONCURRENT construct CODE into an OpenMP loop on the
-   host, or on a device if DEVICE.  */
-
-static tree
-dc_trans_omp (gfc_code *code, bool device)
-{
-  gfc_forall_iterator *fa;
-  gfc_code *par, *iter, *inner = NULL, *first = NULL;
-  int collapse = 0, n = 0;
-  stmtblock_t block;
-  tree stmt;
-  dc_scan scan;
-
-  dc_scan_body (code, &scan);
-  for (fa = code->ext.concur.forall_iterator; fa; fa = fa->next)
-    collapse++;
-
-  /* On a device, a collapsed SIMD loop runs many times slower than a
-     nest whose innermost loop alone is vectorized, so the first
-     control stays a sequential loop inside the collapsed ones.  Its
-     IVDEP annotation would be wrong for an array reduction, in which
-     several iterations may update the same element.  */
-  bool seq = device && collapse > 1 && !dc_reduces_array (code);
-
-  gfc_start_block (&block);
-
-  auto_vec<tree> limits;
-  auto_vec<gfc_expr *> limit_exprs;
-  dc_eval_limits (code, &limits, &block);
-
-  /* An index-name has the scope of the construct (F2018 19.4), so give
-     each one a fresh decl, as the serial lowering does.  */
-  gfc_saved_var *saved = XALLOCAVEC (gfc_saved_var, collapse);
-  for (fa = code->ext.concur.forall_iterator; fa; fa = fa->next, n++)
-    {
-      gfc_symbol *sym = fa->var->symtree->n.sym;
-      tree var = gfc_create_var (gfc_typenode_for_spec (&sym->ts), sym->name);
-      gfc_shadow_sym (sym, var, &saved[n]);
-    }
-
-  /* Build the chain of EXEC_DO nodes, one per concurrent-control, that
-     the collapse walk expects.  As in the serial lowering, the last
-     control is the outermost loop; index_interchange orders the controls
-     for that.  The iterators alias expressions owned by CODE, except
-     those in LIMIT_EXPRS; only those and the synthesized nodes are freed
-     below.  */
-  auto_vec<gfc_forall_iterator *> controls;
-  for (fa = code->ext.concur.forall_iterator; fa; fa = fa->next)
-    controls.safe_push (fa);
-  for (int k = collapse - 1; k >= 0; k--)
-    {
-      gfc_forall_iterator *ctl = controls[k];
-      gfc_code *d = gfc_get_code (EXEC_DO);
-      gfc_iterator *it = gfc_get_iterator ();
-
-      it->index_name = true;
-      it->var = ctl->var;
-      it->start = dc_limit_expr (ctl->start, limits[3 * k], &limit_exprs);
-      it->end = dc_limit_expr (ctl->end, limits[3 * k + 1], &limit_exprs);
-      it->step = dc_limit_expr (ctl->stride, limits[3 * k + 2],
-				&limit_exprs);
-      it->annot = ctl->annot;
-      if (seq && k == 0)
-	it->annot.ivdep = true;
-
-      d->loc = code->loc;
-      d->ext.iterator = it;
-      d->block = gfc_get_code (EXEC_DO);
-      d->block->loc = code->loc;
-
-      if (inner)
-	inner->block->next = d;
-      else
-	first = d;
-      inner = d;
-    }
-
-  /* The innermost loop runs one iteration of CODE: a DO CONCURRENT
-     without concurrent-controls that shares CODE's mask, body and
-     locality specs, and that a CYCLE of CODE targets meanwhile.  */
-  iter = gfc_get_code (EXEC_DO_CONCURRENT);
-  iter->loc = code->loc;
-  iter->expr1 = code->expr1;
-  iter->block = code->block;
-  memcpy (iter->ext.concur.locality, code->ext.concur.locality,
-	  sizeof (iter->ext.concur.locality));
-  inner->block->next = iter;
-  dc_retarget_cycle (code->block->next, code, iter);
-
-  /* 'parallel do simd': the SIMD part keeps the vectorization that the
-     serial lowering gets from its implicit IVDEP annotation.  On a
-     device, the same under 'target teams distribute', or without SIMD
-     if SEQ, where the sequential loop has the annotation.  A called
-     procedure or final subroutine may contain OpenMP constructs, which
-     must not be encountered in a simd region (OpenMP 5.2, 10.4), so no
-     SIMD then.  */
-  bool simd = !seq && !scan.calls && !scan.internal_calls;
-  gfc_exec_op op = (!device ? (simd ? EXEC_OMP_PARALLEL_DO_SIMD
-			       : EXEC_OMP_PARALLEL_DO)
-		    : simd ? EXEC_OMP_TARGET_TEAMS_DISTRIBUTE_PARALLEL_DO_SIMD
-		    : EXEC_OMP_TARGET_TEAMS_DISTRIBUTE_PARALLEL_DO);
-
-  par = gfc_get_code (op);
-  par->loc = code->loc;
-  par->ext.omp_clauses = dc_build_clauses (code, &scan, collapse - seq,
-					   device);
-  if (seq)
-    {
-      gfc_omp_namelist *n = gfc_get_omp_namelist ();
-      n->sym = controls[0]->var->symtree->n.sym;
-      n->where = code->loc;
-      par->ext.omp_clauses->lists[OMP_LIST_PRIVATE] = n;
-    }
-  par->block = gfc_get_code (op);
-  par->block->loc = code->loc;
-  par->block->next = first;
-
-  gfc_omp_construct_depth++;
-  if (device)
-    {
-      stmt = gfc_trans_omp_target (par);
-      omp_requires_mask
-	= (enum omp_requires) (omp_requires_mask
-			       | int (OMP_REQUIRES_TARGET_USED));
-
-      /* Run a construct with few iterations on the host, where it is
-	 faster, unless its data is on the device.  */
-      tree enough = dc_min_iterations (limits, dc_device_min_iterations,
-				       &block);
-      if (!integer_nonzerop (enough))
-	dc_add_if (stmt,
-		   fold_build2 (TRUTH_ORIF_EXPR, logical_type_node, enough,
-				dc_any_present (code, &scan, &block)),
-		   &block);
-
-      /* See dc_build_clauses.  */
-      if (par->ext.omp_clauses->lists[OMP_LIST_LASTPRIVATE])
-	stmt = build3_v (COND_EXPR, dc_has_iterations (limits), stmt,
-			 build_empty_stmt (input_location));
-    }
-  else
-    {
-      if (simd)
-	stmt = gfc_trans_omp_parallel_do_simd (par, NULL, NULL);
-      else
-	stmt = gfc_trans_omp_parallel_do (par, false, NULL, NULL);
-      /* A single iteration gains nothing from a team of threads.  */
-      dc_add_if (stmt, dc_min_iterations (limits, 2, &block), &block);
-    }
-  gfc_omp_construct_depth--;
-  gfc_add_expr_to_block (&block, stmt);
-
-  dc_retarget_cycle (code->block->next, iter, code);
-  n = 0;
-  for (fa = code->ext.concur.forall_iterator; fa; fa = fa->next, n++)
-    gfc_restore_sym (fa->var->symtree->n.sym, &saved[n]);
-
-  gfc_free_omp_clauses (par->ext.omp_clauses);
-  free (par->block);
-  free (par);
-  for (gfc_code *d = first, *nextd; d; d = nextd)
-    {
-      nextd = d == inner ? NULL : d->block->next;
-      free (d->ext.iterator);
-      free (d->block);
-      free (d);
-    }
-  free (iter);
-  for (gfc_expr *e : limit_exprs)
-    {
-      gfc_symtree *st = e->symtree;
-      gfc_free_expr (e);
-      free (st->n.sym);
-      free (st);
-    }
-
-  return gfc_finish_block (&block);
-}
-
-
 static void
 dc_reset_symtree (gfc_symtree *st, gfc_namespace *ns)
 {
@@ -14067,6 +13887,284 @@ dc_reset_body_decls (gfc_code *code)
 		   NULL);
 }
 
+/* What translating the body of a DO CONCURRENT construct changes, saved
+   so that the body can be translated again.  */
+
+struct dc_body_state
+{
+  auto_vec<dc_saved_attr> attrs;
+  auto_vec<dc_saved_cl> cls;
+};
+
+/* Save into STATE what translating the body of CODE changes.  */
+
+static void
+dc_save_body (gfc_code *code, dc_body_state *state)
+{
+  gfc_code_walker (&code->block->next, dc_save_code_attrs, dc_ignore_expr,
+		   &state->attrs);
+  gfc_code_walker (&code->block->next, gfc_dummy_code_callback,
+		   dc_save_expr_cl, &state->cls);
+  if (code->expr1)
+    gfc_expr_walker (&code->expr1, dc_save_expr_cl, &state->cls);
+}
+
+/* Undo what translating the body of CODE changed since dc_save_body
+   saved STATE, so that it can be translated again.  */
+
+static void
+dc_restore_body (gfc_code *code, dc_body_state *state)
+{
+  /* trans_associate_var clears the ALLOCATABLE attribute of an associate
+     name that it allocates.  */
+  for (dc_saved_attr &s : state->attrs)
+    s.sym->attr = s.attr;
+  /* The decl of a static entity, which keeps its decl, may use a constant
+     length.  */
+  for (dc_saved_cl &s : state->cls)
+    if (!s.cl->backend_decl || TREE_CODE (s.cl->backend_decl) != INTEGER_CST)
+      s.cl->backend_decl = s.decl;
+  dc_reset_body_decls (code);
+}
+
+
+/* The fewest iterations of the concurrent-controls other than the first
+   for which a device runs the first control as a sequential loop in each
+   of them; fewer cannot occupy a device.  */
+
+static const unsigned dc_device_min_rows = 128;
+
+/* Translate the DO CONCURRENT construct CODE, whose limits and steps
+   dc_eval_limits evaluated to LIMITS, into an OpenMP loop on the host, or
+   on a device if DEVICE.  If SEQ, the first concurrent-control is a
+   sequential loop inside the collapsed others.  Set *LASTPRIVATE if the
+   construct has lastprivate variables.  */
+
+static tree
+dc_trans_nest (gfc_code *code, dc_scan *scan, vec<tree> &limits,
+	       vec<gfc_expr *> *limit_exprs, bool device, bool seq,
+	       bool *lastprivate)
+{
+  gfc_forall_iterator *fa;
+  gfc_code *par, *iter, *inner = NULL, *first = NULL;
+  tree stmt;
+
+  /* Build the chain of EXEC_DO nodes, one per concurrent-control, that
+     the collapse walk expects.  As in the serial lowering, the last
+     control is the outermost loop; index_interchange orders the controls
+     for that.  The iterators alias expressions owned by CODE, except
+     those in LIMIT_EXPRS; only those and the synthesized nodes are freed
+     below.  */
+  auto_vec<gfc_forall_iterator *> controls;
+  for (fa = code->ext.concur.forall_iterator; fa; fa = fa->next)
+    controls.safe_push (fa);
+  int collapse = controls.length ();
+  for (int k = collapse - 1; k >= 0; k--)
+    {
+      gfc_forall_iterator *ctl = controls[k];
+      gfc_code *d = gfc_get_code (EXEC_DO);
+      gfc_iterator *it = gfc_get_iterator ();
+
+      it->index_name = true;
+      it->var = ctl->var;
+      it->start = dc_limit_expr (ctl->start, limits[3 * k], limit_exprs);
+      it->end = dc_limit_expr (ctl->end, limits[3 * k + 1], limit_exprs);
+      it->step = dc_limit_expr (ctl->stride, limits[3 * k + 2],
+				limit_exprs);
+      it->annot = ctl->annot;
+      if (seq && k == 0)
+	it->annot.ivdep = true;
+
+      d->loc = code->loc;
+      d->ext.iterator = it;
+      d->block = gfc_get_code (EXEC_DO);
+      d->block->loc = code->loc;
+
+      if (inner)
+	inner->block->next = d;
+      else
+	first = d;
+      inner = d;
+    }
+
+  /* The innermost loop runs one iteration of CODE: a DO CONCURRENT
+     without concurrent-controls that shares CODE's mask, body and
+     locality specs, and that a CYCLE of CODE targets meanwhile.  */
+  iter = gfc_get_code (EXEC_DO_CONCURRENT);
+  iter->loc = code->loc;
+  iter->expr1 = code->expr1;
+  iter->block = code->block;
+  memcpy (iter->ext.concur.locality, code->ext.concur.locality,
+	  sizeof (iter->ext.concur.locality));
+  inner->block->next = iter;
+  dc_retarget_cycle (code->block->next, code, iter);
+
+  /* 'parallel do simd': the SIMD part keeps the vectorization that the
+     serial lowering gets from its implicit IVDEP annotation.  On a
+     device, the same under 'target teams distribute', or without SIMD
+     if SEQ, where the sequential loop has the annotation.  A called
+     procedure or final subroutine may contain OpenMP constructs, which
+     must not be encountered in a simd region (OpenMP 5.2, 10.4), so no
+     SIMD then.  */
+  bool simd = !seq && !scan->calls && !scan->internal_calls;
+  gfc_exec_op op = (!device ? (simd ? EXEC_OMP_PARALLEL_DO_SIMD
+			       : EXEC_OMP_PARALLEL_DO)
+		    : simd ? EXEC_OMP_TARGET_TEAMS_DISTRIBUTE_PARALLEL_DO_SIMD
+		    : EXEC_OMP_TARGET_TEAMS_DISTRIBUTE_PARALLEL_DO);
+
+  par = gfc_get_code (op);
+  par->loc = code->loc;
+  par->ext.omp_clauses = dc_build_clauses (code, scan, collapse - seq,
+					   device);
+  if (seq)
+    {
+      gfc_omp_namelist *n = gfc_get_omp_namelist ();
+      n->sym = controls[0]->var->symtree->n.sym;
+      n->where = code->loc;
+      par->ext.omp_clauses->lists[OMP_LIST_PRIVATE] = n;
+    }
+  par->block = gfc_get_code (op);
+  par->block->loc = code->loc;
+  par->block->next = first;
+
+  gfc_omp_construct_depth++;
+  if (device)
+    stmt = gfc_trans_omp_target (par);
+  else if (simd)
+    stmt = gfc_trans_omp_parallel_do_simd (par, NULL, NULL);
+  else
+    stmt = gfc_trans_omp_parallel_do (par, false, NULL, NULL);
+  gfc_omp_construct_depth--;
+  *lastprivate = par->ext.omp_clauses->lists[OMP_LIST_LASTPRIVATE] != NULL;
+
+  dc_retarget_cycle (code->block->next, iter, code);
+  gfc_free_omp_clauses (par->ext.omp_clauses);
+  free (par->block);
+  free (par);
+  for (gfc_code *d = first, *nextd; d; d = nextd)
+    {
+      nextd = d == inner ? NULL : d->block->next;
+      free (d->ext.iterator);
+      free (d->block);
+      free (d);
+    }
+  free (iter);
+
+  return stmt;
+}
+
+
+/* Translate the DO CONCURRENT construct CODE into an OpenMP loop on the
+   host, or on a device if DEVICE.  */
+
+static tree
+dc_trans_omp (gfc_code *code, bool device)
+{
+  gfc_forall_iterator *fa;
+  int collapse = 0, n = 0;
+  stmtblock_t block;
+  tree stmt;
+  dc_scan scan;
+  bool lastprivate;
+
+  dc_scan_body (code, &scan);
+  for (fa = code->ext.concur.forall_iterator; fa; fa = fa->next)
+    collapse++;
+
+  gfc_start_block (&block);
+
+  auto_vec<tree> limits;
+  auto_vec<gfc_expr *> limit_exprs;
+  dc_eval_limits (code, &limits, &block);
+
+  /* An index-name has the scope of the construct (F2018 19.4), so give
+     each one a fresh decl, as the serial lowering does.  */
+  gfc_saved_var *saved = XALLOCAVEC (gfc_saved_var, collapse);
+  for (fa = code->ext.concur.forall_iterator; fa; fa = fa->next, n++)
+    {
+      gfc_symbol *sym = fa->var->symtree->n.sym;
+      tree var = gfc_create_var (gfc_typenode_for_spec (&sym->ts), sym->name);
+      gfc_shadow_sym (sym, var, &saved[n]);
+    }
+
+  /* On a device, a collapsed SIMD loop takes time for every row, every
+     sequence of iterations of the first control, so it is slow where
+     the first control has few iterations, but a sequential loop per row
+     needs enough rows.  Choose by the number of rows.  The IVDEP
+     annotation of the sequential loop would be wrong for an array
+     reduction, in which several iterations may update the same
+     element.  */
+  tree rows = boolean_false_node;
+  if (device && collapse > 1 && !dc_reduces_array (code))
+    {
+      auto_vec<tree> others;
+      for (unsigned k = 3; k < limits.length (); k++)
+	others.safe_push (limits[k]);
+      rows = dc_min_iterations (others, dc_device_min_rows, &block);
+    }
+  if (integer_zerop (rows))
+    stmt = dc_trans_nest (code, &scan, limits, &limit_exprs, device, false,
+			  &lastprivate);
+  else if (integer_nonzerop (rows))
+    stmt = dc_trans_nest (code, &scan, limits, &limit_exprs, device, true,
+			  &lastprivate);
+  else
+    {
+      dc_body_state state;
+      dc_save_body (code, &state);
+      tree by_row = dc_trans_nest (code, &scan, limits, &limit_exprs, device,
+				   true, &lastprivate);
+      dc_restore_body (code, &state);
+      /* The second translation would repeat the warnings of the first.  */
+      bool inhibit = global_dc->m_inhibit_warnings;
+      global_dc->m_inhibit_warnings = true;
+      tree collapsed = dc_trans_nest (code, &scan, limits, &limit_exprs,
+				      device, false, &lastprivate);
+      global_dc->m_inhibit_warnings = inhibit;
+      stmt = build3_v (COND_EXPR, rows, by_row, collapsed);
+    }
+
+  if (device)
+    {
+      omp_requires_mask
+	= (enum omp_requires) (omp_requires_mask
+			       | int (OMP_REQUIRES_TARGET_USED));
+
+      /* Run a construct with few iterations on the host, where it is
+	 faster, unless its data is on the device.  */
+      tree enough = dc_min_iterations (limits, dc_device_min_iterations,
+				       &block);
+      if (!integer_nonzerop (enough))
+	dc_add_if (stmt,
+		   fold_build2 (TRUTH_ORIF_EXPR, logical_type_node, enough,
+				dc_any_present (code, &scan, &block)),
+		   &block);
+
+      /* See dc_build_clauses.  */
+      if (lastprivate)
+	stmt = build3_v (COND_EXPR, dc_has_iterations (limits), stmt,
+			 build_empty_stmt (input_location));
+    }
+  else
+    /* A single iteration gains nothing from a team of threads.  */
+    dc_add_if (stmt, dc_min_iterations (limits, 2, &block), &block);
+  gfc_add_expr_to_block (&block, stmt);
+
+  n = 0;
+  for (fa = code->ext.concur.forall_iterator; fa; fa = fa->next, n++)
+    gfc_restore_sym (fa->var->symtree->n.sym, &saved[n]);
+
+  for (gfc_expr *e : limit_exprs)
+    {
+      gfc_symtree *st = e->symtree;
+      gfc_free_expr (e);
+      free (st->n.sym);
+      free (st);
+    }
+
+  return gfc_finish_block (&block);
+}
+
 
 /* Translate the DO CONCURRENT construct CODE into an OpenMP loop on the
    host, or on a device if KIND is GFC_DC_OMP_DEVICE.  */
@@ -14082,25 +14180,10 @@ gfc_trans_omp_do_concurrent (gfc_code *code, enum gfc_dc_to_omp kind)
      the loop there as on the host.  The condition, device={kind(host)},
      resolves to a constant in each compiler, which removes the other
      branch also without optimization.  */
-  auto_vec<dc_saved_attr> saved;
-  auto_vec<dc_saved_cl> saved_cls;
-  gfc_code_walker (&code->block->next, dc_save_code_attrs, dc_ignore_expr,
-		   &saved);
-  gfc_code_walker (&code->block->next, gfc_dummy_code_callback,
-		   dc_save_expr_cl, &saved_cls);
-  if (code->expr1)
-    gfc_expr_walker (&code->expr1, dc_save_expr_cl, &saved_cls);
+  dc_body_state state;
+  dc_save_body (code, &state);
   tree device = dc_trans_omp (code, true);
-  /* trans_associate_var clears the ALLOCATABLE attribute of an associate
-     name that it allocates.  */
-  for (dc_saved_attr &s : saved)
-    s.sym->attr = s.attr;
-  /* The decl of a static entity, which keeps its decl, may use a constant
-     length.  */
-  for (dc_saved_cl &s : saved_cls)
-    if (!s.cl->backend_decl || TREE_CODE (s.cl->backend_decl) != INTEGER_CST)
-      s.cl->backend_decl = s.decl;
-  dc_reset_body_decls (code);
+  dc_restore_body (code, &state);
   /* The second translation would repeat the warnings of the first.  */
   bool inhibit = global_dc->m_inhibit_warnings;
   global_dc->m_inhibit_warnings = true;
