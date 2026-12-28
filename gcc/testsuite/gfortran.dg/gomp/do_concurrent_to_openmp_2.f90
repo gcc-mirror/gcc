@@ -74,7 +74,6 @@ subroutine branch_into (a, n)
   do concurrent (i = 1:n)
      a(i) = 2.0
 10 end do ! { dg-warning "Label at .1. is not in the same block" }
-! { dg-warning "ignoring loop annotation" "" { target *-*-* } .-1 }
 end subroutine branch_into
 
 ! One 'parallel' each from inside_parallel, nested and inside_target_data.

@@ -47,7 +47,6 @@ subroutine open_err (b, n)
   do concurrent (i = 1:n)
     b(i) = i
 20 end do ! { dg-warning "Label at .1. is not in the same block" }
-! { dg-warning "ignoring loop annotation" "" { target *-*-* } .-1 }
 end subroutine open_err
 
 ! { dg-final { scan-tree-dump-not "#pragma omp parallel" "original" } }

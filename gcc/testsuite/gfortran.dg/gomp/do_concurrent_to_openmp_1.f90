@@ -51,4 +51,4 @@ end subroutine type_spec
 ! { dg-final { scan-tree-dump-times "#pragma omp for" 5 "original" } }
 ! { dg-final { scan-tree-dump-times "#pragma omp simd" 5 "original" } }
 ! { dg-final { scan-tree-dump-times "collapse\\(2\\)" 2 "original" } }
-! { dg-final { scan-tree-dump "for \\(j\\.\[0-9\]+ = 1; j\\.\[0-9\]+ <= \[^\n\]*\n *for \\(i\\.\[0-9\]+ = 1" "original" } }
+! { dg-final { scan-tree-dump "for \\(count\[^\n\]*\n *for \\(count\[^\n\]*\n\[^\n\]*\n *j\\.\[0-9\]+ = \[^\n\]*\n *i\\.\[0-9\]+ = " "original" } }

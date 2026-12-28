@@ -7624,6 +7624,17 @@ gfc_trans_omp_do (gfc_code *code, gfc_exec_op op, stmtblock_t *pblock,
 	}
       to = se.expr;
 
+      /* Count the iterations if an index-name could overflow.  */
+      tree count_type = type;
+      bool counted = false;
+      if (code->ext.iterator->index_name)
+	if (tree t = gfc_index_counter_type (from, to, step))
+	  {
+	    count_type = t;
+	    counted = true;
+	    simple = 0;
+	  }
+
       if (!DECL_P (dovar))
 	dovar_decl
 	  = gfc_trans_omp_variable (code->ext.iterator->var->symtree->n.sym,
@@ -7658,37 +7669,49 @@ gfc_trans_omp_do (gfc_code *code, gfc_exec_op op, stmtblock_t *pblock,
 	}
       else
 	{
-	  /* STEP is not 1 or -1.  Use:
+	  /* STEP is not 1 or -1, or COUNTED.  Use:
 	     for (count = 0; count < (to + step - from) / step; count++)
 	       {
 		 dovar = from + count * step;
 		 body;
 	       cycle_label:;
 	       }  */
-	  tmp = fold_build2_loc (input_location, MINUS_EXPR, type, step, from);
-	  tmp = fold_build2_loc (input_location, PLUS_EXPR, type, to, tmp);
-	  tmp = fold_build2_loc (input_location, TRUNC_DIV_EXPR, type, tmp,
-				 step);
+	  if (counted)
+	    tmp = gfc_loop_count_expr (from, to, step, count_type,
+				       input_location);
+	  else
+	    {
+	      tmp = fold_build2_loc (input_location, MINUS_EXPR, type, step,
+				     from);
+	      tmp = fold_build2_loc (input_location, PLUS_EXPR, type, to, tmp);
+	      tmp = fold_build2_loc (input_location, TRUNC_DIV_EXPR, type, tmp,
+				     step);
+	    }
 	  tmp = gfc_evaluate_now (tmp, pblock);
-	  local_dovar = gfc_create_var (type, "count");
+	  local_dovar = gfc_create_var (count_type, "count");
 	  TREE_VEC_ELT (init, i) = build2_v (MODIFY_EXPR, local_dovar,
-					     build_int_cst (type, 0));
+					     build_int_cst (count_type, 0));
 	  /* The condition should not be folded.  */
 	  TREE_VEC_ELT (cond, i) = build2_loc (input_location, LT_EXPR,
 					       logical_type_node,
 					       local_dovar, tmp);
 	  TREE_VEC_ELT (incr, i) = fold_build2_loc (input_location, PLUS_EXPR,
-						    type, local_dovar,
-						    build_int_cst (type, 1));
+						    count_type, local_dovar,
+						    build_int_cst (count_type,
+								   1));
 	  TREE_VEC_ELT (incr, i) = fold_build2_loc (input_location,
-						    MODIFY_EXPR, type,
+						    MODIFY_EXPR, count_type,
 						    local_dovar,
 						    TREE_VEC_ELT (incr, i));
 
-	  /* Initialize DOVAR.  */
-	  tmp = fold_build2_loc (input_location, MULT_EXPR, type, local_dovar,
-				 step);
-	  tmp = fold_build2_loc (input_location, PLUS_EXPR, type, from, tmp);
+	  /* Initialize DOVAR.  COUNT * STEP may overflow if COUNTED.  */
+	  tree itype = counted ? unsigned_type_for (type) : type;
+	  tmp = fold_build2_loc (input_location, MULT_EXPR, itype,
+				 fold_convert (itype, local_dovar),
+				 fold_convert (itype, step));
+	  tmp = fold_build2_loc (input_location, PLUS_EXPR, itype,
+				 fold_convert (itype, from), tmp);
+	  tmp = fold_convert (type, tmp);
 	  dovar_init e = {code->ext.iterator->var->symtree->n.sym,
 			  dovar, tmp, true};
 	  inits.safe_push (e);
@@ -7715,7 +7738,7 @@ gfc_trans_omp_do (gfc_code *code, gfc_exec_op op, stmtblock_t *pblock,
 		break;
 	      }
 	}
-      if (!dovar_found && op == EXEC_OMP_SIMD)
+      if (!dovar_found && op == EXEC_OMP_SIMD && !counted)
 	{
 	  if (collapse == 1)
 	    {
@@ -7815,7 +7838,7 @@ gfc_trans_omp_do (gfc_code *code, gfc_exec_op op, stmtblock_t *pblock,
 	  else if (collapse == 1)
 	    {
 	      tmp = build_omp_clause (input_location, OMP_CLAUSE_LINEAR);
-	      OMP_CLAUSE_LINEAR_STEP (tmp) = build_int_cst (type, 1);
+	      OMP_CLAUSE_LINEAR_STEP (tmp) = build_int_cst (count_type, 1);
 	      OMP_CLAUSE_LINEAR_NO_COPYIN (tmp) = 1;
 	      OMP_CLAUSE_LINEAR_NO_COPYOUT (tmp) = 1;
 	    }
@@ -13800,6 +13823,7 @@ dc_trans_omp (gfc_code *code, bool device)
       gfc_code *d = gfc_get_code (EXEC_DO);
       gfc_iterator *it = gfc_get_iterator ();
 
+      it->index_name = true;
       it->var = ctl->var;
       it->start = dc_limit_expr (ctl->start, limits[3 * k], &limit_exprs);
       it->end = dc_limit_expr (ctl->end, limits[3 * k + 1], &limit_exprs);

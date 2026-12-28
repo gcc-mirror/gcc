@@ -55,6 +55,11 @@ typedef struct forall_info
   tree maskindex;
   int nvar;
   tree size;
+  /* For a nested FORALL, a TREE_LIST of the variables that hold limits and
+     strides (TREE_PURPOSE) and the elements that they are loaded from
+     (TREE_VALUE), and the index of these elements.  */
+  tree saved_limits;
+  tree limitindex;
   struct forall_info  *prev_nest;
   bool do_concurrent;
 }
@@ -2791,6 +2796,104 @@ gfc_trans_simple_do (gfc_code * code, stmtblock_t *pblock, tree dovar,
   return gfc_finish_block (pblock);
 }
 
+/* Return the iteration count minus one of the nonempty loop from FROM to TO
+   by STEP, which is negative if NEG and else positive, in the unsigned type
+   UTYPE.  The distance from FROM to TO cannot always be represented in their
+   signed type, thus use unsigned arithmetic, also to avoid any undefined
+   overflow issues.  */
+
+static tree
+gfc_loop_countm1_expr (tree from, tree to, tree step, tree utype, bool neg,
+		       location_t loc)
+{
+  tree tou = fold_convert (utype, to);
+  tree fromu = fold_convert (utype, from);
+  tree stepu = fold_convert (utype, step);
+
+  /* countm1 = ((unsigned)from - (unsigned)to) / -(unsigned)step  */
+  if (neg)
+    return fold_build2_loc (loc, TRUNC_DIV_EXPR, utype,
+			    fold_build2_loc (loc, MINUS_EXPR, utype,
+					     fromu, tou),
+			    fold_build1_loc (loc, NEGATE_EXPR, utype, stepu));
+
+  /* countm1 = ((unsigned)to - (unsigned)from) / (unsigned)step  */
+  return fold_build2_loc (loc, TRUNC_DIV_EXPR, utype,
+			  fold_build2_loc (loc, MINUS_EXPR, utype, tou, fromu),
+			  stepu);
+}
+
+
+/* Return the iteration count, in TYPE, of the loop from FROM to TO by
+   STEP.  */
+
+tree
+gfc_loop_count_expr (tree from, tree to, tree step, tree type, location_t loc)
+{
+  tree utype = unsigned_type_for (TREE_TYPE (from));
+  tree neg = fold_build2_loc (loc, LT_EXPR, logical_type_node, step,
+			      build_int_cst (TREE_TYPE (step), 0));
+  tree empty
+    = fold_build3_loc (loc, COND_EXPR, logical_type_node, neg,
+		       fold_build2_loc (loc, GT_EXPR, logical_type_node,
+					to, from),
+		       fold_build2_loc (loc, LT_EXPR, logical_type_node,
+					to, from));
+  tree countm1
+    = fold_build3_loc (loc, COND_EXPR, utype, neg,
+		       gfc_loop_countm1_expr (from, to, step, utype, true, loc),
+		       gfc_loop_countm1_expr (from, to, step, utype, false,
+					      loc));
+  tree count = fold_build2_loc (loc, PLUS_EXPR, type,
+				fold_convert (type, countm1),
+				build_one_cst (type));
+  return fold_build3_loc (loc, COND_EXPR, type, empty, build_zero_cst (type),
+			  count);
+}
+
+
+/* Add to BLOCK the code that jumps to EXIT_LABEL if the loop from FROM to
+   TO by STEP, all of one integer type, has no iteration, and otherwise sets
+   COUNTM1, of the corresponding unsigned type, to the iteration count minus
+   one.  */
+
+static void
+gfc_trans_loop_countm1 (stmtblock_t *block, tree countm1, tree from, tree to,
+			tree step, tree exit_label, location_t loc)
+{
+  tree utype = TREE_TYPE (countm1);
+  tree tmp, pos, neg, tmp2;
+
+  /* For a positive step, when to < from, exit, otherwise compute
+     countm1.  */
+  tmp = fold_build2_loc (loc, LT_EXPR, logical_type_node, to, from);
+  tmp2 = gfc_loop_countm1_expr (from, to, step, utype, false, loc);
+  pos = build2 (COMPOUND_EXPR, void_type_node,
+		fold_build2 (MODIFY_EXPR, void_type_node, countm1, tmp2),
+		build3_loc (loc, COND_EXPR, void_type_node,
+			    gfc_unlikely (tmp, PRED_FORTRAN_LOOP_PREHEADER),
+			    build1_loc (loc, GOTO_EXPR, void_type_node,
+					exit_label), NULL_TREE));
+
+  /* For a negative step, when to > from, exit, otherwise compute
+     countm1.  */
+  tmp = fold_build2_loc (loc, GT_EXPR, logical_type_node, to, from);
+  tmp2 = gfc_loop_countm1_expr (from, to, step, utype, true, loc);
+  neg = build2 (COMPOUND_EXPR, void_type_node,
+		fold_build2 (MODIFY_EXPR, void_type_node, countm1, tmp2),
+		build3_loc (loc, COND_EXPR, void_type_node,
+			    gfc_unlikely (tmp, PRED_FORTRAN_LOOP_PREHEADER),
+			    build1_loc (loc, GOTO_EXPR, void_type_node,
+					exit_label), NULL_TREE));
+
+  tmp = fold_build2_loc (loc, LT_EXPR, logical_type_node, step,
+			 build_int_cst (TREE_TYPE (step), 0));
+  tmp = fold_build3_loc (loc, COND_EXPR, void_type_node, tmp, neg, pos);
+
+  gfc_add_expr_to_block (block, tmp);
+}
+
+
 /* Translate the DO construct.  This obviously is one of the most
    important ones to get right with any compiler, but especially
    so for Fortran.
@@ -2929,52 +3032,7 @@ gfc_trans_do (gfc_code * code, tree exit_cond)
    */
 
   if (TREE_CODE (type) == INTEGER_TYPE)
-    {
-      tree pos, neg, tou, fromu, stepu, tmp2;
-
-      /* The distance from FROM to TO cannot always be represented in a signed
-         type, thus use unsigned arithmetic, also to avoid any undefined
-	 overflow issues.  */
-      tou = fold_convert (utype, to);
-      fromu = fold_convert (utype, from);
-      stepu = fold_convert (utype, step);
-
-      /* For a positive step, when to < from, exit, otherwise compute
-         countm1 = ((unsigned)to - (unsigned)from) / (unsigned)step  */
-      tmp = fold_build2_loc (loc, LT_EXPR, logical_type_node, to, from);
-      tmp2 = fold_build2_loc (loc, TRUNC_DIV_EXPR, utype,
-			      fold_build2_loc (loc, MINUS_EXPR, utype,
-					       tou, fromu),
-			      stepu);
-      pos = build2 (COMPOUND_EXPR, void_type_node,
-		    fold_build2 (MODIFY_EXPR, void_type_node,
-				 countm1, tmp2),
-		    build3_loc (loc, COND_EXPR, void_type_node,
-				gfc_unlikely (tmp, PRED_FORTRAN_LOOP_PREHEADER),
-				build1_loc (loc, GOTO_EXPR, void_type_node,
-					    exit_label), NULL_TREE));
-
-      /* For a negative step, when to > from, exit, otherwise compute
-         countm1 = ((unsigned)from - (unsigned)to) / -(unsigned)step  */
-      tmp = fold_build2_loc (loc, GT_EXPR, logical_type_node, to, from);
-      tmp2 = fold_build2_loc (loc, TRUNC_DIV_EXPR, utype,
-			      fold_build2_loc (loc, MINUS_EXPR, utype,
-					       fromu, tou),
-			      fold_build1_loc (loc, NEGATE_EXPR, utype, stepu));
-      neg = build2 (COMPOUND_EXPR, void_type_node,
-		    fold_build2 (MODIFY_EXPR, void_type_node,
-				 countm1, tmp2),
-		    build3_loc (loc, COND_EXPR, void_type_node,
-				gfc_unlikely (tmp, PRED_FORTRAN_LOOP_PREHEADER),
-				build1_loc (loc, GOTO_EXPR, void_type_node,
-					    exit_label), NULL_TREE));
-
-      tmp = fold_build2_loc (loc, LT_EXPR, logical_type_node, step,
-			     build_int_cst (TREE_TYPE (step), 0));
-      tmp = fold_build3_loc (loc, COND_EXPR, void_type_node, tmp, neg, pos);
-
-      gfc_add_expr_to_block (&block, tmp);
-    }
+    gfc_trans_loop_countm1 (&block, countm1, from, to, step, exit_label, loc);
   else
     {
       tree pos_step;
@@ -4321,24 +4379,68 @@ cleanup_forall_symtrees (gfc_code *c)
 }
 
 
+/* Return the constant A CODE B if it is known and fits the type of A, and
+   else NULL_TREE.  */
+
+static tree
+gfc_index_const_binop (enum tree_code code, tree a, tree b)
+{
+  if (TREE_CODE (a) != INTEGER_CST || TREE_CODE (b) != INTEGER_CST)
+    return NULL_TREE;
+
+  tree t = const_binop (code, TREE_TYPE (a), a, b);
+  return t && !TREE_OVERFLOW (t) ? t : NULL_TREE;
+}
+
+
+/* Return the type of the counter to use for the loop over an index-name
+   from FROM to TO by STEP, or NULL_TREE if the limits are constants that
+   allow the index itself to control the loop.  */
+
+tree
+gfc_index_counter_type (tree from, tree to, tree step)
+{
+  if (TREE_CODE (from) == INTEGER_CST)
+    {
+      tree last = gfc_index_const_binop (PLUS_EXPR, to, step);
+      tree diff = last ? gfc_index_const_binop (MINUS_EXPR, last, from) : NULL;
+      /* The division overflows for the lowest DIFF and a STEP of -1.  */
+      if (diff && gfc_index_const_binop (TRUNC_DIV_EXPR, diff, step))
+	return NULL_TREE;
+    }
+  return (TYPE_PRECISION (TREE_TYPE (from)) < TYPE_PRECISION (integer_type_node)
+	  ? integer_type_node : gfc_get_int_type (8));
+}
+
+
 /* Generate the loops for a FORALL block, specified by FORALL_TMP.  BODY
    is the contents of the FORALL block/stmt to be iterated.  MASK_FLAG
    indicates whether we should generate code to test the FORALLs mask
    array.  OUTER is the loop header to be used for initializing mask
    indices.
 
-   The generated loop format is:
-    count = (end - start + step) / step
+   The generated loop format is, if end + step is known not to overflow:
+    if (<no iterations>)
+      goto end_of_loop
+    count = <number of iterations>
     loopvar = start
     while (1)
       {
-        if (count <=0 )
-          goto end_of_loop
-        <body>
-        loopvar += step
-        count --
+	if (count == 0)
+	  goto end_of_loop
+	count --
+	<body>
+	loopvar += step
       }
-    end_of_loop:  */
+    end_of_loop:
+
+   Else, if start - step is known not to overflow, loopvar starts at that
+   value and is incremented before the body.  Else a separate index of a type
+   that cannot overflow is incremented instead, and loopvar is set from it
+   before the body.  If that type is wider and the sign of step is known, the
+   index is compared with end instead of using a count, which shows the
+   optimizers that it fits loopvar.  The exit test always comes first, because
+   the vectorizer needs an empty latch.  */
 
 static tree
 gfc_trans_forall_loop (forall_info *forall_tmp, tree body,
@@ -4348,6 +4450,7 @@ gfc_trans_forall_loop (forall_info *forall_tmp, tree body,
   tree tmp;
   tree cond;
   stmtblock_t block;
+  stmtblock_t iteration;
   tree exit_label;
   tree count;
   tree var, start, end, step;
@@ -4369,15 +4472,60 @@ gfc_trans_forall_loop (forall_info *forall_tmp, tree body,
       exit_label = gfc_build_label_decl (NULL_TREE);
       TREE_USED (exit_label) = 1;
 
-      /* The loop counter.  */
-      count = gfc_create_var (TREE_TYPE (var), "count");
+      /* The loop counter, unsigned since the distance from START to END may
+	 not fit the type of VAR.  */
+      tree type = TREE_TYPE (var);
+      tree count_type = unsigned_type_for (type);
+      tree index = var;
+      tree limit = NULL_TREE;
+
+      tree last = gfc_index_const_binop (PLUS_EXPR, end, step);
+      tree first
+	= last ? NULL_TREE : gfc_index_const_binop (MINUS_EXPR, start, step);
+      if (!last && !first)
+	{
+	  /* Array references vectorize best with a signed index as wide as an
+	     address, or an unsigned one if VAR has that width already.  */
+	  tree index_type = count_type;
+	  if (TYPE_PRECISION (type) < TYPE_PRECISION (gfc_array_index_type))
+	    {
+	      index_type = gfc_array_index_type;
+	      count_type = unsigned_type_for (index_type);
+	      if (TREE_CODE (step) == INTEGER_CST)
+		limit = gfc_create_var (index_type, "limit");
+	    }
+	  else if (TYPE_PRECISION (type) < 64)
+	    /* All values of TYPE are one more than its unsigned type holds.  */
+	    count_type = unsigned_type_for (gfc_get_int_type (8));
+	  index = gfc_create_var (index_type, "index");
+	}
+      count = limit ? NULL_TREE : gfc_create_var (count_type, "count");
 
       /* The body of the loop.  */
+      gfc_init_block (&iteration);
+      gfc_add_expr_to_block (&iteration, body);
+
+      /* Advance to the next mask element.  Only do this for the
+	 innermost loop.  */
+      if (n == 0 && mask_flag && forall_tmp->mask)
+	{
+	  tree maskindex = forall_tmp->maskindex;
+	  tmp = fold_build2_loc (input_location, PLUS_EXPR, gfc_array_index_type,
+				 maskindex, gfc_index_one_node);
+	  gfc_add_modify (&iteration, maskindex, tmp);
+	}
+      body = gfc_finish_block (&iteration);
+
       gfc_init_block (&block);
 
       /* The exit condition.  */
-      cond = fold_build2_loc (input_location, LE_EXPR, logical_type_node,
-			      count, build_int_cst (TREE_TYPE (count), 0));
+      if (limit)
+	cond = fold_build2_loc (input_location,
+				tree_int_cst_sgn (step) < 0 ? LT_EXPR : GT_EXPR,
+				logical_type_node, index, limit);
+      else
+	cond = fold_build2_loc (input_location, EQ_EXPR, logical_type_node,
+				count, build_int_cst (TREE_TYPE (count), 0));
 
       /* PR 83064 means that we cannot use annot_expr_parallel_kind until
        the autoparallelizer can handle this.  */
@@ -4410,44 +4558,46 @@ gfc_trans_forall_loop (forall_info *forall_tmp, tree body,
 			     cond, tmp, build_empty_stmt (input_location));
       gfc_add_expr_to_block (&block, tmp);
 
-      /* The main loop body.  */
-      gfc_add_expr_to_block (&block, body);
-
-      /* Increment the loop variable.  */
-      tmp = fold_build2_loc (input_location, PLUS_EXPR, TREE_TYPE (var), var,
-			     step);
-      gfc_add_modify (&block, var, tmp);
-
-      /* Advance to the next mask element.  Only do this for the
-	 innermost loop.  */
-      if (n == 0 && mask_flag && forall_tmp->mask)
+      /* Decrement the loop counter.  */
+      if (count)
 	{
-	  tree maskindex = forall_tmp->maskindex;
-	  tmp = fold_build2_loc (input_location, PLUS_EXPR, gfc_array_index_type,
-				 maskindex, gfc_index_one_node);
-	  gfc_add_modify (&block, maskindex, tmp);
+	  tmp = fold_build2_loc (input_location, MINUS_EXPR, TREE_TYPE (count),
+				 count, build_int_cst (TREE_TYPE (count), 1));
+	  gfc_add_modify (&block, count, tmp);
 	}
 
-      /* Decrement the loop counter.  */
-      tmp = fold_build2_loc (input_location, MINUS_EXPR, TREE_TYPE (var), count,
-			     build_int_cst (TREE_TYPE (var), 1));
-      gfc_add_modify (&block, count, tmp);
+      if (index != var)
+	gfc_add_modify (&block, var, fold_convert (type, index));
+      if (!first)
+	gfc_add_expr_to_block (&block, body);
+
+      /* Increment the loop variable or index.  */
+      tmp = fold_build2_loc (input_location, PLUS_EXPR, TREE_TYPE (index),
+			     index, fold_convert (TREE_TYPE (index), step));
+      gfc_add_modify (&block, index, tmp);
+
+      if (first)
+	gfc_add_expr_to_block (&block, body);
 
       body = gfc_finish_block (&block);
 
-      /* Loop var initialization.  */
+      /* Loop var and counter initialization.  */
       gfc_init_block (&block);
       gfc_add_modify (&block, var, start);
-
-
-      /* Initialize the loop counter.  */
-      tmp = fold_build2_loc (input_location, MINUS_EXPR, TREE_TYPE (var), step,
-			     start);
-      tmp = fold_build2_loc (input_location, PLUS_EXPR, TREE_TYPE (var), end,
-			     tmp);
-      tmp = fold_build2_loc (input_location, TRUNC_DIV_EXPR, TREE_TYPE (var),
-			     tmp, step);
-      gfc_add_modify (&block, count, tmp);
+      if (limit)
+	gfc_add_modify (&block, limit, fold_convert (TREE_TYPE (limit), end));
+      else
+	{
+	  gfc_trans_loop_countm1 (&block, count, var, end, step, exit_label,
+				  input_location);
+	  tmp = fold_build2_loc (input_location, PLUS_EXPR, TREE_TYPE (count),
+				 count, build_int_cst (TREE_TYPE (count), 1));
+	  gfc_add_modify (&block, count, tmp);
+	}
+      if (first)
+	gfc_add_modify (&block, var, first);
+      else if (index != var)
+	gfc_add_modify (&block, index, fold_convert (TREE_TYPE (index), var));
 
       /* The loop expression.  */
       tmp = build1_v (LOOP_EXPR, body);
@@ -4461,6 +4611,24 @@ gfc_trans_forall_loop (forall_info *forall_tmp, tree body,
       iter = iter->next;
     }
   return body;
+}
+
+
+/* Add to BLOCK the code that loads the limits and strides that were saved for
+   the current iteration of the FORALLs around INFO.  */
+
+static void
+gfc_load_forall_limits (forall_info *info, stmtblock_t *block)
+{
+  if (!info->saved_limits)
+    return;
+
+  for (tree t = info->saved_limits; t; t = TREE_CHAIN (t))
+    gfc_add_modify (block, TREE_PURPOSE (t), unshare_expr (TREE_VALUE (t)));
+  gfc_add_modify (block, info->limitindex,
+		  fold_build2_loc (input_location, PLUS_EXPR,
+				   gfc_array_index_type, info->limitindex,
+				   gfc_index_one_node));
 }
 
 
@@ -4498,6 +4666,15 @@ gfc_trans_nested_forall_loop (forall_info * nested_forall_info, tree body,
             }
         }
       body = gfc_trans_forall_loop (forall_tmp, body, mask_flag, &header);
+      if (forall_tmp->saved_limits)
+	{
+	  stmtblock_t block;
+	  gfc_add_modify (&header, forall_tmp->limitindex, gfc_index_zero_node);
+	  gfc_init_block (&block);
+	  gfc_load_forall_limits (forall_tmp, &block);
+	  gfc_add_expr_to_block (&block, body);
+	  body = gfc_finish_block (&block);
+	}
       forall_tmp = forall_tmp->prev_nest;
       mask_flag = 1;
     }
@@ -5584,6 +5761,89 @@ gfc_trans_concurrent_locality_spec (bool after_body, stmtblock_t *body,
 }
 
 
+/* Return true if the value of E, a limit or stride of a nested FORALL, may
+   depend on more than constants, outer index-names and scalar variables that
+   the body cannot define.  Callback for gfc_traverse_expr.  */
+
+static bool
+forall_limit_needs_save (gfc_expr *e, gfc_symbol *, int *)
+{
+  switch (e->expr_type)
+    {
+    case EXPR_CONSTANT:
+      return false;
+
+    case EXPR_OP:
+      return e->value.op.op == INTRINSIC_USER;
+
+    case EXPR_FUNCTION:
+      return !(e->value.function.isym
+	       && e->value.function.isym->id == GFC_ISYM_CONVERSION);
+
+    case EXPR_VARIABLE:
+      {
+	gfc_symbol *sym = e->symtree->n.sym;
+	return (e->ref || sym->assoc || sym->attr.pointer
+		|| sym->attr.allocatable || sym->attr.target
+		|| sym->attr.volatile_ || sym->attr.in_equivalence
+		|| sym->attr.cray_pointee);
+      }
+
+    default:
+      return true;
+    }
+}
+
+
+/* Translate the limit or stride EXPR of the FORALL INFO.  For an outermost
+   FORALL, evaluate it in BLOCK.  For one nested in OUTER, it can use outer
+   index-names, so return an expression that is valid inside the outer loops.
+   If the body could change its value or it needs setup code, return a variable
+   instead and add to SAVE the code that stores the value for one iteration of
+   the outer loops.  SIZE is the number of these iterations, computed in BLOCK
+   when first needed.  POST frees the memory.  */
+
+static tree
+gfc_trans_forall_limit (gfc_expr *expr, forall_info *info, forall_info *outer,
+			tree *size, stmtblock_t *block, stmtblock_t *save,
+			stmtblock_t *post)
+{
+  gfc_se se;
+
+  gfc_init_se (&se, NULL);
+  gfc_conv_expr_val (&se, expr);
+  if (!outer)
+    {
+      gfc_add_block_to_block (block, &se.pre);
+      return gfc_evaluate_now (se.expr, block);
+    }
+
+  if (!se.pre.head
+      && !gfc_traverse_expr (expr, NULL, forall_limit_needs_save, 0))
+    return se.expr;
+
+  if (!info->limitindex)
+    {
+      info->limitindex = gfc_create_var (gfc_array_index_type, "li");
+      *size = compute_overall_iter_number (outer, gfc_index_one_node, NULL,
+					   block);
+    }
+
+  tree type = TREE_TYPE (se.expr);
+  tree ptr;
+  tree array = allocate_temp_for_forall_nest_1 (type, *size, block, &ptr);
+  tree elem = gfc_build_array_ref (array, info->limitindex, NULL);
+  gfc_add_block_to_block (save, &se.pre);
+  gfc_add_modify (save, elem, se.expr);
+  if (ptr)
+    gfc_add_expr_to_block (post, gfc_call_free (ptr));
+
+  tree var = gfc_create_var (type, "limit");
+  info->saved_limits = tree_cons (var, elem, info->saved_limits);
+  return var;
+}
+
+
 /* FORALL and WHERE statements are really nasty, especially when you nest
    them. All the rhs of a forall assignment must be evaluated before the
    actual assignments are performed. Presumably this also applies to all the
@@ -5678,6 +5938,10 @@ gfc_trans_forall_1 (gfc_code * code, forall_info * nested_forall_info)
   gfc_init_block (&post);
   gfc_init_block (&block);
 
+  stmtblock_t save;
+  tree outer_size = NULL_TREE;
+  gfc_init_block (&save);
+
   n = 0;
   for (fa = code->ext.concur.forall_iterator; fa; fa = fa->next)
     {
@@ -5698,38 +5962,17 @@ gfc_trans_forall_1 (gfc_code * code, forall_info * nested_forall_info)
       sym->backend_decl = var[n];
 
       /* Work out the start, end and stride for the loop.  */
-      gfc_init_se (&se, NULL);
-      gfc_conv_expr_val (&se, fa->start);
-      /* Record it in this_forall.  */
-      this_forall->start = se.expr;
-      gfc_add_block_to_block (&block, &se.pre);
-      start[n] = se.expr;
+      start[n] = gfc_trans_forall_limit (fa->start, info, nested_forall_info,
+					 &outer_size, &block, &save, &post);
+      end[n] = gfc_trans_forall_limit (fa->end, info, nested_forall_info,
+				       &outer_size, &block, &save, &post);
+      step[n] = gfc_trans_forall_limit (fa->stride, info, nested_forall_info,
+					&outer_size, &block, &save, &post);
 
-      gfc_init_se (&se, NULL);
-      gfc_conv_expr_val (&se, fa->end);
-      /* Record it in this_forall.  */
-      this_forall->end = se.expr;
-      gfc_make_safe_expr (&se);
-      gfc_add_block_to_block (&block, &se.pre);
-      end[n] = se.expr;
-
-      gfc_init_se (&se, NULL);
-      gfc_conv_expr_val (&se, fa->stride);
-      /* Record it in this_forall.  */
-      this_forall->step = se.expr;
-      gfc_make_safe_expr (&se);
-      gfc_add_block_to_block (&block, &se.pre);
-      step[n] = se.expr;
-
-      /* Use the limits and step evaluated once (F2018 11.1.7.4.2), except
-	 in a nested FORALL, whose limits may use outer index-names.  */
-      if (!nested_forall_info)
-	{
-	  start[n] = gfc_evaluate_now (start[n], &block);
-	  this_forall->start = start[n];
-	  this_forall->end = end[n];
-	  this_forall->step = step[n];
-	}
+      /* Record them in this_forall.  */
+      this_forall->start = start[n];
+      this_forall->end = end[n];
+      this_forall->step = step[n];
 
       /* Copy loop annotations.  */
       this_forall->annot = fa->annot;
@@ -5751,19 +5994,25 @@ gfc_trans_forall_1 (gfc_code * code, forall_info * nested_forall_info)
     }
   nvar = n;
 
+  /* Save the limits and strides that need it before the body is executed.  */
+  if (info->limitindex)
+    {
+      gfc_add_modify (&block, info->limitindex, gfc_index_zero_node);
+      gfc_add_modify (&save, info->limitindex,
+		      fold_build2_loc (input_location, PLUS_EXPR,
+				       gfc_array_index_type, info->limitindex,
+				       gfc_index_one_node));
+      tmp = gfc_finish_block (&save);
+      tmp = gfc_trans_nested_forall_loop (nested_forall_info, tmp, 1);
+      gfc_add_expr_to_block (&block, tmp);
+    }
+
   /* Calculate the size needed for the current forall level.  */
   size = gfc_index_one_node;
   for (n = 0; n < nvar; n++)
     {
-      /* size = (end + step - start) / step.  */
-      tmp = fold_build2_loc (input_location, MINUS_EXPR, TREE_TYPE (start[n]),
-			     step[n], start[n]);
-      tmp = fold_build2_loc (input_location, PLUS_EXPR, TREE_TYPE (end[n]),
-			     end[n], tmp);
-      tmp = fold_build2_loc (input_location, FLOOR_DIV_EXPR, TREE_TYPE (tmp),
-			     tmp, step[n]);
-      tmp = convert (gfc_array_index_type, tmp);
-
+      tmp = gfc_loop_count_expr (start[n], end[n], step[n],
+				 gfc_array_index_type, input_location);
       size = fold_build2_loc (input_location, MULT_EXPR, gfc_array_index_type,
 			      size, tmp);
     }
@@ -5789,8 +6038,13 @@ gfc_trans_forall_1 (gfc_code * code, forall_info * nested_forall_info)
     {
       /* As the mask array can be very big, prefer compact boolean types.  */
       tree mask_type = gfc_get_logical_type (gfc_logical_kinds[0].kind);
+      stmtblock_t load;
+      gfc_init_block (&load);
+      if (info->saved_limits)
+	gfc_add_modify (&block, info->limitindex, gfc_index_zero_node);
+      gfc_load_forall_limits (info, &load);
       mask = allocate_temp_for_forall_nest (nested_forall_info, mask_type,
-					    size, NULL, &block, &pmask);
+					    size, &load, &block, &pmask);
       maskindex = gfc_create_var_np (gfc_array_index_type, "mi");
 
       /* Record them in the info structure.  */

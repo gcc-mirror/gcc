@@ -3165,6 +3165,9 @@ typedef struct
 {
   gfc_expr *var, *start, *end, *step;
   gfc_loop_annot annot;
+  /* The variable is an index-name of a DO CONCURRENT construct, which has no
+     value past its last one.  */
+  bool index_name;
 }
 gfc_iterator;
 

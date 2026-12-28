@@ -49,6 +49,8 @@ tree gfc_trans_if (gfc_code *);
 tree gfc_trans_arithmetic_if (gfc_code *);
 tree gfc_trans_block_construct (gfc_code *);
 tree gfc_trans_do (gfc_code *, tree);
+tree gfc_loop_count_expr (tree, tree, tree, tree, location_t);
+tree gfc_index_counter_type (tree, tree, tree);
 tree gfc_trans_do_concurrent (gfc_code *);
 tree gfc_trans_do_concurrent_iteration (gfc_code *);
 tree gfc_trans_do_while (gfc_code *);

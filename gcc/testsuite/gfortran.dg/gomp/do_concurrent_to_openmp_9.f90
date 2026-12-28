@@ -79,5 +79,4 @@ subroutine branch_into (a, n)
   do concurrent (i = 1:n) ! { dg-warning "stays serial because the statement at .2. branches into it" }
      a(i) = 2.0
 10 end do ! { dg-warning "Label at .1. is not in the same block" }
-! { dg-warning "ignoring loop annotation" "" { target *-*-* } .-1 }
 end subroutine branch_into
