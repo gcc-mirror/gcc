@@ -544,9 +544,9 @@ function_info::record_use (build_info &bi, insn_info *insn,
 
 	  // If the register is live on entry to the EBB but not used
 	  // within it, VALUE is the correct live-in value.
-	  if (!bi.ebb_live_in_for_debug)
-	    calculate_ebb_live_in_for_debug (bi);
-	  if (bitmap_bit_p (bi.ebb_live_in_for_debug, regno))
+	  if (!bi.ebb_live_in)
+	    calculate_ebb_live_in (bi);
+	  if (bitmap_bit_p (bi.ebb_live_in, regno))
 	    return true;
 
 	  // Punt for other cases.

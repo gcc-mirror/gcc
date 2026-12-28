@@ -44,7 +44,7 @@ function_info::build_info::build_info (unsigned int num_regs,
   : current_bb (nullptr),
     current_ebb (nullptr),
     last_access (num_regs + 1),
-    ebb_live_in_for_debug (nullptr),
+    ebb_live_in (nullptr),
     potential_phi_regs (num_regs),
     bb_phis (num_bb_indices),
     bb_mem_live_out (num_bb_indices),
@@ -786,15 +786,15 @@ function_info::add_entry_block_defs (build_info &bi)
   finish_insn_accesses (insn);
 }
 
-// Lazily calculate the value of BI.ebb_live_in_for_debug for BI.current_ebb.
+// Lazily calculate the value of BI.ebb_live_in for BI.current_ebb.
 void
-function_info::calculate_ebb_live_in_for_debug (build_info &bi)
+function_info::calculate_ebb_live_in (build_info &bi)
 {
-  gcc_checking_assert (bitmap_empty_p (bi.tmp_ebb_live_in_for_debug));
-  bi.ebb_live_in_for_debug = bi.tmp_ebb_live_in_for_debug;
-  bitmap_and (bi.ebb_live_in_for_debug, bi.potential_phi_regs_bitmap,
+  gcc_checking_assert (bitmap_empty_p (bi.tmp_ebb_live_in));
+  bi.ebb_live_in = bi.tmp_ebb_live_in;
+  bitmap_and (bi.ebb_live_in, bi.potential_phi_regs_bitmap,
 	      DF_LR_IN (bi.current_ebb->first_bb ()->cfg_bb ()));
-  bitmap_tree_view (bi.ebb_live_in_for_debug);
+  bitmap_tree_view (bi.ebb_live_in);
 }
 
 // Called while building SSA form using BI.  Create phi nodes for the
@@ -1127,14 +1127,14 @@ function_info::start_block (build_info &bi, bb_info *bb)
   add_artificial_accesses (bi, df_ref_flags ());
   record_block_live_out (bi);
 
-  // If we needed to calculate a live-in set for debug purposes,
-  // reset it to null at the end of the EBB.  Convert the underlying
-  // bitmap to an empty list view, ready for the next calculation.
-  if (bi.ebb_live_in_for_debug && bb == ebb->last_bb ())
+  // If we needed to calculate a live-in set, reset it to null at the end of
+  // the EBB.  Convert the underlying bitmap to an empty list view, ready for
+  // the next calculation.
+  if (bi.ebb_live_in && bb == ebb->last_bb ())
     {
-      bitmap_clear (bi.tmp_ebb_live_in_for_debug);
-      bitmap_list_view (bi.tmp_ebb_live_in_for_debug);
-      bi.ebb_live_in_for_debug = nullptr;
+      bitmap_clear (bi.tmp_ebb_live_in);
+      bitmap_list_view (bi.tmp_ebb_live_in);
+      bi.ebb_live_in = nullptr;
     }
 }
 

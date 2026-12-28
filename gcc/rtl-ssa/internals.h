@@ -84,13 +84,12 @@ public:
   // can temporarily be the use of regno I - 1 by that instruction.
   auto_vec<access_info *> last_access;
 
-  // A bitmap used to hold EBB_LIVE_IN_FOR_DEBUG.
-  auto_bitmap tmp_ebb_live_in_for_debug;
+  // A bitmap used to hold EBB_LIVE_IN.
+  auto_bitmap tmp_ebb_live_in;
 
   // If nonnull, a bitmap of registers that are live on entry to this EBB,
-  // with a tree view for quick lookup.  This bitmap is calculated lazily
-  // and is only used if MAY_HAVE_DEBUG_INSNS.
-  bitmap ebb_live_in_for_debug;
+  // with a tree view for quick lookup.  This bitmap is calculated lazily.
+  bitmap ebb_live_in;
 
   // The set of registers that might need to have phis associated with them.
   // Registers outside this set are known to have a single definition that
