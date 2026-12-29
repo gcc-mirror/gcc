@@ -52,7 +52,10 @@ enum ipa_hints_vals {
   INLINE_HINT_known_hot = 128,
   /* There is builtin_constant_p dependent on parameter which is usually
      a strong hint to inline.  */
-  INLINE_HINT_builtin_constant_p = 256
+  INLINE_HINT_builtin_constant_p = 256,
+  /* Inlining or specialization makes all backedges of a loop unreachable so
+     the loop executes at most once.  */
+  INLINE_HINT_loop_not_looping = 512
 };
 
 typedef int ipa_hints;
@@ -136,6 +139,7 @@ public:
       time (0), conds (NULL),
       size_time_table (), call_size_time_table (vNULL),
       loop_iterations (NULL), loop_strides (NULL),
+      loop_not_looping (NULL),
       builtin_constant_p_parms (vNULL),
       growth (0), scc_no (0)
   {
@@ -152,6 +156,7 @@ public:
     time (s.time), conds (s.conds), size_time_table (),
     call_size_time_table (vNULL),
     loop_iterations (s.loop_iterations), loop_strides (s.loop_strides),
+    loop_not_looping (s.loop_not_looping),
     builtin_constant_p_parms (s.builtin_constant_p_parms),
     growth (s.growth), scc_no (s.scc_no)
   {}
@@ -206,6 +211,9 @@ public:
   vec<ipa_freqcounting_predicate, va_gc> *loop_iterations;
   /* Predicates on when some loops in the function can have known strides.  */
   vec<ipa_freqcounting_predicate, va_gc> *loop_strides;
+  /* Predicates on when all backedges of some loops in the function are
+     unreachable so the loop executes at most once.  */
+  vec<ipa_freqcounting_predicate, va_gc> *loop_not_looping;
   /* Parameters tested by builtin_constant_p.  */
   vec<int, va_heap, vl_ptr> GTY((skip)) builtin_constant_p_parms;
   /* Estimated growth for inlining all copies of the function before start
@@ -356,6 +364,10 @@ struct ipa_call_estimates
   /* Frequency how often a loop with known strides is encountered.  Calculated
      with hints.  */
   sreal loops_with_known_strides;
+
+  /* Frequency how often a loop whose backedges become unreachable is
+     encountered.  Calculated with hints.  */
+  sreal loops_not_looping;
 };
 
 class ipa_cached_call_context;

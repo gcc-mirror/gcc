@@ -157,6 +157,11 @@ ipa_dump_hints (FILE *f, ipa_hints hints)
       hints &= ~INLINE_HINT_builtin_constant_p;
       fprintf (f, " builtin_constant_p");
     }
+  if (hints & INLINE_HINT_loop_not_looping)
+    {
+      hints &= ~INLINE_HINT_loop_not_looping;
+      fprintf (f, " loop_not_looping");
+    }
   gcc_assert (!hints);
 }
 
@@ -1214,10 +1219,18 @@ ipa_fn_summary::~ipa_fn_summary ()
       if ((*loop_strides)[i].exec_predicate)
 	edge_predicate_pool.remove ((*loop_strides)[i].exec_predicate);
     }
+  len = vec_safe_length (loop_not_looping);
+  for (unsigned i = 0; i < len; i++)
+    {
+      edge_predicate_pool.remove ((*loop_not_looping)[i].predicate);
+      if ((*loop_not_looping)[i].exec_predicate)
+	edge_predicate_pool.remove ((*loop_not_looping)[i].exec_predicate);
+    }
   vec_free (conds);
   call_size_time_table.release ();
   vec_free (loop_iterations);
   vec_free (loop_strides);
+  vec_free (loop_not_looping);
   builtin_constant_p_parms.release ();
 }
 
@@ -1390,6 +1403,9 @@ ipa_fn_summary_t::duplicate (cgraph_node *src,
       info->loop_strides
 	= remap_freqcounting_preds_after_dup (info->loop_strides,
 					      possible_truths);
+      info->loop_not_looping
+	= remap_freqcounting_preds_after_dup (info->loop_not_looping,
+					      possible_truths);
       if (info->builtin_constant_p_parms.length())
 	{
 	  vec <int, va_heap, vl_ptr> parms = info->builtin_constant_p_parms;
@@ -1411,6 +1427,7 @@ ipa_fn_summary_t::duplicate (cgraph_node *src,
       info->size_time_table = src_info->size_time_table.copy ();
       info->loop_iterations = vec_safe_copy (src_info->loop_iterations);
       info->loop_strides = vec_safe_copy (info->loop_strides);
+      info->loop_not_looping = vec_safe_copy (src_info->loop_not_looping);
 
       info->builtin_constant_p_parms
 	     = info->builtin_constant_p_parms.copy ();
@@ -1429,6 +1446,18 @@ ipa_fn_summary_t::duplicate (cgraph_node *src,
 	    }
 	}
       for (int i = 0; vec_safe_iterate (info->loop_strides, i, &f); i++)
+	{
+	  ipa_predicate p = *f->predicate;
+	  f->predicate = NULL;
+	  set_hint_predicate (&f->predicate, p);
+	  if (f->exec_predicate)
+	    {
+	      ipa_predicate ep = *f->exec_predicate;
+	      f->exec_predicate = NULL;
+	      set_hint_predicate (&f->exec_predicate, ep);
+	    }
+	}
+      for (int i = 0; vec_safe_iterate (info->loop_not_looping, i, &f); i++)
 	{
 	  ipa_predicate p = *f->predicate;
 	  f->predicate = NULL;
@@ -1641,6 +1670,24 @@ ipa_dump_fn_summary (FILE *f, struct cgraph_node *node)
 		  first_fcp = false;
 		}
 	      fprintf (f, "  %3.2f for :", fcp->freq.to_double ());
+	      if (fcp->exec_predicate)
+		{
+		  fcp->predicate->dump (f, s->conds, 0);
+		  fprintf (f, " executed if:");
+		  fcp->exec_predicate->dump (f, s->conds);
+		}
+	      else
+		fcp->predicate->dump (f, s->conds);
+	    }
+	  first_fcp = true;
+	  for (int i = 0; vec_safe_iterate (s->loop_not_looping, i, &fcp); i++)
+	    {
+	      if (first_fcp)
+		{
+		  fprintf (f, "  loop not looping:");
+		  first_fcp = false;
+		}
+	      fprintf (f, "  %3.2f for ", fcp->freq.to_double ());
 	      if (fcp->exec_predicate)
 		{
 		  fcp->predicate->dump (f, s->conds, 0);
@@ -4157,6 +4204,28 @@ analyze_function_body (struct cgraph_node *node, bool early)
 	  add_freqcounting_predicate (&s->loop_iterations, bb_predicate,
 				      loop_iterations, hdr_freq,
 				      max_loop_predicates);
+
+	  /* If every backedge of LOOP has an execution predicate stricter than
+	     the loop header predicate, the loop cannot iterate past its first
+	     iteration whenever that combined backedge predicate is false.  */
+	  ipa_predicate backedge_pred = false;
+	  edge e;
+	  edge_iterator ei;
+	  FOR_EACH_EDGE (e, ei, loop->header->preds)
+	    if (flow_bb_inside_loop_p (loop, e->src) && e->src->aux)
+	      {
+		ipa_predicate p = *(ipa_predicate *) e->src->aux;
+		if (e->aux)
+		  p &= *(ipa_predicate *) e->aux;
+		backedge_pred = backedge_pred.or_with (info->conds, p);
+		if (backedge_pred == true)
+		  break;
+	      }
+	  if (backedge_pred != true && backedge_pred != false
+	      && backedge_pred != bb_predicate)
+	    add_freqcounting_predicate (&s->loop_not_looping, bb_predicate,
+					backedge_pred, hdr_freq,
+					max_loop_predicates);
 	}
 
       /* To avoid quadratic behavior we analyze stride predicates only
@@ -5023,6 +5092,7 @@ ipa_call_context::estimate_size_and_time (ipa_call_estimates *estimates,
   ipa_hints hints = 0;
   sreal loops_with_known_iterations = 0;
   sreal loops_with_known_strides = 0;
+  sreal loops_not_looping = 0;
   int i;
 
   if (dump_file && (dump_flags & TDF_DETAILS))
@@ -5143,6 +5213,16 @@ ipa_call_context::estimate_size_and_time (ipa_call_estimates *estimates,
 	    loops_with_known_strides += fcp->freq;
 	  }
       estimates->loops_with_known_strides = loops_with_known_strides;
+
+      for (i = 0; vec_safe_iterate (info->loop_not_looping, i, &fcp); i++)
+	if ((!fcp->exec_predicate
+	     || fcp->exec_predicate->evaluate (m_possible_truths))
+	    && !fcp->predicate->evaluate (m_possible_truths))
+	  {
+	    hints |= INLINE_HINT_loop_not_looping;
+	    loops_not_looping += fcp->freq;
+	  }
+      estimates->loops_not_looping = loops_not_looping;
     }
 
   size = RDIV (size, ipa_fn_summary::size_scale);
@@ -5156,8 +5236,10 @@ ipa_call_context::estimate_size_and_time (ipa_call_estimates *estimates,
 		 time.to_double (), nonspecialized_time.to_double ());
       if (est_hints)
 	fprintf (dump_file, " loops with known iterations:%f "
-		 "known strides:%f", loops_with_known_iterations.to_double (),
-		 loops_with_known_strides.to_double ());
+		 "known strides:%f not looping:%f",
+		 loops_with_known_iterations.to_double (),
+		 loops_with_known_strides.to_double (),
+		 loops_not_looping.to_double ());
       fprintf (dump_file, "\n");
     }
   if (est_times)
@@ -5541,6 +5623,10 @@ ipa_merge_fn_summary_after_inlining (struct cgraph_edge *edge)
 				&toplev_predicate, args);
   remap_freqcounting_predicate (info, params_summary, callee_info,
 				info->loop_strides, operand_map,
+				offset_map, agg_preserved_map, clause,
+				&toplev_predicate, args);
+  remap_freqcounting_predicate (info, params_summary, callee_info,
+				info->loop_not_looping, operand_map,
 				offset_map, agg_preserved_map, clause,
 				&toplev_predicate, args);
 
@@ -5938,6 +6024,27 @@ inline_read_section (struct lto_file_decl_data *file_data, const char *data,
 	    }
 	}
       count2 = streamer_read_uhwi (&ib);
+      for (j = 0; j < count2; j++)
+	{
+	  ipa_predicate ep;
+	  ep.stream_in (&ib);
+	  p.stream_in (&ib);
+	  sreal fcp_freq = sreal::stream_in (&ib);
+	  if (info && ep != false)
+	    {
+	      ipa_freqcounting_predicate fcp;
+	      fcp.predicate = NULL;
+	      fcp.exec_predicate = NULL;
+	      set_hint_predicate (&fcp.predicate, p);
+	      set_hint_predicate (&fcp.exec_predicate, ep);
+	      fcp.freq = fcp_freq;
+	      if (fcp.predicate)
+		vec_safe_push (info->loop_not_looping, fcp);
+	      else if (fcp.exec_predicate)
+		edge_predicate_pool.remove (fcp.exec_predicate);
+	    }
+	}
+      count2 = streamer_read_uhwi (&ib);
       if (info && count2)
 	info->builtin_constant_p_parms.reserve_exact (count2);
       for (j = 0; j < count2; j++)
@@ -6127,6 +6234,16 @@ ipa_fn_summary_write (void)
 	    }
 	  streamer_write_uhwi (ob, vec_safe_length (info->loop_strides));
 	  for (i = 0; vec_safe_iterate (info->loop_strides, i, &fcp); i++)
+	    {
+	      if (fcp->exec_predicate)
+		fcp->exec_predicate->stream_out (ob);
+	      else
+		ipa_predicate (true).stream_out (ob);
+	      fcp->predicate->stream_out (ob);
+	      fcp->freq.stream_out (ob);
+	    }
+	  streamer_write_uhwi (ob, vec_safe_length (info->loop_not_looping));
+	  for (i = 0; vec_safe_iterate (info->loop_not_looping, i, &fcp); i++)
 	    {
 	      if (fcp->exec_predicate)
 		fcp->exec_predicate->stream_out (ob);
