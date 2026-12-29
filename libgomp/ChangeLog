@@ -1,3 +1,12 @@
+2026-12-28  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129002
+	* testsuite/libgomp.fortran/associate5.f90: New test.
+	* testsuite/libgomp.fortran/associate6.f90: New test.
+	* testsuite/libgomp.fortran/associate7.f90: New test.
+	* testsuite/libgomp.oacc-fortran/associate3.f90: New test.
+	* testsuite/libgomp.oacc-fortran/associate4.f90: New test.
+
 2026-12-27  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR libfortran/129671

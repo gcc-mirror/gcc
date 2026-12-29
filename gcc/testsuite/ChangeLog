@@ -1,3 +1,128 @@
+2026-12-28  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/130040
+	* gfortran.dg/select_type_58.f90: New test.
+
+2026-12-28  Dominic P  <gcc@gcc.dp11.uk>
+
+	* g++.dg/torture/pre-throw-1.C: New test.
+
+2026-12-28  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	* gcc.dg/vect/vect-early-break-no-epilog_3.c: Expect no
+	epilog.
+	* gcc.dg/vect/vect-early-break-no-epilog_4.c: Ditto.
+	* gcc.dg/vect/vect-early-break-no-epilog_5.c: Ditto.
+	* gcc.dg/vect/vect-early-break-no-epilog_6.c: Ditto.
+	* gcc.dg/vect/vect-uncounted-run_1.c: Ditto.
+	* gcc.dg/vect/vect-uncounted_1.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/early-break-1.c: Expect vfirst.
+	* gcc.target/riscv/rvv/autovec/early-break-2.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/early-break-3.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/early-break-4.c: Ditto.
+	* gcc.dg/vect/vect-pr129083.c: Skip for riscv.
+
+2026-12-28  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	* gfortran.dg/asan/format_dt_nodes_1.f90: New test.
+
+2026-12-28  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* gcc.dg/ipa/pr127171-7.c (caller_with_bracket): Include '|', ':'
+	and '[' in the scan_memchr_strrchr argument.
+	* gcc.dg/ipa/pr127171-8.c: New test.
+	Assisted-by: Google Carbon
+
+2026-12-28  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* gcc.dg/ipa/pr127171-13.c: New test.
+	* gcc.dg/ipa/pr127171-14.c: New test.
+	Assisted-by: Google Carbon
+
+2026-12-28  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* gcc.dg/ipa/pr127171-7.c: New test.
+
+2026-12-28  Masaharu Noguchi  <nogunix@gmail.com>
+
+	PR tree-optimization/126808
+	* gcc.dg/torture/pr126808.c: New test.
+	* gcc.dg/tree-ssa/pr126808-1.c: New test.
+	* gcc.dg/tree-ssa/pr126808-2.c: New test.
+	* gcc.dg/tree-ssa/pr126808-3.c: New test.
+
+2026-12-28  Jun Sha (Joshua)  <cooper.joshua@linux.alibaba.com>
+	    Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129802
+	* gcc.target/riscv/pr129802.c: New test.
+
+2026-12-28  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	PR target/129777
+	* gcc.target/riscv/pr129777.c: New test.
+
+2026-12-28  Eldar Osmanovic  <eldar.osmanovic@htecgroup.com>
+
+	* gcc.target/riscv/rvv/autovec/vx_vf/vx-4-i64.c: Expect vsadd.vx
+	and vssub.vx for -mrvv-vector-bits=zvl.
+	* gcc.target/riscv/rvv/autovec/vx_vf/vx-4-u64.c: Expect vsaddu.vx
+	and vssubu.vx for -mrvv-vector-bits=zvl.
+	* gcc.target/riscv/rvv/autovec/vx_vf/vx-5-i32.c: Expect vsadd.vx
+	and vssub.vx.
+	* gcc.target/riscv/rvv/autovec/vx_vf/vx-5-i64.c: Expect vsadd.vx
+	and vssub.vx for -mrvv-vector-bits=zvl.
+	* gcc.target/riscv/rvv/autovec/vx_vf/vx-5-u64.c: Expect vsaddu.vx
+	and vssubu.vx for -mrvv-vector-bits=zvl.
+	* gcc.target/riscv/rvv/autovec/vx_vf/vx-6-i32.c: Expect vsadd.vx
+	and vssub.vx.
+	* gcc.target/riscv/rvv/autovec/vx_vf/vx-6-i64.c: Expect vsadd.vx
+	and vssub.vx for -mrvv-vector-bits=zvl.
+	* gcc.target/riscv/rvv/autovec/vx_vf/vx-6-u64.c: Expect vsaddu.vx
+	and vssubu.vx for -mrvv-vector-bits=zvl. Expect vaaddu.vx except
+	for -mrvv-max-lmul=m4.
+
+2026-12-28  Jose E. Marchesi  <jemarch@gnu.org>
+
+	* algol68/compile/error-pragmat-1.a68: Update test.
+	* algol68/compile/error-pragmat-access-1.a68: Likewise.
+	* algol68/compile/error-pragmat-access-2.a68: Likewise.
+	* algol68/compile/include-supper.a68: Likewise.
+	* algol68/execute/cast-multiple-1.a68: New test.
+
+2026-12-28  Paul Thomas  <pault@gcc.gnu.org>
+	    Claude Haiku 5.5  <noreply@anthropic.com>
+
+	PR fortran/129385
+	* gfortran.dg/pdt_101.f90: Add the PR comment and remove the
+	stray RUN line.
+	* gfortran.dg/pr129385_1.f90: New test.
+	* gfortran.dg/pr129385_2.f90: New test.
+
+2026-12-28  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/tracer-ifcvt-1.c: New test.
+	Assisted-by: Google Carbon
+
+2026-12-28  Xi Ruoyao  <xry111@xry111.site>
+
+	* gcc.target/loongarch/atomic-loadti-no-scq.c: New test.
+
+2026-12-28  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/129918
+	* gcc.dg/rtl/x86_64/pr129918.c: New test.
+	* gcc.dg/torture/pr129918.c: New test.
+
+2026-12-28  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129002
+	* gfortran.dg/gomp/associate3.f90: New test.
+	* gfortran.dg/gomp/associate4.f90: New test.
+
 2026-12-27  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR libfortran/128796

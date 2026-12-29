@@ -1,3 +1,11 @@
+2026-12-28  John David Anglin  <danglin@gcc.gnu.org>
+	    Alan Modra  <amodra@gmail.com>
+
+	* getopt.h (getopt): Guard declaration using defined (HAVE_DECL_GETOPT)
+	and remove non-prototyped fallback declaration.
+	* libiberty.h (basename): Guard declaration using
+	defined (HAVE_DECL_BASENAME) and remove fallback #define.
+
 2026-11-25  Tobias Burnus  <tburnus@baylibre.com>
 
 	* gomp-constants.h (GOMP_OMP_PREDEF_MEMSPACE_MAX): Bump for

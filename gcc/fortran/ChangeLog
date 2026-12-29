@@ -1,3 +1,32 @@
+2026-12-28  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/130040
+	* expr.cc (gfc_check_vardef_context): Adjust assertion.
+
+2026-12-28  Paul Thomas  <pault@gcc.gnu.org>
+	    Claude Haiku 5.5  <noreply@anthropic.com>
+
+	PR fortran/129385
+	* decl.cc (gfc_get_pdt_instance): Share the template's f2k_derived
+	with an instance whose only component is its parent.
+	* resolve.cc (gfc_resolve_finalizers): Find the symbol of a PDT
+	finalizer from its symtree when proc_sym is NULL.
+	* symbol.cc (gfc_free_symbol): Free a private PDT namespace whether
+	or not it has finalizers.
+
+2026-12-28  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129002
+	* trans-decl.cc (gfc_get_symbol_decl): Make SELECT TYPE temporaries
+	DECL_BY_REFERENCE too.
+	* trans-openmp.cc (gfc_omp_privatize_by_reference): Privatize
+	associate names by reference, also artificial ones.
+	(gfc_omp_predetermined_sharing): Make associate names shared.
+	(gfc_omp_predetermined_mapping): Do not map artificial associate
+	names 'to'.
+	* trans-stmt.cc (trans_associate_var): Set the type sizes of a scalar
+	CHARACTER associate name.
+
 2026-12-27  Paul Thomas  <pault@gcc.gnu.org>
 
 	PR fortran/129385

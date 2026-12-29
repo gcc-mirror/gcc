@@ -1,3 +1,268 @@
+2026-12-28  Dominic P  <gcc@gcc.dp11.uk>
+
+	* tree-ssa-pre.cc (compute_avail): Also note a call that may not
+	return when it ends the block.
+
+2026-12-28  Robin Dapp  <robin.dapp@oss.qualcomm.com>
+
+	* config/riscv/autovec-opt.md (*vcond_mask_len_popcount_<VB_VLS:mode><P:mode>):
+	Remove.
+	* config/riscv/autovec.md (cond_len_index_first_active_<mode>):
+	New.
+	(extract_first_active_<mode>): New.
+	(vcond_mask_len_<mode>): Remove.
+	(cbranch<mode>4): Remove.
+	* config/riscv/riscv-protos.h (expand_cond_len_index_first_active):
+	Declare.
+	(expand_cond_len_any_active): Declare.
+	* config/riscv/riscv-v.cc (expand_cond_len_index_first_active):
+	New.
+	(emit_cond_len_vfirst): New.
+	(expand_cond_len_any_active): New.
+
+2026-12-28  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* ipa-prop.h (ipa_ptr_origin_from_parm): Declare.
+	* ipa-prop.cc (ipa_ptr_origin_from_parm): Factor out from ...
+	(ipa_load_from_parm_agg_unknown_offset): ... here.
+	* ipa-fnsummary.cc (analyze_char_search_builtin): New helper.
+	(set_cond_stmt_execution_predicate): Reuse ipa_strip_ptr_copies;
+	predicate non-NULL branch of strchr/memchr/strrchr comparisons
+	against NULL.
+	(will_be_nonconstant_predicate): Handle character search builtins and
+	record nonconstant_names for their LHS.
+
+2026-12-28  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* ipa-prop.h (ipa_strip_ptr_copies): Declare.
+	* ipa-prop.cc (ipa_safe_ptr_conversion_p): New helper checking
+	TYPE_MODE, TYPE_PRECISION, and pointed-to TYPE_ADDR_SPACE.
+	(ipa_strip_ptr_copies): New helper moved from ipa-modref.cc;
+	use ipa_safe_ptr_conversion_p and gimple_call_return_arg_index.
+	(ipa_walk_ptr_adjustments): Use ipa_safe_ptr_conversion_p.
+	(ipa_load_from_parm_agg): Strip MEM_REF base SSA with
+	ipa_strip_ptr_copies.
+	(compute_complex_assign_jump_func): Likewise.
+	(ipa_compute_jump_functions_for_edge): Unwrap safe conversions
+	(preserving TYPE_SIGN after the first integral conversion), SSA
+	copies, safe pointer conversions, and unmodified argument-returning
+	calls via gimple_call_return_arg_index; skip IPA_JF_CONST for
+	unwrapped symtab ADDR_EXPRs; guard callback edge creation on
+	arg == orig_arg.
+	(ipa_analyze_controlled_uses): Mark parameter IPA_UNDESCRIBED_USE
+	when passed as an unmodified returned argument to a call with a
+	non-SSA or used LHS.
+	* ipa-modref.cc (strip_ptr_copies): Remove.
+	(modref_ptr_adjust_leaf_cb): Use ipa_strip_ptr_copies.
+	* ipa-fnsummary.cc: Include pointer-query.h.
+	(unmodified_parm): Step through unmodified argument-returning calls.
+	(unmodified_parm_or_parm_agg_item): Likewise.
+	(decompose_param_expr): Use gimple_call_return_arg_index.
+
+2026-12-28  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* pointer-query.h (gimple_call_return_arg_index): Declare.
+	* pointer-query.cc (gimple_call_return_arg_index): New helper.
+	(gimple_call_return_array): Use it.
+	* gimple-ssa-warn-access.cc (pass_waccess::gimple_call_return_arg):
+	Use gimple_call_return_arg_index.
+	* gimple-ssa-pta-constraints.cc: Include pointer-query.h.
+	(find_func_aliases_for_builtin_call): Use
+	gimple_call_return_arg_index and handle BUILT_IN_RINDEX.
+	(find_func_clobbers): Handle BUILT_IN_RINDEX.
+	* ipa-prop.h (ipa_walk_ptr_adjustments): Add optional saw_call_p
+	parameter.
+	* ipa-prop.cc: Include pointer-query.h.
+	(ipa_walk_ptr_adjustments): Use gimple_call_return_arg_index to
+	trace through calls returning an argument or adjusted pointer
+	from known builtins.
+	(ipa_load_from_parm_agg_unknown_offset): Check saw_call before
+	selecting parm_ref_data_preserved_p vs parm_ref_data_pass_through_p.
+	* ipa-modref.cc (modref_ptr_adjust_leaf_cb): Allow NULL return from
+	a call.
+
+2026-12-28  Masaharu Noguchi  <nogunix@gmail.com>
+
+	PR tree-optimization/126808
+	* match.pd (popcount (X & -X) -> -X != 0): Allow widening
+	conversions when the inner type is unsigned.
+
+2026-12-28  Jun Sha (Joshua)  <cooper.joshua@linux.alibaba.com>
+	    Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129802
+	* config/riscv/riscv.md (*movdf_hardfloat_rv32): Use th_m_noi
+	for the zero store alternative.
+
+2026-12-28  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	PR target/129777
+	* config/riscv/thead.cc (th_memidx_classify_address_index):
+	Only fold zero extensions into indexed addresses.
+
+2026-12-28  Richard Sandiford  <rdsandiford@googlemail.com>
+
+	PR target/128512
+	* params.opt (rtl-ssa-max-avg-fan-in): New parameter.
+	* doc/params.texi (rtl-ssa-max-avg-fan-in): Document it.
+	* rtl-ssa/functions.h (function_info::set_insn_accesses)
+	(function_info::create_philess_reg_def): New member functions.
+	(function_info::add_reg_phi_nodes): Likewise.
+	(function_info::add_extra_live_in_defs): Likewise.
+	(function_info::add_mem_phi_node): Likewise.
+	(function_info::add_philess_mem_def): Likewise.
+	(function_info::propagate_successor_phi_inputs): Likewise.
+	(function_info::add_phi_nodes): Delete.
+	(function_info::m_philess_mode): New member variable.
+	* rtl-ssa/internals.h (build_info::philess_defs): New member variable.
+	* rtl-ssa/accesses.cc (function_info::make_use_available): Return
+	early in philess mode.
+	* rtl-ssa/blocks.cc (ebb_info::print_full): Allow phi insns
+	to have non-phi definitions.
+	(function_info::add_live_out_use): Add an is_dummy parameter.
+	(function_info::create_philess_reg_def): New function.
+	(function_info::add_philess_mem_def): Likewise.
+	(function_info::add_phi_nodes): Split into...
+	(function_info::add_reg_phi_nodes)
+	(function_info::add_extra_live_in_defs)
+	(function_info::add_mem_phi_node): ...these new functions.
+	Use create_philess_reg_def instead of create_degenerate_phi
+	when in philess mode.
+	(function_info::propagate_successor_phi_inputs): New function,
+	split out from...
+	(function_info::record_block_live_out): ...here.  Do not call
+	it in philess mode.  Do not mark live-out uses as dummy uses if
+	we are in philess mode and there is not a single dominating
+	definition.
+	(function_info::start_block): Handle philess mode.
+	(function_info::process_all_blocks): Skip phi-related activities
+	in philess mode.
+	* rtl-ssa/functions.cc (function_info::function_info): Likewise.
+	Calculate when philess mode should be used.
+	* rtl-ssa/insns.cc (function_info::set_insn_accesses): New function,
+	split out from...
+	(function_info::finish_insn_accesses): ...here.
+	(function_info::create_reg_use): Handle philess mode.
+
+2026-12-28  Richard Sandiford  <rdsandiford@googlemail.com>
+
+	* rtl-ssa/internals.h (build_info::prev_last_access): New member
+	variable.
+	* rtl-ssa/blocks.cc (function_info::add_phi_nodes): Pre-create
+	degenerate phis for single-block EBBs, not just multi-block EBBs.
+	Pre-create such phis for all exposed uses that are modelled in the
+	DR LR solution.
+	* rtl-ssa/insns.cc (function_info::create_reg_use): If the EBB
+	has no current definition of the register, check whether the
+	register is actually live on entry to the EBB.  If not, treat it
+	as a use of a dead register.  Move the logic to calculate this
+	case from...
+	(function_info::record_use): ...here.  If we create a use of a
+	dead register, record the previous definition in prev_last_access.
+	(function_info::add_insn_to_block): Restore the definitions listed
+	in prev_last_access.
+
+2026-12-28  Richard Sandiford  <rdsandiford@googlemail.com>
+
+	* rtl-ssa/internals.h (build_info::tmp_ebb_live_in_for_debug):
+	Rename to...
+	(build_info::tmp_ebb_live_in): ...this.
+	(build_info::ebb_live_in_for_debug): Rename to...
+	(build_info::ebb_live_in): ...this.
+	* rtl-ssa/functions.h (function_info::calculate_ebb_live_in_for_debug):
+	Rename to...
+	(function_info::calculate_ebb_live_in): ...this.
+	* rtl-ssa/insns.cc (function_info::record_use): Update accordingly.
+	* rtl-ssa/blocks.cc (build_info::build_info): Likewise.
+	(function_info::start_block): Likewise.
+	(function_info::calculate_ebb_live_in_for_debug): Rename to...
+	(function_info::calculate_ebb_live_in): ...this and update after
+	above rename.
+
+2026-12-28  Richard Sandiford  <rdsandiford@googlemail.com>
+
+	* rtl-ssa/internals.h (build_info::potential_phi_regs_for_debug):
+	Rename to...
+	(build_info::potential_phi_regs_bitmap): ...this.
+	* rtl-ssa/blocks.cc (function_info::calculate_ebb_live_in_for_debug):
+	Update accordingly.
+	(function_info::calculate_potential_phi_regs): Likewise.  Calculate
+	potential_phi_regs_bitmap unconditionally.
+
+2026-12-28  Richard Sandiford  <rdsandiford@googlemail.com>
+
+	* rtl-ssa/functions.h (function_info::end_block): Remove bb_info
+	parameter.
+	* rtl-ssa/internals.h (build_info::def_stack): Split into...
+	(build_info::first_def_stack, build_info::prev_def_stack): ...these
+	new member variables.
+	(build_info::old_def_stack_limit): Likewise split into...
+	(build_info::old_first_def_stack_limt)
+	(build_info::old_prev_def_stack_limit): ...these new member variables.
+	* rtl-ssa/internals.inl (build_info::record_reg_def): Update
+	accordingly.
+	* rtl-ssa/blocks.cc (function_info::start_block): Likewise.
+	(function_info::process_all_blocks): Likewise.
+	(function_info::end_block): Likewise.  Remove bb_info parameter.
+	(bb_walker::after_dom_children): Update call to end_block.
+
+2026-12-28  Richard Sandiford  <rdsandiford@googlemail.com>
+
+	* df-scan.cc (df_def_record_1): Register a use of sp for
+	(subreg (reg sp)).
+
+2026-12-28  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-cp.cc (update_counts_for_self_gen_clones): Assert edge and
+	caller count compatibility, only count IPA edges with IPA callers
+	in den, and only divide when den > 1.
+	* ipa-inline-transform.cc: Include gimple.h.
+	(inline_transform): Resync drifted local direct (including
+	callback and callback-carrying) and indirect edge counts to their
+	BB counts when an IPA profile is downgraded to local; recursively
+	scale inlined callee subtrees from e->callee->count; add checking
+	asserts for call_stmt, !speculative, and count compatibility.
+	* tree-inline.cc (copy_bb): Set cloned callback-carrying and
+	callback edge counts to copy_basic_block->count.
+
+2026-12-28  Jan Hubicka  <hubicka@ucw.cz>
+
+	* tracer.cc: Include fold-const.h, insn-config.h, and
+	tree-ssa-operands.h.
+	(ifcvt_arm_p): New function.
+	(ifcvt_arm_succ): New function.
+	(ifcvt_test_bb_p): New function.
+	(phi_depends_on_edges_p): New function.
+	(ifcvt_join_has_indirect_call_p): New function.
+	(ifcvt_diamond_edge_p): New function.
+	(tail_duplicate): Skip duplication when ifcvt_diamond_edge_p
+	returns true.
+
+2026-12-28  Xi Ruoyao  <xry111@xry111.site>
+
+	* config/loongarch/sync.md (atomic_loadti_lsx): Check
+	loongarch_16b_atomic_lock_free_p.
+	(atomic_loadti): Likewise.
+
+2026-12-28  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/129918
+	* config/i386/i386.md (*dec_cmov<mode>): Mark operand 0 as
+	earlyclobber.
+	(mov/dec/cmov peephole2 #2): Check that operand 3 doesn't use
+	operand 1.
+
+2026-12-28  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129002
+	* omp-low.cc (lower_omp_target): For an OpenACC firstprivate
+	variable, ask omp_privatize_by_reference about the variable rather
+	than its copy.  Do not treat a pointer privatized by reference that
+	does not point to an array as a reference.
+
 2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
 
 	Revert:

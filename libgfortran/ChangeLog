@@ -1,3 +1,11 @@
+2026-12-28  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	* io/format.c (free_format_data): Free the v-lists of the DT nodes
+	in every node block, up to fmt->avail.
+	(parse_format_list): Store the DT v-list values directly in the
+	v-list descriptor, growing it as needed.
+	(parse_format): Do not clear the first node block.
+
 2026-12-27  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR libfortran/128796
