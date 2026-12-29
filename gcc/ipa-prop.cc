@@ -5043,28 +5043,22 @@ update_jump_functions_after_inlining (struct cgraph_edge *cs,
 	    }
 	}
 
-      if (!top)
-	{
-	  ipa_set_jf_unknown (dst);
-	  continue;
-	}
-
       if (dst->type == IPA_JF_ANCESTOR)
 	{
 	  struct ipa_jump_func *src;
 	  int dst_fid = dst->value.ancestor.formal_id;
-	  class ipa_polymorphic_call_context *src_ctx
-	    = ipa_get_ith_polymorhic_call_context (top, dst_fid);
 
 	  /* Variable number of arguments can cause havoc if we try to access
 	     one that does not exist in the inlined edge.  So make sure we
 	     don't.  */
-	  if (dst_fid >= ipa_get_cs_argument_count (top))
+	  if (!top || dst_fid >= ipa_get_cs_argument_count (top))
 	    {
 	      ipa_set_jf_unknown (dst);
 	      continue;
 	    }
 
+	  class ipa_polymorphic_call_context *src_ctx
+	    = ipa_get_ith_polymorhic_call_context (top, dst_fid);
 	  src = ipa_get_ith_jump_func (top, dst_fid);
 
 	  if (src_ctx && !src_ctx->useless_p ())
