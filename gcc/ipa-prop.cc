@@ -4595,13 +4595,15 @@ ipa_analyze_controlled_uses (struct cgraph_node *node)
 		      gcall *call_stmt = as_a <gcall *> (stmt);
 		      tree lhs = gimple_call_lhs (call_stmt);
 		      unsigned int ret_arg;
-		      bool adjusted = false;
+		      /* If the call returns DDEF (possibly adjusted, e.g. by
+			 strchr or stpcpy) and the result is used, jump
+			 functions may describe the result as a (possibly
+			 arithmetic) pass-through of the parameter, so the
+			 uses can no longer be tracked.  */
 		      if (lhs
 			  && (TREE_CODE (lhs) != SSA_NAME
 			      || !has_zero_uses (lhs))
-			  && gimple_call_return_arg_index (call_stmt, &ret_arg,
-							   nullptr, &adjusted)
-			  && !adjusted
+			  && gimple_call_return_arg_index (call_stmt, &ret_arg)
 			  && gimple_call_arg (call_stmt, ret_arg) == ddef)
 			{
 			  call_uses = IPA_UNDESCRIBED_USE;
