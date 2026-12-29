@@ -2332,8 +2332,10 @@
   "TARGET_MMX_WITH_SSE && TARGET_AVX512BW && TARGET_AVX512VL"
 {
   rtx op0 = gen_reg_rtx (<mmxxmmmode>mode);
-  operands[1] = lowpart_subreg (<mmxxmmmode>mode, operands[1], <MODE>mode);
-  operands[2] = lowpart_subreg (<mmxxmmmode>mode, operands[2], <MODE>mode);
+  operands[1] = force_lowpart_subreg (<mmxxmmmode>mode, operands[1],
+				      <MODE>mode);
+  operands[2] = force_lowpart_subreg (<mmxxmmmode>mode, operands[2],
+				      <MODE>mode);
   emit_insn (gen_vcond_mask_<mmxxmmmodelower>qi (op0, operands[1],
 						 operands[2], operands[3]));
   emit_move_insn (operands[0],
@@ -2381,8 +2383,10 @@
   "TARGET_AVX512BW && TARGET_AVX512VL"
 {
   rtx op0 = gen_reg_rtx (<mmxxmmmode>mode);
-  operands[1] = lowpart_subreg (<mmxxmmmode>mode, operands[1], <MODE>mode);
-  operands[2] = lowpart_subreg (<mmxxmmmode>mode, operands[2], <MODE>mode);
+  operands[1] = force_lowpart_subreg (<mmxxmmmode>mode, operands[1],
+				      <MODE>mode);
+  operands[2] = force_lowpart_subreg (<mmxxmmmode>mode, operands[2],
+				      <MODE>mode);
   emit_insn (gen_vcond_mask_<mmxxmmmodelower>qi (op0, operands[1],
 						 operands[2], operands[3]));
   emit_move_insn (operands[0],
