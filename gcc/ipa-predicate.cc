@@ -83,7 +83,7 @@ ipa_predicate::add_clause (conditions conditions, clause_t new_clause)
     return;
 
   /* False clause makes the whole predicate false.  Kill the other variants.  */
-  if (new_clause == (1 << ipa_predicate::false_condition))
+  if (new_clause == ((clause_t) 1 << ipa_predicate::false_condition))
     {
       *this = false;
       return;
@@ -92,7 +92,7 @@ ipa_predicate::add_clause (conditions conditions, clause_t new_clause)
     return;
 
   /* No one should be silly enough to add false into nontrivial clauses.  */
-  gcc_checking_assert (!(new_clause & (1 << ipa_predicate::false_condition)));
+  gcc_checking_assert (!(new_clause & ((clause_t) 1 << ipa_predicate::false_condition)));
 
   /* Look where to insert the new_clause.  At the same time prune out
      new_clauses of P that are implied by the new new_clause and thus
@@ -129,7 +129,7 @@ ipa_predicate::add_clause (conditions conditions, clause_t new_clause)
 	 c1 < num_conditions; c1++)
       {
 	condition *cc1;
-	if (!(new_clause & (1 << c1)))
+	if (!(new_clause & ((clause_t) 1 << c1)))
 	  continue;
 	cc1 = &(*conditions)[c1 - ipa_predicate::first_dynamic_condition];
 	/* We have no way to represent !changed and !is_not_constant
@@ -137,7 +137,7 @@ ipa_predicate::add_clause (conditions conditions, clause_t new_clause)
 	if (cc1->code == changed || cc1->code == is_not_constant || cc1->code == not_sra_candidate)
 	  continue;
 	for (c2 = c1 + 1; c2 < num_conditions; c2++)
-	  if (new_clause & (1 << c2))
+	  if (new_clause & ((clause_t) 1 << c2))
 	    {
 	      condition *cc2 =
 		&(*conditions)[c2 - ipa_predicate::first_dynamic_condition];
@@ -245,7 +245,7 @@ ipa_predicate::evaluate (clause_t possible_truths) const
   if (*this == true)
     return true;
 
-  gcc_assert (!(possible_truths & (1 << ipa_predicate::false_condition)));
+  gcc_assert (!(possible_truths & ((clause_t) 1 << ipa_predicate::false_condition)));
 
   /* See if we can find clause we can disprove.  */
   for (i = 0; m_clause[i]; i++)
@@ -275,7 +275,7 @@ ipa_predicate::probability (conditions conds,
   if (*this == false)
     return 0;
 
-  gcc_assert (!(possible_truths & (1 << ipa_predicate::false_condition)));
+  gcc_assert (!(possible_truths & ((clause_t) 1 << ipa_predicate::false_condition)));
 
   /* See if we can find clause we can disprove.  */
   for (i = 0; m_clause[i]; i++)
@@ -290,7 +290,7 @@ ipa_predicate::probability (conditions conds,
 	  if (!inline_param_summary.exists ())
 	    return REG_BR_PROB_BASE;
 	  for (i2 = 0; i2 < num_conditions; i2++)
-	    if ((m_clause[i] & possible_truths) & (1 << i2))
+	    if ((m_clause[i] & possible_truths) & ((clause_t) 1 << i2))
 	      {
 		if (i2 >= ipa_predicate::first_dynamic_condition)
 		  {
@@ -468,7 +468,7 @@ dump_clause (FILE *f, conditions conds, clause_t clause)
   if (!clause)
     fprintf (f, "true");
   for (i = 0; i < ipa_predicate::num_conditions; i++)
-    if (clause & (1 << i))
+    if (clause & ((clause_t) 1 << i))
       {
 	if (found)
 	  fprintf (f, " || ");
@@ -565,7 +565,7 @@ ipa_predicate::remap_after_inlining (class ipa_fn_summary *info,
 
       for (cond = 0; cond < num_conditions; cond++)
 	/* Do we have condition we can't disprove?   */
-	if (clause & possible_truths & (1 << cond))
+	if (clause & possible_truths & ((clause_t) 1 << cond))
 	  {
 	    ipa_predicate cond_predicate;
 	    /* Work out if the condition can translate to predicate in the

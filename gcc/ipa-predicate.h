@@ -132,7 +132,7 @@ typedef vec<condition, va_gc> *conditions;
    may lose precision by thinking that predicate may be true even when it
    is not.  */
 
-typedef uint32_t clause_t;
+typedef uint64_t clause_t;
 class ipa_predicate
 {
 public:
@@ -144,8 +144,8 @@ public:
     };
 
   /* Maximal number of conditions predicate can refer to.  This is limited
-     by using clause_t to be 32bit.  */
-  static const int num_conditions = 32;
+     by using clause_t to be 64bit.  */
+  static const int num_conditions = 64;
 
   /* Special condition code we use to represent test that operand is compile
      time constant.  */
@@ -230,11 +230,11 @@ public:
     {
       if (cond)
         return !m_clause[0];
-      if (m_clause[0] == (1 << false_condition))
+      if (m_clause[0] == ((clause_t) 1 << false_condition))
 	{
 	  gcc_checking_assert (!m_clause[1]
-			       && m_clause[0] == 1
-				  << false_condition);
+			       && m_clause[0] == ((clause_t) 1
+						  << false_condition));
 	  return true;
 	}
       return false;
@@ -284,7 +284,8 @@ private:
   /* Initialize predicate to one testing single condition number COND.  */
   inline void set_to_cond (int cond)
     {
-      m_clause[0] = 1 << cond;
+      gcc_checking_assert (cond >= 0 && cond < num_conditions);
+      m_clause[0] = (clause_t) 1 << cond;
       m_clause[1] = 0;
     }
 

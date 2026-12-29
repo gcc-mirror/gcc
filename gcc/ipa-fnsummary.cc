@@ -775,8 +775,8 @@ evaluate_conditions_for_known_args (struct cgraph_node *node,
 				    clause_t *ret_nonspec_clause,
 				    ipa_call_summary *es)
 {
-  clause_t clause = inline_p ? 0 : 1 << ipa_predicate::not_inlined_condition;
-  clause_t nonspec_clause = 1 << ipa_predicate::not_inlined_condition;
+  clause_t clause = inline_p ? 0 : (clause_t) 1 << ipa_predicate::not_inlined_condition;
+  clause_t nonspec_clause = (clause_t) 1 << ipa_predicate::not_inlined_condition;
   class ipa_fn_summary *info = ipa_fn_summaries->get (node);
   int i;
   struct condition *c;
@@ -794,8 +794,8 @@ evaluate_conditions_for_known_args (struct cgraph_node *node,
 	      || !es
 	      || (int)es->param.length () <= c->operand_num
 	      || !es->param[c->operand_num].points_to_possible_sra_candidate)
-	    clause |= 1 << (i + ipa_predicate::first_dynamic_condition);
-	  nonspec_clause |= 1 << (i + ipa_predicate::first_dynamic_condition);
+	    clause |= (clause_t) 1 << (i + ipa_predicate::first_dynamic_condition);
+	  nonspec_clause |= (clause_t) 1 << (i + ipa_predicate::first_dynamic_condition);
 	  continue;
 	}
 
@@ -830,9 +830,9 @@ evaluate_conditions_for_known_args (struct cgraph_node *node,
 		continue;
 	      if (res && integer_onep (res))
 		{
-		  clause |= 1 << (i + ipa_predicate::first_dynamic_condition);
+		  clause |= (clause_t) 1 << (i + ipa_predicate::first_dynamic_condition);
 		  nonspec_clause
-		    |= 1 << (i + ipa_predicate::first_dynamic_condition);
+		    |= (clause_t) 1 << (i + ipa_predicate::first_dynamic_condition);
 		  continue;
 		}
 	    }
@@ -849,19 +849,19 @@ evaluate_conditions_for_known_args (struct cgraph_node *node,
 	  && (c->code == ipa_predicate::changed
 	      || c->code == ipa_predicate::is_not_constant))
 	{
-	  clause |= 1 << (i + ipa_predicate::first_dynamic_condition);
-	  nonspec_clause |= 1 << (i + ipa_predicate::first_dynamic_condition);
+	  clause |= (clause_t) 1 << (i + ipa_predicate::first_dynamic_condition);
+	  nonspec_clause |= (clause_t) 1 << (i + ipa_predicate::first_dynamic_condition);
 	  continue;
 	}
       if (c->code == ipa_predicate::changed)
 	{
-	  nonspec_clause |= 1 << (i + ipa_predicate::first_dynamic_condition);
+	  nonspec_clause |= (clause_t) 1 << (i + ipa_predicate::first_dynamic_condition);
 	  continue;
 	}
 
       if (c->code == ipa_predicate::is_not_constant)
 	{
-	  nonspec_clause |= 1 << (i + ipa_predicate::first_dynamic_condition);
+	  nonspec_clause |= (clause_t) 1 << (i + ipa_predicate::first_dynamic_condition);
 	  continue;
 	}
 
@@ -909,9 +909,9 @@ evaluate_conditions_for_known_args (struct cgraph_node *node,
 	    continue;
 	  if (res && integer_onep (res))
 	    {
-	      clause |= 1 << (i + ipa_predicate::first_dynamic_condition);
+	      clause |= (clause_t) 1 << (i + ipa_predicate::first_dynamic_condition);
 	      nonspec_clause
-		|= 1 << (i + ipa_predicate::first_dynamic_condition);
+		|= (clause_t) 1 << (i + ipa_predicate::first_dynamic_condition);
 	      continue;
 	    }
 	}
@@ -980,8 +980,8 @@ evaluate_conditions_for_known_args (struct cgraph_node *node,
 	    }
 	}
 
-      clause |= 1 << (i + ipa_predicate::first_dynamic_condition);
-      nonspec_clause |= 1 << (i + ipa_predicate::first_dynamic_condition);
+      clause |= (clause_t) 1 << (i + ipa_predicate::first_dynamic_condition);
+      nonspec_clause |= (clause_t) 1 << (i + ipa_predicate::first_dynamic_condition);
     }
   *ret_clause = clause;
   if (ret_nonspec_clause)
@@ -1040,7 +1040,7 @@ evaluate_properties_for_edge (struct cgraph_edge *e, bool inline_p,
   class ipa_call_summary *es = NULL;
 
   if (clause_ptr)
-    *clause_ptr = inline_p ? 0 : 1 << ipa_predicate::not_inlined_condition;
+    *clause_ptr = inline_p ? 0 : (clause_t) 1 << ipa_predicate::not_inlined_condition;
 
   if (ipa_node_params_sum
       && !e->call_stmt_cannot_inline_p
@@ -5385,7 +5385,7 @@ ipa_call_context::estimate_size_and_time (ipa_call_estimates *estimates,
       for (i = ipa_predicate::not_inlined_condition;
 	   i < (ipa_predicate::first_dynamic_condition
 		+ (int) vec_safe_length (info->conds)); i++)
-	if (!(m_possible_truths & (1 << i)))
+	if (!(m_possible_truths & ((clause_t) 1 << i)))
 	  {
 	    if (found)
 	      fprintf (dump_file, ", ");
@@ -5965,7 +5965,7 @@ ipa_update_overall_fn_summary (struct cgraph_node *node, bool reset)
   if (node->callees || node->indirect_calls)
     {
       clause_t all_true
-	= ~(clause_t) (1 << ipa_predicate::false_condition);
+	= ~((clause_t) 1 << ipa_predicate::false_condition);
       estimate_calls_size_and_time (node, &size_info->size, &info->min_size,
 				    &info->time, NULL, NULL, all_true,
 				    all_true, NULL);
