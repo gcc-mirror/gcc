@@ -6326,9 +6326,14 @@ ix86_expand_sse_extend (rtx dest, rtx src, bool unsigned_p)
       gcc_unreachable ();
     }
 
+  /* ix86_split_mmx_punpck can't take the SSE lowpart of a hard GPR.  */
   ops[0] = dest;
+  if (!lowpart_subreg (V16QImode, dest, GET_MODE (dest)))
+    ops[0] = gen_reg_rtx (GET_MODE (dest));
 
   ops[1] = force_reg (imode, src);
+  if (!lowpart_subreg (V16QImode, ops[1], imode))
+    ops[1] = copy_to_reg (ops[1]);
 
   if (unsigned_p)
     ops[2] = force_reg (imode, CONST0_RTX (imode));
@@ -6337,6 +6342,9 @@ ix86_expand_sse_extend (rtx dest, rtx src, bool unsigned_p)
 				  ops[1], pc_rtx, pc_rtx);
 
   ix86_split_mmx_punpck (ops, false);
+
+  if (ops[0] != dest)
+    emit_move_insn (dest, ops[0]);
 }
 
 /* Unpack SRC into the next wider integer vector type.  UNSIGNED_P is

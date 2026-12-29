@@ -25691,7 +25691,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   if (!MEM_P (operands[1]))
     {
       rtx op1 = force_reg (V8QImode, operands[1]);
-      op1 = lowpart_subreg (V16QImode, op1, V8QImode);
+      op1 = force_lowpart_subreg (V16QImode, op1, V8QImode);
       emit_insn (gen_sse4_1_<code>v8qiv8hi2 (operands[0], op1));
       DONE;
     }
@@ -25799,7 +25799,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   if (!MEM_P (operands[1]))
     {
       rtx op1 = force_reg (V8QImode, operands[1]);
-      op1 = lowpart_subreg (V16QImode, op1, V8QImode);
+      op1 = force_lowpart_subreg (V16QImode, op1, V8QImode);
       emit_insn (gen_avx2_<code>v8qiv8si2 (operands[0], op1));
       DONE;
     }
@@ -25895,7 +25895,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   if (!MEM_P (operands[1]))
     {
       rtx op1 = force_reg (V4QImode, operands[1]);
-      op1 = lowpart_subreg (V16QImode, op1, V4QImode);
+      op1 = force_lowpart_subreg (V16QImode, op1, V4QImode);
       emit_insn (gen_sse4_1_<code>v4qiv4si2 (operands[0], op1));
       DONE;
     }
@@ -26099,7 +26099,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   if (!MEM_P (operands[1]))
     {
       rtx op1 = force_reg (V4HImode, operands[1]);
-      op1 = lowpart_subreg (V8HImode, op1, V4HImode);
+      op1 = force_lowpart_subreg (V8HImode, op1, V4HImode);
       emit_insn (gen_sse4_1_<code>v4hiv4si2 (operands[0], op1));
       DONE;
     }
@@ -26250,7 +26250,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   if (!MEM_P (operands[1]))
     {
       rtx op1 = force_reg (V8QImode, operands[1]);
-      op1 = lowpart_subreg (V16QImode, op1, V8QImode);
+      op1 = force_lowpart_subreg (V16QImode, op1, V8QImode);
       emit_insn (gen_avx512f_<code>v8qiv8di2 (operands[0], op1));
       DONE;
     }
@@ -26343,7 +26343,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   if (!MEM_P (operands[1]))
     {
       rtx op1 = force_reg (V4QImode, operands[1]);
-      op1 = lowpart_subreg (V16QImode, op1, V4QImode);
+      op1 = force_lowpart_subreg (V16QImode, op1, V4QImode);
       emit_insn (gen_avx2_<code>v4qiv4di2 (operands[0], op1));
       DONE;
     }
@@ -26387,7 +26387,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   if (!MEM_P (operands[1]))
     {
       rtx op1 = force_reg (V2QImode, operands[1]);
-      op1 = lowpart_subreg (V16QImode, op1, V2QImode);
+      op1 = force_lowpart_subreg (V16QImode, op1, V2QImode);
       emit_insn (gen_sse4_1_<code>v2qiv2di2 (operands[0], op1));
       DONE;
     }
@@ -26512,7 +26512,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   if (!MEM_P (operands[1]))
     {
       rtx op1 = force_reg (V4HImode, operands[1]);
-      op1 = lowpart_subreg (V8HImode, op1, V4HImode);
+      op1 = force_lowpart_subreg (V8HImode, op1, V4HImode);
       emit_insn (gen_avx2_<code>v4hiv4di2 (operands[0], op1));
       DONE;
     }
@@ -26605,7 +26605,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   if (!MEM_P (operands[1]))
     {
       rtx op1 = force_reg (V2HImode, operands[1]);
-      op1 = lowpart_subreg (V8HImode, op1, V2HImode);
+      op1 = force_lowpart_subreg (V8HImode, op1, V2HImode);
       emit_insn (gen_sse4_1_<code>v2hiv2di2 (operands[0], op1));
       DONE;
     }
@@ -26858,7 +26858,7 @@ gen = gen_insn_fix<fixunssuffix>_trunc<ssehalfvecmodelower><vunpckfixt_model>2;
   if (!MEM_P (operands[1]))
     {
       rtx op1 = force_reg (V2SImode, operands[1]);
-      op1 = lowpart_subreg (V4SImode, op1, V2SImode);
+      op1 = force_lowpart_subreg (V4SImode, op1, V2SImode);
       emit_insn (gen_sse4_1_<code>v2siv2di2 (operands[0], op1));
       DONE;
     }
