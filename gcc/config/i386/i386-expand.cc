@@ -1309,8 +1309,9 @@ ix86_fixup_binary_operands (enum rtx_code code, machine_mode mode,
   /* Both source operands cannot be in memory.  */
   if (MEM_P (src1) && MEM_P (src2))
     {
-      /* Optimization: Only read from memory once.  */
-      if (rtx_equal_p (src1, src2))
+      /* Optimization: Only read from memory once.  The read of src2 stays,
+	 so only src1 must not be volatile.  */
+      if (rtx_equal_p (src1, src2) && !MEM_VOLATILE_P (src1))
 	{
 	  src2 = force_reg (mode, src2);
 	  src1 = src2;
@@ -1530,7 +1531,7 @@ ix86_expand_unary_operator (enum rtx_code code, machine_mode mode,
      operands, do things in registers.  */
   if (MEM_P (dst))
     {
-      if (rtx_equal_p (dst, src))
+      if (ix86_unary_operator_ok (code, mode, operands, use_ndd))
 	matching_memory = true;
       else
 	dst = gen_reg_rtx (mode);
@@ -1557,12 +1558,23 @@ ix86_expand_unary_operator (enum rtx_code code, machine_mode mode,
     emit_move_insn (operands[0], dst);
 }
 
+/* Return true if OPERANDS[0] is memory and it or the matching OPERANDS[1]
+   is volatile.  */
+
+bool
+ix86_volatile_mem_dest_p (rtx operands[])
+{
+  rtx dst = SUBREG_P (operands[0]) ? SUBREG_REG (operands[0]) : operands[0];
+  return (MEM_P (dst)
+	  && (volatile_refs_p (dst) || volatile_refs_p (operands[1])));
+}
+
 /* Return TRUE or FALSE depending on whether the unary operator meets the
    appropriate constraints.  */
 
 bool
-ix86_unary_operator_ok (enum rtx_code,
-			machine_mode,
+ix86_unary_operator_ok (enum rtx_code code,
+			machine_mode mode,
 			rtx operands[2],
 			bool use_ndd)
 {
@@ -1570,6 +1582,11 @@ ix86_unary_operator_ok (enum rtx_code,
   if ((MEM_P (operands[0])
        || (!use_ndd && MEM_P (operands[1])))
       && ! rtx_equal_p (operands[0], operands[1]))
+    return false;
+  /* Doubleword NEG accesses the high half of a memory destination twice.  */
+  if (code == NEG
+      && GET_MODE_SIZE (mode) > UNITS_PER_WORD
+      && ix86_volatile_mem_dest_p (operands))
     return false;
   return true;
 }
