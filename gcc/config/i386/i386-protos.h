@@ -122,6 +122,7 @@ extern bool ix86_binary_operator_ok (enum rtx_code, machine_mode,
 extern void ix86_expand_unary_operator (enum rtx_code, machine_mode,
 					rtx[], bool = false);
 extern bool ix86_volatile_mem_dest_p (rtx[]);
+extern bool ix86_keep_unchanged_half_p (rtx[]);
 extern bool ix86_unary_operator_ok (enum rtx_code, machine_mode,
 				    rtx[2], bool = false);
 extern void ix86_expand_vector_logical_operator (enum rtx_code,

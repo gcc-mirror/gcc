@@ -1569,6 +1569,20 @@ ix86_volatile_mem_dest_p (rtx operands[])
 	  && (volatile_refs_p (dst) || volatile_refs_p (operands[1])));
 }
 
+/* Return true if the splitters of doubleword operations have to emit the
+   operation also for a half of OPERANDS[0] that it leaves unchanged.  */
+
+bool
+ix86_keep_unchanged_half_p (rtx operands[])
+{
+  if (ix86_volatile_mem_dest_p (operands))
+    return true;
+  /* The store can still change the alias set of the memory.  */
+  return (MEM_P (operands[0])
+	  && MEM_P (operands[1])
+	  && !mems_same_for_tbaa_p (operands[1], operands[0]));
+}
+
 /* Return TRUE or FALSE depending on whether the unary operator meets the
    appropriate constraints.  */
 
