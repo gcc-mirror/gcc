@@ -1,3 +1,14 @@
+2026-12-28  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-28  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/129918
+	* config/i386/i386.md (*dec_cmov<mode>): Mark operand 0 as
+	earlyclobber.
+	(mov/dec/cmov peephole2 #2): Check that operand 3 doesn't use
+	operand 1.
+
 2026-12-26  liuhongt  <hongtao.liu@intel.com>
 
 	Backported from master:
