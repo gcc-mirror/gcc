@@ -1342,8 +1342,9 @@
   (match_code "subreg,zero_extend,and"))
 
 ;; Return true if op is a valid address for LEA, and does not contain
-;; a segment override.  Defined as a special predicate to allow
-;; mode-less const_int operands pass to address_operand.
+;; a segment override, a reference to the GOT entry of an initial-exec
+;; TLS symbol or @GOT without a base.  Defined as a special predicate to
+;; allow mode-less const_int operands pass to address_operand.
 (define_special_predicate "address_no_seg_operand"
   (match_test "address_operand (op, VOIDmode)")
 {
@@ -1357,7 +1358,25 @@
 
   ok = ix86_decompose_address (op, &parts);
   gcc_assert (ok);
-  return parts.seg == ADDR_SPACE_GENERIC;
+  if (parts.seg != ADDR_SPACE_GENERIC)
+    return false;
+
+  /* @gottpoff, @gotntpoff and @indntpoff can not be used with LEA, and
+     @GOT without a base doesn't give the address of the GOT entry.  */
+  if (parts.disp
+      && GET_CODE (parts.disp) == CONST
+      && GET_CODE (XEXP (parts.disp, 0)) == UNSPEC)
+    switch (XINT (XEXP (parts.disp, 0), 1))
+      {
+      case UNSPEC_GOTTPOFF:
+      case UNSPEC_GOTNTPOFF:
+      case UNSPEC_INDNTPOFF:
+	return false;
+      case UNSPEC_GOT:
+	return parts.base != NULL_RTX;
+      }
+
+  return true;
 })
 
 ;; Return true if op if a valid base register, displacement or
