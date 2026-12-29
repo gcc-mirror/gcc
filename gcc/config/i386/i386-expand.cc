@@ -144,8 +144,15 @@ split_double_mode (machine_mode mode, rtx operands[],
 	{
 	  if (mem_op && rtx_equal_p (op, mem_op))
 	    {
-	      lo_half[num] = lo_half[mem_num];
-	      hi_half[num] = hi_half[mem_num];
+	      /* Share only the addresses, the attributes can differ.  */
+	      lo_half[num]
+		= adjust_automodify_address_nv (op, half_mode,
+						XEXP (lo_half[mem_num], 0),
+						0);
+	      hi_half[num]
+		= adjust_automodify_address_nv (op, half_mode,
+						XEXP (hi_half[mem_num], 0),
+						byte);
 	    }
 	  else
 	    {
