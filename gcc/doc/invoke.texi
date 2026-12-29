@@ -9213,6 +9213,9 @@ Warn on all uses of @code{alloca} in the source.
 @opindex Wauto-profile
 @item -Wauto-profile
 Output warnings about auto-profile inconsistencies.
+Also warn when a hierarchical discriminator copy ID or multiplicity is
+clamped.  These warnings can occur when building a binary for profile
+collection, including without @option{-fauto-profile}.
 
 @opindex Wcannot-profile
 @opindex Wno-cannot-profile
