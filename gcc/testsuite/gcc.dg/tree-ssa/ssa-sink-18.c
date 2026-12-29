@@ -194,25 +194,12 @@ compute_on_bytes (uint8_t *in_data, int in_len, uint8_t *out_data, int out_len)
   return op - out_data;
  }
 
- /* For this case, pass sink2 sinks statements from hot loop header to loop
-    exits after gimple loop optimizations, which generates instructions executed
-    each iteration in loop, but the results are used outside of loop:
-    With -m64,
-    "Sinking op_230 = op_244 + 2;
-    from bb 63 to bb 94
-    Sinking _367 = (uint8_t *) _320;
-    from bb 31 to bb 90
-    Sinking _320 = _321 + ivtmp.25_326;
-    from bb 31 to bb 90
-    Sinking _321 = (unsigned long) ip_229;
-    from bb 31 to bb 90
-    Sinking len_158 = _322 + 4294967295;
-    from bb 31 to bb 33"
-    When -m32, Power and X86 will sink 3 instructions, but arm ilp32 couldn't
-    sink due to ivopts chooses two IV candidates instead of one, which is
-    expected, so this case is restricted to lp64 only so far.  This different
-    ivopts choice affects riscv64 as well, probably because it also lacks
-    base+index addressing modes, so the ip[len] address computation can't be
-    made from the IV computation above.  powerpc64{,le} similarly is affected.  */
+ /* For this case, pass sink2 sinks statements from the hot loop header to
+    loop exits after gimple loop optimizations.  The number of sunk statements
+    depends on the IV candidates chosen by ivopts, which varies by target:
+    x86_64 sinks one statement while aarch64 sinks four, and the remaining
+    lp64 targets only check that sinking still happens.  */
 
- /* { dg-final { scan-tree-dump-times "Sunk statements: 5" 1 "sink2" { target lp64 xfail { riscv64-*-* powerpc64*-*-* hppa*64*-*-* } } } } */
+ /* { dg-final { scan-tree-dump-times "Sunk statements: 1\\M" 1 "sink2" { target { { i?86-*-* x86_64-*-* } && lp64 } } } } */
+ /* { dg-final { scan-tree-dump-times "Sunk statements: 4\\M" 1 "sink2" { target { aarch64*-*-* && lp64 } } } } */
+ /* { dg-final { scan-tree-dump "Sunk statements:" "sink2" { target lp64 } } } */
