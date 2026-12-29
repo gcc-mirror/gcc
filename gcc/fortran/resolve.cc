@@ -16455,8 +16455,10 @@ resolve_fl_variable (gfc_symbol *sym, int mp_flag)
 		if (p->name && !strcmp (p->name, c->name))
 		  pn = p;
 	    }
-	  if ((!name_seen && (!pn || !c->initializer))
-	      || (name_seen && !pn && !c->initializer))
+	  /* An instance always has the values of its KIND parameters.  */
+	  if (c->attr.pdt_len
+	      && ((!name_seen && (!pn || !c->initializer))
+		  || (name_seen && !pn && !c->initializer)))
 	    {
 	      gfc_error ("C797: A type-param-spec for %qs at %L is required "
 			 "for the parameter %qs that has no default value",

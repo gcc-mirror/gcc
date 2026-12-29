@@ -251,6 +251,7 @@ match gfc_match_null (gfc_expr **);
 match gfc_match_kind_spec (gfc_typespec *, bool);
 gfc_expr *gfc_take_saved_kind_expr (void);
 void gfc_restore_saved_kind_expr (gfc_expr *);
+void gfc_take_type_param_lists (gfc_symbol *);
 match gfc_match_decl_type_spec (gfc_typespec *, int);
 
 match gfc_match_end (gfc_statement *);

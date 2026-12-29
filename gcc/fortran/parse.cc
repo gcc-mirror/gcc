@@ -4446,11 +4446,17 @@ match_deferred_characteristics (gfc_typespec * ts)
       && strcmp (name, gfc_current_block ()->name) == 0)
     {
       gfc_current_block ()->declared_at = gfc_current_locus;
+      gfc_take_type_param_lists (gfc_current_block ()->result);
+      /* The type parameter values can be invalid after a successful match.  */
+      if ((ts->type == BT_DERIVED || ts->type == BT_CLASS)
+	  && ts->u.derived->attr.pdt_type)
+	gfc_error_check ();
       gfc_commit_symbols ();
     }
   else
     {
       gfc_error_check ();
+      gfc_take_type_param_lists (NULL);
       gfc_undo_symbols ();
     }
 

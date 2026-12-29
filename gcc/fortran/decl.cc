@@ -3528,6 +3528,30 @@ gfc_restore_saved_kind_expr (gfc_expr *e)
 }
 
 
+/* Give the function result SYM the type parameter values of the type-spec
+   just matched in the prefix of the function statement, and free the lists
+   of the match.  Only a RESULT variable gets the values, since resolve_pdt
+   takes other symbols for objects of the enclosing scope.  SYM is NULL if
+   the match failed.  */
+
+void
+gfc_take_type_param_lists (gfc_symbol *sym)
+{
+  if (sym && sym->attr.result
+      && (sym->ts.type == BT_DERIVED || sym->ts.type == BT_CLASS)
+      && sym->ts.u.derived->attr.pdt_type)
+    {
+      gfc_free_actual_arglist (sym->param_list);
+      sym->param_list = type_param_spec_list;
+    }
+  else
+    gfc_free_actual_arglist (type_param_spec_list);
+  type_param_spec_list = NULL;
+  gfc_free_actual_arglist (decl_type_param_list);
+  decl_type_param_list = NULL;
+}
+
+
 /* Match a kind specification.  Since kinds are generally optional, we
    usually return MATCH_NO if something goes wrong.  If a "kind="
    string is found, then we know we have an error.  */
@@ -4878,6 +4902,20 @@ match_byte_typespec (gfc_typespec *ts)
 }
 
 
+/* Matching a type parameter value that is not a name leaves a buffered error.
+   Clear it if TS is the type of the function result, that is, if the prefix
+   is matched again, because match_deferred_characteristics reports what is
+   in the buffer.  */
+
+static void
+clear_type_param_error (gfc_typespec *ts)
+{
+  if (gfc_current_state () == COMP_FUNCTION
+      && ts == &gfc_current_block ()->result->ts)
+    gfc_clear_error ();
+}
+
+
 /* Matches a declaration-type-spec (F03:R502).  If successful, sets the ts
    structure to the matched specification.  This is necessary for FUNCTION and
    IMPLICIT statements.
@@ -5058,6 +5096,7 @@ gfc_match_decl_type_spec (gfc_typespec *ts, int implicit_flag)
       m = gfc_match_actual_arglist (1, &decl_type_param_list, true);
       if (m == MATCH_ERROR)
 	return m;
+      clear_type_param_error (ts);
 
       gfc_gobble_whitespace ();
       if (gfc_peek_ascii_char () != ')')
@@ -5185,6 +5224,7 @@ gfc_match_decl_type_spec (gfc_typespec *ts, int implicit_flag)
       m = gfc_match_actual_arglist (1, &decl_type_param_list, true);
       if (m == MATCH_ERROR)
 	return m;
+      clear_type_param_error (ts);
 
       m = gfc_match_char (')');
       if (m != MATCH_YES)
@@ -5195,25 +5235,33 @@ gfc_match_decl_type_spec (gfc_typespec *ts, int implicit_flag)
      pdt_type has been generated, there is no more to do. Within the
      function body, this type must be used for the typespec so that
      the "being used before it is defined warning" does not arise.  */
-  if (ts->type == BT_DERIVED
-      && sym && sym->attr.pdt_type
-      && (gfc_current_state () == COMP_CONTAINS
-	  || (gfc_current_state () == COMP_FUNCTION
-	      && gfc_current_block ()->ts.type == BT_DERIVED
-	      && gfc_current_block ()->ts.u.derived == sym
-	      && !gfc_find_symtree (gfc_current_ns->sym_root,
-				    sym->name))))
+  if (ts->type == BT_DERIVED && sym && sym->attr.pdt_type)
     {
-      if (gfc_current_state () == COMP_FUNCTION)
+      if (gfc_current_state () == COMP_CONTAINS)
 	{
-	  gfc_symtree *pdt_st;
-	  pdt_st = gfc_new_symtree (&gfc_current_ns->sym_root,
-				    sym->name);
-	  pdt_st->n.sym = sym;
-	  sym->refs++;
+	  ts->u.derived = sym;
+	  return MATCH_YES;
 	}
-      ts->u.derived = sym;
-      return MATCH_YES;
+
+      if (gfc_current_state () == COMP_FUNCTION
+	  && gfc_current_block ()->result->ts.type == BT_DERIVED
+	  && gfc_current_block ()->result->ts.u.derived == sym)
+	{
+	  gfc_symtree *pdt_st = gfc_find_symtree (gfc_current_ns->sym_root,
+						  sym->name);
+	  if (!pdt_st)
+	    {
+	      pdt_st = gfc_new_symtree (&gfc_current_ns->sym_root, sym->name);
+	      pdt_st->n.sym = sym;
+	      sym->refs++;
+	    }
+	  if (pdt_st->n.sym == sym)
+	    {
+	      ts->u.derived = sym;
+	      ts->kind = 0;
+	      return MATCH_YES;
+	    }
+	}
     }
 
   /* Defer association of the derived type until the end of the
@@ -7337,6 +7385,7 @@ cleanup:
   type_param_spec_list = NULL;
   if (decl_type_param_list)
     gfc_free_actual_arglist (decl_type_param_list);
+  decl_type_param_list = NULL;
   saved_kind_expr = NULL;
   gfc_free_array_spec (current_as);
   current_as = NULL;
