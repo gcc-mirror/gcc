@@ -1,6 +1,5 @@
 /* { dg-do compile } */
 /* { dg-options "-O3 -march=rv64gcv -mabi=lp64d -mrvv-vector-bits=zvl" } */
-/* { dg-additional-options "-mrvv-max-lmul=m1" } */
 
 float f[12][100];
 

@@ -1,6 +1,5 @@
 /* { dg-do compile } */
 /* { dg-options "-mrvv-vector-bits=scalable -march=rv64gcv -mabi=lp64d -O3" } */
-/* { dg-additional-options "-mrvv-max-lmul=m1" } */
 
 int a = 0;
 int p, q, r, x = 230;

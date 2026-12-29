@@ -1,7 +1,5 @@
 /* { dg-do compile } */
 /* { dg-additional-options "-std=c99 -march=rv32gcv_zvfh -mabi=ilp32d -mrvv-vector-bits=scalable -fno-vect-cost-model" } */
-/* Eight byte fields fit in a single segment instruction at m1.  */
-/* { dg-additional-options "-mrvv-max-lmul=m1" } */
 
 #include <stdint-gcc.h>
 

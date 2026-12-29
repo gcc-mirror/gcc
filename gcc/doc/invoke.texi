@@ -31942,14 +31942,12 @@ exactly the number of bits specified.
 
 @opindex mrvv-max-lmul
 @item -mrvv-max-lmul=@var{value}
-Select the maximum length multiplier (LMUL) for RVV auto-vectorization.
-The values @samp{m1}, @samp{m2}, @samp{m4} and @samp{m8} set a fixed
-upper bound.  The default is @samp{m2}.  GCC can choose a smaller LMUL.
-
-The values @samp{dynamic} and @samp{conv-dynamic} allow up to @samp{m8}
-and use estimates of register pressure when comparing loop costs.
-The latter also prefers loops whose narrowest memory access fits in
-one vector register.
+This option allows explicit control over the maximum length multiplier (LMUL)
+used when generating code for the RISC-V Vector Extensions (RVV).
+The @var{value} parameter is specified as a string keyword and may be
+one of @samp{m1}, @samp{m2}, @samp{m4}, @samp{m8}, or @samp{dynamic}.  The
+default is @samp{m1} for compatibility with existing hardware that does not
+support the other options.
 
 @opindex madjust-lmul-cost
 @opindex mno-adjust-lmul-cost

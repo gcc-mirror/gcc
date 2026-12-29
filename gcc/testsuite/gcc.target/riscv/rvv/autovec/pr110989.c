@@ -1,6 +1,5 @@
 /* { dg-do compile } */
 /* { dg-options "-march=rv64gcv -mabi=lp64d -mrvv-vector-bits=scalable -Ofast -fno-schedule-insns -fno-schedule-insns2" } */
-/* { dg-additional-options "-mrvv-max-lmul=m1" } */
 
 int a, b, c;
 double *d;

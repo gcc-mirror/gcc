@@ -347,7 +347,7 @@ EnumValue
 Enum(rvv_max_lmul) String(conv-dynamic) Value(RVV_CONV_DYNAMIC)
 
 mrvv-max-lmul=
-Target RejectNegative Joined Enum(rvv_max_lmul) Var(rvv_max_lmul) Init(RVV_M2)
+Target RejectNegative Joined Enum(rvv_max_lmul) Var(rvv_max_lmul) Init(RVV_M1)
 -mrvv-max-lmul=<string>	Set the RVV LMUL of auto-vectorization.
 
 madjust-lmul-cost

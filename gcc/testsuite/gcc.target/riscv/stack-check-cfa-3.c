@@ -1,7 +1,5 @@
 /* { dg-do compile } */
 /* { dg-options "-O3 -march=rv64gcv -mabi=lp64d -fstack-clash-protection -funwind-tables -fno-stack-protector" } */
-/* The CFA expressions below encode the frame size generated at m1.  */
-/* { dg-additional-options "-mrvv-max-lmul=m1" } */
 /* { dg-require-effective-target supports_stack_clash_protection } */
 
 #include "stack-check-prologue-16.c"
