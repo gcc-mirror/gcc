@@ -1,3 +1,59 @@
+2026-12-28  Dipesh Sharma  <Dipesh.Sharma@amd.com>
+
+	Backported from master:
+	2025-12-17  Dipesh Sharma  <Dipesh.Sharma@amd.com>
+
+	* common/config/i386/cpuinfo.h (get_amd_cpu): Add znver6 1Ah
+	family model numbers.
+	* common/config/i386/i386-common.cc (processor_names): Add znver6.
+	(processor_alias_table): Likewise.
+	* common/config/i386/i386-cpuinfo.h (enum processor_subtypes):
+	Add AMDFAM1AH_ZNVER6.
+	* config.gcc: Add znver6.
+	* config/i386/driver-i386.cc (host_detect_local_cpu): Likewise.
+	* config/i386/i386-c.cc (ix86_target_macros_internal): Likewise.
+	* config/i386/i386-options.cc (m_ZNVER6): New macro.
+	(m_ZNVER): Add m_ZNVER6.
+	(processor_cost_table): Uses znver5_cost table for
+	PROCESSOR_ZNVER6 for now.
+	* config/i386/i386.cc (ix86_reassociation_width): Add tune znver6.
+	* config/i386/i386.h (enum processor_type): Add znver6.
+	* config/i386/i386.md: Likewise.
+	* config/i386/x86-tune-sched.cc (ix86_issue_rate): Likewise.
+	(ix86_adjust_cost): Likewise.
+	* config/i386/x86-tune.def (X86_TUNE_FUSE_ALU_AND_BRANCH):
+	Add m_ZNVER6.
+	(X86_TUNE_FUSE_MOV_AND_ALU): Likewise.
+	(X86_TUNE_USE_SCATTER_2PARTS): Likewise.
+	(X86_TUNE_USE_SCATTER_4PARTS): Likewise.
+	(X86_TUNE_USE_SCATTER_8PARTS): Likewise.
+	(X86_TUNE_AVOID_256FMA_CHAINS): Likewise.
+	(X86_TUNE_AVOID_512FMA_CHAINS): Likewise.
+	(X86_TUNE_AVX512_MOVE_BY_PIECES): Likewise.
+	* doc/extend.texi: Document znver6.
+	* doc/invoke.texi: Likewise.
+
+2026-12-28  Dipesh Sharma  <Dipesh.Sharma@amd.com>
+
+	Backported from master:
+	2025-10-10  Dipesh Sharma  <Dipesh.Sharma@amd.com>
+
+	* common/config/i386/cpuinfo.h (get_amd_cpu): Fix znver5 family
+	model numbers.
+	(get_available_features): Set FEATURE_PREFETCHI for bit_AMD_PREFETCHI.
+	* config/i386/cpuid.h (bit_AMD_PREFETCHI): New Macro.
+
+2026-12-28  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-28  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/129918
+	* config/i386/i386.md (*dec_cmov<mode>): Mark operand 0 as
+	earlyclobber.
+	(mov/dec/cmov peephole2 #2): Check that operand 3 doesn't use
+	operand 1.
+
 2026-12-26  liuhongt  <hongtao.liu@intel.com>
 
 	Backported from master:
