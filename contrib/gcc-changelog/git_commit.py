@@ -193,6 +193,7 @@ cherry_pick_regex = re.compile(r'cherry picked from commit (?P<hash>\w+)')
 LINE_LIMIT = 100
 TAB_WIDTH = 8
 CO_AUTHORED_BY_PREFIX = 'co-authored-by: '
+ASSISTED_BY_PREFIX = 'assisted-by: '
 
 REVIEW_PREFIXES = ('reviewed-by: ', 'reviewed-on: ', 'signed-off-by: ',
                    'acked-by: ', 'tested-by: ', 'reported-by: ',
@@ -536,7 +537,7 @@ class GitCommit:
                     author = self.format_git_author(name)
                     self.co_authors.append(author)
                     continue
-                elif lowered_line.startswith(REVIEW_PREFIXES):
+                elif lowered_line.startswith(REVIEW_PREFIXES + (ASSISTED_BY_PREFIX,)):
                     continue
                 else:
                     m = cherry_pick_regex.search(line)
