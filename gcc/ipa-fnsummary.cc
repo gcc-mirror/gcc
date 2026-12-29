@@ -95,6 +95,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "callback-info.h"
 #include "pointer-query.h"
 #include "predict.h"
+#include "tree-ssanames.h"
 
 /* Summaries.  */
 fast_function_summary <ipa_fn_summary *, va_gc> *ipa_fn_summaries;
@@ -2272,6 +2273,218 @@ analyze_char_search_builtin (struct ipa_func_body_info *fbi, gcall *call,
   return TREE_CODE (*char_val_p) == INTEGER_CST;
 }
 
+/* Recursively decompose boolean and bitwise GIMPLE conditionals into an
+   ipa_predicate representing (EXPR != 0) when WANT_TRUE is true, or
+   (EXPR == 0) when WANT_TRUE is false, as used at STMT.  Return true
+   (unknown) when EXPR cannot be modeled.
+
+   Handles widening/same-width integral casts, 1-bit BIT_NOT_EXPR,
+   BIT_IOR_EXPR (for any integral type), BIT_AND_EXPR (both directions for
+   boolean-ranged operands, and WANT_TRUE for arbitrary integral types),
+   boolean BIT_XOR_EXPR (including negation via ^ 1), parameter comparison
+   and strchr/memchr NULL-test leaves, and direct parameter/aggregate loads.
+
+   For example, for:
+     _1 = a_5(D) != 0;
+     _2 = b_6(D) != 32;
+     _3 = _1 & _2;
+     if (_3 != 0)
+   this produces (op1 != 32) && (op0 != 0) for WANT_TRUE=true and
+   (op0 == 0 || op1 == 32) for WANT_TRUE=false.  */
+
+static ipa_predicate
+compute_bool_expr_predicate (struct ipa_func_body_info *fbi,
+			     class ipa_fn_summary *summary,
+			     class ipa_node_params *params_summary,
+			     gimple *stmt, tree expr, bool want_true,
+			     int depth)
+{
+  if (depth > 4 || TREE_CODE (expr) != SSA_NAME)
+    return true;
+
+  if (!SSA_NAME_IS_DEFAULT_DEF (expr))
+    if (gassign *def = dyn_cast <gassign *> (SSA_NAME_DEF_STMT (expr)))
+      {
+	enum tree_code rhs_code = gimple_assign_rhs_code (def);
+	tree type = TREE_TYPE (expr);
+
+	/* Widening or same-width integral cast preserves zero-ness.  */
+	if (CONVERT_EXPR_CODE_P (rhs_code))
+	  {
+	    tree rhs1 = gimple_assign_rhs1 (def);
+	    tree rhs_type = TREE_TYPE (rhs1);
+	    if (INTEGRAL_TYPE_P (type) && INTEGRAL_TYPE_P (rhs_type)
+		&& TYPE_PRECISION (type) >= TYPE_PRECISION (rhs_type))
+	      return compute_bool_expr_predicate (fbi, summary, params_summary,
+						  def, rhs1, want_true,
+						  depth + 1);
+	    return true;
+	  }
+
+	/* Bitwise NOT is logical NOT only on 1-bit integral types.  */
+	if (rhs_code == BIT_NOT_EXPR)
+	  {
+	    if (INTEGRAL_TYPE_P (type) && TYPE_PRECISION (type) == 1)
+	      return compute_bool_expr_predicate (fbi, summary, params_summary,
+						  def,
+						  gimple_assign_rhs1 (def),
+						  !want_true, depth + 1);
+	    return true;
+	  }
+
+	/* Boolean XOR, including canonical negation (x ^ 1).  */
+	if (rhs_code == BIT_XOR_EXPR)
+	  {
+	    tree rhs1 = gimple_assign_rhs1 (def);
+	    tree rhs2 = gimple_assign_rhs2 (def);
+	    if (TREE_CODE (rhs1) != SSA_NAME
+		|| !ssa_name_has_boolean_range (rhs1, def))
+	      return true;
+	    if (integer_onep (rhs2))
+	      return compute_bool_expr_predicate (fbi, summary, params_summary,
+						  def, rhs1, !want_true,
+						  depth + 1);
+	    if (TREE_CODE (rhs2) != SSA_NAME
+		|| !ssa_name_has_boolean_range (rhs2, def))
+	      return true;
+	    ipa_predicate p1_t
+	      = compute_bool_expr_predicate (fbi, summary, params_summary,
+					     def, rhs1, true, depth + 1);
+	    ipa_predicate p1_f
+	      = compute_bool_expr_predicate (fbi, summary, params_summary,
+					     def, rhs1, false, depth + 1);
+	    ipa_predicate p2_t
+	      = compute_bool_expr_predicate (fbi, summary, params_summary,
+					     def, rhs2, true, depth + 1);
+	    ipa_predicate p2_f
+	      = compute_bool_expr_predicate (fbi, summary, params_summary,
+					     def, rhs2, false, depth + 1);
+	    ipa_predicate c1 = want_true ? (p1_t & p2_f) : (p1_t & p2_t);
+	    ipa_predicate c2 = want_true ? (p1_f & p2_t) : (p1_f & p2_f);
+	    if (c1 == true || c2 == true)
+	      return true;
+	    return c1.or_with (summary->conds, c2);
+	  }
+
+	/* (a | b) == 0 iff (a == 0 && b == 0) for any integral type;
+	   (a | b) != 0 iff (a != 0 || b != 0).  */
+	if (rhs_code == BIT_IOR_EXPR && INTEGRAL_TYPE_P (type))
+	  {
+	    ipa_predicate p1
+	      = compute_bool_expr_predicate (fbi, summary, params_summary,
+					     def, gimple_assign_rhs1 (def),
+					     want_true, depth + 1);
+	    ipa_predicate p2
+	      = compute_bool_expr_predicate (fbi, summary, params_summary,
+					     def, gimple_assign_rhs2 (def),
+					     want_true, depth + 1);
+	    if (!want_true)
+	      return p1 & p2;
+	    if (p1 == true || p2 == true)
+	      return true;
+	    return p1.or_with (summary->conds, p2);
+	  }
+
+	/* For boolean-ranged operands, BIT_AND_EXPR is exact in both
+	   directions.  For arbitrary integral types, (a & b) != 0 still
+	   implies both a != 0 and b != 0.  */
+	if (rhs_code == BIT_AND_EXPR && INTEGRAL_TYPE_P (type))
+	  {
+	    tree rhs1 = gimple_assign_rhs1 (def);
+	    tree rhs2 = gimple_assign_rhs2 (def);
+	    bool bool_ops = (TREE_CODE (rhs1) == SSA_NAME
+			     && TREE_CODE (rhs2) == SSA_NAME
+			     && ssa_name_has_boolean_range (rhs1, def)
+			     && ssa_name_has_boolean_range (rhs2, def));
+	    if (bool_ops || want_true)
+	      {
+		ipa_predicate p1
+		  = compute_bool_expr_predicate (fbi, summary, params_summary,
+						 def, rhs1, want_true,
+						 depth + 1);
+		ipa_predicate p2
+		  = compute_bool_expr_predicate (fbi, summary, params_summary,
+						 def, rhs2, want_true,
+						 depth + 1);
+		if (want_true)
+		  return p1 & p2;
+		if (p1 == true || p2 == true)
+		  return true;
+		return p1.or_with (summary->conds, p2);
+	      }
+	    return true;
+	  }
+
+	if (TREE_CODE_CLASS (rhs_code) == tcc_comparison)
+	  {
+	    tree op1 = gimple_assign_rhs1 (def);
+	    tree op2 = gimple_assign_rhs2 (def);
+	    if (!is_gimple_ip_invariant (op2))
+	      return true;
+	    int index;
+	    tree param_type;
+	    struct agg_position_info aggpos;
+	    expr_eval_ops param_ops;
+	    if (decompose_param_expr (fbi, def, op1, &index, &param_type,
+				      &aggpos, &param_ops))
+	      {
+		enum tree_code this_code
+		  = (want_true
+		     ? rhs_code
+		     : invert_tree_comparison (rhs_code, HONOR_NANS (op1)));
+		ipa_predicate p = true;
+		if (this_code != ERROR_MARK)
+		  p = add_condition (summary, params_summary, index, param_type,
+				     &aggpos, this_code, op2, param_ops);
+		vec_free (param_ops);
+		return p;
+	      }
+	    /* Recognize non-NULL checks on strchr/memchr/strrchr results.  */
+	    if ((rhs_code == EQ_EXPR || rhs_code == NE_EXPR)
+		&& integer_zerop (op2)
+		&& want_true == (rhs_code == NE_EXPR))
+	      {
+		tree inner = ipa_strip_ptr_copies (op1);
+		if (TREE_CODE (inner) == SSA_NAME
+		    && !SSA_NAME_IS_DEFAULT_DEF (inner))
+		  if (gcall *call = dyn_cast <gcall *> (SSA_NAME_DEF_STMT (inner)))
+		    {
+		      tree char_val;
+		      if (analyze_char_search_builtin (fbi, call, &index,
+						       &aggpos, &char_val))
+			return add_condition (summary, params_summary, index,
+					      char_type_node, &aggpos,
+					      EQ_EXPR, char_val);
+		    }
+	      }
+	    return true;
+	  }
+      }
+
+  /* Direct parameter or aggregate-load leaf (e.g. bool/int parameter tested
+     directly inside a combined conditional).  */
+  tree type = TREE_TYPE (expr);
+  if (INTEGRAL_TYPE_P (type) || POINTER_TYPE_P (type))
+    {
+      int index;
+      tree param_type;
+      struct agg_position_info aggpos;
+      expr_eval_ops param_ops;
+      if (decompose_param_expr (fbi, stmt, expr, &index, &param_type,
+				&aggpos, &param_ops))
+	{
+	  ipa_predicate p
+	    = add_condition (summary, params_summary, index, param_type,
+			     &aggpos, want_true ? NE_EXPR : EQ_EXPR,
+			     build_zero_cst (type), param_ops);
+	  vec_free (param_ops);
+	  return p;
+	}
+    }
+
+  return true;
+}
+
 /* If BB ends by a conditional we can turn into predicates, attach corresponding
    predicates to the CFG edges.   */
 
@@ -2295,7 +2508,49 @@ set_cond_stmt_execution_predicate (struct ipa_func_body_info *fbi,
   if (!last)
     return;
   if (!is_gimple_ip_invariant (gimple_cond_rhs (last)))
-    return;
+    {
+      /* Handle boolean equality/inequality folded from (a != 0) ^ (b != 0).  */
+      enum tree_code cmp_code = gimple_cond_code (last);
+      tree lhs = gimple_cond_lhs (last);
+      tree rhs = gimple_cond_rhs (last);
+      if ((cmp_code == EQ_EXPR || cmp_code == NE_EXPR)
+	  && TREE_CODE (lhs) == SSA_NAME
+	  && TREE_CODE (rhs) == SSA_NAME
+	  && ssa_name_has_boolean_range (lhs, last)
+	  && ssa_name_has_boolean_range (rhs, last))
+	{
+	  ipa_predicate p1_t
+	    = compute_bool_expr_predicate (fbi, summary, params_summary,
+					   last, lhs, true, 0);
+	  ipa_predicate p1_f
+	    = compute_bool_expr_predicate (fbi, summary, params_summary,
+					   last, lhs, false, 0);
+	  ipa_predicate p2_t
+	    = compute_bool_expr_predicate (fbi, summary, params_summary,
+					   last, rhs, true, 0);
+	  ipa_predicate p2_f
+	    = compute_bool_expr_predicate (fbi, summary, params_summary,
+					   last, rhs, false, 0);
+	  FOR_EACH_EDGE (e, ei, bb->succs)
+	    if (!dominated_by_p (CDI_POST_DOMINATORS, bb, e->dest))
+	      {
+		bool want_ne = (((e->flags & EDGE_TRUE_VALUE) != 0)
+				== (cmp_code == NE_EXPR));
+		ipa_predicate c1 = want_ne ? (p1_t & p2_f) : (p1_t & p2_t);
+		ipa_predicate c2 = want_ne ? (p1_f & p2_t) : (p1_f & p2_f);
+		if (c1 != true && c2 != true)
+		  {
+		    ipa_predicate p = c1.or_with (summary->conds, c2);
+		    if (p != true)
+		      {
+			e->aux = edge_predicate_pool.allocate ();
+			*(ipa_predicate *) e->aux = p;
+		      }
+		  }
+	      }
+	}
+      return;
+    }
   op = gimple_cond_lhs (last);
 
   if (decompose_param_expr (fbi, last, op, &index, &param_type, &aggpos,
@@ -2364,6 +2619,32 @@ set_cond_stmt_execution_predicate (struct ipa_func_body_info *fbi,
 	    }
 	return;
       }
+
+  /* Decompose boolean/bitwise expressions over parameter comparisons and
+     loads (e.g. from ifcombine).  */
+  if (gassign *ass = dyn_cast <gassign *> (set_stmt))
+    {
+      enum tree_code rc = gimple_assign_rhs_code (ass);
+      if (rc == BIT_AND_EXPR || rc == BIT_IOR_EXPR || rc == BIT_XOR_EXPR
+	  || rc == BIT_NOT_EXPR || CONVERT_EXPR_CODE_P (rc))
+	{
+	  FOR_EACH_EDGE (e, ei, bb->succs)
+	    if (!dominated_by_p (CDI_POST_DOMINATORS, bb, e->dest))
+	      {
+		bool want_true = (((e->flags & EDGE_TRUE_VALUE) != 0)
+				  == (cmp_code == NE_EXPR));
+		ipa_predicate p
+		  = compute_bool_expr_predicate (fbi, summary, params_summary,
+						 last, cur, want_true, 0);
+		if (p != true)
+		  {
+		    e->aux = edge_predicate_pool.allocate ();
+		    *(ipa_predicate *) e->aux = p;
+		  }
+	      }
+	  return;
+	}
+    }
 
   /* Special case
      if (builtin_constant_p (op))
