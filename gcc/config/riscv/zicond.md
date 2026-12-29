@@ -625,3 +625,28 @@
 				      (const_int 0)))
    (set (match_dup 0) (ior:X (match_dup 4) (match_dup 3)))])
 
+;; Another form, this time a widening PLUS, same principles apply, lots of
+;; SUBREGS in here, it's unavoidable.
+;;
+;; The SUBREG wrapping operands[1] is necessary to avoid problems with
+;; register reloading.  LRA stores via "sw", but reloads via "ld" if
+;; we have a paradoxical subreg which leaves the upper 32 bits in an
+;; undefined state.
+(define_split
+  [(set (match_operand:DI 0 "register_operand")
+	(sign_extend:DI
+	 (plus:SI
+	  (subreg:SI
+	   (and:DI
+	    (subreg:DI (neg:SI (subreg:SI (match_operand:DI 1 "register_operand") 0)) 0)
+	    (match_operand:DI 2 "register_operand")) 0)
+	   (match_operand:SI 3 "register_operand"))))
+   (clobber (match_operand:DI 4 "register_operand"))]
+  "!TARGET_BIG_ENDIAN && TARGET_64BIT && TARGET_ZICOND && nonzero_bits (operands[1], DImode) == 1"
+  [(set (match_dup 4) (if_then_else:DI (ne:DI (match_dup 1) (const_int 0))
+				       (match_dup 2)
+				       (const_int 0)))
+   (set (match_dup 0) (sign_extend:DI (plus:SI (match_dup 5) (match_dup 3))))]
+  {
+    operands[5] = gen_lowpart (SImode, operands[4]);
+  })
