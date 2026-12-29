@@ -115,8 +115,10 @@ struct GTY(()) ipa_freqcounting_predicate
 {
   /* The described event happens with this frequency... */
   sreal freq;
-  /* ...when this predicate evaluates to false. */
+  /* ...when this predicate evaluates to false... */
   ipa_predicate * GTY((skip)) predicate;
+  /* ...and this predicate may evaluate to true (NULL means always true).  */
+  ipa_predicate * GTY((skip)) exec_predicate;
 };
 
 /* Function inlining information.  */
