@@ -1,3 +1,33 @@
+2026-12-28  Xi Ruoyao  <xry111@xry111.site>
+
+	Backported from master:
+	2026-12-28  Xi Ruoyao  <xry111@xry111.site>
+
+	* config/loongarch/sync.md (atomic_loadti_lsx): Check
+	loongarch_16b_atomic_lock_free_p.
+	(atomic_loadti): Likewise.
+
+2026-12-28  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129974
+	* config/i386/i386.md (AND with mode mask -> zero extension
+	splitter): Do not narrow volatile memory operand.  Load it to
+	the destination register and zero extend the register instead.
+
+2026-12-28  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-28  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/129918
+	* config/i386/i386.md (*dec_cmov<mode>): Mark operand 0 as
+	earlyclobber.
+	(mov/dec/cmov peephole2 #2): Check that operand 3 doesn't use
+	operand 1.
+
 2026-12-26  liuhongt  <hongtao.liu@intel.com>
 
 	Backported from master:

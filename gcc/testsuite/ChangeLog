@@ -1,3 +1,28 @@
+2026-12-28  Xi Ruoyao  <xry111@xry111.site>
+
+	Backported from master:
+	2026-12-28  Xi Ruoyao  <xry111@xry111.site>
+
+	* gcc.target/loongarch/atomic-loadti-no-scq.c: New test.
+
+2026-12-28  Uros Bizjak  <ubizjak@gmail.com>
+
+	Backported from master:
+	2026-12-27  Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/129974
+	* gcc.target/i386/pr129974-1.c: New test.
+	* gcc.target/i386/pr129974-2.c: New test.
+
+2026-12-28  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-28  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/129918
+	* gcc.dg/rtl/x86_64/pr129918.c: New test.
+	* gcc.dg/torture/pr129918.c: New test.
+
 2026-12-27  Paul Thomas  <pault@gcc.gnu.org>
 
 	Backported from master:
