@@ -1,4 +1,4 @@
-/* { dg-do run } */
+/* { dg-do run { target vect_simd_clones } } */
 /* { dg-additional-options -O3 } */
 
 /* Test late resolution of metadirectives with dynamic selectors
