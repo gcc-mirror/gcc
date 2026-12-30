@@ -757,7 +757,7 @@ handle_abnormal_edges (basic_block *dispatcher_bbs, basic_block for_bb,
 
   if (!bb_to_omp_idx.is_empty ())
     {
-      dispatcher = dispatcher_bbs + 2 * bb_to_omp_idx[for_bb->index];
+      dispatcher += 2 * bb_to_omp_idx[for_bb->index];
       if (bb_to_omp_idx[for_bb->index] != 0)
 	inner = true;
     }
