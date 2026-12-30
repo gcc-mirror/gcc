@@ -611,6 +611,27 @@ its execution count contributes to the upper 990 permilles, or 99.0%,
 of the profiled execution of the entire program.  0 means that it is
 never considered hot.  Used in LTO mode.
 
+@paindex hot-bb-count-ws-ignore-size
+@item hot-bb-count-ws-ignore-size
+Number of estimated instructions of the hottest basic blocks to ignore
+from the working-set execution time total when computing the hotness
+threshold in LTO mode (while keeping those basic blocks hot).  This
+prevents tiny heavily-vectorizable loops whose pre-vectorization
+profile counts dominate the total time from starving the rest of the
+program.  This static limit is added to the size computed from
+@option{hot-bb-count-ws-ignore-permille}.  The default is 50; 0
+disables the static component.
+
+@paindex hot-bb-count-ws-ignore-permille
+@item hot-bb-count-ws-ignore-permille
+The permille, ranging from 0 to 1000, of executed (nonzero-count)
+program code size of the hottest basic blocks to ignore from the
+working-set execution time total when computing the hotness threshold
+in LTO mode (while keeping those basic blocks hot).  Using executed
+code size prevents unexecuted code from skewing the trimmed fraction.
+This limit is added to @option{hot-bb-count-ws-ignore-size}.  The
+default is 1; 0 disables the permille component.
+
 @paindex hot-bb-frequency-fraction
 @item hot-bb-frequency-fraction
 The denominator @var{n} of fraction 1/@var{n}

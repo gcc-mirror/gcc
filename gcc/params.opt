@@ -233,6 +233,14 @@ The denominator n of fraction 1/n of the maximal execution count of a basic bloc
 Common Joined UInteger Var(param_hot_bb_count_ws_permille) Init(990) IntegerRange(0, 1000) Param
 The number of most executed permilles of the profiled execution of the entire program to which the execution count of a basic block must be part of in order to be considered hot (used in LTO mode).
 
+-param=hot-bb-count-ws-ignore-size=
+Common Joined UInteger Var(param_hot_bb_count_ws_ignore_size) Init(50) Param
+Number of estimated instructions of the hottest basic blocks to ignore when computing the hotness threshold in LTO mode.
+
+-param=hot-bb-count-ws-ignore-permille=
+Common Joined UInteger Var(param_hot_bb_count_ws_ignore_permille) Init(1) IntegerRange(0, 1000) Param
+Permille of executed code size of the hottest basic blocks to ignore when computing the hotness threshold in LTO mode.
+
 -param=hot-bb-frequency-fraction=
 Common Joined UInteger Var(param_hot_bb_frequency_fraction) Init(1000) Param
 The denominator n of fraction 1/n of the execution frequency of the entry block of a function that a basic block of this function needs to at least have in order to be considered hot.

@@ -788,7 +788,7 @@ ipa_profile (void)
   bool something_changed = false;
   int i;
   widest_int overall_time = 0, cumulated = 0;
-  gcov_type overall_size = 0;
+  gcov_type overall_size = 0, executed_size = 0;
   struct cgraph_node *n,*n2;
   int nindirect = 0, ncommon = 0, nunknown = 0, nuseless = 0, nconverted = 0;
   int nmismatch = 0, nimpossible = 0;
@@ -813,20 +813,68 @@ ipa_profile (void)
       /* Watch for overflow.  */
       gcc_assert (overall_time >= 0);
       overall_size += histogram[i]->size;
+      if (histogram[i]->count > 0)
+	executed_size += histogram[i]->size;
     }
   threshold = 0;
   if (overall_time != 0)
     {
       gcc_assert (overall_size);
 
-      widest_int cutoff = ((overall_time * param_hot_bb_count_ws_permille
-			   + 500) / 1000);
-      /* Watch for overflow.  */
-      gcc_assert (cutoff >= 0);
-      for (i = 0; cumulated < cutoff; i++)
+      gcov_type ignore_size
+	= (gcov_type) param_hot_bb_count_ws_ignore_size
+	  + (executed_size * param_hot_bb_count_ws_ignore_permille + 500)
+	    / 1000;
+      gcov_type ignored_size = 0;
+      widest_int ignored_time = 0;
+      widest_int first_bin_time = 0;
+      bool partial_start = false;
+      int start = 0;
+
+      for (; start < (int) histogram.length ()
+	     && histogram[start]->count > 0
+	     && ignored_size < ignore_size;
+	   start++)
 	{
-	  cumulated += ((widest_int)histogram[i]->count) * histogram[i]->time;
-          threshold = histogram[i]->count;
+	  widest_int bin_time
+	    = ((widest_int) histogram[start]->count) * histogram[start]->time;
+	  if (ignored_size + histogram[start]->size <= ignore_size)
+	    {
+	      ignored_size += histogram[start]->size;
+	      ignored_time += bin_time;
+	    }
+	  else
+	    {
+	      gcov_type rem = ignore_size - ignored_size;
+	      widest_int part_ignored
+		= (bin_time * rem) / histogram[start]->size;
+	      ignored_size = ignore_size;
+	      ignored_time += part_ignored;
+	      first_bin_time = bin_time - part_ignored;
+	      partial_start = true;
+	      break;
+	    }
+	}
+
+      widest_int remaining_time = overall_time - ignored_time;
+      gcc_assert (remaining_time >= 0);
+
+      if (remaining_time != 0)
+	{
+	  widest_int cutoff
+	    = ((remaining_time * param_hot_bb_count_ws_permille + 500) / 1000);
+	  /* Watch for overflow.  */
+	  gcc_assert (cutoff >= 0);
+	  for (i = start; i < (int) histogram.length () && cumulated < cutoff;
+	       i++)
+	    {
+	      if (i == start && partial_start)
+		cumulated += first_bin_time;
+	      else
+		cumulated += ((widest_int) histogram[i]->count)
+			     * histogram[i]->time;
+	      threshold = histogram[i]->count;
+	    }
 	}
       if (!threshold)
 	threshold = 1;
@@ -843,6 +891,13 @@ ipa_profile (void)
 				 * histogram[i]->time;
 	      cumulated_size += histogram[i]->size;
 	    }
+	  if (ignored_size > 0)
+	    fprintf (dump_file,
+		     "Ignored hottest size: %" PRId64 " (limit %" PRId64
+		     ", executed size %" PRId64 ") Time:%3.2f%%\n",
+		     (int64_t) ignored_size, (int64_t) ignore_size,
+		     (int64_t) executed_size,
+		     (ignored_time * 10000 / overall_time).to_shwi () / 100.0);
 	  fprintf (dump_file, "Determined min count: %" PRId64
 		   " Time:%3.2f%% Size:%3.2f%%\n",
 		   (int64_t)threshold,
