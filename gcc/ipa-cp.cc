@@ -5059,6 +5059,15 @@ struct desc_incoming_count_struct
   unsigned unproc_orig_rec_edges;
 };
 
+/* Return true if COUNT is an initialized real global IPA count (neither
+   local nor global0).  */
+
+static bool
+real_ipa_count_p (profile_count count)
+{
+  return count.initialized_p () && count.ipa () == count;
+}
+
 /* Go over edges calling NODE and its thunks and gather information about
    incoming counts so that we know if we need to make any adjustments.  */
 
@@ -5078,7 +5087,16 @@ analyze_clone_icoming_counts (cgraph_node *node,
 	  desc->count += cs->count.ipa ();
 	if (!desc->processed_edges->contains (cs)
 	    && cs->caller->clone_of == desc->orig)
-	  desc->unproc_orig_rec_edges++;
+	  {
+	    /* Caller and edge profiles must already agree; count only edges
+	       whose caller and edge both have real global IPA quality (not
+	       local or global0) so unproc_orig_rec_edges matches the exact
+	       set of edges adjusted in adjust_clone_incoming_counts.  */
+	    gcc_checking_assert (cs->count.compatible_p (cs->caller->count));
+	    if (real_ipa_count_p (cs->caller->count)
+		&& real_ipa_count_p (cs->count))
+	      desc->unproc_orig_rec_edges++;
+	  }
       }
 }
 
@@ -5099,14 +5117,26 @@ adjust_clone_incoming_counts (cgraph_node *node,
 	/* Same rationale as commit 8c6b6adce45a550c52dc35e3df4e0c477f5404fa
 	   for scaling recursive edges in update_counts_for_self_gen_clones:
 	   adjusting non-IPA edge counts here does not update matching gimple
-	   BB frequencies and breaks verify_cgraph_node.  */
-	if (cs->count.ipa_p ())
+	   BB frequencies and breaks verify_cgraph_node.  Require real global
+	   IPA quality (not local or global0) on both thunk and edge so
+	   combine_with_ipa_count cannot install a nonzero IPA count on a
+	   zero edge of a local-profile or global0 thunk.  */
+	gcc_checking_assert (cs->count.compatible_p (cs->caller->count));
+	if (real_ipa_count_p (cs->caller->count)
+	    && real_ipa_count_p (cs->count))
 	  {
 	    profile_count sum = profile_count::zero ();
 	    for (cgraph_edge *e = cs->caller->callers; e; e = e->next_caller)
 	      if (e->count.initialized_p ())
 		sum += e->count.ipa ();
-	    cs->count = cs->count.combine_with_ipa_count (sum);
+	    if (cs->caller->only_called_directly_p ()
+		|| sum > cs->count.ipa ())
+	      cs->count
+		= cs->count.combine_with_ipa_count_within (sum,
+							   cs->caller->count);
+	    /* Real global IPA thunk and edge remain compatible after
+	       combining with an IPA sum.  */
+	    gcc_checking_assert (cs->count.compatible_p (cs->caller->count));
 	  }
 	else if (dump_file)
 	  fprintf (dump_file, "       Skipping adjustment of the count of an "
@@ -5114,16 +5144,29 @@ adjust_clone_incoming_counts (cgraph_node *node,
 		   cs->caller->dump_name (), cs->callee->dump_name ());
       }
     else if (!desc->processed_edges->contains (cs)
-	     && cs->caller->clone_of == desc->orig
-	     && cs->count.compatible_p (desc->count))
+	     && cs->caller->clone_of == desc->orig)
       {
-	if (cs->count.ipa_p ())
+	/* Require real global IPA quality (not local or global0) on both
+	   caller and edge so adding IPA desc->count cannot install an
+	   incompatible nonzero IPA count on a zero edge of a local or
+	   global0 caller.  */
+	gcc_checking_assert (cs->count.compatible_p (cs->caller->count));
+	if (real_ipa_count_p (cs->caller->count)
+	    && real_ipa_count_p (cs->count))
 	  {
+	    /* Real global IPA counts are always compatible with IPA
+	       desc->count, and adding it keeps edge and caller
+	       compatible.  */
+	    gcc_checking_assert (cs->count.compatible_p (desc->count)
+				 && cs->caller->count.compatible_p
+				      (desc->count));
 	    cs->count += desc->count;
+	    gcc_checking_assert (cs->count.compatible_p (cs->caller->count));
 	    if (dump_file)
 	      {
-		fprintf (dump_file, "       Adjusted count of an incoming edge "
-			 "of a clone %s -> %s to ", cs->caller->dump_name (),
+		fprintf (dump_file, "       Adjusted count of an incoming "
+			 "edge of a clone %s -> %s to ",
+			 cs->caller->dump_name (),
 			 cs->callee->dump_name ());
 		cs->count.dump (dump_file);
 		fprintf (dump_file, "\n");
@@ -5195,8 +5238,8 @@ update_counts_for_self_gen_clones (cgraph_node *orig_node,
     {
       if (cs->callee->ultimate_alias_target () == orig_node)
 	{
-	  /* Count only edges whose caller and edge counts are IPA so DEN
-	     matches the exact set of edges divided below; skip division
+	  /* Count only edges whose caller and edge counts are real global IPA
+	     so DEN matches the exact set of edges divided below; skip division
 	     when DEN <= 1 since there is nothing to split.  */
 	  unsigned den = 0;
 	  for (cgraph_edge *e = cs; e; e = get_next_cgraph_edge_clone (e))
@@ -5204,21 +5247,22 @@ update_counts_for_self_gen_clones (cgraph_node *orig_node,
 		&& processed_edges.contains (e))
 	      {
 		gcc_checking_assert (e->count.compatible_p (e->caller->count));
-		if (e->caller->count.ipa_p () && e->count.ipa_p ())
+		if (real_ipa_count_p (e->caller->count)
+		    && real_ipa_count_p (e->count))
 		  den++;
 	      }
 	  if (den > 1)
 	    for (cgraph_edge *e = cs; e; e = get_next_cgraph_edge_clone (e))
 	      if (e->callee->ultimate_alias_target () == orig_node
 		  && processed_edges.contains (e)
-		  /* If count is not IPA, this adjustment makes verifier
-		     unhappy, since we expect bb->count to match e->count.
-		     We may add a flag to mark edge conts that has been
-		     modified by IPA code, but so far it does not seem
+		  /* If count is not real global IPA, this adjustment makes
+		     verifier unhappy, since we expect bb->count to match
+		     e->count.  We may add a flag to mark edge conts that has
+		     been modified by IPA code, but so far it does not seem
 		     to be worth the effort.  With local counts the profile
 		     will not propagate at IPA level.  */
-		  && e->caller->count.ipa_p ()
-		  && e->count.ipa_p ())
+		  && real_ipa_count_p (e->caller->count)
+		  && real_ipa_count_p (e->count))
 		e->count /= den;
 	}
     }
@@ -5247,7 +5291,11 @@ update_counts_for_self_gen_clones (cgraph_node *orig_node,
 	      && desc.unproc_orig_rec_edges > 0)
 	    {
 	      desc.count = n->count - desc.count;
-	      desc.count = desc.count /= desc.unproc_orig_rec_edges;
+	      desc.count /= desc.unproc_orig_rec_edges;
+	      /* n->count is nonzero IPA and desc.count was accumulated from
+		 initialized .ipa () counts, so the per-edge delta is real
+		 global IPA.  */
+	      gcc_checking_assert (real_ipa_count_p (desc.count));
 	      adjust_clone_incoming_counts (n, &desc);
 	    }
 	  else if (dump_file)
