@@ -16228,7 +16228,10 @@ gfc_resolve_finalizers (gfc_symbol* derived, bool *finalizable)
       prev_link = &derived->f2k_derived->finalizers;
       for (list = pdt_finalizers; list; list = list->next)
 	{
-	  gfc_formal_arglist *args = gfc_sym_get_dummy_args (list->proc_sym);
+	  /* A finalizer read from a module has no proc_sym, only its symtree.  */
+	  gfc_symbol *fsym = list->proc_sym ? list->proc_sym
+			     : (list->proc_tree ? list->proc_tree->n.sym : NULL);
+	  gfc_formal_arglist *args = fsym ? gfc_sym_get_dummy_args (fsym) : NULL;
 	  if (args && args->sym
 	      && args->sym->ts.type == BT_DERIVED
 	      && args->sym->ts.u.derived
@@ -16237,14 +16240,10 @@ gfc_resolve_finalizers (gfc_symbol* derived, bool *finalizable)
 	      tmp = gfc_get_finalizer ();
 	      *tmp = *list;
 	      tmp->next = NULL;
-	      if (*prev_link)
-		{
-		  (*prev_link)->next = tmp;
-		  prev_link = &tmp;
-		}
-	      else
-		*prev_link = tmp;
-	      list->proc_tree = gfc_find_sym_in_symtree (list->proc_sym);
+	      *prev_link = tmp;
+	      prev_link = &(tmp->next);
+	      if (!list->proc_tree)
+		list->proc_tree = gfc_find_sym_in_symtree (fsym);
 	    }
 	}
     }

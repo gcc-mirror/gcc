@@ -1,7 +1,6 @@
 ! { dg-do compile }
 ! { dg-options "-fdump-tree-original" }
-! 
-! RUN: %python %S/test_errors.py %s %flang_fc1 -pedantic -Werror
+! PR fortran/129385
 ! PDT sensitivity of FINAL subroutines
 !
 ! Contributed by David Binderman  <dcb314@hotmail.com>

@@ -4280,6 +4280,7 @@ bool gfc_build_class_symbol (gfc_typespec *, symbol_attribute *,
 			     gfc_array_spec **);
 void gfc_change_class (gfc_typespec *, symbol_attribute *,
 		       gfc_array_spec *, int, int);
+gfc_component *gfc_pdt_len_component (gfc_symbol *);
 gfc_symbol *gfc_find_derived_vtab (gfc_symbol *);
 gfc_symbol *gfc_find_vtab (gfc_typespec *);
 gfc_symtree* gfc_find_typebound_proc (gfc_symbol*, bool*,

@@ -1004,6 +1004,27 @@ has_finalizer_component (gfc_symbol *derived)
 }
 
 
+/* Return true if COMP is a LEN-dependent array or string of a PDT.  */
+
+gfc_component *
+gfc_pdt_len_component (gfc_symbol *derived)
+{
+  for (gfc_component *c = derived->components; c; c = c->next)
+    {
+      if (c->attr.pointer || c->attr.proc_pointer || c->attr.allocatable)
+	continue;
+      if ((c->attr.pdt_array && c->as && c->as->type == AS_EXPLICIT)
+	  || c->attr.pdt_string)
+	return c;
+      if (c->ts.type == BT_DERIVED
+	  && !gfc_compare_derived_types (derived, c->ts.u.derived)
+	  && gfc_pdt_len_component (c->ts.u.derived))
+	return c;
+    }
+  return NULL;
+}
+
+
 static bool
 comp_is_finalizable (gfc_component *comp)
 {

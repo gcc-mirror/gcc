@@ -4000,6 +4000,7 @@ gfc_insert_parameter_exprs (gfc_expr *e, gfc_actual_arglist *param_list)
   return res;
 }
 
+
 /* Determines the instance of a parameterized derived type to be used by
    matching determining the values of the kind parameters and using them
    in the name of the instance. If the instance exists, it is used, otherwise
@@ -4386,6 +4387,19 @@ gfc_get_pdt_instance (gfc_actual_arglist *param_list, gfc_symbol **sym,
 	    }
 	  instance->attr.extension = c2->ts.u.derived->attr.extension + 1;
 
+	  /* Add the parent initializer, unless the parent's storage
+	     depends on LEN parameters and is set up at run time.  */
+	  if ((!IS_PDT (c2) || !gfc_pdt_len_component (c2->ts.u.derived))
+	      && !c2->ts.u.derived->attr.alloc_comp)
+	    c2->initializer = gfc_generate_initializer (&c2->ts, false);
+
+	  /* An instance whose only component is its parent must still have
+	     the namespace of its template, which may have finalizers.  */
+	  if (!instance->f2k_derived && pdt->f2k_derived)
+	    {
+	      instance->f2k_derived = pdt->f2k_derived;
+	      instance->f2k_derived->refs++;
+	    }
 	  continue;
 	}
 
