@@ -1,3 +1,12 @@
+2026-12-29  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-29  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/129997
+	* config/i386/sse.md (<insn>v4qiv4di2): Pass the forced register
+	to lowpart_subreg.
+
 2026-12-28  Dipesh Sharma  <Dipesh.Sharma@amd.com>
 
 	Backported from master:
