@@ -3699,6 +3699,17 @@ vect_recog_average_pattern (vec_info *vinfo,
       ifn = IFN_AVG_CEIL;
     }
 
+  /* A logical shift clears the top bit of TYPE, but the extension of a signed
+     average copies the sign into it.  LAST_STMT_INFO might be a pattern
+     statement, so use the precision of the original one, which is zero if it
+     was not computed.  */
+  unsigned int orig_precision
+    = vect_orig_stmt (last_stmt_info)->min_output_precision;
+  if (TYPE_UNSIGNED (type)
+      && !TYPE_UNSIGNED (new_type)
+      && (orig_precision == 0 || orig_precision >= TYPE_PRECISION (type)))
+    return NULL;
+
   vect_pattern_detected ("vect_recog_average_pattern", last_stmt);
 
   /* We know that:
@@ -3723,7 +3734,8 @@ vect_recog_average_pattern (vec_info *vinfo,
 
      (e) users of the result of the right shift need only TARGET_PRECISION
 	 bits, where TARGET_PRECISION is no more than half of TYPE's
-	 precision.
+	 precision.  If LAST_STMT_INFO is a pattern statement, they might
+	 need more, and the result is then extended to TYPE.
 
      Under these circumstances, the only situation in which NEW_TYPE
      could be narrower than TARGET_PRECISION is if widened0, widened1
