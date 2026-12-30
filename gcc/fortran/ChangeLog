@@ -1,3 +1,19 @@
+2026-12-29  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/130006
+	PR fortran/129637
+	* decl.cc (gfc_take_type_param_lists): New function.
+	(clear_type_param_error): New function.
+	(gfc_match_decl_type_spec): Call it.  Compare a PDT instance with the
+	type of the function result and reset the kind.  Accept an instance
+	that has a symtree in the current namespace.
+	(gfc_match_data_decl): Clear decl_type_param_list after freeing it.
+	* match.h (gfc_take_type_param_lists): New prototype.
+	* parse.cc (match_deferred_characteristics): Call it.  Report an
+	error in a type parameter value.
+	* resolve.cc (resolve_fl_variable): Check only LEN parameters for a
+	missing type-param-spec.
+
 2026-12-28  Harald Anlauf  <anlauf@gmx.de>
 
 	PR fortran/130040

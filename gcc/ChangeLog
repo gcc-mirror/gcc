@@ -1,3 +1,258 @@
+2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* ipa-prop.cc (ipa_analyze_controlled_uses): Mark a parameter as
+	IPA_UNDESCRIBED_USE when a call with used result returns it, also
+	when the returned pointer is adjusted.
+
+2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* ipa-predicate.h (clause_t): Widen from uint32_t to uint64_t.
+	(ipa_predicate::num_conditions): Increase from 32 to 64.
+	(ipa_predicate::operator==): Cast clause bit shift to clause_t.
+	(ipa_predicate::set_to_cond): Add range check and cast shift to
+	clause_t.
+	* ipa-predicate.cc (ipa_predicate::add_clause)
+	(ipa_predicate::evaluate, ipa_predicate::probability)
+	(dump_clause, ipa_predicate::remap_after_inlining): Cast clause bit
+	shifts to clause_t.
+	* ipa-fnsummary.cc (evaluate_conditions_for_known_args)
+	(evaluate_properties_for_edge)
+	(ipa_call_context::estimate_size_and_time)
+	(ipa_update_overall_fn_summary): Likewise.
+
+2026-12-29  Christopher Bazley  <chris.bazley@arm.com>
+
+	* config/aarch64/aarch64.cc
+	(aarch64_expand_sve_const_vector_zero_tail): Allow 128-bit
+	loads when Advanced SIMD is available.  Use V16QImode for
+	these loads.
+
+2026-12-29  Jiawei  <jiawei@iscas.ac.cn>
+
+	Revert:
+	2026-12-29  Jiawei  <jiawei@iscas.ac.cn>
+
+	* config/riscv/riscv-v.cc (expand_pattern_index): New function.
+	(expand_pattern_mask, expand_pattern_group): Ditto.
+	(expand_const_vector_duplicate_default): Use the new index.
+	(expand_const_vector_single_step_npatterns): Use expand_pattern_group.
+	(expand_const_vector_interleaved_stepped_npatterns): Ditto.
+	(expand_const_vector_stepped): Handle different strides.
+
+2026-12-29  Jiawei  <jiawei@iscas.ac.cn>
+
+	Revert:
+	2026-12-29  Jiawei  <jiawei@iscas.ac.cn>
+
+	* config/riscv/riscv.opt (mrvv-max-lmul=): Default to m2.
+	* doc/invoke.texi (RISC-V Options): Document the new default.
+
+2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* ipa-fnsummary.cc: Include tree-ssanames.h.
+	(compute_bool_expr_predicate): New helper with GIMPLE example.
+	(set_cond_stmt_execution_predicate): Handle boolean EQ_EXPR/NE_EXPR
+	branches and decompose BIT_AND_EXPR, BIT_IOR_EXPR, BIT_XOR_EXPR,
+	BIT_NOT_EXPR, and cast conditions via compute_bool_expr_predicate.
+
+2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* ipa-cp.cc (hint_time_bonus): Account for
+	INLINE_HINT_loop_not_looping and estimates.loops_not_looping.
+
+2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* ipa-prop.cc (update_jump_functions_after_inlining): Do not clear
+	non-dependent jump functions when top is NULL; check !top and
+	argument bounds before calling ipa_get_ith_polymorhic_call_context
+	in the IPA_JF_ANCESTOR branch.
+
+2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* ipa-fnsummary.h (enum ipa_hints_vals): Add
+	INLINE_HINT_loop_not_looping.
+	(class ipa_fn_summary): Add loop_not_looping field and initialize it
+	in constructors.
+	(struct ipa_call_estimates): Add loops_not_looping field.
+	* ipa-fnsummary.cc (ipa_dump_hints): Handle
+	INLINE_HINT_loop_not_looping.
+	(ipa_fn_summary::~ipa_fn_summary): Free loop_not_looping predicates.
+	(ipa_fn_summary_t::duplicate): Remap or deep-copy loop_not_looping.
+	(ipa_dump_fn_summary): Dump loop_not_looping predicates.
+	(analyze_function_body): Compute combined backedge predicate and record
+	it in s->loop_not_looping.
+	(ipa_call_context::estimate_size_and_time): Evaluate loop_not_looping
+	and set INLINE_HINT_loop_not_looping and estimates->loops_not_looping.
+	(ipa_merge_fn_summary_after_inlining): Remap info->loop_not_looping.
+	(inline_read_section): Stream in info->loop_not_looping.
+	(ipa_fn_summary_write): Stream out info->loop_not_looping.
+	* ipa-inline.cc (want_inline_small_function_p): Include
+	INLINE_HINT_loop_not_looping in apply_hints.
+	(edge_badness): Include INLINE_HINT_loop_not_looping in badness boost.
+
+2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* ipa-fnsummary.h (struct ipa_freqcounting_predicate): Add
+	exec_predicate field.
+	* ipa-fnsummary.cc: Include predict.h.
+	(add_freqcounting_predicate): Add exec_predicate parameter, skip
+	entries with false exec_predicate, compare *f->predicate and
+	exec_predicate properly, and store exec_predicate via
+	set_hint_predicate.
+	(ipa_fn_summary::~ipa_fn_summary): Remove non-NULL exec_predicate.
+	(remap_freqcounting_preds_after_dup): Remap exec_predicate and drop
+	entries when it evaluates to false.
+	(ipa_fn_summary_t::duplicate): Deep-copy non-NULL exec_predicate.
+	(ipa_dump_fn_summary): Dump executed if: when exec_predicate is set.
+	(analyze_function_body): Guard loop_iterations and loop_strides with
+	optimize_loop_nest_for_speed_p, stop intersecting bb_predicate into
+	niter_desc predicates, and pass header predicate as exec_predicate.
+	(ipa_call_context::estimate_size_and_time): Require exec_predicate to
+	possibly evaluate true for loop_iterations and loop_strides hints.
+	(remap_freqcounting_predicate): Iterate backwards, remap non-NULL
+	exec_predicate, and remove entries when it becomes false.
+	(inline_read_section): Stream in exec_predicate and skip dead entries.
+	(ipa_fn_summary_write): Stream out exec_predicate.
+
+2026-12-29  Kugan Vivekanandarajah  <kvivekananda@nvidia.com>
+
+	* hierarchical_discriminator.cc (update_location_discriminator):
+	Warn when clamping multiplicity.
+	(allocate_copyid_base): Temporarily clamp copy IDs for libdw and warn.
+	* doc/invoke.texi (-Wauto-profile): Document discriminator warnings.
+
+2026-12-29  Sarvesh Chandra  <Sarvesh.Chandra@amd.com>
+	    Venkataramanan Kumar  <vekumar@gcc.gnu.org>
+
+	PR target/123997
+	* config/i386/predicates.md (maskload_fold_comm_operator): New
+	predicate.
+	(maskload_fold_noncomm_operator): Likewise.
+	(zero_absorbing_operator): Likewise.
+	* config/i386/sse.md (V1248FH_AVX512VLBW): New mode iterator.
+	(*comm_maskload_fold_unmasked_op): New pattern.
+	(*comm_maskload_fold_masked_op): New pattern.
+	(*noncomm_maskload_fold_masked_op): New pattern.
+
+2026-12-29  Jeff Law  <jeffreyalaw@gmail.com>
+
+	PR tree-optimization/127813
+	* config/riscv/zicond.md: Add new splitter for another zicond
+	case.
+
+2026-12-29  Dipesh Sharma  <Dipesh.Sharma@amd.com>
+
+	* common/config/i386/cpuinfo.h (get_amd_cpu): Check
+	AVX512BMM before AVX512VP2INTERSECT.
+
+2026-12-29  liuhongt  <hongtao.liu@intel.com>
+
+	PR rtl-optimization/129963
+	* combine.cc (known_cond): Don't change a MEM or an expression that
+	may trap.
+
+2026-12-29  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/129997
+	* config/i386/sse.md (<insn>v4qiv4di2): Pass the forced register
+	to lowpart_subreg.
+
+2026-12-29  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR rtl-optimization/128570
+	* loop-invariant.cc (find_invariant_insn): Also check the
+	elements of a PARALLEL other than the single set with
+	check_maybe_invariant.  Punt if another register that the insn
+	sets or clobbers is live out of the preheader.
+	(move_loop_invariants): Always call df_analyze.
+
+2026-12-29  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129853
+	* config/riscv/vector.md (*pred_widen_mul_plus_u_vx<mode>_undef):
+	Use <V_DOUBLE_TRUNC> for the mode attribute.
+
+2026-12-29  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129856
+	* config/riscv/riscv-v.cc
+	(expand_vector_init_merge_combine_sequence): Use the inner mode of
+	the index vector mode for the comparison threshold.
+
+2026-12-29  Jin Ma  <jinma@linux.alibaba.com>
+	    Bohan Lei  <garthlei@linux.alibaba.com>
+
+	PR target/129803
+	* config/riscv/riscv-vector-builtins-bases.cc
+	(th_extract::expand): Pass Pmode to code_for_pred_th_extract.
+	* config/riscv/thead-vector.md (@pred_th_extract<mode>): Use
+	the P iterator for the index.  Expand RV32 64-bit results
+	as two word extractions.
+	(*pred_th_extract<mode>): Use the P iterator for the index.
+	Restrict the result to at most XLEN bits.
+	(@pred_th_extract_trunc<mode>): New pattern.
+
+2026-12-29  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	PR target/129857
+	* config/riscv/riscv.cc (riscv_get_vector_arg): Move mr_offset
+	initialization to ...
+	(riscv_get_arg_info): ... here.
+
+2026-12-29  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129806
+	* config/riscv/vector.md (*pred_cmp<mode>_merge_tie_mask)
+	(*pred_ltge<mode>_merge_tie_mask)
+	(*pred_cmp<mode>_scalar_merge_tie_mask)
+	(*pred_cmp<mode>_extended_scalar_merge_tie_mask)
+	(*pred_cmp<mode>_narrow_merge_tie_mask): Disable when LMUL
+	exceeds one on XTheadVector.
+	(*pred_cmp<mode>_narrow, *pred_ltge<mode>_narrow)
+	(*pred_cmp<mode>_scalar_narrow)
+	(*pred_cmp<mode>_extended_scalar_narrow): Disable alternatives
+	that tie the result to the mask on XTheadVector.
+
+2026-12-29  Jin Ma  <jinma@linux.alibaba.com>
+	    Bohan Lei  <garthlei@linux.alibaba.com>
+
+	PR target/129804
+	* config/riscv/autovec-opt.md (*cond_<optab><mode><vconvert>)
+	(*cond_<optab><vnconvert><mode>)
+	(*cond_<optab><mode><vnconvert>): Exclude XTheadVector.
+	* config/riscv/autovec.md (trunc<mode><v_quad_trunc>2)
+	(<optab><mode><vconvert>2, <optab><vnconvert><mode>2)
+	(<optab><mode><vnconvert>2, btrunc<mode>2): Exclude
+	XTheadVector.
+	* config/riscv/riscv-vector-builtins-functions.def: Require
+	VECTOR_EXT_NO_XTHEAD for RTZ and ROD conversions.
+	* config/riscv/thead.cc (th_asm_output_opcode): Remove the
+	fixed-rounding mnemonic rewrites.
+	* config/riscv/vector.md (@pred_<fix_cvt><mode>)
+	(@pred_widen_<fix_cvt><mode>, @pred_narrow_<fix_cvt><mode>)
+	(@pred_rod_trunc<mode>): Exclude XTheadVector.
+
+2026-12-29  Jiawei  <jiawei@iscas.ac.cn>
+
+	* config/riscv/riscv.opt (mrvv-max-lmul=): Default to m2.
+	* doc/invoke.texi (RISC-V Options): Document the new default.
+
+2026-12-29  Jiawei  <jiawei@iscas.ac.cn>
+
+	* config/riscv/riscv-v.cc (expand_pattern_index): New function.
+	(expand_pattern_mask, expand_pattern_group): Ditto.
+	(expand_const_vector_duplicate_default): Use the new index.
+	(expand_const_vector_single_step_npatterns): Use expand_pattern_group.
+	(expand_const_vector_interleaved_stepped_npatterns): Ditto.
+	(expand_const_vector_stepped): Handle different strides.
+
 2026-12-28  Dominic P  <gcc@gcc.dp11.uk>
 
 	* tree-ssa-pre.cc (compute_avail): Also note a call that may not

@@ -1,3 +1,280 @@
+2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* gcc.dg/ipa/pr127171-15.c: New test.
+
+2026-12-29  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/130006
+	PR fortran/129637
+	* gfortran.dg/pr129637.f90: New test.
+	* gfortran.dg/pr130006.f90: New test.
+	* gfortran.dg/pr130006_2.f90: New test.
+
+2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* gcc.dg/ipa/fnsummary-18.c: New test.
+
+2026-12-29  Christopher Bazley  <chris.bazley@arm.com>
+
+	* gcc.target/aarch64/sve/const_vector_zero_tail_21.c: Expect
+	a quadword load instead of a broadcast and select on
+	little-endian targets.
+	* gcc.target/aarch64/sve/const_vector_zero_tail_23.c: New test
+	for a partial SVE mode.
+
+2026-12-29  Jiawei  <jiawei@iscas.ac.cn>
+
+	Revert:
+	2026-12-29  Jiawei  <jiawei@iscas.ac.cn>
+
+	* gcc.target/riscv/rvv/autovec/stepped-iv-1.c: New test.
+	* gcc.target/riscv/rvv/autovec/stepped-iv-2.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/stepped-iv-3.c: Ditto.
+
+2026-12-29  Jiawei  <jiawei@iscas.ac.cn>
+
+	Revert:
+	2026-12-29  Jiawei  <jiawei@iscas.ac.cn>
+
+	* gcc.dg/vect/bb-slp-subgroups-2.c: Select m1.
+	* gcc.dg/vect/bb-slp-subgroups-3.c: Ditto.
+	* gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-1.c: Ditto.
+	* gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-8.c: Ditto.
+	* gcc.dg/vect/costmodel/riscv/rvv/xt-c9501fdvt-reduc-ordered.c:
+	Ditto.
+	* gcc.dg/vect/costmodel/riscv/rvv/xt-c9501fdvt-reduc-unordered.c:
+	Ditto.
+	* gcc.dg/vect/vect-127.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/lmul-default-widen.c: New test.
+	* gcc.target/riscv/rvv/autovec/lmul-default.c: New test.
+	* gcc.target/riscv/rvv/autovec/param-autovec-mode.c: Update comment.
+	* gcc.target/riscv/rvv/autovec/pr110950.c: Select m1.
+	* gcc.target/riscv/rvv/autovec/pr110989.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/pr111313.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/pr112399.c: Allow integer LMULs
+	and either ordering of the third load and the multiply.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-1.c: Select m1.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-10.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-2.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-3.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-4.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-5.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-6.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-7.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect_noseg-1.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/subreg-extract.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/zve32f-2.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/zve32x-2.c: Ditto.
+	* gcc.target/riscv/rvv/base/cpymem-1.c:
+	Match copies at any integer LMUL.
+	* gcc.target/riscv/rvv/base/pr114352-1.c:
+	Match the vector add at any integer LMUL.
+	* gcc.target/riscv/rvv/base/vf_avl-2.c: Select m1.
+	* gcc.target/riscv/rvv/base/vf_avl-3.c: Ditto.
+	* gcc.target/riscv/rvv/vsetvl/avl_prop-2.c: Ditto.
+	* gcc.target/riscv/rvv/vsetvl/pr112929-1.c: Ditto.
+	* gcc.target/riscv/rvv/vsetvl/pr112988-1.c: Ditto.
+	* gcc.target/riscv/stack-check-cfa-3.c: Ditto.
+
+2026-12-29  Iain Sandoe  <iain@sandoe.co.uk>
+
+	* g++.dg/gomp/pr88182.C: Require AVX on X86.
+	* g++.target/i386/avx512vl-pr54700-2a.C: Require AVX512.
+	* g++.target/i386/avx512vl-pr54700-2b.C: Likewise.
+	* gcc.target/i386/avx512bf16-dotprod-4.c: Likewise.
+	* gcc.target/i386/avx512bw-shiftqihi-constant-2.c: Likewise.
+	* gcc.target/i386/pr104441-1b.c: Require AVX2.
+	* gcc.target/i386/pr104704-2.c: Likewise.
+	* gcc.target/i386/pr104704-5.c: Likewise.
+	* gcc.target/i386/pr126320.c: Likewise.
+	* gcc.target/i386/pr126450-1.c: Likewise.
+	* gcc.target/i386/pr126529-1.c: Likewise.
+	* gcc.target/i386/pr126529-2.c: Likewise.
+	* gcc.target/i386/pr89229-4a.c: Require AVX512.
+
+2026-12-29  Iain Sandoe  <iain@sandoe.co.uk>
+
+	* gcc.target/i386/pr78035.c: We do the comparison on two paths
+	for m64, so expect this.
+	* gcc.target/i386/pr90773-1.c: Allow for the GOT indirection
+	loads on m64.
+
+2026-12-29  Iain Sandoe  <iain@sandoe.co.uk>
+
+	* lib/scanasm.exp: Allow multiple scan line introducers.
+	* gcc.target/i386/builtin-memmove-13.c: Simplify function body
+	scan descriptor.
+	* gcc.target/i386/memcpy-pr120683-1.c: Likewise.
+	* gcc.target/i386/memset-pr120683-10.c: Likewise.
+	* gcc.target/i386/memset-pr120683-20.c: Likewise.
+	* gcc.target/i386/memset-pr120683-21.c: Likewise.
+	* gcc.target/i386/pr111657-1.c: Likewise.
+	* gcc.target/i386/pr122343-1a.c: Likewise.
+	* gcc.target/i386/pr122343-1b.c: Likewise.
+	* gcc.target/i386/pr122343-2a.c: Likewise.
+	* gcc.target/i386/pr122343-2b.c: Likewise.
+	* gcc.target/i386/pr122343-3.c: Likewise.
+	* gcc.target/i386/pr122343-4a.c: Likewise.
+	* gcc.target/i386/pr122343-4b.c: Likewise.
+	* gcc.target/i386/pr122343-5a.c: Likewise.
+	* gcc.target/i386/pr122343-5b.c: Likewise.
+	* gcc.target/i386/pr122343-6a.c: Likewise.
+	* gcc.target/i386/pr122343-6b.c: Likewise.
+	* gcc.target/i386/pr122343-7.c: Likewise.
+	* gcc.target/i386/pr92080-17.c: Likewise.
+
+2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* gcc.dg/ipa/fnsummary-17.c: New test.
+
+2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* gcc.dg/ipa/inline-10.c: New test.
+
+2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* gcc.dg/ipa/inlinehint-7.c: Extend with strchr_loop and
+	cond_strchr_loop tests for loop_not_looping.
+	* gcc.dg/lto/inlinehint-1_0.c: Extend with cond_strchr_loop test for
+	loop_not_looping LTO streaming.
+	* gcc.dg/lto/inlinehint-1_1.c: Add cond_strchr_loop.
+
+2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
+
+	PR ipa/127171
+	* gcc.dg/ipa/inlinehint-7.c: New test.
+	* gcc.dg/lto/inlinehint-1_0.c: New test.
+	* gcc.dg/lto/inlinehint-1_1.c: New test.
+	Assisted-by: Gemini Carbon
+
+2026-12-29  Surya Kumari Jangala  <jskumari@linux.ibm.com>
+
+	* gcc.dg/bitint-17.c: Add __powerpc64__ macro.
+
+2026-12-29  Sarvesh Chandra  <Sarvesh.Chandra@amd.com>
+	    Venkataramanan Kumar  <vekumar@gcc.gnu.org>
+
+	PR target/123997
+	* gcc.target/i386/avx512-maskload-fold-1.c: New test.
+	* gcc.target/i386/avx512-maskload-fold-2.c: New test.
+	* gcc.target/i386/avx512-maskload-fold-3.c: New test.
+	* gcc.target/i386/avx512-maskload-fold-4.c: New test.
+	* gcc.target/i386/avx512-maskload-fold-5.c: New test.
+
+2026-12-29  Jeff Law  <jeffreyalaw@gmail.com>
+
+	PR tree-optimization/127813
+	* gcc.target/riscv/pr127813-2.c: New test.
+
+2026-12-29  liuhongt  <hongtao.liu@intel.com>
+
+	PR rtl-optimization/129963
+	* gcc.dg/torture/pr129963-1.c: New test.
+	* gcc.dg/torture/pr129963-2.c: New test.
+
+2026-12-29  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/129997
+	* gcc.target/i386/pr129997.c: New test.
+
+2026-12-29  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR rtl-optimization/128570
+	* gcc.dg/torture/pr128570.c: New test.
+	* gcc.dg/torture/pr128570-2.c: New test.
+
+2026-12-29  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129853
+	* gcc.target/riscv/rvv/autovec/pr129853.c: New test.
+
+2026-12-29  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129856
+	* gcc.target/riscv/rvv/autovec/pr129856-1.c: New test.
+	* gcc.target/riscv/rvv/autovec/pr129856-2.c: New test.
+
+2026-12-29  Jin Ma  <jinma@linux.alibaba.com>
+	    Bohan Lei  <garthlei@linux.alibaba.com>
+
+	PR target/129803
+	* gcc.target/riscv/rvv/xtheadvector/pr129803.c: New test.
+	* gcc.target/riscv/rvv/xtheadvector/pr129803-2.c: New test.
+
+2026-12-29  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	PR target/129857
+	* gcc.target/riscv/rvv/base/pr129857.c: New test.
+
+2026-12-29  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/129806
+	* gcc.target/riscv/rvv/xtheadvector/pr129806.c: New test.
+
+2026-12-29  Jin Ma  <jinma@linux.alibaba.com>
+	    Bohan Lei  <garthlei@linux.alibaba.com>
+
+	PR target/129804
+	* g++.target/riscv/rvv/xtheadvector/pr129804.C: New test.
+	* gcc.target/riscv/rvv/xtheadvector/pr125395.c: Check for
+	diagnostics on all seven fixed-rounding conversions.
+	* gcc.target/riscv/rvv/xtheadvector/pr129804-1.c: New test.
+	* gcc.target/riscv/rvv/xtheadvector/pr129804-2.c: New test.
+	* gcc.target/riscv/rvv/xtheadvector/pr129804-3.c: New test.
+
+2026-12-29  Jiawei  <jiawei@iscas.ac.cn>
+
+	* gcc.dg/vect/bb-slp-subgroups-2.c: Select m1.
+	* gcc.dg/vect/bb-slp-subgroups-3.c: Ditto.
+	* gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-1.c: Ditto.
+	* gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-8.c: Ditto.
+	* gcc.dg/vect/costmodel/riscv/rvv/xt-c9501fdvt-reduc-ordered.c:
+	Ditto.
+	* gcc.dg/vect/costmodel/riscv/rvv/xt-c9501fdvt-reduc-unordered.c:
+	Ditto.
+	* gcc.dg/vect/vect-127.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/lmul-default-widen.c: New test.
+	* gcc.target/riscv/rvv/autovec/lmul-default.c: New test.
+	* gcc.target/riscv/rvv/autovec/param-autovec-mode.c: Update comment.
+	* gcc.target/riscv/rvv/autovec/pr110950.c: Select m1.
+	* gcc.target/riscv/rvv/autovec/pr110989.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/pr111313.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/pr112399.c: Allow integer LMULs
+	and either ordering of the third load and the multiply.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-1.c: Select m1.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-10.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-2.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-3.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-4.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-5.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-6.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect-7.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/struct/struct_vect_noseg-1.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/subreg-extract.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/zve32f-2.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/zve32x-2.c: Ditto.
+	* gcc.target/riscv/rvv/base/cpymem-1.c:
+	Match copies at any integer LMUL.
+	* gcc.target/riscv/rvv/base/pr114352-1.c:
+	Match the vector add at any integer LMUL.
+	* gcc.target/riscv/rvv/base/vf_avl-2.c: Select m1.
+	* gcc.target/riscv/rvv/base/vf_avl-3.c: Ditto.
+	* gcc.target/riscv/rvv/vsetvl/avl_prop-2.c: Ditto.
+	* gcc.target/riscv/rvv/vsetvl/pr112929-1.c: Ditto.
+	* gcc.target/riscv/rvv/vsetvl/pr112988-1.c: Ditto.
+	* gcc.target/riscv/stack-check-cfa-3.c: Ditto.
+
+2026-12-29  Jiawei  <jiawei@iscas.ac.cn>
+
+	* gcc.target/riscv/rvv/autovec/stepped-iv-1.c: New test.
+	* gcc.target/riscv/rvv/autovec/stepped-iv-2.c: Ditto.
+	* gcc.target/riscv/rvv/autovec/stepped-iv-3.c: Ditto.
+
 2026-12-28  Harald Anlauf  <anlauf@gmx.de>
 
 	PR fortran/130040
