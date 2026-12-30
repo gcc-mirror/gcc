@@ -1987,7 +1987,9 @@ struct modref_ptr_adjust_data
 };
 
 /* Callback for ipa_walk_ptr_adjustments verifying that EXPR comes from NULL
-   or a load directly from *DATA->store_ptr.  */
+   or a load directly from *DATA->store_ptr.  ipa_walk_ptr_adjustments ensures
+   that integer_zerop leaves are only forwarded here when no offset adjustment
+   has been crossed on the path.  */
 
 static bool
 modref_ptr_adjust_leaf_cb (gimple *stmt, tree expr, vec<tree> &,

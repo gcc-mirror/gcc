@@ -1390,10 +1390,13 @@ ipa_strip_ptr_copies (tree op)
    builtins, and PHIs, invoking LEAF_CB on each non-interior leaf reached.
    If ALLOW_NULL is true, null pointer operands are skipped (the caller is
    responsible for ensuring at least one valid origin is found when
-   required).  If SAW_PHI_P is non-NULL, *SAW_PHI_P is set to true whenever
-   a PHI node is traversed.  If SAW_CALL_P is non-NULL, *SAW_CALL_P is set
-   to true whenever such a call is traversed.  Return true if every reachable
-   leaf is accepted by LEAF_CB within param_ipa_jump_function_lookups steps.  */
+   required).  If ALLOW_NULL is false, integer zero leaves are only forwarded
+   when no offset adjustment (POINTER_PLUS_EXPR, nonzero MEM_REF offset, or
+   offset-adjusting builtin call) has been crossed on the path.  If SAW_PHI_P
+   is non-NULL, *SAW_PHI_P is set to true whenever a PHI node is traversed.
+   If SAW_CALL_P is non-NULL, *SAW_CALL_P is set to true whenever such a call
+   is traversed.  Return true if every reachable leaf is accepted by LEAF_CB
+   within param_ipa_jump_function_lookups steps.  */
 
 bool
 ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
@@ -1403,31 +1406,38 @@ ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
   if (!start_ptr || TREE_CODE (start_ptr) != SSA_NAME)
     return false;
 
-  auto_vec<tree, 8> worklist;
+  struct work_item
+  {
+    tree ptr;
+    bool adjusted;
+  };
+  auto_vec<work_item, 8> worklist;
   auto_vec<tree, 4> more_ptrs;
-  hash_set<int_hash<unsigned, 0>> visited;
-  visited.add (SSA_NAME_VERSION (start_ptr));
-  worklist.quick_push (start_ptr);
+  hash_set<int_hash<unsigned, 0>> visited[2];
+  visited[0].add (SSA_NAME_VERSION (start_ptr));
+  worklist.quick_push ({ start_ptr, false });
   int steps = 0;
 
-  auto push_more = [&] (gimple *stmt, tree expr)
+  auto push_more = [&] (gimple *stmt, tree expr, bool adj)
     {
       more_ptrs.truncate (0);
       if (!leaf_cb (stmt, expr, more_ptrs, data))
 	return false;
       for (tree p : more_ptrs)
 	if (TREE_CODE (p) == SSA_NAME
-	    && !visited.add (SSA_NAME_VERSION (p)))
-	  worklist.safe_push (p);
+	    && !visited[adj ? 1 : 0].add (SSA_NAME_VERSION (p)))
+	  worklist.safe_push ({ p, adj });
       return true;
     };
 
   while (!worklist.is_empty ())
     {
-      tree ptr = worklist.pop ();
+      work_item cur = worklist.pop ();
+      tree ptr = cur.ptr;
+      bool adjusted = cur.adjusted;
       if (SSA_NAME_IS_DEFAULT_DEF (ptr))
 	{
-	  if (!push_more (NULL, ptr))
+	  if (!push_more (NULL, ptr, adjusted))
 	    return false;
 	  continue;
 	}
@@ -1438,6 +1448,7 @@ ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
       gimple *def = SSA_NAME_DEF_STMT (ptr);
       tree push_expr = NULL_TREE;
       gimple *leaf_stmt = NULL;
+      bool next_adj = adjusted;
 
       if (gphi *phi = dyn_cast <gphi *> (def))
 	{
@@ -1449,12 +1460,14 @@ ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
 	      tree arg = gimple_phi_arg_def (phi, i);
 	      if (allow_null && integer_zerop (arg))
 		continue;
+	      if (!allow_null && adjusted && integer_zerop (arg))
+		return false;
 	      if (TREE_CODE (arg) == SSA_NAME)
 		{
-		  if (!visited.add (SSA_NAME_VERSION (arg)))
-		    worklist.safe_push (arg);
+		  if (!visited[adjusted ? 1 : 0].add (SSA_NAME_VERSION (arg)))
+		    worklist.safe_push ({ arg, adjusted });
 		}
-	      else if (!push_more (phi, arg))
+	      else if (!push_more (phi, arg, adjusted))
 		return false;
 	    }
 	  continue;
@@ -1463,29 +1476,46 @@ ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
 	{
 	  enum tree_code rhs_code = gimple_assign_rhs_code (def);
 	  tree rhs1 = gimple_assign_rhs1 (def);
-	  if (rhs_code == POINTER_PLUS_EXPR
-	      || rhs_code == SSA_NAME
-	      || (CONVERT_EXPR_CODE_P (rhs_code)
-		  && ipa_safe_ptr_conversion_p (TREE_TYPE (ptr),
-						TREE_TYPE (rhs1))))
+	  if (rhs_code == POINTER_PLUS_EXPR)
+	    {
+	      next_adj = true;
+	      if (allow_null && integer_zerop (rhs1))
+		continue;
+	      if (!allow_null && integer_zerop (rhs1))
+		return false;
+	      push_expr = rhs1;
+	      leaf_stmt = def;
+	    }
+	  else if (rhs_code == SSA_NAME
+		   || (CONVERT_EXPR_CODE_P (rhs_code)
+		       && ipa_safe_ptr_conversion_p (TREE_TYPE (ptr),
+						     TREE_TYPE (rhs1))))
 	    {
 	      if (allow_null && integer_zerop (rhs1))
 		continue;
+	      if (!allow_null && adjusted && integer_zerop (rhs1))
+		return false;
 	      push_expr = rhs1;
 	      leaf_stmt = def;
 	    }
 	  else if (rhs_code == ADDR_EXPR)
 	    {
-	      tree inner = get_base_address (TREE_OPERAND (rhs1, 0));
+	      tree op = TREE_OPERAND (rhs1, 0);
+	      tree inner = get_base_address (op);
 	      if (inner && TREE_CODE (inner) == MEM_REF)
 		{
 		  tree next = TREE_OPERAND (inner, 0);
+		  bool mem_adj = (adjusted || op != inner
+				  || !integer_zerop (TREE_OPERAND (inner, 1)));
 		  if (allow_null && integer_zerop (next))
 		    continue;
+		  if (!allow_null && mem_adj && integer_zerop (next))
+		    return false;
 		  if (TREE_CODE (next) == SSA_NAME)
 		    {
-		      if (!visited.add (SSA_NAME_VERSION (next)))
-			worklist.safe_push (next);
+		      if (!visited[mem_adj ? 1 : 0].add
+			     (SSA_NAME_VERSION (next)))
+			worklist.safe_push ({ next, mem_adj });
 		      continue;
 		    }
 		}
@@ -1502,18 +1532,29 @@ ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
 	{
 	  unsigned int arg_no = 0;
 	  bool maybe_null = false;
-	  if (gimple_call_return_arg_index (call, &arg_no, &maybe_null))
+	  bool call_adjusted = false;
+	  if (gimple_call_return_arg_index (call, &arg_no, &maybe_null,
+					    &call_adjusted))
 	    {
 	      tree arg = gimple_call_arg (call, arg_no);
 	      if (ipa_safe_ptr_conversion_p (TREE_TYPE (ptr), TREE_TYPE (arg)))
 		{
 		  if (saw_call_p)
 		    *saw_call_p = true;
-		  if (maybe_null && !allow_null
-		      && !push_more (call, build_zero_cst (TREE_TYPE (ptr))))
-		    return false;
+		  if (maybe_null && !allow_null)
+		    {
+		      /* Adding an offset to a NULL return yields non-NULL.  */
+		      if (adjusted)
+			return false;
+		      if (!push_more (call, build_zero_cst (TREE_TYPE (ptr)),
+				      false))
+			return false;
+		    }
+		  next_adj = adjusted || call_adjusted;
 		  if (allow_null && integer_zerop (arg))
 		    continue;
+		  if (!allow_null && next_adj && integer_zerop (arg))
+		    return false;
 		  push_expr = arg;
 		  leaf_stmt = call;
 		}
@@ -1539,10 +1580,10 @@ ipa_walk_ptr_adjustments (tree start_ptr, bool allow_null,
 	{
 	  if (TREE_CODE (push_expr) == SSA_NAME && push_expr != ptr)
 	    {
-	      if (!visited.add (SSA_NAME_VERSION (push_expr)))
-		worklist.safe_push (push_expr);
+	      if (!visited[next_adj ? 1 : 0].add (SSA_NAME_VERSION (push_expr)))
+		worklist.safe_push ({ push_expr, next_adj });
 	    }
-	  else if (!push_more (leaf_stmt, push_expr))
+	  else if (!push_more (leaf_stmt, push_expr, next_adj))
 	    return false;
 	}
     }
