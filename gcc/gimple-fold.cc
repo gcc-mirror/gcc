@@ -11175,6 +11175,13 @@ rewrite_to_defined_unconditional (gimple_stmt_iterator *gsi, gimple *stmt,
 	  gsi_replace (gsi, new_call, true);
 	  return NULL;
 	}
+      /* The returned sequence needs to return modified version of
+	 stmt itself, so change its lhs and modify argument to a constant
+	 which doesn't invoke UB.  */
+      gimple_call_set_lhs (call, NULL_TREE);
+      gimple_call_set_arg (call, 0, build_one_cst (TREE_TYPE (arg)));
+      gimple_set_modified (stmt, true);
+      gimple_seq_add_stmt (&stmts, stmt);
       gimple_seq_add_stmt (&stmts, new_call);
       return stmts;
     }
@@ -11211,7 +11218,7 @@ rewrite_to_defined_unconditional (gimple_stmt_iterator *gsi, gimple *stmt,
       gimple_assign_set_lhs (stmt, new_lhs);
 
       if (in_place)
-	  update_stmt (stmt);
+	update_stmt (stmt);
       else
 	{
 	  gimple_set_modified (stmt, true);
@@ -11243,7 +11250,7 @@ rewrite_to_defined_unconditional (gimple_stmt_iterator *gsi, gimple *stmt,
       gimple_assign_set_rhs_code (stmt, NOP_EXPR);
       gimple_assign_set_rhs1 (stmt, new_rhs);
       if (in_place)
-	  update_stmt (stmt);
+	update_stmt (stmt);
       else
 	{
 	  gimple_set_modified (stmt, true);
