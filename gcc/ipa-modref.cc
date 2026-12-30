@@ -4438,7 +4438,12 @@ compute_parm_map (cgraph_edge *callee_edge, vec<modref_parm_map> *parm_map)
 		  continue;
 		}
 	    }
-	  if (jf && jf->type == IPA_JF_PASS_THROUGH)
+	  /* Unknown-offset pass-through jump functions may have skipped NULL
+	     (e.g., from maybe_null builtins such as strchr when the caller has
+	     -fdelete-null-pointer-checks), so a callee or transitive callee
+	     with -fno-delete-null-pointer-checks can still access address 0.  */
+	  if (jf && jf->type == IPA_JF_PASS_THROUGH
+	      && !ipa_jf_pass_through_unknown_offset_p (jf))
 	    {
 	      (*parm_map)[i].parm_index
 		= ipa_get_jf_pass_through_formal_id (jf);

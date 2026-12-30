@@ -5640,20 +5640,22 @@ remap_edge_params (struct cgraph_edge *inlined_edge,
 
 		  es->param[i].change_prob = prob;
 
+		  /* Unknown-offset pass-through jump functions may have
+		     skipped NULL (e.g., from maybe_null builtins such as
+		     strchr), so a -fno-delete-null-pointer-checks callee may
+		     still access address 0.  */
 		  if (inlined_es
-			->param[id].points_to_local_or_readonly_memory)
+			->param[id].points_to_local_or_readonly_memory
+		      && !ipa_jf_pass_through_unknown_offset_p (jfunc))
 		    es->param[i].points_to_local_or_readonly_memory = true;
 		  if (inlined_es
 			->param[id].points_to_possible_sra_candidate)
 		    es->param[i].points_to_possible_sra_candidate = true;
 		}
 	      if (!es->param[i].points_to_local_or_readonly_memory
-		  && ((jfunc->type == IPA_JF_CONST
-		       && points_to_local_or_readonly_memory_p
-			    (ipa_get_jf_constant (jfunc)))
-		      || (jfunc->type == IPA_JF_CONST_UNKNOWN_OFFSET
-			  && points_to_local_or_readonly_memory_p
-			       (ipa_get_jf_constant_unknown_offset (jfunc)))))
+		  && jfunc->type == IPA_JF_CONST
+		  && points_to_local_or_readonly_memory_p
+		       (ipa_get_jf_constant (jfunc)))
 		es->param[i].points_to_local_or_readonly_memory = true;
 	    }
 	}
