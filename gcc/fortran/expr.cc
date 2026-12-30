@@ -7049,14 +7049,26 @@ gfc_check_vardef_context (gfc_expr* e, bool pointer, bool alloc_obj,
 	{
 	  gfc_expr* t = sym->assoc->target;
 
-	  gcc_assert (t->expr_type == EXPR_VARIABLE
-		      || t->expr_type == EXPR_FUNCTION);
-	  name = t->symtree->name;
+	  name = sym->name;
+
+	  if (t->expr_type != EXPR_VARIABLE && t->expr_type != EXPR_FUNCTION)
+	    {
+	      if (context)
+		gfc_error ("%qs at %L associated to expression cannot be "
+			   "used in a variable definition context (%s)",
+			   name, &e->where, context);
+	      return false;
+	    }
 
 	  if (t->symtree->n.sym->assoc)
 	    assoc = t->symtree->n.sym->assoc;
 	  else
 	    assoc = sym->assoc;
+
+	  /* Find suitable name for remaining diagnostics.  Do not use names of
+	     temporaries.  */
+	  if (strncmp (name, "__tmp_", 6) == 0 && t->symtree)
+	    name = t->symtree->name;
 	}
       else
 	{
