@@ -800,10 +800,10 @@ c_parser_gimple_statement (gimple_parser &parser, gimple_seq *seq)
   if (c_parser_next_token_is (parser, CPP_SEMICOLON)
       && TREE_CODE (lhs.value) == CALL_EXPR)
     {
-      gimple *call;
-      call = gimple_build_call_from_tree (lhs.value, NULL);
+      auto *call = gimple_build_call_from_tree (lhs.value, NULL);
       gimple_seq_add_stmt_without_update (seq, call);
       gimple_set_location (call, loc);
+      notice_special_calls (call);
       return;
     }
 
@@ -949,10 +949,11 @@ c_parser_gimple_statement (gimple_parser &parser, gimple_seq *seq)
       rhs = c_parser_gimple_unary_expression (parser);
       if (rhs.value != error_mark_node)
 	{
-	  gimple *call = gimple_build_call_from_tree (rhs.value, NULL);
+	  auto *call = gimple_build_call_from_tree (rhs.value, NULL);
 	  gimple_call_set_lhs (call, lhs.value);
 	  gimple_seq_add_stmt_without_update (seq, call);
 	  gimple_set_location (call, loc);
+	  notice_special_calls (call);
 	}
       return;
     }
