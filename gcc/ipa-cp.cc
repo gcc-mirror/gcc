@@ -1734,6 +1734,31 @@ ipa_value_from_jfunc (class ipa_node_params *info, struct ipa_jump_func *jfunc,
     return NULL_TREE;
 }
 
+/* If VAL is an address expression pointing into a constant or declaration,
+   return the canonical base ADDR_EXPR converted to TYPE, or NULL_TREE
+   otherwise.  */
+
+static tree
+ipa_extract_base_addr (tree val, tree type)
+{
+  if (!val)
+    return NULL_TREE;
+
+  STRIP_NOPS (val);
+  if (TREE_CODE (val) != ADDR_EXPR)
+    return NULL_TREE;
+
+  poly_int64 off;
+  tree base = get_addr_base_and_unit_offset (TREE_OPERAND (val, 0), &off);
+  if (!base || (!CONSTANT_CLASS_P (base) && !DECL_P (base)))
+    return NULL_TREE;
+
+  tree res = build_fold_addr_expr (base);
+  if (!is_gimple_ip_invariant (res))
+    return NULL_TREE;
+  return ipacp_value_safe_for_type (type, res);
+}
+
 /* If JFUNC describes an address constant or pointer pass-through (possibly
    with unknown offset) rooted at a constant address or variable declaration,
    return the canonical base ADDR_EXPR converted to PARM_TYPE, or NULL_TREE
@@ -1787,22 +1812,7 @@ ipa_base_value_from_jfunc (class ipa_node_params *info,
       return NULL_TREE;
     }
 
-  if (!val)
-    return NULL_TREE;
-
-  STRIP_NOPS (val);
-  if (TREE_CODE (val) != ADDR_EXPR)
-    return NULL_TREE;
-
-  poly_int64 off;
-  tree base = get_addr_base_and_unit_offset (TREE_OPERAND (val, 0), &off);
-  if (!base || (!CONSTANT_CLASS_P (base) && !DECL_P (base)))
-    return NULL_TREE;
-
-  tree res = build_fold_addr_expr (base);
-  if (!is_gimple_ip_invariant (res))
-    return NULL_TREE;
-  return ipacp_value_safe_for_type (parm_type, res);
+  return ipa_extract_base_addr (val, parm_type);
 }
 
 /* Determine whether JFUNC evaluates to single known polymorphic context, given
@@ -2025,6 +2035,133 @@ ipa_value_range_from_jfunc (vrange &vr,
     }
 }
 
+/* Search PLATS for an aggregate lattice matching OFFSET, SIZE, and BY_REF.
+   Return the matching lattice or NULL if PLATS->aggs_bottom is set,
+   BY_REF does not match, or no exact match exists.  */
+
+static struct ipcp_agg_lattice *
+find_agg_lattice (const ipcp_param_lattices *plats, HOST_WIDE_INT offset,
+		  HOST_WIDE_INT size, bool by_ref)
+{
+  if (plats->aggs_bottom || plats->aggs_by_ref != by_ref)
+    return NULL;
+  for (struct ipcp_agg_lattice *aglat = plats->aggs;
+       aglat;
+       aglat = aglat->next)
+    {
+      if (aglat->offset > offset)
+	break;
+      if (aglat->offset == offset)
+	return aglat->size == size ? aglat : NULL;
+    }
+  return NULL;
+}
+
+/* Return true if ITEM's load_agg bit offset is a non-negative byte-aligned
+   offset that fits in unsigned UNIT_OFFSET, storing the byte offset in
+   *UNIT_OFFSET.  */
+
+static inline bool
+ipa_load_agg_unit_offset_p (const ipa_agg_jf_item *item,
+			    unsigned *unit_offset)
+{
+  HOST_WIDE_INT off = item->value.load_agg.offset;
+  if (off < 0
+      || (off % BITS_PER_UNIT) != 0
+      || (off / BITS_PER_UNIT) > UINT_MAX)
+    return false;
+  *unit_offset = off / BITS_PER_UNIT;
+  return true;
+}
+
+/* Validate that V has a type compatible with ITEM's load_agg.type, apply
+   ITEM's pass-through arithmetic operation, and verify the result is safe
+   for ITEM->type.  Return the resulting constant or NULL_TREE.  */
+
+static tree
+ipa_finish_load_agg_value (const ipa_agg_jf_item *item, tree v)
+{
+  if (!v || !useless_type_conversion_p (item->value.load_agg.type,
+					TREE_TYPE (v)))
+    return NULL_TREE;
+  tree cstval = ipa_get_jf_arith_result
+		  (item->value.load_agg.pass_through.operation, v,
+		   item->value.load_agg.pass_through.operand,
+		   item->value.load_agg.pass_through.op_type);
+  return ipacp_value_safe_for_type (item->type, cstval);
+}
+
+/* Fold an IPA_JF_LOAD_AGG jump function ITEM from the scalar lattice of
+   parameter SRC_IDX in LAT_INFO by reading from readonly initializers of
+   all scalar lattice values and checking that they yield the same constant.
+   If BASE_ONLY is true, extract the canonical base ADDR_EXPR instead of
+   applying ITEM's load_agg arithmetic.  Return the common constant or
+   NULL_TREE.  */
+
+static tree
+ipa_load_agg_from_scalar_lat (ipa_node_params *lat_info, int src_idx,
+			      const ipa_agg_jf_item *item, bool base_only)
+{
+  if (!lat_info || lat_info->lattices.is_empty ()
+      || src_idx < 0 || src_idx >= ipa_get_param_count (lat_info))
+    return NULL_TREE;
+  ipcp_param_lattices *plats = ipa_get_parm_lattices (lat_info, src_idx);
+  if (plats->itself.bottom || plats->itself.contains_variable
+      || !plats->itself.values)
+    return NULL_TREE;
+  tree common = NULL_TREE;
+  for (ipcp_value<tree> *v = plats->itself.values; v; v = v->next)
+    {
+      if (v->self_recursion_generated_p ())
+	return NULL_TREE;
+      tree cst = ipa_find_agg_cst_from_init (v->value,
+					     item->value.load_agg.offset,
+					     item->value.load_agg.by_ref,
+					     item->value.load_agg.type);
+      cst = base_only ? ipa_extract_base_addr (cst, item->type)
+		      : ipa_finish_load_agg_value (item, cst);
+      if (!cst)
+	return NULL_TREE;
+      if (!common)
+	common = cst;
+      else if (!values_equal_for_ipcp_p (common, cst))
+	return NULL_TREE;
+    }
+  return common;
+}
+
+/* Fold an IPA_JF_LOAD_AGG jump function ITEM from the lattices of parameter
+   SRC_IDX in LAT_INFO, consulting aggregate lattices first (matching
+   propagate_aggregate_lattice) and falling back to the scalar lattice only
+   when no matching aggregate lattice exists and aggregate lattices were not
+   truncated by param_ipa_max_agg_items.  If BASE_ONLY is true, return the
+   canonical base ADDR_EXPR instead of the full loaded value.  */
+
+static tree
+ipa_load_agg_from_lattices (ipa_node_params *lat_info, int src_idx,
+			    const ipa_agg_jf_item *item, bool base_only)
+{
+  if (!lat_info || lat_info->lattices.is_empty ()
+      || src_idx < 0 || src_idx >= ipa_get_param_count (lat_info))
+    return NULL_TREE;
+  ipcp_param_lattices *src_plats = ipa_get_parm_lattices (lat_info, src_idx);
+  HOST_WIDE_INT load_size
+    = tree_to_shwi (TYPE_SIZE (item->value.load_agg.type));
+  if (struct ipcp_agg_lattice *aglat
+      = find_agg_lattice (src_plats, item->value.load_agg.offset,
+			  load_size, item->value.load_agg.by_ref))
+    {
+      if (!src_plats->aggs_contain_variable && aglat->is_single_const ())
+	return base_only
+		 ? ipa_extract_base_addr (aglat->values->value, item->type)
+		 : ipa_finish_load_agg_value (item, aglat->values->value);
+      return NULL_TREE;
+    }
+  if (!src_plats->aggs_truncated)
+    return ipa_load_agg_from_scalar_lat (lat_info, src_idx, item, base_only);
+  return NULL_TREE;
+}
+
 /* Determine whether ITEM, jump function for an aggregate part, evaluates to a
    single known constant value and if so, return it.  Otherwise return NULL.
    NODE and INFO describes the caller node or the one it is inlined to, and
@@ -2057,20 +2194,29 @@ ipa_agg_value_from_jfunc (ipa_node_params *info, cgraph_node *node,
 	value = info->known_csts[src_idx];
       else
 	{
-	  if (tree t = info->known_csts[src_idx])
-	    value = ipa_find_agg_cst_from_init (t, item->value.load_agg.offset,
-						item->value.load_agg.by_ref,
-						item->value.load_agg.type);
-	  if (!value)
-	    if (ipcp_transformation *ts
-		= ipcp_get_transformation_summary (node))
+	  unsigned unit_offset;
+	  if (ipa_load_agg_unit_offset_p (item, &unit_offset))
+	    if (ipcp_transformation *ts = ipcp_get_transformation_summary (node))
 	      {
 		ipa_argagg_value_list avl (ts);
-		value = avl.get_value (src_idx,
-				       item->value.load_agg.offset
-				       / BITS_PER_UNIT,
-				       item->value.load_agg.by_ref);
+		if (tree v = avl.get_value (src_idx, unit_offset,
+					    item->value.load_agg.by_ref))
+		  return ipa_finish_load_agg_value (item, v);
 	      }
+	  if ((unsigned) src_idx < info->known_csts.length ()
+	      && info->known_csts[src_idx])
+	    {
+	      tree v = ipa_find_agg_cst_from_init (info->known_csts[src_idx],
+						   item->value.load_agg.offset,
+						   item->value.load_agg.by_ref,
+						   item->value.load_agg.type);
+	      return ipa_finish_load_agg_value (item, v);
+	    }
+	  if (info->is_all_contexts_clone)
+	    return ipa_load_agg_from_lattices
+		     (ipa_node_params_sum->get (info->ipcp_orig_node),
+		      src_idx, item, false);
+	  return NULL_TREE;
 	}
     }
   else if (!info->lattices.is_empty ())
@@ -2088,88 +2234,11 @@ ipa_agg_value_from_jfunc (ipa_node_params *info, cgraph_node *node,
 	  value = lat->values->value;
 	}
       else
-	{
-	  if (!src_plats->itself.bottom
-	      && !src_plats->itself.contains_variable
-	      && src_plats->itself.values)
-	    {
-	      tree common = NULL_TREE;
-	      for (ipcp_value<tree> *v = src_plats->itself.values;
-		   v; v = v->next)
-		{
-		  if (v->self_recursion_generated_p ())
-		    {
-		      common = NULL_TREE;
-		      break;
-		    }
-		  tree cst
-		    = ipa_find_agg_cst_from_init (v->value,
-						  item->value.load_agg.offset,
-						  item->value.load_agg.by_ref,
-						  item->value.load_agg.type);
-		  if (!cst
-		      || !useless_type_conversion_p (item->value.load_agg.type,
-						     TREE_TYPE (cst)))
-		    {
-		      common = NULL_TREE;
-		      break;
-		    }
-		  cst = ipa_get_jf_arith_result
-			  (item->value.load_agg.pass_through.operation, cst,
-			   item->value.load_agg.pass_through.operand,
-			   item->value.load_agg.pass_through.op_type);
-		  cst = ipacp_value_safe_for_type (item->type, cst);
-		  if (!cst)
-		    {
-		      common = NULL_TREE;
-		      break;
-		    }
-		  if (!common)
-		    common = cst;
-		  else if (!values_equal_for_ipcp_p (common, cst))
-		    {
-		      common = NULL_TREE;
-		      break;
-		    }
-		}
-	      if (common)
-		return common;
-	    }
-	  if (src_plats->aggs
-	      && !src_plats->aggs_bottom
-	      && !src_plats->aggs_contain_variable
-	      && src_plats->aggs_by_ref == item->value.load_agg.by_ref)
-	    {
-	      struct ipcp_agg_lattice *aglat;
-
-	      for (aglat = src_plats->aggs; aglat; aglat = aglat->next)
-		{
-		  if (aglat->offset > item->value.load_agg.offset)
-		    break;
-
-		  if (aglat->offset == item->value.load_agg.offset)
-		    {
-		      if (aglat->is_single_const ())
-			value = aglat->values->value;
-		      break;
-		    }
-		}
-	    }
-	}
+	return ipa_load_agg_from_lattices (info, src_idx, item, false);
     }
 
   if (!value)
     return NULL_TREE;
-
-  if (item->jftype == IPA_JF_LOAD_AGG)
-    {
-      tree load_type = item->value.load_agg.type;
-      tree value_type = TREE_TYPE (value);
-
-      /* Ensure value type is compatible with load type.  */
-      if (!useless_type_conversion_p (load_type, value_type))
-	return NULL_TREE;
-    }
 
   tree cstval = ipa_get_jf_arith_result (item->value.pass_through.operation,
 					 value,
@@ -2232,122 +2301,37 @@ ipa_agg_base_value_from_jfunc (ipa_node_params *info, cgraph_node *node,
 	  int src_idx = item->value.load_agg.pass_through.formal_id;
 	  if (info->ipcp_orig_node)
 	    {
-	      if ((unsigned) src_idx < info->known_csts.length ()
-		  && info->known_csts[src_idx])
-		val = ipa_find_agg_cst_from_init (info->known_csts[src_idx],
-						  item->value.load_agg.offset,
-						  item->value.load_agg.by_ref,
-						  item->value.load_agg.type);
-	      if (!val && (item->value.load_agg.offset % BITS_PER_UNIT) == 0)
+	      unsigned unit_offset;
+	      if (ipa_load_agg_unit_offset_p (item, &unit_offset))
 		if (ipcp_transformation *ts
 		    = ipcp_get_transformation_summary (node))
 		  {
 		    ipa_argagg_value_list avl (ts);
-		    val = avl.get_base_value (src_idx,
-					      item->value.load_agg.offset
-					      / BITS_PER_UNIT,
+		    val = avl.get_base_value (src_idx, unit_offset,
 					      item->value.load_agg.by_ref);
 		  }
+	      bool has_known_cst = (unsigned) src_idx < info->known_csts.length ()
+		&& info->known_csts[src_idx];
+	      if (!val && has_known_cst)
+		val = ipa_find_agg_cst_from_init (info->known_csts[src_idx],
+						  item->value.load_agg.offset,
+						  item->value.load_agg.by_ref,
+						  item->value.load_agg.type);
+	      if (!val && !has_known_cst && info->is_all_contexts_clone)
+		return ipa_load_agg_from_lattices
+			 (ipa_node_params_sum->get (info->ipcp_orig_node),
+			  src_idx, item, true);
 	    }
 	  else if (!info->lattices.is_empty ()
 		   && src_idx < ipa_get_param_count (info))
-	    {
-	      ipcp_param_lattices *src_plats
-		= ipa_get_parm_lattices (info, src_idx);
-	      if (!src_plats->itself.bottom
-		  && !src_plats->itself.contains_variable
-		  && src_plats->itself.values)
-		{
-		  tree common = NULL_TREE;
-		  for (ipcp_value<tree> *v = src_plats->itself.values;
-		       v; v = v->next)
-		    {
-		      if (v->self_recursion_generated_p ())
-			{
-			  common = NULL_TREE;
-			  break;
-			}
-		      tree cst = ipa_find_agg_cst_from_init
-			(v->value, item->value.load_agg.offset,
-			 item->value.load_agg.by_ref,
-			 item->value.load_agg.type);
-		      if (!cst)
-			{
-			  common = NULL_TREE;
-			  break;
-			}
-		      STRIP_NOPS (cst);
-		      if (TREE_CODE (cst) != ADDR_EXPR)
-			{
-			  common = NULL_TREE;
-			  break;
-			}
-		      poly_int64 off;
-		      tree b = get_addr_base_and_unit_offset
-			(TREE_OPERAND (cst, 0), &off);
-		      if (!b || (!CONSTANT_CLASS_P (b) && !DECL_P (b)))
-			{
-			  common = NULL_TREE;
-			  break;
-			}
-		      tree bcst = build_fold_addr_expr (b);
-		      if (!is_gimple_ip_invariant (bcst)
-			  || !(bcst = ipacp_value_safe_for_type (item->type,
-								 bcst)))
-			{
-			  common = NULL_TREE;
-			  break;
-			}
-		      if (!common)
-			common = bcst;
-		      else if (!values_equal_for_ipcp_p (common, bcst))
-			{
-			  common = NULL_TREE;
-			  break;
-			}
-		    }
-		  if (common)
-		    return common;
-		}
-	      if (src_plats->aggs
-		  && !src_plats->aggs_bottom
-		  && !src_plats->aggs_contain_variable
-		  && src_plats->aggs_by_ref == item->value.load_agg.by_ref)
-		for (ipcp_agg_lattice *aglat = src_plats->aggs;
-		     aglat; aglat = aglat->next)
-		  {
-		    if (aglat->offset > item->value.load_agg.offset)
-		      break;
-		    if (aglat->offset == item->value.load_agg.offset)
-		      {
-			if (aglat->is_single_const ())
-			  val = aglat->values->value;
-			break;
-		      }
-		  }
-	    }
+	    return ipa_load_agg_from_lattices (info, src_idx, item, true);
 	}
       break;
     default:
       return NULL_TREE;
     }
 
-  if (!val)
-    return NULL_TREE;
-
-  STRIP_NOPS (val);
-  if (TREE_CODE (val) != ADDR_EXPR)
-    return NULL_TREE;
-
-  poly_int64 off;
-  tree base = get_addr_base_and_unit_offset (TREE_OPERAND (val, 0), &off);
-  if (!base || (!CONSTANT_CLASS_P (base) && !DECL_P (base)))
-    return NULL_TREE;
-
-  tree res = build_fold_addr_expr (base);
-  if (!is_gimple_ip_invariant (res))
-    return NULL_TREE;
-  return ipacp_value_safe_for_type (item->type, res);
+  return ipa_extract_base_addr (val, item->type);
 }
 
 /* Process all items in AGG_JFUNC relative to caller (or the node the original
@@ -2485,6 +2469,7 @@ allocate_and_init_ipcp_value (tree cst, unsigned same_lat_gen_level)
   val = new (ipcp_cst_values_pool.allocate ()) ipcp_value<tree>();
   val->value = cst;
   val->self_recursion_generated_level = same_lat_gen_level;
+  vec_safe_push (ipcp_cst_values_gc_roots, cst);
   return val;
 }
 
@@ -3161,7 +3146,10 @@ merge_agg_lats_step (class ipcp_param_lattices *dest_plats,
 	  return false;
 	}
       if (dest_plats->aggs_count == max_agg_items)
-	return false;
+	{
+	  dest_plats->aggs_truncated = true;
+	  return false;
+	}
       dest_plats->aggs_count++;
       new_al = ipcp_agg_lattice_pool.allocate ();
 
@@ -3209,6 +3197,8 @@ merge_aggregate_lattices (struct cgraph_edge *cs,
     return true;
   if (src_plats->aggs_bottom)
     return set_agg_lats_contain_variable (dest_plats);
+  if (src_plats->aggs_truncated)
+    dest_plats->aggs_truncated = true;
   if (src_plats->aggs_contain_variable)
     ret |= set_agg_lats_contain_variable (dest_plats);
   dst_aglat = &dest_plats->aggs;
@@ -3307,16 +3297,14 @@ propagate_aggregate_lattice (struct cgraph_edge *cs,
   else
     {
       HOST_WIDE_INT load_offset = item->value.load_agg.offset;
-      struct ipcp_agg_lattice *src_aglat;
-
-      for (src_aglat = src_plats->aggs; src_aglat; src_aglat = src_aglat->next)
-	if (src_aglat->offset >= load_offset)
-	  break;
-
       load_type = item->value.load_agg.type;
-      if (!src_aglat || src_aglat->offset > load_offset)
+      struct ipcp_agg_lattice *src_aglat
+	= find_agg_lattice (src_plats, load_offset,
+			    tree_to_shwi (TYPE_SIZE (load_type)),
+			    item->value.load_agg.by_ref);
+      if (!src_aglat)
 	{
-	  if (item->value.load_agg.by_ref
+	  if (!src_plats->aggs_truncated
 	      && !src_plats->itself.bottom
 	      && !ipa_edge_within_scc (cs)
 	      && (ipcp_versionable_function_p (cs->caller)
@@ -3332,20 +3320,10 @@ propagate_aggregate_lattice (struct cgraph_edge *cs,
 		      ret |= aglat->set_contains_variable ();
 		      continue;
 		    }
-		  tree v = ipa_find_agg_cst_from_init (src_val->value,
-						       load_offset, true,
-						       load_type);
-		  if (v && useless_type_conversion_p (load_type,
-						      TREE_TYPE (v)))
-		    {
-		      v = ipa_get_jf_arith_result
-			    (item->value.load_agg.pass_through.operation, v,
-			     item->value.load_agg.pass_through.operand,
-			     item->value.load_agg.pass_through.op_type);
-		      v = ipacp_value_safe_for_type (item->type, v);
-		    }
-		  else
-		    v = NULL_TREE;
+		  tree v = ipa_find_agg_cst_from_init
+			     (src_val->value, load_offset,
+			      item->value.load_agg.by_ref, load_type);
+		  v = ipa_finish_load_agg_value (item, v);
 		  if (v)
 		    ret |= aglat->add_value (v, cs, src_val, src_idx, -1);
 		  else
@@ -3358,9 +3336,6 @@ propagate_aggregate_lattice (struct cgraph_edge *cs,
 	    }
 	  return aglat->set_contains_variable ();
 	}
-      if (src_aglat->size != tree_to_shwi (TYPE_SIZE (load_type))
-	  || src_plats->aggs_by_ref != item->value.load_agg.by_ref)
-	return aglat->set_contains_variable ();
 
       src_lat = src_aglat;
       src_offset = load_offset;
@@ -7452,6 +7427,7 @@ ipa_cp_cc_finalize (void)
   orig_overall_size = 0;
   overall_scaled_runtime = 0;
   ipcp_free_transformation_sum ();
+  vec_free (ipcp_cst_values_gc_roots);
 }
 
 /* Given PARAM which must be a parameter of function FNDECL described by THIS,

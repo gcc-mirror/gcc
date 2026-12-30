@@ -334,6 +334,10 @@ static GTY(()) hash_table <noted_fnptr_hasher> *noted_fnptrs_in_records;
 /* Variable hoding the return value summary.  */
 static GTY(()) function_summary <ipa_return_value_summary *> *ipa_return_value_sum;
 
+/* GC root keeping trees referenced by ipcp_cst_values_pool alive between
+   pass_ipa_cp and pass_ipa_inline.  */
+vec<tree, va_gc> *ipcp_cst_values_gc_roots;
+
 
 /* Return true if DECL_FUNCTION_SPECIFIC_OPTIMIZATION of the decl associated
    with NODE should prevent us from analyzing it for the purposes of IPA-CP.  */
@@ -5074,10 +5078,16 @@ update_jump_functions_after_inlining (struct cgraph_edge *cs,
 		    {
 		      gcc_checking_assert (item->value.load_agg.by_ref);
 
-		      item->value.pass_through.formal_id
-				 = src->value.ancestor.formal_id;
-		      item->value.load_agg.offset
-				+= src->value.ancestor.offset;
+		      if (item->value.load_agg.offset >= 0
+			  && src->value.ancestor.offset >= 0
+			  && item->value.load_agg.offset
+			     <= HOST_WIDE_INT_MAX - src->value.ancestor.offset)
+			{
+			  item->value.pass_through.formal_id
+			    = src->value.ancestor.formal_id;
+			  item->value.load_agg.offset
+			    += src->value.ancestor.offset;
+			}
 		    }
 		}
 
@@ -6664,6 +6674,7 @@ ipa_node_params_t::duplicate(cgraph_node *, cgraph_node *,
   new_info->descriptors = vec_safe_copy (old_info->descriptors);
   gcc_assert (new_info->lattices.is_empty ());
   new_info->ipcp_orig_node = old_info->ipcp_orig_node;
+  new_info->is_all_contexts_clone = old_info->is_all_contexts_clone;
   new_info->known_csts = old_info->known_csts.copy ();
   new_info->known_contexts = old_info->known_contexts.copy ();
 
@@ -6721,6 +6732,7 @@ ipa_free_all_structures_after_ipa_cp (void)
       ipa_free_all_node_params ();
       ipcp_sources_pool.release ();
       ipcp_cst_values_pool.release ();
+      vec_free (ipcp_cst_values_gc_roots);
       ipcp_poly_ctx_values_pool.release ();
       ipcp_agg_lattice_pool.release ();
       ipa_unregister_cgraph_hooks ();
@@ -6739,6 +6751,7 @@ ipa_free_all_structures_after_iinln (void)
   ipa_unregister_cgraph_hooks ();
   ipcp_sources_pool.release ();
   ipcp_cst_values_pool.release ();
+  vec_free (ipcp_cst_values_gc_roots);
   ipcp_poly_ctx_values_pool.release ();
   ipcp_agg_lattice_pool.release ();
   ipa_refdesc_pool.release ();

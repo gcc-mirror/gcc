@@ -298,6 +298,9 @@ public:
   /* The value of all aggregate lattices is bottom (i.e. variable and unusable
      for any propagation).  */
   bool aggs_bottom = false;
+  /* True if some aggregate lattices were dropped due to
+     param_ipa_max_agg_items.  */
+  bool aggs_truncated = false;
 
   /* There is a virtual call based on this parameter.  */
   bool virt_call = false;

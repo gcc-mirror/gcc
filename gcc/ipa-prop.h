@@ -1343,6 +1343,7 @@ template <typename value>
 class ipcp_value;
 
 extern object_allocator<ipcp_value<tree> > ipcp_cst_values_pool;
+extern GTY(()) vec<tree, va_gc> *ipcp_cst_values_gc_roots;
 extern object_allocator<ipcp_value<ipa_polymorphic_call_context> >
   ipcp_poly_ctx_values_pool;
 
