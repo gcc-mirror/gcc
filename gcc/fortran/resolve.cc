@@ -13609,6 +13609,28 @@ gfc_resolve_blocks (gfc_code *b, gfc_namespace *ns)
     }
 }
 
+/* Warn if a pointer that the defined assignment by the subroutine SYM saves to
+   its second argument may be expected to stay associated with RHS.  The
+   argument is the value of RHS, which is not a target (F2023, 15.4.3.4.3).  */
+
+static void
+warn_defined_assign_target (gfc_symbol *sym, gfc_expr *rhs)
+{
+  gfc_formal_arglist *formal = gfc_sym_get_dummy_args (sym);
+  gfc_symbol *dummy = formal && formal->next ? formal->next->sym : NULL;
+
+  if (!warn_target_lifetime || !dummy || !dummy->attr.target
+      || dummy->attr.value || rhs->expr_type != EXPR_VARIABLE)
+    return;
+
+  symbol_attribute attr = gfc_expr_attr (rhs);
+  if (attr.target || attr.pointer)
+    gfc_warning (OPT_Wtarget_lifetime, "Pointers to dummy argument %qs of %qs "
+		 "become undefined after the defined assignment at %L",
+		 dummy->name, sym->name, &rhs->where);
+}
+
+
 /* Does everything to resolve an ordinary assignment.  Returns true
    if this is an interface assignment.  */
 static bool
@@ -13624,9 +13646,11 @@ resolve_ordinary_assign (gfc_code *code, gfc_namespace *ns)
   if (gfc_extend_assign (code, ns))
     {
       gfc_expr** rhsptr;
+      gfc_symbol *sym;
 
       if (code->op == EXEC_ASSIGN_CALL)
 	{
+	  sym = code->symtree->n.sym;
 	  lhs = code->ext.actual->expr;
 	  rhsptr = &code->ext.actual->next->expr;
 	}
@@ -13643,7 +13667,10 @@ resolve_ordinary_assign (gfc_code *code, gfc_namespace *ns)
 
 	  tbp = code->expr1->value.compcall.tbp;
 	  gcc_assert (!tbp->is_generic);
+	  sym = tbp->u.specific->n.sym;
 	}
+
+      warn_defined_assign_target (sym, *rhsptr);
 
       /* Make a temporary rhs when there is a default initializer
 	 and rhs is the same symbol as the lhs.  */

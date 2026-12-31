@@ -1352,7 +1352,11 @@ This option is implied by @option{-Wextra}.
 @opindex Wtargt-lifetime
 @item -Wtarget-lifetime
 Warn if the pointer in a pointer assignment might be longer than the its
-target. This option is implied by @option{-Wall}.
+target.  Also warn about a defined assignment if the dummy argument for the
+right-hand side has the @code{TARGET} attribute and the right-hand side is a
+pointer or a target.  The subroutine gets only the value of the right-hand
+side, so pointers to that dummy argument become undefined after the assignment.
+This option is implied by @option{-Wall}.
 
 @opindex Wzerotrip
 @item -Wzerotrip
