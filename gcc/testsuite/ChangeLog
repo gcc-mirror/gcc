@@ -1,3 +1,116 @@
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129843
+	* gfortran.dg/gomp/do_concurrent_to_openmp_35.f90: New test.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129843
+	* gfortran.dg/gomp/do_concurrent_to_openmp_34.f90: New test.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* gfortran.dg/gomp/do_concurrent_to_openmp_6.f90: Adjust the expected
+	loops.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_32.f90: New test.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* gfortran.dg/gomp/do_concurrent_to_openmp_6.f90: Adjust the expected
+	loops.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129374
+	* gfortran.dg/gomp/do_concurrent_to_openmp_1.f90: Adjust the expected
+	loops.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_13.f90: Remove a warning
+	that is no longer given.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_2.f90: Likewise.
+	* gfortran.dg/gomp/do_concurrent_to_openmp_9.f90: Likewise.
+	* gfortran.dg/do_concurrent_25.f90: New test.
+	* gfortran.dg/forall_21.f90: New test.
+	* gfortran.dg/forall_22.f90: New test.
+	* gfortran.dg/vect/vect-do-concurrent-2.f90: New test.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* gfortran.dg/gomp/do_concurrent_to_openmp_33.f90: New test.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+	    Thomas Schwinge  <tschwinge@baylibre.com>
+
+	PR fortran/128590
+	* gfortran.dg/gomp/do_concurrent_to_openmp_4.f90: Expect no simd
+	for the loop that calls a procedure.
+
+2026-12-30  Paul Thomas  <pault@gcc.gnu.org>
+	    Claude Haiku 5.5  <noreply@anthropic.com>
+
+	PR fortran/82173
+	* gfortran.dg/pdt_ctor_no_spec_1.f90: New test.
+
+2026-12-30  Jakub Jelinek  <jakub@redhat.com>
+
+	PR c++/84196
+	* g++.dg/ext/vector45.C: New test.
+
+2026-12-30  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/ipa/pr127171-16.c: New test.
+	Assisted by: Google Carbon
+
+2026-12-30  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129995
+	* gcc.dg/pr129995.c: New test.
+
+2026-12-30  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/ipa/pr127171-17.c: New test.
+
+2026-12-30  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/130040
+	* gfortran.dg/select_type_59.f90: New test.
+
+2026-12-30  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/127851
+	* gcc.target/i386/pr127851-1.c: New test.
+
+2026-12-30  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/130000
+	* gcc.dg/rtl/i386/pr130000.c: New test.
+	* gcc.target/i386/pr130000-2.c: New test.
+	* gcc.target/i386/pr130000-3.c: New test.
+	* gcc.target/i386/pr130000-4.c: New test.
+	* gcc.target/i386/pr130000-5.c: New test.
+
+2026-12-30  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/130000
+	* gcc.target/i386/pr130000-1.c: New test.
+
+2026-12-30  Richard Sandiford  <rdsandiford@googlemail.com>
+
+	* gcc.dg/gomp/setjmp-1.c: New test.
+
+2026-12-30  Richard Sandiford  <rdsandiford@googlemail.com>
+
+	* gcc.dg/gimplefe-63.c: New test.
+
+2026-12-30  liuhongt  <hongtao.liu@intel.com>
+	    Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/130047
+	* gcc.target/i386/pr130047-1.c: New test.
+	* gcc.target/i386/pr130047-2.c: New test.
+
 2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
 
 	PR ipa/127171

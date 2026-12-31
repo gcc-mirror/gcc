@@ -1,3 +1,29 @@
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129843
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_17.f90: New test.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_15.f90: New test.
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_19.f90: New test.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_16.f90: New test.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129374
+	* testsuite/libgomp.fortran/do_concurrent_to_openmp_18.f90: New test.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR middle-end/129574
+	* testsuite/libgomp.c-c++-common/simt-vla-1.c: New test.
+
 2026-12-29  Iain Sandoe  <iain@sandoe.co.uk>
 
 	* testsuite/libgomp.c-c++-common/metadirective-late-1.c: Require

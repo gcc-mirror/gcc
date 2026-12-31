@@ -1,3 +1,8 @@
+2026-12-30  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	* config.host (aarch64-*-mingw*): Add crtfastmath.o to
+	extra_parts.
+
 2026-12-25  Ahmet Akkas  <ahmet.akkas@intel.com>
 
 	* Makefile.in (dfp-objects, d32pbit-o, d64pbit-o, d128pbit-o): Add

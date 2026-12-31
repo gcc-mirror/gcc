@@ -1,3 +1,101 @@
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR middle-end/129574
+	* tree-inline.cc (remap_decl): Remap DECL_SIZE and DECL_SIZE_UNIT
+	like the sizes of a type.
+	(replace_locals_stmt): Remap the variables of a bind before its
+	BLOCK, and prevent decl creation for types while remapping either.
+
+2026-12-30  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-prop.cc (ipa_walk_ptr_adjustments): Track per-path
+	adjusted state, inspect adjusted_p from
+	gimple_call_return_arg_index, and reject integer_zerop operands
+	and maybe_null returns across offset adjustments when
+	allow_null is false.
+	* ipa-modref.cc (modref_ptr_adjust_leaf_cb): Update comment to
+	document the adjusted zero-leaf guarantee.
+
+2026-12-30  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129995
+	* gimple-fold.cc (rewrite_to_defined_unconditional): If !in_place,
+	include stmt in returned sequence, but modified to set a dead lhs
+	and using 1 as the argument.  Formatting fixes.
+
+2026-12-30  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-modref.cc (compute_parm_map): Do not map unknown-offset
+	pass-through jump functions onto the caller parameter.
+	* ipa-fnsummary.cc (remap_edge_params): Do not propagate
+	points_to_local_or_readonly_memory through unknown-offset
+	pass-through jump functions, and remove the
+	IPA_JF_CONST_UNKNOWN_OFFSET branch.
+
+2026-12-30  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/127851
+	* config/i386/i386.md (cbranchti4): Force operands[1] into a
+	register if both operands are volatile memory references.
+	(*cmp<dwi>_doubleword): Reject operands that are both volatile
+	memory references.
+
+2026-12-30  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/130000
+	* config/i386/i386-protos.h (ix86_volatile_mem_dest_p): Declare.
+	* config/i386/i386-expand.cc (ix86_volatile_mem_dest_p): New.
+	(ix86_fixup_binary_operands): Do not merge a volatile read of
+	operand 1 into the read of operand 2.
+	(ix86_expand_unary_operator): Use ix86_unary_operator_ok to check
+	for matching memory.
+	(ix86_unary_operator_ok): Reject doubleword NEG with a memory
+	destination if it or the source is volatile.
+	* config/i386/i386.md (*insvti_highpart_1): Reject volatile
+	operand 1.
+	(*insvti_lowpart_1): Likewise.
+	(*insvdi_lowpart_1): Likewise.
+	(*add<dwi>3_doubleword): Do not skip the low half of a memory
+	destination if it or the source is volatile.
+	(*addv<dwi>4_doubleword_1): Likewise.
+	(*sub<dwi>3_doubleword): Likewise.
+	(*subv<dwi>4_doubleword_1): Likewise.
+	(*add<dwi>3_doubleword_cc_overflow_1): Likewise.
+	(*and<dwi>3_doubleword): Do not skip the access to a half of a
+	volatile memory operand.
+	(*<code><dwi>3_doubleword): Likewise.
+
+2026-12-30  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/130000
+	* config/i386/i386-expand.cc (split_double_mode): Share only the
+	addresses of the halves of equal MEMs, not their attributes.
+
+2026-12-30  Richard Sandiford  <rdsandiford@googlemail.com>
+
+	* tree-cfg.cc (handle_abnormal_edges): Fix index calculation
+	for omp regions.
+
+2026-12-30  Zhongteng Gui  <dragon-archer@outlook.com>
+
+	* config.gcc (aarch64-*-mingw*): Select the MCF target header.
+	(i[34567]86-*-mingw*, x86_64-*-mingw*): Use its new location.
+	* config/i386/mingw-mcfgthread.h: Move to...
+	* config/mingw/mingw-mcfgthread.h: ...here.
+
+2026-12-30  oss@mateuszmikula.dev  <oss@mateuszmikula.dev>
+
+	* configure: Regenerate.
+	* configure.ac: Don't link libssp by default for mingw targets.
+
+2026-12-30  liuhongt  <hongtao.liu@intel.com>
+	    Uros Bizjak  <ubizjak@gmail.com>
+
+	PR target/130047
+	* config/i386/predicates.md (address_no_seg_operand): Reject
+	UNSPEC_GOTTPOFF, UNSPEC_GOTNTPOFF and UNSPEC_INDNTPOFF, and
+	UNSPEC_GOT without a base.
+
 2026-12-29  Jan Hubicka  <hubicka@ucw.cz>
 
 	PR ipa/127171

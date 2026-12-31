@@ -1,3 +1,130 @@
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129843
+	* invoke.texi (-Wdo-concurrent-to-openmp): Document the warning given
+	by default.
+	(-fdo-concurrent-to-openmp): Document which copies a construct that is
+	not offloaded uses.
+	* lang.opt (Wdo-concurrent-to-openmp): Initialize to -1.
+	* trans-openmp.cc (struct omp_target_data): New.
+	(current_target_data): New variable.
+	(gfc_trans_omp_target_data): Set it.
+	(struct dc_mapped_ref): New.
+	(dc_add_own_vars): New function.
+	(dc_find_mapped_ref): New function.
+	(dc_omp_lowering): New function, split out from...
+	(gfc_dc_omp_lowering): ...here.  Warn by default if a construct inside
+	TARGET DATA is not offloaded and references a mapped variable.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129843
+	* trans-openmp.cc (dc_one_block_runs): New function.
+	(dc_dom_add): New function, split out from...
+	(dc_scan_stmt): ...here.  Keep the definitions that all blocks of an IF
+	or SELECT construct make if one of them always runs.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* invoke.texi (-fdo-concurrent-to-openmp): Document the loops for
+	several concurrent-controls.
+	* trans-openmp.cc (dc_reset_symtree, dc_reset_code_decls)
+	(struct dc_saved_attr, dc_save_symtree, dc_save_code_attrs)
+	(struct dc_saved_cl, dc_save_expr_cl, dc_reset_body_decls): Move up.
+	(struct dc_body_state): New.
+	(dc_save_body): New function, split from...
+	(gfc_trans_omp_do_concurrent): ...here.  Use it and...
+	(dc_restore_body): ...this new function, also split from it.
+	(dc_device_min_rows): New constant.
+	(dc_trans_nest): New function, split from...
+	(dc_trans_omp): ...here.  On a device, choose the loop by the
+	iteration count of the concurrent-controls other than the first.
+	* trans-stmt.cc (gfc_trans_simple_do): Add an argument for a
+	statement that sets the index.
+	(gfc_trans_do): Use a counter for an index-name that could overflow.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* trans-openmp.cc (dc_reduces_array): New function.
+	(dc_trans_omp): On a device, make the first of several
+	concurrent-controls a sequential loop inside the collapsed others,
+	unless the construct reduces an array.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/129374
+	* gfortran.h (gfc_iterator): Add index_name.
+	* trans-openmp.cc (gfc_trans_omp_do): Use a counter for an index-name
+	that could overflow.
+	(dc_trans_omp): Set index_name.
+	* trans-stmt.cc (gfc_loop_countm1_expr, gfc_trans_loop_countm1): New
+	functions, factored out of gfc_trans_do.
+	(gfc_trans_do): Use gfc_trans_loop_countm1.
+	(gfc_loop_count_expr, gfc_index_const_binop)
+	(gfc_index_counter_type): New functions.
+	(gfc_trans_forall_loop): Count the iterations in an unsigned type.
+	Use a separate loop index if the variable could overflow.
+	(forall_info): Add saved_limits and limitindex.
+	(gfc_load_forall_limits, forall_limit_needs_save)
+	(gfc_trans_forall_limit): New functions.
+	(gfc_trans_nested_forall_loop): Load the saved limits.
+	(gfc_trans_forall_1): Use gfc_trans_forall_limit and save the limits
+	that need it.  Compute the size of the mask with gfc_loop_count_expr.
+	* trans-stmt.h (gfc_loop_count_expr, gfc_index_counter_type):
+	Declare.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	PR fortran/128590
+	* invoke.texi (-fdo-concurrent-to-openmp): Document the effect of
+	finalization.
+	* trans-openmp.cc (enum dc_why): Add DC_WHY_DEVICE_FINAL.
+	(struct dc_scan): Update comment.
+	(dc_walk_type_params): New function.
+	(dc_walk_block_specs): New function, generalized from
+	dc_threadprivate_spec.
+	(dc_may_finalize): New function.
+	(dc_finalized_local): New function.
+	(dc_scan_final): New function.
+	(dc_scan_code): Scan the specifications of the variables of a BLOCK
+	construct, and check whether one may be finalized.
+	(dc_scan_expr): Scan type parameters, and check for finalization.
+	(dc_warn): Handle DC_WHY_DEVICE_FINAL.
+	(dc_threadprivate_expr): Check type parameters.
+	(dc_threadprivate_spec): Remove.
+	(dc_threadprivate_code): Use dc_walk_block_specs.
+	(dc_trans_omp): Update comment.
+
+2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+	    Thomas Schwinge  <tschwinge@baylibre.com>
+
+	PR fortran/128590
+	* invoke.texi: Document that a construct whose body references a
+	procedure gets no simd.
+	* trans-openmp.cc (dc_trans_omp): Do not use simd when the body
+	calls a procedure.
+
+2026-12-30  Paul Thomas  <pault@gcc.gnu.org>
+	    Claude Haiku 5.5  <noreply@anthropic.com>
+
+	PR fortran/82173
+	* primary.cc (gfc_match_rvalue): Restore the PDT
+	template before the call that takes the default type parameters.
+	Free and clear the arglist of a failed call.  Give an error, rather
+	than falling back to the default type parameters, when explicit type
+	parameters are not valid, freeing the type-parameter list.  Append the
+	component values to an empty arglist of parameters.  Free the parameter
+	arglist when the type parameters are not given.
+
+2026-12-30  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/130040
+	* expr.cc (gfc_check_vardef_context): Replace gcc_assert by an
+	error message if the selector is not a variable nor a function.
+	Remember associate-name for later error handling.
+
 2026-12-29  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR fortran/130006

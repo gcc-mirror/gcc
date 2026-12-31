@@ -1,3 +1,8 @@
+2026-12-30  Richard Sandiford  <rdsandiford@googlemail.com>
+
+	* gimple-parser.cc (c_parser_gimple_statement): Call
+	notice_special_calls when creating a gcall.
+
 2026-12-15  Dominic P  <gcc@gcc.dp11.uk>
 
 	PR c/128922
