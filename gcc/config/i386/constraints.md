@@ -106,6 +106,7 @@
 ;;	___tls_get_addr: that is, any general register except EAX
 ;;	and ESP, for -fno-plt if linker supports it.  Otherwise,
 ;;	EBX.
+;;  c	Integer register that is call-clobbered in both 64-bit ABIs
 ;;  f	x87 register when 80387 floating point arithmetic is enabled
 ;;  r	SSE regs not requiring REX prefix when prefixes avoidance is enabled
 ;;	and all SSE regs otherwise
@@ -142,6 +143,10 @@
   ___tls_get_addr: that is, any general register except @code{a} and
   @code{sp} registers, for -fno-plt if linker supports it.  Otherwise,
   @code{b} register.")
+
+(define_register_constraint "Yc" "CLOBBERED_REGS"
+ "@internal Any integer register that is call-clobbered in both 64-bit ABIs."
+ "regno != SI_REG && regno != DI_REG")
 
 (define_register_constraint "Yf"
  "(ix86_fpmath & FPMATH_387) ? FLOAT_REGS : NO_REGS"
