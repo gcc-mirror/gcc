@@ -3925,7 +3925,12 @@ derive_constant_upper_bound_ops (tree type, tree op0,
       if (!TYPE_UNSIGNED (subtype)
 	  /* If TYPE is also signed, the fact that VAL is nonnegative implies
 	     that OP0 is nonnegative.  */
-	  && TYPE_UNSIGNED (type)
+	  && (TYPE_UNSIGNED (type)
+	      /* Except for narrowing signed -> signed casts, consider
+		 op0 range [-1024, 24] and 32-bit int -> 8-bit signed char
+		 cast.  op0 will have bnd 24, which is smaller than 127
+		 max, yet (signed char) -129 is 127.  */
+	      || TYPE_PRECISION (type) < TYPE_PRECISION (subtype))
 	  && !tree_expr_nonnegative_p (op0))
 	{
 	  /* If we cannot prove that the casted expression is nonnegative,
