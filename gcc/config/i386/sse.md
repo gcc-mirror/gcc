@@ -10610,7 +10610,7 @@
 (define_expand "vec_unpacks_float_hi_v16si"
   [(set (match_dup 2)
 	(vec_select:V8SI
-	  (match_operand:V16SI 1 "nonimmediate_operand")
+	  (match_operand:V16SI 1 "register_operand")
 	  (parallel [(const_int 8) (const_int 9)
 		     (const_int 10) (const_int 11)
 		     (const_int 12) (const_int 13)
