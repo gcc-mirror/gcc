@@ -1,3 +1,11 @@
+2026-12-30  Paul Thomas  <pault@gcc.gnu.org>
+
+	PR fortran/129385
+	* gfortran.dg/pdt_101.f90: Add the PR comment and remove the
+	stray RUN line.
+	* gfortran.dg/pr129385_1.f90: New test.
+	* gfortran.dg/pr129385_2.f90: New test.
+
 2026-12-29  liuhongt  <hongtao.liu@intel.com>
 
 	Backported from master:

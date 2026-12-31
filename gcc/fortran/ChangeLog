@@ -1,3 +1,16 @@
+2026-12-30  Paul Thomas  <pault@gcc.gnu.org>
+
+	PR fortran/129385
+	* class.cc (gfc_pdt_len_component): New function, copied from
+	gcc-17.
+	* decl.cc (gfc_get_pdt_instance): Share the template's f2k_derived
+	with an instance whose only component is its parent.
+	* gfortran.h : Add prototype for gfc_pdt_len_component.
+	* resolve.cc (gfc_resolve_finalizers): Find the symbol of a PDT
+	finalizer from its symtree when proc_sym is NULL.
+	* symbol.cc (gfc_free_symbol): Free a private PDT namespace whether
+	or not it has finalizers.
+
 2026-12-27  Paul Thomas  <pault@gcc.gnu.org>
 
 	Backported from master:
