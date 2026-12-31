@@ -2141,7 +2141,7 @@ extend_ref (gfc_expr *primary, gfc_ref *tail)
 
 /* Used by gfc_match_varspec() to match an inquiry reference.  */
 
-bool
+static bool
 is_inquiry_ref (const char *name, gfc_ref **ref)
 {
   inquiry_type type;
@@ -2173,122 +2173,6 @@ is_inquiry_ref (const char *name, gfc_ref **ref)
 }
 
 
-/* Skip any parenthesized or bracketed groups at the current locus.  */
-
-static void
-skip_ref_groups (void)
-{
-  for (;;)
-    {
-      gfc_gobble_whitespace ();
-      gfc_char_t c = gfc_peek_char ();
-      if (c != '(' && c != '[')
-	return;
-
-      int depth = 0;
-      gfc_char_t quote = ' ';
-      do
-	{
-	  c = gfc_next_char_literal (quote == ' ' ? NONSTRING
-						  : INSTRING_NOWARN);
-	  if (c == '\n')
-	    return;
-	  if (quote != ' ')
-	    {
-	      if (c == quote)
-		quote = ' ';
-	    }
-	  else if (c == '\'' || c == '"')
-	    quote = c;
-	  else if (c == '(' || c == '[')
-	    depth++;
-	  else if (c == ')' || c == ']')
-	    depth--;
-	}
-      while (depth > 0);
-    }
-}
-
-
-/* Return true if the component references at the current locus can be
-   followed starting from derived type DT.  The locus is not changed.  */
-
-static bool
-inferred_type_chain_ok (gfc_symbol *dt)
-{
-  char name[GFC_MAX_SYMBOL_LEN + 1];
-  locus old_loc = gfc_current_locus;
-  bool ok = true;
-
-  while (gfc_match_name (name) == MATCH_YES)
-    {
-      gfc_component *c = gfc_find_component (dt, name, true, true, NULL);
-      if (!c)
-	{
-	  ok = dt->f2k_derived
-	       && gfc_find_typebound_proc (dt, NULL, name, true, NULL);
-	  break;
-	}
-
-      /* A subscript needs an array, a substring or a procedure pointer.  */
-      gfc_gobble_whitespace ();
-      if (gfc_peek_ascii_char () == '('
-	  && !c->as && c->ts.type != BT_CHARACTER && !c->attr.proc_pointer
-	  && !(c->ts.type == BT_CLASS && c->attr.class_ok
-	       && CLASS_DATA (c)->as))
-	{
-	  ok = false;
-	  break;
-	}
-      skip_ref_groups ();
-
-      if (gfc_match_char ('%') != MATCH_YES)
-	break;
-
-      if (c->ts.type == BT_DERIVED)
-	dt = c->ts.u.derived;
-      else if (c->ts.type == BT_CLASS)
-	{
-	  if (!c->attr.class_ok || !CLASS_DATA (c))
-	    break;
-	  dt = CLASS_DATA (c)->ts.u.derived;
-	}
-      else
-	{
-	  ok = gfc_match_name (name) == MATCH_YES
-	       && is_inquiry_ref (name, NULL);
-	  break;
-	}
-    }
-
-  gfc_current_locus = old_loc;
-  return ok;
-}
-
-
-/* Check to see if functions in operator expressions can be resolved now.  */
-
-static bool
-resolvable_fcns (gfc_expr *e,
-		  gfc_symbol *sym ATTRIBUTE_UNUSED,
-		  int *f ATTRIBUTE_UNUSED)
-{
-  bool p;
-  gfc_symbol *s;
-
-  if (e->expr_type != EXPR_FUNCTION)
-    return false;
-
-  s = e && e->symtree && e->symtree->n.sym ? e->symtree->n.sym : NULL;
-  p = s && (s->attr.use_assoc
-	    || s->attr.host_assoc
-	    || s->attr.if_source == IFSRC_DECL
-	    || s->attr.proc == PROC_INTRINSIC
-	    || gfc_is_intrinsic (s, 0, e->where));
-  return !p;
-}
-
-
 /* Match any additional specifications associated with the current
    variable like member references or substrings.  If equiv_flag is
    set we only match stuff that is allowed inside an EQUIVALENCE
@@ -2311,7 +2195,6 @@ gfc_match_varspec (gfc_expr *primary, int equiv_flag, bool sub_flag,
   bool unknown;
   bool inquiry;
   bool intrinsic;
-  bool inferred_type;
   locus old_loc;
   char peeked_char;
 
@@ -2341,44 +2224,6 @@ gfc_match_varspec (gfc_expr *primary, int equiv_flag, bool sub_flag,
 
   if (sym->assoc && sym->assoc->target)
     tgt_expr = sym->assoc->target;
-
-  inferred_type = IS_INFERRED_TYPE (primary);
-
-  /* SELECT TYPE temporaries within an ASSOCIATE block, whose selector has not
-     been parsed, can generate errors with array refs.. The SELECT TYPE
-     namespace is marked with 'assoc_name_inferred'. During resolution, this is
-     detected and gfc_fixup_inferred_type_refs is called.  */
-  if (!inferred_type
-      && sym->attr.select_type_temporary
-      && sym->ns->assoc_name_inferred
-      && !sym->attr.select_rank_temporary)
-    inferred_type = true;
-
-  /* Try to resolve a typebound generic procedure so that the associate name
-     has a chance to get a type before being used in a second, nested associate
-     statement. Note that a copy is used for resolution so that failure does
-     not result in a mutilated selector expression further down the line.  */
-  if (tgt_expr && !sym->assoc->dangling
-      && tgt_expr->ts.type == BT_UNKNOWN
-      && tgt_expr->symtree
-      && tgt_expr->symtree->n.sym
-      && gfc_expr_attr (tgt_expr).generic
-      && ((sym->ts.type == BT_DERIVED && sym->ts.u.derived->attr.pdt_template)
-	  || (sym->ts.type == BT_CLASS
-	      && CLASS_DATA (sym)->ts.u.derived->attr.pdt_template)))
-    {
-	gfc_expr *cpy = gfc_copy_expr (tgt_expr);
-	if (gfc_resolve_expr (cpy)
-	    && cpy->ts.type != BT_UNKNOWN)
-	  {
-	    gfc_replace_expr (tgt_expr, cpy);
-	    sym->ts = tgt_expr->ts;
-	  }
-	else
-	  gfc_free_expr (cpy);
-	if (gfc_expr_attr (tgt_expr).generic)
-	  inferred_type = true;
-    }
 
   /* For associate names, we may not yet know whether they are arrays or not.
      If the selector expression is unambiguously an array; eg. a full array
@@ -2431,8 +2276,7 @@ gfc_match_varspec (gfc_expr *primary, int equiv_flag, bool sub_flag,
     }
 
   peeked_char = gfc_peek_ascii_char ();
-  if ((inferred_type && !sym->as && peeked_char == '(')
-      || (equiv_flag && peeked_char == '(') || peeked_char == '['
+  if ((equiv_flag && peeked_char == '(') || peeked_char == '['
       || sym->attr.codimension
       || (sym->attr.dimension && sym->ts.type != BT_CLASS
 	  && !sym->attr.proc_pointer && !gfc_is_proc_ptr_comp (primary)
@@ -2511,7 +2355,7 @@ gfc_match_varspec (gfc_expr *primary, int equiv_flag, bool sub_flag,
 
   inquiry = false;
   if (m == MATCH_YES && peeked_char == '%' && primary->ts.type != BT_CLASS
-      && (primary->ts.type != BT_DERIVED || inferred_type))
+      && primary->ts.type != BT_DERIVED)
     {
       match mm;
       old_loc = gfc_current_locus;
@@ -2525,14 +2369,7 @@ gfc_match_varspec (gfc_expr *primary, int equiv_flag, bool sub_flag,
 	  primary->ts = sym->ts;
 	}
 
-      /* This is a usable inquiry reference, if the symbol is already known
-	 to have a type or no derived types with a component of this name
-	 can be found.  If this was an inquiry reference with the same name
-	 as a derived component and the associate-name type is not derived
-	 or class, this is fixed up in 'gfc_fixup_inferred_type_refs'.  */
-      if (mm == MATCH_YES && is_inquiry_ref (name, NULL)
-	  && !(sym->ts.type == BT_UNKNOWN
-		&& gfc_find_derived_types (sym, gfc_current_ns, name)))
+      if (mm == MATCH_YES && is_inquiry_ref (name, NULL))
 	inquiry = true;
       gfc_current_locus = old_loc;
     }
@@ -2542,102 +2379,10 @@ gfc_match_varspec (gfc_expr *primary, int equiv_flag, bool sub_flag,
       && gfc_get_default_type (sym->name, sym->ns)->type == BT_DERIVED)
     gfc_set_default_type (sym, 0, sym->ns);
 
-  /* See if the type can be determined by resolution of the selector expression,
-     if allowable now, or inferred from references.  */
-  if ((sym->ts.type == BT_UNKNOWN || inferred_type)
-      && m == MATCH_YES)
+  if (sym->ts.type == BT_UNKNOWN && m == MATCH_YES)
     {
-      bool sym_present, resolved = false;
-      gfc_symbol *tgt_sym;
-      int ndt;
-
-      sym_present = tgt_expr && tgt_expr->symtree && tgt_expr->symtree->n.sym;
-      tgt_sym = sym_present ? tgt_expr->symtree->n.sym : NULL;
-
-      /* These target expressions can be resolved at any time:
-	 (i) With a declared symbol or intrinsic function; or
-	 (ii) An operator expression,
-	 just as long as (iii) all the functions in the expression have been
-	 declared or are intrinsic.  */
-      if (((sym_present						      // (i)
-	    && (tgt_sym->attr.use_assoc
-		|| tgt_sym->attr.host_assoc
-		|| tgt_sym->attr.if_source == IFSRC_DECL
-		|| tgt_sym->attr.proc == PROC_INTRINSIC
-		|| gfc_is_intrinsic (tgt_sym, 0, tgt_expr->where)))
-	   || (tgt_expr && tgt_expr->expr_type == EXPR_OP))	      // (ii)
-	  && !gfc_traverse_expr (tgt_expr, NULL, resolvable_fcns, 0)  // (iii)
-	  && gfc_resolve_expr (tgt_expr))
-	{
-	  sym->ts = tgt_expr->ts;
-	  primary->ts = sym->ts;
-	  resolved = true;
-	}
-
-      /* If this hasn't done the trick and the target expression is a function,
-	 or an unresolved operator expression, then this must be a derived type
-	 if 'name' matches an accessible type both in this namespace and in the
-	 as yet unparsed contained function. In principle, the type could have
-	 already been inferred to be complex and yet a derived type with a
-	 component name 're' or 'im' could be found.  */
-      if (tgt_expr
-	  && (tgt_expr->expr_type == EXPR_FUNCTION
-	      || tgt_expr->expr_type == EXPR_ARRAY
-	      || (!resolved && tgt_expr->expr_type == EXPR_OP))
-	  && (sym->ts.type == BT_UNKNOWN
-	      || (inferred_type && sym->ts.type != BT_COMPLEX))
-	  && (ndt = gfc_find_derived_types (sym, gfc_current_ns, name, true)))
-	{
-	  sym->assoc->inferred_type = 1;
-	  /* Pick a candidate type for now. The final determination is made in
-	     'gfc_fixup_inferred_type_refs'.  Prefer the first candidate that
-	     has the whole component chain.  */
-	  gfc_symbol **dts = &sym->assoc->derived_types;
-	  gfc_symbol *dt = *dts;
-	  for (gfc_symbol *cand = *dts; cand && ndt-- > 0; cand = cand->dt_next)
-	    if (inferred_type_chain_ok (cand))
-	      {
-		dt = cand;
-		break;
-	      }
-	  tgt_expr->ts.type = BT_DERIVED;
-	  tgt_expr->ts.kind = 0;
-	  tgt_expr->ts.u.derived = dt;
-	  sym->ts = tgt_expr->ts;
-	  primary->ts = sym->ts;
-	  /* Delete the dt list even if this process has to be done again for
-	     another primary expression.  */
-	  while (*dts && (*dts)->dt_next)
-	    {
-	      gfc_symbol **tmp = &(*dts)->dt_next;
-	      *dts = NULL;
-	      dts = tmp;
-	    }
-	}
-      /* If there is a usable inquiry reference not there are no matching
-	 derived types, force the inquiry reference by setting unknown the
-	 type of the primary expression.  */
-      else if (inquiry && (sym->ts.type == BT_DERIVED && inferred_type)
-	       && !gfc_find_derived_types (sym, gfc_current_ns, name))
-	primary->ts.type = BT_UNKNOWN;
-
-      /* Otherwise try resolving a copy of a component call. If it succeeds,
-	 use that for the selector expression.  */
-      else if (tgt_expr && tgt_expr->expr_type == EXPR_COMPCALL)
-	  {
-	     gfc_expr *cpy = gfc_copy_expr (tgt_expr);
-	     if (gfc_resolve_expr (cpy))
-		{
-		  gfc_replace_expr (tgt_expr, cpy);
-		  sym->ts = tgt_expr->ts;
-		}
-	      else
-		gfc_free_expr (cpy);
-	  }
-
-      /* An inquiry reference might determine the type, otherwise we have an
-	 error.  */
-      if (sym->ts.type == BT_UNKNOWN && !inquiry)
+      /* An inquiry reference is checked below.  */
+      if (!inquiry)
 	{
 	  gfc_error ("Symbol %qs at %C has no IMPLICIT type", sym->name);
 	  return MATCH_ERROR;
@@ -2693,7 +2438,6 @@ gfc_match_varspec (gfc_expr *primary, int equiv_flag, bool sub_flag,
 	    {
 	      if (tmp)
 		{
-		  gfc_symbol *s;
 		  switch (tmp->u.i)
 		    {
 		    case INQUIRY_RE:
@@ -2713,39 +2457,6 @@ gfc_match_varspec (gfc_expr *primary, int equiv_flag, bool sub_flag,
 		      if (!gfc_notify_std (GFC_STD_F2003, "LEN part_ref at %C"))
 			return MATCH_ERROR;
 		      break;
-		    }
-
-		  /* If necessary, infer the type of the primary expression
-		     and the associate-name using the the inquiry ref..  */
-		  s = primary->symtree ? primary->symtree->n.sym : NULL;
-		  if (s && s->assoc && s->assoc->target
-		      && (s->ts.type == BT_UNKNOWN
-			  || (primary->ts.type == BT_UNKNOWN
-			      && s->assoc->inferred_type
-			      && s->ts.type == BT_DERIVED)))
-		    {
-		      if (tmp->u.i == INQUIRY_RE || tmp->u.i == INQUIRY_IM)
-			{
-			  s->ts.type = BT_COMPLEX;
-			  s->ts.kind = gfc_default_real_kind;;
-			  s->assoc->inferred_type = 1;
-			  primary->ts = s->ts;
-			}
-		      else if (tmp->u.i == INQUIRY_LEN)
-			{
-			  s->ts.type = BT_CHARACTER;
-			  s->ts.kind = gfc_default_character_kind;;
-			  s->assoc->inferred_type = 1;
-			  primary->ts = s->ts;
-			}
-		      else if (s->ts.type == BT_UNKNOWN)
-			{
-			  /* KIND inquiry gives no clue as to symbol type.  */
-			  primary->ref = tmp;
-			  primary->ts.type = BT_INTEGER;
-			  primary->ts.kind = gfc_default_integer_kind;
-			  return MATCH_YES;
-			}
 		    }
 
 		  if ((tmp->u.i == INQUIRY_RE || tmp->u.i == INQUIRY_IM)
@@ -2845,17 +2556,7 @@ gfc_match_varspec (gfc_expr *primary, int equiv_flag, bool sub_flag,
       previous = component;
 
       if (!inquiry && !intrinsic)
-	{
-	  component = gfc_find_component (sym, name, false, false, &tmp);
-	  /* For inferred-type ASSOCIATE names the parse-time candidate type
-	     may not be the final type; a private component in the candidate
-	     type may correspond to a public component in the correct type.
-	     Accept it tentatively so that resolution can fix up the type.  */
-	  if (!component && !tbp
-	      && primary->symtree && primary->symtree->n.sym->assoc
-	      && primary->symtree->n.sym->assoc->inferred_type)
-	    component = gfc_find_component (sym, name, true, false, &tmp);
-	}
+	component = gfc_find_component (sym, name, false, false, &tmp);
       else
 	component = NULL;
 

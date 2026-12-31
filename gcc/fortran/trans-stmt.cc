@@ -2387,11 +2387,7 @@ trans_associate_var (gfc_symbol *sym, gfc_wrapped_block *block)
 		  dtmp = TREE_TYPE (TREE_TYPE (sym->backend_decl));
 		  ctree = gfc_create_var (dtmp, "class");
 
-		  if (IS_INFERRED_TYPE (e)
-		      && !GFC_CLASS_TYPE_P (TREE_TYPE (se.expr)))
-		    stmp = se.expr;
-		  else
-		    stmp = gfc_class_data_get (ctmp);
+		  stmp = gfc_class_data_get (ctmp);
 
 		  if (!CLASS_DATA (sym)->attr.codimension
 		      && !POINTER_TYPE_P (TREE_TYPE (stmp)))

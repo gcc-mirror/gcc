@@ -7434,8 +7434,7 @@ gfc_match_select (void)
 /* Transfer the selector typespec to the associate name.  */
 
 static void
-copy_ts_from_selector_to_associate (gfc_expr *associate, gfc_expr *selector,
-				    bool select_type = false)
+copy_ts_from_selector_to_associate (gfc_expr *associate, gfc_expr *selector)
 {
   gfc_ref *ref;
   gfc_symbol *assoc_sym;
@@ -7534,24 +7533,7 @@ copy_ts_from_selector_to_associate (gfc_expr *associate, gfc_expr *selector,
       assoc_sym->as = NULL;
     }
 build_class_sym:
-  /* Deal with the very specific case of a SELECT_TYPE selector being an
-     associate_name whose type has been identified by component references.
-     It must be assumed that it will be identified as a CLASS expression,
-     so convert it now.  */
-  if (select_type
-      && IS_INFERRED_TYPE (selector)
-      && selector->ts.type == BT_DERIVED)
-    {
-      gfc_find_derived_vtab (selector->ts.u.derived);
-      /* The correct class container has to be available.  */
-      assoc_sym->ts.u.derived = selector->ts.u.derived;
-      assoc_sym->ts.type = BT_CLASS;
-      assoc_sym->attr.pointer = 1;
-      if (!selector->ts.u.derived->attr.is_class)
-	gfc_build_class_symbol (&assoc_sym->ts, &assoc_sym->attr, &assoc_sym->as);
-      associate->ts = assoc_sym->ts;
-    }
-  else if (selector->ts.type == BT_CLASS)
+  if (selector->ts.type == BT_CLASS)
     {
       /* The correct class container has to be available.  */
       assoc_sym->ts.type = BT_CLASS;
@@ -7585,7 +7567,7 @@ build_associate_name (const char *name, gfc_expr **e1, gfc_expr **e2)
   if (expr2->ts.type == BT_UNKNOWN)
     sym->attr.untyped = 1;
   else
-    copy_ts_from_selector_to_associate (expr1, expr2, true);
+    copy_ts_from_selector_to_associate (expr1, expr2);
 
   sym->attr.flavor = FL_VARIABLE;
   sym->attr.referenced = 1;
@@ -7859,27 +7841,6 @@ gfc_match_select_type (void)
     {
       m = MATCH_ERROR;
       goto cleanup;
-    }
-
-  /* Select type namespaces are not filled until resolution. Therefore, the
-     namespace must be marked as having an inferred type associate name if
-     either expr1 is an inferred type variable or expr2 is. In the latter
-     case, as well as the symbol being marked as inferred type, it might be
-     that it has not been detected to be so. In this case the target has
-     unknown type. Once the namespace is marked, the fixups in resolution can
-     be triggered.  */
-  if (!expr2
-      && expr1->symtree->n.sym->assoc
-      && expr1->symtree->n.sym->assoc->inferred_type)
-    gfc_current_ns->assoc_name_inferred = 1;
-  else if (expr2 && expr2->expr_type == EXPR_VARIABLE
-	   && expr2->symtree->n.sym->assoc)
-    {
-      if (expr2->symtree->n.sym->assoc->inferred_type)
-	gfc_current_ns->assoc_name_inferred = 1;
-      else if (expr2->symtree->n.sym->assoc->target
-	       && expr2->symtree->n.sym->assoc->target->ts.type == BT_UNKNOWN)
-	gfc_current_ns->assoc_name_inferred = 1;
     }
 
   new_st.op = EXEC_SELECT_TYPE;

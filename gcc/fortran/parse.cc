@@ -5888,17 +5888,6 @@ move_associates_to_block ()
       sym->declared_at = a->where;
       gfc_set_sym_referenced (sym);
 
-      /* If the selector is a inferred type then the associate_name had better
-	 be as well. Use array references, if present, to identify it as an
-	 array.  */
-      if (IS_INFERRED_TYPE (a->target))
-	{
-	  sym->assoc->inferred_type = 1;
-	  for (gfc_ref *r = a->target->ref; r; r = r->next)
-	    if (r->type == REF_ARRAY)
-	      sym->attr.dimension = 1;
-	}
-
       /* Initialize the typespec.  It is not available in all cases,
 	 however, as it may only be set on the target during resolution.
 	 Still, sometimes it helps to have it right now -- especially
@@ -5953,27 +5942,10 @@ move_associates_to_block ()
 	 by calling gfc_resolve_expr because the context is unavailable.
 	 However, the references can be resolved and the rank of the target
 	 expression set.  */
-      if (!sym->assoc->inferred_type && target->ref && gfc_resolve_ref (target)
+      if (target->ref && gfc_resolve_ref (target)
 	  && target->expr_type != EXPR_ARRAY
 	  && target->expr_type != EXPR_COMPCALL)
 	gfc_expression_rank (target);
-
-      /* Determine whether or not function expressions with unknown type are
-	 structure constructors. If so, the function result can be converted
-	 to be a derived type.  */
-      if (target->expr_type == EXPR_FUNCTION && target->ts.type == BT_UNKNOWN)
-	{
-	  gfc_symbol *derived;
-	  /* The derived type has a leading uppercase character.  */
-	  gfc_find_symbol (gfc_dt_upper_string (target->symtree->name),
-			   gfc_current_ns->parent, 1, &derived);
-	  if (derived && derived->attr.flavor == FL_DERIVED)
-	    {
-	      sym->ts.type = BT_DERIVED;
-	      sym->ts.u.derived = derived;
-	      sym->assoc->inferred_type = 0;
-	    }
-	}
 
       rank = target->rank;
       corank = target->corank;

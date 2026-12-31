@@ -6764,28 +6764,6 @@ resolve_variable (gfc_expr *e)
       return false;
     }
 
-  /* Guessed type variables are associate_names whose selector had not been
-     parsed at the time that the construct was parsed. Now the namespace is
-     being resolved, the TKR of the selector will be available for fixup of
-     the associate_name.  */
-  if (IS_INFERRED_TYPE (e) && e->ref)
-    {
-      gfc_fixup_inferred_type_refs (e);
-      /* KIND inquiry ref returns the kind of the target.  */
-      if (e->expr_type == EXPR_CONSTANT)
-	return true;
-    }
-  else if (IS_INFERRED_TYPE (e)
-	   && sym->ts.type != BT_UNKNOWN
-	   && (sym->ts.type != e->ts.type || sym->ts.kind != e->ts.kind))
-    /* No subobject ref, but the expression's typespec was set at parse
-       time before the target's actual type/kind was known.  Refresh from
-       the now-resolved associate-name symbol.  */
-    e->ts = sym->ts;
-  else if (sym->attr.select_type_temporary
-	   && sym->ns->assoc_name_inferred)
-    gfc_fixup_inferred_type_refs (e);
-
   /* For variables that are used in an associate (target => object) where
      the object's basetype is array valued while the target is scalar,
      the ts' type of the component refs is still array valued, which
@@ -6818,8 +6796,7 @@ resolve_variable (gfc_expr *e)
      TODO Understand why class scalar expressions must be excluded.  */
   if (sym->assoc && !(sym->ts.type == BT_CLASS && e->rank == 0))
     {
-      /* Inferred-type references are already fixed up above.  */
-      if (sym->ts.type == BT_CLASS && !IS_INFERRED_TYPE (e))
+      if (sym->ts.type == BT_CLASS)
 	gfc_fix_class_refs (e);
       if (!sym->attr.dimension && !sym->attr.codimension && e->ref
 	  && e->ref->type == REF_ARRAY)
@@ -7096,313 +7073,6 @@ resolve_procedure:
     }
 
   return t;
-}
-
-
-/* The reference at *LINK follows a reference to component C in the
-   inferred type expression E.  Make it agree with the array spec of C.  */
-
-static void
-fixup_inferred_component_array_ref (gfc_expr *e, gfc_component *c,
-				    gfc_ref **link)
-{
-  gfc_ref *ref = *link;
-  gfc_array_spec *as;
-
-  if (c->ts.type == BT_CLASS)
-    as = CLASS_DATA (c) ? CLASS_DATA (c)->as : NULL;
-  else
-    as = c->as;
-
-  if (ref && ref->type == REF_ARRAY)
-    {
-      if (as)
-	ref->u.ar.as = as;
-      else if (ref->u.ar.type == AR_FULL)
-	{
-	  /* Drop the full array ref of a component guessed to be an array.  */
-	  *link = ref->next;
-	  free (ref);
-	}
-      else if (c->ts.type == BT_CHARACTER && ref->u.ar.dimen == 1
-	       && ref->u.ar.dimen_type[0] == DIMEN_RANGE
-	       && !ref->u.ar.stride[0])
-	{
-	  /* A substring misidentified as an array section.  */
-	  gfc_expr *start = ref->u.ar.start[0];
-	  gfc_expr *end = ref->u.ar.end[0];
-	  ref->type = REF_SUBSTRING;
-	  ref->u.ss.start = start;
-	  ref->u.ss.end = end;
-	  ref->u.ss.length = c->ts.u.cl;
-	}
-      else
-	/* Leave the array ref of a scalar to find_array_spec to diagnose.  */
-	ref->u.ar.as = NULL;
-    }
-  else if (as && as->rank == 1 && ref && ref->type == REF_SUBSTRING)
-    {
-      /* An array section misidentified as a substring.  */
-      gfc_expr *start = ref->u.ss.start;
-      gfc_expr *end = ref->u.ss.end;
-      memset (&ref->u, 0, sizeof (ref->u));
-      ref->type = REF_ARRAY;
-      ref->u.ar.type = AR_SECTION;
-      ref->u.ar.dimen = 1;
-      ref->u.ar.dimen_type[0] = DIMEN_RANGE;
-      ref->u.ar.start[0] = start;
-      ref->u.ar.end[0] = end;
-      ref->u.ar.as = as;
-      ref->u.ar.where = e->where;
-    }
-  else if (as)
-    {
-      /* Supply the full array ref of a component guessed to be scalar.  */
-      ref = gfc_get_ref ();
-      ref->type = REF_ARRAY;
-      ref->u.ar.type = AR_FULL;
-      ref->u.ar.as = as;
-      ref->u.ar.where = e->where;
-      ref->next = *link;
-      *link = ref;
-    }
-}
-
-
-/* 'sym' was initially guessed to be derived type but has been corrected
-   in resolve_assoc_var to be a class entity or the derived type correcting.
-   If a class entity it will certainly need the _data reference or the
-   reference derived type symbol correcting in the first component ref if
-   a derived type.  */
-
-void
-gfc_fixup_inferred_type_refs (gfc_expr *e)
-{
-  gfc_ref *ref, *new_ref;
-  gfc_symbol *sym, *derived, *dt, *container;
-  gfc_expr *target;
-  sym = e->symtree->n.sym;
-
-  /* An associate_name whose selector is (i) a component ref of a selector
-     that is a inferred type associate_name; or (ii) an intrinsic type that
-     has been inferred from an inquiry ref.  */
-  if (sym->ts.type != BT_DERIVED && sym->ts.type != BT_CLASS)
-    {
-      sym->attr.dimension = sym->assoc->target->rank ? 1 : 0;
-      sym->attr.codimension = sym->assoc->target->corank ? 1 : 0;
-      if (!sym->attr.dimension && e->ref->type == REF_ARRAY)
-	{
-	  ref = e->ref;
-	  /* A substring misidentified as an array section.  */
-	  if (sym->ts.type == BT_CHARACTER
-	      && ref->u.ar.start[0] && ref->u.ar.end[0]
-	      && !ref->u.ar.stride[0])
-	    {
-	      new_ref = gfc_get_ref ();
-	      new_ref->type = REF_SUBSTRING;
-	      new_ref->u.ss.start = ref->u.ar.start[0];
-	      new_ref->u.ss.end = ref->u.ar.end[0];
-	      new_ref->u.ss.length = sym->ts.u.cl;
-	      *ref = *new_ref;
-	      free (new_ref);
-	    }
-	  else
-	    {
-	      if (e->ref->u.ar.type == AR_UNKNOWN)
-		gfc_error ("Invalid array reference at %L", &e->where);
-	      e->ref = ref->next;
-	      free (ref);
-	    }
-	}
-
-      /* It is possible for an inquiry reference to be mistaken for a
-	 component reference. Correct this now.  */
-      ref = e->ref;
-      if (ref && ref->type == REF_ARRAY)
-	ref = ref->next;
-      if (ref && ref->type == REF_COMPONENT
-	  && is_inquiry_ref (ref->u.c.component->name, &new_ref))
-	{
-	  e->symtree->n.sym = sym;
-	  *ref = *new_ref;
-	  gfc_free_ref_list (new_ref);
-	}
-
-      /* The kind of the associate name is best evaluated directly from the
-	 selector because of the guesses made in primary.cc, when the type
-	 is still unknown.  */
-      if (ref && ref->type == REF_INQUIRY && ref->u.i == INQUIRY_KIND)
-	{
-	  gfc_expr *ne = gfc_get_int_expr (gfc_default_integer_kind, &e->where,
-					   sym->assoc->target->ts.kind);
-	  gfc_replace_expr (e, ne);
-	}
-      else if (ref && ref->type == REF_INQUIRY
-	       && (ref->u.i == INQUIRY_RE || ref->u.i == INQUIRY_IM)
-	       && sym->ts.type == BT_COMPLEX
-	       && e->ts.type == BT_REAL
-	       && e->ts.kind != sym->ts.kind)
-	/* primary.cc set the inquiry-result kind to the default real kind
-	   when the associate-name's type was inferred from %re/%im before
-	   the target was resolved.  Now use the (resolved) selector kind.  */
-	e->ts.kind = sym->ts.kind;
-
-      /* Now that the references are all sorted out, set the expression rank
-	 and return.  */
-      gfc_expression_rank (e);
-      return;
-    }
-
-  derived = sym->ts.type == BT_CLASS ? CLASS_DATA (sym)->ts.u.derived
-				     : sym->ts.u.derived;
-
-  /* Ensure that class symbols have an array spec and ensure that there
-     is a _data field reference following class type references.  */
-  if (sym->ts.type == BT_CLASS
-      && sym->assoc->target->ts.type == BT_CLASS)
-    {
-      e->rank = CLASS_DATA (sym)->as ? CLASS_DATA (sym)->as->rank : 0;
-      e->corank = CLASS_DATA (sym)->as ? CLASS_DATA (sym)->as->corank : 0;
-      sym->attr.dimension = 0;
-      sym->attr.codimension = 0;
-      CLASS_DATA (sym)->attr.dimension = e->rank ? 1 : 0;
-      CLASS_DATA (sym)->attr.codimension = e->corank ? 1 : 0;
-      if (e->ref && (e->ref->type != REF_COMPONENT
-		     || e->ref->u.c.component->name[0] != '_'))
-	{
-	  ref = gfc_get_ref ();
-	  ref->type = REF_COMPONENT;
-	  ref->next = e->ref;
-	  e->ref = ref;
-	  ref->u.c.component = gfc_find_component (sym->ts.u.derived, "_data",
-						   true, true, NULL);
-	  ref->u.c.sym = sym->ts.u.derived;
-	}
-    }
-
-  /* The type used to build the component references at parse time was only
-     a guess, so they can point into a different derived type that happens
-     to have a component of the same name.  Bind each one by name to the
-     corrected type and fix up the array ref that follows it.  */
-  dt = derived;
-  container = sym->ts.type == BT_CLASS ? sym->ts.u.derived : NULL;
-  gfc_component *comp = NULL;
-  gfc_ref **link;
-  for (link = &e->ref; ; link = &(*link)->next)
-    {
-      gfc_component *c;
-
-      ref = *link;
-      if (comp && !(ref && ref->type == REF_COMPONENT
-		    && ref->u.c.component->name[0] == '_'))
-	{
-	  fixup_inferred_component_array_ref (e, comp, link);
-	  comp = NULL;
-	  ref = *link;
-	}
-
-      if (!ref)
-	break;
-
-      if (ref->type != REF_COMPONENT)
-	continue;
-
-      /* '_data', '_vptr' and '_len' are fields of the preceding class
-	 container; 'dt' already is the declared type that follows '_data'.  */
-      if (ref->u.c.component->name[0] == '_')
-	{
-	  if (!container)
-	    break;
-	  c = gfc_find_component (container, ref->u.c.component->name,
-				  true, true, NULL);
-	  if (!c)
-	    break;
-	  ref->u.c.sym = container;
-	  ref->u.c.component = c;
-	  container = NULL;
-	  if (strcmp (c->name, "_data") != 0)
-	    break;
-	  continue;
-	}
-
-      if (!dt)
-	break;
-
-      c = gfc_find_component (dt, ref->u.c.component->name, false, true, NULL);
-      if (!c)
-	{
-	  if (gfc_find_component (dt, ref->u.c.component->name,
-				  true, true, NULL))
-	    gfc_error ("Component %qs at %L is a PRIVATE component of %qs",
-		       ref->u.c.component->name, &e->where, dt->name);
-	  else
-	    gfc_error ("%qs at %L is not a member of the %qs structure",
-		       ref->u.c.component->name, &e->where, dt->name);
-	  return;
-	}
-
-      ref->u.c.sym = dt;
-      ref->u.c.component = c;
-      comp = c;
-
-      container = NULL;
-      if (c->ts.type == BT_DERIVED)
-	dt = c->ts.u.derived;
-      else if (c->ts.type == BT_CLASS && CLASS_DATA (c))
-	{
-	  container = c->ts.u.derived;
-	  dt = CLASS_DATA (c)->ts.u.derived;
-	}
-      else
-	dt = NULL;
-    }
-
-  /* Verify that the type inference mechanism has not introduced a spurious
-     array reference.  This can happen with an associate name, whose selector
-     is an element of another inferred type.  */
-  target = e->symtree->n.sym->assoc->target;
-  if (!(sym->ts.type == BT_CLASS ? CLASS_DATA (sym)->as : sym->as)
-      && e != target && !target->rank)
-    {
-      /* First case: array ref after the scalar class or derived
-	 associate_name.  */
-      if (e->ref && e->ref->type == REF_ARRAY
-	  && e->ref->u.ar.type != AR_ELEMENT)
-	{
-	  ref = e->ref;
-	  if (ref->u.ar.type == AR_UNKNOWN)
-	    gfc_error ("Invalid array reference at %L", &e->where);
-	  e->ref = ref->next;
-	  free (ref);
-
-	  /* If it hasn't a ref to the '_data' field supply one.  */
-	  if (sym->ts.type == BT_CLASS
-	      && !(e->ref->type == REF_COMPONENT
-		   && strcmp (e->ref->u.c.component->name, "_data")))
-	    {
-	      gfc_ref *new_ref;
-	      gfc_find_component (e->symtree->n.sym->ts.u.derived,
-				  "_data", true, true, &new_ref);
-	      new_ref->next = e->ref;
-	      e->ref = new_ref;
-	    }
-	}
-      /* 2nd case: a ref to the '_data' field followed by an array ref.  */
-      else if (e->ref && e->ref->type == REF_COMPONENT
-	       && strcmp (e->ref->u.c.component->name, "_data") == 0
-	       && e->ref->next && e->ref->next->type == REF_ARRAY
-	       && e->ref->next->u.ar.type != AR_ELEMENT)
-	{
-	  ref = e->ref->next;
-	  if (ref->u.ar.type == AR_UNKNOWN)
-	    gfc_error ("Invalid array reference at %L", &e->where);
-	  e->ref->next = e->ref->next->next;
-	  free (ref);
-	}
-    }
-
-  /* Now that all the references are OK, get the expression rank.  */
-  gfc_expression_rank (e);
 }
 
 
@@ -8167,52 +7837,6 @@ resolve_compcall (gfc_expr* e, const char **name)
 static bool resolve_fl_derived (gfc_symbol *sym);
 
 
-/* Fix up the references of the EXPR_COMPCALL or EXPR_PPC E, whose base
-   object is an inferred type associate name, as for the equivalent
-   variable.  Look up the type-bound procedure again in the corrected
-   type.  */
-
-static void
-fixup_inferred_compcall_refs (gfc_expr *e)
-{
-  gfc_symbol *sym, *dt;
-  gfc_symtree *tbp;
-  gfc_expr *var;
-  bool t;
-
-  sym = e->symtree->n.sym;
-  if (!sym->assoc || !sym->assoc->inferred_type
-      || (sym->ts.type != BT_DERIVED && sym->ts.type != BT_CLASS))
-    return;
-
-  if (e->ref)
-    {
-      var = gfc_get_expr ();
-      var->expr_type = EXPR_VARIABLE;
-      var->symtree = e->symtree;
-      var->ref = e->ref;
-      var->ts = sym->ts;
-      var->where = e->where;
-      gfc_fixup_inferred_type_refs (var);
-      e->ref = var->ref;
-      var->ref = NULL;
-      gfc_free_expr (var);
-    }
-
-  if (e->expr_type != EXPR_COMPCALL || !e->value.compcall.name)
-    return;
-
-  dt = get_declared_from_expr (NULL, NULL, e, true);
-  if (dt->attr.is_class && dt->components)
-    dt = dt->components->ts.u.derived;
-
-  tbp = gfc_find_typebound_proc (dt, &t, e->value.compcall.name, false,
-				 &e->where);
-  if (tbp && t)
-    e->value.compcall.tbp = tbp->n.tb;
-}
-
-
 /* Resolve a typebound function, or 'method'. First separate all
    the non-CLASS references by calling resolve_compcall directly.  */
 
@@ -8280,8 +7904,6 @@ resolve_typebound_function (gfc_expr* e)
 
   if (st == NULL)
     return resolve_compcall (e, NULL);
-
-  fixup_inferred_compcall_refs (e);
 
   if (!gfc_resolve_ref (e))
     return false;
@@ -8432,8 +8054,6 @@ resolve_typebound_subroutine (gfc_code *code)
   if (st == NULL)
     return resolve_typebound_call (code, NULL, NULL);
 
-  fixup_inferred_compcall_refs (code->expr1);
-
   if (!gfc_resolve_ref (code->expr1))
     return false;
 
@@ -8488,8 +8108,6 @@ resolve_ppc_call (gfc_code* c)
 {
   gfc_component *comp;
 
-  fixup_inferred_compcall_refs (c->expr1);
-
   comp = gfc_get_proc_ptr_comp (c->expr1);
   gcc_assert (comp != NULL);
 
@@ -8527,8 +8145,6 @@ static bool
 resolve_expr_ppc (gfc_expr* e)
 {
   gfc_component *comp;
-
-  fixup_inferred_compcall_refs (e);
 
   comp = gfc_get_proc_ptr_comp (e);
   gcc_assert (comp != NULL);
@@ -11151,63 +10767,6 @@ resolve_assoc_var (gfc_symbol* sym, bool resolve_target)
       && gfc_expr_attr (target).pointer)
     sym->attr.subref_array_pointer = 1;
 
-  if (sym->assoc->inferred_type || IS_INFERRED_TYPE (target))
-    {
-      /* By now, the type of the target has been fixed up.  */
-      symbol_attribute attr;
-
-      if (sym->ts.type == BT_DERIVED
-	  && target->ts.type == BT_CLASS
-	  && !UNLIMITED_POLY (target))
-	{
-	  /* Inferred to be derived type but the target has type class.  */
-	  sym->ts = CLASS_DATA (target)->ts;
-	  if (!sym->as)
-	    sym->as = gfc_copy_array_spec (CLASS_DATA (target)->as);
-	  attr = CLASS_DATA (sym) ? CLASS_DATA (sym)->attr : sym->attr;
-	  sym->attr.dimension = target->rank ? 1 : 0;
-	  gfc_change_class (&sym->ts, &attr, sym->as, target->rank,
-			    target->corank);
-	  sym->as = NULL;
-	}
-      else if (target->ts.type == BT_DERIVED
-	       && target->symtree && target->symtree->n.sym
-	       && target->symtree->n.sym->ts.type == BT_CLASS
-	       && IS_INFERRED_TYPE (target)
-	       && target->ref && target->ref->next
-	       && target->ref->next->type == REF_ARRAY
-	       && !target->ref->next->next)
-	{
-	  /* A inferred type selector whose symbol has been determined to be
-	     a class array but which only has an array reference. Change the
-	     associate name and the selector to class type.  */
-	  sym->ts = target->ts;
-	  attr = CLASS_DATA (sym) ? CLASS_DATA (sym)->attr : sym->attr;
-	  sym->attr.dimension = target->rank ? 1 : 0;
-	  gfc_change_class (&sym->ts, &attr, sym->as, target->rank,
-			    target->corank);
-	  sym->as = NULL;
-	  target->ts = sym->ts;
-	}
-      else if ((target->ts.type == BT_DERIVED)
-	       || (sym->ts.type == BT_CLASS && target->ts.type == BT_CLASS
-		   && CLASS_DATA (target)->as && !CLASS_DATA (sym)->as))
-	/* Confirmed to be either a derived type or misidentified to be a
-	   scalar class object, when the selector is a class array.  */
-	sym->ts = target->ts;
-      else if (sym->assoc->inferred_type
-	       && (sym->ts.type == BT_COMPLEX
-		   || sym->ts.type == BT_CHARACTER)
-	       && target->ts.type == sym->ts.type
-	       && sym->ts.kind != target->ts.kind)
-	/* The inferred type was set from a %re, %im or %len inquiry on
-	   the associate name with the default kind, before the target's
-	   actual type was known.  Now that the target has been resolved,
-	   update the kind to match.  */
-	sym->ts = target->ts;
-    }
-
-
   if (target->expr_type == EXPR_NULL)
     {
       gfc_error ("Selector at %L cannot be NULL()", &target->where);
@@ -11277,22 +10836,11 @@ resolve_assoc_var (gfc_symbol* sym, bool resolve_target)
     {
       /* primary.cc makes the assumption that a reference to an associate
 	 name followed by a left parenthesis is an array reference.  */
-      if (sym->assoc->inferred_type && sym->ts.type != BT_CLASS)
-	{
-	  gfc_expression_rank (sym->assoc->target);
-	  sym->attr.dimension = sym->assoc->target->rank ? 1 : 0;
-	  if (!sym->attr.dimension && sym->as)
-	    sym->as = NULL;
-	}
-
-      if (sym->attr.dimension && target->rank == 0)
-	{
-	  if (sym->ts.type != BT_CHARACTER)
-	    gfc_error ("Associate-name %qs at %L is used as array",
-		       sym->name, &sym->declared_at);
-	  sym->attr.dimension = 0;
-	  return;
-	}
+      if (sym->ts.type != BT_CHARACTER)
+	gfc_error ("Associate-name %qs at %L is used as array",
+		   sym->name, &sym->declared_at);
+      sym->attr.dimension = 0;
+      return;
     }
 
   /* We cannot deal with class selectors that need temporaries.  */
@@ -11454,14 +11002,6 @@ resolve_assoc_var (gfc_symbol* sym, bool resolve_target)
 	    sym->attr.allocatable = 1;
 	}
     }
-
-  if (sym->ts.type == BT_CLASS
-      && IS_INFERRED_TYPE (target)
-      && target->ts.type == BT_DERIVED
-      && CLASS_DATA (sym)->ts.u.derived == target->ts.u.derived
-      && target->ref && target->ref->next && !target->ref->next->next
-      && target->ref->next->type == REF_ARRAY)
-    target->ts = target->symtree->n.sym->ts;
 
   /* If the target is a good class object, so is the associate variable.  */
   if (sym->ts.type == BT_CLASS && gfc_expr_attr (target).class_ok)
