@@ -52,14 +52,13 @@
 **	.cfi_startproc
 **	subl	\$376, %esp
 **...
-**	movq	%rdi, 304\(%rsp\)
-**...
-**	movl	\$code\+4, %edi
-**	movq	%rax, 264\(%rsp\)
 **	movq	%rdx, 272\(%rsp\)
 **	movq	%rcx, 280\(%rsp\)
 **	movq	%rbx, 288\(%rsp\)
 **	movq	%rsi, 296\(%rsp\)
+**	movq	%rdi, 304\(%rsp\)
+**...
+**	movl	\$code\+4, %edi
 **	movq	%r8, 312\(%rsp\)
 **	movq	%r9, 320\(%rsp\)
 **	movq	%r10, 328\(%rsp\)
@@ -84,6 +83,7 @@
 **	movaps	%xmm13, 208\(%rsp\)
 **	movaps	%xmm14, 224\(%rsp\)
 **	movaps	%xmm15, 240\(%rsp\)
+**	movq	%rax, 264\(%rsp\)
 **...
 **	movl	code\(%rip\), %eax
 **	call	\*%rax

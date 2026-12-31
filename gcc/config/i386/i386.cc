@@ -524,6 +524,11 @@ ix86_profile_before_prologue (void)
   return flag_fentry != 0;
 }
 
+/* The registers whose call-used status depends on the ABI: those with a
+   CALL_USED_REGISTERS value above 1, unless a command-line option such
+   as -fcall-used-REG sets their status.  */
+static HARD_REG_SET abi_dependent_regs;
+
 /* Update register usage after having seen the compiler flags.  */
 
 static void
@@ -548,13 +553,17 @@ ix86_conditional_register_usage (void)
   c_mask = CALL_USED_REGISTERS_MASK (TARGET_64BIT && ix86_abi == MS_ABI);
 
   CLEAR_HARD_REG_SET (reg_class_contents[(int)CLOBBERED_REGS]);
+  CLEAR_HARD_REG_SET (abi_dependent_regs);
 
   for (i = 0; i < FIRST_PSEUDO_REGISTER; i++)
     {
       /* Set/reset conditionally defined registers from
 	 CALL_USED_REGISTERS initializer.  */
       if (call_used_regs[i] > 1)
-	call_used_regs[i] = !!(call_used_regs[i] & c_mask);
+	{
+	  SET_HARD_REG_BIT (abi_dependent_regs, i);
+	  call_used_regs[i] = !!(call_used_regs[i] & c_mask);
+	}
 
       /* Calculate registers of CLOBBERED_REGS register set
 	 as call used registers from GENERAL_REGS register set.  */
@@ -22894,10 +22903,14 @@ ix86_initialize_abi (unsigned int abi_id, HARD_REG_SET full_reg_clobbers)
      Handle the exceptions below.  */
   full_reg_clobbers |= fixed_reg_set;
 
-  /* Every ABI (even preserve_none) preserves EBP/RBP.  */
-  CLEAR_HARD_REG_BIT (full_reg_clobbers, HARD_FRAME_POINTER_REGNUM);
+  /* Every ABI (even preserve_none) preserves EBP/RBP, unless it is a
+     global register.  */
+  if (!global_regs[HARD_FRAME_POINTER_REGNUM])
+    CLEAR_HARD_REG_BIT (full_reg_clobbers, HARD_FRAME_POINTER_REGNUM);
 
-  /* Treat GCC's internal frame-related registers as call-preserved.  */
+  /* Treat the stack pointer and GCC's internal frame-related registers
+     as call-preserved, like init_reg_sets_1 does.  */
+  CLEAR_HARD_REG_BIT (full_reg_clobbers, STACK_POINTER_REGNUM);
   CLEAR_HARD_REG_BIT (full_reg_clobbers, FRAME_POINTER_REGNUM);
   CLEAR_HARD_REG_BIT (full_reg_clobbers, ARG_POINTER_REGNUM);
 
@@ -22995,6 +23008,12 @@ ix86_standard_abi (int abi_type)
 	if (ix86_call_used_regs[i] == 1
 	    || (ix86_call_used_regs[i] & c_mask))
 	  SET_HARD_REG_BIT (full_reg_clobbers, i);
+
+      /* Add the registers that -fcall-used-REG makes call-used.  Don't
+	 apply -fcall-saved-REG, since the function might not be able to
+	 save the register, or might pass a sibcall argument in it.  */
+      full_reg_clobbers |= (default_function_abi.full_reg_clobbers ()
+			    & ~abi_dependent_regs);
 
       ix86_initialize_abi (abi_type, full_reg_clobbers);
     }

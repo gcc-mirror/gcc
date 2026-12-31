@@ -11,7 +11,6 @@
 **	.cfi_startproc
 **	subl	\$248, %esp
 **...
-**	movq	%rax, 8\(%rsp\)
 **	movq	%rdx, 16\(%rsp\)
 **	movq	%rcx, 24\(%rsp\)
 **	movq	%rbx, 32\(%rsp\)
@@ -41,6 +40,7 @@
 **	movq	%r29, 224\(%rsp\)
 **	movq	%r30, 232\(%rsp\)
 **	movq	%r31, 240\(%rsp\)
+**	movq	%rax, 8\(%rsp\)
 **...
 **	movl	code\(%rip\), %eax
 **	call	\*%rax
