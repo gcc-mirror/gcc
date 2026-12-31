@@ -439,7 +439,6 @@ purge_dead_tablejump_edges (basic_block bb, rtx_jump_table_data *table)
 static void
 find_bb_boundaries (basic_block bb)
 {
-  basic_block orig_bb = bb;
   rtx_insn *insn = BB_HEAD (bb);
   rtx_insn *end = BB_END (bb), *x;
   rtx_jump_table_data *table;
@@ -637,9 +636,10 @@ find_bb_boundaries (basic_block bb)
      be dead.  */
   purge_dead_edges (bb);
 
-  /* purge_dead_edges doesn't handle tablejump's, but if we have split the
-     basic block, we might need to kill some edges.  */
-  if (bb != orig_bb && tablejump_p (BB_END (bb), NULL, &table))
+  /* purge_dead_edges doesn't handle tablejumps.  They can have dead edges
+     even if we have not split the basic block: a range check that folds
+     away emits no jump and leaves the edge to the default label.  */
+  if (tablejump_p (BB_END (bb), NULL, &table))
     purge_dead_tablejump_edges (bb, table);
 }
 
