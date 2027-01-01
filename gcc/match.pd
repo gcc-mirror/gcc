@@ -7143,7 +7143,8 @@ DEFINE_INT_AND_FLOAT_ROUND_FN (RINT)
    (lop
       (vec_cond @0 integer_minus_onep@2 integer_zerop@3)
       (vec_cond @1 @2 @3))
-      (if (target_supports_op_p (TREE_TYPE (@0), lop, optab_vector))
+      (if (types_match (@0, @1)
+	   && target_supports_op_p (TREE_TYPE (@0), lop, optab_vector))
    (vec_cond (lop @0 @1) @2 @3))))
 
 /* If we have a "if a bit is not set, set it" case,
