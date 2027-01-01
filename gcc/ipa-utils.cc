@@ -384,7 +384,11 @@ scale_ipa_profile_for_fn (struct cgraph_node *node, profile_count orig_count)
   struct cgraph_edge *e;
 
   for (e = node->callees; e; e = e->next_callee)
-    e->count = e->count.apply_scale (to, orig_count);
+    {
+      if (!e->inline_failed)
+	e->callee->apply_scale (to, orig_count);
+      e->count = e->count.apply_scale (to, orig_count);
+    }
   for (e = node->indirect_calls; e; e = e->next_callee)
     e->count = e->count.apply_scale (to, orig_count);
 }
@@ -720,37 +724,42 @@ ipa_merge_profiles (struct cgraph_node *dst,
 	  /* Iterate all speculations in SRC, see if corresponding ones exist
 	     int DST and if so, sum the counts.  Otherwise create new
 	     speculation.  */
+	  e->count = e->count + e2->count;
 	  int max_spec = 0;
-	  for (cgraph_edge *e3 = e->first_speculative_call_target ();
-	       e3;
-	       e3 = e3->next_speculative_call_target ())
-	    if (e3->speculative_id > max_spec)
-	      max_spec = e3->speculative_id;
-	  for (cgraph_edge *e3 = e2->first_speculative_call_target ();
-	       e3;
-	       e3 = e3->next_speculative_call_target ())
-	    {
-	      cgraph_edge *te
-		 = e->speculative_call_for_target
-			 (dyn_cast <cgraph_node *>
-			    (e3->speculative_call_target_ref ()->referred));
-	      if (te)
-		te->count = te->count + e3->count;
-	      else
-		{
-		  e->count = e->count + e3->count;
-		  cgraph_edge *ns;
-		  ns = e->make_speculative
-			 (dyn_cast <cgraph_node *>
-			    (e3->speculative_call_target_ref ()
-			     ->referred),
-			  e3->count,
-			  e3->speculative_id + max_spec + 1);
-		  /* Target may differ from ref (for example it may be
-		     redirected to local alias.  */
-		  ns->redirect_callee (e3->callee);
-		}
-	    }
+	  if (e->speculative)
+	    for (cgraph_edge *e3 = e->first_speculative_call_target ();
+		 e3;
+		 e3 = e3->next_speculative_call_target ())
+	      if (e3->speculative_id > max_spec)
+		max_spec = e3->speculative_id;
+	  if (e2->speculative)
+	    for (cgraph_edge *e3 = e2->first_speculative_call_target ();
+		 e3;
+		 e3 = e3->next_speculative_call_target ())
+	      {
+		cgraph_edge *te
+		  = e->speculative
+		    ? e->speculative_call_for_target
+			(dyn_cast <cgraph_node *>
+			   (e3->speculative_call_target_ref ()->referred))
+		    : NULL;
+		if (te)
+		  te->count = te->count + e3->count;
+		else
+		  {
+		    e->count = e->count + e3->count;
+		    cgraph_edge *ns;
+		    ns = e->make_speculative
+			   (dyn_cast <cgraph_node *>
+			      (e3->speculative_call_target_ref ()
+			       ->referred),
+			    e3->count,
+			    e3->speculative_id + max_spec + 1);
+		    /* Target may differ from ref (for example it may be
+		       redirected to local alias.  */
+		    ns->redirect_callee (e3->callee);
+		  }
+	      }
 	}
       if (!preserve_body)
         src->release_body ();
