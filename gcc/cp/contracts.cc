@@ -1,6 +1,6 @@
 /* C++ contracts.
 
-   Copyright (C) 2020-2026 Free Software Foundation, Inc.
+   Copyright (C) 2020-2027 Free Software Foundation, Inc.
    Originally by Jeff Chapman II (jchapman@lock3software.com) for proposed
    C++20 contracts.
    Rewritten for C++26 contracts by:

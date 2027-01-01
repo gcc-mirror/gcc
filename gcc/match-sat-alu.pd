@@ -3,7 +3,7 @@
    This file is consumed by genmatch which produces gimple-match.cc
    and generic-match.cc from it.
 
-   Copyright (C) 2014-2026 Free Software Foundation, Inc.
+   Copyright (C) 2014-2027 Free Software Foundation, Inc.
    Contributed by Pan Li <pan2.li@intel.com>
 
 This file is part of GCC.

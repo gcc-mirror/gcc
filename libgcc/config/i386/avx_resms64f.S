@@ -1,5 +1,5 @@
 /* AVX variant of the ms/sysv stub in resms64f.h.
-   Copyright (C) 2017-2026 Free Software Foundation, Inc.
+   Copyright (C) 2017-2027 Free Software Foundation, Inc.
 
 This file is part of GCC.
 

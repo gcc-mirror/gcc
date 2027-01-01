@@ -1,6 +1,6 @@
 ;; DFA scheduling description of the ARC-V RHX-100 and RPX-100 cpu
 ;; for GNU C compiler
-;; Copyright (C) 2026 Free Software Foundation, Inc.
+;; Copyright (C) 2026-2027 Free Software Foundation, Inc.
 
 ;; This file is part of GCC.
 

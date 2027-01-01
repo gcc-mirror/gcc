@@ -1,5 +1,5 @@
 ;; Machine description for RISC-V vector dot-product extensions.
-;; Copyright (C) 2026 Free Software Foundation, Inc.
+;; Copyright (C) 2026-2027 Free Software Foundation, Inc.
 ;; Contributed by Jiawei Chen (jiawei@iscas.ac.cn), ISCAS.
 
 ;; This file is part of GCC.

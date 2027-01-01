@@ -1,5 +1,5 @@
 /* Core data structures for the 'tree' type.  -*- C++ -*-
-   Copyright (C) 1989-2026 Free Software Foundation, Inc.
+   Copyright (C) 1989-2027 Free Software Foundation, Inc.
 
 This file is part of GCC.
 

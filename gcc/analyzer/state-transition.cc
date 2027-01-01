@@ -1,6 +1,6 @@
 /* Classes for tracking pertinent events that happen along
    an execution path.
-   Copyright (C) 2026 Free Software Foundation, Inc.
+   Copyright (C) 2026-2027 Free Software Foundation, Inc.
    Contributed by David Malcolm <dmalcolm@redhat.com>.
 
 This file is part of GCC.

@@ -1,5 +1,5 @@
 /* Header file for bit manipulation of long double type
-   Copyright (C) 2004-2026 Free Software Foundation, Inc.
+   Copyright (C) 2004-2027 Free Software Foundation, Inc.
 
 This file is part of the GNU Fortran 95 runtime library (libgfortran).
 

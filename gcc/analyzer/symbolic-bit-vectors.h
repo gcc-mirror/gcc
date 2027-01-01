@@ -1,6 +1,6 @@
 /* Symbolic vectors of bits e.g. "(buf_a[0-10) + buf_b[0-len) + (0b * 8))"
 
-   Copyright (C) 2019-2026 Free Software Foundation, Inc.
+   Copyright (C) 2019-2027 Free Software Foundation, Inc.
    Contributed by David Malcolm <dmalcolm@redhat.com>.
 
 This file is part of GCC.

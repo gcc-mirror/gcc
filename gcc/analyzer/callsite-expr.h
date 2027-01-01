@@ -1,5 +1,5 @@
 /* User-facing descriptions of expressions at call sites.
-   Copyright (C) 2019-2026 Free Software Foundation, Inc.
+   Copyright (C) 2019-2027 Free Software Foundation, Inc.
    Contributed by David Malcolm <dmalcolm@redhat.com>.
 
 This file is part of GCC.

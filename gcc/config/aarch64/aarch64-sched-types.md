@@ -1,6 +1,6 @@
 ;; Instruction Classification for AArch64.
 ;;
-;; Copyright (C) 2026-2026 Free Software Foundation, Inc.
+;; Copyright (C) 2026-2027 Free Software Foundation, Inc.
 ;;
 ;; This file is part of GCC.
 ;;

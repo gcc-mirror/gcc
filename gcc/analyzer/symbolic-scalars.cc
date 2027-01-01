@@ -1,5 +1,5 @@
 /* Unit-safe symbolic scalar values (e.g. "n * 32 bytes")
-   Copyright (C) 2019-2026 Free Software Foundation, Inc.
+   Copyright (C) 2019-2027 Free Software Foundation, Inc.
    Contributed by David Malcolm <dmalcolm@redhat.com>.
 
 This file is part of GCC.

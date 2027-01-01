@@ -1,5 +1,5 @@
 /* Header file for the SSA backward jump threader.
-   Copyright (C) 2026 Free Software Foundation, Inc.
+   Copyright (C) 2026-2027 Free Software Foundation, Inc.
    Contributed by Aldy Hernandez <aldy@quesejoda.com>.
 
 This file is part of GCC.

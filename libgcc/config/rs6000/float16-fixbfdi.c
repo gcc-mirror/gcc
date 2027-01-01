@@ -1,6 +1,6 @@
 /* Software floating-point emulation.
    Convert a bfloat16 to 64bit signed integer
-   Copyright (C) 2022 Free Software Foundation, Inc.
+   Copyright (C) 2022-2027 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
 
    The GNU C Library is free software; you can redistribute it and/or

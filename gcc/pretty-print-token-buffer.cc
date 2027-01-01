@@ -1,5 +1,5 @@
 /* Capturing the results of pretty_print for later playback.
-   Copyright (C) 2023-2026 Free Software Foundation, Inc.
+   Copyright (C) 2023-2027 Free Software Foundation, Inc.
    Contributed by David Malcolm <dmalcolm@redhat.com>.
 
 This file is part of GCC.

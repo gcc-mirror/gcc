@@ -1,5 +1,5 @@
 /* Target macros for mips*-elf targets.
-   Copyright (C) 1994-2026 Free Software Foundation, Inc.
+   Copyright (C) 1994-2027 Free Software Foundation, Inc.
 
 This file is part of GCC.
 

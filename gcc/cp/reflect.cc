@@ -1,5 +1,5 @@
 /* C++ reflection code.
-   Copyright (C) 2025-2026 Free Software Foundation, Inc.
+   Copyright (C) 2025-2027 Free Software Foundation, Inc.
    Written by Marek Polacek <polacek@redhat.com> and
    Jakub Jelinek <jakub@redhat.com>.
 

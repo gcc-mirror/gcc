@@ -30,7 +30,7 @@
 
 #line 4 "metafns.gperf"
 
-/* Copyright (C) 2025-2026 Free Software Foundation, Inc.
+/* Copyright (C) 2025-2027 Free Software Foundation, Inc.
    Written by Jakub Jelinek <jakub@redhat.com>
 
 This file is part of GCC.

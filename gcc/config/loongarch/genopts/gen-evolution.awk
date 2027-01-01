@@ -3,7 +3,7 @@
 # A simple script that generates loongarch-evolution.h
 # from genopts/isa-evolution.in
 #
-# Copyright (C) 2021-2026 Free Software Foundation, Inc.
+# Copyright (C) 2021-2027 Free Software Foundation, Inc.
 #
 # This file is part of GCC.
 #

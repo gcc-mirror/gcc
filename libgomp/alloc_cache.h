@@ -1,5 +1,5 @@
 /* A simple allocation cache.
-   Copyright (C) 2026 Free Software Foundation, Inc.
+   Copyright (C) 2026-2027 Free Software Foundation, Inc.
 
    This file is part of the GNU Offloading and Multi Processing Library
    (libgomp).

@@ -1,6 +1,6 @@
 /* Implementation of write_to_const_diagnostic and
    write_to_string_literal_diagnostic.
-   Copyright (C) 2020-2026 Free Software Foundation, Inc.
+   Copyright (C) 2020-2027 Free Software Foundation, Inc.
    Contributed by David Malcolm <dmalcolm@redhat.com>.
 
 This file is part of GCC.

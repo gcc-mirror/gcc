@@ -1,5 +1,5 @@
 ;; Machine description for the RISC-V Zicond extension
-;; Copyright (C) 2022-2026 Free Software Foundation, Inc.
+;; Copyright (C) 2022-2027 Free Software Foundation, Inc.
 
 ;; This file is part of GCC.
 

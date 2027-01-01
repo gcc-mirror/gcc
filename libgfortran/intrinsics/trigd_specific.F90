@@ -1,6 +1,6 @@
 !   Fortran wrappers of the degree trigonometric functions COSD, SIND, TAND
 !   and their inverses ACOSD, ASIND, ATAND.
-!   Copyright (C) 2026 Free Software Foundation, Inc.
+!   Copyright (C) 2026-2027 Free Software Foundation, Inc.
 !
 !This file is part of the GNU Fortran runtime library (libgfortran).
 !

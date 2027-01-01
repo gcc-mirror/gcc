@@ -1,5 +1,5 @@
 /* Build __divhc3 from libgcc2.c with SSE2 enabled.
-   Copyright (C) 2021-2026 Free Software Foundation, Inc.
+   Copyright (C) 2021-2027 Free Software Foundation, Inc.
 
 This file is part of GCC.
 

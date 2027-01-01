@@ -1,5 +1,5 @@
 /* Round towards negative infinity.
-   Copyright (C) 2007, 2010-2026 Free Software Foundation, Inc.
+   Copyright (C) 2007-2027 Free Software Foundation, Inc.
 
    Adapted from gnulib 0cca364da074782231685f955da2f0ce67d8c155.
 

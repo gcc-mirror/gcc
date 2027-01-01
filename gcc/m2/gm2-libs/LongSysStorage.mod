@@ -1,6 +1,6 @@
 (* LongSysStorage.mod provides dynamic allocation for the system components.
 
-Copyright (C) 2026 Free Software Foundation, Inc.
+Copyright (C) 2026-2027 Free Software Foundation, Inc.
 Contributed by Gaius Mulley <gaiusmod2@gmail.com>.
 
 This file is part of GNU Modula-2.

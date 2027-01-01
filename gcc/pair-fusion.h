@@ -3,7 +3,7 @@
 // This file contains the definition of the virtual base class which is
 // overridden by targets that make use of the pass.
 //
-// Copyright (C) 2023-2026 Free Software Foundation, Inc.
+// Copyright (C) 2023-2027 Free Software Foundation, Inc.
 //
 // This file is part of GCC.
 //

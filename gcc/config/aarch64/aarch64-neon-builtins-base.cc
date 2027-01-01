@@ -1,5 +1,5 @@
 /* ACLE support for AArch64 NEON (__ARM_FEATURE_SIMD intrinsics)
-   Copyright (C) 2026-2026 Free Software Foundation, Inc.
+   Copyright (C) 2026-2027 Free Software Foundation, Inc.
 
    This file is part of GCC.
 

@@ -1,5 +1,5 @@
 ;;  Octeon pipeline description.
-;;  Copyright (C) 2008-2026 Free Software Foundation, Inc.
+;;  Copyright (C) 2008-2027 Free Software Foundation, Inc.
 
 ;; This file is part of GCC.
 

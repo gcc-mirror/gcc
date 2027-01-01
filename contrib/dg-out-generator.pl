@@ -1,6 +1,6 @@
 #!/usr/bin/env perl
 #
-# Copyright (C) 2022-2026 Free Software Foundation, Inc.
+# Copyright (C) 2022-2027 Free Software Foundation, Inc.
 # Contributed by Arsen Arsenović.
 #
 # This script is free software; you can redistribute it and/or modify
