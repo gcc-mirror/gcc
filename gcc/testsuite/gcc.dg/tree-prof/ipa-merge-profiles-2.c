@@ -1,8 +1,8 @@
 /* { dg-require-effective-target lto } */
 /* { dg-require-effective-target linker_plugin } */
-/* { dg-require-weak "" } */
+/* { dg-require-weak-override "" } */
 /* { dg-additional-sources "ipa-merge-profiles-2a.c" } */
-/* { dg-options "-O2 -flto --param=profile-func-internal-id=1 -DDOJOB=1 -fdump-ipa-cgraph -fdump-ipa-icf-details -fdump-tree-optimized-details-blocks" } */
+/* { dg-options "-O2 -flto -flto-partition=one --param=profile-func-internal-id=1 -DDOJOB=1 -fdump-ipa-cgraph -fdump-ipa-icf-details -fdump-tree-optimized-details-blocks" } */
 
 volatile int sink;
 volatile int extra_cond;
