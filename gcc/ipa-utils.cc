@@ -663,7 +663,7 @@ ipa_merge_profiles (struct cgraph_node *dst,
 		    dste->probability =
 		      dste->probability * dstbb->count.ipa ().probability_in
 						   (sum)
-		      + srce->probability * srcbb->count.ipa ().probability_in
+		      + srce->probability * srccount.ipa ().probability_in
 						   (sum);
 		}
 	      dstbb->count = dstbb->count.ipa () + srccount.ipa ();
