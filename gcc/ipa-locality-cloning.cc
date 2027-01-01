@@ -620,25 +620,32 @@ adjust_profile_info_for_non_self_rec_edges (auto_vec<cgraph_edge *> &edges,
 					    cgraph_node *orig_node)
 {
   profile_count orig_node_count = orig_node->count.ipa ();
-  profile_count edge_count = profile_count::zero ();
-  profile_count final_new_count = profile_count::zero ();
-  profile_count final_orig_count = profile_count::zero ();
+  if (!orig_node_count.nonzero_p ())
+    return;
 
+  profile_count edge_count = profile_count::zero ();
   for (unsigned i = 0; i < edges.length (); ++i)
     if (edges[i]->count.initialized_p ())
       edge_count += edges[i]->count.ipa ();
 
-  final_orig_count = orig_node_count - edge_count;
+  if (!edge_count.nonzero_p ())
+    return;
+
+  profile_count final_orig_count = orig_node_count - edge_count;
+  if (final_orig_count.ipa_p () && !final_orig_count.ipa ().nonzero_p ()
+      && opt_for_fn (orig_node->decl, flag_profile_partial_training))
+    final_orig_count = orig_node->count.guessed_local ();
 
   /* NEW_NODE->count was adjusted for other callers when the clone was
      first created.  Just add the new edge count.  */
-  final_new_count = new_node->count + edge_count;
+  profile_count final_new_count
+    = new_node->count.ipa ().initialized_p ()
+      ? new_node->count.ipa () + edge_count
+      : edge_count;
 
   final_new_count = orig_node_count.combine_with_ipa_count (final_new_count);
-  orig_node->count = final_orig_count;
-  new_node->count = final_new_count;
 
-    if (dump_file)
+  if (dump_file)
     {
       fprintf (dump_file, "Adjusting profile information for %s\n",
 	       new_node->dump_asm_name ());
@@ -652,20 +659,10 @@ adjust_profile_info_for_non_self_rec_edges (auto_vec<cgraph_edge *> &edges,
       fprintf (dump_file, "\n");
     }
 
-  /* Scale all callee edges according to adjusted counts.  */
-  profile_count orig_node_count_copy = orig_node_count;
-  profile_count::adjust_for_ipa_scaling (&final_new_count,
-					 &orig_node_count_copy);
-  for (cgraph_edge *cs = new_node->callees; cs; cs = cs->next_callee)
-    cs->count = cs->count.apply_scale (final_new_count, orig_node_count_copy);
-  for (cgraph_edge *cs = new_node->indirect_calls; cs; cs = cs->next_callee)
-    cs->count = cs->count.apply_scale (final_new_count, orig_node_count_copy);
-
-  profile_count::adjust_for_ipa_scaling (&final_orig_count, &orig_node_count);
-  for (cgraph_edge *cs = orig_node->callees; cs; cs = cs->next_callee)
-    cs->count = cs->count.apply_scale (final_orig_count, orig_node_count);
-  for (cgraph_edge *cs = orig_node->indirect_calls; cs; cs = cs->next_callee)
-    cs->count = cs->count.apply_scale (final_orig_count, orig_node_count);
+  /* Scale both nodes and all their callee edges (including inlined callees)
+     relative to each node's own current count.  */
+  new_node->scale_profile_to (final_new_count);
+  orig_node->scale_profile_to (final_orig_count);
 }
 
 /* Adjust profile counts of NEW_NODE and ORIG_NODE, where NEW_NODE is a clone
@@ -683,6 +680,9 @@ adjust_profile_info (cgraph_node *new_node, cgraph_node *orig_node)
      scale according to redirected callers' count.  */
 
   profile_count orig_node_count = orig_node->count.ipa ();
+  if (!orig_node_count.nonzero_p ())
+    return;
+
   profile_stats new_stats, orig_stats;
 
   init_profile_stats (&new_stats);
@@ -722,16 +722,17 @@ adjust_profile_info (cgraph_node *new_node, cgraph_node *orig_node)
 	 count.  */
       profile_count rec_count = orig_node_count - new_nonrec_count
 				- orig_nonrec_count;
-      profile_count new_rec_scaled
-	= rec_count.apply_scale (new_nonrec_count,
-				 new_nonrec_count + orig_nonrec_count);
-      final_new_count += new_rec_scaled;
+      profile_count den = new_nonrec_count + orig_nonrec_count;
+      if (den.nonzero_p ())
+	final_new_count += rec_count.apply_scale (new_nonrec_count, den);
       final_orig_count = orig_node_count - final_new_count;
     }
 
+  if (final_orig_count.ipa_p () && !final_orig_count.ipa ().nonzero_p ()
+      && opt_for_fn (orig_node->decl, flag_profile_partial_training))
+    final_orig_count = orig_node->count.guessed_local ();
+
   final_new_count = orig_node_count.combine_with_ipa_count (final_new_count);
-  new_node->count = final_new_count;
-  orig_node->count = final_orig_count;
 
   if (dump_file)
     {
@@ -747,20 +748,10 @@ adjust_profile_info (cgraph_node *new_node, cgraph_node *orig_node)
       fprintf (dump_file, "\n");
     }
 
-  /* Scale all callee edges according to adjusted counts.  */
-  profile_count orig_node_count_copy = orig_node_count;
-  profile_count::adjust_for_ipa_scaling (&final_new_count,
-					 &orig_node_count_copy);
-  for (cgraph_edge *cs = new_node->callees; cs; cs = cs->next_callee)
-    cs->count = cs->count.apply_scale (final_new_count, orig_node_count_copy);
-  for (cgraph_edge *cs = new_node->indirect_calls; cs; cs = cs->next_callee)
-    cs->count = cs->count.apply_scale (final_new_count, orig_node_count_copy);
-
-  profile_count::adjust_for_ipa_scaling (&final_orig_count, &orig_node_count);
-  for (cgraph_edge *cs = orig_node->callees; cs; cs = cs->next_callee)
-    cs->count = cs->count.apply_scale (final_orig_count, orig_node_count);
-  for (cgraph_edge *cs = orig_node->indirect_calls; cs; cs = cs->next_callee)
-    cs->count = cs->count.apply_scale (final_orig_count, orig_node_count);
+  /* Scale both nodes and all their callee edges (including inlined callees)
+     relative to each node's own current count.  */
+  new_node->scale_profile_to (final_new_count);
+  orig_node->scale_profile_to (final_orig_count);
 }
 
 /* Return true if EDGE can be safely redirected to another callee.  */
@@ -920,7 +911,7 @@ inline_clones (cgraph_node *caller, cgraph_node *orig_inlined_to)
 
       cl = callee->create_clone (callee->decl,
 				 edge->count /*profile_count*/,
-				 true /*update_original*/,
+				 false /*update_original*/,
 				 vNULL /*redirect_callers*/,
 				 false /*call_duplication_hook*/,
 				 new_inlined_to /*new_inlined_to*/,
@@ -1077,9 +1068,11 @@ clone_node_as_needed (cgraph_edge *edge, locality_partition partition,
   adjust_recursive_callees (cloned_node, cloned_node, cnode);
   symtab->call_cgraph_duplication_hooks (cnode, cloned_node);
 
-  adjust_profile_info (cloned_node, cnode);
-  /* Inline clones are created iff their inlined_to == CNODE.  */
+  /* Inline clones are created iff their inlined_to == CNODE.  Create them
+     before adjust_profile_info so both the clone and its inlined callees start
+     at ORIG_NODE's scale and are scaled together via scale_profile_to.  */
   inline_clones (cloned_node, cnode);
+  adjust_profile_info (cloned_node, cnode);
 
   return cloned_node;
 }
