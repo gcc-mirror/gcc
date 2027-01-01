@@ -1616,10 +1616,15 @@ cgraph_edge::resolve_speculation (cgraph_edge *edge, tree callee_decl)
 	fprintf (dump_file, "Speculative call turned into direct call.\n");
       edge = e2;
       e2 = tmp;
-      /* FIXME:  If EDGE is inlined, we should scale up the frequencies
-	 and counts in the functions inlined through it.  */
     }
   edge->count += e2->count;
+  if (!edge->inline_failed)
+    {
+      profile_count num = edge->count;
+      profile_count den = edge->callee->count;
+      profile_count::adjust_for_ipa_scaling (&num, &den);
+      edge->callee->apply_scale (num, den);
+    }
   if (edge->num_speculative_call_targets_p ())
     {
       /* The indirect edge has multiple speculative targets, don't remove
