@@ -1,0 +1,67 @@
+/* { dg-options "-O3 -fno-early-inlining -fprofile-partial-training -w -fdump-ipa-cp-details -fdump-ipa-inline-details -fdump-tree-fixup_cfg3-details-blocks" } */
+
+#include <stdlib.h>
+#include <string.h>
+
+extern volatile int sink;
+
+__attribute__((no_profile_instrument_function))
+static char *
+concat_str (const char *s1, const char *s2, const char *s3, const char *s4)
+{
+  size_t len = 1;
+  if (s1) len += strlen (s1);
+  if (s2) len += strlen (s2);
+  if (s3) len += strlen (s3);
+  if (s4) len += strlen (s4);
+  char *buf = (char *) malloc (len);
+  if (!buf)
+    abort ();
+  if (s1)
+    strcpy (buf, s1);
+  else
+    buf[0] = '\0';
+  if (s2)
+    strcat (buf, s2);
+  if (s3)
+    strcat (buf, s3);
+  if (s4)
+    strcat (buf, s4);
+  return buf;
+}
+
+__attribute__((noinline))
+static void
+hot_caller (const char *a, const char *b)
+{
+  char *r = concat_str (a, "::", b, 0);
+  sink += r[0];
+  free (r);
+}
+
+__attribute__((noinline))
+static void
+other_caller (const char *a, const char *b, const char *c, const char *d)
+{
+  char *r = concat_str (a, b, c, d);
+  sink += r[0];
+  free (r);
+}
+
+volatile int sink;
+
+int
+main (int argc, char **argv)
+{
+  const char *a = argc > 1 ? argv[1] : "foo";
+  const char *b = argc > 2 ? argv[2] : "bar";
+  for (int i = 0; i < 1000; i++)
+    hot_caller (a, b);
+  if (argc > 10)
+    other_caller (a, b, a, b);
+  return 0;
+}
+
+/* { dg-final-use-not-autofdo { scan-ipa-dump-not "Invalid sum" "cp" } } */
+/* { dg-final-use-not-autofdo { scan-ipa-dump-not "Invalid sum" "inline" } } */
+/* { dg-final-use-not-autofdo { scan-tree-dump-not "Invalid sum" "fixup_cfg3" } } */

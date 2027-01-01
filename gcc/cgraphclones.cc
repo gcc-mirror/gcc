@@ -905,8 +905,9 @@ cgraph_node::set_call_stmt_including_clones (gimple *old_stmt,
    same function body.  If clones already have edge for OLD_STMT; only
    update the edge same way as cgraph_set_call_stmt_including_clones does.
 
-   TODO: COUNT and LOOP_DEPTH should be properly distributed based on relative
-   frequencies of the clones.  */
+   COUNT is relative to this node's CFG entry count and is scaled to each
+   updated node's count so newly created edges stay compatible with clones
+   whose profile scale or quality differs from this node's CFG.  */
 
 void
 cgraph_node::create_edge_including_clones (cgraph_node *callee,
@@ -915,10 +916,27 @@ cgraph_node::create_edge_including_clones (cgraph_node *callee,
 					   cgraph_inline_failed_t reason)
 {
   cgraph_node *node;
+  function *fn = DECL_STRUCT_FUNCTION (decl);
+  profile_count entry_count
+    = (fn && fn->cfg) ? ENTRY_BLOCK_PTR_FOR_FN (fn)->count
+      : profile_count::uninitialized ();
+  auto scale_for_node = [entry_count] (cgraph_node *n, profile_count cnt)
+    {
+      profile_count num = n->count;
+      profile_count den = entry_count;
+      if (num.initialized_p () && !(num == den))
+	{
+	  profile_count::adjust_for_ipa_scaling (&num, &den);
+	  cnt = cnt.apply_scale (num, den);
+	}
+      gcc_checking_assert (cnt.compatible_p (n->count));
+      return cnt;
+    };
 
   if (!get_edge (stmt))
     {
-      cgraph_edge *edge = create_edge (callee, stmt, count);
+      cgraph_edge *edge = create_edge (callee, stmt,
+				       scale_for_node (this, count));
       edge->inline_failed = reason;
     }
 
@@ -938,7 +956,8 @@ cgraph_node::create_edge_including_clones (cgraph_node *callee,
 	    edge = cgraph_edge::set_call_stmt (edge, stmt);
 	  else if (! node->get_edge (stmt))
 	    {
-	      edge = node->create_edge (callee, stmt, count);
+	      edge = node->create_edge (callee, stmt,
+					scale_for_node (node, count));
 	      edge->inline_failed = reason;
 	    }
 

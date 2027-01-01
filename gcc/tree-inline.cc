@@ -2404,12 +2404,24 @@ copy_bb (copy_body_data *id, basic_block bb,
 			      || !id->dst_node->definition);
 		  if (id->transform_call_graph_edges == CB_CGE_MOVE_CLONES)
 		    id->dst_node->create_edge_including_clones
-		      (dest, orig_stmt, call_stmt, bb->count,
+		      (dest, orig_stmt, call_stmt, copy_basic_block->count,
 		       CIF_ORIGINALLY_INDIRECT_CALL);
 		  else
-		    id->dst_node->create_edge (dest, call_stmt,
-					bb->count)->inline_failed
-		      = CIF_ORIGINALLY_INDIRECT_CALL;
+		    {
+		      profile_count count = copy_basic_block->count;
+		      profile_count num = id->dst_node->count;
+		      profile_count den = ENTRY_BLOCK_PTR_FOR_FN (cfun)->count;
+		      if (num.initialized_p () && !(num == den))
+			{
+			  profile_count::adjust_for_ipa_scaling (&num, &den);
+			  count = count.apply_scale (num, den);
+			}
+		      gcc_checking_assert
+			(count.compatible_p (id->dst_node->count));
+		      id->dst_node->create_edge (dest, call_stmt,
+						 count)->inline_failed
+			= CIF_ORIGINALLY_INDIRECT_CALL;
+		    }
 		  if (dump_file)
 		    {
 		      fprintf (dump_file, "Created new direct edge to %s\n",
@@ -5601,15 +5613,25 @@ fold_marked_statements (int first, hash_set<gimple *> *statements)
 		      i2 = gsi_start_bb (dest);
 		    else
 		      gsi_next (&i2);
+		    bool updated = false;
 		    while (1)
 		      {
 			new_stmt = gsi_stmt (i2);
 			update_stmt (new_stmt);
-			cgraph_update_edges_for_call_stmt (old_stmt, old_decl,
-							   new_stmt);
+			if (is_gimple_call (new_stmt))
+			  {
+			    cgraph_update_edges_for_call_stmt (old_stmt,
+							       old_decl,
+							       new_stmt);
+			    updated = true;
+			  }
 
 			if (new_stmt == gsi_stmt (gsi))
 			  {
+			    if (!updated)
+			      cgraph_update_edges_for_call_stmt (old_stmt,
+								 old_decl,
+								 NULL);
 			    /* It is okay to check only for the very last
 			       of these statements.  If it is a throwing
 			       statement nothing will change.  If it isn't
