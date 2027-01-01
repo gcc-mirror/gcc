@@ -622,6 +622,10 @@ ipa_merge_profiles (struct cgraph_node *dst,
       profile_count dstden = ENTRY_BLOCK_PTR_FOR_FN (dstcfun)->count;
       bool dstscale = !copy_counts
 		      && dstnum.initialized_p () && !(dstnum == dstden);
+      if (srcscale)
+	profile_count::adjust_for_ipa_scaling (&srcnum, &srcden);
+      if (dstscale)
+	profile_count::adjust_for_ipa_scaling (&dstnum, &dstden);
 
       /* TODO: merge also statement histograms.  */
       FOR_ALL_BB_FN (srcbb, srccfun)
