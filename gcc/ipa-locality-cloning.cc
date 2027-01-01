@@ -685,8 +685,8 @@ adjust_profile_info (cgraph_node *new_node, cgraph_node *orig_node)
 
   profile_stats new_stats, orig_stats;
 
-  init_profile_stats (&new_stats);
-  init_profile_stats (&orig_stats);
+  init_profile_stats (&new_stats, new_node);
+  init_profile_stats (&orig_stats, orig_node);
 
   new_node->call_for_symbol_thunks_and_aliases
     (accumulate_profile_counts_after_cloning, &new_stats, false);
