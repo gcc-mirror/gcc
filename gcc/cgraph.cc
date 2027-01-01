@@ -2739,9 +2739,12 @@ cgraph_node::dump (FILE *f)
 	    .initialized_p ())
 	  sum += dyn_cast <cgraph_node *> (ref->referring)->count.ipa ();
 
-      if (inlined_to
-	  || (symtab->state < EXPANSION
-	      && ultimate_alias_target () == this && only_called_directly_p ()))
+      if (inlined_to)
+	ok = !count.ipa ().differs_from_p (sum)
+	     && (!callers || callers->next_caller
+		 || count.compatible_p (callers->count));
+      else if (symtab->state < EXPANSION
+	       && ultimate_alias_target () == this && only_called_directly_p ())
 	ok = !count.ipa ().differs_from_p (sum);
       else if (count.ipa () > profile_count::from_gcov_type (100)
 	       && count.ipa () < sum.apply_scale (99, 100))
@@ -2755,6 +2758,18 @@ cgraph_node::dump (FILE *f)
 	  else
 	    fprintf (f, ", should be ");
 	  count.ipa ().dump (f);
+	  fprintf (f, "\n");
+	}
+    }
+  else if (!body_removed && inlined_to && callers && !callers->next_caller)
+    {
+      if (!count.compatible_p (callers->count)
+	  || count.differs_from_p (callers->count))
+	{
+	  fprintf (f, "   Invalid sum of caller counts ");
+	  callers->count.dump (f);
+	  fprintf (f, ", should be ");
+	  count.dump (f);
 	  fprintf (f, "\n");
 	}
     }
