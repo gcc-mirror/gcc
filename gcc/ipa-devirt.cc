@@ -3979,6 +3979,9 @@ ipa_devirt (void)
 	    bool first = true;
 	    unsigned speculative_id = e->get_next_speculative_id ();
 	    profile_count orig_count = e->count;
+	    profile_count target_count
+	      = orig_count.apply_scale (8, 10 * likely_targets.length ());
+	    profile_count remaining = orig_count.apply_scale (8, 10);
 	    for (cgraph_node * likely_target: likely_targets)
 	      {
 		if (!devirt_target_ok_p (likely_target, &stats))
@@ -4004,11 +4007,11 @@ ipa_devirt (void)
 		      stats.nconverted++;
 		    first = false;
 		    update = true;
-		    e->make_speculative
-		      (likely_target,
-		       orig_count.apply_scale (8,
-					       10 * likely_targets.length ()),
-		       speculative_id++);
+		    profile_count direct_count
+		      = target_count > remaining ? remaining : target_count;
+		    remaining -= direct_count;
+		    e->make_speculative (likely_target, direct_count,
+					 speculative_id++);
 		  }
 	      }
 	    if (speculative_id > 1 && dump_enabled_p ())
