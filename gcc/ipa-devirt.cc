@@ -3978,6 +3978,7 @@ ipa_devirt (void)
 	      }
 	    bool first = true;
 	    unsigned speculative_id = e->get_next_speculative_id ();
+	    profile_count orig_count = e->count;
 	    for (cgraph_node * likely_target: likely_targets)
 	      {
 		if (!devirt_target_ok_p (likely_target, &stats))
@@ -4005,7 +4006,8 @@ ipa_devirt (void)
 		    update = true;
 		    e->make_speculative
 		      (likely_target,
-		       e->count.apply_scale (8, 10 * likely_targets.length ()),
+		       orig_count.apply_scale (8,
+					       10 * likely_targets.length ()),
 		       speculative_id++);
 		  }
 	      }
