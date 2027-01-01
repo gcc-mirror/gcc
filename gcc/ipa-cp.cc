@@ -4872,12 +4872,12 @@ get_info_about_necessary_edges (ipcp_value<valtype> *val, cgraph_node *dest,
 		{
 		  non_self_recursive = true;
 		  if (cs->count.ipa ().initialized_p ())
-		    rec_cnt += cs->count.ipa ();
+		    nonrec_cnt += cs->count.ipa ();
 		  else
 		    *called_without_ipa_profile = true;
 		}
 	      else if (cs->count.ipa ().initialized_p ())
-	        nonrec_cnt += cs->count.ipa ();
+	        rec_cnt += cs->count.ipa ();
 	      else
 		*called_without_ipa_profile = true;
 	    }
