@@ -11516,29 +11516,29 @@ sparc_vis_init_builtins (void)
 			     SPARC_BUILTIN_FPCMPUGT32, di_ftype_v2si_v2si);
 	}
 
-      def_builtin_const ("__builtin_vis_fpmax8", CODE_FOR_maxv8qi3,
+      def_builtin_const ("__builtin_vis_fpmax8", CODE_FOR_smaxv8qi3,
 			 SPARC_BUILTIN_FPMAX8, v8qi_ftype_v8qi_v8qi);
-      def_builtin_const ("__builtin_vis_fpmax16", CODE_FOR_maxv4hi3,
+      def_builtin_const ("__builtin_vis_fpmax16", CODE_FOR_smaxv4hi3,
 			 SPARC_BUILTIN_FPMAX16, v4hi_ftype_v4hi_v4hi);
-      def_builtin_const ("__builtin_vis_fpmax32", CODE_FOR_maxv2si3,
+      def_builtin_const ("__builtin_vis_fpmax32", CODE_FOR_smaxv2si3,
 			 SPARC_BUILTIN_FPMAX32, v2si_ftype_v2si_v2si);
-      def_builtin_const ("__builtin_vis_fpmaxu8", CODE_FOR_maxuv8qi3,
+      def_builtin_const ("__builtin_vis_fpmaxu8", CODE_FOR_umaxv8qi3,
 			 SPARC_BUILTIN_FPMAXU8, v8qi_ftype_v8qi_v8qi);
-      def_builtin_const ("__builtin_vis_fpmaxu16", CODE_FOR_maxuv4hi3,
+      def_builtin_const ("__builtin_vis_fpmaxu16", CODE_FOR_umaxv4hi3,
 			 SPARC_BUILTIN_FPMAXU16, v4hi_ftype_v4hi_v4hi);
-      def_builtin_const ("__builtin_vis_fpmaxu32", CODE_FOR_maxuv2si3,
+      def_builtin_const ("__builtin_vis_fpmaxu32", CODE_FOR_umaxv2si3,
 			 SPARC_BUILTIN_FPMAXU32, v2si_ftype_v2si_v2si);
-      def_builtin_const ("__builtin_vis_fpmin8", CODE_FOR_minv8qi3,
+      def_builtin_const ("__builtin_vis_fpmin8", CODE_FOR_sminv8qi3,
 			 SPARC_BUILTIN_FPMIN8, v8qi_ftype_v8qi_v8qi);
-      def_builtin_const ("__builtin_vis_fpmin16", CODE_FOR_minv4hi3,
+      def_builtin_const ("__builtin_vis_fpmin16", CODE_FOR_sminv4hi3,
 			 SPARC_BUILTIN_FPMIN16, v4hi_ftype_v4hi_v4hi);
-      def_builtin_const ("__builtin_vis_fpmin32", CODE_FOR_minv2si3,
+      def_builtin_const ("__builtin_vis_fpmin32", CODE_FOR_sminv2si3,
 			 SPARC_BUILTIN_FPMIN32, v2si_ftype_v2si_v2si);
-      def_builtin_const ("__builtin_vis_fpminu8", CODE_FOR_minuv8qi3,
+      def_builtin_const ("__builtin_vis_fpminu8", CODE_FOR_uminv8qi3,
 			 SPARC_BUILTIN_FPMINU8, v8qi_ftype_v8qi_v8qi);
-      def_builtin_const ("__builtin_vis_fpminu16", CODE_FOR_minuv4hi3,
+      def_builtin_const ("__builtin_vis_fpminu16", CODE_FOR_uminv4hi3,
 			 SPARC_BUILTIN_FPMINU16, v4hi_ftype_v4hi_v4hi);
-      def_builtin_const ("__builtin_vis_fpminu32", CODE_FOR_minuv2si3,
+      def_builtin_const ("__builtin_vis_fpminu32", CODE_FOR_uminv2si3,
 			 SPARC_BUILTIN_FPMINU32, v2si_ftype_v2si_v2si);
       def_builtin_const ("__builtin_vis_fpsub8", CODE_FOR_subv8qi3,
 			 SPARC_BUILTIN_FPSUB8, v8qi_ftype_v8qi_v8qi);

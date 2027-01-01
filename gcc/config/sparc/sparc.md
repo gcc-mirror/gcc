@@ -9285,10 +9285,8 @@
 (define_code_iterator vis4_minmax [smin smax])
 (define_code_attr vis4_minmax_insn
   [(smin "fpmin") (smax "fpmax")])
-(define_code_attr vis4_minmax_patname
-  [(smin "min") (smax "max")])
 
-(define_insn "<vis4_minmax_patname><VMMAX:mode>3"
+(define_insn "<code><VMMAX:mode>3"
   [(set (match_operand:VMMAX 0 "register_operand" "=<vconstr>")
         (vis4_minmax:VMMAX (match_operand:VMMAX 1 "register_operand" "<vconstr>")
                            (match_operand:VMMAX 2 "register_operand" "<vconstr>")))]
@@ -9300,10 +9298,8 @@
 (define_code_iterator vis4_uminmax [umin umax])
 (define_code_attr vis4_uminmax_insn
   [(umin "fpminu") (umax "fpmaxu")])
-(define_code_attr vis4_uminmax_patname
- [(umin "minu") (umax "maxu")])
 
-(define_insn "<vis4_uminmax_patname><VMMAX:mode>3"
+(define_insn "<code><VMMAX:mode>3"
   [(set (match_operand:VMMAX 0 "register_operand" "=<vconstr>")
         (vis4_uminmax:VMMAX (match_operand:VMMAX 1 "register_operand" "<vconstr>")
                             (match_operand:VMMAX 2 "register_operand" "<vconstr>")))]
