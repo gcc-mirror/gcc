@@ -14281,6 +14281,26 @@ proc scan-ltrans-tree-dump-dem-not_required_options {} {
     return "-flto-partition=one"
 }
 
+# Record that dg-final test scan-ltrans-ipa-dump* requires -flto-partition=one
+# in order to force a single partition, allowing scan-ltrans-ipa-dump* to scan
+# a dump file *.exe.ltrans0.*.
+
+proc scan-ltrans-ipa-dump_required_options {} {
+    return "-flto-partition=one"
+}
+proc scan-ltrans-ipa-dump-times_required_options {} {
+    return "-flto-partition=one"
+}
+proc scan-ltrans-ipa-dump-not_required_options {} {
+    return "-flto-partition=one"
+}
+proc scan-ltrans-ipa-dump-dem_required_options {} {
+    return "-flto-partition=one"
+}
+proc scan-ltrans-ipa-dump-dem-not_required_options {} {
+    return "-flto-partition=one"
+}
+
 # Return 1 if target supports __builtin_eh_return
 proc check_effective_target_builtin_eh_return { } {
     return [check_no_compiler_messages builtin_eh_return object {

@@ -673,6 +673,25 @@ ipa_merge_profiles (struct cgraph_node *dst,
 	      dstbb->count = dstbb->count.ipa () + srccount.ipa ();
 	    }
 	}
+      profile_count entry_count = ENTRY_BLOCK_PTR_FOR_FN (dstcfun)->count;
+      if (dst->count.initialized_p () && !(entry_count == dst->count))
+	{
+	  if (entry_count.initialized_p ()
+	      && entry_count.nonzero_p ()
+	      && entry_count.value () != dst->count.value ())
+	    {
+	      profile_count num = dst->count;
+	      profile_count den = entry_count;
+	      profile_count::adjust_for_ipa_scaling (&num, &den);
+	      FOR_ALL_BB_FN (dstbb, dstcfun)
+		dstbb->count = dstbb->count.apply_scale (num, den);
+	    }
+	  entry_count = ENTRY_BLOCK_PTR_FOR_FN (dstcfun)->count;
+	  if (entry_count.initialized_p ()
+	      && entry_count.compatible_p (dst->count)
+	      && entry_count.value () == dst->count.value ())
+	    ENTRY_BLOCK_PTR_FOR_FN (dstcfun)->count = dst->count;
+	}
       push_cfun (dstcfun);
       update_max_bb_count ();
       compute_function_frequency ();

@@ -19,9 +19,9 @@
 
 load_lib scandump.exp
 
-# Define scan-ltrans-{tree,rtl}-dump{,-not,-dem,-dem-not}.  These are LTO
+# Define scan-ltrans-{tree,rtl,ipa}-dump{,-not,-dem,-dem-not}.  These are LTO
 # variants of the corresponding functions without -ltrans in the name.
-foreach ir { tree rtl } {
+foreach ir { tree rtl ipa } {
     foreach modifier { {} -not -dem -dem-not } {
 	eval [string map [list @NAME@ scan-ltrans-$ir-dump$modifier \
 			       @SCAN@ scan-dump$modifier \
@@ -51,9 +51,9 @@ foreach ir { tree rtl } {
     }
 }
 
-# Define scan-ltrans-{tree,rtl}-dump-times.  These are LTO variants of the
+# Define scan-ltrans-{tree,rtl,ipa}-dump-times.  These are LTO variants of the
 # corresponding functions without -ltrans in the name.
-foreach ir { tree rtl } {
+foreach ir { tree rtl ipa } {
     eval [string map [list @NAME@ scan-ltrans-$ir-dump-times \
 			   @TYPE@ ltrans-$ir \
 			   @SUFFIX@ [string index $ir 0]] {
