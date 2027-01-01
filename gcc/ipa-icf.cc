@@ -1322,8 +1322,12 @@ sem_function::merge (sem_item *alias_item)
       symtab->call_cgraph_removal_hooks (alias);
       local_original->icf_merged = true;
 
-      /* FIXME update local_original counts.  */
       ipa_merge_profiles (original, alias, true);
+      if (local_original && local_original != original
+	  && alias->count.ipa ().initialized_p ())
+	local_original->count = local_original->count.ipa ().initialized_p ()
+	  ? local_original->count.ipa () + alias->count.ipa ()
+	  : alias->count.ipa ();
       alias->create_wrapper (local_original);
       symtab->call_cgraph_insertion_hooks (alias);
 
@@ -1352,6 +1356,11 @@ sem_function::merge (sem_item *alias_item)
   if (remove)
     {
       ipa_merge_profiles (original, alias);
+      if (local_original && local_original != original
+	  && alias->count.ipa ().initialized_p ())
+	local_original->count = local_original->count.ipa ().initialized_p ()
+	  ? local_original->count.ipa () + alias->count.ipa ()
+	  : alias->count.ipa ();
       alias->release_body ();
       alias->reset ();
       alias->body_removed = true;
