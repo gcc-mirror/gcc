@@ -580,15 +580,18 @@ profile_count::force_nonzero () const
   if (!initialized_p ())
     return *this;
   profile_count ret = *this;
-  /* Generally values are forced non-zero to handle inconsistent profile 
+  /* Generally values are forced non-zero to handle inconsistent profile
      where count 0 needs to be scaled up to non-zero.
 
-     Use cutoff value here to avoid situation where profile has large
-     cutoff and we perform count = count * num / den where num is non-zero
-     and den is 0.   If profile was scaled by large factor, forcing value
-     to 1 would lead to large scale factor.  */
-  gcov_unsigned_t small = profile_info ? profile_info->cutoff / 2 + 1
-			  : 1;
+     For IPA-scale counts, use cutoff value here to avoid situation where
+     profile has large cutoff and we perform count = count * num / den where
+     num is non-zero and den is 0.  If profile was scaled by large factor,
+     forcing value to 1 would lead to large scale factor.  Local-scale
+     counts are on a different scale and use 1.  */
+  uint64_t small = m_quality > GUESSED_GLOBAL0
+		   && profile_info && profile_info->cutoff > 0
+		   ? MIN ((uint64_t) (profile_info->cutoff / 2 + 1), max_count)
+		   : 1;
   if (ret.m_val < small)
     {
       ret.m_val = small;
