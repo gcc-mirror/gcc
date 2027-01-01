@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 #
-# Copyright (C) 2013-2026 Free Software Foundation, Inc.
+# Copyright (C) 2013-2027 Free Software Foundation, Inc.
 #
 # This script is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -676,6 +676,8 @@ class LibStdCxxFilter (GenericFilter):
         self.skip_files |= set ([
                 # Contains no copyright of its own, but quotes the GPL.
                 'intro.xml',
+                # Too many external authors.
+                'nanorange.hpp'
                 ])
 
         self.skip_dirs |= set ([
@@ -696,7 +698,7 @@ class LibStdCxxFilter (GenericFilter):
 
     def get_line_filter (self, dir, filename):
         if filename == 'boost_concept_check.h':
-            return re.compile ('// \(C\) Copyright Jeremy Siek')
+            return re.compile ('// \\(C\\) Copyright Jeremy Siek')
         return GenericFilter.get_line_filter (self, dir, filename)
 
 class LibGRustFilter (GenericFilter):
@@ -747,6 +749,7 @@ class GCCCopyright (Copyright):
         self.add_external_author ('Gerard Jungman')
         self.add_external_author ('Greg Colvin and Beman Dawes.')
         self.add_external_author ('Hewlett-Packard Company')
+        self.add_external_author ('IETF Trust and the persons identified as authors of the code. All rights reserved.')
         self.add_external_author ('Intel Corporation')
         self.add_external_author ('Information Technology Industry Council.')
         self.add_external_author ('James Bohl.')
@@ -754,6 +757,7 @@ class GCCCopyright (Copyright):
         self.add_external_author ('Jose E. Marchesi')
         self.add_external_author ('Jose E. Marchesi.')
         self.add_external_author ('J. Marcel van der Veer.')
+        self.add_external_author ('Keith Packard')
         self.add_external_author ('Makoto Matsumoto and Takuji Nishimura,')
         self.add_external_author ('Mentor Graphics Corporation')
         self.add_external_author ('National Research Council of Canada.')
@@ -764,11 +768,13 @@ class GCCCopyright (Copyright):
         self.add_external_author ('Regents of the University of California.')
         self.add_external_author ('Silicon Graphics Computer Systems, Inc.')
         self.add_external_author ('Silicon Graphics')
+        self.add_external_author ('Spencer Bryngelson')
         self.add_external_author ('Stephen L. Moshier')
         self.add_external_author ('Sun Microsystems, Inc. All rights reserved.')
         self.add_external_author ('Symas Corporation')
         self.add_external_author ('The D Language Foundation, All Rights Reserved')
         self.add_external_author ('The fast_float authors')
+        self.add_external_author ('The GNU Toolchain Authors.')
         self.add_external_author ('The Go Authors.  All rights reserved.')
         self.add_external_author ('The Go Authors. All rights reserved.')
         self.add_external_author ('The Go Authors.')

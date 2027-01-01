@@ -1,5 +1,5 @@
 /* C-family target hooks initializer for targets possibly using picolibc.
-   Copyright © 2026 Free Software Foundation, Inc.
+   Copyright (C) 2026 Free Software Foundation, Inc.
 
 This file is part of GCC.
 
