@@ -1,3 +1,88 @@
+2026-12-31  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/130021
+	* gcc.target/i386/pr130021-1.c: New test.
+	* gcc.target/i386/pr130021-2.c: New test.
+
+2026-12-31  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/130020
+	* gcc.target/i386/pr130020-1.c: New test.
+	* gcc.target/i386/pr130020-2.c: New test.
+
+2026-12-31  Alejandro Pacheco  <ale@alepacheco.dev>
+
+	PR tree-optimization/129469
+	* gcc.dg/builtin-dynamic-object-size-21.c: New test.
+
+2026-12-31  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/130050
+	* gcc.dg/rtl/i386/pr130050.c: New test.
+	* gcc.target/i386/pr130050.c: New test.
+
+2026-12-31  Dominic P  <gcc@gcc.dp11.uk>
+
+	* gcc.dg/torture/switch-full-range-1.c: New test.
+	* gcc.target/i386/switch-full-range-1.c: New test.
+
+2026-12-31  Jakub Jelinek  <jakub@redhat.com>
+
+	PR tree-optimization/129916
+	* gcc.dg/torture/pr129916.c: New test.
+
+2026-12-31  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/130180
+	* gcc.target/i386/pr130180.c: New test.
+	* gcc.target/i386/pr130180-2.c: New test.
+
+2026-12-31  Jin Ma  <jinma@linux.alibaba.com>
+
+	PR target/130144
+	* gcc.target/riscv/pr130144.c: New test.
+
+2026-12-31  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	PR target/129805
+	PR target/130016
+	* gcc.target/riscv/rvv/xtheadvector/pr129805.c: New test.
+	* gcc.target/riscv/rvv/xtheadvector/pr130016.c: New test.
+
+2026-12-31  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	PR target/129880
+	PR target/130018
+	PR target/130023
+	* gcc.target/riscv/rvv/base/pr109479-5.c: Expect ELEN errors.
+	* gcc.target/riscv/rvv/base/pr109479-6.c: Ditto.
+	* gcc.target/riscv/rvv/base/pr129880-1.c: New test.
+	* gcc.target/riscv/rvv/base/pr129880-2.c: New test.
+	* gcc.target/riscv/rvv/base/pr130018.c: New test.
+	* gcc.target/riscv/rvv/base/pr130023.c: New test.
+	* gcc.target/riscv/rvv/base/zvdota-bf16-elen-fail.c: Expect an
+	ELEN error for the BF16 argument.
+
+2026-12-31  Bohan Lei  <garthlei@linux.alibaba.com>
+
+	PR target/129877
+	* gcc.target/riscv/rvv/base/arg-validation-1.c: New test.
+
+2026-12-31  Hans-Peter Nilsson  <hp@axis.com>
+	    Richard Sandiford  <rdsandiford@googlemail.com>
+
+	* gcc.dg/rtl/aarch64/inc-dec-1.c, gcc.dg/rtl/aarch64/inc-dec-2.c,
+	gcc.dg/rtl/aarch64/inc-dec-3.c: New tests.
+
+2026-12-31  Dominic P  <gcc@gcc.dp11.uk>
+
+	PR tree-optimization/128404
+	* gcc.dg/vect/vect-avg-19.c: New test.
+	* gcc.dg/vect/vect-avg-20.c: New test.
+	* gcc.dg/vect/vect-avg-21.c: New test.
+	* gcc.dg/vect/vect-avg-22.c: New test.
+	* gcc.dg/vect/vect-avg-23.c: New test.
+
 2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR fortran/129843
