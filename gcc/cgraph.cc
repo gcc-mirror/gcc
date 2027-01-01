@@ -1327,10 +1327,23 @@ cgraph_edge::make_speculative (cgraph_node *n2, profile_count direct_count,
   if (dump_file)
     fprintf (dump_file, "Indirect call -> speculative call %s => %s\n",
 	     n->dump_name (), n2->dump_name ());
+  cgraph_edge *first = speculative ? first_speculative_call_target () : NULL;
   speculative = true;
   e2 = n->create_edge (n2, call_stmt, direct_count);
   initialize_inline_failed (e2);
   e2->speculative = true;
+  /* Keep all speculative direct edges for the same call adjacent in
+     caller->callees, with E2 first to match call_site_hash.  */
+  if (first && e2->next_callee != first)
+    {
+      gcc_checking_assert (n->callees == e2 && first->prev_callee);
+      n->callees = e2->next_callee;
+      n->callees->prev_callee = NULL;
+      e2->prev_callee = first->prev_callee;
+      e2->next_callee = first;
+      first->prev_callee->next_callee = e2;
+      first->prev_callee = e2;
+    }
   if (TREE_NOTHROW (n2->decl))
     e2->can_throw_external = false;
   else
