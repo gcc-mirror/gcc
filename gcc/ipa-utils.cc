@@ -418,7 +418,7 @@ ipa_merge_profiles (struct cgraph_node *dst,
     dst->profile_id = src->profile_id;
 
   /* Merging zero profile to dst is no-op.  */
-  if (src->count.ipa () == profile_count::zero ())
+  if (src->count.ipa ().initialized_p () && !src->count.ipa ().nonzero_p ())
     return;
 
   /* FIXME when we merge in unknown profile, we ought to set counts as
