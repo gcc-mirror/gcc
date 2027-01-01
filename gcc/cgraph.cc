@@ -2716,7 +2716,7 @@ cgraph_node::dump (FILE *f)
     {
       fprintf (f, "%s ", edge->caller->dump_asm_name ());
       edge->dump_edge_flags (f);
-      if (edge->count.initialized_p ())
+      if (edge->count.ipa ().initialized_p ())
 	sum += edge->count.ipa ();
     }
 
@@ -2735,7 +2735,8 @@ cgraph_node::dump (FILE *f)
       ipa_ref *ref;
 
       FOR_EACH_ALIAS (this, ref)
-	if (dyn_cast <cgraph_node *> (ref->referring)->count.initialized_p ())
+	if (dyn_cast <cgraph_node *> (ref->referring)->count.ipa ()
+	    .initialized_p ())
 	  sum += dyn_cast <cgraph_node *> (ref->referring)->count.ipa ();
 
       if (inlined_to

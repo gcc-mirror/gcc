@@ -5083,7 +5083,7 @@ analyze_clone_icoming_counts (cgraph_node *node,
       }
     else
       {
-	if (cs->count.initialized_p ())
+	if (cs->count.ipa ().initialized_p ())
 	  desc->count += cs->count.ipa ();
 	if (!desc->processed_edges->contains (cs)
 	    && cs->caller->clone_of == desc->orig)
@@ -5127,7 +5127,7 @@ adjust_clone_incoming_counts (cgraph_node *node,
 	  {
 	    profile_count sum = profile_count::zero ();
 	    for (cgraph_edge *e = cs->caller->callers; e; e = e->next_caller)
-	      if (e->count.initialized_p ())
+	      if (e->count.ipa ().initialized_p ())
 		sum += e->count.ipa ();
 	    if (cs->caller->only_called_directly_p ()
 		|| sum > cs->count.ipa ())
