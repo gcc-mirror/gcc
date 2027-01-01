@@ -13,8 +13,10 @@ int f(int n, ...)
 	void g(void) { n++; goto b; }
 	int *a = va_arg((g(), ap), int[n]);	/* { dg-warning "array type" } */
 b:
-	void h(void) { n++; goto d; }
-	typeof(va_arg(ap, int[(h(), n)])) c;	/* { dg-warning "array type" } */
+	{
+		void h(void) { n++; goto d; }
+		typeof(va_arg(ap, int[(h(), n)])) c;	/* { dg-warning "array type" } */
+	}
 d:
 	return n;
 }
