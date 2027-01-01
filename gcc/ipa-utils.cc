@@ -533,9 +533,16 @@ ipa_merge_profiles (struct cgraph_node *dst,
       basic_block srcbb, dstbb;
       struct cgraph_edge *e, *e2;
 
-      for (e = dst->callees, e2 = src->callees; e && e2 && match;
-	   e2 = e2->next_callee, e = e->next_callee)
+      e = dst->callees;
+      e2 = src->callees;
+      while (match)
 	{
+	  while (e && e->speculative)
+	    e = e->next_callee;
+	  while (e2 && e2->speculative)
+	    e2 = e2->next_callee;
+	  if (!e || !e2)
+	    break;
 	  if (gimple_bb (e->call_stmt)->index
 	      != gimple_bb (e2->call_stmt)->index)
 	    {
@@ -543,9 +550,12 @@ ipa_merge_profiles (struct cgraph_node *dst,
 		fprintf (symtab->dump_file,
 			 "Giving up; call stmt mismatch.\n");
 	      match = false;
+	      break;
 	    }
+	  e = e->next_callee;
+	  e2 = e2->next_callee;
 	}
-      if (e || e2)
+      if (match && (e || e2))
 	{
 	  if (symtab->dump_file)
 	    fprintf (symtab->dump_file,
@@ -564,7 +574,7 @@ ipa_merge_profiles (struct cgraph_node *dst,
 	      match = false;
 	    }
 	}
-      if (e || e2)
+      if (match && (e || e2))
 	{
 	  if (symtab->dump_file)
 	    fprintf (symtab->dump_file,
@@ -731,7 +741,7 @@ ipa_merge_profiles (struct cgraph_node *dst,
 		      ns = e->make_speculative
 			 (dyn_cast <cgraph_node *>
 			    (e3->speculative_call_target_ref ()->referred),
-			     e3->count, e3->speculative_id);
+			     e3->count.ipa (), e3->speculative_id);
 		      /* Target may differ from ref (for example it may be
 			 redirected to local alias.  */
 		      ns->redirect_callee (e3->callee);
@@ -743,14 +753,17 @@ ipa_merge_profiles (struct cgraph_node *dst,
 	  /* Iterate all speculations in SRC, see if corresponding ones exist
 	     int DST and if so, sum the counts.  Otherwise create new
 	     speculation.  */
-	  e->count = e->count + e2->count;
+	  e->count = e->count.ipa () + e2->count.ipa ();
 	  int max_spec = 0;
 	  if (e->speculative)
 	    for (cgraph_edge *e3 = e->first_speculative_call_target ();
 		 e3;
 		 e3 = e3->next_speculative_call_target ())
-	      if (e3->speculative_id > max_spec)
-		max_spec = e3->speculative_id;
+	      {
+		e3->count = e3->count.ipa ();
+		if (e3->speculative_id > max_spec)
+		  max_spec = e3->speculative_id;
+	      }
 	  if (e2->speculative)
 	    for (cgraph_edge *e3 = e2->first_speculative_call_target ();
 		 e3;
@@ -763,16 +776,17 @@ ipa_merge_profiles (struct cgraph_node *dst,
 			   (e3->speculative_call_target_ref ()->referred))
 		    : NULL;
 		if (te)
-		  te->count = te->count + e3->count;
+		  te->count = te->count.ipa () + e3->count.ipa ();
 		else
 		  {
-		    e->count = e->count + e3->count;
+		    profile_count c = e3->count.ipa ();
+		    e->count = e->count + c;
 		    cgraph_edge *ns;
 		    ns = e->make_speculative
 			   (dyn_cast <cgraph_node *>
 			      (e3->speculative_call_target_ref ()
 			       ->referred),
-			    e3->count,
+			    c,
 			    e3->speculative_id + max_spec + 1);
 		    /* Target may differ from ref (for example it may be
 		       redirected to local alias.  */
