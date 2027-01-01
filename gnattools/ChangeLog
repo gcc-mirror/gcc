@@ -423,8 +423,8 @@
 	variables.
 	* configure: Regenerate.
 	* New directory, cloned from libada.
-
-Copyright 2004-2026 Free Software Foundation, Inc.
+
+Copyright 2004-2027 Free Software Foundation, Inc.
 
 This ChangeLog is free software; the Free Software Foundation gives
 unlimited permission to copy, distribute, and modify it.
