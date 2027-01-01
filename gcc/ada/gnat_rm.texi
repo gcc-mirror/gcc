@@ -23,7 +23,7 @@ GNAT Reference Manual , Jun 29, 2026
 
 AdaCore
 
-Copyright @copyright{} 2008-2026, Free Software Foundation
+Copyright @copyright{} 2008-2027, Free Software Foundation
 @end quotation
 
 @end copying

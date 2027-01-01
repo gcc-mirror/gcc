@@ -23,7 +23,7 @@ GNAT User's Guide for Native Platforms , May 19, 2026
 
 AdaCore
 
-Copyright @copyright{} 2008-2026, Free Software Foundation
+Copyright @copyright{} 2008-2027, Free Software Foundation
 @end quotation
 
 @end copying
