@@ -305,6 +305,11 @@ cgraph_node::scale_profile_to (profile_count ipa_count)
       make_profile_global0 (GUESSED_GLOBAL0_ADJUSTED);
       return;
     }
+  if (ipa_count == profile_count::afdo_zero ())
+    {
+      make_profile_global0 (GUESSED_GLOBAL0_AFDO);
+      return;
+    }
   gcc_assert (ipa_count.ipa () == ipa_count
 	      && !inlined_to);
   profile_count num = count.combine_with_ipa_count (ipa_count);

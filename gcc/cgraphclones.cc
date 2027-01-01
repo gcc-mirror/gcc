@@ -101,6 +101,8 @@ cgraph_edge::clone (cgraph_node *n, gcall *call_stmt, unsigned stmt_uid,
 		    bool update_original)
 {
   cgraph_edge *new_edge;
+  profile_count orig_num = num;
+  profile_count orig_den = den;
   profile_count::adjust_for_ipa_scaling (&num, &den);
   profile_count prof_count = count.apply_scale (num, den);
 
@@ -164,8 +166,9 @@ cgraph_edge::clone (cgraph_node *n, gcall *call_stmt, unsigned stmt_uid,
   new_edge->has_callback = has_callback;
   new_edge->in_polymorphic_cdtor = in_polymorphic_cdtor;
 
-  /* Update IPA profile.  Local profiles need no updating in original.  */
-  if (update_original)
+  /* Update IPA profile.  Local profiles need no updating in original.
+     Do not subtract artificially bumped counts from the offline original.  */
+  if (update_original && num == orig_num && den == orig_den)
     count = count.combine_with_ipa_count_within (count.ipa ()
 						 - new_edge->count.ipa (),
 						 caller->count);

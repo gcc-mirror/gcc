@@ -354,6 +354,7 @@ inline_call (struct cgraph_edge *e, bool update_original,
   /* In case callee has AFDO profile but caller has GLOBAL0 we need
      to re-scale it so it can have non-zero AFDO profile.  */
   if (callee->count.quality () == AFDO
+      && callee->count.nonzero_p ()
       && e->count.nonzero_p ()
       && (to->count.quality () == GUESSED_GLOBAL0_AFDO
 	  || to->count.quality () == GUESSED_GLOBAL0_ADJUSTED))
