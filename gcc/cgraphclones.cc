@@ -360,22 +360,6 @@ dump_callgraph_transformation (const cgraph_node *original,
     }
 }
 
-/* Turn profile of N to local profile.   */
-
-static void
-localize_profile (cgraph_node *n)
-{
-  n->count = n->count.guessed_local ();
-  for (cgraph_edge *e = n->callees; e; e=e->next_callee)
-    {
-      e->count = e->count.guessed_local ();
-      if (!e->inline_failed)
-	localize_profile (e->callee);
-    }
-  for (cgraph_edge *e = n->indirect_calls; e; e=e->next_callee)
-    e->count = e->count.guessed_local ();
-}
-
 /* Create node representing clone of N executed COUNT times.  Decrease
    the execution counts from original node too.
    The new clone will have decl set to DECL that may or may not be the same
@@ -509,7 +493,7 @@ cgraph_node::create_clone (tree new_decl, profile_count prof_count,
       && count.ipa_p ()
       && !count.ipa ().nonzero_p ()
       && !inlined_to)
-    localize_profile (this);
+    make_profile_local ();
 
   if (!new_inlined_to)
     dump_callgraph_transformation (this, new_node, suffix);
