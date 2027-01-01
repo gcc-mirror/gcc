@@ -599,7 +599,7 @@ accumulate_profile_counts_after_cloning (cgraph_node *node, void *data)
   struct profile_stats *stats = (struct profile_stats *) data;
   for (cgraph_edge *e = node->callers; e; e = e->next_caller)
     {
-      if (!e->count.initialized_p ())
+      if (!e->count.ipa ().initialized_p ())
 	continue;
 
       if (e->caller == stats->target)
@@ -625,7 +625,7 @@ adjust_profile_info_for_non_self_rec_edges (auto_vec<cgraph_edge *> &edges,
 
   profile_count edge_count = profile_count::zero ();
   for (unsigned i = 0; i < edges.length (); ++i)
-    if (edges[i]->count.initialized_p ())
+    if (edges[i]->count.ipa ().initialized_p ())
       edge_count += edges[i]->count.ipa ();
 
   if (!edge_count.nonzero_p ())
