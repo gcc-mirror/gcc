@@ -1,3 +1,21 @@
+2026-12-31  Harald Anlauf  <anlauf@gmx.de>
+
+	Backported from master:
+	2026-12-30  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/130040
+	* expr.cc (gfc_check_vardef_context): Replace gcc_assert by an
+	error message if the selector is not a variable nor a function.
+	Remember associate-name for later error handling.
+
+2026-12-31  Harald Anlauf  <anlauf@gmx.de>
+
+	Backported from master:
+	2026-12-28  Harald Anlauf  <anlauf@gmx.de>
+
+	PR fortran/130040
+	* expr.cc (gfc_check_vardef_context): Adjust assertion.
+
 2026-12-30  Paul Thomas  <pault@gcc.gnu.org>
 
 	PR fortran/129385
