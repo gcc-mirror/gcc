@@ -6877,27 +6877,36 @@ decide_whether_version_node (struct cgraph_node *node, int cur_sweep)
     {
       opp_ranking.qsort (compare_cloning_opportunities);
       auto_vec <cgraph_node *, 9> self_gen_clones;
+      auto flush_self_gen_clones = [&] ()
+	{
+	  if (!self_gen_clones.is_empty ())
+	    {
+	      self_gen_clones.safe_push (node);
+	      update_counts_for_self_gen_clones (node, self_gen_clones);
+	      self_gen_clones.truncate (0);
+	    }
+	};
       for (const cloning_opportunity_ranking &opp : opp_ranking)
 	if (opp.offset == -2)
 	  {
 	    ipcp_value<ipa_polymorphic_call_context> *val
 	      = static_cast <ipcp_value<ipa_polymorphic_call_context> *>
 	      (opp.val);
+	    if (!val->self_recursion_generated_p ())
+	      flush_self_gen_clones ();
 	    ret |= decide_about_value (node, opp.index, -1, val,
 				       &self_gen_clones, cur_sweep);
 	  }
 	else
 	  {
 	    ipcp_value<tree> *val = static_cast<ipcp_value<tree> *> (opp.val);
+	    if (!val->self_recursion_generated_p ())
+	      flush_self_gen_clones ();
 	    ret |= decide_about_value (node, opp.index, opp.offset, val,
 				       &self_gen_clones, cur_sweep);
 	  }
 
-      if (!self_gen_clones.is_empty ())
-	{
-	  self_gen_clones.safe_push (node);
-	  update_counts_for_self_gen_clones (node, self_gen_clones);
-	}
+      flush_self_gen_clones ();
     }
 
   if (!clone_for_all_contexts)
