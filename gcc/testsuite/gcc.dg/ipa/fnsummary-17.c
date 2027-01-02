@@ -1,5 +1,5 @@
 /* { dg-do compile } */
-/* { dg-options "-O2 -fdump-ipa-fnsummary-details" } */
+/* { dg-options "-O2 -fdump-ipa-fnsummary-details --param logical-op-non-short-circuit=1" } */
 
 extern void work (int);
 extern void work_else (int);
