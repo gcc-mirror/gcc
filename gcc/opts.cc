@@ -1199,6 +1199,14 @@ finish_options (struct gcc_options *opts, struct gcc_options *opts_set,
 	opts->x_flag_pic = 0;
       if (opts->x_flag_pic && !opts->x_flag_pie)
 	opts->x_flag_shlib = 1;
+      /* -fvpt implies -fprofile-values unless explicitly disabled (or under
+	 -fauto-profile, which does not use gcov value instrumentation).
+	 Update only during initial option processing because
+	 -fprofile-values is not an Optimization option and must not be
+	 mutated in local optimize attribute/pragma contexts.  */
+      if (opts->x_flag_value_profile_transformations
+	  && !opts->x_flag_auto_profile)
+	SET_OPTION_IF_UNSET (opts, opts_set, flag_profile_values, 1);
       opts->x_flag_opts_finished = true;
     }
 
@@ -1463,6 +1471,21 @@ finish_options (struct gcc_options *opts, struct gcc_options *opts_set,
 	}
       else
 	opts->x_debug_info_level = DINFO_LEVEL_NONE;
+    }
+
+  if (opts_set->x_flag_profile_values && !opts->x_flag_profile_values
+      && !opts->x_flag_auto_profile)
+    SET_OPTION_IF_UNSET (opts, opts_set, flag_value_profile_transformations,
+			 0);
+
+  /* Indirect call profiling should do all useful transformations
+     speculative devirtualization does.  */
+  if (opts->x_flag_profile_use && opts->x_flag_profile_values)
+    {
+      SET_OPTION_IF_UNSET (opts, opts_set, flag_devirtualize_speculatively,
+			   false);
+      SET_OPTION_IF_UNSET (opts, opts_set,
+			   flag_speculatively_call_stored_functions, false);
     }
 
   /* Also enable markers with -fauto-profile even when debug info is disabled,
@@ -3208,15 +3231,6 @@ common_handle_option (struct gcc_options *opts,
       enable_fdo_optimizations (opts, opts_set, value, false);
       SET_OPTION_IF_UNSET (opts, opts_set, flag_profile_reorder_functions,
 			   value);
-	/* Indirect call profiling should do all useful transformations
-	   speculative devirtualization does.  */
-      if (opts->x_flag_value_profile_transformations)
-	{
-	  SET_OPTION_IF_UNSET (opts, opts_set, flag_devirtualize_speculatively,
-			       false);
-	  SET_OPTION_IF_UNSET (opts, opts_set,
-			       flag_speculatively_call_stored_functions, false);
-	}
       break;
 
     case OPT_fauto_profile_:

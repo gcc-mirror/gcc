@@ -537,8 +537,13 @@ static int
 free_hist (void **slot, void *data ATTRIBUTE_UNUSED)
 {
   histogram_value hist = *(histogram_value *) slot;
-  free (hist->hvalue.counters);
-  free (hist);
+  while (hist)
+    {
+      histogram_value next = hist->hvalue.next;
+      free (hist->hvalue.counters);
+      free (hist);
+      hist = next;
+    }
   return 1;
 }
 
@@ -1735,6 +1740,13 @@ void
 stringop_block_profile (gimple *stmt, unsigned int *expected_align,
 			HOST_WIDE_INT *expected_size)
 {
+  if (!flag_value_profile_transformations)
+    {
+      *expected_size = -1;
+      *expected_align = 0;
+      return;
+    }
+
   histogram_value histogram;
   histogram = gimple_histogram_value_of_type (cfun, stmt, HIST_TYPE_AVERAGE);
 
