@@ -602,7 +602,9 @@ accumulate_profile_counts_after_cloning (cgraph_node *node, void *data)
       if (!e->count.ipa ().initialized_p ())
 	continue;
 
-      if (e->caller == stats->target)
+      cgraph_node *caller = e->caller->inlined_to
+			    ? e->caller->inlined_to : e->caller;
+      if (caller == stats->target)
 	stats->rec_count += e->count.ipa ();
       else
 	stats->nonrec_count += e->count.ipa ();
@@ -632,7 +634,8 @@ adjust_profile_info_for_non_self_rec_edges (auto_vec<cgraph_edge *> &edges,
     return;
 
   profile_count final_orig_count = orig_node_count - edge_count;
-  if (final_orig_count.ipa_p () && !final_orig_count.ipa ().nonzero_p ()
+  if (final_orig_count.initialized_p ()
+      && final_orig_count.ipa_p () && !final_orig_count.ipa ().nonzero_p ()
       && opt_for_fn (orig_node->decl, flag_profile_partial_training))
     final_orig_count = orig_node->count.guessed_local ();
 
@@ -726,7 +729,8 @@ adjust_profile_info (cgraph_node *new_node, cgraph_node *orig_node)
       final_orig_count = orig_node_count - final_new_count;
     }
 
-  if (final_orig_count.ipa_p () && !final_orig_count.ipa ().nonzero_p ()
+  if (final_orig_count.initialized_p ()
+      && final_orig_count.ipa_p () && !final_orig_count.ipa ().nonzero_p ()
       && opt_for_fn (orig_node->decl, flag_profile_partial_training))
     final_orig_count = orig_node->count.guessed_local ();
 
