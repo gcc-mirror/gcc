@@ -167,11 +167,22 @@ cgraph_edge::clone (cgraph_node *n, gcall *call_stmt, unsigned stmt_uid,
   new_edge->in_polymorphic_cdtor = in_polymorphic_cdtor;
 
   /* Update IPA profile.  Local profiles need no updating in original.
-     Do not subtract artificially bumped counts from the offline original.  */
-  if (update_original && num == orig_num && den == orig_den)
-    count = count.combine_with_ipa_count_within (count.ipa ()
-						 - new_edge->count.ipa (),
-						 caller->count);
+     Do not subtract artificially bumped counts from the offline original,
+     but still reconcile the edge count against the enclosing function's
+     count if it transitioned to GUESSED_GLOBAL0* in create_clone so edge
+     and caller/inlined_to counts remain compatible.  */
+  if (update_original)
+    {
+      profile_count caller_count
+	= caller->inlined_to ? caller->inlined_to->count : caller->count;
+      if (num == orig_num && den == orig_den)
+	count = count.combine_with_ipa_count_within (count.ipa ()
+						     - new_edge->count.ipa (),
+						     caller_count);
+      else if (!count.compatible_p (caller_count))
+	count = count.combine_with_ipa_count_within (count.ipa (),
+						     caller_count);
+    }
   symtab->call_edge_duplication_hooks (this, new_edge);
   return new_edge;
 }
