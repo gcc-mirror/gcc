@@ -556,6 +556,19 @@ coverage_compute_lineno_checksum (void)
   return chksum;
 }
 
+/* Compute profile ID for symbol NAME.  */
+
+unsigned
+coverage_compute_profile_id (const char *name)
+{
+  unsigned chksum = coverage_checksum_string (0, name);
+
+  /* Non-negative integers are hopefully small enough to fit in all targets.
+     Gcov file formats wants non-zero function IDs.  */
+  chksum = chksum & 0x7fffffff;
+  return chksum + (!chksum);
+}
+
 /* Compute profile ID.  This is better to be unique in whole program.  */
 
 unsigned
@@ -563,11 +576,16 @@ coverage_compute_profile_id (struct cgraph_node *n)
 {
   unsigned chksum;
 
-  /* Externally visible symbols have unique name.  */
-  if (TREE_PUBLIC (n->decl) || DECL_EXTERNAL (n->decl) || n->unique_name)
+  /* Externally visible symbols have unique name.  With auto-profile we only
+     have symbol names of indirect call targets across translation units, so
+     hash only the symbol name.  */
+  if (TREE_PUBLIC (n->decl) || DECL_EXTERNAL (n->decl) || n->unique_name
+      || flag_auto_profile)
     {
-      chksum = coverage_checksum_string
-	(0, IDENTIFIER_POINTER (DECL_ASSEMBLER_NAME (n->decl)));
+      const char *name = IDENTIFIER_POINTER (DECL_ASSEMBLER_NAME (n->decl));
+      if (flag_auto_profile && name[0] == '*')
+	name++;
+      return coverage_compute_profile_id (name);
     }
   else
     {

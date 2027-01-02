@@ -41,6 +41,9 @@ extern unsigned coverage_compute_cfg_checksum (struct function *fn);
 /* Compute the profile id of function N.  */
 extern unsigned coverage_compute_profile_id (struct cgraph_node *n);
 
+/* Compute the profile id of symbol NAME.  */
+extern unsigned coverage_compute_profile_id (const char *name);
+
 /* Compute the line number checksum for the current function.  */
 extern unsigned coverage_compute_lineno_checksum (void);
 

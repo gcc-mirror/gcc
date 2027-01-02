@@ -488,7 +488,7 @@ proc profopt-execute { src } {
 		    set missing_file 1
 		    fail "$testcase execution: file $bprefix$base.$ext does not exist, $option $profile_option"
 		}
-		if [info exists additional_sources_used] {
+		if { $run_autofdo != 1 && [info exists additional_sources_used] } {
 		    foreach srcfile $additional_sources_used {
 			set add_basename [file tail $srcfile]
 			set add_base [file rootname $add_basename]

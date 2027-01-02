@@ -34,6 +34,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "gcov-io.h"
 #include "diagnostic-core.h"
 #include "profile.h"
+#include "coverage.h"
 #include "langhooks.h"
 #include "context.h"
 #include "pass_manager.h"
@@ -3309,58 +3310,94 @@ afdo_indirect_call (gcall *stmt, const icall_target_map &map,
       return false;
     }
 
+  struct afdo_icall_target
+  {
+    unsigned id;
+    gcov_type count;
+    const char *name;
+  };
+  auto_vec<afdo_icall_target, 8> targets;
   gcov_type total = 0;
-  icall_target_map::const_iterator max_iter = map.end ();
 
   for (icall_target_map::const_iterator iter = map.begin ();
        iter != map.end (); ++iter)
     {
+      if (iter->second <= 0)
+	continue;
       total += iter->second;
-      if (max_iter == map.end () || max_iter->second < iter->second)
-        max_iter = iter;
+      const char *name = afdo_string_table->get_symbol_name (iter->first);
+      name = afdo_string_table->get_original_name (name).first;
+      unsigned target_id = !transform ? coverage_compute_profile_id (name) : 0;
+      bool found = false;
+      for (afdo_icall_target &t : targets)
+	if (transform ? strcmp (t.name, name) == 0 : t.id == target_id)
+	  {
+	    t.count += iter->second;
+	    found = true;
+	    break;
+	  }
+      if (!found)
+	targets.safe_push ({target_id, iter->second, name});
     }
-  total *= afdo_count_scale;
-  struct cgraph_node *direct_call = cgraph_node::get_for_asmname (
-    get_identifier (afdo_string_table->get_symbol_name (max_iter->first)));
-  if (direct_call == NULL)
-    {
-      if (dump_file)
-	fprintf (dump_file, "Failed to find cgraph node for %s\n",
-		 afdo_string_table->get_symbol_name (max_iter->first));
-      return false;
-    }
+  if (total == 0 || targets.is_empty ())
+    return false;
+
+  targets.qsort ([] (const void *pa, const void *pb) -> int
+  {
+    const afdo_icall_target *a = (const afdo_icall_target *) pa;
+    const afdo_icall_target *b = (const afdo_icall_target *) pb;
+    if (a->count != b->count)
+      return a->count > b->count ? -1 : 1;
+    if (a->id != b->id)
+      return a->id > b->id ? -1 : 1;
+    return strcmp (a->name, b->name);
+  });
 
   callee = gimple_call_fn (stmt);
 
   if (!transform)
     {
-      if (!direct_call->profile_id)
-	{
-	  if (dump_file)
-	    fprintf (dump_file, "No profile id\n");
-	  return false;
-	}
+      unsigned n_targets
+	= MIN (targets.length (), (unsigned) GCOV_TOPN_MAXIMUM_TRACKED_VALUES);
+      gcov_type scaled_total = total * afdo_count_scale;
       histogram_value hist = gimple_alloc_histogram_value (
 	  cfun, HIST_TYPE_INDIR_CALL, stmt, callee);
-      hist->n_counters = 4;
+      hist->n_counters = 2 + 2 * n_targets;
       hist->hvalue.counters = XNEWVEC (gcov_type, hist->n_counters);
       gimple_add_histogram_value (cfun, stmt, hist);
 
       /* Total counter */
-      hist->hvalue.counters[0] = total;
+      hist->hvalue.counters[0] = scaled_total;
       /* Number of value/counter pairs */
-      hist->hvalue.counters[1] = 1;
-      /* Value */
-      hist->hvalue.counters[2] = direct_call->profile_id;
-      /* Counter */
-      hist->hvalue.counters[3] = max_iter->second * afdo_count_scale;
-
-      if (!direct_call->profile_id)
+      hist->hvalue.counters[1] = n_targets;
+      for (unsigned i = 0; i < n_targets; i++)
 	{
-	  if (dump_file)
-	    fprintf (dump_file, "Histogram attached\n");
-	  return false;
+	  hist->hvalue.counters[2 + 2 * i] = targets[i].id;
+	  hist->hvalue.counters[3 + 2 * i]
+	    = targets[i].count * afdo_count_scale;
 	}
+
+      if (dump_file)
+	{
+	  fprintf (dump_file, "Attached indirect call histogram (total %"
+		   PRId64 ", %u targets) to ",
+		   (int64_t) scaled_total, n_targets);
+	  print_gimple_stmt (dump_file, stmt, 0, TDF_SLIM);
+	  for (unsigned i = 0; i < n_targets; i++)
+	    fprintf (dump_file, "    target %s (id %u): %" PRId64 "\n",
+		     targets[i].name, targets[i].id,
+		     (int64_t) (targets[i].count * afdo_count_scale));
+	}
+      return false;
+    }
+
+  const char *max_name = targets[0].name;
+  struct cgraph_node *direct_call
+    = cgraph_node::get_for_asmname (get_identifier (max_name));
+  if (direct_call == NULL)
+    {
+      if (dump_file)
+	fprintf (dump_file, "Failed to find cgraph node for %s\n", max_name);
       return false;
     }
 
@@ -4686,6 +4723,7 @@ auto_profile (void)
     pop_cfun ();
   }
 
+  del_node_map ();
   return 0;
 }
 } /* namespace autofdo.  */

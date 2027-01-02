@@ -1283,6 +1283,7 @@ void
 del_node_map (void)
 {
   delete cgraph_node_map;
+  cgraph_node_map = NULL;
 }
 
 /* Return cgraph node for function with pid */
