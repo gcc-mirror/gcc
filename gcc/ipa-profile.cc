@@ -562,6 +562,7 @@ ipa_propagate_frequency_1 (struct cgraph_node *node, void *data)
   struct cgraph_edge *edge;
 
   d = (struct ipa_propagate_frequency_data *)data;
+  profile_count callee_ipa = d->function_symbol->count.ipa ();
   for (edge = node->callers;
        edge && (d->maybe_unlikely_executed || d->maybe_executed_once
 	        || d->only_called_at_startup || d->only_called_at_exit);
@@ -584,14 +585,15 @@ ipa_propagate_frequency_1 (struct cgraph_node *node, void *data)
 	 it is executed by the train run.  Transfer the function only if all
 	 callers are unlikely executed.  */
       if (profile_info
-	  && edge->callee->count.ipa ().nonzero_p ()
+	  && (!callee_ipa.reliable_p () || callee_ipa.nonzero_p ())
 	  && (edge->caller->frequency != NODE_FREQUENCY_UNLIKELY_EXECUTED
 	      || (edge->caller->inlined_to
 		  && edge->caller->inlined_to->frequency
 		     != NODE_FREQUENCY_UNLIKELY_EXECUTED)))
-	  d->maybe_unlikely_executed = false;
-      if (edge->count.ipa ().initialized_p ()
-	  && !edge->count.ipa ().nonzero_p ())
+	d->maybe_unlikely_executed = false;
+      if (edge->count.ipa ().reliable_p ()
+	  && !edge->count.ipa ().nonzero_p ()
+	  && (!profile_info || callee_ipa.reliable_p ()))
 	continue;
       switch (edge->caller->frequency)
         {
@@ -625,22 +627,39 @@ ipa_propagate_frequency_1 (struct cgraph_node *node, void *data)
   return edge != NULL;
 }
 
-/* Return true if NODE contains hot calls.  */
+/* Return true if NODE contains hot calls.  Temporarily avoid consulting a
+   stale NODE_FREQUENCY_HOT on NODE (or its inlined callees) so
+   ipa_propagate_frequency does not circularly keep a node hot.  */
 
 bool
 contains_hot_call_p (struct cgraph_node *node)
 {
   struct cgraph_edge *e;
+  enum node_frequency orig_freq = node->frequency;
+  if (node->frequency == NODE_FREQUENCY_HOT)
+    node->frequency = NODE_FREQUENCY_NORMAL;
+  bool ret = false;
   for (e = node->callees; e; e = e->next_callee)
     if (e->maybe_hot_p ())
-      return true;
+      {
+	ret = true;
+	break;
+      }
     else if (!e->inline_failed
 	     && contains_hot_call_p (e->callee))
-      return true;
-  for (e = node->indirect_calls; e; e = e->next_callee)
-    if (e->maybe_hot_p ())
-      return true;
-  return false;
+      {
+	ret = true;
+	break;
+      }
+  if (!ret)
+    for (e = node->indirect_calls; e; e = e->next_callee)
+      if (e->maybe_hot_p ())
+	{
+	  ret = true;
+	  break;
+	}
+  node->frequency = orig_freq;
+  return ret;
 }
 
 /* See if the frequency of NODE can be updated based on frequencies of its
