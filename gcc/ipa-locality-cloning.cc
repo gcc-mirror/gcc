@@ -643,8 +643,6 @@ adjust_profile_info_for_non_self_rec_edges (auto_vec<cgraph_edge *> &edges,
       ? new_node->count.ipa () + edge_count
       : edge_count;
 
-  final_new_count = orig_node_count.combine_with_ipa_count (final_new_count);
-
   if (dump_file)
     {
       fprintf (dump_file, "Adjusting profile information for %s\n",
@@ -731,8 +729,6 @@ adjust_profile_info (cgraph_node *new_node, cgraph_node *orig_node)
   if (final_orig_count.ipa_p () && !final_orig_count.ipa ().nonzero_p ()
       && opt_for_fn (orig_node->decl, flag_profile_partial_training))
     final_orig_count = orig_node->count.guessed_local ();
-
-  final_new_count = orig_node_count.combine_with_ipa_count (final_new_count);
 
   if (dump_file)
     {
@@ -1038,8 +1034,8 @@ clone_node_as_needed (cgraph_edge *edge, locality_partition partition,
 	      (*cnode_cl)->expand_all_artificial_thunks ();
 	      adjust_profile_info_for_non_self_rec_edges (redirected_edges,
 							  *cnode_cl, cnode);
-	      return NULL;
 	    }
+	  return NULL;
 	}
     }
 
