@@ -1,3 +1,8 @@
+2027-01-02  Stian Halseth  <stian@itx.no>
+
+	* MAINTAINERS: Regenerate.
+	* MAINTAINERS.yml: Add myself.
+
 2026-12-23  Thomas Schwinge  <tschwinge@baylibre.com>
 
 	* Makefile.tpl (check-target-libgomp-c++)

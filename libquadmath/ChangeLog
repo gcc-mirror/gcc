@@ -1,3 +1,7 @@
+2027-01-01  Jakub Jelinek  <jakub@redhat.com>
+
+	* libquadmath.texi: Bump @copying's copyright year.
+
 2026-11-10  Pietro Monteiro  <pietro@sociotechnical.xyz>
 
 	PR bootstrap/103459

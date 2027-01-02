@@ -1,3 +1,117 @@
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/tree-prof/ipa-icf-wrapper-1.c: New test.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/tree-prof/ipa-cp-self-gen-order-1.c: New test.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* g++.dg/ipa/resolve-speculation-inline-1.C: New test.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* g++.dg/ipa/devirt-speculative-count-1.C: New test.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* g++.dg/ipa/covariant-thunk-prob-1.C: New test.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/tree-prof/ipa-profile-adjusted-zero-1.c: New test.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/tree-prof/ipa-inline-localize-1.c: New test.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/tree-prof/ipa-cp-self-gen-partial-2.c: New test.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/tree-prof/ipa-cp-self-rec-count-1.c: New test.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/tree-prof/ipa-merge-profiles-2.c: New test.
+	* gcc.dg/tree-prof/ipa-merge-profiles-2a.c: New test.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/tree-prof/ipa-merge-profiles-1.c: New test.
+	* gcc.dg/tree-prof/ipa-merge-profiles-1a.c: New test.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/tree-prof/ipa-locality-cloning-3.c: New test.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/tree-prof/ipa-locality-cloning-2.c: New test.
+	Assisted-by: Gemini Carbon
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/tree-prof/ipa-locality-cloning-1.c: New test.
+	Assisted-by: Gemini Carbon
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/tree-prof/ipa-cp-strcat-clone-1.c: New test.
+	* gcc.dg/tree-prof/ipa-cp-strcat-clone-2.c: New test.
+	Assisted-by: Gemini Carbon
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* gcc.dg/tree-prof/ipa-cp-self-gen-partial-1.c: New test.
+	* gcc.dg/tree-prof/ipa-cp-self-gen-global0-1.c: New test.
+	Assisted-by: Gemini Carbon
+
+2027-01-01  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
+
+	* gfortran.dg/warn_target_lifetime_5.f90: New test.
+
+2027-01-01  Stian Halseth  <stian@itx.no>
+
+	PR tree-optimization/130269
+	* gcc.target/i386/pr130269.c: New test.
+	* gcc.target/sparc/pr130269.c: New test.
+
+2027-01-01  Stian Halseth  <stian@itx.no>
+
+	PR target/130196
+	* gcc.target/sparc/vis4minmax-1.c: New test.
+
+2027-01-01  Iain Sandoe  <iain@sandoe.co.uk>
+
+	* gcc.target/i386/pr34256.c: Account for Darwin ABI in
+	the expected mov counts.
+
+2027-01-01  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/130158
+	* gcc.target/i386/no-callee-saved-19b.c: Adjust the order of the
+	register saves.
+	* gcc.target/i386/no-callee-saved-19d.c: Likewise.
+	* gcc.target/i386/no-callee-saved-19e.c: Likewise.
+	* gcc.target/i386/pr119784b.c: Likewise.
+	* gcc.target/i386/pr130158-1.c: New test.
+	* gcc.target/i386/pr130158-2.c: New test.
+	* gcc.target/i386/pr130158-3.c: New test.
+	* gcc.target/i386/pr130158-4.c: New test.
+	* gcc.target/i386/pr130158-5.c: New test.
+	* gcc.target/i386/pr130158-6.c: New test.
+
+2027-01-01  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/130157
+	* gcc.target/i386/pr130157-1.c: New test.
+	* gcc.target/i386/pr130157-2.c: New test.
+	* gcc.target/i386/pr130157-3.c: New test.
+
 
 Copyright (C) 2027 Free Software Foundation, Inc.
 

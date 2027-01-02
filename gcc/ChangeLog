@@ -1,3 +1,227 @@
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-icf.cc (sem_function::merge): Update local_original->count
+	in the create_wrapper and remove branches when local_original
+	differs from original.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-cp.cc (decide_whether_version_node): Flush pending
+	self_gen_clones before calling decide_about_value on a
+	non-self-recursion-generated value.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* cgraph.cc (cgraph_edge::resolve_speculation): Scale
+	edge->callee to the updated edge->count when !edge->inline_failed.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* cgraph.cc (cgraph_node::dump): Check caller count compatibility
+	for inlined nodes and also validate single-caller local counts.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-devirt.cc (ipa_devirt): Save e->count before the
+	likely_targets loop and scale speculative target counts from it.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* symtab-thunks.cc (expand_thunk): Invert true-edge probability
+	for the covariant pointer return NULL check.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-profile.cc (ipa_propagate_frequency_1): Use nonzero_p ()
+	instead of comparing edge->callee->count.ipa () against
+	profile_count::zero ().
+	(ipa_propagate_frequency): Likewise for node->count.ipa ().
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* cgraphclones.cc (localize_profile): Remove.
+	(cgraph_node::create_clone): Call make_profile_local instead of
+	localize_profile.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-cp.cc (update_profiling_info): Check
+	orig_node_count.quality () == AFDO instead of
+	orig_nonrec_call_count.quality () == AFDO.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-cp.cc (analyze_clone_icoming_counts): Check
+	cs->count.ipa ().initialized_p () before summing.
+	(adjust_clone_incoming_counts): Likewise for e->count.
+	* cgraph.cc (cgraph_node::dump): Check .ipa ().initialized_p ()
+	for caller edges and aliases before summing.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-cp.cc (get_info_about_necessary_edges): Accumulate
+	cs->caller != dest edges into nonrec_cnt and self-recursive
+	edges into rec_cnt.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-utils.cc (scale_ipa_profile_for_fn): Recurse into inlined
+	callees via cgraph_node::apply_scale.
+	(ipa_merge_profiles): Add e2->count to e->count and guard
+	e->speculative and e2->speculative when merging speculative call
+	edges.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-utils.cc (ipa_merge_profiles): Skip merging for any
+	initialized zero IPA source count.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-utils.cc (ipa_merge_profiles): Use srccount.ipa ()
+	instead of srcbb->count.ipa () when weighting srce->probability.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-utils.cc (ipa_merge_profiles): Call
+	profile_count::adjust_for_ipa_scaling for src and dst scaling
+	factors.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-locality-cloning.cc
+	(accumulate_profile_counts_after_cloning): Check
+	e->count.ipa ().initialized_p () before adding e->count.ipa ().
+	(adjust_profile_info_for_non_self_rec_edges): Likewise for
+	edges[i]->count.
+	Assisted-by: Gemini Carbon
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-locality-cloning.cc (adjust_profile_info): Pass new_node
+	and orig_node to init_profile_stats.
+	Assisted-by: Gemini Carbon
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* cgraph.cc (cgraph_node::scale_profile_to): Handle
+	profile_count::afdo_zero ().
+	* cgraphclones.cc (cgraph_edge::clone): Do not update the
+	original edge count if adjust_for_ipa_scaling altered num or
+	den.
+	* ipa-inline-transform.cc (inline_call): Guard AFDO caller
+	rescaling on callee->count.nonzero_p ().
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-locality-cloning.cc
+	(adjust_profile_info_for_non_self_rec_edges): Return early if
+	orig_node_count or edge_count is zero; preserve local profile
+	for orig_node under -fprofile-partial-training when its IPA
+	count drops to zero; add edge_count to new_node->count.ipa ()
+	when initialized; scale both nodes and their inlined callees
+	via scale_profile_to.
+	(adjust_profile_info): Return early if orig_node_count is zero;
+	guard recursive scaling denominator against zero; preserve local
+	profile for orig_node under -fprofile-partial-training when its
+	IPA count drops to zero; scale both nodes and their inlined
+	callees via scale_profile_to.
+	(inline_clones): Pass update_original = false to create_clone.
+	(clone_node_as_needed): Call inline_clones before
+	adjust_profile_info.
+	Assisted-by: Gemini Carbon
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* cgraph.cc (cgraph_update_edges_for_call_stmt_node): Scale
+	bb->count from cfun's entry count to node->count and assert
+	compatibility before creating the edge.
+	* cgraphclones.cc (cgraph_node::create_edge_including_clones):
+	Scale count from this node's CFG entry count to each updated
+	node's count and assert compatibility.  Update comment.
+	* tree-inline.cc (copy_bb): Pass copy_basic_block->count instead
+	of bb->count; scale to id->dst_node->count and assert
+	compatibility in the non-clone branch.
+	(fold_marked_statements): Only call
+	cgraph_update_edges_for_call_stmt for gimple calls, or once
+	with NULL if no call remains.
+
+2027-01-01  Jan Hubicka  <hubicka@ucw.cz>
+
+	* ipa-cp.cc (real_ipa_count_p): New helper.
+	(analyze_clone_icoming_counts): Assert edge/caller count
+	compatibility and gate unproc_orig_rec_edges increment on
+	real_ipa_count_p for both caller and edge.
+	(adjust_clone_incoming_counts): Require real_ipa_count_p on both
+	caller and edge in thunk and non-thunk branches, assert
+	compatibility before and after adjusting cs->count, and in the
+	thunk branch guard on only_called_directly_p () or
+	sum > cs->count.ipa () using combine_with_ipa_count_within.
+	(update_counts_for_self_gen_clones): Require real_ipa_count_p on
+	both caller and edge in both recursive-edge scaling loops and
+	assert real_ipa_count_p on the per-edge delta.
+
+2027-01-01  Stian Halseth  <stian@itx.no>
+
+	PR tree-optimization/130269
+	* match.pd ((@0 ? @2 : @3) lop (@1 ? @2 : @3)): Require that
+	the two masks have the same type.
+
+2027-01-01  Stian Halseth  <stian@itx.no>
+
+	PR target/130196
+	* config/sparc/sparc.md (vis4_minmax_patname): Delete.
+	(<vis4_minmax_patname><VMMAX:mode>3): Rename to...
+	(<code><VMMAX:mode>3): ...this.
+	(vis4_uminmax_patname): Delete.
+	(<vis4_uminmax_patname><VMMAX:mode>3): Rename to...
+	(<code><VMMAX:mode>3): ...this.
+	* config/sparc/sparc.cc (sparc_vis_init_builtins): Adjust to the
+	new names.
+
+2027-01-01  Jakub Jelinek  <jakub@redhat.com>
+
+	* config/picolibc-c.cc: Replace © with (C).
+	* config/t-picolibc: Likewise.
+
+2027-01-01  Jakub Jelinek  <jakub@redhat.com>
+
+	* gcc.cc (process_command): Update copyright notice dates.
+	* gcov-dump.cc (print_version): Ditto.
+	* gcov.cc (print_version): Ditto.
+	* gcov-tool.cc (print_version): Ditto.
+	* gengtype.cc (create_file): Ditto.
+	* doc/cpp.texi: Bump @copying's copyright year.
+	* doc/cppinternals.texi: Ditto.
+	* doc/gcc.texi: Ditto.
+	* doc/gccint.texi: Ditto.
+	* doc/gcov.texi: Ditto.
+	* doc/install.texi: Ditto.
+	* doc/invoke.texi: Ditto.
+
+2027-01-01  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/130158
+	* config/i386/i386.cc (abi_dependent_regs): New variable.
+	(ix86_conditional_register_usage): Set it.
+	(ix86_initialize_abi): Make the stack pointer call-preserved and
+	a global EBP/RBP call-clobbered.
+	(ix86_standard_abi): Add the registers that -fcall-used-REG makes
+	call-used.
+
+2027-01-01  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/130157
+	* config/i386/constraints.md (Yc): New constraint.
+	* config/i386/i386.md (*sibcall_ms): New insn.
+	(*sibcall_value_ms): Likewise.
+
+2027-01-01  Anton Blanchard  <antonb@tenstorrent.com>
+
+	* config/riscv/riscv.cc (tt_ascalon_d8_tune_info): Set
+	int_reassoc_width, fp_reassoc_width and vec_reassoc_width to
+	4, 4 and 2, scalar_units to 6 and vector_units to 2.
+
 
 Copyright (C) 2027 Free Software Foundation, Inc.
 

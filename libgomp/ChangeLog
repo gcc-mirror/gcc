@@ -1,3 +1,7 @@
+2027-01-01  Jakub Jelinek  <jakub@redhat.com>
+
+	* libgomp.texi: Bump @copying's copyright year.
+
 2026-12-30  Jerry DeLisle  <jvdelisle@gcc.gnu.org>
 
 	PR fortran/129843

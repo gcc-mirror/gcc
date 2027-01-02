@@ -1,3 +1,7 @@
+2027-01-01  Jakub Jelinek  <jakub@redhat.com>
+
+	* libitm.texi: Bump @copying's copyright year.
+
 2026-12-16  Joseph Myers  <josmyers@redhat.com>
 
 	* testsuite/lib/libitm.exp: Don't use non-breaking space.
