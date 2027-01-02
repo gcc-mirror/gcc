@@ -2199,6 +2199,16 @@ users:
   - aph@host240.cambridge.redhat.com
   - aph@littlepinkcloud.com
   - aph@viagra.cygnus.co.uk
+- sn: Halseth
+  cn: Stian Halseth
+  email:
+  - stian@itx.no
+  - shalseth@gcc.gnu.org
+  roles:
+  - WriteAfter
+  account: shalseth
+  DCO:
+  - stian@itx.no
 - sn: Han
   cn: Demin Han
   email:
