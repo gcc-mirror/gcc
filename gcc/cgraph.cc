@@ -4180,7 +4180,7 @@ cgraph_node::verify_node (void)
 	{
 	  error ("edge count is not compatible with inlined to function count");
 	  e->count.debug ();
-	  count.debug ();
+	  inlined_to->count.debug ();
 	  error_found = true;
 	}
       if (!e->indirect_unknown_callee
@@ -4241,6 +4241,13 @@ cgraph_node::verify_node (void)
 	  error ("edge count is not compatible with function count");
 	  e->count.debug ();
 	  count.debug ();
+	  error_found = true;
+	}
+      if (inlined_to && !e->count.compatible_p (inlined_to->count))
+	{
+	  error ("edge count is not compatible with inlined to function count");
+	  e->count.debug ();
+	  inlined_to->count.debug ();
 	  error_found = true;
 	}
       if (gimple_has_body_p (e->caller->decl)
