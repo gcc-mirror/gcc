@@ -2411,13 +2411,14 @@ copy_bb (copy_body_data *id, basic_block bb,
 		      profile_count count = copy_basic_block->count;
 		      profile_count num = id->dst_node->count;
 		      profile_count den = ENTRY_BLOCK_PTR_FOR_FN (cfun)->count;
-		      if (num.initialized_p () && !(num == den))
-			{
-			  profile_count::adjust_for_ipa_scaling (&num, &den);
-			  count = count.apply_scale (num, den);
-			}
+		      profile_count::adjust_for_ipa_scaling (&num, &den);
+		      count = count.apply_scale (num, den);
 		      gcc_checking_assert
 			(count.compatible_p (id->dst_node->count));
+		      gcc_checking_assert
+			(!id->dst_node->inlined_to
+			 || count.compatible_p
+			      (id->dst_node->inlined_to->count));
 		      id->dst_node->create_edge (dest, call_stmt,
 						 count)->inline_failed
 			= CIF_ORIGINALLY_INDIRECT_CALL;

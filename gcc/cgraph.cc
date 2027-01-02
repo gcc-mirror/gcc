@@ -2147,16 +2147,15 @@ cgraph_update_edges_for_call_stmt_node (cgraph_node *node,
 	  count = bb->count;
 	  profile_count num = node->count;
 	  profile_count den = ENTRY_BLOCK_PTR_FOR_FN (cfun)->count;
-	  if (num.initialized_p () && !(num == den))
-	    {
-	      profile_count::adjust_for_ipa_scaling (&num, &den);
-	      count = count.apply_scale (num, den);
-	    }
+	  profile_count::adjust_for_ipa_scaling (&num, &den);
+	  count = count.apply_scale (num, den);
 	}
 
       if (new_call)
 	{
 	  gcc_checking_assert (count.compatible_p (node->count));
+	  gcc_checking_assert (!node->inlined_to
+			       || count.compatible_p (node->inlined_to->count));
 	  ne = node->create_edge (cgraph_node::get_create (new_call),
 				  as_a <gcall *> (new_stmt), count);
 	  gcc_assert (ne->inline_failed);

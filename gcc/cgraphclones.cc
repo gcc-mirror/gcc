@@ -922,12 +922,11 @@ cgraph_node::create_edge_including_clones (cgraph_node *callee,
     {
       profile_count num = n->count;
       profile_count den = entry_count;
-      if (num.initialized_p () && !(num == den))
-	{
-	  profile_count::adjust_for_ipa_scaling (&num, &den);
-	  cnt = cnt.apply_scale (num, den);
-	}
+      profile_count::adjust_for_ipa_scaling (&num, &den);
+      cnt = cnt.apply_scale (num, den);
       gcc_checking_assert (cnt.compatible_p (n->count));
+      gcc_checking_assert (!n->inlined_to
+			   || cnt.compatible_p (n->inlined_to->count));
       return cnt;
     };
 
