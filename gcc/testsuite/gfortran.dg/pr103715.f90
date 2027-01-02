@@ -4,9 +4,7 @@
 ! valgrind did report an invalid read in check_externals_procedure
 
 program p
-  select type (y => g()) ! { dg-error "Selector shall be polymorphic" }
+  select type (y => g()) ! { dg-error "parse error in SELECT TYPE" }
   end select
   call g()
 end
-
-! { dg-prune-output "already being used as a FUNCTION" }

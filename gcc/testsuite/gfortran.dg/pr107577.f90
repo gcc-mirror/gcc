@@ -5,9 +5,7 @@
 program p
   implicit none
   associate (y => f(4))            ! { dg-error "has no IMPLICIT type" }
-    if (lbound (y, 1) /= 1) stop 1 ! { dg-error "Invalid array reference" }
-    if (y(1) /= 1) stop 2          ! { dg-error "Invalid array reference" }
+    if (lbound (y, 1) /= 1) stop 1
+    if (y(1) /= 1) stop 2
   end associate
 end
-
-! { dg-error "has no type" " " { target *-*-* } 7 }

@@ -3457,6 +3457,12 @@ update_current_proc_array_outer_dependency (gfc_symbol *sym)
   /* Check to see if this is a sibling function that has not yet
      been resolved.  */
   gfc_namespace *sibling = gfc_current_ns->sibling;
+
+  /* The sibling may contain constructs that are still to be parsed.  The
+     selector is resolved again later.  */
+  if (gfc_parsing_deferred_constructs)
+    return;
+
   for (; sibling; sibling = sibling->sibling)
     {
       if (sibling->proc_name == sym)
@@ -6121,7 +6127,8 @@ gfc_resolve_substring_charlen (gfc_expr *e)
     {
       if (!ts)
 	ts = &e->symtree->n.sym->ts;
-      end = gfc_copy_expr (ts->u.cl->length);
+      /* The length of an associate name may not be known yet.  */
+      end = ts->u.cl ? gfc_copy_expr (ts->u.cl->length) : NULL;
     }
   else
     end = NULL;
@@ -11774,6 +11781,9 @@ resolve_select_type (gfc_code *code, gfc_namespace *old_ns)
 	  break;
       if (ref && ref->type == REF_ARRAY)
 	ref = gfc_copy_ref (ref);
+      /* The references of a type-bound function select the procedure.  */
+      else if (code->expr2->expr_type == EXPR_FUNCTION)
+	ref = NULL;
 
       /* Fixup expr1 if necessary.  */
       if (rank || corank)

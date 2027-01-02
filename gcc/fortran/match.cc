@@ -2247,6 +2247,9 @@ match_association_list (bool for_change_team = false)
 	    }
 	}
 
+      if (!for_change_team)
+	gfc_resolve_selector (newAssoc->target);
+
       /* The target expression must not be coindexed.  */
       if (gfc_is_coindexed (newAssoc->target))
 	{
@@ -7443,7 +7446,7 @@ copy_ts_from_selector_to_associate (gfc_expr *associate, gfc_expr *selector,
   /* At this stage the expression rank and arrayspec dimensions have
      not been completely sorted out. We must get the expr2->rank
      right here, so that the correct class container is obtained.  */
-  ref = selector->ref;
+  ref = selector->expr_type == EXPR_VARIABLE ? selector->ref : NULL;
   while (ref && ref->next)
     ref = ref->next;
 
@@ -7461,7 +7464,7 @@ copy_ts_from_selector_to_associate (gfc_expr *associate, gfc_expr *selector,
 	   && CLASS_DATA (selector)
 	   && CLASS_DATA (selector)->as
 	   && ((ref && ref->type == REF_ARRAY)
-	       || selector->expr_type == EXPR_OP))
+	       || selector->expr_type != EXPR_VARIABLE))
     {
       /* Ensure that the array reference type is set.  We cannot use
 	 gfc_resolve_expr at this point, so the usable parts of
@@ -7790,6 +7793,7 @@ gfc_match_select_type (void)
   m = gfc_match (" %n => %e", name, &expr2);
   if (m == MATCH_YES)
     {
+      gfc_resolve_selector (expr2);
       if (build_associate_name (name, &expr1, &expr2))
 	{
 	  m = MATCH_ERROR;

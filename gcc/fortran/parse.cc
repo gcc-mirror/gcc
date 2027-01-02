@@ -65,6 +65,9 @@ vec<int> gfc_omp_metadirective_region_stack;
 /* TODO: Re-order functions to kill these forward decls.  */
 static void check_statement_label (gfc_statement);
 static void undo_new_statement (void);
+static void select_type_pop (void);
+static bool defer_construct (gfc_statement, gfc_code *);
+static void accept_construct (gfc_statement, gfc_code *);
 static void reject_statement (void);
 
 
@@ -380,6 +383,30 @@ get_current_interface_ptr ()
 
 static bool in_specification_block;
 
+/* Start of the last statement decoded, after any label.  */
+static locus statement_start;
+
+/* An ASSOCIATE or SELECT TYPE construct whose selector has no known type when
+   it is reached, normally because it refers to a procedure that has not been
+   parsed yet.  It is parsed at the end of the program unit.  */
+struct deferred_construct
+{
+  gfc_statement st;		/* ST_ASSOCIATE or ST_SELECT_TYPE.  */
+  locus start;			/* The first statement of the construct.  */
+  gfc_code *code;		/* The place of the construct in the code.  */
+
+  /* The state of the parser at the construct, with copies of the stacks.  */
+  gfc_namespace *ns;
+  gfc_state_data *state;
+  gfc_select_type_stack *select;
+  gfc_namespace *team;
+  vec<int> omp_regions;
+  bool in_omp_metadirective_body;
+};
+
+static vec<deferred_construct> deferred_constructs;
+bool gfc_parsing_deferred_constructs;
+
 /* This is the primary 'decode_statement'.  */
 static gfc_statement
 decode_statement (void)
@@ -393,6 +420,7 @@ decode_statement (void)
 
   gfc_clear_error ();	/* Clear any pending errors.  */
   gfc_clear_warning ();	/* Clear any pending warnings.  */
+  statement_start = gfc_current_locus;
 
   current_interface_ptr = get_current_interface_ptr ();
   previous_interface_head = current_interface_ptr == nullptr
@@ -5056,19 +5084,24 @@ select_type_pop (void)
 }
 
 
-/* Parse a SELECT TYPE construct (F03:R821).  */
+/* Parse a SELECT TYPE construct (F03:R821).  If CODE is not NULL, it is the
+   place left for a deferred construct.  */
 
 static void
-parse_select_type_block (void)
+parse_select_type_block (gfc_code *code)
 {
   gfc_statement st;
-  gfc_code *cp;
+  gfc_code *cp, *next;
   gfc_state_data s;
 
+  if (defer_construct (ST_SELECT_TYPE, code))
+    return;
+
   gfc_current_ns = new_st.ext.block.ns;
-  accept_statement (ST_SELECT_TYPE);
+  accept_construct (ST_SELECT_TYPE, code);
 
   cp = gfc_state_stack->tail;
+  next = cp->next;
   push_state (&s, COMP_SELECT_TYPE, gfc_new_block);
 
   /* Make sure that the next statement is a TYPE IS, CLASS IS, CLASS DEFAULT
@@ -5128,6 +5161,8 @@ parse_select_type_block (void)
 done:
   pop_state ();
   accept_statement (st);
+  /* Keep the code that follows a deferred construct.  */
+  gfc_state_stack->tail->next = next;
   gfc_current_ns = gfc_current_ns->parent;
   select_type_pop ();
 }
@@ -5411,6 +5446,427 @@ parse_block_construct (void)
   pop_state ();
 }
 
+/* Return true if nothing is known yet about the interface of procedure
+   SYM, so that it may be defined later in the program unit.  */
+
+static bool
+unparsed_procedure (gfc_symbol *sym)
+{
+  return (sym->ts.type == BT_UNKNOWN
+	  && !sym->attr.use_assoc
+	  && !sym->attr.host_assoc
+	  && !sym->attr.external
+	  && !sym->attr.dummy
+	  && sym->attr.if_source == IFSRC_UNKNOWN
+	  && sym->attr.proc != PROC_INTRINSIC
+	  && sym->attr.proc != PROC_ST_FUNCTION);
+}
+
+/* What to do with the names in a selector: check for a procedure that has not
+   been parsed, or resolve the procedures, associate names and derived types
+   that the type and rank of the selector depend on.  */
+enum { SELECTOR_UNPARSED = -1, SELECTOR_RESOLVE = -2 };
+
+static bool
+check_procedure (gfc_symbol *sym, int what)
+{
+  if (what == SELECTOR_UNPARSED)
+    return unparsed_procedure (sym);
+  if (!sym->attr.use_assoc)
+    {
+      /* This may replace SYM in its namespace.  */
+      gfc_namespace *old_ns = gfc_current_ns;
+      gfc_current_ns = sym->ns;
+      gfc_resolve_symbol (sym);
+      gfc_current_ns = old_ns;
+    }
+  return false;
+}
+
+static bool
+check_interface (gfc_interface *intr, int what)
+{
+  for (; intr; intr = intr->next)
+    if (intr->sym && check_procedure (intr->sym, what))
+      return true;
+  return false;
+}
+
+static bool
+check_binding (gfc_typebound_proc *tbp, int what)
+{
+  if (!tbp || tbp->error)
+    return false;
+  if (!tbp->is_generic)
+    return (tbp->u.specific && tbp->u.specific->n.sym
+	    && check_procedure (tbp->u.specific->n.sym, what));
+  for (gfc_tbp_generic *g = tbp->u.generic; g; g = g->next)
+    if (g->specific_st && check_binding (g->specific_st->n.tb, what))
+      return true;
+  return false;
+}
+
+
+static bool check_selector (gfc_expr *, gfc_symbol *, int *);
+
+/* Resolve what the use of SYM in a selector depends on: the interface of a
+   procedure pointer, the target of an associate name and a derived type.  */
+
+static void
+resolve_name (gfc_symbol *sym)
+{
+  gfc_symbol *derived = NULL;
+
+  if (sym->ts.type == BT_DERIVED)
+    derived = sym->ts.u.derived;
+  else if (sym->ts.type == BT_CLASS && CLASS_DATA (sym))
+    derived = CLASS_DATA (sym)->ts.u.derived;
+  if (derived)
+    gfc_resolve_symbol (derived);
+
+  if (sym->resolve_symbol_called)
+    return;
+  if (sym->assoc && sym->assoc->target)
+    gfc_traverse_expr (sym->assoc->target, NULL, check_selector,
+		       SELECTOR_RESOLVE);
+  else if (!sym->attr.proc_pointer)
+    return;
+  check_procedure (sym, SELECTOR_RESOLVE);
+}
+
+
+/* Callback for gfc_traverse_expr.  Apply check_procedure to the procedures
+   that determine the type of E.  */
+
+static bool
+check_selector (gfc_expr *e, gfc_symbol *, int *what)
+{
+  gfc_symbol *sym = e->symtree ? e->symtree->n.sym : NULL;
+
+  if (*what == SELECTOR_RESOLVE)
+    {
+      if (e->expr_type == EXPR_COMPCALL)
+	gfc_traverse_expr (e->value.compcall.base_object, NULL, check_selector,
+			   *what);
+      if (sym)
+	resolve_name (sym);
+    }
+
+  switch (e->expr_type)
+    {
+    case EXPR_FUNCTION:
+      if (!sym || e->value.function.isym)
+	return false;
+      if (sym->attr.generic)
+	return !sym->attr.use_assoc && check_interface (sym->generic, *what);
+      return (!gfc_is_intrinsic (sym, 0, e->where)
+	      && check_procedure (sym, *what));
+
+    case EXPR_COMPCALL:
+      return check_binding (e->value.compcall.tbp, *what);
+
+    case EXPR_OP:
+      if (e->ts.type != BT_UNKNOWN)
+	return false;
+      if (e->value.op.op == INTRINSIC_USER)
+	return (e->value.op.uop
+		&& check_interface (e->value.op.uop->op, *what));
+      for (gfc_namespace *ns = gfc_current_ns; ns; ns = ns->parent)
+	if (check_interface (ns->op[e->value.op.op], *what))
+	  return true;
+      return false;
+
+    default:
+      return false;
+    }
+}
+
+
+/* Resolve the SELECTOR of an ASSOCIATE or SELECT TYPE statement.  This does
+   nothing before the end of the program unit, when all the procedures have been
+   parsed.  If the type is not known afterwards, an error has been given.  */
+
+void
+gfc_resolve_selector (gfc_expr *selector)
+{
+  gfc_charlen *cl_list = gfc_current_ns->cl_list;
+  bool buffered = gfc_buffered_p ();
+  int old_errors, errors;
+
+  if (!gfc_parsing_deferred_constructs
+      || selector->expr_type == EXPR_NULL)
+    return;
+
+  gfc_buffer_error (false);
+  gfc_get_errors (NULL, &old_errors);
+  gfc_traverse_expr (selector, NULL, check_selector, SELECTOR_RESOLVE);
+  /* Variables and constants of known type are as good as resolved, and
+     resolving a character constant would drop its length.  */
+  if ((selector->ts.type == BT_UNKNOWN
+       || (selector->expr_type != EXPR_VARIABLE
+	   && selector->expr_type != EXPR_CONSTANT))
+      && !gfc_resolve_expr (selector))
+    selector->do_not_resolve_again = 1;
+  gfc_get_errors (NULL, &errors);
+  if (selector->ts.type == BT_UNKNOWN && selector->expr_type != EXPR_NULL
+      && errors == old_errors)
+    gfc_error ("Selector at %L has no type", &selector->where);
+  gfc_buffer_error (buffered);
+
+  /* The lengths created here are not specification expressions.  */
+  for (gfc_charlen *cl = gfc_current_ns->cl_list; cl != cl_list; cl = cl->next)
+    cl->resolved = 1;
+}
+
+
+/* Move past a parenthesized group at the current locus.  Return false if there
+   is none or it is not closed.  */
+
+static bool
+skip_parentheses (void)
+{
+  int depth = 0;
+  gfc_char_t c, quote = ' ';
+
+  gfc_gobble_whitespace ();
+  do
+    {
+      c = gfc_next_char_literal (quote == ' ' ? NONSTRING : INSTRING_NOWARN);
+      if (c == '\n')
+	return false;
+      if (quote != ' ')
+	{
+	  if (c == quote)
+	    quote = ' ';
+	}
+      else if (c == '\'' || c == '"')
+	quote = c;
+      else if (c == '(')
+	depth++;
+      else if (c == ')')
+	depth--;
+    }
+  while (depth > 0);
+  return c == ')';
+}
+
+
+/* Starting after the first statement ST of an ASSOCIATE or SELECT construct,
+   move past the matching END statement without parsing anything.  Return false
+   if there is no such statement.  */
+
+static bool
+skip_construct (gfc_statement st)
+{
+  const char *end = st == ST_ASSOCIATE ? " end associate" : " end select";
+  char name[GFC_MAX_SYMBOL_LEN + 1];
+  int depth = 1;
+  int old_warn_tabs = warn_tabs;
+
+  warn_tabs = 0;
+  gfc_buffer_error (true);
+  while (depth > 0)
+    {
+      if (gfc_at_eol ())
+	gfc_advance_line ();
+      gfc_skip_comments ();
+      if (gfc_at_end ())
+	break;
+
+      /* Skip the label.  */
+      if (gfc_current_form == FORM_FIXED && gfc_at_bol ())
+	for (int i = 0; i < 6 && !gfc_at_eol (); i++)
+	  gfc_next_char_literal (NONSTRING);
+      else
+	{
+	  gfc_gobble_whitespace ();
+	  while (ISDIGIT (gfc_peek_ascii_char ()))
+	    gfc_next_ascii_char ();
+	}
+
+      locus loc = gfc_current_locus;
+      if (gfc_match (end) == MATCH_YES
+	  && (gfc_match_eos () == MATCH_YES
+	      || gfc_match (" %n%t", name) == MATCH_YES))
+	{
+	  depth--;
+	  continue;
+	}
+
+      gfc_current_locus = loc;
+      if (gfc_match (" %n :", name) != MATCH_YES)
+	gfc_current_locus = loc;
+      if ((st == ST_ASSOCIATE
+	   ? gfc_match (" associate") == MATCH_YES
+	   : (gfc_match (" select case") == MATCH_YES
+	      || gfc_match (" select type") == MATCH_YES
+	      || gfc_match (" select rank") == MATCH_YES))
+	  && skip_parentheses ()
+	  && gfc_match_eos () == MATCH_YES)
+	{
+	  depth++;
+	  continue;
+	}
+
+      /* Skip any other statement.  */
+      gfc_current_locus = loc;
+      gfc_char_t c, quote = ' ';
+      do
+	{
+	  c = gfc_next_char_literal (quote == ' ' ? NONSTRING
+						  : INSTRING_NOWARN);
+	  if (quote != ' ')
+	    {
+	      if (c == quote)
+		quote = ' ';
+	    }
+	  else if (c == '\'' || c == '"')
+	    quote = c;
+	}
+      while (c != '\n' && (c != ';' || quote != ' ') && !gfc_at_end ());
+    }
+
+  gfc_clear_error ();
+  gfc_clear_warning ();
+  gfc_buffer_error (false);
+  warn_tabs = old_warn_tabs;
+  return depth == 0;
+}
+
+
+/* Return true if the type of SELECTOR is not known yet.  */
+
+static bool
+unknown_selector (gfc_expr *selector)
+{
+  if (selector->ts.type == BT_UNKNOWN && selector->expr_type != EXPR_NULL)
+    return true;
+  return (!gfc_parsing_deferred_constructs
+	  && gfc_traverse_expr (selector, NULL, check_selector,
+				SELECTOR_UNPARSED));
+}
+
+
+/* If the type of a selector of the ASSOCIATE or SELECT TYPE statement ST in
+   new_st is not known yet, skip the construct and return true.  Before the end
+   of the program unit, leave a place for it in the code and parse it later.
+   After that, an error has been given for the selector.  CODE is the place that
+   was left for the construct, or NULL.  */
+
+static bool
+defer_construct (gfc_statement st, gfc_code *code)
+{
+  deferred_construct d;
+  gfc_state_data **state;
+  gfc_select_type_stack **select;
+  gfc_st_label *here;
+  locus body, end;
+
+  if (st == ST_ASSOCIATE)
+    {
+      gfc_association_list *a = new_st.ext.block.assoc;
+      while (a && !unknown_selector (a->target))
+	a = a->next;
+      if (!a)
+	return false;
+    }
+  else if (!new_st.expr2 || !unknown_selector (new_st.expr2))
+    return false;
+
+  body = gfc_current_locus;
+  if (!skip_construct (st))
+    {
+      gfc_return_to_locus (&body);
+      return false;
+    }
+  end = gfc_current_locus;
+
+  /* The statement is matched again later, so drop what it created.  */
+  here = new_st.here;
+  if (st == ST_SELECT_TYPE)
+    {
+      gfc_namespace *ns = new_st.ext.block.ns;
+      select_type_pop ();
+      reject_statement ();
+      gfc_free_namespace (ns);
+      new_st.op = EXEC_SELECT_TYPE;
+    }
+  else
+    {
+      new_st.op = EXEC_BLOCK;
+      new_st.ext.block.ns = NULL;
+      reject_statement ();
+      new_st.op = EXEC_BLOCK;
+    }
+
+  if (gfc_parsing_deferred_constructs)
+    new_st.op = EXEC_NOP;
+  if (code)
+    {
+      code->op = EXEC_NOP;
+      gfc_clear_new_st ();
+      return true;
+    }
+
+  gfc_current_locus = body;
+  new_st.here = here;
+  accept_statement (st);
+  gfc_current_locus = end;
+
+  if (gfc_parsing_deferred_constructs)
+    return true;
+
+  d.st = st;
+  d.start = statement_start;
+  d.code = gfc_state_stack->tail;
+  d.ns = gfc_current_ns;
+  d.team = get_current_team_context ();
+  d.omp_regions = gfc_omp_metadirective_region_stack.copy ();
+  d.in_omp_metadirective_body = gfc_in_omp_metadirective_body;
+
+  state = &d.state;
+  for (gfc_state_data *p = gfc_state_stack; p; p = p->previous)
+    {
+      *state = XNEW (gfc_state_data);
+      **state = *p;
+      state = &(*state)->previous;
+    }
+  d.select = NULL;
+  select = &d.select;
+  for (gfc_select_type_stack *p = select_type_stack; p; p = p->prev)
+    {
+      *select = gfc_get_select_type_stack ();
+      **select = *p;
+      select = &(*select)->prev;
+    }
+
+  deferred_constructs.safe_push (d);
+  return true;
+}
+
+
+/* Accept the first statement ST of a construct.  If CODE is not NULL, it is
+   the place left for the construct when it was deferred.  */
+
+static void
+accept_construct (gfc_statement st, gfc_code *code)
+{
+  if (!code)
+    {
+      accept_statement (st);
+      return;
+    }
+
+  code->op = new_st.op;
+  code->expr1 = new_st.expr1;
+  code->expr2 = new_st.expr2;
+  code->ext.block = new_st.ext.block;
+  gfc_clear_new_st ();
+  gfc_commit_symbols ();
+  gfc_warning_check ();
+}
+
+
 static void
 move_associates_to_block ()
 {
@@ -5469,7 +5925,8 @@ move_associates_to_block ()
 
       /* If the function has been parsed, go straight to the result to
 	 obtain the expression rank.  */
-      if (target->expr_type == EXPR_FUNCTION && target->symtree
+      if (!gfc_parsing_deferred_constructs
+	  && target->expr_type == EXPR_FUNCTION && target->symtree
 	  && target->symtree->n.sym)
 	{
 	  tsym = target->symtree->n.sym;
@@ -5602,16 +6059,20 @@ move_associates_to_block ()
 }
 
 /* Parse an ASSOCIATE construct.  This is essentially a BLOCK construct
-   behind the scenes with compiler-generated variables.  */
+   behind the scenes with compiler-generated variables.  If CODE is not NULL,
+   it is the place left for a deferred construct.  */
 
 static void
-parse_associate (void)
+parse_associate (gfc_code *code)
 {
   gfc_namespace* my_ns;
   gfc_state_data s;
   gfc_statement st;
 
-  gfc_notify_std (GFC_STD_F2003, "ASSOCIATE construct at %C");
+  if (!code)
+    gfc_notify_std (GFC_STD_F2003, "ASSOCIATE construct at %C");
+  if (defer_construct (ST_ASSOCIATE, code))
+    return;
 
   my_ns = gfc_build_block_ns (gfc_current_ns);
 
@@ -5624,7 +6085,7 @@ parse_associate (void)
   gfc_current_ns = my_ns;
   move_associates_to_block ();
 
-  accept_statement (ST_ASSOCIATE);
+  accept_construct (ST_ASSOCIATE, code);
   push_state (&s, COMP_ASSOCIATE, my_ns->proc_name);
 
 loop:
@@ -5704,7 +6165,10 @@ loop:
 	 team block,  */
       team_allocs = team_allocated_coarrays.get (gfc_current_ns);
       if (team_allocs)
-	deallocate_allocated_coarrays (team_allocs);
+	{
+	  deallocate_allocated_coarrays (team_allocs);
+	  team_allocs->truncate (0);
+	}
       /* Pop team context.  */
       team_context_stack.pop ();
       break;
@@ -5716,6 +6180,108 @@ loop:
 
   gfc_current_ns = gfc_current_ns->parent;
   pop_state ();
+}
+
+
+/* Parse a construct that was deferred, in the state that the parser had when
+   it was first reached.  */
+
+static void
+parse_deferred_construct (deferred_construct *d)
+{
+  match m;
+  int old_warn_tabs = warn_tabs;
+
+  gfc_current_ns = d->ns;
+  gfc_state_stack = d->state;
+  gfc_state_stack->tail = d->code;
+  select_type_stack = d->select;
+  gfc_omp_metadirective_region_stack = d->omp_regions;
+  gfc_in_omp_metadirective_body = d->in_omp_metadirective_body;
+  if (d->team)
+    team_context_stack.safe_push (d->team);
+
+  gfc_current_locus = d->start;
+  gfc_new_block = NULL;
+  gfc_statement_label = NULL;
+  /* Tabs in this statement have been warned about before.  */
+  warn_tabs = 0;
+  gfc_buffer_error (true);
+  m = d->st == ST_ASSOCIATE ? gfc_match_associate () : gfc_match_select_type ();
+  gfc_buffer_error (false);
+  warn_tabs = old_warn_tabs;
+
+  if (m != MATCH_YES)
+    {
+      if (!gfc_error_check ())
+	gfc_error_now ("Unclassifiable statement at %L", &d->start);
+      reject_statement ();
+      d->code->op = EXEC_NOP;
+    }
+  else if (d->st == ST_ASSOCIATE)
+    parse_associate (d->code);
+  else
+    parse_select_type_block (d->code);
+
+  if (d->team)
+    {
+      /* END TEAM has been parsed already, see parse_change_team.  */
+      vec<gfc_expr *> *allocs = team_allocated_coarrays.get (d->team);
+      if (allocs && !allocs->is_empty ())
+	{
+	  gfc_current_ns = d->team;
+	  deallocate_allocated_coarrays (allocs);
+	  allocs->truncate (0);
+	}
+      team_context_stack.pop ();
+    }
+
+  while (d->state)
+    {
+      gfc_state_data *p = d->state;
+      d->state = p->previous;
+      free (p);
+    }
+  while (d->select)
+    {
+      gfc_select_type_stack *p = d->select;
+      d->select = p->prev;
+      free (p);
+    }
+  d->omp_regions.release ();
+}
+
+
+/* Parse the constructs deferred while parsing the program unit.  */
+
+static void
+parse_deferred_constructs (void)
+{
+  gfc_namespace *old_ns = gfc_current_ns;
+  gfc_state_data *old_state = gfc_state_stack;
+  gfc_select_type_stack *old_select = select_type_stack;
+  vec<int> old_regions = gfc_omp_metadirective_region_stack;
+  bool old_in_body = gfc_in_omp_metadirective_body;
+  locus old_locus = gfc_current_locus;
+  unsigned i;
+  deferred_construct *d;
+
+  if (deferred_constructs.is_empty ())
+    return;
+
+  gfc_parsing_deferred_constructs = true;
+  in_specification_block = false;
+  FOR_EACH_VEC_ELT (deferred_constructs, i, d)
+    parse_deferred_construct (d);
+  deferred_constructs.truncate (0);
+  gfc_parsing_deferred_constructs = false;
+
+  gfc_current_ns = old_ns;
+  gfc_state_stack = old_state;
+  select_type_stack = old_select;
+  gfc_omp_metadirective_region_stack = old_regions;
+  gfc_in_omp_metadirective_body = old_in_body;
+  gfc_current_locus = old_locus;
 }
 
 /* Parse a DO loop.  Note that the ST_CYCLE and ST_EXIT statements are
@@ -6758,7 +7324,15 @@ parse_omp_metadirective_body (gfc_statement omp_st)
       gfc_in_omp_metadirective_body = old_in_metadirective_body;
 
       if (gfc_state_stack->head)
-	*variant->code = *gfc_state_stack->head;
+	{
+	  deferred_construct *d;
+	  unsigned i;
+
+	  *variant->code = *gfc_state_stack->head;
+	  FOR_EACH_VEC_ELT (deferred_constructs, i, d)
+	    if (d->code == gfc_state_stack->head)
+	      d->code = variant->code;
+	}
       pop_state ();
 
       gfc_omp_metadirective_region_stack.pop ();
@@ -6881,7 +7455,7 @@ parse_executable (gfc_statement st)
 	  break;
 
 	case ST_ASSOCIATE:
-	  parse_associate ();
+	  parse_associate (NULL);
 	  break;
 
 	case ST_CHANGE_TEAM:
@@ -6897,7 +7471,7 @@ parse_executable (gfc_statement st)
 	  break;
 
 	case ST_SELECT_TYPE:
-	  parse_select_type_block ();
+	  parse_select_type_block (NULL);
 	  break;
 
 	case ST_SELECT_RANK:
@@ -7692,7 +8266,6 @@ rewrite_expr_tree (gfc_namespace *gfc_global_ns_list)
 static void
 resolve_all_program_units (gfc_namespace *gfc_global_ns_list)
 {
-  gfc_derived_types = NULL;
   gfc_current_ns = gfc_global_ns_list;
   for (; gfc_current_ns; gfc_current_ns = gfc_current_ns->sibling)
     {
@@ -7702,6 +8275,7 @@ resolve_all_program_units (gfc_namespace *gfc_global_ns_list)
 
       if (gfc_current_ns->proc_name)
 	gfc_current_locus = gfc_current_ns->proc_name->declared_at;
+      gfc_derived_types = gfc_current_ns->derived_types;
       gfc_resolve (gfc_current_ns);
       gfc_current_ns->derived_types = gfc_derived_types;
       gfc_derived_types = NULL;
@@ -7865,6 +8439,7 @@ loop:
       accept_statement (st);
       add_global_program ();
       parse_progunit (ST_NONE);
+      parse_deferred_constructs ();
       goto prog_units;
 
     case ST_SUBROUTINE:
@@ -7872,6 +8447,7 @@ loop:
       push_state (&s, COMP_SUBROUTINE, gfc_new_block);
       accept_statement (st);
       parse_progunit (ST_NONE);
+      parse_deferred_constructs ();
       goto prog_units;
 
     case ST_FUNCTION:
@@ -7879,6 +8455,7 @@ loop:
       push_state (&s, COMP_FUNCTION, gfc_new_block);
       accept_statement (st);
       parse_progunit (ST_NONE);
+      parse_deferred_constructs ();
       goto prog_units;
 
     case ST_BLOCK_DATA:
@@ -7893,6 +8470,7 @@ loop:
 
       gfc_get_errors (NULL, &errors_before);
       parse_module ();
+      parse_deferred_constructs ();
       break;
 
     case ST_SUBMODULE:
@@ -7901,6 +8479,7 @@ loop:
 
       gfc_get_errors (NULL, &errors_before);
       parse_module ();
+      parse_deferred_constructs ();
       break;
 
     /* Anything else starts a nameless main program block.  */
@@ -7913,6 +8492,7 @@ loop:
       push_state (&s, COMP_PROGRAM, gfc_new_block);
       main_program_symbol (gfc_current_ns, "MAIN__");
       parse_progunit (st);
+      parse_deferred_constructs ();
       goto prog_units;
     }
 
@@ -7949,6 +8529,13 @@ loop:
   goto loop;
 
 prog_units:
+  /* Keep the derived types that were resolved while parsing.  */
+  if (gfc_derived_types)
+    {
+      gfc_current_ns->derived_types = gfc_derived_types;
+      gfc_derived_types = NULL;
+    }
+
   /* The main program and non-contained procedures are put
      in the global namespace list, so that they can be processed
      later and all their interfaces resolved.  */

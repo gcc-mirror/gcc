@@ -525,6 +525,16 @@ gfc_at_end (void)
 }
 
 
+/* Return to LOC, also after reaching the end of the main source file.  */
+
+void
+gfc_return_to_locus (locus *loc)
+{
+  gfc_current_locus = *loc;
+  end_flag = 0;
+}
+
+
 /* Test to see if we're at the end of the current file.  */
 
 bool

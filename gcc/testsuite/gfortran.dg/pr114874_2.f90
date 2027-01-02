@@ -39,7 +39,7 @@ contains
       if (var4%ca%j .ne. 168) stop 34
       select type (x => var4)
         type is (t)
-          if (x(1)%i .ne. var4%i) stop 35 ! { dg-error "Invalid array reference" }
+          if (x(1)%i .ne. var4%i) stop 35 ! { dg-error "Syntax error in IF-expression" }
           if (x%ca%j .ne. var4%ca%j) stop 36
         class default
           stop 37

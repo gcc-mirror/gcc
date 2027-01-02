@@ -5049,8 +5049,10 @@ matching_typebound_op (gfc_expr** tb_base,
 	else
 	  derived = base->expr->ts.u.derived;
 
-	/* A use associated derived type is resolvable during parsing.  */
-	if (derived && derived->attr.use_assoc && !gfc_current_ns->resolved)
+	/* A use associated derived type is resolvable during parsing, and any
+	   type is once the procedures have been parsed.  */
+	if (derived && !gfc_current_ns->resolved
+	    && (derived->attr.use_assoc || gfc_parsing_deferred_constructs))
 	  gfc_resolve_symbol (derived);
 
 	if (op == INTRINSIC_USER)

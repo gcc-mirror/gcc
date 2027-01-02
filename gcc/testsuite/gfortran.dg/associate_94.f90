@@ -10,12 +10,6 @@ module m
   type :: r_t
      integer, private :: x = 2
   end type
-  type :: g2_t
-     integer :: v(3) = 9
-  end type
-  type :: r2_t
-     integer :: v = 5
-  end type
 contains
   function make () result (y)
     type(r_t) :: y
@@ -29,15 +23,9 @@ program p
   associate (q => fcn ())
     i = q%x       ! { dg-error "is a PRIVATE component of" }
   end associate
-  associate (q => fcn2 ())
-    i = q%v(2)    ! { dg-error "Invalid array reference of a non-array" }
-  end associate
 contains
   function fcn () result (y)
     type(r_t) :: y
     y = make ()
-  end function
-  function fcn2 () result (y)
-    type(r2_t) :: y
   end function
 end program

@@ -3668,6 +3668,7 @@ void gfc_check_include_dirs (bool);
 FILE *gfc_open_included_file (const char *, bool, bool);
 
 bool gfc_at_end (void);
+void gfc_return_to_locus (locus *);
 bool gfc_at_eof (void);
 bool gfc_at_bol (void);
 bool gfc_at_eol (void);
@@ -4253,6 +4254,8 @@ void gfc_expression_rank (gfc_expr *);
 bool gfc_op_rank_conformable (gfc_expr *, gfc_expr *);
 bool gfc_resolve_ref (gfc_expr *);
 void gfc_fixup_inferred_type_refs (gfc_expr *);
+extern bool gfc_parsing_deferred_constructs;
+void gfc_resolve_selector (gfc_expr *);
 bool gfc_resolve_expr (gfc_expr *);
 void gfc_resolve (gfc_namespace *, gfc_association_list *a = NULL);
 void gfc_resolve_code (gfc_code *, gfc_namespace *);
