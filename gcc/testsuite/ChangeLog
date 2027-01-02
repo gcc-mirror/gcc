@@ -1,3 +1,12 @@
+2027-01-01  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-31  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/130020
+	* gcc.target/i386/pr130020-1.c: New test.
+	* gcc.target/i386/pr130020-2.c: New test.
+
 2026-12-31  liuhongt  <hongtao.liu@intel.com>
 
 	Backported from master:
