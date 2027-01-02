@@ -4154,12 +4154,13 @@ struct scale
 {
   /* Scale desired.  */
   sreal scale;
-  /* Weight for averaging computed from execution count of the edge
-     scale originates from.  */
+  /* Weight for averaging computed from the original guessed execution count
+     so weighted averaging produces the trimmed flow ratio
+     sum(annotated) / sum(orig) without biasing toward tiny-orig outliers.  */
   uint64_t weight;
 };
 
-/* Add scale ORIG/ANNOTATED to SCALES.  */
+/* Add scale ANNOTATED/ORIG to SCALES.  */
 
 static void
 add_scale (vec <scale> *scales, profile_count annotated, profile_count orig)
@@ -4178,8 +4179,8 @@ add_scale (vec <scale> *scales, profile_count annotated, profile_count orig)
 		.to_sreal_scale (orig);
       if (dump_file)
 	fprintf (dump_file, "    adding scale %.16f, weight %" PRId64 "\n",
-		 scale.to_double (), annotated.value () + 1);
-      scales->safe_push ({scale, annotated.value () + 1});
+		 scale.to_double (), orig.value ());
+      scales->safe_push ({scale, orig.value ()});
     }
 }
 
@@ -4215,30 +4216,46 @@ scale_bbs (const vec <basic_block> &bbs, sreal scale)
 
 /* Determine scaling factor by taking robust average of SCALES
    and taking into account limits.
-   MAX_COUNT is maximal guessed count to be scaled while MAC_COUNT_IN_FN
-   is maximal count in function determined by auto-fdo.  */
+   MAX_COUNT is maximal guessed count to be scaled while MAX_ALLOWED
+   is the upper bound on the resulting scaled count.  */
 
 sreal
 determine_scale (vec <scale> *scales, profile_count max_count,
-		 profile_count max_count_in_fn)
+		 profile_count max_allowed)
 {
   scales->qsort (cmp);
 
-  uint64_t overall_weight = 0;
-  for (scale &e : *scales)
-    overall_weight += e.weight;
+  /* If any boundary edge has a non-zero scale, ignore zero-scale edges
+     (which commonly come from untaken sibling branches) so they cannot
+     zero out a live component.  Only scale to 0 when all boundary scales
+     are 0.  */
+  bool ignore_zero = (*scales)[0].scale > 0;
 
-  uint64_t cummulated = 0, weight_sum = 0;
+  sreal overall_weight = 0;
+  for (scale &e : *scales)
+    if (!ignore_zero || e.scale > 0)
+      overall_weight += e.weight;
+
+  sreal q1 = overall_weight * sreal (1, -2);
+  sreal q3 = overall_weight * sreal (3, -2);
+  sreal cummulated = 0, weight_sum = 0;
   sreal scale_sum = 0;
   for (scale &e : *scales)
     {
-      uint64_t prev = cummulated;
-      cummulated += e.weight;
-      if (cummulated >= overall_weight / 4
-	  && prev <= 3 * overall_weight / 4)
+      if (ignore_zero && !(e.scale > 0))
 	{
-	  scale_sum += e.scale * e.weight;
-	  weight_sum += e.weight;
+	  if (dump_file)
+	    fprintf (dump_file, "    ignoring zero scale, weight %" PRId64 "\n",
+		     e.weight);
+	  continue;
+	}
+      sreal prev = cummulated;
+      sreal w (e.weight);
+      cummulated += w;
+      if (cummulated >= q1 && prev <= q3)
+	{
+	  scale_sum += e.scale * w;
+	  weight_sum += w;
 	  if (dump_file)
 	    fprintf (dump_file, "    accounting scale %.16f, weight %" PRId64 "\n",
 		     e.scale.to_double (), e.weight);
@@ -4246,24 +4263,25 @@ determine_scale (vec <scale> *scales, profile_count max_count,
       else if (dump_file)
 	fprintf (dump_file, "    ignoring scale %.16f, weight %" PRId64 "\n",
 		 e.scale.to_double (), e.weight);
-     }
-  sreal scale = scale_sum / (sreal)weight_sum;
+    }
+  sreal scale = scale_sum / weight_sum;
 
   /* Avoid scaled regions to have very large counts.
      Otherwise they may dominate ipa-profile's histogram computing cutoff
      of hot basic blocks.  */
-  if (max_count * scale > max_count_in_fn.guessed_local ().apply_scale (128, 1))
+  if (max_count.nonzero_p ()
+      && max_count * scale > max_allowed.guessed_local ())
     {
       if (dump_file)
 	{
 	  fprintf (dump_file, "Scaling by %.16f produces max count ",
 		   scale.to_double ());
 	  (max_count * scale).dump (dump_file);
-	  fprintf (dump_file, " that exceeds max count in fn ");
-	  max_count_in_fn.dump (dump_file);
+	  fprintf (dump_file, " that exceeds max allowed count ");
+	  max_allowed.dump (dump_file);
 	  fprintf (dump_file, "; capping\n");
 	}
-      scale = max_count_in_fn.guessed_local ().to_sreal_scale (max_count);
+      scale = max_allowed.guessed_local ().to_sreal_scale (max_count);
     }
   return scale;
 }
@@ -4306,7 +4324,8 @@ scale_bb_profile (const function_instance *s)
     }
   if (scales.length ())
     {
-      sreal scale = determine_scale (&scales, max_count, max_count_in_fn);
+      sreal scale = determine_scale (&scales, max_count,
+				     max_count_in_fn.apply_scale (128, 1));
       scale_bbs (bbs, scale);
       return true;
     }
