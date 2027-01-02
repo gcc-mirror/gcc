@@ -181,7 +181,7 @@ cgraph_node::function_version (void)
 void
 cgraph_node::make_profile_local ()
 {
-  if (!count.ipa ().initialized_p ())
+  if (!count.ipa_p ())
     return;
   if (!(count == profile_count::zero ()))
     count = count.guessed_local ();
@@ -261,7 +261,7 @@ cgraph_node::make_profile_global0 (profile_quality quality)
 void
 cgraph_node::apply_scale (profile_count num, profile_count den)
 {
-  if (num == den && !(num == profile_count::zero ()))
+  if (num == den && num.initialized_p () && !(num == profile_count::zero ()))
     return;
 
   for (cgraph_edge *e = callees; e; e = e->next_callee)
