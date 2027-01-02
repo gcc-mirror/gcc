@@ -1,3 +1,12 @@
+2027-01-01  liuhongt  <hongtao.liu@intel.com>
+
+	Backported from master:
+	2026-12-31  liuhongt  <hongtao.liu@intel.com>
+
+	PR target/130020
+	* config/i386/mmx.md (vcond_mask_<mode>qi): Use
+	force_lowpart_subreg for operands 1 and 2.
+
 2026-12-31  liuhongt  <hongtao.liu@intel.com>
 
 	Backported from master:
